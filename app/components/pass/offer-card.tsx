@@ -43,6 +43,7 @@ import {
 import { noteOfferShown } from "~/lib/pass/offer-shown";
 import { useSchoolInvite } from "~/lib/pass/use-school-invite";
 import { usePracticeStreak } from "~/lib/practice-streak";
+import { useFirstSyncDone } from "~/lib/progress/first-sync";
 import { useCourseProgress } from "~/lib/use-course-progress";
 import { cn } from "~/lib/utils";
 
@@ -61,9 +62,14 @@ function useMoment(): { ready: boolean; card: SessionCard | null } {
   const board = useCourseProgress();
   const theory = useTheoryProgress();
   const streak = usePracticeStreak();
+  // Signed in: once the account's progress is on this phone, so the one
+  // decision is not made on a fresh phone's empty board.
+  const synced = useFirstSyncDone(
+    session.status === "signed-in" ? session.user.id : null,
+  );
   const known =
     session.status === "signed-out" ||
-    (session.status === "signed-in" && entitlement !== null);
+    (session.status === "signed-in" && entitlement !== null && synced);
   const ready =
     paywallOn() &&
     session.status !== "off" &&
