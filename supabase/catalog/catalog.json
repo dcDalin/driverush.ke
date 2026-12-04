@@ -1,5 +1,5 @@
 {
-  "hash": "e09e8f4bc776829b",
+  "hash": "7783e94cad1f5f78",
   "courses": [
     {
       "id": "board",
@@ -1138,8 +1138,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 7,
-      "hash": "a25935a7d8f59da5"
+      "revision": 8,
+      "hash": "37669760bb49e4fd"
     },
     {
       "id": "crossings-and-kerbs",
@@ -1152,8 +1152,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 9,
-      "hash": "cee0447991e6cc03"
+      "revision": 10,
+      "hash": "3fcd7cc776c26182"
     },
     {
       "id": "road-test-reading-the-road",
@@ -1166,8 +1166,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 12,
-      "hash": "2cded9be202c16b2"
+      "revision": 13,
+      "hash": "748c3c962156abb1"
     },
     {
       "id": "sign-shapes",
@@ -3397,8 +3397,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["keep-left"],
-      "revision": 2,
-      "hash": "faa95b8a8f13"
+      "revision": 3,
+      "hash": "41c6a61e9e7d"
     },
     {
       "level": "keep-left-and-lines",
@@ -3507,8 +3507,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 2,
-      "hash": "6e248d2655f2"
+      "revision": 3,
+      "hash": "2a6928abb522"
     },
     {
       "level": "crossings-and-kerbs",
@@ -3584,8 +3584,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["pedestrian-crossing", "keep-left"],
-      "revision": 1,
-      "hash": "4bf1cf0fa97f"
+      "revision": 2,
+      "hash": "8b9c5372faa3"
     },
     {
       "level": "crossings-and-kerbs",
@@ -3848,8 +3848,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["yellow-kerb", "pedestrian-crossing"],
-      "revision": 3,
-      "hash": "b0b7220aab84"
+      "revision": 4,
+      "hash": "7b874ec4da88"
     },
     {
       "level": "road-test-reading-the-road",

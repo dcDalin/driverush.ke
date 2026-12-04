@@ -144,7 +144,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "which-side",
     type: "Hotspot",
     weight: 3,
-    hash: "faa95b8a8f13",
+    hash: "41c6a61e9e7d",
     skills: ["keep-left"],
   },
   {
@@ -216,7 +216,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "queue",
     type: "Hotspot",
     weight: 3,
-    hash: "4bf1cf0fa97f",
+    hash: "8b9c5372faa3",
     skills: ["pedestrian-crossing", "keep-left"],
   },
   {
@@ -400,7 +400,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "rt-drop-off",
     type: "Hotspot",
     weight: 3,
-    hash: "b0b7220aab84",
+    hash: "7b874ec4da88",
     skills: ["yellow-kerb", "pedestrian-crossing"],
   },
   {

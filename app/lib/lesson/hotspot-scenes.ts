@@ -9,7 +9,18 @@
  * A spot is a box in the scene's own units. Kenya drives on the left: a car
  * heading right is in the far lane, one heading left in the near one.
  */
-export type Spot = { x: number; y: number; w: number; h: number };
+export type Spot = {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /**
+   * Which way your car faces standing there (degrees, 0 heads right), for
+   * a block that puts your car in the place (`<Hotspot drag>`). Left out,
+   * the way it faces at the start.
+   */
+  facing?: number;
+};
 
 export type HotspotScene = {
   width: number;
@@ -52,9 +63,10 @@ export const HOTSPOT_SCENES = {
     spots: {
       // The two lanes (40 to 110, 110 to 180), split by a band on the
       // centre line.
-      far: { x: 60, y: 44, w: 200, h: 52 },
-      middle: { x: 60, y: 97, w: 200, h: 26 },
-      near: { x: 60, y: 124, w: 200, h: 52 },
+      // Your car, put in one, heads towards town (left).
+      far: { x: 60, y: 44, w: 200, h: 52, facing: 180 },
+      middle: { x: 60, y: 97, w: 200, h: 26, facing: 180 },
+      near: { x: 60, y: 124, w: 200, h: 52, facing: 180 },
     },
   },
   /**

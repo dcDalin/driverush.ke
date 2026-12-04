@@ -16,8 +16,8 @@ confirm:
   - "The marshal question rests on the captions of p. 42's pictures (all vehicles must stop; vehicles must be prepared to stop). The pictures themselves could not be read."
 ---
 
-<Hotspot id="hook" scene="shop-street" predict>
-  You need the shop, just for a minute. Tap where you would stop the car.
+<Hotspot id="hook" scene="shop-street" predict drag>
+  You need the shop, just for a minute. Drag the car to where you would stop it, or tap the place.
   <Spot at="kerb" because="Closest to the door, and the one stretch of road where yellow paint says you can't. Let's see what it means.">Right outside the shop, by the yellow kerb</Spot>
   <Spot at="crossing" because="Those stripes are for people on foot, not for parking. Let's see what else this street is saying.">On the pedestrian crossing</Spot>
   <Spot at="bay" because="A few more steps to walk, and the one place on this street made for parking. Let's see why the rest is not.">In the parking bay further on</Spot>
@@ -70,8 +70,8 @@ confirm:
   <Option outcome="on" because="You stopped, but on the crossing itself, and he had to walk round your bonnet into the road. Stop before the stripes.">Brake late, and stop on the stripes</Option>
 </CrossingScene>
 
-<Hotspot id="queue" skills="pedestrian-crossing keep-left" scene="crossing-queue" why="The crossing is the safe, marked area for pedestrians (handbook, p. 10). Stopped on it, you take that space from them.">
-  The traffic ahead has stopped just past the crossing. Tap where you wait.
+<Hotspot id="queue" drag skills="pedestrian-crossing keep-left" scene="crossing-queue" why="The crossing is the safe, marked area for pedestrians (handbook, p. 10). Stopped on it, you take that space from them.">
+  The traffic ahead has stopped just past the crossing. Drag your car to where you wait, or tap it.
   <Spot at="before" correct because="Before the stripes: the crossing stays clear for anyone who needs it.">Before the crossing</Spot>
   <Spot at="on" because="You would be parked across the stripes, and people would have to walk round you.">On the crossing, behind the last car</Spot>
   <Spot at="beside" because="That lane belongs to traffic coming the other way. Keep left, and wait your turn.">In the other lane, beside the queue</Spot>

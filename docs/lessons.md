@@ -321,7 +321,7 @@ The body is the lesson's blocks, top to bottom:
 | `<SetLights answer>`                              | switches a signal head's lamps on to make a signal (`answer="red amber"`)                                                                                                                                                                                              |                                       |
 | `<TrafficLights>`                                 | changes the light and watches a driver (`mode="watch"`), or decides at amber (`distance`: far, close)                                                                                                                                                                  |                                       |
 | `<FollowingGapLab>`                               | counts the gap behind a lorry in real time (`mode="explore"`), or picks a gap in rain (`challenge`)                                                                                                                                                                    |                                       |
-| `<Hotspot scene>`                                 | taps a place in a picture (or several, `multiple`)                                                                                                                                                                                                                     | `<Spot at correct? because?>`         |
+| `<Hotspot scene>`                                 | taps a place in a picture (or several, `multiple`); `drag`: where to put your car (a lane, where to wait or stop), dragged there in 3D too, judged where it is let go                                                                                                  | `<Spot at correct? because?>`         |
 | `<DeadLights>`                                    | decides at a junction whose lights are off (`quiet`), or presses Go when all have stopped (`mode="go"`)                                                                                                                                                                | `<Option outcome correct? because?>`  |
 | `<OvertakeScene line>`                            | decides behind a slow lorry (`oncoming`), or presses Overtake when line and road allow (`mode="pass"`)                                                                                                                                                                 | `<Option outcome correct? because?>`  |
 | `<CrossingScene>`                                 | decides as someone steps up to a pedestrian crossing, and watches it play out                                                                                                                                                                                          | `<Option outcome correct? because?>`  |
@@ -429,7 +429,7 @@ since 2026-12-03). A block hands `SceneStage` plain data and it does the rest:
   acacias, scrub and hedges along the verges (`roadside.tsx`, `models.tsx`).
 - **The cast** (`cast.tsx`, `actors.tsx`): every actor is played from its
   track and the physics' pose at the clock's moment (`sample.ts`). Cars are
-  the Model Town Board's own models (`carFromGltf`): wheels turn as the
+  the Model Town Board's own `<BoardCar>` (`board-car.tsx`): wheels turn as the
   physics turned them (locked in a skid), the front pair steers, the body
   rides on its springs, brake lamps light. People are Microsoft Rocketbox's
   African avatars walking and standing; the boda is the Pulsar 135 with a
@@ -656,6 +656,9 @@ the run, a hazard scene's clue by the window's end): `teach.test.ts`.
    `app/components/lesson/world3d/hotspot-3d.tsx`.
 3. `npm run lessons:check` fails on a lesson naming a scene or a place that
    is not there.
+4. For `<Hotspot drag>` (places to put your car), the scene's cast has your
+   car (`id: "you"`), and a place may say which way the car faces in it
+   (`facing`, degrees); the prompt says "drag" (`world3d/drag-car.tsx`).
 
 ## Playing with no connection
 
