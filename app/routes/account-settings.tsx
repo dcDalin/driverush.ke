@@ -1,43 +1,40 @@
 /**
- * `/account/settings` (owner, 2026-12-03): what others see of the learner.
- * The name the leaderboards show (their first name and the surname's
- * initial unless they write their own; never an email, link or phone
- * number) and "Show me on leaderboards", on unless they turn it off. The
- * name posts as a form (`useServerForm`), the switch saves at once
- * (`useInlineAction`); both through `set_my_leaderboard_settings`.
+ * `/account/settings` (owner, 2026-12-04): the learner's profile and
+ * account. Their name, username and public or private (the same rules as
+ * /welcome, through `update_my_profile`; a new username frees the old one
+ * at once), a new password (with the one they have now; an account made
+ * with Google sets its first one through "Forgot your password"), and
+ * signing out. Behind the wall.
  */
-import { data, Link } from "react-router";
+import { data, Form, Link } from "react-router";
 import { HoneypotInputs } from "remix-utils/honeypot/react";
 
 import {
   ACCOUNT_CARD,
   AccountColumn,
   AccountPage,
-  AccountSignIn,
 } from "~/components/account/account-page";
+import { UsernameField } from "~/components/account/username-field";
+import { Icon } from "~/components/brand/icon";
+import { SignOutIcon } from "~/components/brand/icons";
 import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
-import { InputField, ServerFormProvider } from "~/components/ui/forms/server";
-import { Label } from "~/components/ui/label";
-import { Switch } from "~/components/ui/switch";
 import {
-  getMyLeaderboardSettings,
-  setMyDisplayName,
-  setMyLeaderboardVisible,
-} from "~/database/profiles/leaderboard-settings";
-import { getRequestClient, requireUser } from "~/lib/auth/require.server";
-import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
-import { formFields, readFormIntent } from "~/lib/forms/form-intent";
+  InputField,
+  ServerFormProvider,
+  SwitchField,
+} from "~/components/ui/forms/server";
+import { setPassword, signInWithPassword } from "~/database/auth/sign-in";
+import { syncSessionName, updateMyProfile } from "~/database/profiles/profile";
+import { signedInOf } from "~/lib/auth/gate.server";
+import { PASSWORD_RULE } from "~/lib/auth/sign-in";
+import { readFormIntent } from "~/lib/forms/form-intent";
 import { dataWithError, dataWithSuccess } from "~/lib/forms/toast.server";
-import { useInlineAction } from "~/lib/forms/use-inline-action";
 import { useServerForm } from "~/lib/forms/use-server-form";
 import { validateForm } from "~/lib/forms/validate-form.server";
-import { DISPLAY_NAME_MAX } from "~/lib/leaderboard/display-name";
 import { cn } from "~/lib/utils";
-import {
-  LeaderboardNameSchema,
-  LeaderboardVisibleSchema,
-} from "~/schemas/leaderboard";
+import { ChangePasswordSchema } from "~/schemas/auth";
+import { ProfileSettingsSchema } from "~/schemas/profile";
 
 import type { Route } from "./+types/account-settings";
 
@@ -48,66 +45,94 @@ export function meta() {
   ];
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
-  const { supabase, headers, caller } = await getRequestClient(request);
-  if (!caller.signedIn) return data({ signedIn: false as const }, { headers });
-  const settings = await getMyLeaderboardSettings(supabase);
-  return data({ signedIn: true as const, settings }, { headers });
+export async function loader({ context }: Route.LoaderArgs) {
+  const { supabase, headers, profile } = signedInOf(context);
+  const { data: user } = await supabase.auth.getUser();
+  const providers = (user.user?.identities ?? []).map((i) => i.provider);
+  return data(
+    {
+      profile: {
+        fullName: profile.fullName ?? "",
+        username: profile.username ?? "",
+        isPrivate: profile.isPrivate,
+        email: profile.email,
+      },
+      hasPassword: providers.includes("email"),
+      google: providers.includes("google"),
+    },
+    { headers },
+  );
 }
 
-export async function action({ request }: Route.ActionArgs) {
-  const { supabase, headers } = await requireUser(request);
+export async function action({ request, context }: Route.ActionArgs) {
+  const { supabase, headers, profile } = signedInOf(context);
   const formData = await request.formData();
   switch (readFormIntent(formData)) {
-    case "set-name": {
+    case "profile": {
       const { errors, data: values } = await validateForm(
         formData,
-        LeaderboardNameSchema,
+        ProfileSettingsSchema,
       );
       if (errors)
         return dataWithError(
           { ok: false as const, errors },
-          "Check the name and try again.",
+          "Check your profile and try again.",
           { status: 400, headers },
         );
-      const result = await setMyDisplayName(supabase, values.displayName);
-      if (result.error)
-        return dataWithError({ ok: false as const }, result.error, {
-          status: 400,
-          headers,
-        });
-      return dataWithSuccess(
-        { ok: true as const },
-        values.displayName
-          ? "Your name on the leaderboards is saved."
-          : "The leaderboards show your first name and initial again.",
-        { headers },
-      );
-    }
-    case "set-visible": {
-      const parsed = LeaderboardVisibleSchema.safeParse(
-        formFields(formData) ?? {},
-      );
-      if (!parsed.success)
+      const result = await updateMyProfile(supabase, values);
+      if (result.error) {
+        const field = /username/i.test(result.error) ? "username" : "fullName";
         return dataWithError(
-          { ok: false as const },
-          "Something is missing. Reload and try again.",
+          {
+            ok: false as const,
+            errors: { [field]: { message: result.error } },
+          },
+          result.error,
           { status: 400, headers },
         );
-      const result = await setMyLeaderboardVisible(
-        supabase,
-        parsed.data.visible,
+      }
+      await syncSessionName(supabase, values);
+      return dataWithSuccess({ ok: true as const }, "Your profile is saved.", {
+        headers,
+      });
+    }
+    case "password": {
+      const { errors, data: values } = await validateForm(
+        formData,
+        ChangePasswordSchema,
       );
-      if (result.error)
-        return dataWithError({ ok: false as const }, result.error, {
+      if (errors)
+        return dataWithError(
+          { ok: false as const, errors },
+          "Check the passwords and try again.",
+          { status: 400, headers },
+        );
+      // The password they have now, checked by signing in with it.
+      const again = await signInWithPassword(
+        supabase,
+        profile.email ?? "",
+        values.currentPassword,
+      );
+      if (again.error)
+        return dataWithError(
+          {
+            ok: false as const,
+            errors: {
+              currentPassword: { message: "That is not your password now." },
+            },
+          },
+          "That is not your password now.",
+          { status: 400, headers },
+        );
+      const set = await setPassword(supabase, values.password);
+      if (set.error)
+        return dataWithError({ ok: false as const }, set.error, {
           status: 400,
           headers,
         });
       return dataWithSuccess(
         { ok: true as const },
-        parsed.data.visible
-          ? "You're on the leaderboards."
-          : "You're hidden from the leaderboards.",
+        "Your new password is set.",
         { headers },
       );
     }
@@ -120,19 +145,72 @@ export async function action({ request }: Route.ActionArgs) {
   }
 }
 
-function NameForm({
-  displayName,
-  defaultName,
+function ProfileForm({
+  profile,
 }: {
-  displayName: string | null;
-  defaultName: string | null;
+  profile: Route.ComponentProps["loaderData"]["profile"];
 }) {
   const { methods, fetcher, formRef, busy } = useServerForm({
-    schema: LeaderboardNameSchema,
-    key: "leaderboard-name",
+    schema: ProfileSettingsSchema,
+    key: "profile",
     defaultValues: {
-      intent: "set-name" as const,
-      displayName: displayName ?? "",
+      intent: "profile" as const,
+      fullName: profile.fullName,
+      username: profile.username,
+      isPrivate: profile.isPrivate,
+    },
+  });
+  const isPrivate = methods.watch("isPrivate") === true;
+  return (
+    <ServerFormProvider methods={methods}>
+      <fetcher.Form
+        ref={formRef}
+        method="post"
+        onSubmit={methods.handleSubmit}
+        noValidate
+        className="flex flex-col gap-4"
+      >
+        <HoneypotInputs />
+        <InputField
+          name="fullName"
+          label="Your name"
+          description="Your driving school sees it. Others see it only if your profile is public."
+          disabled={busy}
+          inputProps={{ autoComplete: "name", maxLength: 80 }}
+        />
+        <UsernameField disabled={busy} current={profile.username} />
+        <SwitchField
+          name="isPrivate"
+          label="Private profile"
+          description={
+            isPrivate
+              ? "Other learners see a lock and your username's first letter, never your name. Your driving school still sees who you are."
+              : "Other learners see your username on the leaderboards and can open your profile."
+          }
+          disabled={busy}
+        />
+        <Button
+          type="submit"
+          variant="rush"
+          isLoading={busy}
+          className="self-start rounded-full px-6"
+        >
+          Save profile
+        </Button>
+      </fetcher.Form>
+    </ServerFormProvider>
+  );
+}
+
+function PasswordForm() {
+  const { methods, fetcher, formRef, busy } = useServerForm({
+    schema: ChangePasswordSchema,
+    key: "password",
+    resetOnSuccess: true,
+    defaultValues: {
+      intent: "password" as const,
+      currentPassword: "",
+      password: "",
     },
   });
   return (
@@ -146,119 +224,100 @@ function NameForm({
       >
         <HoneypotInputs />
         <InputField
-          name="displayName"
-          label="Your name on the leaderboards"
-          description={
-            defaultName
-              ? `Leave it empty to show ${defaultName}. No email, link or phone number.`
-              : "Your first name and initial work well. No email, link or phone number."
-          }
+          name="currentPassword"
+          label="Password now"
           disabled={busy}
-          inputProps={{
-            placeholder: defaultName ?? "Mark K.",
-            maxLength: DISPLAY_NAME_MAX + 10,
-            autoComplete: "nickname",
-          }}
+          inputProps={{ type: "password", autoComplete: "current-password" }}
+        />
+        <InputField
+          name="password"
+          label="New password"
+          description={PASSWORD_RULE}
+          disabled={busy}
+          inputProps={{ type: "password", autoComplete: "new-password" }}
         />
         <Button
           type="submit"
-          variant="rush"
+          variant="paper"
           isLoading={busy}
           className="self-start rounded-full px-6"
         >
-          Save name
+          Change password
         </Button>
       </fetcher.Form>
     </ServerFormProvider>
   );
 }
 
-function VisibleSwitch({ visible }: { visible: boolean }) {
-  const { submit, busy, pending } = useInlineAction("leaderboard-visible");
-  // Shows the change at once; the loader brings the saved state.
-  const shown = pending === "set-visible" ? !visible : visible;
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="flex min-w-0 flex-col gap-1">
-        <Label
-          htmlFor="leaderboard-visible"
-          className="text-[15px] font-semibold tracking-normal normal-case"
-        >
-          Show me on leaderboards
-        </Label>
-        <p className="m-0 text-[13.5px] text-ink-3">
-          {shown
-            ? "Others see your name, your school and your points."
-            : "You're hidden. You still earn points and see your own place."}
-        </p>
-      </div>
-      <Switch
-        id="leaderboard-visible"
-        checked={shown}
-        disabled={busy}
-        onCheckedChange={(on) =>
-          submit({ intent: "set-visible", visible: String(on) })
-        }
-      />
-    </div>
-  );
-}
-
 export default function AccountSettings({ loaderData }: Route.ComponentProps) {
-  useRevalidateOnSession();
-  const title = (
-    <>
-      Your <em>settings</em>
-    </>
-  );
-  if (!loaderData.signedIn) {
-    return (
-      <AccountPage>
-        <AccountSignIn
-          title={title}
-          body="Sign in to choose how you show on the leaderboards."
-        />
-      </AccountPage>
-    );
-  }
-  const { settings } = loaderData;
+  const { profile, hasPassword, google } = loaderData;
   return (
     <AccountPage>
       <PageHero
         size="md"
-        title={title}
-        lede="What others see of you on DriveRush."
+        title={
+          <>
+            Your <em>settings</em>
+          </>
+        }
+        lede={profile.email ? `Signed in as ${profile.email}.` : undefined}
         actions={
-          <Button asChild variant="paper" className="rounded-full px-6">
-            <Link to="/leaderboard">Leaderboards</Link>
-          </Button>
+          profile.username ? (
+            <Button asChild variant="paper" className="rounded-full px-6">
+              <Link to={`/${profile.username}`}>Your profile</Link>
+            </Button>
+          ) : undefined
         }
       />
       <AccountColumn>
         <section
-          aria-labelledby="leaderboards-heading"
-          className={cn(ACCOUNT_CARD, "flex flex-col gap-6 p-6")}
+          aria-labelledby="profile-heading"
+          className={cn(ACCOUNT_CARD, "flex flex-col gap-5 p-6")}
         >
           <div className="flex flex-col gap-1">
             <h2
-              id="leaderboards-heading"
+              id="profile-heading"
               className="m-0 font-display text-[19px] font-bold tracking-tight"
             >
-              Leaderboards
+              Profile
             </h2>
             <p className="m-0 text-[14px] text-ink-3">
               Others see you as{" "}
-              <strong className="text-ink">{settings.shownName}</strong>, never
-              your email or full name.
+              <strong className="text-ink">@{profile.username}</strong> on the
+              leaderboards, never your email.
             </p>
           </div>
-          <VisibleSwitch visible={settings.visible} />
-          <NameForm
-            key={settings.displayName ?? ""}
-            displayName={settings.displayName}
-            defaultName={settings.defaultName}
+          <ProfileForm
+            key={`${profile.username}:${profile.fullName}:${profile.isPrivate}`}
+            profile={profile}
           />
         </section>
+
+        <section
+          aria-labelledby="password-heading"
+          className={cn(ACCOUNT_CARD, "flex flex-col gap-4 p-6")}
+        >
+          <h2
+            id="password-heading"
+            className="m-0 font-display text-[19px] font-bold tracking-tight"
+          >
+            Password
+          </h2>
+          {hasPassword ? (
+            <PasswordForm />
+          ) : (
+            <p className="m-0 text-[14px] text-ink-3">
+              {google
+                ? "You sign in with Google. To sign in with your email too, set a password: "
+                : "Set a password: "}
+              <Link to="/forgot-password" className="underline">
+                we email you a code
+              </Link>
+              .
+            </p>
+          )}
+        </section>
+
         <section className={cn(ACCOUNT_CARD, "flex flex-col gap-3 p-6")}>
           <h2 className="m-0 font-display text-[19px] font-bold tracking-tight">
             More
@@ -274,6 +333,17 @@ export default function AccountSettings({ loaderData }: Route.ComponentProps) {
               <Link to="/privacy">Privacy</Link>
             </Button>
           </div>
+          <Form method="post" action="/sign-out" reloadDocument>
+            <Button
+              type="submit"
+              variant="quiet"
+              size="sm"
+              className="mt-2 px-0"
+            >
+              <Icon icon={SignOutIcon} size={16} />
+              Sign out
+            </Button>
+          </Form>
         </section>
       </AccountColumn>
     </AccountPage>

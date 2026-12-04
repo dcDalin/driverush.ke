@@ -456,33 +456,100 @@ grant execute on function private.invite_lifetime() to service_role;
 comment on function private.invite_lifetime() is
   'How long an invite (a student''s or a team member''s) stays open after it was last sent: 7 days.';
 
--- ── supabase/schemas/_private/display_names.sql
+-- ── supabase/schemas/_private/usernames.sql
 -- ===================================================
--- FUNCTIONS: the name a learner shows on the leaderboards (owner, 2026-12-03)
+-- FUNCTIONS: usernames, names and masks (owner, 2026-12-04)
 -- ===================================================
--- A leaderboard shows a first name and the surname's initial ("Mark K."),
--- never a full name or an email. A learner may write their own name instead
--- (profiles.display_name), within the rule below. Both are mirrored in
--- app/lib/leaderboard/display-name.ts (`shortName`, `validDisplayName`):
--- change one, change both (the unit and pgTAP tests use the same examples).
+-- Every account picks a name, a username and public or private right after
+-- sign-up (complete_onboarding). Others see a learner by their username
+-- (driverush.ke/<username>); a private learner is masked with asterisks.
+-- Their own schools and DriveRush staff always see who they are.
+-- Mirrored in app/lib/profile/username.ts (`USERNAME_RULE`,
+-- `RESERVED_USERNAMES`, `maskUsername`, `maskName`, `fullNameProblem`):
+-- change one, change both (the parity test reads this file).
 -- Listed with the private helpers because profiles' CHECK calls the rule.
 
--- Whether a leaderboard name is allowed: 2 to 40 characters, already
--- trimmed with single spaces, at least one letter, and nothing that reaches
--- a person: no email, no link, no phone number (7 digits or more).
+-- Names a learner may not take: every first part of a DriveRush address
+-- (a profile lives at /<username>) and names that pretend to be us.
 --
 -- Access:  authenticated (the CHECK on profiles runs as the writer)
--- Guard:   public (a pure check of its argument; reads no table)
--- Callers: CHECK on profiles.display_name, private.set_my_leaderboard_settings,
---          private.short_name
-create or replace function private.valid_display_name(p_name text)
+-- Guard:   public (a constant)
+-- Callers: private.valid_username, private.username_problem
+create or replace function private.reserved_usernames()
+returns text[]
+language sql
+immutable
+set search_path = ''
+as $$
+  select array[
+    -- addresses (app/routes.ts; the parity test checks every one is here)
+    'about', 'account', 'api', 'auth', 'blogs', 'console', 'courses', 'credits',
+    'design', 'guides', 'home', 'learn', 'leaderboard', 'ntsa', 'pass', 'practice',
+    'privacy', 'school', 'theory', 'tools', 'welcome', 'signin', 'signup', 'signout',
+    -- kept for later pages and for names that pretend to be us
+    'admin', 'administrator', 'app', 'assets', 'billing', 'blog', 'board', 'contact',
+    'dashboard', 'driverush', 'driverushke', 'driving', 'email', 'explore', 'faq',
+    'help', 'invite', 'invites', 'join', 'legal', 'login', 'logout', 'mail', 'moderator',
+    'news', 'notifications', 'null', 'offline', 'official', 'owner', 'payments',
+    'pricing', 'profile', 'register', 'root', 'schools', 'search', 'security',
+    'settings', 'share', 'signs', 'staff', 'static', 'support', 'system', 'team',
+    'terms', 'test', 'undefined', 'user', 'users', 'www'
+  ]::text[];
+$$;
+
+-- What is wrong with a username, or null when it may be taken (whether
+-- someone has it is asked of the table): 'invalid' unless it is 3 to 20 of
+-- a-z, 0-9 and _ with a letter in it, 'reserved' for the names above.
+-- Written in lower case; profiles.username is citext, so "Mark" and "mark"
+-- are the same name.
+--
+-- Access:  authenticated
+-- Guard:   public (a pure check of its argument)
+-- Callers: private.valid_username, private.username_available,
+--          private.complete_onboarding, private.update_my_profile
+create or replace function private.username_problem(p_username text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+           when p_username is null or p_username !~ '^[a-z0-9_]{3,20}$' or p_username !~ '[a-z]'
+             then 'invalid'
+           when p_username = any (private.reserved_usernames()) then 'reserved'
+         end;
+$$;
+
+-- Whether a username may be on a profile (the CHECK on profiles.username).
+--
+-- Access:  authenticated (the CHECK on profiles runs as the writer)
+-- Guard:   public (a pure check of its argument)
+-- Callers: CHECK on profiles.username
+create or replace function private.valid_username(p_username text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_username is not null and private.username_problem(p_username) is null;
+$$;
+
+-- Whether a name a person writes for themselves is allowed: 2 to 80
+-- characters, already trimmed with single spaces, at least one letter, and
+-- nothing that reaches a person: no email, no link, no phone number (7
+-- digits or more).
+--
+-- Access:  authenticated
+-- Guard:   public (a pure check of its argument)
+-- Callers: private.complete_onboarding, private.update_my_profile
+create or replace function private.valid_full_name(p_name text)
 returns boolean
 language sql
 immutable
 set search_path = ''
 as $$
   select p_name is not null
-     and char_length(p_name) between 2 and 40
+     and char_length(p_name) between 2 and 80
      and p_name = btrim(p_name)
      and p_name !~ '\s\s'
      and p_name !~ '[[:cntrl:]]'
@@ -493,42 +560,92 @@ as $$
      and char_length(regexp_replace(p_name, '[^0-9]', '', 'g')) < 7;
 $$;
 
--- A full name as the leaderboards show it: the first word and the last
--- word's initial ("Mark Kamau" is "Mark K."), the first word alone when
--- there is one, null when there is none or it would break the rule above.
+-- A private learner's username as others see it: its first letter and four
+-- asterisks, the same length for every name so it gives nothing away
+-- ("m****").
 --
 -- Access:  service_role
 -- Guard:   none (pure)
--- Callers: private.leaderboard_entries, private.my_leaderboard_settings
-create or replace function private.short_name(p_full_name text)
+-- Callers: private.shown_username, private.leaderboard, private.profile_by_username
+create or replace function private.mask_username(p_username text)
 returns text
 language sql
 immutable
 set search_path = ''
 as $$
-  with words as (
-    select regexp_split_to_array(btrim(regexp_replace(coalesce(p_full_name, ''), '\s+', ' ', 'g')), ' ') as w
-  ),
-  shown as (
-    select case
-             when w[1] is null or w[1] = '' then null
-             when cardinality(w) = 1 then left(w[1], 30)
-             else left(w[1], 30) || ' ' || upper(left(w[cardinality(w)], 1)) || '.'
-           end as name
-      from words
-  )
-  select case when private.valid_display_name(name) then name end from shown;
+  select case when p_username is null or p_username = '' then null
+              else left(p_username, 1) || '****' end;
 $$;
 
-revoke all on function private.valid_display_name(text) from public;
-revoke all on function private.short_name(text) from public;
-grant execute on function private.valid_display_name(text) to service_role;
-grant execute on function private.short_name(text) to service_role;
+-- A private learner's name as others see it: each of the first and last
+-- words as its first letter and three asterisks ("Mark Kamau" is "M*** K***").
+--
+-- Access:  service_role
+-- Guard:   none (pure)
+-- Callers: tests (kept beside mask_username for any page that shows a name)
+create or replace function private.mask_name(p_name text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  with w as (
+    select regexp_split_to_array(btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g')), ' ') as w
+  )
+  select case
+           when w[1] is null or w[1] = '' then null
+           when cardinality(w) = 1 then upper(left(w[1], 1)) || '***'
+           else upper(left(w[1], 1)) || '*** ' || upper(left(w[cardinality(w)], 1)) || '***'
+         end
+    from w;
+$$;
 
-comment on function private.valid_display_name(text) is
-  'Whether a leaderboard name is allowed: 2 to 40 characters, trimmed, a letter, no email, link or phone number.';
-comment on function private.short_name(text) is
-  'A full name as the leaderboards show it: first name and the surname''s initial ("Mark K.").';
+-- A username as other learners see it: the name itself, or masked when
+-- the profile is private; null before onboarding.
+--
+-- Access:  service_role
+-- Guard:   none (pure)
+-- Callers: private.claim_referral, private.my_referrals, private.reward_referral
+create or replace function private.shown_username(p_username text, p_is_private boolean)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case when p_username is null then null
+              when p_is_private then private.mask_username(p_username)
+              else p_username end;
+$$;
+
+revoke all on function private.reserved_usernames() from public;
+revoke all on function private.username_problem(text) from public;
+revoke all on function private.valid_username(text) from public;
+revoke all on function private.valid_full_name(text) from public;
+revoke all on function private.mask_username(text) from public;
+revoke all on function private.mask_name(text) from public;
+revoke all on function private.shown_username(text, boolean) from public;
+grant execute on function private.reserved_usernames() to service_role;
+grant execute on function private.username_problem(text) to service_role;
+grant execute on function private.valid_username(text) to service_role;
+grant execute on function private.valid_full_name(text) to service_role;
+grant execute on function private.mask_username(text) to service_role;
+grant execute on function private.mask_name(text) to service_role;
+grant execute on function private.shown_username(text, boolean) to service_role;
+
+comment on function private.reserved_usernames() is
+  'Usernames nobody may take: every first part of a DriveRush address and names that pretend to be us.';
+comment on function private.username_problem(text) is
+  'What is wrong with a username (invalid, reserved), or null when it may be taken.';
+comment on function private.valid_username(text) is
+  'Whether a username may be on a profile: 3 to 20 of a-z, 0-9 and _, a letter, not reserved.';
+comment on function private.valid_full_name(text) is
+  'Whether a name a person writes is allowed: 2 to 80 characters, trimmed, a letter, no email, link or phone.';
+comment on function private.mask_username(text) is
+  'A private learner''s username as others see it: the first letter and four asterisks.';
+comment on function private.mask_name(text) is
+  'A private learner''s name as others see it: "M*** K***".';
+comment on function private.shown_username(text, boolean) is
+  'A username as other learners see it: itself, or masked when the profile is private.';
 
 -- ── supabase/schemas/_private/invite_codes.sql
 -- ===================================================
@@ -661,13 +778,20 @@ create table public.profiles (
   avatar_url text check (
     avatar_url is null or (char_length(avatar_url) <= 2048 and avatar_url ~ '^https://[^\s]+$')
   ),
-  -- The name the leaderboards show (owner, 2026-12-03): null shows the
-  -- first name and the surname's initial ("Mark K.", private.short_name).
-  -- Set only through set_my_leaderboard_settings; the rule is
-  -- private.valid_display_name (2 to 40 characters, no email, link or phone).
-  display_name text check (display_name is null or private.valid_display_name(display_name)),
-  -- On the leaderboards unless the learner hides themselves.
-  leaderboard_visible boolean not null default true,
+  -- Who others see (owner, 2026-12-04): every account picks a username and
+  -- public or private right after sign-up (complete_onboarding), and
+  -- changes them in its settings (update_my_profile); no client writes
+  -- these columns. The rule is private.valid_username (3 to 20 of a-z, 0-9
+  -- and _, a letter, not reserved); citext, so case does not make a second
+  -- name. Null until onboarded.
+  username extensions.citext unique check (username is null or private.valid_username(username::text)),
+  -- A private learner is shown masked ("m****", a lock) to other learners;
+  -- their own schools and DriveRush staff always see who they are.
+  is_private boolean not null default false,
+  -- When the person finished onboarding (name, username, public or
+  -- private). Every product page waits for it (app/lib/auth/gate.server.ts).
+  onboarded_at timestamptz,
+  username_changed_at timestamptz,
   -- The code of the learner's invite link, driverush.ke/i/<code> (owner,
   -- 2026-12-03): 8 characters, no look-alikes (private.new_invite_code).
   invite_code text not null default private.new_invite_code() unique
@@ -681,7 +805,8 @@ create table public.profiles (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (referred_by is null or referred_by <> id),
-  check ((referred_by is null) or (referred_at is not null))
+  check ((referred_by is null) or (referred_at is not null)),
+  check (onboarded_at is null or (username is not null and full_name is not null))
 );
 
 create index profiles_email_idx on public.profiles (email);
@@ -689,7 +814,7 @@ create index profiles_email_idx on public.profiles (email);
 create index profiles_referred_by_idx on public.profiles (referred_by);
 
 comment on table public.profiles is
-  'One row per account. email mirrors auth.users; learners edit full_name and avatar_url, and their leaderboard name and visibility through set_my_leaderboard_settings. invite_code and referred_by are the learner invites (claim_referral).';
+  'One row per account. email mirrors auth.users; the name, username and public or private are set at onboarding (complete_onboarding) and in settings (update_my_profile). invite_code and referred_by are the learner invites (claim_referral).';
 
 -- ── supabase/schemas/profiles/tables/user_roles.sql
 -- ===================================================
@@ -2570,10 +2695,14 @@ create type public.promo_audit_action as enum (
 -- FUNCTIONS: CHECKs for promotion media
 -- ===================================================
 -- Files in the promo-media bucket are named by content, like school-media:
---   <promo_id>/<wrap|top_board|billboard|shop_board|logo|banner>/<sha256, 16 hex>.<webp|png|jpg>
--- so a path never changes meaning, is cached for a year, and only ever
--- points into its own promotion's folder. promos.media holds them:
+--   <promo_id>/<kind>/<sha256, 16 hex>.<webp|png|jpg>
+-- (kind: wrap, wrap_<vehicle>, top_board, billboard, shop_board, logo,
+-- banner) so a path never changes meaning, is cached for a year, and only
+-- ever points into its own promotion's folder. promos.media holds them:
 --   { "wrap":       { "hi": path, "lo": path },            the saloon's wrap
+--     "wrap_<vehicle>": { "hi": path, "lo": path },        another vehicle's
+--       (hatchback, wagon, crossover, suv, pickup, van, lorry; optional,
+--       the saloon's is the one a livery needs; owner 2026-12-04, Faras)
 --     "top_board":  { path, width, height, metres: { width, height }, cut, edge },
 --     "billboard":  { path, width, height },  "shop_board": { ... },
 --     "logo":       { path, width, height },  "banner":     { ... } }
@@ -2589,7 +2718,7 @@ immutable
 set search_path = ''
 as $$
   select p_path is not null
-     and p_path ~ '^[0-9a-f-]{36}/(wrap|top_board|billboard|shop_board|logo|banner)/[0-9a-f]{16}\.(webp|png|jpg)$'
+     and p_path ~ '^[0-9a-f-]{36}/(wrap|wrap_(hatchback|wagon|crossover|suv|pickup|van|lorry)|top_board|billboard|shop_board|logo|banner)/[0-9a-f]{16}\.(webp|png|jpg)$'
      and split_part(p_path, '/', 1) = p_promo_id::text
      and split_part(p_path, '/', 2) = p_kind;
 $$;
@@ -2625,13 +2754,21 @@ as $$
   select jsonb_typeof(p_media) = 'object'
      and not exists (
        select 1 from jsonb_object_keys(p_media) as k
-        where k not in ('wrap', 'top_board', 'billboard', 'shop_board', 'logo', 'banner')
+        where k not in ('wrap', 'wrap_hatchback', 'wrap_wagon', 'wrap_crossover',
+                        'wrap_suv', 'wrap_pickup', 'wrap_van', 'wrap_lorry',
+                        'top_board', 'billboard', 'shop_board', 'logo', 'banner')
      )
-     and (not p_media ? 'wrap' or (
-       jsonb_typeof(p_media -> 'wrap') = 'object'
-       and private.valid_promo_path(p_media #>> '{wrap,hi}', p_promo_id, 'wrap')
-       and private.valid_promo_path(p_media #>> '{wrap,lo}', p_promo_id, 'wrap')
-     ))
+     -- Every wrap (the saloon's and each other vehicle's): hi and lo, both
+     -- in this promotion's folder for that kind.
+     and not exists (
+       select 1 from jsonb_object_keys(p_media) as k
+        where k like 'wrap%'
+          and not (
+            jsonb_typeof(p_media -> k) = 'object'
+            and private.valid_promo_path(p_media -> k ->> 'hi', p_promo_id, k)
+            and private.valid_promo_path(p_media -> k ->> 'lo', p_promo_id, k)
+          )
+     )
      and (not p_media ? 'top_board' or (
        private.valid_promo_ref(p_media -> 'top_board', p_promo_id, 'top_board')
        and jsonb_typeof(p_media #> '{top_board,metres}') = 'object'
@@ -2658,7 +2795,7 @@ immutable
 set search_path = ''
 as $$
   select p_name is not null
-     and p_name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(wrap|top_board|billboard|shop_board|logo|banner)/[0-9a-f]{16}\.(webp|png|jpg)$';
+     and p_name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(wrap|wrap_(hatchback|wagon|crossover|suv|pickup|van|lorry)|top_board|billboard|shop_board|logo|banner)/[0-9a-f]{16}\.(webp|png|jpg)$';
 $$;
 
 revoke all on function private.valid_promo_path(text, uuid, text) from public;
@@ -2675,7 +2812,7 @@ comment on function private.valid_promo_path(text, uuid, text) is
 comment on function private.valid_promo_ref(jsonb, uuid, text) is
   'CHECK: { path, width, height } pointing at this promotion''s media of one kind.';
 comment on function private.valid_promo_media(jsonb, uuid) is
-  'CHECK: a promotion''s media by slot (wrap, top_board, billboard, shop_board, logo, banner), all in its own folder.';
+  'CHECK: a promotion''s media by slot (wrap, wrap_<vehicle>, top_board, billboard, shop_board, logo, banner), all in its own folder.';
 comment on function private.is_promo_path(text) is
   'Storage policy: a promotion file <promo_id>/<kind>/<16 hex>.<webp|png|jpg>.';
 
@@ -11544,7 +11681,8 @@ as $$
       from public.catalog_levels as l
       left join public.learner_level_progress as lp
         on lp.track_id = p_track_id and lp.level_id = l.id
-     where l.kind = 'lesson' and l.retired_at is null
+     -- The theory course's own: board lessons are kind 'lesson' too.
+     where l.course_id = 'theory' and l.kind = 'lesson' and l.retired_at is null
   ),
   scored as (
     select b.weight,
@@ -12094,12 +12232,14 @@ begin
     -- Which track. Signs, theory, the paywall and offers, sign and theory practice and
     -- a guest's practice are the learner's own; board practice goes where
     -- the phone says, if the track is theirs and its pass ran when it
-    -- happened.
+    -- happened. A board lesson is board practice: only the theory course's
+    -- lessons and road tests are the learner's own.
     v_track := null;
     if v_kind in ('sign_graded', 'paywall_seen', 'offer_shown', 'block_answered')
        or (v_kind in ('level_started', 'level_completed')
            and exists (select 1 from public.catalog_levels
-                        where id = v_event ->> 'level' and kind in ('lesson', 'road_test')))
+                        where id = v_event ->> 'level' and course_id = 'theory'
+                          and kind in ('lesson', 'road_test')))
        or (v_kind = 'practice_time' and v_payload ->> 'surface' <> 'board')
        or (v_kind = 'progress_reset' and v_payload ->> 'store' <> 'board')
        or coalesce((v_event ->> 'guest')::boolean, false)
@@ -12677,7 +12817,7 @@ as $$
          -- Theory, from the own track (as signs).
          coalesce(os.theory_done, 0),
          coalesce(os.theory_total, (select count(*)::integer from public.catalog_levels
-                                     where kind = 'lesson' and retired_at is null)),
+                                     where course_id = 'theory' and kind = 'lesson' and retired_at is null)),
          os.theory_score::integer,
          coalesce(os.skills_strong, 0),
          coalesce(os.skills_total, (select count(*)::integer from public.catalog_skills where retired_at is null)),
@@ -12750,7 +12890,7 @@ as $$
       from public.catalog_levels as l
       left join public.learner_level_progress as lp on lp.track_id = p_own_track_id and lp.level_id = l.id
       left join public.learner_lesson_progress as x on x.track_id = p_own_track_id and x.level_id = l.id
-     where l.kind = 'lesson' and l.retired_at is null
+     where l.course_id = 'theory' and l.kind = 'lesson' and l.retired_at is null
   )
   select jsonb_build_object(
     'chapters', coalesce((
@@ -13056,6 +13196,9 @@ begin
   return jsonb_build_object(
     'student', jsonb_build_object(
       'link_id', v_row.link_id, 'email', v_row.email, 'full_name', v_row.full_name,
+      -- Their username, however private (owner, 2026-12-04: a school sees
+      -- who its students are).
+      'username', (select p.username::text from public.profiles as p where p.id = v_row.user_id),
       'branch_id', v_row.branch_id, 'branch_name', v_row.branch_name,
       'joined_at', v_row.joined_at, 'pass_ends_at', v_row.pass_ends_at,
       'pass_running', v_row.pass_running,
@@ -13580,7 +13723,7 @@ as $$
     'test_result', os.test_result,
     'theory_done', coalesce(os.theory_done, 0),
     'theory_total', coalesce(os.theory_total, (select count(*) from public.catalog_levels
-                                                where kind = 'lesson' and retired_at is null)),
+                                                where course_id = 'theory' and kind = 'lesson' and retired_at is null)),
     'theory_score', os.theory_score,
     'skills_strong', coalesce(os.skills_strong, 0),
     'skills_total', coalesce(os.skills_total, (select count(*) from public.catalog_skills where retired_at is null)),
@@ -13735,6 +13878,8 @@ begin
 
   select jsonb_build_object(
     'learner', (select jsonb_build_object('user_id', p.id, 'email', p.email, 'full_name', p.full_name,
+                                          'username', p.username, 'is_private', p.is_private,
+                                          'onboarded_at', p.onboarded_at,
                                           'joined_at', u.created_at, 'last_sign_in_at', u.last_sign_in_at)
                   from public.profiles as p join auth.users as u on u.id = p.id where p.id = p_user_id),
     'chosen_track_id', private.chosen_track_id(p_user_id),
@@ -13863,7 +14008,7 @@ begin
                              where lp.level_id = l.id and lp.status = 'completed'))
              order by l.position)
         from public.catalog_levels as l
-       where l.kind = 'lesson' and l.retired_at is null), '[]'::jsonb),
+       where l.course_id = 'theory' and l.kind = 'lesson' and l.retired_at is null), '[]'::jsonb),
     'theory_hardest', coalesce((
       select jsonb_agg(x order by (x ->> 'first_score')::numeric, x ->> 'level_id', x ->> 'block_id')
         from (select jsonb_build_object('level_id', b.level_id, 'block_id', b.id, 'type', b.type,
@@ -15934,7 +16079,15 @@ as $$
     'shop_board', private.promo_ref_out(p_promo.media -> 'shop_board', 'promo-media'),
     'logo', private.promo_ref_out(p_promo.media -> 'logo', 'promo-media'),
     'banner', private.promo_ref_out(p_promo.media -> 'banner', 'promo-media')
-  ));
+  )) || coalesce((
+    -- The other vehicles' wraps (wrap_hatchback, wrap_suv, ...), a company's
+    -- own; a school's promotion wears the school's whole livery in the app.
+    select jsonb_object_agg(k, jsonb_build_object(
+             'hi', 'promo-media/' || (p_promo.media -> k ->> 'hi'),
+             'lo', 'promo-media/' || (p_promo.media -> k ->> 'lo')))
+      from jsonb_object_keys(p_promo.media) as k
+     where k like 'wrap\_%' and not p_promo.use_school_livery
+  ), '{}'::jsonb);
 $$;
 
 -- Ready to be switched on: a livery has a saloon wrap (its own, or the
@@ -16524,13 +16677,13 @@ comment on function private.refresh_learner_points(uuid, timestamptz) is
 -- ===================================================
 -- Three boards: everyone, one driving school's current students, and
 -- theory; each this week (from Monday, Nairobi) or all time. A row is a
--- rank, a name as the leaderboards show it ("Mark K."), the learner's
--- school and their points: never an id, an email or a full name.
--- Listed: learners with an account, points above zero, and their switch on
--- (profiles.leaderboard_visible). Never DriveRush staff, never a guest.
--- Anyone may look at the everyone and theory boards, guests included; a
--- school's board is for its owner and admins, its current students and
--- DriveRush staff. Schools are never ranked against each other.
+-- rank, the learner's username (owner, 2026-12-04; masked "m****" when
+-- their profile is private), their school and their points: never an id
+-- or an email. Listed: every onboarded learner with points above zero.
+-- Never DriveRush staff. Signed-in people only (accounts are required);
+-- a school's board is for its owner and admins, its current students and
+-- DriveRush staff, and its owner, admins and staff see every name in full.
+-- Schools are never ranked against each other.
 -- The guide: docs/leaderboards.md.
 
 -- Whether the caller may look at a school's board: DriveRush staff, the
@@ -16567,7 +16720,8 @@ $$;
 create or replace function private.leaderboard_entries(
   p_board text, p_period text, p_school_id uuid default null, p_now timestamptz default now()
 )
-returns table (user_id uuid, rank integer, points integer, display_name text, changed_at timestamptz)
+returns table (user_id uuid, rank integer, points integer, username text, is_private boolean,
+               full_name text, changed_at timestamptz)
 language sql
 stable
 security definer
@@ -16589,9 +16743,9 @@ as $$
      where p_period = 'week' and w.week_start = private.points_week(p_now)
   ),
   listed as (
-    select s.user_id, s.points, s.changed_at, pr.display_name, pr.full_name
+    select s.user_id, s.points, s.changed_at, pr.username::text as username, pr.is_private, pr.full_name
       from scores as s
-      join public.profiles as pr on pr.id = s.user_id and pr.leaderboard_visible
+      join public.profiles as pr on pr.id = s.user_id and pr.onboarded_at is not null
      where s.points > 0
        and not exists (select 1 from public.user_roles as r
                         where r.user_id = s.user_id
@@ -16604,7 +16758,9 @@ as $$
   select l.user_id,
          (rank() over (order by l.points desc))::integer,
          l.points,
-         coalesce(l.display_name, private.short_name(l.full_name), 'Learner'),
+         l.username,
+         l.is_private,
+         l.full_name,
          l.changed_at
     from listed as l;
 $$;
@@ -16635,22 +16791,31 @@ as $$
    limit 1;
 $$;
 
--- One board's top: rank, name, school, points, and whether the row is the
--- caller's. Guests may look at the everyone and theory boards.
+-- One board's top: rank, username, school, points, and whether the row is
+-- the caller's. A private learner's username is masked ("m****",
+-- `masked`) unless the row is the caller's own or the caller may see
+-- everyone on it: DriveRush staff, or the school's owner and admins on its
+-- own board (they also get each full name; everyone else gets null).
 --
--- Access:  anon (anyone; a school's board only its people)
--- Guard:   public (no ids; a school's board private.can_read_school_board)
+-- Access:  authenticated (a school's board only its people)
+-- Guard:   signed in (no ids; a school's board private.can_read_school_board)
 -- Callers: /leaderboard, the school overview's top of the class, /api/leaderboard
 create or replace function private.leaderboard(
   p_board text, p_period text, p_school_id uuid default null, p_limit integer default 50
 )
-returns table (rank integer, display_name text, school_name text, points integer, is_me boolean)
+returns table (rank integer, username text, masked boolean, is_private boolean, full_name text,
+               school_name text, points integer, is_me boolean)
 language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
+declare
+  v_sees_all boolean;
 begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
   if p_board is null or p_board not in ('board', 'theory', 'all')
      or p_period is null or p_period not in ('week', 'all') then
     raise exception 'bad_board' using errcode = 'P0001';
@@ -16658,28 +16823,35 @@ begin
   if p_school_id is not null and not private.can_read_school_board(p_school_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
+  v_sees_all := private.is_staff()
+    or (p_school_id is not null and private.is_school_member(p_school_id));
   return query
     with top as (
-      select e.user_id, e.rank, e.display_name, e.points, e.changed_at
+      select e.user_id, e.rank, e.username, e.is_private, e.full_name, e.points, e.changed_at,
+             (e.is_private and e.user_id <> auth.uid() and not v_sees_all) as masked
         from private.leaderboard_entries(p_board, p_period, p_school_id) as e
-       order by e.rank, e.changed_at, e.display_name, e.user_id
+       order by e.rank, e.changed_at, e.username, e.user_id
        limit least(greatest(coalesce(p_limit, 50), 1), 100)
     )
-    select t.rank, t.display_name,
+    select t.rank,
+           case when t.masked then private.mask_username(t.username) else t.username end,
+           t.masked, t.is_private,
+           case when v_sees_all then t.full_name end,
            (select x.school_name from private.leaderboard_school(t.user_id, p_school_id) as x),
-           t.points, coalesce(t.user_id = auth.uid(), false)
+           t.points, t.user_id = auth.uid()
       from top as t
-     order by t.rank, t.changed_at, t.display_name, t.user_id;
+     order by t.rank, t.changed_at, t.username, t.user_id;
 end;
 $$;
 
--- Access:  anon (anyone; a school's board only its people)
--- Guard:   public (the private body checks a school's board)
+-- Access:  authenticated (a school's board only its people)
+-- Guard:   signed in (the private body checks, and masks private learners)
 -- Callers: /leaderboard, the school overview, /api/leaderboard
 create or replace function public.leaderboard(
   p_board text, p_period text, p_school_id uuid default null, p_limit integer default 50
 )
-returns table (rank integer, display_name text, school_name text, points integer, is_me boolean)
+returns table (rank integer, username text, masked boolean, is_private boolean, full_name text,
+               school_name text, points integer, is_me boolean)
 language sql
 stable
 security invoker
@@ -16689,7 +16861,7 @@ as $$
 $$;
 
 -- Where the signed-in learner stands on one board: their rank (null when
--- not listed: hidden, no points yet, or staff), their points, how many
+-- not listed: no points yet, or staff), their points, how many
 -- points behind the next rank up they are and that rank, and how many are
 -- listed. Always one row.
 --
@@ -16807,14 +16979,93 @@ as $$
   select * from private.my_leaderboard_school();
 $$;
 
--- The signed-in learner's leaderboard settings: the name they wrote (null
--- when they use the default), the name shown, and their switch.
+revoke all on function private.can_read_school_board(uuid, timestamptz) from public;
+revoke all on function private.leaderboard_entries(text, text, uuid, timestamptz) from public;
+revoke all on function private.leaderboard_school(uuid, uuid, timestamptz) from public;
+revoke all on function private.leaderboard(text, text, uuid, integer) from public;
+revoke all on function public.leaderboard(text, text, uuid, integer) from public;
+revoke all on function private.my_leaderboard_rank(text, text, uuid) from public;
+revoke all on function public.my_leaderboard_rank(text, text, uuid) from public;
+revoke all on function private.my_leaderboard_school() from public;
+revoke all on function public.my_leaderboard_school() from public;
+grant execute on function private.can_read_school_board(uuid, timestamptz) to service_role;
+grant execute on function private.leaderboard_entries(text, text, uuid, timestamptz) to service_role;
+grant execute on function private.leaderboard_school(uuid, uuid, timestamptz) to service_role;
+grant execute on function private.leaderboard(text, text, uuid, integer) to service_role;
+grant execute on function public.leaderboard(text, text, uuid, integer) to service_role;
+grant execute on function private.my_leaderboard_rank(text, text, uuid) to service_role;
+grant execute on function public.my_leaderboard_rank(text, text, uuid) to service_role;
+grant execute on function private.my_leaderboard_school() to service_role;
+grant execute on function public.my_leaderboard_school() to service_role;
+
+comment on function private.can_read_school_board(uuid, timestamptz) is
+  'Whether the caller may look at a school''s leaderboard: staff, its owner or admins, its current students.';
+comment on function private.leaderboard_entries(text, text, uuid, timestamptz) is
+  'Everyone listed on one leaderboard, ranked (user ids: owner-rights callers only).';
+comment on function private.leaderboard_school(uuid, uuid, timestamptz) is
+  'A learner''s school as the leaderboards show it: their latest current enrolment.';
+comment on function private.leaderboard(text, text, uuid, integer) is
+  'One leaderboard''s top: rank, username (masked when private), school, points, whether it is the caller (no ids).';
+comment on function public.leaderboard(text, text, uuid, integer) is
+  'One leaderboard''s top: rank, username (masked when private), school, points, whether it is the caller (no ids).';
+comment on function private.my_leaderboard_rank(text, text, uuid) is
+  'Where the signed-in learner stands on one leaderboard: rank, points, points behind the next rank.';
+comment on function public.my_leaderboard_rank(text, text, uuid) is
+  'Where the signed-in learner stands on one leaderboard: rank, points, points behind the next rank.';
+comment on function private.my_leaderboard_school() is
+  'The school whose leaderboard the signed-in learner is on: their latest current enrolment.';
+comment on function public.my_leaderboard_school() is
+  'The school whose leaderboard the signed-in learner is on: their latest current enrolment.';
+
+-- ── supabase/schemas/profiles/functions/profile_api.sql
+-- ===================================================
+-- FUNCTIONS: a learner's profile (owner, 2026-12-04)
+-- ===================================================
+-- Accounts are required. Right after sign-up a person picks their name, a
+-- username and public or private (complete_onboarding); every product page
+-- waits for it. They change any of the three in their settings
+-- (update_my_profile). Others see them at /<username> (profile_by_username):
+-- in full when public, as a lock and a masked username when private,
+-- except to the schools they are a current student of and DriveRush staff,
+-- who always see who they are (private.can_see_learner).
+-- The rules: _private/usernames.sql. The guide: docs/accounts.md.
+
+-- Whether the caller may see this learner in full however private they
+-- are: themselves, DriveRush staff, or an owner or admin of a school the
+-- learner is a current student of (an active link, its pass running or
+-- ended less than 30 days ago).
 --
--- Access:  authenticated (the learner)
+-- Access:  service_role
+-- Guard:   none (answers for the caller; called by owner-rights functions)
+-- Callers: private.profile_by_username
+create or replace function private.can_see_learner(p_user uuid, p_now timestamptz default now())
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select auth.uid() is not null and (
+    p_user = auth.uid()
+    or private.is_staff()
+    or exists (select 1 from public.school_student_links as l
+                where l.user_id = p_user and l.status = 'active'
+                  and l.school_id in (select private.my_school_ids())
+                  and private.link_is_current(l.status, l.expires_at, l.pass_ends_at, p_now))
+  );
+$$;
+
+-- The signed-in person's own profile, as the gate, the account menu and the
+-- settings read it. No row for a caller without a profile.
+--
+-- Access:  authenticated (the person)
 -- Guard:   self (answers for auth.uid())
--- Callers: /account/settings
-create or replace function private.my_leaderboard_settings()
-returns table (display_name text, default_name text, shown_name text, leaderboard_visible boolean)
+-- Callers: app/lib/auth/gate.server.ts (every product page), /welcome,
+--          /account/settings
+create or replace function private.my_profile()
+returns table (id uuid, email text, full_name text, username text, is_private boolean,
+               avatar_url text, onboarded_at timestamptz, username_changed_at timestamptz,
+               created_at timestamptz)
 language plpgsql
 stable
 security definer
@@ -16825,37 +17076,85 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   return query
-    select p.display_name, private.short_name(p.full_name),
-           coalesce(p.display_name, private.short_name(p.full_name), 'Learner'),
-           p.leaderboard_visible
+    select p.id, p.email::text, p.full_name, p.username::text, p.is_private, p.avatar_url,
+           p.onboarded_at, p.username_changed_at, p.created_at
       from public.profiles as p
      where p.id = auth.uid();
 end;
 $$;
 
--- Access:  authenticated (the learner)
+-- Access:  authenticated (the person)
 -- Guard:   self (the private body answers for auth.uid())
--- Callers: /account/settings
-create or replace function public.my_leaderboard_settings()
-returns table (display_name text, default_name text, shown_name text, leaderboard_visible boolean)
+-- Callers: as private.my_profile
+create or replace function public.my_profile()
+returns table (id uuid, email text, full_name text, username text, is_private boolean,
+               avatar_url text, onboarded_at timestamptz, username_changed_at timestamptz,
+               created_at timestamptz)
 language sql
 stable
 security invoker
 set search_path = ''
 as $$
-  select * from private.my_leaderboard_settings();
+  select * from private.my_profile();
 $$;
 
--- Changes the signed-in learner's leaderboard name and switch. A null
--- argument leaves that one as it is; an empty name goes back to the
--- default ("Mark K."). A name is trimmed, its spaces made single, then
--- must pass private.valid_display_name (`invalid_display_name`).
+-- Whether the signed-in person may take a username: 'ok' (free, or already
+-- theirs), 'taken', 'invalid' or 'reserved'. Case does not matter.
 --
--- Access:  authenticated (the learner)
+-- Access:  authenticated (the person)
+-- Guard:   signed in (says only whether a name is free)
+-- Callers: /api/username-available (onboarding and settings, as they type)
+create or replace function private.username_available(p_username text)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_name text := lower(btrim(coalesce(p_username, '')));
+  v_problem text;
+begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  v_problem := private.username_problem(v_name);
+  if v_problem is not null then
+    return v_problem;
+  end if;
+  if exists (select 1 from public.profiles as p
+              where p.username = v_name::extensions.citext and p.id <> auth.uid()) then
+    return 'taken';
+  end if;
+  return 'ok';
+end;
+$$;
+
+-- Access:  authenticated (the person)
+-- Guard:   signed in (the private body says only whether a name is free)
+-- Callers: as private.username_available
+create or replace function public.username_available(p_username text)
+returns text
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select private.username_available(p_username);
+$$;
+
+-- Changes the signed-in person's name, username and public or private. A
+-- null argument leaves that one as it is. A name is trimmed with single
+-- spaces and must pass private.valid_full_name (`invalid_name`); a
+-- username is lower-cased and must pass the rule (`invalid_username`,
+-- `reserved_username`) and be free (`username_taken`). A new username frees
+-- the old one at once. Used by onboarding (with p_onboard) and settings.
+--
+-- Access:  service_role
 -- Guard:   self (changes auth.uid()'s own profile only)
--- Callers: /account/settings
-create or replace function private.set_my_leaderboard_settings(
-  p_display_name text default null, p_visible boolean default null
+-- Callers: private.complete_onboarding, private.update_my_profile
+create or replace function private.write_my_profile(
+  p_full_name text, p_username text, p_is_private boolean, p_onboard boolean
 )
 returns void
 language plpgsql
@@ -16863,88 +17162,248 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_name text := btrim(regexp_replace(p_display_name, '\s+', ' ', 'g'));
+  v_uid uuid := auth.uid();
+  v_name text := btrim(regexp_replace(p_full_name, '\s+', ' ', 'g'));
+  v_username text := lower(btrim(p_username));
+  v_problem text;
+begin
+  if v_uid is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_full_name is not null and not private.valid_full_name(v_name) then
+    raise exception 'invalid_name' using errcode = 'P0001';
+  end if;
+  if p_username is not null then
+    v_problem := private.username_problem(v_username);
+    if v_problem is not null then
+      raise exception '%', v_problem || '_username' using errcode = 'P0001';
+    end if;
+    if exists (select 1 from public.profiles as p
+                where p.username = v_username::extensions.citext and p.id <> v_uid) then
+      raise exception 'username_taken' using errcode = 'P0001';
+    end if;
+  end if;
+
+  update public.profiles as p
+     set full_name = coalesce(v_name, p.full_name),
+         username = coalesce(v_username::extensions.citext, p.username),
+         username_changed_at = case when v_username is not null
+                                     and v_username::extensions.citext is distinct from p.username
+                                    then now() else p.username_changed_at end,
+         is_private = coalesce(p_is_private, p.is_private),
+         onboarded_at = case when p_onboard then coalesce(p.onboarded_at, now()) else p.onboarded_at end
+   where p.id = v_uid;
+  if not found then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+exception
+  when unique_violation then
+    -- Two people took the same name at the same moment.
+    raise exception 'username_taken' using errcode = 'P0001';
+end;
+$$;
+
+-- Onboarding (owner, 2026-12-04): the signed-in person's name, username and
+-- public or private, all three needed, once. `already_onboarded` after;
+-- settings change them from then on.
+--
+-- Access:  authenticated (the person)
+-- Guard:   self (changes auth.uid()'s own profile only)
+-- Callers: /welcome
+create or replace function private.complete_onboarding(
+  p_full_name text, p_username text, p_is_private boolean
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
 begin
   if auth.uid() is null then
     raise exception 'forbidden' using errcode = '42501';
   end if;
-  if p_display_name is not null and v_name <> '' and not private.valid_display_name(v_name) then
-    raise exception 'invalid_display_name' using errcode = 'P0001';
+  if exists (select 1 from public.profiles as p
+              where p.id = auth.uid() and p.onboarded_at is not null) then
+    raise exception 'already_onboarded' using errcode = 'P0001';
   end if;
-  update public.profiles
-     set display_name = case when p_display_name is null then display_name else nullif(v_name, '') end,
-         leaderboard_visible = coalesce(p_visible, leaderboard_visible)
-   where id = auth.uid();
+  if p_full_name is null or p_username is null or p_is_private is null then
+    raise exception 'missing_field' using errcode = 'P0001';
+  end if;
+  perform private.write_my_profile(p_full_name, p_username, p_is_private, true);
 end;
 $$;
 
--- Access:  authenticated (the learner)
+-- Access:  authenticated (the person)
 -- Guard:   self (the private body changes auth.uid()'s own profile only)
--- Callers: /account/settings
-create or replace function public.set_my_leaderboard_settings(
-  p_display_name text default null, p_visible boolean default null
+-- Callers: /welcome
+create or replace function public.complete_onboarding(
+  p_full_name text, p_username text, p_is_private boolean
 )
 returns void
 language sql
 security invoker
 set search_path = ''
 as $$
-  select private.set_my_leaderboard_settings(p_display_name, p_visible);
+  select private.complete_onboarding(p_full_name, p_username, p_is_private);
 $$;
 
-revoke all on function private.can_read_school_board(uuid, timestamptz) from public;
-revoke all on function private.leaderboard_entries(text, text, uuid, timestamptz) from public;
-revoke all on function private.leaderboard_school(uuid, uuid, timestamptz) from public;
-revoke all on function private.leaderboard(text, text, uuid, integer) from public;
-revoke all on function public.leaderboard(text, text, uuid, integer) from public;
-revoke all on function private.my_leaderboard_rank(text, text, uuid) from public;
-revoke all on function public.my_leaderboard_rank(text, text, uuid) from public;
-revoke all on function private.my_leaderboard_school() from public;
-revoke all on function public.my_leaderboard_school() from public;
-revoke all on function private.my_leaderboard_settings() from public;
-revoke all on function public.my_leaderboard_settings() from public;
-revoke all on function private.set_my_leaderboard_settings(text, boolean) from public;
-revoke all on function public.set_my_leaderboard_settings(text, boolean) from public;
-grant execute on function private.can_read_school_board(uuid, timestamptz) to service_role;
-grant execute on function private.leaderboard_entries(text, text, uuid, timestamptz) to service_role;
-grant execute on function private.leaderboard_school(uuid, uuid, timestamptz) to service_role;
-grant execute on function private.leaderboard(text, text, uuid, integer) to service_role;
-grant execute on function public.leaderboard(text, text, uuid, integer) to service_role;
-grant execute on function private.my_leaderboard_rank(text, text, uuid) to service_role;
-grant execute on function public.my_leaderboard_rank(text, text, uuid) to service_role;
-grant execute on function private.my_leaderboard_school() to service_role;
-grant execute on function public.my_leaderboard_school() to service_role;
-grant execute on function private.my_leaderboard_settings() to service_role;
-grant execute on function public.my_leaderboard_settings() to service_role;
-grant execute on function private.set_my_leaderboard_settings(text, boolean) to service_role;
-grant execute on function public.set_my_leaderboard_settings(text, boolean) to service_role;
+-- Settings: changes the signed-in person's name, username or public or
+-- private (null leaves one as it is). Only once onboarded (`not_onboarded`).
+--
+-- Access:  authenticated (the person)
+-- Guard:   self (changes auth.uid()'s own profile only)
+-- Callers: /account/settings
+create or replace function private.update_my_profile(
+  p_full_name text default null, p_username text default null, p_is_private boolean default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.profiles as p
+                  where p.id = auth.uid() and p.onboarded_at is not null) then
+    raise exception 'not_onboarded' using errcode = 'P0001';
+  end if;
+  perform private.write_my_profile(p_full_name, p_username, p_is_private, false);
+end;
+$$;
 
-comment on function private.can_read_school_board(uuid, timestamptz) is
-  'Whether the caller may look at a school''s leaderboard: staff, its owner or admins, its current students.';
-comment on function private.leaderboard_entries(text, text, uuid, timestamptz) is
-  'Everyone listed on one leaderboard, ranked (user ids: owner-rights callers only).';
-comment on function private.leaderboard_school(uuid, uuid, timestamptz) is
-  'A learner''s school as the leaderboards show it: their latest current enrolment.';
-comment on function private.leaderboard(text, text, uuid, integer) is
-  'One leaderboard''s top: rank, name, school, points, and whether it is the caller (no ids).';
-comment on function public.leaderboard(text, text, uuid, integer) is
-  'One leaderboard''s top: rank, name, school, points, and whether it is the caller (no ids).';
-comment on function private.my_leaderboard_rank(text, text, uuid) is
-  'Where the signed-in learner stands on one leaderboard: rank, points, points behind the next rank.';
-comment on function public.my_leaderboard_rank(text, text, uuid) is
-  'Where the signed-in learner stands on one leaderboard: rank, points, points behind the next rank.';
-comment on function private.my_leaderboard_school() is
-  'The school whose leaderboard the signed-in learner is on: their latest current enrolment.';
-comment on function public.my_leaderboard_school() is
-  'The school whose leaderboard the signed-in learner is on: their latest current enrolment.';
-comment on function private.my_leaderboard_settings() is
-  'The signed-in learner''s leaderboard name (written and shown) and switch.';
-comment on function public.my_leaderboard_settings() is
-  'The signed-in learner''s leaderboard name (written and shown) and switch.';
-comment on function private.set_my_leaderboard_settings(text, boolean) is
-  'Changes the signed-in learner''s leaderboard name and switch (an empty name goes back to the default).';
-comment on function public.set_my_leaderboard_settings(text, boolean) is
-  'Changes the signed-in learner''s leaderboard name and switch (an empty name goes back to the default).';
+-- Access:  authenticated (the person)
+-- Guard:   self (the private body changes auth.uid()'s own profile only)
+-- Callers: /account/settings
+create or replace function public.update_my_profile(
+  p_full_name text default null, p_username text default null, p_is_private boolean default null
+)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.update_my_profile(p_full_name, p_username, p_is_private);
+$$;
+
+-- A learner's profile page (/<username>), for a signed-in caller. No row
+-- when nobody has the username (or they have not finished onboarding).
+-- `visible` says whether the card is filled in: a public profile, or one the
+-- caller may see in full (private.can_see_learner). A private profile seen
+-- by anyone else is only its masked username and `is_private`.
+-- Points and ranks are the everyone board's (board and theory together).
+--
+-- Access:  authenticated
+-- Guard:   signed in (a private profile private.can_see_learner)
+-- Callers: /:username
+create or replace function private.profile_by_username(p_username text)
+returns table (username text, is_private boolean, visible boolean, is_me boolean,
+               full_name text, avatar_url text, member_since timestamptz,
+               points integer, week_points integer, rank integer, week_rank integer,
+               school_name text)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_p public.profiles;
+  v_visible boolean;
+begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  select * into v_p from public.profiles as p
+   where p.username = lower(btrim(coalesce(p_username, '')))::extensions.citext
+     and p.onboarded_at is not null;
+  if v_p.id is null then
+    return;
+  end if;
+  v_visible := not v_p.is_private or private.can_see_learner(v_p.id);
+  if not v_visible then
+    return query select private.mask_username(v_p.username::text), true, false, false,
+                        null::text, null::text, null::timestamptz, null::integer, null::integer,
+                        null::integer, null::integer, null::text;
+    return;
+  end if;
+  return query
+    select v_p.username::text, v_p.is_private, true, v_p.id = auth.uid(),
+           v_p.full_name, v_p.avatar_url, v_p.created_at,
+           coalesce((select lp.total_points from public.learner_points as lp where lp.user_id = v_p.id), 0),
+           coalesce((select w.total_gain from public.learner_points_week as w
+                      where w.user_id = v_p.id and w.week_start = private.points_week(now())), 0),
+           (select e.rank from private.leaderboard_entries('all', 'all') as e where e.user_id = v_p.id),
+           (select e.rank from private.leaderboard_entries('all', 'week') as e where e.user_id = v_p.id),
+           (select x.school_name from private.leaderboard_school(v_p.id) as x);
+end;
+$$;
+
+-- Access:  authenticated
+-- Guard:   signed in (the private body masks a private profile)
+-- Callers: /:username
+create or replace function public.profile_by_username(p_username text)
+returns table (username text, is_private boolean, visible boolean, is_me boolean,
+               full_name text, avatar_url text, member_since timestamptz,
+               points integer, week_points integer, rank integer, week_rank integer,
+               school_name text)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.profile_by_username(p_username);
+$$;
+
+revoke all on function private.can_see_learner(uuid, timestamptz) from public;
+revoke all on function private.my_profile() from public;
+revoke all on function public.my_profile() from public;
+revoke all on function private.username_available(text) from public;
+revoke all on function public.username_available(text) from public;
+revoke all on function private.write_my_profile(text, text, boolean, boolean) from public;
+revoke all on function private.complete_onboarding(text, text, boolean) from public;
+revoke all on function public.complete_onboarding(text, text, boolean) from public;
+revoke all on function private.update_my_profile(text, text, boolean) from public;
+revoke all on function public.update_my_profile(text, text, boolean) from public;
+revoke all on function private.profile_by_username(text) from public;
+revoke all on function public.profile_by_username(text) from public;
+grant execute on function private.can_see_learner(uuid, timestamptz) to service_role;
+grant execute on function private.my_profile() to service_role;
+grant execute on function public.my_profile() to service_role;
+grant execute on function private.username_available(text) to service_role;
+grant execute on function public.username_available(text) to service_role;
+grant execute on function private.write_my_profile(text, text, boolean, boolean) to service_role;
+grant execute on function private.complete_onboarding(text, text, boolean) to service_role;
+grant execute on function public.complete_onboarding(text, text, boolean) to service_role;
+grant execute on function private.update_my_profile(text, text, boolean) to service_role;
+grant execute on function public.update_my_profile(text, text, boolean) to service_role;
+grant execute on function private.profile_by_username(text) to service_role;
+grant execute on function public.profile_by_username(text) to service_role;
+
+comment on function private.can_see_learner(uuid, timestamptz) is
+  'Whether the caller may see a learner in full however private: themselves, staff, a current school''s owner or admins.';
+comment on function private.my_profile() is
+  'The signed-in person''s own profile: name, username, public or private, onboarded.';
+comment on function public.my_profile() is
+  'The signed-in person''s own profile: name, username, public or private, onboarded.';
+comment on function private.username_available(text) is
+  'Whether the signed-in person may take a username: ok, taken, invalid or reserved.';
+comment on function public.username_available(text) is
+  'Whether the signed-in person may take a username: ok, taken, invalid or reserved.';
+comment on function private.write_my_profile(text, text, boolean, boolean) is
+  'Writes the signed-in person''s name, username and privacy, checking every rule (onboarding and settings).';
+comment on function private.complete_onboarding(text, text, boolean) is
+  'Onboarding, once: the signed-in person''s name, username and public or private.';
+comment on function public.complete_onboarding(text, text, boolean) is
+  'Onboarding, once: the signed-in person''s name, username and public or private.';
+comment on function private.update_my_profile(text, text, boolean) is
+  'Settings: changes the signed-in person''s name, username or public or private (null leaves one).';
+comment on function public.update_my_profile(text, text, boolean) is
+  'Settings: changes the signed-in person''s name, username or public or private (null leaves one).';
+comment on function private.profile_by_username(text) is
+  'A learner''s profile page: in full when public or the caller may see them, else a lock and a masked username.';
+comment on function public.profile_by_username(text) is
+  'A learner''s profile page: in full when public or the caller may see them, else a lock and a masked username.';
 
 -- ── supabase/schemas/referrals/functions/referrals.sql
 -- ===================================================
@@ -17001,7 +17460,7 @@ begin
   end if;
   if v_me.referred_by is not null then
     if v_me.referred_by = v_inviter.id then
-      return coalesce(v_inviter.display_name, private.short_name(v_inviter.full_name), 'your friend');
+      return coalesce(private.shown_username(v_inviter.username::text, v_inviter.is_private), 'your friend');
     end if;
     raise exception 'invite_already' using errcode = 'P0001';
   end if;
@@ -17013,7 +17472,7 @@ begin
   update public.profiles
      set referred_by = v_inviter.id, referred_at = now()
    where id = v_uid;
-  return coalesce(v_inviter.display_name, private.short_name(v_inviter.full_name), 'your friend');
+  return coalesce(private.shown_username(v_inviter.username::text, v_inviter.is_private), 'your friend');
 end;
 $$;
 
@@ -17098,7 +17557,7 @@ begin
 
   perform private.notify(v_friend.referred_by, 'referral_rewarded', null,
     jsonb_strip_nulls(jsonb_build_object(
-      'friend', coalesce(v_friend.display_name, private.short_name(v_friend.full_name)),
+      'friend', private.shown_username(v_friend.username::text, v_friend.is_private),
       'days', v_days, 'ends', private.track_pass_ends_at(v_track))),
     '/account/invites', 'referral:' || v_id::text, v_friend.id);
   return v_id;
@@ -17178,7 +17637,7 @@ begin
   end if;
   return query
     with f as (
-      select coalesce(p.display_name, private.short_name(p.full_name), 'A friend') as name,
+      select coalesce(private.shown_username(p.username::text, p.is_private), 'A friend') as name,
              p.referred_at,
              case when r.reversed_at is null then r.granted_at end as paid_at,
              r.days
@@ -17741,21 +18200,20 @@ create or replace trigger referral_rewards_append_only
 -- ACCESS: public.profiles
 -- ===================================================
 -- Reads:  A learner reads their own profile; DriveRush staff read all.
---         Schools see their learners' names through school_student_progress.
--- Writes: A learner updates their own full_name and avatar_url. Rows are
---         created by handle_new_user; email follows auth.users.
--- Grants: anon: none; authenticated: SELECT, UPDATE(avatar_url, full_name)
+--         Other learners see a username (masked when private) only through
+--         the leaderboards and profile_by_username; schools see their
+--         learners' names through school_student_progress.
+-- Writes: None from clients (owner, 2026-12-04): the name, username and
+--         public or private go through complete_onboarding and
+--         update_my_profile, which hold the rules. Rows are created by
+--         handle_new_user; email follows auth.users.
+-- Grants: anon: none; authenticated: SELECT
 --         (supabase/schemas/_grants/table_privileges.sql)
 alter table public.profiles enable row level security;
 
 create policy "profiles: read own or staff"
   on public.profiles for select to authenticated
   using (id = (select auth.uid()) or (select private.is_staff()));
-
-create policy "profiles: update own"
-  on public.profiles for update to authenticated
-  using (id = (select auth.uid()))
-  with check (id = (select auth.uid()));
 
 -- ── supabase/schemas/profiles/rls/user_roles_rls.sql
 -- ===================================================
@@ -18650,10 +19108,6 @@ grant execute on function private.is_active_school(uuid) to anon, authenticated;
 -- The promotions shown now (exclusive liveries and ads; never the deal).
 grant execute on function public.active_promos() to anon, authenticated;
 grant execute on function private.active_promos() to anon, authenticated;
--- The leaderboards (owner, 2026-12-03): anyone looks; no ids, a school's
--- board only its people (the private body checks).
-grant execute on function public.leaderboard(text, text, uuid, integer) to anon, authenticated;
-grant execute on function private.leaderboard(text, text, uuid, integer) to anon, authenticated;
 
 -- ── 3c. CHECKs on tables staff write directly (school_liveries) ─────────
 -- A CHECK runs its function as the writer. These only test their own
@@ -18670,8 +19124,6 @@ grant execute on function private.valid_promo_path(text, uuid, text) to authenti
 grant execute on function private.valid_promo_ref(jsonb, uuid, text) to authenticated;
 grant execute on function private.valid_promo_media(jsonb, uuid) to authenticated;
 grant execute on function private.is_promo_path(text) to authenticated;
--- The leaderboard name's rule (the CHECK on profiles; learners update their row).
-grant execute on function private.valid_display_name(text) to authenticated;
 
 -- ── 4. Learners, with their own session ─────────────────────────────────
 grant execute on function public.my_entitlement() to authenticated;
@@ -18698,16 +19150,27 @@ grant execute on function public.choose_track(uuid) to authenticated;
 grant execute on function private.choose_track(uuid) to authenticated;
 grant execute on function private.my_pass_offers() to authenticated;
 grant execute on function private.start_pass_checkout(text, text, uuid, uuid) to authenticated;
--- Points and leaderboards (owner, 2026-12-03): the learner's own rank,
--- school, name and switch.
+-- Points and leaderboards (owner, 2026-12-03): signed in only since
+-- accounts are required (owner, 2026-12-04); no ids, a private learner
+-- masked, a school's board only its people (the private bodies check).
+grant execute on function public.leaderboard(text, text, uuid, integer) to authenticated;
+grant execute on function private.leaderboard(text, text, uuid, integer) to authenticated;
 grant execute on function public.my_leaderboard_rank(text, text, uuid) to authenticated;
 grant execute on function private.my_leaderboard_rank(text, text, uuid) to authenticated;
 grant execute on function public.my_leaderboard_school() to authenticated;
 grant execute on function private.my_leaderboard_school() to authenticated;
-grant execute on function public.my_leaderboard_settings() to authenticated;
-grant execute on function private.my_leaderboard_settings() to authenticated;
-grant execute on function public.set_my_leaderboard_settings(text, boolean) to authenticated;
-grant execute on function private.set_my_leaderboard_settings(text, boolean) to authenticated;
+-- The learner's profile (owner, 2026-12-04): their own, onboarding and
+-- settings, whether a username is free, and another learner's card.
+grant execute on function public.my_profile() to authenticated;
+grant execute on function private.my_profile() to authenticated;
+grant execute on function public.username_available(text) to authenticated;
+grant execute on function private.username_available(text) to authenticated;
+grant execute on function public.complete_onboarding(text, text, boolean) to authenticated;
+grant execute on function private.complete_onboarding(text, text, boolean) to authenticated;
+grant execute on function public.update_my_profile(text, text, boolean) to authenticated;
+grant execute on function private.update_my_profile(text, text, boolean) to authenticated;
+grant execute on function public.profile_by_username(text) to authenticated;
+grant execute on function private.profile_by_username(text) to authenticated;
 -- Learner invites (owner, 2026-12-03): recording who invited them, once,
 -- and their own link, friends and days.
 grant execute on function public.claim_referral(text) to authenticated;
@@ -19002,8 +19465,8 @@ grant select on public.revenue_schedules to authenticated;
 grant select on public.paystack_settlements to authenticated;
 
 -- ── 5. authenticated: the only direct writes ────────────────────────────
--- A learner's own profile fields.
-grant update (full_name, avatar_url) on public.profiles to authenticated;
+-- (A learner's profile is written only through complete_onboarding and
+-- update_my_profile, owner 2026-12-04.)
 -- A learner's own saved progress (the app upserts one row per store). An
 -- upsert's DO UPDATE sets every column it sends, user_id and store included;
 -- the policies keep user_id the caller's own.

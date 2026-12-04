@@ -8,9 +8,10 @@ import { RouterContextProvider } from "react-router";
 import { getToast } from "remix-toast";
 import { inject } from "vitest";
 
+import { signedInMiddleware } from "~/lib/auth/gate.server";
 import { consoleGateMiddleware } from "~/lib/console/gate.server";
 
-import { SEED_PASSWORD, serviceClient } from "../db/helpers";
+import { onboard, SEED_PASSWORD, serviceClient } from "../db/helpers";
 
 export async function signInCookies(
   email: string,
@@ -39,14 +40,20 @@ export function freshEmail(label: string) {
   return `${label}-${crypto.randomUUID().slice(0, 8)}@routes.test`;
 }
 
-export async function makeAccount(label: string, email = freshEmail(label)) {
+/** A confirmed account, onboarded unless asked (as /welcome leaves it). */
+export async function makeAccount(
+  label: string,
+  email = freshEmail(label),
+  { onboarded = true }: { onboarded?: boolean } = {},
+) {
   const { data, error } = await serviceClient().auth.admin.createUser({
     email,
     password: SEED_PASSWORD,
     email_confirm: true,
   });
   if (error) throw error;
-  return { email, id: data.user.id };
+  const username = onboarded ? await onboard(data.user.id, label) : null;
+  return { email, id: data.user.id, username };
 }
 
 export function getRequest(path: string, cookie?: string) {
@@ -113,7 +120,11 @@ export async function run(
 
 /** The flash toast an action set, read back the way the root loader reads it. */
 export async function flashOf(headers: Headers): Promise<string> {
-  const cookie = (headers.get("set-cookie") ?? "").split(";")[0] ?? "";
+  // Every cookie the answer set (a session's may come first).
+  const cookie = headers
+    .getSetCookie()
+    .map((c) => c.split(";")[0] ?? "")
+    .join("; ");
   const { toast } = await getToast(
     new Request("http://localhost/", { headers: { Cookie: cookie } }),
   );
@@ -149,5 +160,20 @@ export async function consoleArgs(args: {
 }): Promise<never> {
   const built = routeArgs(args);
   await consoleGateMiddleware(built, async () => new Response());
+  return built;
+}
+
+/**
+ * `routeArgs` for a loader or action behind the sign-in wall, after the
+ * wall's middleware has let the caller through (`signedInMiddleware`), as
+ * React Router runs it first. A guest or someone not onboarded makes it
+ * throw its redirect, which `run` reads as a 302.
+ */
+export async function signedInArgs(args: {
+  request: Request;
+  params?: Record<string, string>;
+}): Promise<never> {
+  const built = routeArgs(args);
+  await signedInMiddleware(built, async () => new Response());
   return built;
 }

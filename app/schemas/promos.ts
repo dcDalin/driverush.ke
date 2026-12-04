@@ -20,9 +20,42 @@ export const PROMO_SLOTS = [
 ] as const;
 export type PromoSlot = (typeof PROMO_SLOTS)[number];
 
+/**
+ * The vehicles besides the saloon a livery promotion may wrap (owner,
+ * 2026-12-04, for Faras): `BOARD_CARS` without the saloon, whose wrap is
+ * `wrap` and the one a livery needs (a test keeps the two lists in step).
+ */
+export const PROMO_WRAP_CARS = [
+  "hatchback",
+  "wagon",
+  "crossover",
+  "suv",
+  "pickup",
+  "van",
+  "lorry",
+] as const;
+export type PromoWrapCar = (typeof PROMO_WRAP_CARS)[number];
+
+/** The media key of a vehicle's wrap: `wrap` for the saloon, else `wrap_<car>`. */
+export type PromoWrapKind = "wrap" | `wrap_${PromoWrapCar}`;
+export const PROMO_WRAP_KINDS = [
+  "wrap",
+  "wrap_hatchback",
+  "wrap_wagon",
+  "wrap_crossover",
+  "wrap_suv",
+  "wrap_pickup",
+  "wrap_van",
+  "wrap_lorry",
+] as const satisfies readonly PromoWrapKind[];
+
+export function isWrapKind(kind: string): kind is PromoWrapKind {
+  return (PROMO_WRAP_KINDS as readonly string[]).includes(kind);
+}
+
 /** The pictures a promotion can carry, one upload each. */
 export const PROMO_MEDIA_KINDS = [
-  "wrap",
+  ...PROMO_WRAP_KINDS,
   "top_board",
   "billboard",
   "shop_board",
@@ -46,6 +79,8 @@ const QualifiedRef = z.object({
   height: z.number().positive(),
 });
 
+const Wrap = z.object({ hi: QualifiedPath, lo: QualifiedPath });
+
 export const ActivePromoSchema = z.object({
   id: z.uuid(),
   slug: z.string(),
@@ -54,7 +89,10 @@ export const ActivePromoSchema = z.object({
   colours: z.object({ paint: Hex, ink: Hex }),
   weight: z.number().int().min(1).max(10),
   media: z.object({
-    wrap: z.object({ hi: QualifiedPath, lo: QualifiedPath }).optional(),
+    wrap: Wrap.optional(),
+    ...(Object.fromEntries(
+      PROMO_WRAP_CARS.map((car) => [`wrap_${car}`, Wrap.optional()]),
+    ) as Record<`wrap_${PromoWrapCar}`, z.ZodOptional<typeof Wrap>>),
     top_board: QualifiedRef.extend({
       metres: z.object({ width: z.number(), height: z.number() }),
       cut: z.number(),

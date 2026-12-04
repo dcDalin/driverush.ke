@@ -26,7 +26,7 @@ function routeIds(entries: RouteEntry[]): { id: string; file: string }[] {
 
 /** Routes with no page: redirects, files, layouts, and the routes/api fetchers. */
 const NOT_PAGES =
-  /legacy-redirects|invite-link|sitemap-xml|llms-txt|students-export|reports-export|agreement-pdf|layouts\/|routes\/api\//;
+  /legacy-redirects|invite-link|sitemap-xml|llms-txt|students-export|reports-export|agreement-pdf|auth\/google|auth\/sign-out|layouts\/|routes\/api\//;
 
 describe("pageMeta", () => {
   const pages = routeIds(routes as RouteEntry[]).filter(

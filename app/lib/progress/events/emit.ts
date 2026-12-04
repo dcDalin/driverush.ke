@@ -6,9 +6,9 @@
  * (`outbox.ts`, IndexedDB, loaded only once there is something to keep),
  * which sends it when it can. Nothing here waits on the network.
  *
- * A guest's events are kept for this visit only (the one-visit rule) and
- * claimed for their account if they sign in. With accounts off, nothing is
- * recorded.
+ * Everyone practising is signed in (owner, 2026-12-04), but an event can
+ * come before the browser has read the session: it waits as this visit's
+ * and is claimed for the account once it is known (`claimGuestEvents`).
  */
 import { authConfigured } from "~/lib/auth/session";
 

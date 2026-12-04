@@ -40,11 +40,7 @@ export function isTrackStore(store: ProgressStore): boolean {
 
 /** Progress found on the phone the first time accounts were on, kept for the learner's first sign-in. */
 export const LEGACY_KEY = "driverush:legacy-progress";
-/** Marks that this phone has seen accounts on (so old progress was set aside once). */
-export const ACCOUNTS_SEEN_KEY = "driverush:accounts-seen";
 /** The account this phone's progress belongs to (set while signed in). */
 export const SYNCED_USER_KEY = "driverush:synced-user";
 /** The track this phone's board copy belongs to (missing: the own track). */
 export const ACTIVE_TRACK_KEY = "driverush:track";
-/** Per tab: this visit has started (guest progress from before is gone). */
-export const VISIT_KEY = "driverush:visit";

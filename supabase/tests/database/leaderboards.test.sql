@@ -14,7 +14,7 @@
 -- ===================================================
 begin;
 
-select plan(58);
+select plan(53);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -52,6 +52,9 @@ create function pg_temp.person(p_label text) returns uuid language plpgsql as $$
 declare v uuid;
 begin
   v := tests.make_persona(p_label, null, true, p_label || '@points.test');
+  -- The username is the label (the demo seed may have one: it moves aside).
+  update public.profiles set username = username || '_demo' where username = p_label;
+  update public.profiles set username = p_label where id = v;
   -- Old enough that last week's drives are not moved to when they joined.
   update auth.users set created_at = now() - interval '60 days' where id = v;
   return v;
@@ -68,6 +71,9 @@ insert into p values ('ann', pg_temp.person('ann')), ('ben', pg_temp.person('ben
 create function pg_temp.p(k text) returns uuid language sql as $$ select id from p where p.k = $1 $$;
 update auth.users set created_at = now() - interval '60 days'
  where id in (select (j ->> k)::uuid from w, unnest(array['learner_a1', 'learner_a2', 'learner_b', 'staff']) as k);
+update public.profiles as pr set username = k
+  from w, unnest(array['learner_a1', 'learner_a2', 'learner_b']) as k
+ where pr.id = (w.j ->> k)::uuid;
 
 create function pg_temp.points(p_user uuid) returns public.learner_points language sql as $$
   select * from public.learner_points where user_id = p_user
@@ -79,8 +85,9 @@ $$;
 create function pg_temp.board(p_who text, p_board text, p_period text, p_school text default null)
 returns text language sql as $$
   select tests.value_as(p_who, format(
-    $q$select coalesce(string_agg(rank || ':' || display_name || ':' || coalesce(school_name, '-') || ':' || points
-                                  || case when is_me then ':me' else '' end, ' | ' order by rank, display_name), '')
+    $q$select coalesce(string_agg(rank || ':' || username || ':' || coalesce(school_name, '-') || ':' || points
+                                  || case when is_me then ':me' else '' end
+                                  || case when masked then ':masked' else '' end, ' | ' order by rank, username), '')
          from public.leaderboard(%L, %L, %L)$q$, p_board, p_period, p_school))
 $$;
 
@@ -179,21 +186,25 @@ select pg_temp.send(pg_temp.w('staff')::uuid, jsonb_build_array(
   pg_temp.ev('task_attempt', pg_temp.tw(4), pg_temp.drive(pg_temp.task(1), 1000))));
 update public.profiles set full_name = 'Ann Wanjiru' where id = pg_temp.p('ann');
 
-select is(pg_temp.board('anon', 'all', 'week'),
-  '1:Ann W.:-:2660 | 2:Learner_a1:Test School A:500 | 3:Learner_b:Test School B:400 | 4:Learner_a2:Test School A:300 | 5:Ben:-:100 | 5:Dan:-:100 | 7:Cat:-:50',
-  'everyone this week: names as "First L.", the school, ties share a rank; no staff, no one with nothing');
-select is(pg_temp.board(pg_temp.p('ann')::text, 'theory', 'all'), '1:Ann W.:-:800:me',
+select is(pg_temp.board(pg_temp.p('eve')::text, 'all', 'week'),
+  '1:ann:-:2660 | 2:learner_a1:Test School A:500 | 3:learner_b:Test School B:400 | 4:learner_a2:Test School A:300 | 5:ben:-:100 | 5:dan:-:100 | 7:cat:-:50',
+  'everyone this week: usernames, the school, ties share a rank; no staff, no one with nothing');
+select is(pg_temp.board(pg_temp.p('ann')::text, 'theory', 'all'), '1:ann:-:800:me',
   'theory all time: only learners with theory points; the caller''s row is marked');
 select is(pg_temp.board(pg_temp.p('cat')::text, 'board', 'all'),
-  '1:Ann W.:-:1860 | 2:Ben:-:900 | 2:Dan:-:900 | 4:Cat:-:750:me | 5:Learner_a1:Test School A:500 | 6:Learner_b:Test School B:400 | 7:Learner_a2:Test School A:300',
+  '1:ann:-:1860 | 2:ben:-:900 | 2:dan:-:900 | 4:cat:-:750:me | 5:learner_a1:Test School A:500 | 6:learner_b:Test School B:400 | 7:learner_a2:Test School A:300',
   'the board all time');
 select is(pg_get_function_result('public.leaderboard(text, text, uuid, integer)'::regprocedure),
-  'TABLE(rank integer, display_name text, school_name text, points integer, is_me boolean)',
-  'a board row is a rank, a name, a school, points and whether it is me: no id, email or full name');
-select is(tests.value_as('anon', $$select count(*) from public.leaderboard('all', 'all', null, 2)$$), '2',
+  'TABLE(rank integer, username text, masked boolean, is_private boolean, full_name text, school_name text, points integer, is_me boolean)',
+  'a board row is a rank, a username, a school, points and whether it is me: no id or email');
+select is(tests.value_as(pg_temp.p('cat')::text, $$select count(*) filter (where full_name is not null) from public.leaderboard('all', 'all')$$), '0',
+  'a learner gets no full names');
+select is(tests.value_as(pg_temp.p('eve')::text, $$select count(*) from public.leaderboard('all', 'all', null, 2)$$), '2',
   'a board shows at most the limit asked');
-select is(tests.sqlstate_as('anon', $$select count(*) from public.leaderboard('signs', 'all')$$), 'P0001',
+select is(tests.sqlstate_as(pg_temp.p('eve')::text, $$select count(*) from public.leaderboard('signs', 'all')$$), 'P0001',
   'an unknown board is refused');
+select is(tests.sqlstate_as('anon', $$select count(*) from public.leaderboard('all', 'all')$$), '42501',
+  'a guest cannot look (accounts are required, owner 2026-12-04)');
 
 -- ── My rank ────────────────────────────────────────────────────────────
 select is(tests.value_as(pg_temp.p('cat')::text,
@@ -210,77 +221,51 @@ select is(tests.value_as(pg_temp.w('staff'),
   $$select coalesce(rank::text, '-') || ',' || listed from public.my_leaderboard_rank('board', 'all')$$),
   '-,false', 'staff are never listed, even with points');
 
--- ── Hiding ─────────────────────────────────────────────────────────────
-select tests.run_as(pg_temp.p('ann')::text, $$select public.set_my_leaderboard_settings(null, false)$$);
-select is(pg_temp.board('anon', 'theory', 'all'), '', 'a learner who hides themselves leaves every board');
-select is(tests.value_as(pg_temp.p('ann')::text,
-  $$select coalesce(rank::text, '-') || ',' || points || ',' || listed from public.my_leaderboard_rank('all', 'all')$$),
-  '-,2660,false', 'and sees their points, unlisted');
-select is(tests.value_as(pg_temp.p('cat')::text, $$select rank from public.my_leaderboard_rank('all', 'week')$$),
-  '6', 'everyone below moves up');
-select tests.run_as(pg_temp.p('ann')::text, $$select public.set_my_leaderboard_settings(null, true)$$);
-
--- ── Names ──────────────────────────────────────────────────────────────
-select tests.run_as(pg_temp.p('ann')::text, $$select public.set_my_leaderboard_settings('  Annie   the   Driver ', null)$$);
-select is((select display_name from public.profiles where id = pg_temp.p('ann')), 'Annie the Driver',
-  'a name is trimmed, its spaces made single');
-select is(tests.value_as(pg_temp.p('ann')::text, 'select shown_name from public.my_leaderboard_settings()'),
-  'Annie the Driver', 'and shown');
-select is(pg_temp.board('anon', 'theory', 'all'), '1:Annie the Driver:-:800', 'on the boards');
-select is(tests.sqlstate_as(pg_temp.p('ann')::text, $$select public.set_my_leaderboard_settings('ann@mail.com')$$), 'P0001',
-  'an email is refused as a name');
-select is(tests.sqlstate_as(pg_temp.p('ann')::text, $$select public.set_my_leaderboard_settings('visit www.example')$$), 'P0001',
-  'a link is refused');
-select is(tests.sqlstate_as(pg_temp.p('ann')::text, $$select public.set_my_leaderboard_settings('Ann driverush.ke')$$), 'P0001',
-  'a web address is refused');
-select is(tests.sqlstate_as(pg_temp.p('ann')::text, $$select public.set_my_leaderboard_settings('Call 0712 345 678')$$), 'P0001',
-  'a phone number is refused');
-select is(tests.sqlstate_as(pg_temp.p('ann')::text, $$select public.set_my_leaderboard_settings('A')$$), 'P0001',
-  'one letter is too short');
-select is(tests.sqlstate_as(pg_temp.p('ann')::text, format('select public.set_my_leaderboard_settings(%L)', repeat('a', 41))), 'P0001',
-  'over 40 is too long');
-select tests.run_as(pg_temp.p('ann')::text, $$select public.set_my_leaderboard_settings('', null)$$);
-select is(tests.value_as(pg_temp.p('ann')::text, 'select coalesce(display_name, ''-'') || '','' || shown_name from public.my_leaderboard_settings()'),
-  '-,Ann W.', 'an empty name goes back to the first name and initial');
-select is(tests.sqlstate_as(pg_temp.p('ann')::text, format($$update public.profiles set display_name = 'Hacker', leaderboard_visible = false where id = %L$$, pg_temp.p('ann'))), '42501',
-  'a learner cannot write the name or the switch directly');
+-- ── A private profile: masked to other learners (owner, 2026-12-04) ──
+select tests.run_as(pg_temp.p('ann')::text, $$select public.update_my_profile(null, null, true)$$);
+select is(pg_temp.board(pg_temp.p('cat')::text, 'theory', 'all'), '1:a****:-:800:masked',
+  'a private learner stays listed, their username masked');
+select is(pg_temp.board(pg_temp.p('ann')::text, 'theory', 'all'), '1:ann:-:800:me',
+  'they see their own row in full');
+select is(pg_temp.board(pg_temp.w('staff'), 'theory', 'all'), '1:ann:-:800',
+  'DriveRush staff see through the mask');
+select is(tests.value_as(pg_temp.w('staff'), $$select full_name from public.leaderboard('theory', 'all')$$),
+  'Ann Wanjiru', 'and get the full name');
+select is(tests.value_as(pg_temp.p('ann')::text, $$select rank from public.my_leaderboard_rank('all', 'week')$$),
+  '1', 'a private learner keeps their place');
+select is(tests.sqlstate_as(pg_temp.p('ann')::text, format($$update public.profiles set is_private = false, username = 'hacker' where id = %L$$, pg_temp.p('ann'))), '42501',
+  'a learner cannot write their username or privacy directly');
+select tests.run_as(pg_temp.p('ann')::text, $$select public.update_my_profile(null, null, false)$$);
 
 -- ── A school's board: its current students, its people ─────────────────
 insert into public.school_student_links (school_id, branch_id, email, user_id)
 values (pg_temp.w('school_a')::uuid, pg_temp.w('a1')::uuid, 'dan@points.test', pg_temp.p('dan'));
 select is(pg_temp.board(pg_temp.w('owner_a'), 'all', 'week', pg_temp.w('school_a')),
-  '1:Learner_a1:Test School A:500 | 2:Learner_a2:Test School A:300',
+  '1:learner_a1:Test School A:500 | 2:learner_a2:Test School A:300',
   'a school''s board lists only its students (not a pending invite, not another school''s)');
 select is(pg_temp.board(pg_temp.w('learner_a1'), 'all', 'week', pg_temp.w('school_a')),
-  '1:Learner_a1:Test School A:500:me | 2:Learner_a2:Test School A:300', 'its students look at it');
+  '1:learner_a1:Test School A:500:me | 2:learner_a2:Test School A:300', 'its students look at it');
 select is(pg_temp.board(pg_temp.w('admin_a1'), 'all', 'week', pg_temp.w('school_a')) <> '', true, 'so do its admins');
+update public.profiles set is_private = true where id = pg_temp.w('learner_a2')::uuid;
+select is(pg_temp.board(pg_temp.w('learner_a1'), 'all', 'week', pg_temp.w('school_a')),
+  '1:learner_a1:Test School A:500:me | 2:l****:Test School A:300:masked', 'a private classmate is masked to the class');
+select is(pg_temp.board(pg_temp.w('owner_a'), 'all', 'week', pg_temp.w('school_a')),
+  '1:learner_a1:Test School A:500 | 2:learner_a2:Test School A:300', 'but never to the school''s owner');
+select is(tests.value_as(pg_temp.w('admin_a1'), format($$select string_agg(full_name, ',' order by rank) from public.leaderboard('all', 'week', %L)$$, pg_temp.w('school_a'))),
+  'Learner_a1,Learner_a2', 'its owner and admins get every full name on its board');
+select is(tests.value_as(pg_temp.w('owner_a'), $$select count(*) filter (where full_name is not null) from public.leaderboard('all', 'week')$$), '0',
+  'on the everyone board a school''s people are learners like any other');
+update public.profiles set is_private = false where id = pg_temp.w('learner_a2')::uuid;
 select is(pg_temp.board(pg_temp.w('staff'), 'all', 'week', pg_temp.w('school_a')) <> '', true, 'and DriveRush staff');
 select is(tests.sqlstate_as(pg_temp.w('learner_free'), format($$select count(*) from public.leaderboard('all', 'week', %L)$$, pg_temp.w('school_a'))), '42501',
   'a learner of no school cannot look at it');
 update public.school_student_links set pass_ends_at = now() - interval '31 days' where id = pg_temp.w('link_a2')::uuid;
 select is(pg_temp.board(pg_temp.w('owner_a'), 'all', 'week', pg_temp.w('school_a')),
-  '1:Learner_a1:Test School A:500', 'a past student leaves the school''s board');
+  '1:learner_a1:Test School A:500', 'a past student leaves the school''s board');
 select is(tests.sqlstate_as(pg_temp.w('learner_a2'), format($$select count(*) from public.leaderboard('all', 'week', %L)$$, pg_temp.w('school_a'))), '42501',
   'and can no longer look at it');
 select is(tests.value_as(pg_temp.w('learner_a1'), 'select school_name from public.my_leaderboard_school()'),
   'Test School A', 'a student''s "My school" is their current school');
-
--- ── The name rule, on the app's examples (display-name.test.ts) ────────
-select is(
-  (select string_agg(coalesce(private.short_name(x), '<null>'), ' | ' order by n)
-     from unnest(array['Mark Kamau', '  wanjiru  ', 'Achieng Atieno Otieno', 'mary wambui', '', null,
-                       'a@b.com', 'J']) with ordinality as t(x, n)),
-  'Mark K. | wanjiru | Achieng O. | mary W. | <null> | <null> | <null> | <null>',
-  'a full name shows as first name and the surname''s initial, as the app does');
-select is(
-  (select bool_and(private.valid_display_name(x))
-     from unnest(array['Mark K.', 'Achieng the Ace', 'Baraka M. (Kilimani)', 'Jo']) as x),
-  true, 'the names the app allows are allowed');
-select is(
-  (select bool_or(private.valid_display_name(x))
-     from unnest(array['A', 'ann@mail.com', 'visit www.example', 'Ann driverush.ke', 'Call 0712 345 678',
-                       'https://x', '12', '  Mark', 'Mark  K.', repeat('a', 41)]) as x),
-  false, 'the names the app refuses are refused');
 
 -- ── The points tables are no client's ──────────────────────────────────
 select is(tests.sqlstate_as(pg_temp.p('ann')::text, 'select count(*) from public.learner_points'), '42501',

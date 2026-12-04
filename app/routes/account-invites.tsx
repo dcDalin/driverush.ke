@@ -135,7 +135,7 @@ export default function AccountInvites({ loaderData }: Route.ComponentProps) {
                 >
                   <div className="flex min-w-0 flex-col">
                     <span className="truncate font-semibold text-ink">
-                      {friend.name}
+                      {/\s/.test(friend.name) ? friend.name : `@${friend.name}`}
                     </span>
                     <span className="text-[13px] text-ink-3">
                       Joined {DATE.format(new Date(friend.joinedAt))}

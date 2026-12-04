@@ -1,37 +1,47 @@
 /**
  * Points and leaderboards (owner, 2026-12-03): everyone, the learner's own
- * school, theory; this week or all time. A learner shows as "Halima A." with
- * their school, sees their own place, and can hide; a school's owner sees
- * the top of their class on the overview. Schools are never ranked.
+ * school, theory; this week or all time. Owner, 2026-12-04: a learner shows
+ * by their @username, linked to their profile, with their school; a private
+ * profile is a lock and "h****" to other learners, never to their school; a
+ * school's owner sees the top of their class on the overview. Schools are
+ * never ranked.
  *
- * Halima (Blixen, seeded with points) hides herself and shows again before
+ * Halima (Blixen, seeded with points) goes private and public again before
  * the test ends, so the demo is left as the seed made it.
  */
-import { open } from "../../support/flows";
+import { newLearner, open } from "../../support/flows";
 import { expect, schoolId, test } from "../../support/personas";
 import { say } from "../../support/teach";
 
-const NAME = "Halima A.";
 const SCHOOL = "Blixen Auto Driving School";
 
-test("a learner finds herself on every board, hides, and shows again", async ({
+test("a learner finds herself by username, goes private, and shows again", async ({
   as,
   person,
+  db,
 }) => {
+  const { data: profile } = await db
+    .from("profiles")
+    .select("username")
+    .eq("email", "halima@learner.test")
+    .single();
+  const handle = `@${profile!.username}`;
+  const masked = `@${profile!.username![0]}****`;
+
   const learner = await as("halima@learner.test");
   await say(
     learner,
     "Learner",
-    "Halima opens the leaderboards: her first name, her initial, her school",
+    "Halima opens the leaderboards: her username and her school",
   );
   await open(learner, "/leaderboard?period=all");
   const everyone = learner.getByRole("list", { name: "Everyone, all time" });
-  const me = everyone.getByRole("listitem").filter({ hasText: NAME });
+  const me = everyone.getByRole("listitem").filter({ hasText: handle });
   await expect(me).toContainText(SCHOOL);
   await expect(me).toContainText("(you)");
   // Her own place, pinned under the board.
   const place = learner.getByRole("region", { name: "Your place" });
-  await expect(place).toContainText(NAME);
+  await expect(place).toContainText(handle);
   await expect(place).toContainText(/#\d+/);
 
   await say(
@@ -45,71 +55,70 @@ test("a learner finds herself on every board, hides, and shows again", async ({
     learner
       .getByRole("list", { name: `${SCHOOL}, all time` })
       .getByRole("listitem")
-      .filter({ hasText: NAME }),
-  ).toBeVisible();
-  await learner.getByRole("tab", { name: "Theory" }).click();
-  await expect(learner).toHaveURL(/tab=theory/);
-  await expect(
-    learner.getByRole("list", { name: "Theory, all time" }),
+      .filter({ hasText: handle }),
   ).toBeVisible();
 
-  await say(learner, "Learner", "This week: a new week starts every Monday");
-  await learner.getByRole("radio", { name: "This week" }).click();
-  // The week is the default: the address drops "period".
-  await expect(learner).not.toHaveURL(/period=all/);
-  await expect(
-    learner
-      .getByRole("list", { name: "Theory, this week" })
-      .or(learner.getByText(/No points yet this week/)),
-  ).toBeVisible();
+  const other = await person();
+  await other.goto("/");
+  await newLearner(other, "board-peek");
+  await say(
+    other,
+    "Learner",
+    "Someone else opens Halima's profile from the board",
+  );
+  await open(other, "/leaderboard?period=all");
+  await other
+    .getByRole("list", { name: "Everyone, all time" })
+    .getByRole("link", { name: handle })
+    .click();
+  await expect(other).toHaveURL(new RegExp(`/${profile!.username}$`));
+  await expect(other.getByText(SCHOOL)).toBeVisible();
 
   try {
     await say(
       learner,
       "Learner",
-      "Hides herself in her settings: she keeps her points, nobody sees her",
+      "Halima makes her profile private in her settings",
     );
     await open(learner, "/account/settings");
-    const visible = learner.getByRole("switch", {
-      name: "Show me on leaderboards",
-    });
-    await expect(visible).toBeChecked();
-    await visible.click();
-    await expect(
-      learner.getByText("You're hidden from the leaderboards."),
-    ).toBeVisible();
+    await learner.getByRole("switch", { name: "Private profile" }).click();
+    await learner.getByRole("button", { name: "Save profile" }).click();
+    await expect(learner.getByText("Your profile is saved.")).toBeVisible();
 
-    const guest = await person();
-    await say(guest, "Guest", "Someone else looks: Halima is not listed");
-    await open(guest, "/leaderboard?period=all");
-    await expect(
-      guest.getByRole("list", { name: "Everyone, all time" }),
-    ).toBeVisible();
-    await expect(
-      guest
-        .getByRole("list", { name: "Everyone, all time" })
-        .getByText(NAME, { exact: true }),
-    ).toHaveCount(0);
-  } finally {
-    await say(learner, "Learner", "Shows herself again");
-    await open(learner, "/account/settings");
-    const visible = learner.getByRole("switch", {
-      name: "Show me on leaderboards",
-    });
-    if (!(await visible.isChecked())) {
-      await visible.click();
-      await expect(
-        learner.getByText("You're on the leaderboards."),
-      ).toBeVisible();
-    }
-  }
-  await open(learner, "/leaderboard?period=all");
-  await expect(
-    learner
+    await say(
+      other,
+      "Learner",
+      "The other learner sees a lock and h****, no link",
+    );
+    await open(other, "/leaderboard?period=all");
+    const row = other
       .getByRole("list", { name: "Everyone, all time" })
       .getByRole("listitem")
-      .filter({ hasText: NAME }),
-  ).toBeVisible();
+      .filter({ hasText: masked });
+    await expect(row.first()).toBeVisible();
+    await expect(
+      other.getByRole("list", { name: "Everyone, all time" }).getByText(handle),
+    ).toHaveCount(0);
+    await open(other, `/${profile!.username}`);
+    await expect(
+      other.getByText("This profile is private.", { exact: false }),
+    ).toBeVisible();
+
+    const owner = await as("owner@blixen.test");
+    await say(owner, "Owner", "Her school still sees who she is");
+    await open(owner, `/${profile!.username}`);
+    await expect(owner.getByText("This profile is private")).toHaveCount(0);
+    await expect(owner.getByText(SCHOOL)).toBeVisible();
+  } finally {
+    await say(learner, "Learner", "Halima goes public again");
+    await open(learner, "/account/settings");
+    const toggle = learner.getByRole("switch", { name: "Private profile" });
+    if (await toggle.isChecked()) {
+      await toggle.click();
+      await learner.getByRole("button", { name: "Save profile" }).click();
+      await expect(learner.getByText("Your profile is saved.")).toBeVisible();
+    }
+  }
 });
 
 test("a school owner sees the top of the class on the overview", async ({

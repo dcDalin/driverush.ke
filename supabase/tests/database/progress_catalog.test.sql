@@ -71,7 +71,10 @@ select private.catalog_sync((select j from cat));
 select is((select count(*)::int from public.catalog_level_aliases where alias = 'old-roads'), 0, 'and dropped when the file drops it');
 
 -- Who reads it.
-select is(tests.value_as(pg_temp.w('staff'), 'select count(*)::text from public.catalog_levels where course_id = ''board'''), '60',
+-- Every board row, as the database holds it: the count moves with the
+-- content (board lessons, 2026-12-04), so it is read, not written here.
+select is(tests.value_as(pg_temp.w('staff'), 'select count(*)::text from public.catalog_levels where course_id = ''board'''),
+  (select count(*)::text from public.catalog_levels where course_id = 'board'),
   'DriveRush staff read the catalog');
 select is(tests.value_as(pg_temp.w('learner_a1'), 'select count(*)::text from public.catalog_levels'), '0',
   'a learner reads nothing of it directly (the app ships its own copy)');

@@ -4,7 +4,7 @@
  * first drive, one free mock test, three rounds a day in each sign trainer.
  * Everything locked is shown, never hidden, with the same gold "Pass" chip:
  *
- *   - a guest sees the locks on the course map (`/learn`) and the levels
+ *   - a free learner sees the locks on the course map (`/learn`) and the levels
  *     list, and each unit says how much of it is free;
  *   - a free learner opens a walled level, or a walled level's `?task=`
  *     link, and meets the wall with what is free and what a pass opens;
@@ -14,7 +14,7 @@
  */
 import type { Page } from "@playwright/test";
 
-import { open } from "../../support/flows";
+import { newLearner, open } from "../../support/flows";
 import { expect, test } from "../../support/personas";
 import { say } from "../../support/teach";
 
@@ -31,11 +31,15 @@ async function openCourseMap(page: Page) {
   await expect(page.locator("[data-totals]")).not.toBeEmpty();
 }
 
-test("a guest sees what is free and what needs a pass", async ({ person }) => {
+test("a free learner sees what is free and what needs a pass", async ({
+  person,
+}) => {
   const guest = await person();
+  await guest.goto("/");
+  await newLearner(guest, "paywall");
   await say(
     guest,
-    "Guest",
+    "Learner",
     "Opens the course map: every lock is shown, with the same gold Pass chip",
   );
   await openCourseMap(guest);
@@ -50,7 +54,7 @@ test("a guest sees what is free and what needs a pass", async ({ person }) => {
 
   await say(
     guest,
-    "Guest",
+    "Learner",
     "The levels list says the same: level 15 needs a pass, level 14 is free",
   );
   await open(guest, "/model-town-board/levels");
@@ -107,9 +111,11 @@ test("the sign chart gives three free rounds a day, then says so", async ({
   person,
 }) => {
   const guest = await person();
+  await guest.goto("/");
+  await newLearner(guest, "paywall");
   await say(
     guest,
-    "Guest",
+    "Learner",
     "Practises the Pelican sign chart: three free rounds today",
   );
   await open(guest, "/road-signs/pelican");
@@ -131,7 +137,7 @@ test("the sign chart gives three free rounds a day, then says so", async ({
 
   await say(
     guest,
-    "Guest",
+    "Learner",
     "The fourth round is tomorrow's: the limit card, with what a pass opens",
   );
   const limit = guest.getByRole("region", { name: /today's 3 rounds/ });

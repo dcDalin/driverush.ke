@@ -52,9 +52,6 @@ describe("points", () => {
         "week",
       ),
     ).toMatch(/No points yet this week/);
-    expect(myRankLine({ ...me, rank: null }, "all", true)).toBe(
-      "You're hidden from the leaderboards. You have 1,240 points.",
-    );
   });
 
   it("format with thousands", () => {

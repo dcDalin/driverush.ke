@@ -162,7 +162,7 @@ function DefaultCard() {
       header={
         <>
           <Wordmark />
-          <Stamp>Free · No signup</Stamp>
+          <Stamp>Free account</Stamp>
         </>
       }
     >
@@ -208,7 +208,7 @@ function BoardCard() {
       header={
         <>
           <Wordmark tone="paper" />
-          <Stamp>Free · No signup</Stamp>
+          <Stamp>Free account</Stamp>
         </>
       }
     >

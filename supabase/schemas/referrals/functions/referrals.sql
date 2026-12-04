@@ -52,7 +52,7 @@ begin
   end if;
   if v_me.referred_by is not null then
     if v_me.referred_by = v_inviter.id then
-      return coalesce(v_inviter.display_name, private.short_name(v_inviter.full_name), 'your friend');
+      return coalesce(private.shown_username(v_inviter.username::text, v_inviter.is_private), 'your friend');
     end if;
     raise exception 'invite_already' using errcode = 'P0001';
   end if;
@@ -64,7 +64,7 @@ begin
   update public.profiles
      set referred_by = v_inviter.id, referred_at = now()
    where id = v_uid;
-  return coalesce(v_inviter.display_name, private.short_name(v_inviter.full_name), 'your friend');
+  return coalesce(private.shown_username(v_inviter.username::text, v_inviter.is_private), 'your friend');
 end;
 $$;
 
@@ -149,7 +149,7 @@ begin
 
   perform private.notify(v_friend.referred_by, 'referral_rewarded', null,
     jsonb_strip_nulls(jsonb_build_object(
-      'friend', coalesce(v_friend.display_name, private.short_name(v_friend.full_name)),
+      'friend', private.shown_username(v_friend.username::text, v_friend.is_private),
       'days', v_days, 'ends', private.track_pass_ends_at(v_track))),
     '/account/invites', 'referral:' || v_id::text, v_friend.id);
   return v_id;
@@ -229,7 +229,7 @@ begin
   end if;
   return query
     with f as (
-      select coalesce(p.display_name, private.short_name(p.full_name), 'A friend') as name,
+      select coalesce(private.shown_username(p.username::text, p.is_private), 'A friend') as name,
              p.referred_at,
              case when r.reversed_at is null then r.granted_at end as paid_at,
              r.days

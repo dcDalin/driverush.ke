@@ -559,7 +559,8 @@ as $$
       from public.catalog_levels as l
       left join public.learner_level_progress as lp
         on lp.track_id = p_track_id and lp.level_id = l.id
-     where l.kind = 'lesson' and l.retired_at is null
+     -- The theory course's own: board lessons are kind 'lesson' too.
+     where l.course_id = 'theory' and l.kind = 'lesson' and l.retired_at is null
   ),
   scored as (
     select b.weight,

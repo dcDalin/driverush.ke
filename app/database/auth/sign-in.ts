@@ -1,8 +1,10 @@
 /**
- * Signing in with the browser's client: Google (the first choice), or an
- * email and password. A new password account confirms its email with a
- * 6-digit code, and a forgotten password is replaced with one. Each returns
- * a Result whose error is a sentence for the sign-in sheet.
+ * Signing in, from the account pages' server actions (owner, 2026-12-04:
+ * the request's client, so the session's cookies go back on the answer):
+ * Google (the first choice), or an email and password. A new password
+ * account confirms its email with a 6-digit code, and a forgotten password
+ * is replaced with one. Each returns a Result whose error is a sentence for
+ * the page.
  */
 import type { AuthError } from "@supabase/supabase-js";
 
@@ -11,7 +13,7 @@ import type { TypedSupabaseClient } from "../types";
 
 type AuthFailure = Pick<AuthError, "code" | "status" | "message">;
 
-/** The sheet moves on to the code step when a sign-in ends with this. */
+/** Sign-in moves on to the code page when it ends with this. */
 export const EMAIL_NOT_CONFIRMED =
   "Confirm your email first. We sent you a code.";
 
@@ -141,14 +143,29 @@ export async function signInWithPassword(
   return settle(error);
 }
 
-export async function signInWithGoogle(
+/**
+ * Google's address to send the browser to, started on the server (PKCE: the
+ * code's verifier rides in a cookie the server client sets). Google sends
+ * them back to `redirectTo` (`/auth/callback`), which swaps the code.
+ */
+export async function googleSignInUrl(
   supabase: TypedSupabaseClient,
   redirectTo: string,
-) {
-  const { error } = await supabase.auth.signInWithOAuth({
+): Promise<Result<string>> {
+  const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo },
+    options: { redirectTo, skipBrowserRedirect: true },
   });
+  if (error) return settle(error) as Result<never>;
+  return data.url ? ok(data.url) : fail(signInErrorMessage(null));
+}
+
+/** Google's return trip: the code in the address becomes a session. */
+export async function exchangeSignInCode(
+  supabase: TypedSupabaseClient,
+  code: string,
+) {
+  const { error } = await supabase.auth.exchangeCodeForSession(code);
   return settle(error);
 }
 

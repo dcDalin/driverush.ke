@@ -39,7 +39,7 @@ one car per vehicle, is the example: `scripts/sponsor-art/stega/`).
 |                               | A driving school                                                | A partner (ride-hailing app, brand)                                     |
 | ----------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Stored as                     | `school_liveries`, its files in the school-media bucket         | an exclusive-livery promotion (`promos`, kind `livery`), in promo-media |
-| Cars painted                  | Every board vehicle given                                       | The saloon only (the board's learner car)                               |
+| Cars painted                  | Every board vehicle given                                       | The saloon, and any other vehicles it runs (`wrap_<car>`)               |
 | Roof board                    | Optional                                                        | Optional                                                                |
 | Room (banner, posters, marks) | Yes                                                             | No                                                                      |
 | Who sees it                   | Learners on that school's pass; every learner while it sponsors | Learners with no pass, taking turns with the others (at most 5 live)    |
@@ -50,9 +50,11 @@ Ride-hailing partners (Faras, Yego and the like) are partners: their cars
 wear no roof board, so their promotion has a wrap and no `top_board`.
 Exclusive liveries and their rules: [promotions.md](promotions.md).
 
-A partner's exclusive livery paints only the saloon today; a learner who
-picked another vehicle sees it plain. Painting every vehicle for a partner
-is a code change (`promoSponsor` in `app/lib/promos/sponsors.ts`).
+A partner's exclusive livery paints the saloon (`wrap`, the one it needs)
+and any other vehicles it has wraps for (`wrap_hatchback`, `wrap_suv`, ...;
+owner, 2026-12-04). A learner who has not picked a car gets one of the
+wrapped ones; one who picked another vehicle sees it plain. Faras, the
+first premium client, wraps the saloon, hatchback, SUV and pickup.
 
 ## 3. Make it locally
 
@@ -116,10 +118,13 @@ default in for a livery with none. `brand` is read by the full local seed
 only; the console and `livery:publish` take the school's brand colours from
 its profile.
 
-A partner's exclusive livery reuses the same build for its saloon: its
-`promo.json` points at the saloon wrap and, if any, the roof board
-(`seed/fixtures/promos/heltz-exclusive/promo.json` is the example; drop its
-`top_board` for cars with none).
+A partner's brand file says `"promo": true` and lists its vehicles in
+`cars`: the build then writes its wraps and `logo.webp` straight into
+`seed/fixtures/promos/<slug>/` (no room art, no `logo-mono.webp`, no
+`livery.json`). Its `promo.json` names the saloon's wrap under `wrap`, the
+others under `wraps`, and leaves out `top_board` for cars with none:
+`seed/fixtures/promos/faras/` and `scripts/sponsor-art/faras/` are the
+example.
 
 ### 3.3 Check it on the local stack
 
@@ -170,7 +175,8 @@ The partner must exist there first: a school is made in the hosted console
   on to **Board pictures**, takes them in the browser and saves them. Then
   **Preview** and **Publish**.
 - **A partner:** **Promotions**, its promotion, upload the saloon wrap
-  (`saloon-wrap4-hi.webp`) and, if any, the roof board; switch it on.
+  (`saloon-wrap4-hi.webp`), each other vehicle's (`Car wrap: hatchback`,
+  ...), the logo and, if any, the roof board; switch it on.
 
 ### From a terminal
 

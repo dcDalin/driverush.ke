@@ -707,11 +707,10 @@ is stored and counted: `docs/progress.md`, section 11.
   its card, and the course's share in the ring beside Continue. A signed-in
   learner's figures come from the phone and the database, the higher of
   the two.
-- A guest plays every free lesson, but keeps nothing beyond the tab it was
-  played in (`app/lib/progress/guest-visit.ts`). Every lesson, review,
-  mistakes and road-test page says so under its top bar, with Sign in
-  (`app/components/lesson/guest-banner.tsx`, owner 2026-12-02); it is never
-  dismissed. The leave dialog says the same.
+- Every lesson is behind the sign-in wall (owner, 2026-12-04: accounts are
+  required), so a learner's lessons, mistakes and streak are always kept on
+  their account, on any phone ([accounts.md](accounts.md)). There is no
+  guest mode and no guest banner.
 
 ## Review and Mistakes
 

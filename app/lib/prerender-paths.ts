@@ -8,7 +8,8 @@
  * so this file reads the sign data and the blog files from disk and imports
  * nothing but dependency-free helpers.
  *
- * Never prerendered: pages about one person, pages drawn from data that
+ * Never prerendered: pages behind the sign-in wall (`layouts/signed-in`)
+ * and the account pages, pages about one person, pages drawn from data that
  * changes (a school's own page), the share landing (its query is the page),
  * the authoring tools, the API, the theory course while it is switched off,
  * and retired addresses that only redirect.
@@ -23,6 +24,11 @@ export const NEVER_PRERENDERED: readonly RegExp[] = [
   // The leaderboards carry the learner's own row, and a build with
   // accounts off answers them 404.
   /^\/(s|pass|school|console|auth|tools|api|account|leaderboard|i)(\/|$)/,
+  // Behind the wall (owner, 2026-12-04: accounts are required): every
+  // product page is the person's own, and the account pages read cookies.
+  /^\/(home|learn|welcome|sign-in|sign-up|sign-out|forgot-password|reset-password)(\/|$)/,
+  /^\/model-town-board\/(levels|play|learn)(\/|$)/,
+  /^\/road-signs\/(pelican|3d)$/,
   // Theory is behind VITE_THEORY: off, /theory is not found, and a build
   // must not fail on it. Its pages read the phone's progress anyway.
   /^\/theory(\/|$)/,

@@ -8,14 +8,15 @@ import { ClassFold, SignClassList } from "~/components/brand/sign-class-list";
 import { SignCredit } from "~/components/brand/sign-credit";
 import { SignTrainerList } from "~/components/brand/sign-trainer-list";
 import { CourseStart } from "~/components/course/course-start";
-import { SignCheck } from "~/components/home/sign-check";
 import { PageHero } from "~/components/page/page-hero";
 import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
 import {
   SIGN_CATEGORIES,
   type SignShape,
   type SignTone,
 } from "~/data/road-signs-reference";
+import { signUpHref } from "~/lib/auth/hrefs";
 import { ogCardAlt, ogCardPath } from "~/lib/og-cards";
 import { masteredCount } from "~/lib/pelican-progress";
 import {
@@ -43,7 +44,7 @@ export function meta(_: Route.MetaArgs) {
   return [
     ...pageMeta({
       title: "Road signs in Kenya and meanings, with PDF chart",
-      description: `${SIGN_COUNT} Kenyan road signs with pictures and meanings, by class, and a free printable PDF chart. Learn them on the Pelican chart or in 3D, no signup.`,
+      description: `${SIGN_COUNT} Kenyan road signs with pictures and meanings, by class, and a free printable PDF chart. Learn them on the Pelican chart or in 3D with a free account.`,
       path: PATH,
       ogImage: ogCardPath("road-signs"),
       ogImageAlt: ogCardAlt("road-signs"),
@@ -179,7 +180,7 @@ export default function RoadSigns() {
             Kenya road signs. <em>{`All ${SIGN_COUNT}.`}</em>
           </>
         }
-        lede={`The signs on the Pelican chart and what each one means, learnt ${ROUND_SIZE} at a time. Free, no signup.`}
+        lede={`The signs on the Pelican chart and what each one means, learnt ${ROUND_SIZE} at a time. Free with an account.`}
       >
         <section
           aria-label="Road-sign trainers"
@@ -222,7 +223,7 @@ export default function RoadSigns() {
                 kind: "page",
                 path: "/road-signs",
                 title: `${SIGN_COUNT} Kenyan road signs, with what each one means`,
-                text: "The Pelican chart, plus 3D signs you can spin. Free, no signup.",
+                text: "The Pelican chart, plus 3D signs you can spin. Free with an account.",
               }}
             />
           </div>
@@ -235,11 +236,29 @@ export default function RoadSigns() {
         id="reference"
         className="mx-auto grid w-full max-w-3xl scroll-mt-20 gap-3 px-5 pt-10 sm:px-9"
       >
+        {/* The ten-sign check is practice, so it is behind the sign-in
+            wall (owner, 2026-12-04: nobody practises signed out): a round
+            of the chart, after a free account. */}
         <GuideFold
           title="10-sign quick check"
           hint="Not sure where you stand? Name ten signs before you pick a trainer."
         >
-          <SignCheck className="mt-4" />
+          <div className="mt-4 flex flex-col items-start gap-3">
+            <p className="m-0 text-[15.5px] leading-relaxed text-ink-3">
+              A round of {ROUND_SIZE} signs on the Pelican chart tells you where
+              you stand. It takes a free account, so what you know is kept on
+              any phone.
+            </p>
+            <Button asChild variant="rush" className="rounded-full px-6">
+              <Link
+                to={signUpHref(
+                  trainerHref("/road-signs/pelican", { go: true }),
+                )}
+              >
+                Check 10 signs
+              </Link>
+            </Button>
+          </div>
         </GuideFold>
 
         <GuideFold

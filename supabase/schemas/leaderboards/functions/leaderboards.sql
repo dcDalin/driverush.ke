@@ -3,13 +3,13 @@
 -- ===================================================
 -- Three boards: everyone, one driving school's current students, and
 -- theory; each this week (from Monday, Nairobi) or all time. A row is a
--- rank, a name as the leaderboards show it ("Mark K."), the learner's
--- school and their points: never an id, an email or a full name.
--- Listed: learners with an account, points above zero, and their switch on
--- (profiles.leaderboard_visible). Never DriveRush staff, never a guest.
--- Anyone may look at the everyone and theory boards, guests included; a
--- school's board is for its owner and admins, its current students and
--- DriveRush staff. Schools are never ranked against each other.
+-- rank, the learner's username (owner, 2026-12-04; masked "m****" when
+-- their profile is private), their school and their points: never an id
+-- or an email. Listed: every onboarded learner with points above zero.
+-- Never DriveRush staff. Signed-in people only (accounts are required);
+-- a school's board is for its owner and admins, its current students and
+-- DriveRush staff, and its owner, admins and staff see every name in full.
+-- Schools are never ranked against each other.
 -- The guide: docs/leaderboards.md.
 
 -- Whether the caller may look at a school's board: DriveRush staff, the
@@ -46,7 +46,8 @@ $$;
 create or replace function private.leaderboard_entries(
   p_board text, p_period text, p_school_id uuid default null, p_now timestamptz default now()
 )
-returns table (user_id uuid, rank integer, points integer, display_name text, changed_at timestamptz)
+returns table (user_id uuid, rank integer, points integer, username text, is_private boolean,
+               full_name text, changed_at timestamptz)
 language sql
 stable
 security definer
@@ -68,9 +69,9 @@ as $$
      where p_period = 'week' and w.week_start = private.points_week(p_now)
   ),
   listed as (
-    select s.user_id, s.points, s.changed_at, pr.display_name, pr.full_name
+    select s.user_id, s.points, s.changed_at, pr.username::text as username, pr.is_private, pr.full_name
       from scores as s
-      join public.profiles as pr on pr.id = s.user_id and pr.leaderboard_visible
+      join public.profiles as pr on pr.id = s.user_id and pr.onboarded_at is not null
      where s.points > 0
        and not exists (select 1 from public.user_roles as r
                         where r.user_id = s.user_id
@@ -83,7 +84,9 @@ as $$
   select l.user_id,
          (rank() over (order by l.points desc))::integer,
          l.points,
-         coalesce(l.display_name, private.short_name(l.full_name), 'Learner'),
+         l.username,
+         l.is_private,
+         l.full_name,
          l.changed_at
     from listed as l;
 $$;
@@ -114,22 +117,31 @@ as $$
    limit 1;
 $$;
 
--- One board's top: rank, name, school, points, and whether the row is the
--- caller's. Guests may look at the everyone and theory boards.
+-- One board's top: rank, username, school, points, and whether the row is
+-- the caller's. A private learner's username is masked ("m****",
+-- `masked`) unless the row is the caller's own or the caller may see
+-- everyone on it: DriveRush staff, or the school's owner and admins on its
+-- own board (they also get each full name; everyone else gets null).
 --
--- Access:  anon (anyone; a school's board only its people)
--- Guard:   public (no ids; a school's board private.can_read_school_board)
+-- Access:  authenticated (a school's board only its people)
+-- Guard:   signed in (no ids; a school's board private.can_read_school_board)
 -- Callers: /leaderboard, the school overview's top of the class, /api/leaderboard
 create or replace function private.leaderboard(
   p_board text, p_period text, p_school_id uuid default null, p_limit integer default 50
 )
-returns table (rank integer, display_name text, school_name text, points integer, is_me boolean)
+returns table (rank integer, username text, masked boolean, is_private boolean, full_name text,
+               school_name text, points integer, is_me boolean)
 language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
+declare
+  v_sees_all boolean;
 begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
   if p_board is null or p_board not in ('board', 'theory', 'all')
      or p_period is null or p_period not in ('week', 'all') then
     raise exception 'bad_board' using errcode = 'P0001';
@@ -137,28 +149,35 @@ begin
   if p_school_id is not null and not private.can_read_school_board(p_school_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
+  v_sees_all := private.is_staff()
+    or (p_school_id is not null and private.is_school_member(p_school_id));
   return query
     with top as (
-      select e.user_id, e.rank, e.display_name, e.points, e.changed_at
+      select e.user_id, e.rank, e.username, e.is_private, e.full_name, e.points, e.changed_at,
+             (e.is_private and e.user_id <> auth.uid() and not v_sees_all) as masked
         from private.leaderboard_entries(p_board, p_period, p_school_id) as e
-       order by e.rank, e.changed_at, e.display_name, e.user_id
+       order by e.rank, e.changed_at, e.username, e.user_id
        limit least(greatest(coalesce(p_limit, 50), 1), 100)
     )
-    select t.rank, t.display_name,
+    select t.rank,
+           case when t.masked then private.mask_username(t.username) else t.username end,
+           t.masked, t.is_private,
+           case when v_sees_all then t.full_name end,
            (select x.school_name from private.leaderboard_school(t.user_id, p_school_id) as x),
-           t.points, coalesce(t.user_id = auth.uid(), false)
+           t.points, t.user_id = auth.uid()
       from top as t
-     order by t.rank, t.changed_at, t.display_name, t.user_id;
+     order by t.rank, t.changed_at, t.username, t.user_id;
 end;
 $$;
 
--- Access:  anon (anyone; a school's board only its people)
--- Guard:   public (the private body checks a school's board)
+-- Access:  authenticated (a school's board only its people)
+-- Guard:   signed in (the private body checks, and masks private learners)
 -- Callers: /leaderboard, the school overview, /api/leaderboard
 create or replace function public.leaderboard(
   p_board text, p_period text, p_school_id uuid default null, p_limit integer default 50
 )
-returns table (rank integer, display_name text, school_name text, points integer, is_me boolean)
+returns table (rank integer, username text, masked boolean, is_private boolean, full_name text,
+               school_name text, points integer, is_me boolean)
 language sql
 stable
 security invoker
@@ -168,7 +187,7 @@ as $$
 $$;
 
 -- Where the signed-in learner stands on one board: their rank (null when
--- not listed: hidden, no points yet, or staff), their points, how many
+-- not listed: no points yet, or staff), their points, how many
 -- points behind the next rank up they are and that rank, and how many are
 -- listed. Always one row.
 --
@@ -286,91 +305,6 @@ as $$
   select * from private.my_leaderboard_school();
 $$;
 
--- The signed-in learner's leaderboard settings: the name they wrote (null
--- when they use the default), the name shown, and their switch.
---
--- Access:  authenticated (the learner)
--- Guard:   self (answers for auth.uid())
--- Callers: /account/settings
-create or replace function private.my_leaderboard_settings()
-returns table (display_name text, default_name text, shown_name text, leaderboard_visible boolean)
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
-begin
-  if auth.uid() is null then
-    raise exception 'forbidden' using errcode = '42501';
-  end if;
-  return query
-    select p.display_name, private.short_name(p.full_name),
-           coalesce(p.display_name, private.short_name(p.full_name), 'Learner'),
-           p.leaderboard_visible
-      from public.profiles as p
-     where p.id = auth.uid();
-end;
-$$;
-
--- Access:  authenticated (the learner)
--- Guard:   self (the private body answers for auth.uid())
--- Callers: /account/settings
-create or replace function public.my_leaderboard_settings()
-returns table (display_name text, default_name text, shown_name text, leaderboard_visible boolean)
-language sql
-stable
-security invoker
-set search_path = ''
-as $$
-  select * from private.my_leaderboard_settings();
-$$;
-
--- Changes the signed-in learner's leaderboard name and switch. A null
--- argument leaves that one as it is; an empty name goes back to the
--- default ("Mark K."). A name is trimmed, its spaces made single, then
--- must pass private.valid_display_name (`invalid_display_name`).
---
--- Access:  authenticated (the learner)
--- Guard:   self (changes auth.uid()'s own profile only)
--- Callers: /account/settings
-create or replace function private.set_my_leaderboard_settings(
-  p_display_name text default null, p_visible boolean default null
-)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_name text := btrim(regexp_replace(p_display_name, '\s+', ' ', 'g'));
-begin
-  if auth.uid() is null then
-    raise exception 'forbidden' using errcode = '42501';
-  end if;
-  if p_display_name is not null and v_name <> '' and not private.valid_display_name(v_name) then
-    raise exception 'invalid_display_name' using errcode = 'P0001';
-  end if;
-  update public.profiles
-     set display_name = case when p_display_name is null then display_name else nullif(v_name, '') end,
-         leaderboard_visible = coalesce(p_visible, leaderboard_visible)
-   where id = auth.uid();
-end;
-$$;
-
--- Access:  authenticated (the learner)
--- Guard:   self (the private body changes auth.uid()'s own profile only)
--- Callers: /account/settings
-create or replace function public.set_my_leaderboard_settings(
-  p_display_name text default null, p_visible boolean default null
-)
-returns void
-language sql
-security invoker
-set search_path = ''
-as $$
-  select private.set_my_leaderboard_settings(p_display_name, p_visible);
-$$;
-
 revoke all on function private.can_read_school_board(uuid, timestamptz) from public;
 revoke all on function private.leaderboard_entries(text, text, uuid, timestamptz) from public;
 revoke all on function private.leaderboard_school(uuid, uuid, timestamptz) from public;
@@ -380,10 +314,6 @@ revoke all on function private.my_leaderboard_rank(text, text, uuid) from public
 revoke all on function public.my_leaderboard_rank(text, text, uuid) from public;
 revoke all on function private.my_leaderboard_school() from public;
 revoke all on function public.my_leaderboard_school() from public;
-revoke all on function private.my_leaderboard_settings() from public;
-revoke all on function public.my_leaderboard_settings() from public;
-revoke all on function private.set_my_leaderboard_settings(text, boolean) from public;
-revoke all on function public.set_my_leaderboard_settings(text, boolean) from public;
 grant execute on function private.can_read_school_board(uuid, timestamptz) to service_role;
 grant execute on function private.leaderboard_entries(text, text, uuid, timestamptz) to service_role;
 grant execute on function private.leaderboard_school(uuid, uuid, timestamptz) to service_role;
@@ -393,10 +323,6 @@ grant execute on function private.my_leaderboard_rank(text, text, uuid) to servi
 grant execute on function public.my_leaderboard_rank(text, text, uuid) to service_role;
 grant execute on function private.my_leaderboard_school() to service_role;
 grant execute on function public.my_leaderboard_school() to service_role;
-grant execute on function private.my_leaderboard_settings() to service_role;
-grant execute on function public.my_leaderboard_settings() to service_role;
-grant execute on function private.set_my_leaderboard_settings(text, boolean) to service_role;
-grant execute on function public.set_my_leaderboard_settings(text, boolean) to service_role;
 
 comment on function private.can_read_school_board(uuid, timestamptz) is
   'Whether the caller may look at a school''s leaderboard: staff, its owner or admins, its current students.';
@@ -405,9 +331,9 @@ comment on function private.leaderboard_entries(text, text, uuid, timestamptz) i
 comment on function private.leaderboard_school(uuid, uuid, timestamptz) is
   'A learner''s school as the leaderboards show it: their latest current enrolment.';
 comment on function private.leaderboard(text, text, uuid, integer) is
-  'One leaderboard''s top: rank, name, school, points, and whether it is the caller (no ids).';
+  'One leaderboard''s top: rank, username (masked when private), school, points, whether it is the caller (no ids).';
 comment on function public.leaderboard(text, text, uuid, integer) is
-  'One leaderboard''s top: rank, name, school, points, and whether it is the caller (no ids).';
+  'One leaderboard''s top: rank, username (masked when private), school, points, whether it is the caller (no ids).';
 comment on function private.my_leaderboard_rank(text, text, uuid) is
   'Where the signed-in learner stands on one leaderboard: rank, points, points behind the next rank.';
 comment on function public.my_leaderboard_rank(text, text, uuid) is
@@ -416,11 +342,3 @@ comment on function private.my_leaderboard_school() is
   'The school whose leaderboard the signed-in learner is on: their latest current enrolment.';
 comment on function public.my_leaderboard_school() is
   'The school whose leaderboard the signed-in learner is on: their latest current enrolment.';
-comment on function private.my_leaderboard_settings() is
-  'The signed-in learner''s leaderboard name (written and shown) and switch.';
-comment on function public.my_leaderboard_settings() is
-  'The signed-in learner''s leaderboard name (written and shown) and switch.';
-comment on function private.set_my_leaderboard_settings(text, boolean) is
-  'Changes the signed-in learner''s leaderboard name and switch (an empty name goes back to the default).';
-comment on function public.set_my_leaderboard_settings(text, boolean) is
-  'Changes the signed-in learner''s leaderboard name and switch (an empty name goes back to the default).';

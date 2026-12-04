@@ -4,18 +4,16 @@
  * pay for most (owner, 2026-12-03: the board first, then the road signs,
  * 3D and chart, then theory).
  *
- * One thing to do, and it is the product: the board's picture and one
- * button, "Start level 1", straight into the game. No account is asked
- * for; that comes later, as a way to keep progress.
+ * One thing to do: the board's picture and one button, "Start free",
+ * which creates the account first (owner, 2026-12-04: accounts are
+ * required; nobody plays signed out), then goes straight to level 1.
  *
  * Under it, in this order and nothing else: how the board course works,
- * the road signs (both trainers, each a tap from a first sign), theory
- * with its first question playable (theory on), what is free and what the
- * pass opens (`PassCompare`, wherever accounts are on), and the button again. The schools on the board
- * follow (`home.tsx`).
- *
- * The pattern is Duolingo's and Brilliant's (one action, the product
- * before the pitch, sign-up after the first win); see `docs/home.md`.
+ * the road signs (both trainers), theory's first question as a picture of
+ * what a lesson asks (theory on), what is free and what the pass opens
+ * (`PassCompare`), and the button again. The schools on the board follow
+ * (`home.tsx`). A signed-in learner never sees this page: `/` sends them
+ * to `/home` before it paints (`home.tsx`). See `docs/home.md`.
  */
 import * as React from "react";
 import { Link } from "react-router";
@@ -23,12 +21,7 @@ import { Link } from "react-router";
 import { SponsorCredit } from "~/components/board/sponsor-credit";
 import { useCourseStart } from "~/components/board/use-course-start";
 import { Icon } from "~/components/brand/icon";
-import {
-  ArrowRightIcon,
-  CheckIcon,
-  CloseIcon,
-  PlayIcon,
-} from "~/components/brand/icons";
+import { ArrowRightIcon, PlayIcon } from "~/components/brand/icons";
 import { SignTrainerList } from "~/components/brand/sign-trainer-list";
 import { CourseStart } from "~/components/course/course-start";
 import { JunctionRoad } from "~/components/lesson/custom/junction-road";
@@ -38,16 +31,14 @@ import { PassCompare } from "~/components/pass/compare";
 import { Button } from "~/components/ui/button";
 import { lessonPath, theoryLessons } from "~/content/theory/course";
 import { analytics } from "~/lib/analytics";
-import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
+import { signInHref, signUpHref } from "~/lib/auth/hrefs";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { freeLabel } from "~/lib/board/free-copy";
 import { posterSchool } from "~/lib/board/poster";
 import { paywallOn } from "~/lib/board/use-paywall";
-import { HOME_DEMO, seedHomeDemo } from "~/lib/lesson/home-demo";
-import { loadLesson } from "~/lib/lesson/lesson-modules";
+import { HOME_DEMO } from "~/lib/lesson/home-demo";
 import { theoryOn } from "~/lib/lesson/theory-flag";
 import { SIGN_COUNT } from "~/lib/road-signs";
-import { BUZZ, buzz } from "~/lib/sounds";
 import { ROUND_SIZE } from "~/lib/trainer-rounds";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { cn } from "~/lib/utils";
@@ -55,21 +46,22 @@ import { cn } from "~/lib/utils";
 type Surface = "hero" | "closing" | "sticky";
 
 export function HomeLanding() {
-  // A first visit: level 1. Read here (not hard-wired) so the address is
-  // the one every other Start on the site uses.
+  // Level 1, after the account is made: read here (not hard-wired) so the
+  // address is the one every other Start on the site uses.
   const board = useCourseStart();
+  const href = signUpHref(board.href);
   const start = (surface: Surface) =>
     analytics.homeCtaClicked({ cta: "start_board", surface, answered: false });
 
   return (
     <>
-      <Hero href={board.href} onStart={() => start("hero")} />
+      <Hero href={href} onStart={() => start("hero")} />
       <HowItWorks />
       <Signs />
       {theoryOn() ? <Theory /> : null}
       {paywallOn() ? <Price /> : null}
-      <Closing href={board.href} onStart={() => start("closing")} />
-      <StickyStart href={board.href} onStart={() => start("sticky")} />
+      <Closing href={href} onStart={() => start("closing")} />
+      <StickyStart href={href} onStart={() => start("sticky")} />
     </>
   );
 }
@@ -77,10 +69,9 @@ export function HomeLanding() {
 // ---- the hero: the board, one button -----------------------------------------
 
 function Hero({ href, onStart }: { href: string; onStart: () => void }) {
-  const show = useSignInSheet((s) => s.show);
   return (
     <PageHero
-      eyebrow={<>For your NTSA test · {freeLabel()} · No account needed</>}
+      eyebrow={<>For your NTSA test · {freeLabel()} · Free account</>}
       title={
         <span id="home-title">
           Pass the Model Town Board. <em>Drive it yourself.</em>
@@ -97,7 +88,7 @@ function Hero({ href, onStart }: { href: string; onStart: () => void }) {
           <CourseStart
             course="board"
             href={href}
-            label="Start level 1"
+            label="Start free"
             onStart={onStart}
             // Shallow on a wide screen, so the button stays above the fold.
             pictureClassName="aspect-[2/1] sm:aspect-[3/1] lg:aspect-[7/2]"
@@ -115,19 +106,19 @@ function Hero({ href, onStart }: { href: string; onStart: () => void }) {
             />
           </CourseStart>
         </div>
-        <Button
-          type="button"
-          variant="quiet"
-          onClick={() => {
-            analytics.homeCtaClicked({
-              cta: "sign_in",
-              surface: "hero",
-              answered: false,
-            });
-            show("account");
-          }}
-        >
-          I already have an account
+        <Button asChild variant="quiet">
+          <Link
+            to={signInHref("/home")}
+            onClick={() =>
+              analytics.homeCtaClicked({
+                cta: "sign_in",
+                surface: "hero",
+                answered: false,
+              })
+            }
+          >
+            I already have an account
+          </Link>
         </Button>
       </div>
     </PageHero>
@@ -203,7 +194,7 @@ function StartButton({
         tabIndex={tabIndex}
       >
         <Icon icon={PlayIcon} size={18} />
-        Start level 1
+        Start free
       </Link>
     </Button>
   );
@@ -293,50 +284,13 @@ function useFirstLesson() {
 }
 
 /**
- * Theory's first question, answered where it is shown: pick and the road
- * plays it out, as every lesson does. "Keep going" hands the answer to the
- * lesson, which opens at its second block. Third on the page, so its
- * button is a quiet one: the board keeps the page's one rush button.
+ * What a theory lesson asks, shown, not played (owner, 2026-12-04: nobody
+ * plays signed out): the road, the first question and its answers, and a
+ * button that makes the account and opens lesson 1. Third on the page, so
+ * its button is a quiet one: the board keeps the page's one rush button.
  */
 function Theory() {
   const lesson = useFirstLesson();
-  const [choice, setChoice] = React.useState<number | null>(null);
-  const shown = React.useRef(0);
-  const picked = choice === null ? null : HOME_DEMO.options[choice];
-  const right = picked?.outcome === "stop";
-
-  React.useEffect(() => {
-    shown.current = performance.now();
-  }, []);
-
-  const answer = (i: number) => {
-    if (choice !== null) return;
-    setChoice(i);
-    const option = HOME_DEMO.options[i];
-    if (!option) return;
-    buzz(option.outcome === "stop" ? BUZZ.right : BUZZ.miss);
-    analytics.homeDemoAnswered({
-      choice: option.outcome,
-      ms: Math.round(performance.now() - shown.current),
-    });
-  };
-
-  const go = () => {
-    analytics.homeCtaClicked({
-      cta: choice === null ? "start_lesson" : "keep_going",
-      surface: "theory",
-      answered: choice !== null,
-    });
-    // The lesson page waits for the same chunk before its player starts,
-    // so the answer is handed over as it lands rather than dropped.
-    if (choice !== null && lesson.file) {
-      const pick = choice;
-      void loadLesson(lesson.file)
-        .then((mod) => seedHomeDemo(mod.blocks, pick))
-        .catch(() => {});
-    }
-  };
-
   return (
     <PageSection
       id="home-theory"
@@ -346,78 +300,46 @@ function Theory() {
           And the theory, <em>one decision at a time.</em>
         </>
       }
-      lede="Short lessons you play, not read: a real Kenyan road and what you would do on it. Try the first question here."
+      lede="Short lessons you play, not read: a real Kenyan road and what you would do on it."
     >
       <section
-        aria-label="Try the first theory question"
+        aria-label="The first theory question"
         className="mx-auto grid w-full max-w-xl gap-4 rounded-3xl border border-line bg-surface p-4 text-left shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5"
       >
         <p className="m-0 text-[12.5px] font-semibold tracking-wider text-ink-3 uppercase">
           Lesson 1 · {lesson.title}
         </p>
-        <JunctionRoad
-          sign="stop"
-          outcome={picked?.outcome ?? null}
-          runKey={`home-${choice ?? "idle"}`}
-          boda
-        />
+        <JunctionRoad sign="stop" outcome={null} runKey="home-idle" boda />
         <p className="m-0 text-[19px] leading-snug font-semibold text-ink">
           {HOME_DEMO.prompt}
         </p>
-        <div role="group" aria-label="Your answer" className="grid gap-3">
-          {HOME_DEMO.options.map((option, i) => {
-            const mine = choice === i;
-            return (
-              <Button
-                key={option.outcome}
-                type="button"
-                variant="paper"
-                aria-pressed={mine}
-                disabled={choice !== null}
-                onClick={() => answer(i)}
-                className={cn(
-                  "h-auto min-h-14 w-full justify-start gap-3 border-2 bg-tile px-4 py-3 text-left text-[16.5px] leading-snug font-semibold whitespace-normal lip-tile hover:bg-tile-hover disabled:opacity-100",
-                  mine &&
-                    (right
-                      ? "border-success-line bg-tile-right text-success-strong lip-tile-right"
-                      : "border-danger-line bg-tile-wrong text-danger-strong lip-tile-wrong"),
-                  choice !== null && !mine && "text-ink-3",
-                )}
-              >
-                <span className="min-w-0 flex-1">{option.label}</span>
-                {mine ? (
-                  <Icon icon={right ? CheckIcon : CloseIcon} size={18} />
-                ) : null}
-              </Button>
-            );
-          })}
-        </div>
-        {/* What happened, in the lesson's own words. Said to a screen
-            reader as it appears. */}
-        <div aria-live="polite">
-          {picked ? (
-            <p
-              className={cn(
-                "dr-rise m-0 rounded-2xl border px-4 py-3 text-[15.5px] leading-snug text-ink",
-                right
-                  ? "border-success-line bg-success-soft"
-                  : "border-danger-line bg-danger-soft",
-              )}
+        <ul className="m-0 grid list-none gap-2 p-0">
+          {HOME_DEMO.options.map((option) => (
+            <li
+              key={option.outcome}
+              className="rounded-2xl border-2 border-line bg-tile px-4 py-3 text-[16px] leading-snug font-semibold text-ink-2"
             >
-              <strong className="font-bold">{picked.title}</strong>{" "}
-              {picked.because}
-            </p>
-          ) : null}
-        </div>
+              {option.label}
+            </li>
+          ))}
+        </ul>
         <Button asChild variant="paper" size="lg" className="rounded-full">
-          <Link prefetch={linkPrefetch()} to={lesson.href} onClick={go}>
-            {picked ? "Keep going" : "Start lesson 1"}
+          <Link
+            to={signUpHref(lesson.href)}
+            onClick={() =>
+              analytics.homeCtaClicked({
+                cta: "start_lesson",
+                surface: "theory",
+                answered: false,
+              })
+            }
+          >
+            Answer it in lesson 1
             <Icon icon={ArrowRightIcon} size={16} />
           </Link>
         </Button>
         <p className="m-0 text-center text-[13.5px] text-ink-3">
-          About {HOME_DEMO.minutes} minutes
-          {picked ? " · the lesson goes on from your answer" : ""}
+          About {HOME_DEMO.minutes} minutes · a free account first
         </p>
       </section>
     </PageSection>
@@ -441,7 +363,7 @@ function Price() {
       <div className="mt-6 flex justify-center">
         <Button asChild variant="quiet">
           <Link
-            to="/pass"
+            to={signUpHref("/pass")}
             onClick={() =>
               analytics.passOfferClicked({ surface: "home", signed_in: false })
             }
@@ -468,7 +390,7 @@ function Closing({ href, onStart }: { href: string; onStart: () => void }) {
           Your first drive is <em>one tap away.</em>
         </h2>
         <p className="m-0 text-[16.5px] text-ink-3">
-          {freeLabel()}. No account needed to start.
+          {freeLabel()}. A free account, then you&apos;re driving.
         </p>
         <StartButton href={href} onStart={onStart} />
       </div>

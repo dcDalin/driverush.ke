@@ -1,18 +1,21 @@
 /**
  * The three courses' own pages open the same way: what the course is, then
  * one card with the course's picture and one main button, and how far the
- * learner is. Everything else on the page is under that.
+ * learner is. Everything else on the page is under that. The board's and
+ * the signs' pages are public (search finds them); theory's is behind the
+ * sign-in wall (owner, 2026-12-04), so its learner signs up first.
  *
  * The theory page needs a build with theory on (`VITE_THEORY`): on any
  * other it is not found, and its journey skips itself.
  */
+import { newLearner } from "../support/flows";
 import { expect, say, test } from "../support/teach";
 
 test("the board's page opens on its picture and one Start button", async ({
   page,
 }) => {
   await page.goto("/model-town-board");
-  await say(page, "Guest", "Opens the board's page: one picture, one button");
+  await say(page, "Visitor", "Opens the board's page: one picture, one button");
   await expect(
     page.getByRole("heading", { level: 1, name: /Model Town Board/ }),
   ).toBeVisible();
@@ -33,7 +36,11 @@ test("the signs' page opens on one Start button, with the two trainers under it"
   page,
 }) => {
   await page.goto("/road-signs");
-  await say(page, "Guest", "Opens the signs' page: one button into the chart");
+  await say(
+    page,
+    "Visitor",
+    "Opens the signs' page: one button into the chart",
+  );
   const trainers = page.getByRole("region", { name: "Road-sign trainers" });
   const start = trainers.getByRole("link", {
     name: "Start 10 signs",
@@ -55,11 +62,13 @@ test("the signs' page opens on one Start button, with the two trainers under it"
 test("the theory page opens on one Start button beside its lessons", async ({
   page,
 }) => {
+  await page.goto("/");
+  await newLearner(page, "theory-page");
   const response = await page.goto("/theory");
   test.skip(response?.status() === 404, "theory is off in this build");
   await say(
     page,
-    "Guest",
+    "Learner",
     "Opens the theory page: one button, then the lessons",
   );
   await expect(
@@ -84,7 +93,7 @@ test("the theory page opens on one Start button beside its lessons", async ({
     /\/theory\/reading-the-road\/stop-or-give-way/,
   );
 
-  await say(page, "Guest", "Switches to the course as cards");
+  await say(page, "Learner", "Switches to the course as cards");
   await main.getByRole("radio", { name: "Columns" }).click();
   await expect(page).toHaveURL(/view=columns/);
   await expect(

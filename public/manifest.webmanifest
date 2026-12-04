@@ -5,7 +5,7 @@
   "description": "Practise the Model Town Board and memorise Kenyan road signs for the NTSA test.",
   "lang": "en-KE",
   "dir": "ltr",
-  "start_url": "/model-town-board?source=pwa",
+  "start_url": "/home?source=pwa",
   "scope": "/",
   "display": "standalone",
   "display_override": [

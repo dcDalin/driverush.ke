@@ -100,7 +100,7 @@ as $$
          -- Theory, from the own track (as signs).
          coalesce(os.theory_done, 0),
          coalesce(os.theory_total, (select count(*)::integer from public.catalog_levels
-                                     where kind = 'lesson' and retired_at is null)),
+                                     where course_id = 'theory' and kind = 'lesson' and retired_at is null)),
          os.theory_score::integer,
          coalesce(os.skills_strong, 0),
          coalesce(os.skills_total, (select count(*)::integer from public.catalog_skills where retired_at is null)),
@@ -173,7 +173,7 @@ as $$
       from public.catalog_levels as l
       left join public.learner_level_progress as lp on lp.track_id = p_own_track_id and lp.level_id = l.id
       left join public.learner_lesson_progress as x on x.track_id = p_own_track_id and x.level_id = l.id
-     where l.kind = 'lesson' and l.retired_at is null
+     where l.course_id = 'theory' and l.kind = 'lesson' and l.retired_at is null
   )
   select jsonb_build_object(
     'chapters', coalesce((
@@ -479,6 +479,9 @@ begin
   return jsonb_build_object(
     'student', jsonb_build_object(
       'link_id', v_row.link_id, 'email', v_row.email, 'full_name', v_row.full_name,
+      -- Their username, however private (owner, 2026-12-04: a school sees
+      -- who its students are).
+      'username', (select p.username::text from public.profiles as p where p.id = v_row.user_id),
       'branch_id', v_row.branch_id, 'branch_name', v_row.branch_name,
       'joined_at', v_row.joined_at, 'pass_ends_at', v_row.pass_ends_at,
       'pass_running', v_row.pass_running,

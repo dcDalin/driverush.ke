@@ -1,7 +1,7 @@
 /**
  * The board course's lessons on the phone most learners have (owner,
  * 2026-12-04): an iPhone SE, 375 x 667, and the 375 x 548 Safari leaves it
- * with its bars showing. Every board lesson is played through as a guest,
+ * with its bars showing. Every board lesson is played through by a new learner,
  * and at every question:
  *
  * - the step fits between the top bar and the step bar, nothing under
@@ -9,7 +9,7 @@
  * - every answer is a thumb's target, 44px or more.
  *
  * A teaching card may run longer than the screen (its words are read, then
- * Continue); a question may not. Then a guest's journey: a wrong move, its
+ * Continue); a question may not. Then a learner's journey: a wrong move, its
  * reason and the move crossed out, the right one, the end card, and the
  * drive the lesson leads to.
  */
@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 
 import { BOARD_LESSON_FILES } from "../../app/content/board/lessons";
+import { newLearner } from "../support/flows";
 import { say, test } from "../support/teach";
 
 /** Each block's tag, by its id, from the lesson's own file. */
@@ -187,8 +188,10 @@ for (const [height, name] of [
       test(`${lessonId}: every question fits on the screen`, async ({
         page,
       }) => {
+        await page.goto("/");
+        await newLearner(page, "board-lesson");
         await page.goto(`/model-town-board/learn/${lessonId}`);
-        await say(page, "Guest", `Plays ${lessonId} on a small phone`);
+        await say(page, "Learner", `Plays ${lessonId} on a small phone`);
         const tags = blockTags(file);
         const measured = await playAndMeasure(page, tags);
         const questions = [...tags].filter(([, tag]) => !READ.has(tag));
@@ -198,7 +201,7 @@ for (const [height, name] of [
   });
 }
 
-test.describe("a guest learns the roundabout, then drives it", () => {
+test.describe("a learner learns the roundabout, then drives it", () => {
   test.use({ viewport: { width: 375, height: 667 } });
   // The whole lesson as a learner plays it: each look watched, each route
   // driven before its verdict.
@@ -207,8 +210,10 @@ test.describe("a guest learns the roundabout, then drives it", () => {
   test("a wrong move is crossed out with its reason; the right one leads to the drive", async ({
     page,
   }) => {
+    await page.goto("/");
+    await newLearner(page, "roundabout");
     await page.goto("/model-town-board/learn/roundabout-ways");
-    await say(page, "Guest", "Opens the roundabout lesson");
+    await say(page, "Learner", "Opens the roundabout lesson");
     const step = page.locator('[data-block][aria-current="step"]');
     // Up to the first route to plan.
     for (let i = 0; i < 40; i += 1) {
@@ -230,7 +235,7 @@ test.describe("a guest learns the roundabout, then drives it", () => {
     }
     await expect(step).toHaveAttribute("data-block", "plan-left");
 
-    await say(page, "Guest", "Plans it wrong: straight on at the roundabout");
+    await say(page, "Learner", "Plans it wrong: straight on at the roundabout");
     await step.getByRole("button", { name: "Straight on" }).click();
     await page.getByRole("button", { name: "Check" }).click();
     // Check drives the whole route first; the verdict lands as it arrives.
@@ -247,14 +252,14 @@ test.describe("a guest learns the roundabout, then drives it", () => {
       step.getByRole("button", { name: "Straight on" }),
     ).toBeDisabled();
 
-    await say(page, "Guest", "Plans it right: left at the roundabout");
+    await say(page, "Learner", "Plans it right: left at the roundabout");
     await step.getByRole("button", { name: "Left", exact: true }).click();
     await page.getByRole("button", { name: "Check" }).click();
     await expect(
       page.getByText("That reaches the green box by a correct way."),
     ).toBeVisible({ timeout: 15_000 });
 
-    await say(page, "Guest", "Finishes the lesson");
+    await say(page, "Learner", "Finishes the lesson");
     await playAndMeasure(
       page,
       blockTags(BOARD_LESSON_FILES["roundabout-ways"]!),

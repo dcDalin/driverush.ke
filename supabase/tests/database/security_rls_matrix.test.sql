@@ -80,8 +80,8 @@ select is(tests.value_as(pg_temp.w('learner_a1'), 'select count(*) from public.p
   'profiles: a learner sees only their own');
 select is(tests.value_as(pg_temp.w('owner_a'), format('select count(*) from public.profiles where id = %L', pg_temp.w('learner_a1'))), '0',
   'profiles: a school sees learners only through school_student_progress');
-select is(tests.value_as(pg_temp.w('learner_a1'), $$with u as (update public.profiles set full_name = 'New Name' returning 1) select count(*) from u$$), '1',
-  'profiles: a learner renames themselves');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), $$update public.profiles set full_name = 'New Name'$$), '42501',
+  'profiles: a learner renames themselves only through update_my_profile (owner, 2026-12-04)');
 select is(tests.sqlstate_as(pg_temp.w('learner_a1'), $$update public.profiles set email = 'x@y.test'$$), '42501',
   'profiles: a learner cannot change their email row directly');
 

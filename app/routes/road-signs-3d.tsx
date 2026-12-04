@@ -36,7 +36,7 @@ export function meta(_: Route.MetaArgs) {
     ...pageMeta({
       title: "3D road signs: spin Kenyan signs in 3D",
       description:
-        "Recognise Kenyan road signs in 3D from any angle. Name each one before the answer shows, and the ones you miss come back sooner. Free, no signup.",
+        "Recognise Kenyan road signs in 3D from any angle. Name each one before the answer shows, and the ones you miss come back sooner. Free with an account.",
       path: PATH,
       ogImage: ogCardPath("signs3d"),
       ogImageAlt: ogCardAlt("signs3d"),
@@ -179,7 +179,7 @@ export default function ThreeDSigns() {
             },
             {
               title: "Build a separate known meter",
-              body: "Spotting a sign on a post is a different skill from naming it on a chart, so the 3D trainer keeps its own progress. It's saved on this device, with no account needed.",
+              body: "Spotting a sign on a post is a different skill from naming it on a chart, so the 3D trainer keeps its own progress. It's saved to your account, on any phone.",
             },
           ]}
           why={{

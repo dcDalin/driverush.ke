@@ -93,30 +93,30 @@ build: they run in CI, or locally with `npm run build` and then
 Who, what they do, and the spec that walks it. "Phone" means the journey also
 runs on a phone's screen.
 
-### Guest (no account)
+### Visitor (not signed in) and a new account
+
+Owner, 2026-12-04: accounts are required. A visitor reads the public pages
+and is sent to sign in from every product page; a new account answers
+/welcome first ([accounts.md](accounts.md)).
 
 | Journey                                                                                                                       | Spec                                                  | Phone |
 | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----- |
-| Practice lasts the visit and is gone on the next                                                                              | `e2e/specs/progress.spec.ts`                          | yes   |
-| A first visit answers home's opening question; lesson 1 opens at its second (theory on)                                       | `e2e/specs/landing.spec.ts`                           | yes   |
-| The three courses are tiles under it, each a way in (theory on)                                                               | `e2e/specs/landing.spec.ts`                           | yes   |
+| Signs up from a product page (code, /welcome) and lands back on it; signs out, in, resets a password                          | `e2e/specs/sign-in.spec.ts`                           | yes   |
+| A taken email and a mistyped one are told so; Google's button goes to Google with our callback                                | `e2e/specs/sign-in.spec.ts`                           | yes   |
+| Every product page sends a visitor to sign in and back after; the public pages open signed out                                | `e2e/specs/personas/guest-and-gates.spec.ts`          |       |
+| The landing page leads with the board; its button makes the account first; theory is shown, not played                        | `e2e/specs/landing.spec.ts`                           | yes   |
+| A signed-in learner on `/` gets their own home, the board's Continue first                                                    | `e2e/specs/landing.spec.ts`                           | yes   |
 | The board's and the signs' pages each open on one picture and one Start button                                                | `e2e/specs/course-pages.spec.ts`                      | yes   |
 | The theory page opens on one Start button beside its lessons (theory on)                                                      | `e2e/specs/course-pages.spec.ts`                      | yes   |
-| Dashboards, the console and `/pass` ask them to sign in; level 17 needs a pass                                                | `e2e/specs/personas/guest-and-gates.spec.ts`          |       |
+| A free learner's level 15 needs a pass                                                                                        | `e2e/specs/personas/guest-and-gates.spec.ts`          |       |
 | A school not ready (no profile, or being set up) is not public                                                                | `e2e/specs/personas/guest-and-gates.spec.ts`          |       |
-| Sees every lock: the gold Pass chip on the course map and the levels list, each unit's "N of M free"                          | `e2e/specs/personas/paywall.spec.ts`                  | yes   |
-| Plays the Pelican chart three times; the fourth round is tomorrow's (the limit card)                                          | `e2e/specs/personas/paywall.spec.ts`                  | yes   |
+| A free learner sees every lock: the gold Pass chip on the course map and the levels list                                      | `e2e/specs/personas/paywall.spec.ts`                  | yes   |
+| A free learner plays the Pelican chart three times; the fourth round is tomorrow's (the limit card)                           | `e2e/specs/personas/paywall.spec.ts`                  | yes   |
+| A learner finds themselves by @username, goes private (a lock to others, not to their school)                                 | `e2e/specs/personas/leaderboards.spec.ts`             | yes   |
 | A prediction's answers wait, blurred, until its scene has played to its freeze (theory on)                                    | `e2e/specs/personas/watch-first.spec.ts`              | yes   |
 | Plays every board lesson on an iPhone SE: each question fits between the bars, every answer a thumb's target                  | `e2e/specs/board-lessons.spec.ts` (`iphone-se`)       | yes   |
 | Plans a route wrong: the car drives it, the reason says where it leads, Try again crosses it out; then right, on to the drive | `e2e/specs/board-lessons.spec.ts` (`iphone-se`)       | yes   |
 | Opens a friend's invite link and is welcomed                                                                                  | `e2e/specs/personas/learner-invites-a-friend.spec.ts` | yes   |
-
-The landing journeys, the theory page's and the lessons' (`watch-first`,
-`theory-revise-redo`, the street half of `ads`) need a build with theory on
-(`VITE_THEORY=on`); on any other they skip themselves, since the home page
-is then the board's and `/theory` is not found. The persona app on 5739 is
-started with theory on (`e2e/support/env.ts`); the `app` server on 5730 is
-whatever `npm run dev` or the build has.
 
 ### Learner
 

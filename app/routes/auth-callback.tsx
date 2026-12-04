@@ -1,18 +1,18 @@
 /**
  * Where Google sends a learner back after they sign in (`/auth/callback`).
- * The browser's Supabase client swaps the code in the address for a session
- * while it starts; this page waits for that, then carries on to `next`.
+ * The loader swaps the code in the address for a session on the server
+ * (the verifier is in the cookie `/auth/google` set), then the whole page
+ * loads again at `next`; the wall sends a new account to /welcome first.
+ * A refused or broken return shows why, with a way back.
  */
-import * as React from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import { toast } from "sonner";
+import { data, Link, redirectDocument } from "react-router";
 
-import { TrafficLoader } from "~/components/brand/traffic-loader";
-import { PageHero } from "~/components/page/page-hero";
+import { AuthFrame } from "~/components/account/auth-frame";
 import { Button } from "~/components/ui/button";
+import { exchangeSignInCode } from "~/database/auth/sign-in";
+import { nextAfterSignIn } from "~/lib/auth/auth-flow.server";
 import { privatePage } from "~/lib/auth/private-page.server";
-import { safeNext } from "~/lib/auth/safe-next";
-import { sessionReady } from "~/lib/auth/session";
+import { getRequestClient } from "~/lib/auth/require.server";
 
 import type { Route } from "./+types/auth-callback";
 
@@ -26,49 +26,43 @@ export function meta() {
   ];
 }
 
-export default function AuthCallback() {
-  const [params] = useSearchParams();
-  const navigate = useNavigate();
-  const failed = params.get("error_description") ?? params.get("error");
-  const next = safeNext(params.get("next"));
-
-  React.useEffect(() => {
-    if (failed) return;
-    let live = true;
-    void sessionReady().then((state) => {
-      if (!live) return;
-      if (state.status === "signed-in") toast.success("You are signed in.");
-      navigate(next, { replace: true });
-    });
-    return () => {
-      live = false;
-    };
-  }, [failed, navigate, next]);
-
-  if (failed) {
-    return (
-      <main className="flex min-h-[60vh] flex-col justify-center text-ink">
-        <PageHero
-          size="md"
-          title={
-            <>
-              Sign-in did <em>not finish</em>
-            </>
-          }
-          lede="Try again, or sign in with your email and password instead."
-          actions={
-            <Button asChild variant="rush" size="lg" className="rounded-full">
-              <Link to={next}>Go back</Link>
-            </Button>
-          }
-        />
-      </main>
-    );
+export async function loader({ request, url }: Route.LoaderArgs) {
+  const { supabase, headers } = await getRequestClient(request);
+  const next = url.searchParams.get("next");
+  const code = url.searchParams.get("code");
+  const refused =
+    url.searchParams.get("error_description") ?? url.searchParams.get("error");
+  if (code && !refused) {
+    const result = await exchangeSignInCode(supabase, code);
+    if (!result.error)
+      throw redirectDocument(await nextAfterSignIn(supabase, next), {
+        headers,
+      });
+    return data({ failure: result.error }, { headers });
   }
+  return data(
+    {
+      failure: refused
+        ? "Google did not finish signing you in."
+        : "That sign-in link is not complete.",
+    },
+    { headers },
+  );
+}
 
+export default function AuthCallback({ loaderData }: Route.ComponentProps) {
   return (
-    <main className="grid min-h-[60vh] place-items-center">
-      <TrafficLoader size="md" aria-label="Signing you in" />
-    </main>
+    <AuthFrame
+      title={
+        <>
+          Sign-in did <em>not finish</em>
+        </>
+      }
+      lede={`${loaderData.failure} Try again, or sign in with your email and password instead.`}
+    >
+      <Button asChild variant="rush" size="xl">
+        <Link to="/sign-in">Back to sign in</Link>
+      </Button>
+    </AuthFrame>
   );
 }

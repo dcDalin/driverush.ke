@@ -11,7 +11,7 @@
  *     server so `meta()` can put the actual claim into the `og:` tags. A
  *     WhatsApp forward shows "They recalled 10 signs…", not a generic site card.
  *  3. **Convert.** One primary button, aimed at the exact thing the sharer
- *     did, with no signup in the way.
+ *     did, with a free account in the way.
  *
  * `noindex, follow`: these are parameterised, near-duplicate pages that would
  * only dilute the real content in search, but the links out of them should
@@ -130,7 +130,7 @@ export default function ShareLanding({ loaderData }: Route.ComponentProps) {
       <PageSection
         title={
           <>
-            Free, <em>no signup</em>
+            Free, <em>with an account</em>
           </>
         }
         className="pt-4 sm:pt-6"

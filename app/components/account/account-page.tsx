@@ -5,10 +5,11 @@
  * sees there: the page's headline and one "Sign in" pill.
  */
 import type * as React from "react";
+import { Link } from "react-router";
 
 import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
-import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
+import { useSignInHref } from "~/lib/auth/use-sign-in-href";
 import { cn } from "~/lib/utils";
 
 /** A resting card on these pages: soft corner, standing on the paper lip. */
@@ -51,21 +52,15 @@ export function AccountSignIn({
   title: React.ReactNode;
   body: string;
 }) {
-  const show = useSignInSheet((s) => s.show);
+  const signIn = useSignInHref();
   return (
     <PageHero
       size="md"
       title={title}
       lede={body}
       actions={
-        <Button
-          type="button"
-          variant="rush"
-          size="lg"
-          className="rounded-full"
-          onClick={() => show("account")}
-        >
-          Sign in
+        <Button asChild variant="rush" size="lg" className="rounded-full">
+          <Link to={signIn}>Sign in</Link>
         </Button>
       }
     />

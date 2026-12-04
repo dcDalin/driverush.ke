@@ -58,10 +58,8 @@ export type MyRank = {
  * The line pinned under a board for the learner: where they stand and what
  * the next rank needs. "You're #128 this week, 340 points behind #127."
  */
-export function myRankLine(me: MyRank, period: Period, hidden = false): string {
+export function myRankLine(me: MyRank, period: Period): string {
   const when = period === "week" ? " this week" : "";
-  if (hidden)
-    return `You're hidden from the leaderboards. You have ${formatPoints(me.points)} ${pointsWord(me.points)}${when}.`;
   if (me.rank === null)
     return period === "week"
       ? "No points yet this week. Beat a best score to get on the board."

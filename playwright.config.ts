@@ -38,7 +38,8 @@ import {
 //                                 it, see every screen it passed through
 const CI = !!process.env.CI;
 const TEACHING = !!process.env.E2E_TEACH;
-const PORT = 5730;
+// E2E_PORT moves the app when 5730 is taken by another checkout's server.
+const PORT = Number(process.env.E2E_PORT ?? 5730);
 
 export default defineConfig({
   testDir: "./e2e/specs",
@@ -103,7 +104,9 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: CI ? `PORT=${PORT} npm run start` : "npm run dev",
+      command: CI
+        ? `PORT=${PORT} npm run start`
+        : `npm run dev -- --port ${PORT} --strictPort`,
       url: `http://localhost:${PORT}`,
       reuseExistingServer: !CI,
       timeout: 180_000,

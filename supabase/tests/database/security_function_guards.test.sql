@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(165);
+select plan(169);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -46,8 +46,9 @@ insert into probed values
   ('my_schools'), ('my_member_invites'), ('school_accept_member_invite'), ('school_decline_member_invite'),
   ('my_notifications'), ('my_unread_counts'), ('mark_notifications_read'), ('my_notification_settings'),
   ('set_notification_preference'), ('set_notification_scope'), ('my_theory_progress'),
-  ('my_leaderboard_rank'), ('my_leaderboard_school'), ('my_leaderboard_settings'),
-  ('set_my_leaderboard_settings'),
+  ('my_leaderboard_rank'), ('my_leaderboard_school'), ('leaderboard'),
+  ('my_profile'), ('username_available'), ('complete_onboarding'), ('update_my_profile'),
+  ('profile_by_username'),
   ('claim_referral'), ('my_referrals'), ('admin_referral_stats');
 
 -- ── anon can call nothing ──────────────────────────────────────────────
@@ -387,10 +388,20 @@ select is(tests.sqlstate_as('anon', $$select count(*) from public.my_leaderboard
   'anon has no rank');
 select is(tests.sqlstate_as('anon', 'select count(*) from public.my_leaderboard_school()'), '42501',
   'anon has no school board');
-select is(tests.sqlstate_as('anon', 'select count(*) from public.my_leaderboard_settings()'), '42501',
-  'anon has no leaderboard settings');
-select is(tests.sqlstate_as('anon', $$select public.set_my_leaderboard_settings('Mark K.', true)$$), '42501',
-  'anon changes no leaderboard settings');
+select is(tests.sqlstate_as('anon', $$select count(*) from public.leaderboard('all', 'week')$$), '42501',
+  'anon cannot look at the leaderboards (accounts are required, owner 2026-12-04)');
+
+-- ── Profiles (owner, 2026-12-04): signed in only, each their own ───────
+select is(tests.sqlstate_as('anon', 'select count(*) from public.my_profile()'), '42501',
+  'anon has no profile');
+select is(tests.sqlstate_as('anon', $$select public.username_available('mark')$$), '42501',
+  'anon cannot ask whether a username is free');
+select is(tests.sqlstate_as('anon', $$select public.complete_onboarding('Mark Kamau', 'markk', false)$$), '42501',
+  'anon cannot onboard');
+select is(tests.sqlstate_as('anon', $$select public.update_my_profile('Mark Kamau')$$), '42501',
+  'anon changes no profile');
+select is(tests.sqlstate_as('anon', $$select count(*) from public.profile_by_username('markk')$$), '42501',
+  'anon cannot look at a profile');
 select is(tests.sqlstate_as('anon', format($$select count(*) from public.leaderboard('all', 'week', %L)$$, pg_temp.w('school_a'))), '42501',
   'anon cannot look at a school''s board');
 select is(tests.sqlstate_as(pg_temp.w('learner_b'), format($$select count(*) from public.leaderboard('all', 'week', %L)$$, pg_temp.w('school_a'))), '42501',
@@ -399,8 +410,8 @@ select is(tests.sqlstate_as(pg_temp.w('owner_b'), format($$select count(*) from 
   'another school''s owner cannot ask for a rank on a school''s board');
 select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format($$select count(*) from public.leaderboard('all', 'week', %L)$$, pg_temp.w('school_a'))), 'ok',
   'a current student looks at their school''s board');
-select is(tests.sqlstate_as('anon', $$select count(*) from public.leaderboard('all', 'week')$$), 'ok',
-  'a guest looks at the everyone board');
+select is(tests.sqlstate_as(pg_temp.w('learner_free'), $$select count(*) from public.leaderboard('all', 'week')$$), 'ok',
+  'any signed-in learner looks at the everyone board');
 
 -- ── Learner invites (owner, 2026-12-03): one's own, staff the numbers ────
 select is(tests.sqlstate_as('anon', $$select public.claim_referral('ABCDEFGH')$$), '42501',

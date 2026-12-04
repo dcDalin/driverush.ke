@@ -41,7 +41,7 @@ export function PassCompare({
     >
       <Column
         title="Free"
-        line="Yours now, no account needed"
+        line="Yours with a free account"
         items={free}
         compact={compact}
       />

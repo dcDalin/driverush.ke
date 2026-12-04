@@ -1,0 +1,32 @@
+{
+  "slug": "faras",
+  "title": "Faras",
+  "kind": "livery",
+  "note": "A premium client (owner, 2026-12-04): Faras, the ride-hailing company, not a driving school. Their exclusive livery on the saloon, hatchback, SUV and pickup, with no roof board (their cars have none). Art drawn by npm run build:sponsors faras (scripts/sponsor-art/faras/). The contact and deal below are placeholders for the local demo.",
+  "advertiser": {
+    "name": "Faras",
+    "kind": "company",
+    "contactName": "Faras Partnerships",
+    "contactEmail": "partners@faras.test",
+    "notes": "Premium client: an exclusive livery for learners with no school pass. No roof board."
+  },
+  "colours": { "paint": "#029e33", "ink": "#18384a" },
+  "weight": 7,
+  "deal": { "amountKes": 40000, "paidUntil": "2027-06-30" },
+  "media": {
+    "wrap": {
+      "hi": "saloon-wrap4-hi.webp",
+      "lo": "saloon-wrap4-lo.webp"
+    },
+    "wraps": {
+      "hatchback": {
+        "hi": "hatchback-wrap4-hi.webp",
+        "lo": "hatchback-wrap4-lo.webp"
+      },
+      "suv": { "hi": "suv-wrap4-hi.webp", "lo": "suv-wrap4-lo.webp" },
+      "pickup": { "hi": "pickup-wrap4-hi.webp", "lo": "pickup-wrap4-lo.webp" }
+    },
+    "logo": { "file": "logo.webp" }
+  },
+  "placements": []
+}

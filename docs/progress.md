@@ -98,20 +98,20 @@ practice time on `theory`.
 
 ### The outbox (`app/lib/progress/events/outbox.ts`)
 
-| Case                                 | What happens                                                                        |
-| ------------------------------------ | ----------------------------------------------------------------------------------- |
-| Offline for days                     | Kept in IndexedDB, up to 5,000 events and 60 days                                   |
-| Storage full                         | Practice time and level opens go first; attempts and completions stay               |
-| No IndexedDB (private mode)          | A queue of 300 in localStorage                                                      |
-| Page closed before saving            | What is in memory spills to localStorage on `pagehide`, and moves in next time      |
-| Two tabs                             | One sends at a time (a Web Lock); the ids make a double send harmless               |
-| Answer lost                          | The same ids go again; the server accepts them and changes nothing                  |
-| Server down or slow                  | Back off from 30 seconds to 15 minutes; a too-large batch is halved                 |
-| A bad event                          | Refused for good and dropped; it never blocks the queue                             |
-| Shared phone                         | Only the signed-in learner's events are sent; the rest wait for their owner         |
-| Guest, then sign-in                  | This visit's events become theirs; earlier visits' are dropped (the one-visit rule) |
-| Sign-out                             | A last send (3 seconds at most), then a new device id                               |
-| Pass ended or switched while offline | Events keep the track they were made on; the server takes them if the pass ran then |
+| Case                                 | What happens                                                                                          |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Offline for days                     | Kept in IndexedDB, up to 5,000 events and 60 days                                                     |
+| Storage full                         | Practice time and level opens go first; attempts and completions stay                                 |
+| No IndexedDB (private mode)          | A queue of 300 in localStorage                                                                        |
+| Page closed before saving            | What is in memory spills to localStorage on `pagehide`, and moves in next time                        |
+| Two tabs                             | One sends at a time (a Web Lock); the ids make a double send harmless                                 |
+| Answer lost                          | The same ids go again; the server accepts them and changes nothing                                    |
+| Server down or slow                  | Back off from 30 seconds to 15 minutes; a too-large batch is halved                                   |
+| A bad event                          | Refused for good and dropped; it never blocks the queue                                               |
+| Shared phone                         | Only the signed-in learner's events are sent; the rest wait for their owner                           |
+| Practice before the session is read  | Kept as this visit's, then claimed for the account once it is known                                   |
+| Sign-out                             | A last send (3 seconds at most), then a new device id; the phone's stores and saved pages are cleared |
+| Pass ended or switched while offline | Events keep the track they were made on; the server takes them if the pass ran then                   |
 
 Sent at start, 30 seconds after practice, when the page is hidden and when the
 connection comes back (`flush-triggers.ts`). Time practised is the gaps between

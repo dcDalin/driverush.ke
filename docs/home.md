@@ -1,7 +1,14 @@
 # The home page
 
-What a visitor meets at `/`, why it is built the way it is, and what to keep
-when changing it. One page for every build: theory on (`VITE_THEORY=on`)
+What a visitor meets at `/`, what a signed-in learner meets at `/home`, why
+they are built the way they are, and what to keep when changing them.
+
+**Owner, 2026-12-04: accounts are required** ([accounts.md](accounts.md)).
+`/` is the public landing page and every "Start" makes the account first
+(`/sign-up?next=<where they were going>`); nothing is playable signed out. A
+signed-in visitor is sent from `/` to `/home` ("What should we do today?")
+before it paints. The sections below keep their order and their words; only
+where the buttons lead changed. One page for every build: theory on (`VITE_THEORY=on`)
 adds a section and a tile; a build with accounts adds what is free and what
 the pass opens (the paywall has no switch of its own, owner 2026-12-03).
 
@@ -20,25 +27,25 @@ Theory), the top bar's button, the footer's Train column.
 1. A centred serif headline ("Pass the Model Town Board. _Drive it
    yourself._"), one line, then the board's card: its picture (the
    roundabout, the car in the day's school paint, "Car by" under it) and
-   one button, "Start level 1", straight into the game. A quiet "I
-   already have an account" under it. No account is asked for.
+   one button, "Start free": the account first, then level 1. A quiet "I
+   already have an account" under it.
 2. How the board works, in three cards: drive the task, hear the rule you
    broke, sit the mock test.
 3. The road signs: both trainers as rows, each one tap from a first sign.
-4. With theory on: theory's first question, playable on the page (the
-   first block of lesson 1). Its button is a quiet one ("Start lesson 1",
-   then "Keep going", which hands the answer to the lesson so nothing is
-   asked twice): the board keeps the page's one rush button.
+4. With theory on: theory's first question, shown (the road and its
+   answers), not played. Its button is a quiet one ("Answer it in lesson
+   1": the account, then the lesson): the board keeps the page's one rush
+   button.
 5. With accounts on: what is free and what the pass opens, side by side
    (`PassCompare`, `app/components/pass/compare.tsx`), and "See what a pass
-   costs" (`/pass`, which shows the price to a guest).
+   costs" (the account, then `/pass`).
 6. The button again, then the driving schools on the board.
 
 On a phone the button comes back above the tab bar once the hero's has
 scrolled away (`StickyStart`).
 
-**A learner who has begun** (a level done, a theory lesson begun, a sign
-seen, or signed in) gets "What should we do today?" (`home-today.tsx`):
+**A signed-in learner** gets "What should we do today?" at `/home`
+(`app-home.tsx`, `home-today.tsx`):
 
 1. The board's own card in full (`CourseCard full`): Continue, how far, the
    learner's numbers, the test date card. Only a learner who has begun
@@ -47,12 +54,11 @@ seen, or signed in) gets "What should we do today?" (`home-today.tsx`):
    mistakes once theory is begun.
 3. "Your other courses" as tiles with progress, in the same order.
 4. How today is going in theory (`TheoryToday`, once begun), the session's
-   one offer card if a moment has come (`OfferCard`), and what an account
-   keeps or the way to a pass (`HomeAccount`).
+   one offer card if a moment has come (`OfferCard`), and their pass or the
+   way to one (`HomeAccount`).
 
-The server and the first paint always draw the first visit: `/` is built
-ahead of time and is the same file for everyone. The page becomes the
-learner's own once their saved progress is read on the phone.
+`/` is built ahead of time and is the same file for everyone; `/home` is
+behind the wall and rendered for the learner.
 
 ## The way to a pass
 
@@ -72,7 +78,7 @@ with the same gold Pass chip (`app/components/pass/pass-badge.tsx`).
   `board-player.tsx` and `board-level.tsx`).
 - **A locked level or lesson** (`pass-wall.tsx`, `lesson-wall.tsx`) and
   **the signs' daily limit** (`signs-limit-card.tsx`): what the learner
-  did, the compare card and one button to `/pass`, for guests too. A
+  did, the compare card and one button to `/pass`. A
   learner a school has invited sees that school's pass first.
 - **An offer card after value** (`app/components/pass/offer-card.tsx`,
   rules in `app/lib/pass/offer.ts`): the board's free road done, the free
@@ -80,11 +86,10 @@ with the same gold Pass chip (`app/components/pass/pass-badge.tsx`).
   always dismissible, on home and the course map only, never over a task.
 - **The course map** (`/learn`): everything, free and locked, with the
   totals at the top ("You've done 14 · 52 more with a pass").
-- **`/pass` shows a guest the price** (plans are public to `anon`): what a
-  pass opens, the own pass at its price, and one button, "Sign in to pay",
-  that opens the sign-in sheet (reason `pass`). Signed in, the page reads
-  again and the same button pays. Google brings the learner back to the
-  same address, query and all, so `?invite=` and `?level=` survive.
+- **`/pass`** is behind the wall: everyone there is signed in, and the
+  button pays. The landing page shows what a pass opens (`PassCompare`).
+  Sign-in brings the learner back to the same address, query and all
+  (`next`), so `?invite=` and `?level=` survive.
 - **Home** names what is free and what the pass opens, and a signed-in
   learner without a pass sees "Get the full course" under their card
   (`HomeAccount`).
@@ -188,8 +193,9 @@ What they do, and what was taken:
   progress, with a quiet "LATER" that lands on a working home. Gina
   Gotthilf, who ran growth there, credits moving sign-up later with about
   20% more daily learners, and later tuning of skippable prompts with a
-  further 8.2% (First Round Review). We already asked for no account; the
-  page now says so and gets out of the way.
+  further 8.2% (First Round Review). The owner chose otherwise on
+  2026-12-04: the account comes first, for a simpler product that is
+  easier to upsell, knowing it costs some first visits.
 - **Show the product in the hero.** Brilliant's hero is a fan of real
   lesson cards; its 2024 hero wove product widgets through the headline.
   Neither is playable. Ours is the board itself, one tap away, and with
@@ -233,6 +239,4 @@ Duolingo case study.
   Board. Drive it.", which now fits the page again. A school's board share
   card is now made with its board pictures in the console: the still across
   the card, the words over a dark fade.
-- No ask to save progress on a lesson's end card: a guest gets the toast,
-  and "Keep your progress" on home.
 - `/theory` is still kept out of search (`noindex`).

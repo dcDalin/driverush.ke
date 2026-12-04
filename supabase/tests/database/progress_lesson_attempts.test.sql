@@ -166,10 +166,13 @@ insert into overview
     $$select jsonb_agg(o)::text from public.school_theory_overview(%L) as o$$, pg_temp.w('school_a')))::jsonb);
 select is((select level_id from overview limit 1),
   (select l.id from public.catalog_levels as l join public.catalog_units as u on u.id = l.unit_id
-    where l.kind = 'lesson' and l.retired_at is null order by u.position, l.position limit 1),
+    where l.course_id = 'theory' and l.kind = 'lesson' and l.retired_at is null
+    order by u.position, l.position limit 1),
   'the overview runs in course order');
+-- The theory course's lessons: board lessons are kind 'lesson' too.
 select is((select count(*)::int from overview),
-  (select count(*)::int from public.catalog_levels where kind = 'lesson' and retired_at is null),
+  (select count(*)::int from public.catalog_levels
+    where course_id = 'theory' and kind = 'lesson' and retired_at is null),
   'a row for every lesson');
 select is((select (learners_started, learners_finished)::text from overview where level_id = 'stop-or-give-way'),
   '(2,1)', 'how many began and finished it');

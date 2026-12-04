@@ -44,7 +44,7 @@ import type { Route } from "./+types/model-town-board";
 const PATH = BOARD_PATH;
 const CHECKED = BOARD_CHECKED;
 const TITLE = "Model Town Board Kenya: free online simulator";
-const DESCRIPTION = `Learn the Model Town Board free: ${COURSE_LEVELS.length} levels on a 3D board you drive yourself, from the lanes to the roundabout and parking. No signup.`;
+const DESCRIPTION = `Learn the Model Town Board free: ${COURSE_LEVELS.length} levels on a 3D board you drive yourself, from the lanes to the roundabout and parking. Free account.`;
 /** What the course teaches, unit by unit, for search engines. */
 const TEACHES = UNITS.filter((unit) => unit.id !== "mock").map(
   (unit) => unit.title,

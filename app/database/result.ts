@@ -99,8 +99,16 @@ const REASONS: Record<string, string> = {
   promo_fixed:
     "A promotion keeps its kind and advertiser. Make a new one instead.",
   // Leaderboards (leaderboards/functions/leaderboards.sql).
-  invalid_display_name:
-    "Use 2 to 40 characters with a letter, and no email, link or phone number.",
+  // Profiles (profiles/functions/profile_api.sql, owner 2026-12-04).
+  invalid_name:
+    "Use 2 to 80 characters with a letter, and no email, link or phone number.",
+  invalid_username:
+    "Use 3 to 20 letters, numbers or _, with at least one letter.",
+  reserved_username: "That username is kept for DriveRush. Pick another.",
+  username_taken: "That username is taken. Pick another.",
+  already_onboarded: "Your profile is already set up.",
+  not_onboarded: "Finish setting up your profile first.",
+  missing_field: "Fill in your name and username.",
   bad_board: "That leaderboard does not exist.",
   // Learner invites (referrals/functions/referrals.sql).
   invite_unknown:

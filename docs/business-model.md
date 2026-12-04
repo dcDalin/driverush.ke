@@ -48,8 +48,10 @@ The locks are `app/lib/board/paywall.ts` (`levelFree`),
 switch, seeds and real sign-ins stand in for the real world. The compare
 card (`app/components/pass/compare.tsx`) says the same in the app.
 
-A guest's progress lasts one visit; an account keeps it on every phone
-(owner decision; `app/lib/progress/guest-visit.ts`).
+Accounts are required (owner, 2026-12-04): nobody practises signed out,
+and progress always lives on the account, on every phone. The public pages
+(the landing page, the guides, the signs' pages, the blog) bring people to
+sign up ([accounts.md](accounts.md)).
 
 ## 4. The three passes
 

@@ -1,10 +1,11 @@
 /**
- * The leaderboards through the real API (owner, 2026-12-03), as real
- * signed-in people and guests: practice earns points, a learner is listed by
- * the name they show and never by an id or an email, hiding takes them off
- * every board, a school's board is its students' and its people's, and the
- * points tables are nobody's to read. Fresh accounts only; the seeded ones
- * are only read.
+ * The leaderboards through the real API (owner, 2026-12-03; usernames and
+ * private profiles 2026-12-04), as real signed-in people: practice earns
+ * points, a learner is listed by their username and never by an id or an
+ * email, a private one is masked to other learners but not to their school,
+ * a school's board is its students' and its people's, guests see nothing,
+ * and the points tables are nobody's to read. Fresh accounts only; the
+ * seeded ones are only read.
  */
 import { describe, expect, it } from "vitest";
 
@@ -13,11 +14,7 @@ import {
   getMyLeaderboardRank,
   getMyLeaderboardSchool,
 } from "~/database/leaderboards/queries";
-import {
-  getMyLeaderboardSettings,
-  setMyDisplayName,
-  setMyLeaderboardVisible,
-} from "~/database/profiles/leaderboard-settings";
+import { updateMyProfile } from "~/database/profiles/profile";
 
 import {
   anonClient,
@@ -69,17 +66,9 @@ async function drive(client: Client, challenges: string[], score: number) {
   expect(rejected).toEqual([]);
 }
 
-const uniqueName = () =>
-  `Racer ${crypto
-    .randomUUID()
-    .replace(/[0-9-]/g, "")
-    .slice(0, 6)}`;
-
 describe("leaderboards", () => {
-  it("lists a learner by the name they show, with their points, and nothing else", async () => {
+  it("lists a learner by their username, with their points, and nothing else", async () => {
     const me = await makeAccount("board-racer");
-    const name = uniqueName();
-    expect((await setMyDisplayName(me.client, name)).error).toBeNull();
     const challenges = await tasks();
     await drive(me.client, challenges, 905);
 
@@ -91,36 +80,45 @@ describe("leaderboards", () => {
     expect(rank.points).toBe(challenges.length * 910);
     expect(rank.rank).not.toBeNull();
 
-    const everyone = await getLeaderboard(anonClient(), {
+    const other = await makeAccount("board-viewer");
+    const everyone = await getLeaderboard(other.client, {
       board: "all",
       period: "week",
       limit: 100,
     });
-    const row = everyone.find((r) => r.name === name);
+    const row = everyone.find((r) => r.username === me.username);
     if (rank.rank! <= 100) {
       expect(row).toEqual({
         rank: rank.rank,
-        name,
+        username: me.username,
+        masked: false,
+        isPrivate: false,
+        fullName: null,
         school: null,
         points: challenges.length * 910,
         isMe: false,
       });
     }
-    // The raw rows carry no id, email or full name.
-    const raw = await anonClient().rpc("leaderboard", {
+    // The raw rows carry no id or email, and a learner no full name.
+    const raw = await other.client.rpc("leaderboard", {
       p_board: "all",
       p_period: "week",
       p_limit: 3,
     });
     expect(raw.error).toBeNull();
-    for (const r of raw.data ?? [])
+    for (const r of raw.data ?? []) {
       expect(Object.keys(r).sort()).toEqual([
-        "display_name",
+        "full_name",
         "is_me",
+        "is_private",
+        "masked",
         "points",
         "rank",
         "school_name",
+        "username",
       ]);
+      expect(r.full_name).toBeNull();
+    }
 
     const mine = await getLeaderboard(me.client, {
       board: "all",
@@ -128,7 +126,7 @@ describe("leaderboards", () => {
       limit: 100,
     });
     if (rank.rank! <= 100)
-      expect(mine.find((r) => r.name === name)?.isMe).toBe(true);
+      expect(mine.find((r) => r.username === me.username)?.isMe).toBe(true);
   });
 
   it("a better drive adds only the difference; a worse one nothing", async () => {
@@ -144,37 +142,50 @@ describe("leaderboards", () => {
     expect(week.points).toBe(900);
   });
 
-  it("hiding takes a learner off the boards; they keep their points", async () => {
-    const me = await makeAccount("board-hidden");
-    const name = uniqueName();
-    await setMyDisplayName(me.client, name);
+  it("a private learner stays listed, masked to others, in full to themselves", async () => {
+    const me = await makeAccount("board-private");
     await drive(me.client, await tasks(), 1000);
-    expect((await setMyLeaderboardVisible(me.client, false)).error).toBeNull();
+    expect(
+      (await updateMyProfile(me.client, { isPrivate: true })).error,
+    ).toBeNull();
 
     const rank = await getMyLeaderboardRank(me.client, {
       board: "all",
       period: "all",
     });
-    expect(rank).toMatchObject({ rank: null, listed: false });
-    expect(rank.points).toBeGreaterThan(0);
-    const all = await getLeaderboard(anonClient(), {
+    expect(rank.listed).toBe(true);
+    const mine = await getLeaderboard(me.client, {
       board: "all",
       period: "all",
       limit: 100,
     });
-    expect(all.some((r) => r.name === name)).toBe(false);
-    expect((await getMyLeaderboardSettings(me.client)).visible).toBe(false);
+    if (rank.rank! <= 100)
+      expect(mine.find((r) => r.isMe)).toMatchObject({
+        username: me.username,
+        masked: false,
+        isPrivate: true,
+      });
+
+    const other = await makeAccount("board-peek");
+    const theirs = await getLeaderboard(other.client, {
+      board: "all",
+      period: "all",
+      limit: 100,
+    });
+    expect(theirs.some((r) => r.username === me.username)).toBe(false);
+    if (rank.rank! <= 100)
+      expect(
+        theirs.find((r) => r.rank === rank.rank && r.masked),
+      ).toMatchObject({
+        username: `${me.username![0]}****`,
+        isPrivate: true,
+      });
   });
 
-  it("refuses a name with an email, with a plain sentence", async () => {
-    const me = await makeAccount("board-email");
-    const result = await setMyDisplayName(me.client, "me@mail.com");
-    expect(result.error).toMatch(/no email, link or phone number/);
-    await setMyDisplayName(me.client, "");
-    expect((await getMyLeaderboardSettings(me.client)).displayName).toBeNull();
-  });
-
-  it("a guest looks at the boards but has no rank, and nobody reads the points tables", async () => {
+  it("a guest sees no board and has no rank, and nobody reads the points tables", async () => {
+    await expect(
+      getLeaderboard(anonClient(), { board: "all", period: "week" }),
+    ).rejects.toMatchObject({ code: "42501" });
     await expect(
       getMyLeaderboardRank(anonClient(), { board: "all", period: "week" }),
     ).rejects.toMatchObject({ code: "42501" });
@@ -191,7 +202,7 @@ describe("leaderboards", () => {
     }
   });
 
-  it("a school's board is its students', read by its people only", async () => {
+  it("a school's board is its students', read by its people, who see every name", async () => {
     const heltz = await schoolIdBySlug("heltz");
     const me = await makeAccount("board-student");
     await payThroughSchool(
@@ -199,8 +210,7 @@ describe("leaderboards", () => {
       heltz,
       await seededBranchId("heltz", "Nairobi CBD"),
     );
-    const name = uniqueName();
-    await setMyDisplayName(me.client, name);
+    await updateMyProfile(me.client, { isPrivate: true });
     await drive(me.client, await tasks(3), 800);
 
     expect(await getMyLeaderboardSchool(me.client)).toEqual({
@@ -213,7 +223,7 @@ describe("leaderboards", () => {
       schoolId: heltz,
       limit: 100,
     });
-    expect(mine.find((r) => r.name === name)).toMatchObject({
+    expect(mine.find((r) => r.username === me.username)).toMatchObject({
       school: "Heltz Driving Academy",
       isMe: true,
     });
@@ -225,19 +235,17 @@ describe("leaderboards", () => {
       schoolId: heltz,
       limit: 100,
     });
-    expect(seen.some((r) => r.name === name)).toBe(true);
+    // Private, but their school sees who they are.
+    expect(seen.find((r) => r.username === me.username)).toMatchObject({
+      masked: false,
+      isPrivate: true,
+    });
+    expect(seen.find((r) => r.username === me.username)?.fullName).toBeTruthy();
     expect(seen.every((r) => r.school === "Heltz Driving Academy")).toBe(true);
 
     const stranger = await signInWithPassword("esther@learner.test");
     await expect(
       getLeaderboard(stranger, {
-        board: "all",
-        period: "week",
-        schoolId: heltz,
-      }),
-    ).rejects.toMatchObject({ code: "42501" });
-    await expect(
-      getLeaderboard(anonClient(), {
         board: "all",
         period: "week",
         schoolId: heltz,

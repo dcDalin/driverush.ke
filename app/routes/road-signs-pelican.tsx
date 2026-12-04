@@ -37,7 +37,7 @@ export function meta(_: Route.MetaArgs) {
     ...pageMeta({
       title: "Pelican road signs chart: Kenya signs trainer",
       description:
-        "Memorise Kenyan road signs on the Pelican chart. Name each sign before the answer shows, and the ones you miss come back sooner. Free, no signup.",
+        "Memorise Kenyan road signs on the Pelican chart. Name each sign before the answer shows, and the ones you miss come back sooner. Free with an account.",
       path: PATH,
       ogImage: ogCardPath("pelican"),
       ogImageAlt: ogCardAlt("pelican"),
@@ -190,7 +190,7 @@ export default function PelicanSigns() {
             },
             {
               title: "Watch the known meter build",
-              body: "Recall a sign cleanly a couple of times and it counts as known. A miss only nudges it down a notch. Your progress is saved on this device, with no account needed.",
+              body: "Recall a sign cleanly a couple of times and it counts as known. A miss only nudges it down a notch. Your progress is saved to your account, on any phone.",
             },
           ]}
           why={{

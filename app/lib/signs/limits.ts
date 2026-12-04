@@ -11,9 +11,9 @@
  * Counted in each trainer's own progress store (`driverush:pelican`,
  * `driverush:signs3d`, field `rounds`), which syncs to the account's
  * `learner_progress` like the rest; two phones on the same day keep the
- * higher count (`mergeRounds`, used by `progress/merge.ts`). A guest's
- * stores last one tab (`guest-visit.ts`), so a guest's rounds are also
- * kept on the phone (`DEVICE_KEY`) and the higher of the two counts.
+ * higher count (`mergeRounds`, used by `progress/merge.ts`). The rounds
+ * are also kept on the phone (`DEVICE_KEY`), which survives a sign-out
+ * clearing the stores, and the higher of the two counts.
  *
  * Pure: the trainers ask it through `use-sign-rounds.ts`.
  */
@@ -33,7 +33,7 @@ export type SignTrainer = "pelican" | "signs3d";
 /** Rounds started on one Kenyan day. */
 export type DayRounds = { day: string; count: number };
 
-/** Kept on the phone too, per trainer: a guest's stores last one tab. */
+/** Kept on the phone too, per trainer: it outlives a sign-out's clearing. */
 export const DEVICE_KEY = (trainer: SignTrainer) =>
   `driverush:sign-rounds:${trainer}`;
 

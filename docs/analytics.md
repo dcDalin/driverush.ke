@@ -4,9 +4,12 @@
 
 **Status:** active. PostHog is the system of record for product analytics; GA4
 runs alongside it for traffic, acquisition and search reports (see
-[Google Analytics 4](#google-analytics-4)). There are no user accounts yet,
-so every learner is anonymous; person profiles carry the learner state instead
-(see [Learner profile](#learner-profile)).
+[Google Analytics 4](#google-analytics-4)). Accounts are required (owner,
+2026-12-04): a signed-in learner is one PostHog person, identified by their
+account id only (`app/lib/analytics-identity.ts`: `identify` once the browser
+knows who is signed in, `reset` on sign-out; never an email or a name).
+Visitors on the public pages stay anonymous. Person profiles also carry the
+learner state (see [Learner profile](#learner-profile)).
 
 ---
 
@@ -107,11 +110,11 @@ events are its funnel, with `$pageview` on `/` before them and
 
 The sign check is on the Signs page (`/road-signs`), not on home:
 
-| Event                     | Fires when                                  | Key properties                                     |
-| ------------------------- | ------------------------------------------- | -------------------------------------------------- |
-| `sign_challenge_started`  | The sign check shows a question             | `sign_id`, `category`                              |
-| `sign_challenge_answered` | Visitor picks an option in the sign check   | `correct`, `question_index`, `sign_id`, `category` |
-| `sign_check_completed`    | Visitor reaches the sign check's score card | `correct`, `total`                                 |
+| Event                     | Fires when                                                                | Key properties                                     |
+| ------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------- |
+| `sign_challenge_started`  | The sign check shows a question                                           | `sign_id`, `category`                              |
+| `sign_challenge_answered` | Visitor picks an option in the sign check                                 | `correct`, `question_index`, `sign_id`, `category` |
+| `sign_check_completed`    | Retired 2026-12-04 (the public sign check is gone: accounts are required) | `correct`, `total`                                 |
 
 ### Driving theory
 
@@ -287,8 +290,8 @@ keeps guests and the clicks, the database's ties an offer to a payment.
 
 ## Learner profile
 
-The project runs `person_profiles: 'identified_only'` and there is no
-`identify()` yet, so a profile is created by the first `setPersonProperties`
+The project runs `person_profiles: 'identified_only'`: a profile is created
+by `identify()` at sign-in, or by the first `setPersonProperties`
 call, which `use-learner-analytics.ts` deliberately withholds until
 `learner_stage` moves past `visitor`. Drive-by SEO traffic therefore stays
 anonymous (materially cheaper per event, and the person list stays meaningful);
@@ -439,8 +442,10 @@ users") when reading production numbers.
   webhooks: server work is read-only page data, so `posthog-node` would only
   duplicate the client's pageviews. Add it (and `tracing_headers`) the day a
   real server mutation ships.
-- **No `identify()`.** Nothing identifies a learner yet. When accounts land,
-  call `identify()` at login/signup; the anonymous history links automatically.
+- **`identify()` with the account id.** Sign-in links the browser's
+  anonymous history to the account; sign-out resets it. The funnel's own
+  events: `sign_up_submitted` (with `next`) and `onboarding_submitted` (with
+  `is_private`), both from the account pages.
 - **Proxy is Vercel-only.** The `/ingest` rewrites live in `vercel.json`. If
   the site ever moves to the Docker image, add the same proxy there.
 - **Bundle cost.** PostHog is ~76 kB gzipped in its own chunk, loaded eagerly so

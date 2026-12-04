@@ -99,8 +99,46 @@ export function forgedJwt(claims: Record<string, unknown>) {
   return `${head}.${body}.${sig}`;
 }
 
-/** A confirmed account with the demo password, made for one test. */
-export async function makeAccount(label: string) {
+/**
+ * Onboards an account the way /welcome does (owner, 2026-12-04: accounts
+ * are required, and every product page waits for a name and a username):
+ * a unique username from the label, public unless asked.
+ */
+export async function onboard(
+  id: string,
+  label: string,
+  {
+    isPrivate = false,
+    fullName,
+  }: { isPrivate?: boolean; fullName?: string } = {},
+) {
+  const base =
+    label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 11) || "t";
+  const username = `${/^[a-z]/.test(base) ? base : `t_${base}`}_${crypto.randomUUID().slice(0, 6)}`;
+  const { error } = await serviceClient()
+    .from("profiles")
+    .update({
+      full_name:
+        fullName ??
+        (label.replace(/[^a-zA-Z]+/g, " ").trim() || "Test Learner"),
+      username,
+      is_private: isPrivate,
+      onboarded_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) throw error;
+  return username;
+}
+
+/** A confirmed, onboarded account with the demo password, made for one test. */
+export async function makeAccount(
+  label: string,
+  { onboarded = true }: { onboarded?: boolean } = {},
+) {
   const email = uniqueEmail(label);
   const { data, error } = await serviceClient().auth.admin.createUser({
     email,
@@ -108,7 +146,13 @@ export async function makeAccount(label: string) {
     email_confirm: true,
   });
   if (error) throw error;
-  return { email, id: data.user.id, client: await signInWithPassword(email) };
+  const username = onboarded ? await onboard(data.user.id, label) : null;
+  return {
+    email,
+    id: data.user.id,
+    username,
+    client: await signInWithPassword(email),
+  };
 }
 
 export async function schoolIdBySlug(slug: string) {

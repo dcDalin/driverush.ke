@@ -1,0 +1,87 @@
+/**
+ * The sign-in wall (owner, 2026-12-04: accounts are required). Every
+ * product page, the board and the trainers, theory, the leaderboards, a
+ * learner's own pages, the school dashboard and the console, sits under
+ * the `signed-in` layout (`routes/layouts/signed-in.tsx`), whose middleware
+ * asks this once per request, documents and data requests alike:
+ *
+ *   signed out      a redirect to `/sign-in?next=<this page>`
+ *   not onboarded   a redirect to `/welcome?next=<this page>` (a name, a
+ *                   username and public or private come first)
+ *   otherwise       the person and their profile, for the page's loaders
+ *                   (`signedInOf`) and the layout's own data
+ *
+ * Marketing and SEO pages stay public and are never under it. The answer is
+ * never kept by a cache, and it carries the cookies Supabase refreshed
+ * (`privatePage`). The database checks every call again: this only decides
+ * which page someone gets.
+ */
+import {
+  createContext,
+  type MiddlewareFunction,
+  redirect,
+  type RouterContextProvider,
+} from "react-router";
+
+import { getMyProfile, type MyProfile } from "~/database/profiles/profile";
+import { privatePage } from "~/lib/auth/private-page.server";
+import { getRequestClient, type SignedIn } from "~/lib/auth/require.server";
+
+import { signInHref, welcomeHref } from "./hrefs";
+import { safeNext } from "./safe-next";
+
+export type SignedInContext = SignedIn & { profile: MyProfile };
+
+const signedInContext = createContext<SignedInContext | null>(null);
+
+/** The page someone asked for, as a `next` (the clean address, no `.data`). */
+export function nextFrom(url: URL) {
+  return safeNext(`${url.pathname}${url.search}`);
+}
+
+/**
+ * Who is asking and their profile, or the redirect that sends them where
+ * they must go first. `onboarding: false` lets someone not yet onboarded
+ * through (only `/welcome` itself).
+ */
+export async function readSignedIn(
+  request: Request,
+  url: URL,
+  { onboarding = true }: { onboarding?: boolean } = {},
+): Promise<SignedInContext> {
+  const context = await getRequestClient(request);
+  if (!context.caller.signedIn) {
+    throw redirect(signInHref(nextFrom(url)), { headers: context.headers });
+  }
+  const profile = await getMyProfile(context.supabase);
+  if (!profile) {
+    // An account the database has no profile for: start again.
+    throw redirect(signInHref(nextFrom(url)), { headers: context.headers });
+  }
+  if (onboarding && !profile.onboarded) {
+    throw redirect(welcomeHref(nextFrom(url)), { headers: context.headers });
+  }
+  return { ...(context as SignedIn), profile };
+}
+
+/** The `signed-in` layout's middleware: the wall, once per request. */
+export const signedInMiddleware: MiddlewareFunction<Response> = async (
+  args,
+  next,
+) => {
+  const { request, context } = args;
+  const url = new URL(request.url);
+  // A data request's address ends in `.data`; the page is the one before.
+  url.pathname = url.pathname.replace(/\.data$/, "").replace(/\/_root$/, "/");
+  context.set(signedInContext, await readSignedIn(request, url));
+  return privatePage(args, next);
+};
+
+/** The person behind the wall, for a loader or action under it. */
+export function signedInOf(
+  context: Readonly<RouterContextProvider>,
+): SignedInContext {
+  const signedIn = context.get(signedInContext);
+  if (!signedIn) throw new Error("signedInOf: not under the signed-in layout");
+  return signedIn;
+}

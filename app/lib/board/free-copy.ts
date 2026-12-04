@@ -13,7 +13,7 @@ export function freeLabel(on = paywallOn()): string {
   return on ? `First ${FREE_UNITS} units free` : "Free";
 }
 
-/** The same with the account promise: "Free. No account needed to start." */
+/** The same with the account promise: "Free. A free account to start." */
 export function freeLine(on = paywallOn()): string {
-  return `${freeLabel(on)}. No account needed to start.`;
+  return `${freeLabel(on)}. A free account to start.`;
 }

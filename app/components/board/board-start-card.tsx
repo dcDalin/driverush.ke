@@ -28,7 +28,7 @@ export function BoardStartCard() {
         </span>
         <span className="text-[14.5px] leading-snug text-ink-3">
           Learn the Model Town Board level by level, then drive it and get told
-          which rule you broke. {freeLabel()}, no account needed.
+          which rule you broke. {freeLabel()}, with a free account.
         </span>
         {/* Looks like the house rush pill; the whole card is the link. */}
         <span className="mt-2 inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-rush px-5 text-[14.5px] font-semibold text-primary-foreground">

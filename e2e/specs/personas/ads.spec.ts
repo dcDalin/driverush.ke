@@ -24,11 +24,18 @@ const BOARD_AD = /\/promo-media\/[^/]+\/(top_board|banner)\//;
 const ANY_AD =
   /\/promo-media\/[^/]+\/(billboard|shop_board|top_board|banner|logo)\//;
 
-/** Every ad picture the page fetches from now on. */
-function adsFetched(page: Page) {
+/**
+ * Every ad picture the page fetches from now on; with `adIds`, only those
+ * promotions' (the ads, not an exclusive livery's).
+ */
+function adsFetched(page: Page, adIds?: readonly string[]) {
   const seen: string[] = [];
   page.on("request", (r) => {
-    if (ANY_AD.test(r.url())) seen.push(r.url());
+    const url = r.url();
+    if (!ANY_AD.test(url)) return;
+    if (adIds && !adIds.some((id) => url.includes(`/promo-media/${id}/`)))
+      return;
+    seen.push(url);
   });
   return seen;
 }
@@ -60,9 +67,13 @@ test("a free learner sees an ad in a street scene and on the board", async ({
   await board;
 });
 
-test("a learner with a pass sees no ad", async ({ as }) => {
+test("a learner with a pass sees no ad", async ({ as, db }) => {
   const learner = await as("dan@learner.test");
-  const seen = adsFetched(learner);
+  // Only the ads' pictures count: an exclusive livery (Faras) is no ad, and
+  // a learner without a school pass may wear one.
+  const { data: ads } = await db.from("promos").select("id").eq("kind", "ad");
+  const adIds = (ads ?? []).map((a) => a.id);
+  const seen = adsFetched(learner, adIds);
 
   if (await theoryOn()) {
     await say(

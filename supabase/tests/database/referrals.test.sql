@@ -16,9 +16,9 @@
 -- ===================================================
 begin;
 
-select plan(50);
+select plan(51);
 
--- People: inviters and friends (full names give "Wanjiku" and so on).
+-- People: inviters and friends (usernames wanjiku_<n> and so on).
 create temp table p as
 select tests.make_persona('wanjiku') as inviter,
        tests.make_persona('otieno') as friend,
@@ -30,6 +30,9 @@ select tests.make_persona('wanjiku') as inviter,
        tests.make_persona('staffer', 'driverush_admin') as staff;
 create function pg_temp.p(k text) returns uuid language sql as $$
   select (to_jsonb(p) ->> k)::uuid from p
+$$;
+create function pg_temp.username(p_user uuid) returns text language sql as $$
+  select username::text from public.profiles where id = p_user
 $$;
 create function pg_temp.code(p_user uuid) returns text language sql as $$
   select invite_code from public.profiles where id = p_user
@@ -102,7 +105,7 @@ select is(pg_temp.claim(pg_temp.p('friend'), pg_temp.code(pg_temp.p('runner'))),
 select is(pg_temp.claim(pg_temp.p('inviter'), pg_temp.code(pg_temp.p('friend'))), 'invite_self',
   'nobody records the friend they invited as their own inviter');
 select is(tests.value_as(pg_temp.p('friend')::text,
-            format('select public.claim_referral(%L)', pg_temp.code(pg_temp.p('inviter')))), 'Wanjiku',
+            format('select public.claim_referral(%L)', pg_temp.code(pg_temp.p('inviter')))), pg_temp.username(pg_temp.p('inviter')),
   'the claim answers with the inviter''s name as the leaderboards show it');
 select is(tests.sqlstate_as(pg_temp.p('passer')::text,
             format('update public.profiles set referred_by = %L where id = %L', pg_temp.p('inviter'), pg_temp.p('passer'))),
@@ -134,7 +137,7 @@ select is((select s.source || ' ' || (s.ends_at - s.starts_at)::text || ' ' || (
 select is(tests.value_as(pg_temp.p('inviter')::text, 'select full_access from public.my_entitlement()'), 'true',
   'an inviter with no pass has the full course at once');
 select is((select params ->> 'friend' from public.notifications
-            where recipient_id = pg_temp.p('inviter') and kind = 'referral_rewarded'), 'Otieno',
+            where recipient_id = pg_temp.p('inviter') and kind = 'referral_rewarded'), pg_temp.username(pg_temp.p('friend')),
   'the inviter is told, with the friend''s name');
 
 select private.settle_payment((select paid_ref from refs), 1200, 15, '{}'::jsonb);
@@ -171,7 +174,11 @@ select is(tests.value_as(pg_temp.p('inviter')::text,
             'select (select string_agg(k, '','' order by k) from jsonb_object_keys(friends -> 0) as k) from public.my_referrals()'),
   'joined_at,name,paid_at', 'each friend is a name and two dates, no id');
 select is(tests.value_as(pg_temp.p('inviter')::text, 'select friends -> 0 ->> ''name'' from public.my_referrals()'),
-  'Otieno', 'a friend is shown by their leaderboard name');
+  pg_temp.username(pg_temp.p('friend')), 'a friend is shown by their username');
+update public.profiles set is_private = true where id = pg_temp.p('friend');
+select is(tests.value_as(pg_temp.p('inviter')::text, 'select friends -> 0 ->> ''name'' from public.my_referrals()'),
+  'o****', 'a private friend is masked (owner, 2026-12-04)');
+update public.profiles set is_private = false where id = pg_temp.p('friend');
 select is(tests.value_as(pg_temp.p('inviter')::text, 'select invite_code from public.my_referrals()'),
   pg_temp.code(pg_temp.p('inviter')), 'my_referrals gives the learner their own code');
 

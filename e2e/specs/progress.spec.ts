@@ -10,38 +10,6 @@ import { expect, say, test } from "../support/teach";
 const STREAK = "driverush:streak";
 const SAVED = JSON.stringify({ days: 4, best: 6, lastDay: "2026-11-25" });
 
-test("a guest's progress lasts the visit and is gone on the next", async ({
-  context,
-}) => {
-  const first = await context.newPage();
-  await say(
-    first,
-    "Guest",
-    "Practises without an account: progress lasts this visit only",
-  );
-  await first.goto("/guides");
-  await first.evaluate(([key, value]) => localStorage.setItem(key, value), [
-    STREAK,
-    SAVED,
-  ] as const);
-  await first.reload();
-  expect(await first.evaluate((key) => localStorage.getItem(key), STREAK)).toBe(
-    SAVED,
-  );
-
-  // A new tab is a new visit.
-  await say(
-    null,
-    "Guest",
-    "Comes back in a new tab: a new visit, the progress is gone",
-  );
-  const next = await context.newPage();
-  await next.goto("/guides");
-  expect(
-    await next.evaluate((key) => localStorage.getItem(key), STREAK),
-  ).toBeNull();
-});
-
 test("a signed-in learner's progress is saved and comes back after signing out", async ({
   page,
 }) => {

@@ -47,7 +47,7 @@ schema_paths = [
   './schemas/_private/set_updated_at.sql',
   './schemas/_private/media_checks.sql',
   './schemas/_private/limits.sql',
-  './schemas/_private/display_names.sql',
+  './schemas/_private/usernames.sql',
   './schemas/_private/invite_codes.sql',
 
   # profiles: platform roles and the learner's profile
@@ -162,6 +162,7 @@ schema_paths = [
   './schemas/promos/functions/promos.sql',
   './schemas/leaderboards/functions/points.sql',
   './schemas/leaderboards/functions/leaderboards.sql',
+  './schemas/profiles/functions/profile_api.sql',
   './schemas/referrals/functions/referrals.sql',
 
   # triggers
@@ -289,11 +290,13 @@ max_frequency = "1s"
 otp_length = 6
 otp_expiry = 3600
 
-# The emails carry a 6-digit code ({{ .Token }}), typed into the app's sign-in
-# sheet: `confirmation` for a new password account, `recovery` to set a new
-# password. `magic_link` is for a code sign-in through the API (the sheet no
-# longer offers one). The hosted project needs the same templates (Dashboard >
-# Authentication > Emails).
+# The emails carry a 6-digit code ({{ .Token }}), typed into the account
+# pages (owner, 2026-12-04): `confirmation` for a new password account
+# (/sign-up/confirm), `recovery` to set a new password (/reset-password).
+# `magic_link` is for a code sign-in through the API (no page offers one).
+# Built from React Email (`npm run emails:build`); `supabase config push`
+# (deploy.yml) carries them to the hosted projects, which send through Resend
+# (supabase/remotes.toml).
 [auth.email.template.confirmation]
 subject = "Confirm your email for DriveRush"
 content_path = "./supabase/templates/confirmation.html"
@@ -305,6 +308,12 @@ content_path = "./supabase/templates/recovery.html"
 [auth.email.template.magic_link]
 subject = "Your DriveRush code"
 content_path = "./supabase/templates/magic_link.html"
+
+# A security notice after the password changes (a reset or the settings).
+[auth.email.notification.password_changed]
+enabled = true
+subject = "Your DriveRush password was changed"
+content_path = "./supabase/templates/password_changed.html"
 
 [auth.sms]
 enabled = false

@@ -41,7 +41,7 @@ as $$
     'test_result', os.test_result,
     'theory_done', coalesce(os.theory_done, 0),
     'theory_total', coalesce(os.theory_total, (select count(*) from public.catalog_levels
-                                                where kind = 'lesson' and retired_at is null)),
+                                                where course_id = 'theory' and kind = 'lesson' and retired_at is null)),
     'theory_score', os.theory_score,
     'skills_strong', coalesce(os.skills_strong, 0),
     'skills_total', coalesce(os.skills_total, (select count(*) from public.catalog_skills where retired_at is null)),
@@ -196,6 +196,8 @@ begin
 
   select jsonb_build_object(
     'learner', (select jsonb_build_object('user_id', p.id, 'email', p.email, 'full_name', p.full_name,
+                                          'username', p.username, 'is_private', p.is_private,
+                                          'onboarded_at', p.onboarded_at,
                                           'joined_at', u.created_at, 'last_sign_in_at', u.last_sign_in_at)
                   from public.profiles as p join auth.users as u on u.id = p.id where p.id = p_user_id),
     'chosen_track_id', private.chosen_track_id(p_user_id),
@@ -324,7 +326,7 @@ begin
                              where lp.level_id = l.id and lp.status = 'completed'))
              order by l.position)
         from public.catalog_levels as l
-       where l.kind = 'lesson' and l.retired_at is null), '[]'::jsonb),
+       where l.course_id = 'theory' and l.kind = 'lesson' and l.retired_at is null), '[]'::jsonb),
     'theory_hardest', coalesce((
       select jsonb_agg(x order by (x ->> 'first_score')::numeric, x ->> 'level_id', x ->> 'block_id')
         from (select jsonb_build_object('level_id', b.level_id, 'block_id', b.id, 'type', b.type,

@@ -5,7 +5,7 @@
  * A resource route, like `sitemap-xml.ts`, built from the same data so it
  * never lists a page the sitemap leaves out (unconfirmed sign pages stay out).
  * Keep the facts here to what the pages themselves say: the same copy rules
- * apply (83 signs, free with no signup, NTSA's own fees, no ranking of schools).
+ * apply (83 signs, free with a free account, NTSA's own fees, no ranking of schools).
  */
 import { getAllPosts } from "~/lib/blog";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
@@ -40,7 +40,7 @@ export function buildLlmsTxt(): string {
   const lines = [
     "# DriveRush",
     "",
-    `> DriveRush (driverush.ke) is a free learner-driver site for Kenya, with no signup. It has a 3D Model Town Board simulator with ${levels} levels, the ${SIGN_COUNT} Kenyan road signs on the Pelican chart and in 3D, and guides to the NTSA driving test, licence fees and driving schools in Kenya.`,
+    `> DriveRush (driverush.ke) is a free learner-driver site for Kenya, with a free account. It has a 3D Model Town Board simulator with ${levels} levels, the ${SIGN_COUNT} Kenyan road signs on the Pelican chart and in 3D, and guides to the NTSA driving test, licence fees and driving schools in Kenya.`,
     "",
     "Key facts, as the linked pages state them:",
     "",

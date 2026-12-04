@@ -369,7 +369,7 @@ export default function DrivingSchool({ loaderData }: Route.ComponentProps) {
         Between lessons, practise the{" "}
         <MDX.a href="/model-town-board">Model Town Board</MDX.a> and the{" "}
         <MDX.a href="/road-signs">road signs</MDX.a>: both are on the NTSA test,
-        and both are free here with no signup. We aren't a driving school, and
+        and both are free here with an account. We aren't a driving school, and
         NTSA requires every learner to enrol at a licensed one.
       </MDX.p>
 
