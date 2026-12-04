@@ -6,6 +6,8 @@
  * own page, "What should we do today?" (`HomeToday`). Then a quiet row
  * naming the driving schools whose colours the board's cars wear.
  */
+import * as React from "react";
+
 import { useCourseStart } from "~/components/board/use-course-start";
 import { HomeLanding } from "~/components/home/home-landing";
 import { HomeSchools } from "~/components/home/home-schools";
@@ -24,6 +26,7 @@ import {
   ROAD_SIGN_KEYWORDS,
   websiteLd,
 } from "~/lib/site";
+import { warmBoard, warmScenes } from "~/lib/three/warm";
 import { useSignProgress } from "~/lib/use-sign-progress";
 
 import type { Route } from "./+types/home";
@@ -93,5 +96,14 @@ function HomePage() {
       (theoryOn() && theory.started) ||
       signsBegun ||
       session.status === "signed-in");
+  // The board leads, so its 3D (and the physics) is fetched once the page
+  // is idle: Start then opens the table with no wait. A learner who has
+  // begun theory gets the lesson scenes' 3D too. Never on data saver.
+  React.useEffect(() => warmBoard(), []);
+  const theoryStarted = theoryOn() && theory.started;
+  React.useEffect(
+    () => (theoryStarted ? warmScenes() : undefined),
+    [theoryStarted],
+  );
   return begun ? <HomeToday /> : <HomeLanding />;
 }
