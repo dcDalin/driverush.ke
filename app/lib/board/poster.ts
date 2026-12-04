@@ -5,14 +5,21 @@
  * school (its livery's `stills`, in Supabase Storage), a different school
  * each day, in turn. With none, the plain card (`/og/board.jpg`).
  *
- * The day is the UTC day, so a page drawn on the server and the same page
- * woken up in the browser pick the same school.
+ * The day is the UTC day of the data (`catalogAt`: when the root loaded
+ * the schools), not the clock's, so a page drawn on the server and the
+ * same page woken in the browser pick the same school, even a prerendered
+ * page opened days after its build.
  *
  * Stills are taken from `/tools/og?card=board-3d&sponsor=<slug>` by
  * `scripts/build-og-images.mjs` and published with the school's livery
  * (`npm run livery:publish`).
  */
-import { catalog, liveSchools, type Sponsor } from "./school-catalog";
+import {
+  catalog,
+  catalogAt,
+  liveSchools,
+  type Sponsor,
+} from "./school-catalog";
 
 const DAY_MS = 86_400_000;
 const PLAIN_STILL = "/og/board.jpg";
@@ -24,7 +31,7 @@ export function posterSchools(list: readonly Sponsor[] = catalog()) {
 
 /** The school whose still is shown today, if any. */
 export function posterSchool(
-  now = Date.now(),
+  now = catalogAt(),
   list: readonly Sponsor[] = catalog(),
 ): Sponsor | null {
   const schools = posterSchools(list);

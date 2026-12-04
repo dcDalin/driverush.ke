@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { boardCardPath, posterPath, posterSchool, rootSchools } from "./poster";
-import type { Sponsor } from "./school-catalog";
+import { primeCatalog, type Sponsor } from "./school-catalog";
 
 const DAY = 86_400_000;
 
@@ -90,5 +90,23 @@ describe("the board's card in a page's head", () => {
   it("is nothing without the root's schools", () => {
     expect(rootSchools([{ id: "root", loaderData: {} }])).toBeUndefined();
     expect(rootSchools([])).toBeUndefined();
+  });
+});
+
+describe("the board's school in a page's body", () => {
+  it("is the school of the day the data was loaded, not today's", () => {
+    const list = [school("a"), school("b"), school("c")];
+    const built = Date.UTC(2026, 11, 3, 12);
+    primeCatalog(list, { at: built });
+    const onServer = posterSchool()?.id;
+    // The prerendered page woken in a browser two days later.
+    vi.useFakeTimers({ now: built + 2 * DAY });
+    try {
+      expect(posterSchool()?.id).toBe(onServer);
+      expect(posterSchool(Date.now(), list)?.id).not.toBe(onServer);
+    } finally {
+      vi.useRealTimers();
+      primeCatalog([]);
+    }
   });
 });

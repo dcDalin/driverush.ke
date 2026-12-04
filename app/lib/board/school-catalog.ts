@@ -178,6 +178,12 @@ export function toSponsor(row: BoardSchool, base: string): Sponsor {
 // ── The store ─────────────────────────────────────────────────────────────
 
 let schools: readonly Sponsor[] = [];
+/**
+ * When the list was loaded (ms): the day a school is shown for
+ * (`poster.ts`) is the data's, so a page drawn on the server and woken in
+ * the browser, even days later from a prerendered file, picks the same one.
+ */
+let loadedAt: number | null = null;
 /** Shown on top of the list for this tab only (a staff preview). */
 let preview: Sponsor | null = null;
 const listeners = new Set<() => void>();
@@ -194,11 +200,17 @@ function notify() {
  */
 export function primeCatalog(
   list: readonly Sponsor[],
-  { announce = false }: { announce?: boolean } = {},
+  { announce = false, at }: { announce?: boolean; at?: number } = {},
 ) {
+  if (at !== undefined) loadedAt = at;
   if (list === schools) return;
   schools = list;
   if (announce) notify();
+}
+
+/** When the schools were loaded (ms), or now if they never were. */
+export function catalogAt(): number {
+  return loadedAt ?? Date.now();
 }
 
 /** A staff preview of a draft livery, in this tab only. */
@@ -318,7 +330,9 @@ export function useCatalogRefresh(loadedAt: number | null) {
     fetch("/api/board-schools", { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then((body: { schools?: Sponsor[] } | null) => {
-        if (body?.schools) primeCatalog(body.schools, { announce: true });
+        if (body?.schools) {
+          primeCatalog(body.schools, { announce: true, at: Date.now() });
+        }
       })
       .catch(() => {});
     return () => controller.abort();
