@@ -135,6 +135,9 @@ export function FillBlank({
             type="button"
             variant="paper"
             aria-pressed={q.answer === i}
+            // Open choices pulse together while the learner waits; the one
+            // picked rests (the Check button is next).
+            data-nudge-target={q.answer === i ? undefined : ""}
             // Tried and found wrong: crossed out for the next try.
             disabled={q.locked || q.missed.includes(i)}
             onClick={() => {
@@ -142,7 +145,7 @@ export function FillBlank({
               q.setAnswer(i);
             }}
             className={cn(
-              "lesson-press h-12 border-2 px-4 text-[16px] disabled:opacity-100",
+              "lesson-press lt-text h-12 border-2 px-4 disabled:opacity-100",
               q.answer === i && "border-state-now bg-state-now-soft",
               q.missed.includes(i) &&
                 q.answer !== i &&

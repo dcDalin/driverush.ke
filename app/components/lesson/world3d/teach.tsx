@@ -128,7 +128,7 @@ export function CoachMark({
   });
   return (
     <group>
-      <group ref={ring}>
+      <group ref={ring} visible={false}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} material={material}>
           <ringGeometry args={[1.25, 1.55, 40]} />
         </mesh>
@@ -140,6 +140,8 @@ export function CoachMark({
         >
           <div
             ref={label}
+            // Hidden until its moment (the first frame decides).
+            style={{ opacity: 0 }}
             className="rounded-full bg-amber px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-amber-foreground shadow-md transition-opacity duration-200 sm:text-[13px]"
           >
             {moment.text}
@@ -178,6 +180,7 @@ export function SceneCaption({
     <div className="pointer-events-none absolute inset-x-0 top-14 flex justify-center px-3">
       <div
         ref={box}
+        style={{ opacity: 0 }}
         className="rounded-full bg-amber px-3 py-1 text-[12px] font-semibold text-amber-foreground opacity-0 shadow-md transition-opacity duration-200 sm:text-[13px]"
       >
         {moment.text}
@@ -218,38 +221,6 @@ export function SceneControls({
       </Button>
     </div>
   );
-}
-
-/**
- * A short jolt of the camera when a crash happens, so an impact feels like
- * one: a few centimetres of shake, eased off within half a second (none
- * for anyone who asks for less motion).
- */
-export function CrashJolt({ at, clock }: { at: number; clock: Clock }) {
-  const base = React.useRef<THREE.Vector3 | null>(null);
-  const still = React.useMemo(
-    () =>
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    [],
-  );
-  useFrame(({ camera }) => {
-    if (still) return;
-    const t = clock.now() - at;
-    if (t >= 0 && t < 0.5) {
-      base.current ??= camera.position.clone();
-      const k = (1 - t / 0.5) * 0.12;
-      camera.position.set(
-        base.current.x + Math.sin(t * 90) * k,
-        base.current.y + Math.sin(t * 71 + 1) * k * 0.6,
-        base.current.z + Math.sin(t * 83 + 2) * k,
-      );
-    } else if (base.current) {
-      camera.position.copy(base.current);
-      base.current = null;
-    }
-  });
-  return null;
 }
 
 const GAP_COLOURS = { close: "#d7263d", fair: "#ffb224", safe: "#2fb36b" };
@@ -448,6 +419,8 @@ function PlaceGuide({
         <Html center zIndexRange={[20, 0]} style={{ pointerEvents: "none" }}>
           <div
             ref={label}
+            // Hidden until its moment (the first frame decides).
+            style={{ opacity: 0 }}
             className="rounded-full bg-amber px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-amber-foreground shadow-md transition-opacity duration-200"
           >
             {guide.text}

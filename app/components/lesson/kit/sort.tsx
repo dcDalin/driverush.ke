@@ -218,7 +218,7 @@ export function Sort({
             className={cn(
               // Room for two lines always: a card that wraps does not push
               // the buttons under it.
-              "flex min-h-[5.5rem] flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-soft border-2 border-ink/15 bg-surface p-4 text-center text-[18px] font-bold text-ink shadow-[0_3px_0_0_var(--color-paper-lip)]",
+              "lt-text-lg flex min-h-[5.5rem] flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-soft border-2 border-ink/15 bg-surface p-4 text-center font-bold text-ink shadow-[0_3px_0_0_var(--color-paper-lip)]",
               state.lastMiss === current
                 ? "dr-shake border-danger-line"
                 : "dr-pop",
@@ -245,6 +245,7 @@ export function Sort({
                   size="lg"
                   disabled={!active || ruled}
                   onClick={() => place(bin)}
+                  data-nudge-target=""
                   className={cn(
                     "lesson-press h-auto min-h-13 px-3 py-3 whitespace-normal select-none",
                     ruled &&
@@ -262,7 +263,7 @@ export function Sort({
             <p
               ref={missedRef}
               aria-live="polite"
-              className="m-0 rounded-soft bg-danger-soft px-3 py-2 text-[15px] text-danger-strong"
+              className="lt-small m-0 rounded-soft bg-danger-soft px-3 py-2 text-danger-strong"
             >
               {missed.props.because}
             </p>

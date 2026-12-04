@@ -213,6 +213,7 @@ export function Match({
         aria-pressed={picked}
         disabled={!active || Boolean(colour) || ruled}
         onClick={() => tap(side, pair)}
+        data-nudge-target={picked ? undefined : ""}
         className={cn(
           "lt-tile relative h-auto min-h-14 w-full justify-center gap-2 border-2 bg-tile px-2.5 py-2 text-center leading-snug font-semibold whitespace-normal lip-tile hover:bg-tile-hover disabled:opacity-100",
           picked &&

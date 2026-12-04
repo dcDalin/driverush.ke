@@ -92,13 +92,13 @@ export function Reveal({
               {c.props.art ? (
                 <span className="block">{c.props.art}</span>
               ) : null}
-              <span className="text-[17px] font-bold text-ink">
+              <span className="lt-text font-bold text-ink">
                 {c.props.title}
               </span>
               {open ? (
                 <span
                   ref={turned.at(-1) === i ? reveal : undefined}
-                  className="dr-rise text-[15.5px] leading-snug font-normal text-ink"
+                  className="dr-rise lt-text leading-snug font-normal text-ink"
                 >
                   {c.props.children}
                 </span>

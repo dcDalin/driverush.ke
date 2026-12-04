@@ -112,7 +112,7 @@ export function WorkedExample({
         Step by step
       </p>
       {title ? (
-        <h2 className="m-0 font-display text-[22px] leading-tight font-semibold text-ink">
+        <h2 className="lt-text-lg m-0 font-display leading-tight font-semibold text-ink">
           {title}
         </h2>
       ) : null}
@@ -136,8 +136,10 @@ export function WorkedExample({
           <li
             key={i}
             ref={i === current ? reveal : undefined}
+            // Read already: folds to its first lines on a short screen.
+            data-past={i < current && !all ? "" : undefined}
             className={cn(
-              "flex items-start gap-3 rounded-soft border px-3.5 py-3 text-[16.5px] leading-snug",
+              "lt-step lt-text flex items-start gap-3 rounded-soft border px-3.5 leading-snug",
               i === current && !all
                 ? "dr-rise border-ink/30 bg-surface"
                 : "border-line bg-paper-2",

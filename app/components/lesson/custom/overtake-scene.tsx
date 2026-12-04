@@ -637,7 +637,11 @@ function PassTask({
           key: `${run}-${over}-${shown}`,
           duration: PERIOD,
           loop: true,
-          paused: over || phase === "wrong" || !active,
+          // The road repeats every strip: round and round with no seam,
+          // and on past a clean pass (your car ahead of the lorry now),
+          // never a frozen picture. Only a wrong press holds, to show it.
+          seamless: true,
+          paused: (phase === "wrong" && !over) || (!active && !done),
           startAt: over ? GOOD + PASS_LENGTH : shown ? GOOD : 0,
         }}
         onClock={onClock}

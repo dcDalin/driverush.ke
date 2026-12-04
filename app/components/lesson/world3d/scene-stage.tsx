@@ -32,6 +32,8 @@ import {
   type StandingThing,
   StandingView,
 } from "./cast";
+import { Director } from "./director";
+import type { Beat } from "./director-shots";
 import { FlatGround, type GroundSpec, slabHeightAt } from "./flat-ground";
 import { liveryDecided } from "./livery";
 import {
@@ -40,11 +42,11 @@ import {
   IntroCredit,
   useLiveryIntro,
 } from "./livery-intro";
+import { emptyPose, poseAt } from "./sample";
 import { type SceneAsk, SceneAskContext, SceneCue } from "./scene-cue";
 import {
   captionWindows,
   CoachMark,
-  CrashJolt,
   SceneCaption,
   SceneControls,
   SceneDoneContext,
@@ -286,7 +288,10 @@ export function SceneStage({
     loopFrom: playback.loopFrom,
     finished: playback.finished ?? false,
     paused:
-      (playback.paused ?? false) || (looping && !visible) || intro.playing,
+      (playback.paused ?? false) ||
+      // A loop off screen waits (nothing to see, nothing to spend).
+      (((playback.loop ?? false) || looping) && !visible) ||
+      intro.playing,
     loop: (playback.loop ?? false) || looping,
     seamless: playback.seamless,
     ready,
@@ -336,6 +341,43 @@ export function SceneStage({
     () => new Map(cast.map((m) => [m.id, m.track])),
     [cast],
   );
+  // The director's moments (`director.tsx`): a crash or near miss, and the
+  // lesson's teaching moments, only while the learner watches an answer.
+  const youId = React.useMemo(
+    () =>
+      cast.find((m) => "vehicle" in m.look && m.look.vehicle === "you")?.id ??
+      null,
+    [cast],
+  );
+  const beats = React.useMemo<readonly Beat[]>(() => {
+    if (!teaching) return [];
+    const out: Beat[] = [];
+    const withNearest = (id: string | undefined, at: number) =>
+      id ? [id, ...nearestTo(cast, id, at, metre)] : [];
+    if (flag?.text) {
+      const who = marked?.[0] ?? youId ?? cast[0]?.id;
+      const crash = /crash|hit|knock/i.test(flag.text);
+      out.push({
+        at: flag.at,
+        focus: withNearest(who, flag.at),
+        strength: crash ? 1 : 0.8,
+        jolt: crash,
+      });
+    }
+    if (given) {
+      for (const m of given) {
+        if (flag && Math.abs(m.at - flag.at) < 2) continue;
+        out.push({
+          at: m.at,
+          focus: withNearest(m.actor, m.at),
+          strength: 0.6,
+        });
+      }
+    }
+    return out.filter((b) => b.focus.length > 0).sort((a, b) => a.at - b.at);
+  }, [teaching, flag, given, marked, youId, cast, metre]);
+  // Replays of a done scene are cuts to your car, not a dip.
+  const cutReplays = looping && Boolean(youId) && !playback.seamless;
   // Watch again and slow motion, once there is an answer to watch.
   const beingShot = beingShotNow;
   const controls =
@@ -436,14 +478,21 @@ export function SceneStage({
                 captions={captions}
               />
             ) : null}
-            {flag && /crash/i.test(flag.text) && !holdStart ? (
-              <CrashJolt at={flag.at} clock={clock} />
-            ) : null}
             {extras?.(clock, tier)}
             {introCar ? (
               <IntroCamera car={introCar} shot={shot} playing={intro.playing} />
             ) : null}
-            <SeamDip clock={clock} />
+            <Director
+              clock={clock}
+              tracks={byId}
+              metre={metre}
+              you={youId}
+              beats={beats}
+              open={!intro.pending && !intro.playing && !intro.played}
+              cut={cutReplays}
+              off={intro.playing || holdStart || beingShot || failed}
+            />
+            <SeamDip clock={clock} dip={!cutReplays} />
           </SceneMetre.Provider>
         )}
       </WorldCanvas>
@@ -477,18 +526,24 @@ export function SceneStage({
  * A loop's seam: the picture dips to the sky and back as the scene starts
  * again, so nothing is seen jumping back (`SceneClock.seam`).
  */
-function SeamDip({ clock }: { clock: SceneClock }) {
+function SeamDip({ clock, dip: dips }: { clock: SceneClock; dip: boolean }) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const was = React.useRef(0);
   const wraps = React.useRef(0);
+  const takes = React.useRef(0);
   useFrame(() => {
-    // A seamless wrap jumps everything by a whole strip: nobody sees it,
-    // and the development check is told so (`overlap-watch.ts`).
+    // A seamless wrap jumps everything by a whole strip, and a replay
+    // without the dip is a cut to a new shot (`director.tsx`): nobody sees
+    // a jump either way, and the development check is told so
+    // (`overlap-watch.ts`).
     const n = clock.wraps();
-    scene.userData.wrapped = n !== wraps.current;
+    const take = clock.takes();
+    scene.userData.wrapped =
+      n !== wraps.current || (!dips && take !== takes.current);
     wraps.current = n;
-    const dip = clock.seam();
+    takes.current = take;
+    const dip = dips ? clock.seam() : 0;
     if (dip === was.current) return;
     was.current = dip;
     // Eased, so it is a breath, not a blink.
@@ -496,4 +551,29 @@ function SeamDip({ clock }: { clock: SceneClock }) {
     gl.domElement.style.opacity = String(1 - 0.92 * eased);
   });
   return null;
+}
+
+/**
+ * The vehicles nearest `id` at `at` (within 15 m), for a moment's close-up:
+ * who it is about besides the one marked. At most one.
+ */
+function nearestTo(
+  cast: readonly CastMember[],
+  id: string,
+  at: number,
+  metre: number,
+): string[] {
+  const me = cast.find((m) => m.id === id);
+  if (!me?.track.length) return [];
+  const a = poseAt(me.track, undefined, at, emptyPose(), metre);
+  let best: { id: string; d: number } | null = null;
+  for (const m of cast) {
+    if (m.id === id || !m.track.length) continue;
+    if (!("vehicle" in m.look) && !("boda" in m.look)) continue;
+    const b = poseAt(m.track, undefined, at, emptyPose(), metre);
+    if (b.opacity < 0.5) continue;
+    const d = Math.hypot(a.x - b.x, a.z - b.z);
+    if (d < 15 && (!best || d < best.d)) best = { id: m.id, d };
+  }
+  return best ? [best.id] : [];
 }

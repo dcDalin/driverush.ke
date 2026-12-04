@@ -225,9 +225,12 @@ export function FollowCamera({ shot, clock }: { shot: Shot; clock: Clock }) {
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   const scene = useThree((s) => s.scene);
-  const base = React.useRef<{ x: number; aspect: number; shot: Shot } | null>(
-    null,
-  );
+  const base = React.useRef<{
+    at: THREE.Vector3;
+    turn: THREE.Quaternion;
+    aspect: number;
+    shot: Shot;
+  } | null>(null);
   const sun = React.useRef<{
     light: THREE.DirectionalLight;
     x: number;
@@ -239,10 +242,19 @@ export function FollowCamera({ shot, clock }: { shot: Shot; clock: Clock }) {
     const b = base.current;
     if (!b || b.aspect !== aspect || b.shot !== shot) {
       frame(camera, shot, aspect);
-      base.current = { x: camera.position.x, aspect, shot };
+      base.current = {
+        at: camera.position.clone(),
+        turn: camera.quaternion.clone(),
+        aspect,
+        shot,
+      };
     }
+    // The whole pose every frame (where and which way), so a camera move
+    // of the stage's director (`director.tsx`) never stays behind in it.
     const shift = m(ROAD_SPEED * clock.now());
-    camera.position.x = base.current!.x + shift;
+    camera.position.copy(base.current!.at);
+    camera.position.x += shift;
+    camera.quaternion.copy(base.current!.turn);
     if (!sun.current) {
       scene.traverse((n) => {
         const light = n as THREE.DirectionalLight;

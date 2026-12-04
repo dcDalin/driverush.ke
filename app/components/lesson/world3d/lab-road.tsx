@@ -748,16 +748,21 @@ export function RideAlong({
 }) {
   const { camera, size, invalidate } = useThree();
   const base = React.useRef(new THREE.Vector3());
+  const turn = React.useRef(new THREE.Quaternion());
   React.useLayoutEffect(() => {
     if (!(camera instanceof THREE.PerspectiveCamera)) return;
     frame(camera, shot, size.width / Math.max(1, size.height));
     base.current.copy(camera.position);
+    turn.current.copy(camera.quaternion);
     invalidate();
   }, [camera, shot, size.width, size.height, invalidate]);
+  // The whole pose every frame (where and which way), so a camera move of
+  // the stage's director (`director.tsx`) never stays behind in it.
   useFrame(() => {
     const b = base.current;
     camera.position.set(b.x + along(clock.now()), b.y, b.z);
-  });
+    camera.quaternion.copy(turn.current);
+  }, -1);
   return null;
 }
 

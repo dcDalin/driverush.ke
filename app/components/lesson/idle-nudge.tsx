@@ -1,15 +1,18 @@
 /**
  * A quiet nudge while a lesson waits on the learner (owner, 2026-12-04:
  * "continuous subtle nudge when user action is required and where it is
- * required"). After five seconds with no tap, key or scroll, the one thing
- * to act on now gives a small pulse, and again every five seconds until
- * they act:
+ * required"; ten seconds, every choice, owner the same day). After ten
+ * seconds with no tap, key or scroll, what to act on now gives a small
+ * pulse, and again every ten seconds until they act:
  *
  *  1. a scene waiting for them (its "your turn" pill);
  *  2. the button that moves things on, once it can be pressed (Check,
- *     Lock it in, Go, Continue);
- *  3. otherwise the answers, before one is picked (the first of them);
- *  4. otherwise what a block marks as its own (`data-nudge-target`).
+ *     Lock it in, Go, Try again, Continue): a choice is made, so the
+ *     button is the next thing, and the choices rest;
+ *  3. otherwise every choice still open, together, in a quick wave: never
+ *     one of them, which would read as a hint (answers not picked yet,
+ *     and what a block marks with `data-nudge-target`: bins, swipe sides,
+ *     steps to place, spots, pairs, words).
  *
  * Only the active block is asked, only what is on screen pulses, and a
  * hidden tab never does. One pulse is a lift and a soft ring
@@ -19,7 +22,10 @@
 import * as React from "react";
 
 /** Seconds of quiet before a nudge, and between nudges. */
-export const IDLE_SECONDS = 5;
+export const IDLE_SECONDS = 10;
+
+/** Between one choice's pulse and the next's (ms). */
+const WAVE_MS = 90;
 
 const ACTIVITY = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
 
@@ -56,10 +62,11 @@ export function nudgeTargets(root: ParentNode = document): HTMLElement[] {
   ].find(usable);
   if (primary) out.push(primary);
   if (out.length) return out;
-  const own = block.querySelector("[data-nudge-target]");
-  if (usable(own)) return [own];
-  const answer = [...block.querySelectorAll("[data-answer]")].find(usable);
-  return answer ? [answer] : [];
+  // Every choice still open, never just one: a single one would read as
+  // the answer.
+  return [
+    ...block.querySelectorAll('[data-answer="idle"], [data-nudge-target]'),
+  ].filter(usable);
 }
 
 function pulse(el: HTMLElement) {
@@ -96,7 +103,10 @@ export function IdleNudge({ off = false }: { off?: boolean }) {
       const targets = nudgeTargets();
       if (!targets.length) return;
       nudgedAt = now;
-      for (const el of targets) pulse(el);
+      // A quick wave across them, top to bottom.
+      targets.forEach((el, i) => {
+        window.setTimeout(() => pulse(el), i * WAVE_MS);
+      });
     }, 500);
     return () => {
       window.clearInterval(id);

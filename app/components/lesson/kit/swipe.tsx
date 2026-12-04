@@ -406,6 +406,7 @@ function Stack({
               size="lg"
               disabled={!active || out || leaving}
               onClick={() => go(side)}
+              data-nudge-target=""
               className={cn(
                 "lesson-press h-auto min-h-13 gap-2 px-3 py-3 whitespace-normal select-none",
                 out &&

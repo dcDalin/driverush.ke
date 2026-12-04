@@ -25,7 +25,7 @@ const WATCH = Number(process.env.WATCH ?? 20);
 const SHOTS = process.env.SHOTS;
 const root = join(import.meta.dirname, "..");
 const TAGS =
-  /<(JunctionScene|CrossingScene|OvertakeScene|DeadLights|TrafficLights|StoppingDistanceLab|FollowingGapLab|TriangleLab|MirrorView|HeadlightReach|Hotspot|WorkedExample[^>]*scene)\b/;
+  /<(JunctionScene|CrossingScene|OvertakeScene|KeepLeft|DeadLights|TrafficLights|StoppingDistanceLab|FollowingGapLab|TriangleLab|MirrorView|HeadlightReach|Hotspot|WorkedExample[^>]*scene)\b/;
 
 type Fault =
   | { type: "overlap"; scene: string; a: string; b: string; depth: number }
@@ -77,7 +77,7 @@ try {
         await frame.scrollIntoViewIfNeeded({ timeout: 30_000 });
         await page.waitForSelector(
           `[data-still-key="${key}"][data-still-ready]`,
-          { timeout: 45_000 },
+          { timeout: 120_000 },
         );
       } catch {
         found.push(`${key}: did not come up`);

@@ -102,12 +102,15 @@ opacity only.
   that open rise into view and the first nudges; the bar's main button
   pulses once it can be pressed (`data-nudge`).
 - **A nudge while they wait** (owner, 2026-12-04;
-  `app/components/lesson/idle-nudge.tsx`). After five seconds with no tap,
-  key or scroll, the one thing to act on lifts a little and rings softly,
-  and again every five seconds until the learner acts: a scene's "your
-  turn" pill, the button that moves things on once it can be pressed, else
-  the answers (or what a block marks `data-nudge-target`). Only the active
-  block, only what is on screen; the ring alone with reduced motion.
+  `app/components/lesson/idle-nudge.tsx`). After ten seconds with no tap,
+  key or scroll, what to act on lifts a little and rings softly, and again
+  every ten seconds until the learner acts: a scene's "your turn" pill;
+  the button that moves things on once it can be pressed (a choice is
+  made, so Check, Try again or Continue is next); else every choice still
+  open together, in a quick wave, never one alone (it would read as the
+  answer): idle answers and whatever a block marks `data-nudge-target`
+  (bins, swipe sides, steps, spots, pairs, words). Only the active block,
+  only what is on screen; the ring alone with reduced motion.
 
 ### Tap for more: `<Term>` and `<Peek>`
 
@@ -296,7 +299,7 @@ The body is the lesson's blocks, top to bottom:
 | `<Match>`                                         | taps a card, then its partner in the other column (up to 6 pairs, mixed by the block's id); a right pair locks in a colour of its own, a wrong one shakes and is crossed out                                                                                           | `<Pair left or leftSign right>`       |
 | `<Estimate min max step? unit? answer tolerance>` | guesses a number on a slider; the answer slides in on the same scale, the gap shaded; full marks within `tolerance`, none from three times it                                                                                                                          |                                       |
 | `<FocusQuiz image ratio?>`                        | names each place on a picture in their head, one at a time (the rest blurred), then shows it; not scored                                                                                                                                                               | `<Region x y w h label>`              |
-| `<KeepLeft mode="watch">`                         | watches a two-way road from above: traffic keeps left, a car overtakes a lorry and comes back to the left; not scored, done after one loop                                                                                                                             |                                       |
+| `<KeepLeft mode="watch">`                         | a 3D film of a two-way country road: your car waits behind a lorry, signals, overtakes on clear road and comes back to the left; a boda keeps to the edge; loops with no seam; not scored, done after one loop                                                         |                                       |
 | `<ExaminerAsks answer>`                           | answers out loud, shows the answer, says honestly whether they had it; self-rated: no stars, no road tests, a miss goes to review                                                                                                                                      |                                       |
 | `<TriangleLab>`                                   | sets how far behind and ahead of a broken-down car the two triangles go, then watches a car come round the bend (right: both at least 50 m, Traffic Act s. 53(3))                                                                                                      |                                       |
 | `<CprRhythm>`                                     | taps the chest 30 times; right is 100 to 120 a minute (`predict`: a guided try with the beat shown, not scored)                                                                                                                                                        |                                       |
@@ -466,11 +469,30 @@ following and easing off for your car), tested in `junction-gap.test.ts`.
 Props the physics does not know (a building) stand clear of where a crash
 can push a car.
 
-**Smooth loops.** A scene that replays rests a beat on its last frame, then
-dips to the sky and comes back up at its start (`SceneClock.seam`,
-`SeamDip` in `scene-stage.tsx`): nothing is seen jumping back. A block that
-becomes done keeps its picture going; only a new run starts it again, and
-one that starts somewhere else comes up out of the same dip.
+**Smooth loops** (owner, 2026-12-04: "seamless and infinite"). A scene
+that is a flow of traffic repeats exactly and loops straight on with no
+seam (`seamless`): every trip in it is shorter than the cycle and starts
+and ends out of sight, and the roadside repeats in whole strips of the
+cycle's travel (the keep-left film, `app/lib/lesson/keep-left-film.ts`,
+tested in `keep-left-film.test.ts`; the overtaking road, before and after
+a pass). A scene that tells a story (a near miss, a stop) replays it once
+the learner is done: with your car in it, its last frame holds while the
+camera eases in, then it cuts to your car, as a film does
+(`director.tsx`); with none, it dips to the sky and back
+(`SceneClock.seam`, `SeamDip`). A block that becomes done keeps its
+picture going; only a new run starts it again. A loop off screen waits.
+
+**The camera** (owner, 2026-12-04: "be creative with the camera … the way
+game cut scenes operate";
+`app/components/lesson/world3d/director.tsx`). On top of whatever frames
+a scene, every scene with your car opens each take close on it (in the
+school's paint) and glides out as it plays, keeping the car in the
+picture; around a crash, a near miss or a teaching moment it pushes in on
+who is involved while the clock slows, holds, and eases back, and a crash
+shakes it. Never while the learner decides (it would tell them), with
+reduced motion, or for the stills. A camera that rides along sets its
+whole pose each frame (`FollowCamera`, `RideAlong`), so nothing of a move
+stays behind.
 
 **Your car's colours** (owner, 2026-12-04;
 `app/components/lesson/world3d/livery-intro.tsx`). Once a lesson, the first

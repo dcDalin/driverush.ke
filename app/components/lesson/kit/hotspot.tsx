@@ -165,6 +165,7 @@ export function Hotspot({
         }
         disabled={disabled}
         onClick={() => toggle(i)}
+        data-nudge-target={state === "idle" ? "" : undefined}
         className={cn(
           "hotspot-spot rounded-full border-2 text-white shadow-md disabled:opacity-100",
           BUTTON[state],
@@ -246,7 +247,7 @@ export function Hotspot({
           </div>
         )}
       />
-      <p className="m-0 min-h-6 text-[15px] leading-snug text-ink-2">
+      <p className="lt-small m-0 min-h-6 leading-snug text-ink-2">
         {named.length === 0 ? (
           multiple ? (
             "Choose every place that fits."

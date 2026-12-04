@@ -72,7 +72,7 @@ export function ExaminerAsks({
       <Prompt>{children}</Prompt>
       {turned || block.preview ? (
         <>
-          <div className="rounded-soft border border-line bg-state-done-soft p-4 text-[16px] leading-snug">
+          <div className="lt-text rounded-soft border border-line bg-state-done-soft p-4 leading-snug">
             {answer}
           </div>
           <p className="m-0 text-[14px] text-ink-2">

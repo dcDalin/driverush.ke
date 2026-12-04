@@ -106,7 +106,15 @@ export function useLiveryIntro({
   enabled: boolean;
   ready: boolean;
   sponsor: Sponsor | null;
-}): { playing: boolean; skip: () => void; sponsor: Sponsor | null } {
+}): {
+  playing: boolean;
+  /** It played here (this scene opened with it). */
+  played: boolean;
+  /** It will play once the scene is up (the lesson's first look). */
+  pending: boolean;
+  skip: () => void;
+  sponsor: Sponsor | null;
+} {
   const [state, setState] = React.useState<"idle" | "playing" | "done">("idle");
   const key = React.useRef<string | null>(null);
   React.useEffect(() => {
@@ -118,14 +126,33 @@ export function useLiveryIntro({
     key.current = lesson;
     setState("playing");
     sponsorShown(sponsor, "car");
+  }, [state, ready, enabled, sponsor]);
+  // Its end, on a timer of its own: the start above re-runs as the state
+  // changes, so a timer kept there would be cleared the moment it began
+  // (and the scene's clock would wait for ever).
+  React.useEffect(() => {
+    if (state !== "playing") return;
     const id = window.setTimeout(
       () => setState("done"),
       INTRO_SECONDS * 1000 + 50,
     );
     return () => window.clearTimeout(id);
-  }, [state, ready, enabled, sponsor]);
+  }, [state]);
   const skip = React.useCallback(() => setState("done"), []);
-  return { playing: state === "playing", skip, sponsor };
+  const pending =
+    state === "idle" &&
+    enabled &&
+    Boolean(sponsor?.livery) &&
+    typeof window !== "undefined" &&
+    !played.has(window.location.pathname) &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return {
+    playing: state === "playing",
+    played: state === "done" && key.current !== null,
+    pending,
+    skip,
+    sponsor,
+  };
 }
 
 /**

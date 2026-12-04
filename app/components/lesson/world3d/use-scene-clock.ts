@@ -55,6 +55,16 @@ export type SceneClock = {
   seam: () => number;
   /** How many times it has gone round seamlessly (a jump nobody sees). */
   wraps: () => number;
+  /**
+   * Takes so far: one for each time the picture started from somewhere
+   * (the first start, a new run, a loop's restart, Watch again), never a
+   * seamless wrap. The camera opens a take on your car (`director.tsx`).
+   */
+  takes: () => number;
+  /** Seconds into this take, at the scene's own speed. */
+  take: () => number;
+  /** Seconds left of a loop's rest on its last frame (0 when not resting). */
+  resting: () => number;
 };
 
 /** How slow a teaching moment plays, and over how long around it (s). */
@@ -89,6 +99,8 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
     /** Seconds since the picture last jumped back (a loop, a replay). */
     since: Infinity,
     wraps: 0,
+    takes: 0,
+    take: 0,
   });
   const slowAt = React.useRef(options.slowAt ?? []);
   slowAt.current = options.slowAt ?? [];
@@ -124,6 +136,8 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
       from: loopFrom,
       pass: at,
       since: jumped ? 0 : s.since,
+      takes: s.takes + 1,
+      take: 0,
     });
   }, [run, startAt, loopFrom, finished, duration]);
 
@@ -149,12 +163,15 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
       }
       s.rate = rate;
       s.since += dt;
+      s.take += dt;
       if (s.rest > 0) {
         s.rest -= dt;
         if (s.rest <= 0) {
           s.at = s.from;
           s.pass = s.from;
           s.since = 0;
+          s.takes += 1;
+          s.take = 0;
         }
       } else {
         s.at += dt * rate;
@@ -196,6 +213,8 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
           rest: 0,
           pass: from,
           since: 0,
+          takes: state.current.takes + 1,
+          take: 0,
         });
         setReplays((n) => n + 1);
       },
@@ -203,6 +222,9 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
       slow,
       rate: () => state.current.rate,
       wraps: () => state.current.wraps,
+      takes: () => state.current.takes,
+      take: () => state.current.take,
+      resting: () => Math.max(0, state.current.rest),
       seam: () => {
         const s = state.current;
         if (s.rest > 0) return Math.min(1, Math.max(0, 1 - s.rest / DIP_OUT));

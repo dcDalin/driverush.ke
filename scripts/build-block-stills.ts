@@ -10,6 +10,9 @@
  *   public/assets/lesson/posters/blocks/<hash>.webp   one still a block
  *   app/lib/lesson/world/block-stills.gen.ts          page#block to file
  *
+ * `npm run scenes:stills -- reading-the-road/keep-left-and-lines` shoots
+ * only those lessons and keeps every other still as it is.
+ *
  * Street scenes have their own stills and films (`npm run scenes:posters`).
  */
 import { execFileSync } from "node:child_process";
@@ -28,13 +31,14 @@ import { join } from "node:path";
 import { chromium } from "@playwright/test";
 
 import { THEORY_COURSE } from "../app/content/theory/course";
+import { BLOCK_STILLS } from "../app/lib/lesson/world/block-stills.gen";
 
 const DEV_URL = process.env.DEV_URL ?? "http://localhost:5730";
 const root = join(import.meta.dirname, "..");
 const out = join(root, "public/assets/lesson/posters/blocks");
 const gen = join(root, "app/lib/lesson/world/block-stills.gen.ts");
 const TAGS =
-  /<(JunctionScene|CrossingScene|OvertakeScene|DeadLights|TrafficLights|StoppingDistanceLab|FollowingGapLab|TriangleLab|MirrorView|HeadlightReach|Hotspot)\b/;
+  /<(JunctionScene|CrossingScene|OvertakeScene|KeepLeft|DeadLights|TrafficLights|StoppingDistanceLab|FollowingGapLab|TriangleLab|MirrorView|HeadlightReach|Hotspot)\b/;
 
 function toWebp(png: Buffer): Buffer {
   const scratch = mkdtempSync(join(tmpdir(), "still-"));
@@ -51,6 +55,7 @@ function toWebp(png: Buffer): Buffer {
   }
 }
 
+const only = process.argv.slice(2);
 const pages = THEORY_COURSE.chapters.flatMap((chapter) =>
   chapter.lessons
     .filter((lesson) =>
@@ -58,12 +63,21 @@ const pages = THEORY_COURSE.chapters.flatMap((chapter) =>
         readFileSync(join(root, "app/content/theory", lesson.file), "utf8"),
       ),
     )
-    .map((lesson) => `/theory/${chapter.id}/${lesson.id}`),
+    .map((lesson) => `/theory/${chapter.id}/${lesson.id}`)
+    .filter((path) => !only.length || only.some((o) => path.endsWith(o))),
 );
 
 mkdirSync(out, { recursive: true });
-for (const f of readdirSync(out)) rmSync(join(out, f));
-const stills: Record<string, string> = {};
+// Every lesson: shot afresh. Some (`npm run scenes:stills -- chapter/lesson`):
+// only theirs, the rest kept.
+const stills: Record<string, string> = only.length
+  ? Object.fromEntries(
+      Object.entries(BLOCK_STILLS).filter(
+        ([key]) => !pages.some((path) => key.startsWith(`${path}#`)),
+      ),
+    )
+  : {};
+if (!only.length) for (const f of readdirSync(out)) rmSync(join(out, f));
 const browser = await chromium.launch({
   // The real GPU: the software renderer never gets the realistic scenes
   // ready (on a Mac, Metal; elsewhere set SCENE_GL=swiftshader and wait).
@@ -108,6 +122,9 @@ try {
         stills[key] = `/assets/lesson/posters/blocks/${file}`;
         taken += 1;
       } catch (error) {
+        // Kept as it was, if it had one.
+        const before = BLOCK_STILLS[key];
+        if (before) stills[key] = before;
         console.warn(
           `${path}: ${key} did not come up (${String(error).split("\n")[0]})`,
         );
@@ -122,6 +139,11 @@ try {
 const sorted = Object.fromEntries(
   Object.entries(stills).sort(([a], [b]) => (a < b ? -1 : 1)),
 );
+// A still no block uses any more (a lesson shot again) goes.
+const used = new Set(
+  Object.values(sorted).map((file) => file.split("/").pop() ?? ""),
+);
+for (const f of readdirSync(out)) if (!used.has(f)) rmSync(join(out, f));
 writeFileSync(
   gen,
   `// Written by \`npm run scenes:stills\`. Do not edit.\n\n/** A scene block's opening still, by page path and block id. */\nexport const BLOCK_STILLS: Readonly<Record<string, string>> = ${JSON.stringify(sorted, null, 2)};\n`,

@@ -18,6 +18,10 @@ export const BLOCK_STILLS: Readonly<Record<string, string>> = {
     "/assets/lesson/posters/blocks/33fe1df0fa23.webp",
   "/theory/junctions-and-overtaking/overtaking#pass":
     "/assets/lesson/posters/blocks/fe6f233ac2f0.webp",
+  "/theory/junctions-and-overtaking/overtaking#watch-keep-left":
+    "/assets/lesson/posters/blocks/6af454fd7a4a.webp",
+  "/theory/licence-and-test/test-day#road-part":
+    "/assets/lesson/posters/blocks/9b702b133cec.webp",
   "/theory/reading-the-road/crossings-and-kerbs#child":
     "/assets/lesson/posters/blocks/8e74d9a6d0ba.webp",
   "/theory/reading-the-road/crossings-and-kerbs#hook":
@@ -31,9 +35,11 @@ export const BLOCK_STILLS: Readonly<Record<string, string>> = {
   "/theory/reading-the-road/keep-left-and-lines#hook":
     "/assets/lesson/posters/blocks/707b8a586cc7.webp",
   "/theory/reading-the-road/keep-left-and-lines#pass":
-    "/assets/lesson/posters/blocks/b71acb3b9fac.webp",
+    "/assets/lesson/posters/blocks/0f25dfa676a5.webp",
+  "/theory/reading-the-road/keep-left-and-lines#watch-keep-left":
+    "/assets/lesson/posters/blocks/3b656c65371a.webp",
   "/theory/reading-the-road/keep-left-and-lines#which-side":
-    "/assets/lesson/posters/blocks/f1bf8c18f779.webp",
+    "/assets/lesson/posters/blocks/c7b98530fe7e.webp",
   "/theory/reading-the-road/lights-are-dead#go":
     "/assets/lesson/posters/blocks/c59548e648ec.webp",
   "/theory/reading-the-road/lights-are-dead#hook":
@@ -60,6 +66,8 @@ export const BLOCK_STILLS: Readonly<Record<string, string>> = {
     "/assets/lesson/posters/blocks/85f3d199d327.webp",
   "/theory/speed-and-space/four-second-rule#rain":
     "/assets/lesson/posters/blocks/d06315eb712f.webp",
+  "/theory/speed-and-space/space-around-you#keep-left-watch":
+    "/assets/lesson/posters/blocks/9d922be8e8e4.webp",
   "/theory/speed-and-space/stopping-distance#challenge":
     "/assets/lesson/posters/blocks/612be8f4b911.webp",
   "/theory/speed-and-space/stopping-distance#conditions":
@@ -76,6 +84,8 @@ export const BLOCK_STILLS: Readonly<Record<string, string>> = {
     "/assets/lesson/posters/blocks/843f45dc61d4.webp",
   "/theory/speed-and-space/thirty-or-fifty#wet-15":
     "/assets/lesson/posters/blocks/ce34f28ccb98.webp",
+  "/theory/talking-to-the-road/mirror-signal-manoeuvre#msm-overtake":
+    "/assets/lesson/posters/blocks/b48aa9769ea6.webp",
   "/theory/talking-to-the-road/mirrors-and-blind-spots#boda-beside":
     "/assets/lesson/posters/blocks/30fa3127b979.webp",
   "/theory/talking-to-the-road/mirrors-and-blind-spots#tap-kerb":
@@ -86,6 +96,8 @@ export const BLOCK_STILLS: Readonly<Record<string, string>> = {
     "/assets/lesson/posters/blocks/beb7917fa210.webp",
   "/theory/talking-to-the-road/who-you-give-way-to#zebra":
     "/assets/lesson/posters/blocks/7594dba931b4.webp",
+  "/theory/what-happens-next/boda-in-the-gap#boda-on-the-left":
+    "/assets/lesson/posters/blocks/09d2b7b7f6bb.webp",
   "/theory/you-the-driver/alcohol-and-drugs#drinks-lab":
     "/assets/lesson/posters/blocks/1a5efe601a06.webp",
   "/theory/you-the-driver/the-phone#eyes-up":
