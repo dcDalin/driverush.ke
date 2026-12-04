@@ -158,7 +158,7 @@ The tabs:
 | Team        | the owner, admins and waiting invites            | add admin, change branches, remove, withdraw, email again   |
 | Students    | the school's learners, read only                 | none                                                        |
 | Activity    | the school's whole audit trail                   | none                                                        |
-| Livery      | the school's liveries                            | upload, preview, publish, retire, delete                    |
+| Livery      | the school's liveries                            | upload, board pictures, preview, publish, retire, delete    |
 | Payments    | code, price, bank, a bank waiting, earnings      | approve or turn down a bank, change code, set the bank (su) |
 | Sponsorship | when its cars take turns on the board            | new period, end one                                         |
 | Invites     | every invite and where it stands                 | none                                                        |
@@ -179,7 +179,8 @@ call if it helps. Each step has a button that opens where it is done:
 1. **Profile and logo:** what learners read, and the logo.
 2. **Branches:** students and admins belong to a branch.
 3. **Admins (optional):** the people who add students at each branch.
-4. **Livery:** upload it, preview it, publish it.
+4. **Livery:** upload it (its board pictures are taken right after),
+   preview it, publish it.
 5. **Owner:** hand it over.
 
 Below, **"Left for the school"**: its bank (with "Check the bank" when one
@@ -233,7 +234,18 @@ month, its money, print and CSV (the CSV is the school's own
   the livery folder the art pipeline made. The browser checks every part is
   there, fills in the label, colours and roof board from the folder, sends
   only the pictures storage does not have yet, and saves a **draft**. Nobody
-  but staff sees a draft.
+  but staff sees a draft. A folder without `topboard.webp` is a livery for
+  cars with no roof board (the form says so and asks nothing about one). A
+  folder with no stills goes straight on to **Board pictures**, which takes
+  and saves them by itself.
+- **Board pictures** (or **Retake pictures**,
+  `app/routes/console/school-livery-stills.tsx`): the site's picture of the
+  board in this livery (the course card, the home picture, the share card).
+  The browser draws the 3D board, shows the still and the share card, and
+  **Save pictures** uploads and records them; **Take again** redraws. Keep
+  the tab in front while it draws (about 8 seconds). A row with none says
+  "no board pictures yet". How it works:
+  [media.md](media.md#board-pictures-from-the-console-owner-2026-12-04).
 - **Preview** opens the board with the draft on it.
 - **Publish**, **Retire**, **Delete**
   (`app/routes/console/school-livery-confirm.tsx`) each ask first. Publish
@@ -241,7 +253,8 @@ month, its money, print and CSV (the CSV is the school's own
   within a few minutes. Retire takes it off the board (plain cars until
   another is published). The live livery cannot be deleted.
 
-How a livery is made: [media.md](media.md).
+How a livery is made: [livery-generation.md](livery-generation.md) and
+[media.md](media.md).
 
 #### Payments
 

@@ -76,6 +76,7 @@ export function BoardSlot({
   label,
   children,
   className,
+  waiting,
 }: {
   slotRef: React.RefObject<HTMLDivElement | null>;
   /** What the picture shows, said for a screen reader. */
@@ -83,13 +84,16 @@ export function BoardSlot({
   /** Things over the table: pins, a chip, a button. */
   children?: React.ReactNode;
   className?: string;
+  /** Asking the learner something: the frame glows amber (`scene-cue.css`). */
+  waiting?: boolean;
 }) {
   return (
     <div
       ref={slotRef}
       role="img"
       aria-label={label}
-      className={cn("board-frame board-camera", className)}
+      data-waiting={waiting ? "" : undefined}
+      className={cn("board-frame board-camera scene-frame", className)}
       style={{ "--board-ratio": SLOT_RATIO.toFixed(4) } as React.CSSProperties}
     >
       {children}

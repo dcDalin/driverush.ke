@@ -19,21 +19,14 @@
 import * as React from "react";
 import { useSearchParams } from "react-router";
 
+import type { CoverTweaks } from "~/components/board/board-cover-scene";
 import { BoardQuestionsPrint } from "~/components/board/board-questions-print";
 import { Sign3DViewer } from "~/components/brand/sign-3d-viewer";
 import { SignImage } from "~/components/brand/sign-image";
 import pelican from "~/data/road-signs-pelican.json";
-import {
-  dirOf,
-  laneBearing,
-  lanePoint,
-  ringRadius,
-} from "~/lib/board/geometry";
-import type { Seat } from "~/lib/board/joystick";
+import { useLiveryPreview } from "~/lib/board/livery-preview";
 import { posterPath, posterSchool } from "~/lib/board/poster";
-import { car as boardCar } from "~/lib/board/runtime";
 import { sponsorById } from "~/lib/board/school-catalog";
-import { cam, panBy } from "~/lib/board/stage";
 import { regionSpriteStyle } from "~/lib/image-focus";
 import { OG_CARDS, OG_HEIGHT, OG_WIDTH, type OgCardId } from "~/lib/og-cards";
 import { SIGN_IMAGE_SIZE, signPageBySlug } from "~/lib/road-sign-pages";
@@ -41,6 +34,10 @@ import { SIGN_COUNT } from "~/lib/road-signs";
 import { SIGN_BRAND } from "~/lib/sign-credits";
 import { signCrop } from "~/lib/sign-crops";
 import { cn } from "~/lib/utils";
+
+const BoardCoverScene = React.lazy(
+  () => import("~/components/board/board-cover-scene"),
+);
 
 import type { Route } from "./+types/og";
 
@@ -415,125 +412,53 @@ function Poster3D() {
   );
 }
 
-const BoardTable = React.lazy(() => import("~/components/board/board-table"));
-
-/**
- * Where the still looks, and where the car is in it. `?x=&z=&span=&at=` move
- * them, for trying a framing before settling on these.
- */
-/**
- * Two more cars waiting on the road in, beside the saloon going round. With a
- * school on the board (`?sponsor=`) all three wear its paint, as a lane
- * lesson's line-up does. Lane and distance from the roundabout.
- */
-const STILL_CARS = [
-  { car: "pickup", paint: "#c8102e", plate: "KDA 101B", lane: 1, along: 41 },
-  { car: "suv", paint: "#1e8449", plate: "KCB 442T", lane: 4, along: 39.5 },
-] as const;
-
-const STILL = {
-  // The roundabout as a phone shows it while driving round: the ring, its
-  // pale cross and the yellow car going round in lane 2, crossing the cross
-  // (owner, 2026-11-21). The island sits right of the middle: `BoardThumb`
-  // puts its play button in the middle and its line top left, and the owner
-  // asked that the button not cover the island. Seen from the south.
-  seat: "south",
-  x: -11,
-  z: 3,
-  span: 54,
-  // On the ring at this bearing, in degrees. `?carx=` stands it on a road
-  // instead (the earlier picture: `x=-3&z=24&span=76&carx=-8.4`).
-  onRing: true,
-  bearing: 180,
-  lane: 2,
-  car: { x: -8.4, z: 38, heading: 8 },
-  // a right lock to follow ring lane 2 round the island
-  steer: 0.17,
-};
-
 /**
  * Not a social card either: the picture of the board game, shown wherever
- * there is a way into it (`board-thumb.tsx`), and inside the board's social
- * card above. It is the game's own table, at its best quality, with the
- * car going round the roundabout, in the paint of the school given with
- * `?sponsor=` (all three cars). Captured by the same script once per live
- * school, then compressed into `public/assets/board/poster-<school>.jpg`.
+ * there is a way into it (`board-thumb.tsx`, `course-cover.tsx`), and inside
+ * the board's social card above: the cover scene (`board-cover-scene.tsx`)
+ * in the paint of the school given with `?sponsor=`, or a livery with
+ * `?livery=<id>` (staff). Captured once per live school by
+ * `scripts/build-og-images.mjs`; the console takes it in the page instead.
+ *
+ * Every number of the framing can be tried from the address: `x`, `z`,
+ * `span`, `at` (degrees round the ring), `carx`, `carz`, `carh`, `steer`,
+ * `seat`, and for the cover `ang`, `dist`, `h`, `aim`, `fov`; `shot=ring` is
+ * the old view from above. `scale` sets the pixels per CSS pixel.
  */
 function Board3D() {
   const [params] = useSearchParams();
-  const num = (key: string, fallback: number) => {
+  const num = (key: string) => {
     const raw = Number(params.get(key));
-    return params.get(key) !== null && Number.isFinite(raw) ? raw : fallback;
+    return params.get(key) !== null && Number.isFinite(raw) ? raw : undefined;
   };
-  const x = num("x", STILL.x);
-  const z = num("z", STILL.z);
-  const span = num("span", STILL.span);
-  const bearing = (num("at", STILL.bearing) * Math.PI) / 180;
-  const seat = (params.get("seat") ?? STILL.seat) as Seat;
-  // `at` puts the car on the roundabout at that bearing; `carx`, `carz` and
-  // `carh` (degrees) stand it on a road instead.
-  const onRing =
-    params.get("at") !== null || (STILL.onRing && params.get("carx") === null);
-  const carX = onRing ? null : num("carx", STILL.car.x);
-  const carZ = num("carz", STILL.car.z);
-  const carH = (num("carh", STILL.car.heading) * Math.PI) / 180;
-  const steer = num("steer", STILL.steer);
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => setMounted(true), []);
-
-  /** Stand the car in its place and hold the camera on the framing. */
-  const pose = React.useCallback(() => {
-    const r = ringRadius(STILL.lane);
-    const out = dirOf(bearing);
-    boardCar.x = carX ?? out.x * r;
-    boardCar.z = carX === null ? out.z * r : carZ;
-    // clockwise: a quarter turn on from where it is on the ring
-    boardCar.heading = carX === null ? bearing + Math.PI / 2 : carH;
-    boardCar.speed = 0;
-    boardCar.steer = steer;
-    cam.free = true;
-    cam.follow = false;
-    cam.lift = 0;
-    cam.side = 0;
-    cam.x = x;
-    cam.z = z;
-    cam.span = span;
-    // asks the scene for a frame, and leaves the view where it is
-    panBy(0, 0);
-  }, [x, z, span, bearing, carX, carZ, carH, steer]);
-  React.useEffect(() => {
-    if (mounted) pose();
-  }, [mounted, pose]);
-
+  const tweaks = Object.fromEntries(
+    Object.entries({
+      x: num("x"),
+      z: num("z"),
+      span: num("span"),
+      bearing: num("at"),
+      carX: num("carx"),
+      carZ: num("carz"),
+      carHeading: num("carh"),
+      steer: num("steer"),
+      seat: params.get("seat") ?? undefined,
+      shot: params.get("shot") === "ring" ? "ring" : undefined,
+      angle: num("ang"),
+      dist: num("dist"),
+      height: num("h"),
+      aim: num("aim"),
+      fov: num("fov"),
+    }).filter(([, v]) => v !== undefined),
+  ) as CoverTweaks;
+  // `?livery=<id>`: a draft's paint, read with the staff member's session.
+  const preview = useLiveryPreview();
+  if (params.has("livery") && preview.state !== "ready") {
+    return <div style={{ width: OG_WIDTH, height: OG_HEIGHT }} />;
+  }
   return (
-    <div
-      style={{ width: OG_WIDTH, height: OG_HEIGHT }}
-      className="bg-[#4f4c47]"
-    >
-      {mounted && (
-        <React.Suspense fallback={null}>
-          <BoardTable
-            challenge={null}
-            extraCars={STILL_CARS.map((spot) => ({
-              car: spot.car,
-              paint: spot.paint,
-              plate: spot.plate,
-              school: true,
-              ...lanePoint("S", "approach", spot.lane, spot.along),
-              heading: laneBearing("S", "approach"),
-            }))}
-            driving={false}
-            attempt={0}
-            tier="high"
-            // the capture runs at a higher device scale for a sharp still
-            pixelRatio={window.devicePixelRatio}
-            seat={seat}
-            car="saloon"
-            onReady={pose}
-          />
-        </React.Suspense>
-      )}
-    </div>
+    <React.Suspense fallback={null}>
+      <BoardCoverScene tweaks={tweaks} pixelRatio={num("scale")} />
+    </React.Suspense>
   );
 }
 

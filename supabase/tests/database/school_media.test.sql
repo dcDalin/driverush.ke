@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(43);
+select plan(47);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -289,6 +289,37 @@ select is(
   tests.value_as('anon', $$select count(*) from jsonb_array_elements(public.board_schools()) as e where e ? 'created_by' or e -> 'livery' ? 'created_by'$$),
   '0',
   'and never who made what'
+);
+
+-- ── Board pictures (the console's "Board pictures", save-livery-stills) ─
+select tests.run_as(pg_temp.w('staff'), format(
+  $$update public.school_liveries set stills = %L where id = %L returning id::text$$,
+  jsonb_build_object('poster', pg_temp.p('school_a', 'livery', 91), 'poster_2400', pg_temp.p('school_a', 'livery', 92), 'og', pg_temp.p('school_a', 'livery', 93)),
+  (select v2 from liv)));
+select is(
+  (select stills ->> 'og' from public.school_liveries where id = (select v2 from liv)),
+  pg_temp.p('school_a', 'livery', 93),
+  'staff record the live livery''s board pictures'
+);
+select is(
+  pg_temp.school((select slug from public.schools where id = pg_temp.w('school_a')::uuid)) #>> '{livery,stills,poster}',
+  pg_temp.p('school_a', 'livery', 91),
+  'and the board picture reaches board_schools() at once'
+);
+select is(
+  tests.sqlstate_as(pg_temp.w('staff'), format(
+    $$update public.school_liveries set stills = %L where id = %L returning id::text$$,
+    jsonb_build_object('poster', pg_temp.p('school_b', 'livery', 94)),
+    (select v2 from liv))),
+  '23514',
+  'a board picture in another school''s folder is refused'
+);
+select is(
+  tests.value_as(pg_temp.w('owner_a'), format(
+    $$with u as (update public.school_liveries set stills = '{}' where id = %L returning 1) select count(*) from u$$,
+    (select v2 from liv))),
+  '0',
+  'a school owner cannot change its board pictures'
 );
 
 select * from finish();

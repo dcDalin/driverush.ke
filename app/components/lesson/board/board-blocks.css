@@ -91,23 +91,56 @@
 .board-pin:active > span {
   transform: scale(0.92);
 }
-.board-pin[data-state="picked"] > span {
+.board-pin[data-answer="picked"] > span {
   background: var(--color-state-now);
   color: #fff;
 }
-.board-pin[data-state="right"] > span {
+.board-pin[data-answer="right"] > span {
   background: var(--color-state-done);
   color: #fff;
 }
-.board-pin[data-state="wrong"] > span,
-.board-pin[data-state="ruled"] > span {
+.board-pin[data-answer="wrong"] > span,
+.board-pin[data-answer="ruled"] > span {
   background: var(--color-danger);
   color: #fff;
 }
-.board-pin[data-state="ruled"] {
+.board-pin[data-answer="ruled"] {
   opacity: 0.55;
 }
-.board-pin[data-state="missed"] > span {
+/* Tried and wrong: crossed out, as theory's answers are on Try again. */
+.board-pin[data-answer="ruled"] > span {
+  position: relative;
+}
+.board-pin[data-answer="ruled"] > span::after {
+  content: "";
+  position: absolute;
+  inset: 45% -4px auto;
+  height: 3px;
+  border-radius: 2px;
+  background: #16181d;
+  transform: rotate(-35deg);
+}
+/* The pins rise onto the table once it is ready for them. */
+.board-pin > span {
+  animation: board-pin-in 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes board-pin-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.6);
+  }
+}
+/* A caption over the table: each one rises in (`board-scene.tsx`). */
+.board-caption-pill {
+  animation: board-pin-in 260ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .board-pin > span,
+  .board-caption-pill {
+    animation: none;
+  }
+}
+.board-pin[data-answer="missed"] > span {
   outline: 3px solid var(--color-state-done);
   outline-offset: 2px;
 }

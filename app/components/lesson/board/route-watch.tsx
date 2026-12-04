@@ -6,6 +6,12 @@
  * driver does there and why, in the board trainer's own words (`network.ts`
  * steps). Not scored; done when the car is home. It takes the place of the
  * board's "watch" levels.
+ *
+ * It plays as theory's worked example over a scene does (owner,
+ * 2026-12-04): the table says "your turn" while it waits for Start, a
+ * caption over it names each move as the car makes it, Next waits while
+ * the car is driving, Watch again and ½× replay the step, and the words
+ * take the lessons' emphasis (`said`).
  */
 import * as React from "react";
 
@@ -21,12 +27,15 @@ import {
 } from "~/lib/board/director";
 import { type Maneuver, type Route, type RouteStep } from "~/lib/board/network";
 import { demoRoute, routeDemoById } from "~/lib/board/route-demos";
-import { cam, redraw, useStage } from "~/lib/board/stage";
+import { cam, playSeconds, redraw, useStage } from "~/lib/board/stage";
 
-import { feel } from "../feel";
+import { useRevealRef } from "../glide";
 import { Prompt } from "../kit/parts";
 import { useBlock } from "../lesson-runtime";
-import { BoardSlot, boxAround, padBox } from "./board-frame";
+import { said } from "../why";
+import type { SceneAsk } from "../world3d/scene-cue";
+import { boxAround, padBox } from "./board-frame";
+import { BoardCaption, BoardControls, BoardScene } from "./board-scene";
 import { useBoardSlot } from "./board-stage-host";
 
 /** The car stands a little way onto the board, as a drive starts. */
@@ -98,7 +107,7 @@ export function RouteWatch({
     () => (block.savedState as number | undefined) ?? 0,
   );
   const count = block.settled || block.preview ? steps.length : shown;
-  const { active, result, complete, setFooter, save, sound } = block;
+  const { active, result, complete, setFooter, save } = block;
 
   // On screen: the car stands where the learner had got to, paused, the
   // green box glowing where it is going. The first car of the lesson is
@@ -121,35 +130,62 @@ export function RouteWatch({
     );
   });
 
+  // The car driving a step: Next waits for it, as a scene is watched, but
+  // never longer than the step takes (a table that cannot draw never ends).
+  const playing = useStage((st) => st.playing && st.route === route);
+  const [holding, setHolding] = React.useState(false);
+  const driving = playing && holding;
+  const hold = React.useRef(0);
+  React.useEffect(() => () => window.clearTimeout(hold.current), []);
+
+  /**
+   * Drive from the end of step `from` to the end of step `to`. A new step
+   * holds Next while it drives (`holdNext`); Watch again never does.
+   */
+  const driveSteps = React.useCallback(
+    (from: number, to: number, holdNext = true) => {
+      if (!route || !holds()) return;
+      const step = steps[to - 1];
+      const end = step?.to ?? route.length;
+      const pause = route.steps.findIndex((st) => st.from >= end - 0.5);
+      useStage.getState().seek(standAt(steps, from));
+      useStage.setState({
+        playing: true,
+        ended: false,
+        pauseAt: pause >= 0 ? pause : null,
+      });
+      direct(step ? shotFor(step.maneuver) : null);
+      redraw();
+      if (!holdNext) return;
+      const start = standAt(steps, from);
+      const seconds =
+        playSeconds(route, RATE, start) - playSeconds(route, RATE, end);
+      window.clearTimeout(hold.current);
+      setHolding(true);
+      hold.current = window.setTimeout(
+        () => setHolding(false),
+        seconds * 1000 + 600,
+      );
+    },
+    [route, steps, holds],
+  );
+
   const next = React.useCallback(() => {
     if (!route) return;
-    setShown((n) => {
-      const after = Math.min(steps.length, n + 1);
-      save(after);
-      // Drive on to the end of the step: pause where the next one starts,
-      // filmed as that kind of step is.
-      if (holds()) {
-        const step = steps[after - 1];
-        const end = step?.to ?? route.length;
-        const pause = route.steps.findIndex((s) => s.from >= end - 0.5);
-        useStage.setState({
-          playing: true,
-          ended: false,
-          pauseAt: pause >= 0 ? pause : null,
-        });
-        direct(step ? shotFor(step.maneuver) : null);
-        redraw();
-      }
-      return after;
-    });
-    feel("tap", sound);
-  }, [route, steps, save, sound, holds]);
+    const after = Math.min(steps.length, shown + 1);
+    // The step bar's button sounds the tap.
+    setShown(after);
+    save(after);
+    // Drive on to the end of the step: pause where the next one starts,
+    // filmed as that kind of step is.
+    driveSteps(shown, after);
+  }, [route, steps.length, shown, save, driveSteps]);
 
   // Home: the car in the green box, filmed low from in front.
   React.useEffect(
     () =>
-      useStage.subscribe((s, before) => {
-        if (s.ended && !before.ended && holds()) direct(hero());
+      useStage.subscribe((st, before) => {
+        if (st.ended && !before.ended && holds()) direct(hero());
       }),
     [holds],
   );
@@ -165,30 +201,63 @@ export function RouteWatch({
       primary: {
         label: shown === 0 ? "Start" : "Next step",
         onClick: next,
+        disabled: driving,
       },
     });
-  }, [active, result, shown, steps.length, complete, setFooter, next]);
+  }, [active, result, shown, steps.length, complete, setFooter, next, driving]);
+
+  const reveal = useRevealRef<HTMLDivElement>(count);
 
   if (!route) return null;
   const step = count > 0 ? steps[count - 1] : undefined;
+  // Waiting on the learner: Start, or Continue once home.
+  const ask: SceneAsk | null =
+    active && !driving
+      ? shown === 0
+        ? { text: "Tap Start below", point: "down" }
+        : shown >= steps.length
+          ? { text: "Got it? Tap Continue", point: "down" }
+          : null
+      : null;
 
   return (
     <div className="lt-gap flex flex-col">
       <Prompt>{children}</Prompt>
-      <BoardSlot
+      <BoardScene
         slotRef={slot}
+        ask={ask}
         label={`The model town board, a car driving the way to the green box.${step ? ` Now: ${step.title}.` : ""}`}
+        top={
+          <>
+            <BoardCaption active={count > 0} />
+            {count > 0 && active && !block.preview ? (
+              <BoardControls
+                rate={RATE}
+                replay={() =>
+                  // This step again; home, the whole way.
+                  count >= steps.length
+                    ? driveSteps(0, steps.length, false)
+                    : driveSteps(count - 1, count, false)
+                }
+              />
+            ) : null}
+          </>
+        }
       />
-      <div className="board-caption flex flex-col gap-0.5" aria-live="polite">
+      <div
+        ref={reveal}
+        className="board-caption flex flex-col gap-0.5"
+        aria-live="polite"
+      >
         {step ? (
           <>
             <p className="lt-small m-0 font-semibold text-ink">
               <span className="text-ink-2 tabular-nums">
                 {count}/{steps.length}{" "}
               </span>
-              {step.title}
+              {said(step.title)}
             </p>
-            <p className="lt-small m-0 text-ink-2">{step.why}</p>
+            <p className="lt-small m-0 text-ink-2">{said(step.why)}</p>
           </>
         ) : (
           <p className="lt-small m-0 text-ink-2">

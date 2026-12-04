@@ -12,18 +12,19 @@ confirm:
 ---
 
 <LaneRoutes id="hook" lanes={4} lane={4} predict why="Lane 4 has four options: right (90°), back (180°), once round then left (270°), or once round then straight (360°) (handbook, p. 13).">
-  "Lane 4, 270." Tap every way out lane 4 has, then Check.
+  "Lane 4, 270." Tap its <Term id="lane-options">options</Term>, then Check.
 </LaneRoutes>
 
 <Teach id="lane-and-angle" title="Keep left: in, round and out">
   <BoardLook at="lane-numbers lane-arrows" />
   Kenya <Term id="keep-left">keeps left</Term>, on a <Term id="roundabout">roundabout</Term> too. You come in on the left of your road, go round **clockwise** with the <Term id="roundabout-island">island</Term> on your right, and leave into the left of the road out. Lanes count **from the outside in**: <Term id="lane-numbers">lane 1</Term> is by the kerb, and on a four-lane road lane 4 runs beside the island.
+  <Rule source="Learner Driver Handbook, p. 11">Lanes are counted from the outermost lane to the innermost.</Rule>
   <Key>Keep left in, go round clockwise, keep left out.</Key>
   <Key>Lane 1 is the outside lane; lane 4 is beside the island.</Key>
 </Teach>
 
 <Choice id="beside-island" hint="Lanes are counted from the edge of the road towards the island." skills="board-lanes" why="Lanes are counted from the outermost lane to the innermost. On a four-lane road the innermost lane, beside the island, is lane 4 (handbook, p. 11).">
-  On a four-lane road at the roundabout, which lane runs beside the traffic island?
+  On a four-lane road at the roundabout, which lane runs beside the <Peek board="island">traffic island</Peek>?
   <Option correct>Lane 4</Option>
   <Option because="Lane 1 is the outermost lane, furthest from the island.">Lane 1</Option>
   <Option because="Lane 2 is the second from the outside.">Lane 2</Option>
@@ -70,7 +71,7 @@ confirm:
 
 <Teach id="full-circle-lane" title="Only the inside lane goes all the way round">
   A full circle, 360°, crosses every way out of the roundabout. So only the lane beside the island may make it: lane 4 of a four-lane road. Lanes 1, 2 and 3 may not.
-  <Careful>270° is not a plain left. A plain left is 90°, from lane 1; 270° goes once round the island first.</Careful>
+  <Careful>270°, the <Term id="q-turn">Q-turn</Term>, is not a plain left. A plain left is 90°, from lane 1; 270° goes once round the island first.</Careful>
   <Key>Only lane 4 of a four-lane road may make the full circle, 360°.</Key>
 </Teach>
 

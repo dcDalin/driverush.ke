@@ -45,8 +45,10 @@ how much) are left out on purpose: they live in
 - **Bearer:** Who pays Paystack's fee on a payment. On a school pass it is the
   school's share (`bearer: "subaccount"`), so DriveRush always receives its
   share whole. [Payments](payments.md).
-- **Board stills:** Screenshots of the 3D table in a school's livery, used on
-  the site (`poster.webp`, `poster-2400.webp`). [Media](media.md#formats-owner-2026-11-29).
+- **Board pictures, board stills:** Pictures of the 3D table in a school's
+  livery, low beside its car on the roundabout: the site's picture of the
+  board and its share card (`poster`, `poster_2400`, `og`). Taken in the
+  console (Board pictures) or by script. [Media](media.md#board-pictures-from-the-console-owner-2026-12-04).
 - **Book:** One set of accounts in the ledger: DriveRush's own, and one per
   school that is the school's statement with DriveRush and Paystack
   (`ledger_books`). [Payments](payments.md#the-books-owner-2026-11-28).
@@ -245,7 +247,9 @@ how much) are left out on purpose: they live in
 - **Reversal:** The one way to correct a journal entry: the same lines on the
   other side, dated today (`admin_reverse_entry`). Entries are never changed.
 - **Roof board:** The sign on a school car's roof, part of its livery
-  (`school_liveries.top_board`, with its size in metres).
+  (`school_liveries.top_board`, with its size in metres). Optional: a
+  livery for cars with none (a ride-hailing partner's, some schools') has no
+  `topboard.webp` and a null `top_board`.
 - **`saveCrisp`:** The encoder every livery picture goes through
   (`scripts/sponsor-art/encode.mjs`): it keeps the smallest of three
   near-lossless or lossless WebP encodings. [Media](media.md#formats-owner-2026-11-29).

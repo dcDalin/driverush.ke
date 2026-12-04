@@ -2,12 +2,15 @@
  * The glossary is merged from parts (`glossary.ts`): a word defined in two
  * parts would silently keep only the last, and lessons written against
  * the other would show the wrong words. Every id is defined once, its
- * words are short and plain, and its picture is a real sign.
+ * words are short and plain, and its picture is a real sign, or the 3D
+ * board on that part.
  */
 import { describe, expect, it } from "vitest";
 
+import { boardStillProblem } from "~/lib/lesson/board-stills";
 import { signPageBySlug } from "~/lib/road-sign-pages";
 
+import { TERMS as BOARD } from "../board/glossary";
 import { CORE, type GlossaryTerm } from "./glossary";
 import { TERMS as BOARD_AND_JUNCTIONS } from "./glossary/board-and-junctions";
 import { TERMS as CAR_AND_TEST } from "./glossary/car-and-test";
@@ -22,6 +25,7 @@ const PARTS: Record<string, Record<string, GlossaryTerm>> = {
   "road-users": ROAD_USERS,
   "speed-and-conditions": SPEED_AND_CONDITIONS,
   "car-and-test": CAR_AND_TEST,
+  board: BOARD,
 };
 
 describe("the glossary", () => {
@@ -47,6 +51,12 @@ describe("the glossary", () => {
         if (t.short.length > 160) problems.push(`${id}: short is too long`);
         if (t.art && "sign" in t.art && !signPageBySlug(t.art.sign)) {
           problems.push(`${id}: no sign ${t.art.sign}`);
+        }
+        // A board word shows the real 3D table on that part.
+        if (t.art && "board" in t.art && boardStillProblem(t.art.board)) {
+          problems.push(
+            `${id}: board ${t.art.board} ${boardStillProblem(t.art.board)}`,
+          );
         }
       }
     }

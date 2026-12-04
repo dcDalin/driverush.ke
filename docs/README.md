@@ -18,12 +18,14 @@ and the house rules for code.
 | Adding events or reading the numbers    | [analytics.md](analytics.md)                                                                                                                  |
 | Learner progress, offline, Insights     | [progress.md](progress.md)                                                                                                                    |
 | Writing or adding a theory lesson       | [lessons.md](lessons.md)                                                                                                                      |
+| Writing a board lesson                  | [lessons.md](lessons.md#the-board-courses-lessons-owner-2026-12-04)                                                                           |
 | Changing the home page                  | [home.md](home.md)                                                                                                                            |
 | Testing, or watching a journey          | [testing.md](testing.md)                                                                                                                      |
 | Who did what in a school                | [audit.md](audit.md)                                                                                                                          |
 | The bell, notification emails, settings | [notifications.md](notifications.md)                                                                                                          |
 | Adding a school's art, a car or a sound | [asset-rights.md](asset-rights.md), then [schools/media.md](schools/media.md)                                                                 |
 | Exclusive liveries and paid ads         | [schools/promotions.md](schools/promotions.md)                                                                                                |
+| Making a school's or partner's livery   | [schools/livery-generation.md](schools/livery-generation.md)                                                                                  |
 | Points and the leaderboards             | [leaderboards.md](leaderboards.md)                                                                                                            |
 | Learner invites and their free days     | [invites.md](invites.md)                                                                                                                      |
 
@@ -118,7 +120,7 @@ matrix of who is covered is in [testing.md](testing.md).
 | Command                       | What it does                                                                                                                                  |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run catalog:build`       | Rebuilds the course catalog from the code, after a level, task or sign changes ([progress.md](progress.md))                                   |
-| `npm run lessons:check`       | Lists every problem in the theory lessons ([lessons.md](lessons.md)); the same check runs in `npm test`                                       |
+| `npm run lessons:check`       | Lists every problem in the theory and board lessons ([lessons.md](lessons.md)); the same check runs in `npm test`                             |
 | `npm run emails:build`        | Rebuilds Supabase Auth's code emails (`supabase/templates/`) from the React Email components                                                  |
 | `npm run notifications:build` | Writes the notification kinds from the code to `supabase/catalog/notification-kinds.json` and its seed ([notifications.md](notifications.md)) |
 | `npm run emails:preview`      | Writes every email with sample words to `.email-preview/` to open in a browser                                                                |
@@ -131,10 +133,12 @@ matrix of who is covered is in [testing.md](testing.md).
 | `npm run build:car-thumbs`         | Photographs each car, plain and in each school's paint                                                                                    |
 | `npm run build:sponsors`           | Builds each sponsoring school's paint and logo from its brand file                                                                        |
 | `npm run render:sponsor`           | Renders a school's paint on every car with Blender, to check it                                                                           |
-| `npm run livery:publish -- <slug>` | Uploads a school's livery as a draft for staff to preview and publish                                                                     |
+| `npm run livery:publish -- <slug>` | Uploads a school's livery as a draft for staff to preview and publish ([livery-generation.md](schools/livery-generation.md))              |
+| `npm run promo:publish -- <slug>`  | Uploads a partner's promotion (an exclusive livery or an ad) for staff to switch on                                                       |
+| `npm run board:stills`             | Photographs the 3D board on each painted part, for the board words' popups ([lessons.md](lessons.md))                                     |
 | `npm run build:brand`              | Draws every icon from the mark in `app/lib/brand-mark.ts`                                                                                 |
 | `npm run build:pwa`                | Takes the installed app's install screenshots                                                                                             |
-| `npm run build:og`                 | Captures the social cards                                                                                                                 |
+| `npm run build:og`                 | Captures the social cards; `board-3d` is the board's 3D cover (the console's Board pictures takes it per livery)                          |
 | `npm run build:sign-images`        | One picture per sign page, and the printable signs chart                                                                                  |
 | `npm run build:board-pdf`          | The Model Town Board questions as a PDF to print                                                                                          |
 | `npm run ping-indexnow`            | Tells Bing and the other IndexNow search engines about the sitemap's pages                                                                |

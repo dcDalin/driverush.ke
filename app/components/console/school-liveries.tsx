@@ -20,6 +20,7 @@ import {
   ArrowOutIcon,
   DeleteIcon,
   FolderIcon,
+  ImageIcon,
   UploadIcon,
   WarningIcon,
 } from "~/components/brand/icons";
@@ -65,6 +66,17 @@ const LIVERY_BADGE = {
   retired: "outline",
 } as const;
 
+/** The livery has its board picture (the still the site shows). */
+function hasStills(livery: ConsoleLivery) {
+  const stills = livery.stills;
+  return (
+    typeof stills === "object" &&
+    stills !== null &&
+    !Array.isArray(stills) &&
+    typeof stills.poster === "string"
+  );
+}
+
 function day(iso: string | null) {
   return iso
     ? new Date(iso).toLocaleDateString("en-GB", {
@@ -95,12 +107,12 @@ export function LiveryUploader({
   schoolId: string;
   /** Where the saved draft is posted: the modal's own route. */
   action: string;
-  /** The draft is saved: the modal closes. */
-  onSaved: () => void;
+  /** The draft is saved: its id, and whether its folder brought no board pictures. */
+  onSaved: (saved: { liveryId: string | null; needsStills: boolean }) => void;
 }) {
   const [folder, setFolder] = React.useState<PickedFolder | null>(null);
   const [stage, setStage] = React.useState<Stage>({ kind: "idle" });
-  const fetcher = useFetcher<{ ok: boolean }>({
+  const fetcher = useFetcher<{ ok: boolean; liveryId?: string | null }>({
     key: `livery-draft:${schoolId}`,
   });
   const draftForm = React.useRef<HTMLFormElement>(null);
@@ -129,7 +141,10 @@ export function LiveryUploader({
     if (fetcher.data.ok) {
       setFolder(null);
       if (pickerRef.current) pickerRef.current.value = "";
-      onSaved();
+      onSaved({
+        liveryId: fetcher.data.liveryId ?? null,
+        needsStills: !plan?.counts.stills,
+      });
     }
     setStage({ kind: "idle" });
     // Once per saved draft; `onSaved` is the modal's close.
@@ -240,12 +255,6 @@ export function LiveryUploader({
               inputProps={{ placeholder: "#f6f6f3" }}
             />
             <InputField
-              name="topBoard.edge"
-              label="Roof board edge"
-              disabled={busy}
-              inputProps={{ placeholder: "#e3271b" }}
-            />
-            <InputField
               name="rail.gold"
               label="Classroom rail"
               disabled={busy}
@@ -257,26 +266,40 @@ export function LiveryUploader({
               disabled={busy}
               inputProps={{ placeholder: "#e3271b" }}
             />
-            <div className="grid grid-cols-3 gap-3 sm:col-span-2">
-              <InputField
-                name="topBoard.width"
-                label="Roof board width (m)"
-                disabled={busy}
-                inputProps={{ inputMode: "decimal" }}
-              />
-              <InputField
-                name="topBoard.height"
-                label="Height (m)"
-                disabled={busy}
-                inputProps={{ inputMode: "decimal" }}
-              />
-              <InputField
-                name="topBoard.cut"
-                label="Corner cut"
-                disabled={busy}
-                inputProps={{ inputMode: "decimal" }}
-              />
-            </div>
+            {/* Only a livery whose cars wear a roof board: a ride-hailing
+                partner's, and some schools', have none. */}
+            {plan?.roofBoard ? (
+              <div className="grid grid-cols-2 gap-3 sm:col-span-2 sm:grid-cols-4">
+                <InputField
+                  name="topBoard.edge"
+                  label="Roof board edge"
+                  disabled={busy}
+                  inputProps={{ placeholder: "#e3271b" }}
+                />
+                <InputField
+                  name="topBoard.width"
+                  label="Roof board width (m)"
+                  disabled={busy}
+                  inputProps={{ inputMode: "decimal" }}
+                />
+                <InputField
+                  name="topBoard.height"
+                  label="Height (m)"
+                  disabled={busy}
+                  inputProps={{ inputMode: "decimal" }}
+                />
+                <InputField
+                  name="topBoard.cut"
+                  label="Corner cut"
+                  disabled={busy}
+                  inputProps={{ inputMode: "decimal" }}
+                />
+              </div>
+            ) : (
+              <p className="m-0 text-[13px] text-ink-3 sm:col-span-2">
+                No roof board in this folder: its cars wear none.
+              </p>
+            )}
             {stage.kind === "uploading" || stage.kind === "saving" ? (
               <div
                 className="flex flex-col gap-1.5 sm:col-span-2"
@@ -353,6 +376,7 @@ function LiveryRow({
           {livery.published_at && livery.status !== "draft"
             ? ` · published ${day(livery.published_at)}`
             : ""}
+          {hasStills(livery) ? "" : " · no board pictures yet"}
         </ItemDescription>
       </ItemContent>
       {/* On a phone the actions get their own line, so the name keeps the
@@ -365,6 +389,21 @@ function LiveryRow({
           >
             Preview
             <Icon icon={ArrowOutIcon} size={14} />
+          </Link>
+        </Button>
+        {/* The 3D board in this livery: the site's picture of the board,
+            taken (again) in this browser (`livery-stills.tsx`). */}
+        <Button
+          size="sm"
+          variant={hasStills(livery) ? "ghost" : "paper"}
+          asChild
+        >
+          <Link
+            to={consoleSchoolPath(schoolId, `livery/${livery.id}/stills`)}
+            preventScrollReset
+          >
+            <Icon icon={ImageIcon} size={14} />
+            {hasStills(livery) ? "Retake pictures" : "Board pictures"}
           </Link>
         </Button>
         {livery.status !== "live" ? (

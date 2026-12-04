@@ -15,8 +15,21 @@
  * parking when another way is open is wrong (Rule 3); anything else never
  * reaches the green box by a correct way.
  */
-import type { Vec } from "~/lib/board/geometry";
-import { type Maneuver, type NetEdge, network } from "~/lib/board/network";
+import {
+  armForTurn,
+  type ArmId,
+  ARMS,
+  type Turn,
+  type Vec,
+} from "~/lib/board/geometry";
+import {
+  type Maneuver,
+  type NetEdge,
+  network,
+  type Road,
+  roadName,
+  type RouteStep,
+} from "~/lib/board/network";
 import { demoWays, routeDemoById } from "~/lib/board/route-demos";
 import { shapeOf, type WayKind } from "~/lib/board/ways";
 
@@ -406,3 +419,137 @@ export function judgePlan(
 
 /** A longer correct way passes, a star down (as a drive): its score's cap. */
 export const LONGER_CAP = 70;
+
+/** The end of the board a road into the roundabout runs to. */
+const ARM_END: Record<ArmId, string> = {
+  S: "the bottom of",
+  N: "the top of",
+  W: "the left end of",
+  E: "the right end of",
+};
+
+const ARM_ROADS: ReadonlySet<Road> = new Set<Road>(["dual", "three_lane"]);
+
+/** A road into the roundabout, by its end of the board. */
+function armWords(arm: ArmId): string {
+  return `${ARM_END[arm]} ${roadName(ARMS[arm].lanes === 4 ? "dual" : "three_lane")}`;
+}
+
+/** Where a run of driving comes out: its road, and which end of it. */
+function landsOn(edges: readonly NetEdge[]): string | null {
+  for (let i = edges.length - 1; i >= 0; i -= 1) {
+    const e = edges[i]!;
+    // Stopped short on the way round: the way taken says where it comes out.
+    const onto = /rb:([SWNE])\d+:([a-z]+)/.exec(e.id);
+    if (e.maneuver === "hold_lane" && onto) {
+      return armWords(armForTurn(onto[1] as ArmId, onto[2] as Turn));
+    }
+    if (e.road === "roundabout") continue;
+    const road = roadName(e.road);
+    if (!ARM_ROADS.has(e.road)) return road;
+    // A road into the roundabout: say which end of the board.
+    const off = edges
+      .slice(0, i + 1)
+      .reverse()
+      .find((x) => x.maneuver === "exit" || x.maneuver === "u_turn");
+    const arm = off ? /^([SWNE]):/.exec(off.to)?.[1] : undefined;
+    return arm ? armWords(arm as ArmId) : road;
+  }
+  return null;
+}
+
+const TURN_WHY: Record<string, string> = {
+  straight: "Straight on at the roundabout",
+  left: "Left at the roundabout",
+  right: "Right at the roundabout",
+  back: "Going back round the roundabout",
+};
+
+/** A move as a reason says it: short enough to read at a glance. */
+function moveWords(move: Move | undefined): string {
+  if (!move) return "That move";
+  if (move.edge.maneuver === "u_turn") return move.short;
+  if (move.edge.maneuver === "hold_lane") {
+    const turn = /rb:[SWNE]\d+:([a-z]+)/.exec(move.edge.id)?.[1] ?? "";
+    return TURN_WHY[turn] ?? move.label;
+  }
+  return move.label;
+}
+
+/**
+ * Why a move that left every correct way is wrong, in the learner's words:
+ * where it takes the car (the road and end it comes out on). Theory's
+ * `because` for the move picked, so a miss teaches something.
+ */
+export function whyOff(
+  plan: BoardPlan,
+  picks: readonly string[],
+  at: number,
+): string {
+  const before = driven(plan, picks.slice(0, at));
+  const move = movesFrom(before.node).find((m) => m.key === picks[at]);
+  const said = moveWords(move);
+  if (move?.edge.maneuver.startsWith("park")) {
+    return `${said} parks you short of the green box. Park only where the examiner asks.`;
+  }
+  const lands = landsOn(driven(plan, picks.slice(0, at + 1)).edges);
+  const goal = landsOn(plan.ways[0]?.edges ?? []);
+  if (!lands) return `${said} takes you away from the green box.`;
+  if (lands === goal) {
+    return `${said} puts you on ${lands}, facing away from the green box.`;
+  }
+  return `${said} takes you to ${lands}, away from the green box.`;
+}
+
+/** How long a caption over the table may be (as theory's scenes). */
+export const MAX_CAPTION = 34;
+
+const laneIn = (title: string, re = /lane (\d+)/): string | undefined =>
+  re.exec(title)?.[1];
+
+/**
+ * One short line for a step of a route, said over the table as the car
+ * makes it (theory's scene captions, at most 34 characters).
+ */
+export function captionFor(
+  step: Pick<RouteStep, "title" | "maneuver" | "road" | "control">,
+): string {
+  if (step.control === "stop") return "Stop at the line, look";
+  if (step.control === "crossing") return "Slow for the crossing";
+  const lane = laneIn(step.title);
+  switch (step.maneuver) {
+    case "lane_change": {
+      const to = laneIn(step.title, /to lane (\d+)/);
+      return to ? `Signal, move to lane ${to}` : "Signal, check, move over";
+    }
+    case "hold_lane":
+      return lane ? `Lane ${lane}, give way right` : "Give way to the right";
+    case "ring":
+      if (/right round/.test(step.title)) {
+        return lane ? `Lane ${lane}, once right round` : "Once right round";
+      }
+      return lane ? `Hold lane ${lane} round` : "Hold your lane round";
+    case "exit":
+      return "Signal left, then out";
+    case "turn_left":
+      return "Signal left, turn in";
+    case "turn_right":
+      return "Signal right, wait, turn";
+    case "u_turn":
+      return "Give way, U-turn at the gap";
+    case "park_forward":
+      return "Nose first into the bay";
+    case "park_reverse":
+      return "Back into the bay";
+    case "leave_forward":
+      return "Drive out of the bay";
+    case "leave_reverse":
+      return "Reverse out, look round";
+    case "follow":
+      if (step.control === "give_way") return "Give way, then go";
+      if (lane && (step.road === "dual" || step.road === "three_lane")) {
+        return `Keep to lane ${lane}`;
+      }
+      return step.road === "aisle" ? "Slowly through the aisle" : "Keep left";
+  }
+}

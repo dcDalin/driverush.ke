@@ -77,7 +77,8 @@ export async function readMeta(folder: PickedFolder): Promise<LiveryMeta> {
   }
 }
 
-async function contentName(file: File, name: string) {
+/** A file's name in the bucket: the first 16 hex of its SHA-256, its ending. */
+export async function contentName(file: Blob, name: string) {
   const digest = await crypto.subtle.digest(
     "SHA-256",
     await file.arrayBuffer(),
@@ -158,10 +159,14 @@ export async function uploadLiveryFolder({
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
 
-  const roof = folder.files.get("topboard.webp")!;
-  const bitmap = await createImageBitmap(roof);
-  const size = { width: bitmap.width, height: bitmap.height };
-  bitmap.close();
+  // No roof board in the folder: a livery for cars that wear none.
+  const roof = folder.files.get("topboard.webp");
+  let size: { width: number; height: number } | null = null;
+  if (roof) {
+    const bitmap = await createImageBitmap(roof);
+    size = { width: bitmap.width, height: bitmap.height };
+    bitmap.close();
+  }
 
   return {
     row: liveryRow(schoolId, meta, plan.cars, paths, size),

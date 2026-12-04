@@ -263,6 +263,11 @@ export default [
           ]),
           route("livery", "routes/console/school-livery.tsx", [
             route("upload", "routes/console/school-livery-upload.tsx"),
+            // Its board pictures, taken in the browser (`board-stills.ts`).
+            route(
+              ":liveryId/stills",
+              "routes/console/school-livery-stills.tsx",
+            ),
             route(
               ":liveryId/:verb",
               "routes/console/school-livery-confirm.tsx",
@@ -381,6 +386,8 @@ export default [
     route("og", "routes/tools/og.tsx"),
     // The same, for the small car pictures in the board's car menu.
     route("car-thumb", "routes/tools/car-thumb.tsx"),
+    // And the 3D board on one painted part, for the board words' popups.
+    route("board-still", "routes/tools/board-still.tsx"),
     // And a theory scene in 3D, alone, to check and to photograph.
     route("world", "routes/tools/world.tsx"),
     route("world-assets", "routes/tools/world-assets.tsx"),

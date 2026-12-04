@@ -3,11 +3,14 @@
 DriveRush staff run two kinds of paid promotion from the console (owner,
 2026-12-03), with no commit and no deploy:
 
-- **Exclusive liveries**: a car wrap and roof board the learner's car wears
-  when they have no running school pass. At most **5** are live at the same
-  moment. A school's own livery (its `school_liveries` row) is a different
-  thing: only that school's learners with a running pass see it
-  ([media.md](media.md)).
+- **Exclusive liveries**: a car wrap, and a roof board if the partner's
+  cars have one, that the learner's car wears when they have no running
+  school pass. At most **5** are live at the same moment. A ride-hailing
+  partner (Faras, Yego and the like, owner 2026-12-04) has no roof board:
+  its promotion has a `wrap` and no `top_board`. A school's own livery (its
+  `school_liveries` row) is a different thing: only that school's learners
+  with a running pass see it ([media.md](media.md)). Making either, step by
+  step: [livery-generation.md](livery-generation.md).
 - **Ads**: pictures a company (or a school) pays to show in places on the
   board and in lessons: a billboard, a shop board, a roof board, the
   classroom banner, a lesson card.

@@ -18,6 +18,7 @@ export const TERMS = {
     short:
       "The strip down the middle of a main road that keeps the two directions apart.",
     more: "On the board, a gap in it is an exit from the main road, or a U-turn.",
+    art: { board: "central-reserve" },
     source: "Learner Driver Handbook, p. 10",
   },
   "board-yellow-kerb": {
@@ -25,6 +26,7 @@ export const TERMS = {
     short:
       "On the board, the yellow edge of the green field: no overlapping, no parking, no waiting, no stopping.",
     more: "Say all four to the examiner. On a real road the law still lets you stop beside one for traffic, to let someone in or out, or to load.",
+    art: { board: "yellow-kerb" },
     source: "Traffic Signs Rules, r. 19",
   },
   "roundabout-island": {
@@ -32,12 +34,14 @@ export const TERMS = {
     short:
       "The raised middle of a roundabout. You go round it clockwise, keeping it on your right.",
     more: "The lane beside it is the inside lane: it takes the long ways round.",
+    art: { board: "island" },
   },
   "lane-numbers": {
     term: "Lane numbers",
     short:
       "At the board's roundabout, lanes count from the outside in: lane 1 is the left lane, by the kerb.",
     more: "The highest number runs beside the island: lane 4 on a four-lane road, lane 3 on a three-lane road.",
+    art: { board: "lane-numbers" },
     source: "Learner Driver Handbook, p. 11",
   },
   "exit-angle": {
@@ -59,6 +63,7 @@ export const TERMS = {
     short:
       "Bays that slant with the flow: small cars only, in forwards, out in reverse, from the far end.",
     more: "Also called controlled parking. The zone flows one way, with its own entrance and exit.",
+    art: { board: "angle-parking" },
     source: "Learner Driver Handbook, p. 12",
   },
   "flush-parking": {
@@ -66,6 +71,7 @@ export const TERMS = {
     short:
       "Bays in a line along the left of the road: in by reverse, out forwards, from the far end.",
     more: "Also called parallel, or uncontrolled, parking. Any vehicle may use it except tractors and trailers.",
+    art: { board: "flush-parking" },
     source: "Learner Driver Handbook, p. 12",
   },
   "correct-route": {

@@ -35,7 +35,8 @@ function blockTags(file: string): Map<string, string> {
 /** Blocks that are read, not answered: they may run past the screen. */
 const READ = new Set(["Teach", "WorkedExample", "Read"]);
 /** Buttons in a step that are not answers. */
-const NOT_ANSWERS = /Undo|hint|see what|means/i;
+const NOT_ANSWERS =
+  /Undo|hint|see what|means|½×|What if|shortest way|Another correct way|long way round|Through the parking/i;
 const TARGET = 44;
 
 async function enabled(page: Page, name: RegExp) {
@@ -56,6 +57,8 @@ async function expectFits(page: Page, id: string) {
     if (!step || !bar || !top) return null;
     const box = step.getBoundingClientRect();
     const answers = [...step.querySelectorAll("button")]
+      // A word to tap for more (`<Term>`, `<Peek>`) is in the text, not an answer.
+      .filter((b) => !b.hasAttribute("aria-haspopup"))
       .filter((b) => !/Undo|hint|see what|means/i.test(b.textContent ?? ""))
       .map((b) => b.getBoundingClientRect())
       .filter((r) => r.width > 0 && r.height > 0)
@@ -154,6 +157,8 @@ async function playAndMeasure(
     }
     const answer = step
       .getByRole("button", { disabled: false, pressed: false })
+      // Not a word to tap for more, nor the table's Watch again and ½×.
+      .and(step.locator("button:not([aria-haspopup]):not([title])"))
       .filter({ hasNotText: NOT_ANSWERS })
       .first();
     if ((await answer.count()) > 0 && (await answer.isVisible())) {
@@ -195,6 +200,9 @@ for (const [height, name] of [
 
 test.describe("a guest learns the roundabout, then drives it", () => {
   test.use({ viewport: { width: 375, height: 667 } });
+  // The whole lesson as a learner plays it: each look watched, each route
+  // driven before its verdict.
+  test.setTimeout(240_000);
 
   test("a wrong move is crossed out with its reason; the right one leads to the drive", async ({
     page,
@@ -209,7 +217,15 @@ test.describe("a guest learns the roundabout, then drives it", () => {
         (await enabled(page, /^(Continue|Next step|Start|Lock it in)$/)) ??
         null;
       if (main) await main.click();
-      else await step.getByRole("button").first().click();
+      else {
+        // An answer, not a word to tap for more or Watch again; none (the
+        // car still driving its step): wait for it.
+        const answer = step
+          .locator("button:not([aria-haspopup]):not([title]):enabled")
+          .first();
+        if (await answer.count()) await answer.click();
+        else await page.waitForTimeout(400);
+      }
       await page.waitForTimeout(200);
     }
     await expect(step).toHaveAttribute("data-block", "plan-left");
@@ -217,10 +233,15 @@ test.describe("a guest learns the roundabout, then drives it", () => {
     await say(page, "Guest", "Plans it wrong: straight on at the roundabout");
     await step.getByRole("button", { name: "Straight on" }).click();
     await page.getByRole("button", { name: "Check" }).click();
-    await expect(page.getByText("Not quite.")).toBeVisible();
+    // Check drives the whole route first; the verdict lands as it arrives.
+    await expect(page.getByText("Watch…")).toBeVisible();
+    await expect(page.getByText("Not quite.")).toBeVisible({ timeout: 15_000 });
+    // The reason says where that move really goes (`whyOff`).
     await expect(
-      page.getByText(/takes you off every correct way to the green box/),
-    ).toBeVisible();
+      page.getByText(
+        /Straight on at the roundabout takes you to the top of the dual carriageway, away from the green box/,
+      ),
+    ).toBeVisible({ timeout: 10_000 });
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(
       step.getByRole("button", { name: "Straight on" }),
@@ -231,7 +252,7 @@ test.describe("a guest learns the roundabout, then drives it", () => {
     await page.getByRole("button", { name: "Check" }).click();
     await expect(
       page.getByText("That reaches the green box by a correct way."),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 15_000 });
 
     await say(page, "Guest", "Finishes the lesson");
     await playAndMeasure(

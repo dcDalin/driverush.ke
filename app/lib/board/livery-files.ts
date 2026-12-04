@@ -5,7 +5,8 @@
  * folder upload and for the seed, so both expect the same files.
  *
  *   <car>-wrap4-hi.webp / -lo.webp   paint per car (at least one car)
- *   topboard.webp                    roof board
+ *   topboard.webp                    roof board (optional: not every car
+ *                                    has one, owner 2026-12-04)
  *   banner-hi.webp / banner-lo.webp  classroom banner
  *   poster-logo.webp, poster-lessons.webp
  *   logo.webp, logo-mono.webp        the marks drawn on the board
@@ -83,7 +84,6 @@ export function planLivery(names: readonly string[]) {
       have.has(`${car}-wrap4-hi.webp`) && have.has(`${car}-wrap4-lo.webp`),
   ) as BoardCarId[];
   const required: LiveryPart[] = [
-    { key: "top_board", name: "topboard.webp", required: true },
     { key: "banner:hi", name: "banner-hi.webp", required: true },
     { key: "banner:lo", name: "banner-lo.webp", required: true },
     { key: "poster:logo", name: "poster-logo.webp", required: true },
@@ -105,6 +105,11 @@ export function planLivery(names: readonly string[]) {
       name: `thumbs/${car}.webp`,
       required: false,
     }));
+  // A car with no board on its roof (a ride-hailing partner's, some
+  // schools'): the livery has no roof board, and the board draws none.
+  const roof: LiveryPart[] = have.has("topboard.webp")
+    ? [{ key: "top_board", name: "topboard.webp", required: false }]
+    : [];
   const stills: LiveryPart[] = STILLS.flatMap(([key, names]) => {
     const name = names.find((n) => have.has(n));
     return name ? [{ key, name, required: false }] : [];
@@ -118,12 +123,15 @@ export function planLivery(names: readonly string[]) {
     parts: [
       ...paint,
       ...required.filter((p) => have.has(p.name)),
+      ...roof,
       ...thumbs,
       ...stills,
     ],
     missing,
     hasMeta: have.has("livery.json"),
     counts: { cars: cars.length, thumbs: thumbs.length, stills: stills.length },
+    /** The folder has a roof board (`topboard.webp`). */
+    roofBoard: roof.length > 0,
   };
 }
 
@@ -136,7 +144,8 @@ export function liveryRow(
   meta: LiveryMeta,
   cars: readonly BoardCarId[],
   paths: Record<string, string>,
-  topBoardSize: { width: number; height: number },
+  /** The roof board picture's size; null for a livery with no roof board. */
+  topBoardSize: { width: number; height: number } | null,
 ) {
   const at = (key: string) => {
     const path = paths[key];
@@ -160,14 +169,16 @@ export function liveryRow(
         { hi: at(`paint:${car}:hi`), lo: at(`paint:${car}:lo`) },
       ]),
     ),
-    top_board: {
-      path: at("top_board"),
-      width: topBoardSize.width,
-      height: topBoardSize.height,
-      metres: { width: meta.topBoard.width, height: meta.topBoard.height },
-      cut: meta.topBoard.cut,
-      edge: meta.topBoard.edge,
-    },
+    top_board: topBoardSize
+      ? {
+          path: at("top_board"),
+          width: topBoardSize.width,
+          height: topBoardSize.height,
+          metres: { width: meta.topBoard.width, height: meta.topBoard.height },
+          cut: meta.topBoard.cut,
+          edge: meta.topBoard.edge,
+        }
+      : null,
     banner: { hi: at("banner:hi"), lo: at("banner:lo") },
     posters: { logo: at("poster:logo"), lessons: at("poster:lessons") },
     marks: { full: at("marks:full"), mono: at("marks:mono") },

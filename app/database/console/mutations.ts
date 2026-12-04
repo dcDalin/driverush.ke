@@ -88,6 +88,29 @@ export async function publishLivery(supabase: Client, liveryId: string) {
   );
 }
 
+/**
+ * Records a livery's board pictures (staff only; the files are already in
+ * school-media, photographed in the console). Its other stills stay.
+ */
+export async function setLiveryStills(
+  supabase: Client,
+  liveryId: string,
+  stills: { poster: string; poster_2400: string; og: string },
+) {
+  const result = await supabase
+    .from("school_liveries")
+    .update({ stills })
+    .eq("id", liveryId)
+    .select("id");
+  if (result.error) return toResult(result);
+  return result.data.length === 1
+    ? toResult({ data: liveryId, error: null })
+    : toResult({
+        data: null,
+        error: { message: "not_found", code: "P0002" },
+      });
+}
+
 /** Takes a livery off the board: the school shows plain cars. */
 export async function retireLivery(supabase: Client, liveryId: string) {
   return toResult(

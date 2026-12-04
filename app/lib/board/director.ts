@@ -93,7 +93,17 @@ const state: {
   last: CameraPose | null;
   /** A new shot asked for since the last frame. */
   changed: boolean;
-} = { shot: null, t: 0, from: null, mix: 1, last: null, changed: false };
+  /** This take's length has run (its end was said). */
+  over: boolean;
+} = {
+  shot: null,
+  t: 0,
+  from: null,
+  mix: 1,
+  last: null,
+  changed: false,
+  over: false,
+};
 
 let wake: () => void = () => {};
 /** The table hands over its "draw a frame" call. */
@@ -107,7 +117,30 @@ export function direct(shot: Shot | null) {
   state.shot = shot;
   state.t = 0;
   state.changed = true;
+  state.over = false;
   wake();
+}
+
+const listeners = new Set<(name: string) => void>();
+
+/**
+ * Hear when a shot with a `length` has played (once per take): a block
+ * opens its answers when the look it asks the learner to watch is over,
+ * as theory's scenes gate on being watched. With less motion asked for,
+ * a shot is over as soon as it is asked for.
+ */
+export function onShotEnd(listener: (name: string) => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** The shot's length has run: say so once, then go on to its sequel. */
+function over(shot: Shot) {
+  if (state.over) return;
+  state.over = true;
+  for (const listener of [...listeners]) listener(shot.name);
 }
 
 /** The shot being filmed (its name), for blocks that wait on one. */
@@ -124,6 +157,7 @@ export function resetDirector() {
     mix: 1,
     last: null,
     changed: false,
+    over: false,
   });
 }
 
@@ -154,7 +188,22 @@ export function directorFrame(
   dt: number,
   calm: boolean,
 ): { pose: CameraPose; close: boolean; lag: number } | null {
-  if (calm) return null;
+  if (calm) {
+    // No camera moves: a shot with a length is over at once (its sequel
+    // too), so nothing waits on a look that never plays.
+    for (
+      let guard = 0;
+      guard < 8 && state.shot?.length !== undefined;
+      guard += 1
+    ) {
+      const shot = state.shot;
+      over(shot);
+      if (shot.then === undefined) break;
+      direct(shot.then);
+    }
+    state.changed = false;
+    return null;
+  }
   if (state.changed) {
     state.changed = false;
     // An opening shot starts on its first frame; any other glides in.
@@ -165,8 +214,9 @@ export function directorFrame(
   const shot = state.shot;
   if (shot) {
     state.t += dt;
-    if (shot.length !== undefined && shot.then !== undefined) {
-      if (state.t >= shot.length) {
+    if (shot.length !== undefined && state.t >= shot.length) {
+      over(shot);
+      if (shot.then !== undefined) {
         direct(shot.then);
         return directorFrame(scene, seat, 0, calm);
       }
@@ -410,6 +460,47 @@ export function hero(length = 4): Shot {
       };
     },
     then: null,
+  };
+}
+
+/**
+ * A picture, not a move: the camera held where it is put, from the first
+ * frame (the board's cover still, `/tools/og?card=board-3d&shot=cover`).
+ */
+export function still(pose: CameraPose): Shot {
+  return { name: "still", cut: true, close: true, move: () => pose };
+}
+
+/**
+ * The board's cover: low beside the school's car on the roundabout, the
+ * car big in the front three-quarters, the island and the cars waiting
+ * behind it, and the classroom beyond the table. `angle` is round the car
+ * from its nose (degrees, to its left is positive), `dist` and `height` in
+ * metres, `aim` how far the look leans from the car to the island (0 to 1).
+ */
+export function coverPose(
+  car: { x: number; z: number; heading: number },
+  {
+    angle = 62,
+    dist = 8,
+    height = 2.5,
+    aim = 0.5,
+    fov = 34,
+  }: {
+    angle?: number;
+    dist?: number;
+    height?: number;
+    aim?: number;
+    fov?: number;
+  } = {},
+): CameraPose {
+  const f = dirOf(car.heading);
+  const nose = Math.atan2(f.x, f.z);
+  const a = nose + (angle * Math.PI) / 180;
+  return {
+    at: around(car, a, dist, height),
+    aim: [car.x * (1 - aim), 0.6, car.z * (1 - aim)],
+    fov,
   };
 }
 

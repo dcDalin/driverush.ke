@@ -4,6 +4,7 @@
  * comes from. Short says it in a line; more adds what a learner gets wrong.
  * `lessons:check` fails on a lesson naming a term not here.
  */
+import { TERMS as BOARD } from "../board/glossary";
 import { TERMS as BOARD_AND_JUNCTIONS } from "./glossary/board-and-junctions";
 import { TERMS as CAR_AND_TEST } from "./glossary/car-and-test";
 import { TERMS as ROAD_USERS } from "./glossary/road-users";
@@ -13,6 +14,8 @@ import { TERMS as SPEED_AND_CONDITIONS } from "./glossary/speed-and-conditions";
 export type GlossaryArt =
   | { sign: string }
   | { light: string }
+  /** A still of the 3D board on this painted part (`features.ts` id). */
+  | { board: string }
   | {
       line:
         | "white-broken"
@@ -209,6 +212,7 @@ export const GLOSSARY = {
   ...ROAD_USERS,
   ...SPEED_AND_CONDITIONS,
   ...CAR_AND_TEST,
+  ...BOARD,
 } as const;
 
 export type GlossaryId = keyof typeof GLOSSARY;

@@ -150,7 +150,8 @@ lists and bold (`lesson-components.tsx`), never the blog's.
 `<Term id="give-way">give way</Term>` (dotted underline) opens what a course
 word means: a picture, the usual mistake, the rule it comes from. The words
 are data: `app/content/theory/glossary.ts` (the core) and one file per part
-of the course in `app/content/theory/glossary/`. `<Peek sign|light|line|scene>`
+of the course in `app/content/theory/glossary/` (the board course's in
+`app/content/board/glossary.ts`). `<Peek sign|light|line|scene|board>`
 shows what something looks like. A sheet on a phone, a card under a mouse,
 fetched on the first tap (`kit/term.tsx`, `kit/term-panel.tsx`).
 `lessons:check` holds every `Term` to the glossary, once per lesson; put it
@@ -846,6 +847,44 @@ replaced levels are retired, kept with their progress.
   follow shot trails the car (`lag`, `maath`'s `damp3`), and a low camera
   never stands beyond the table's rim (`onTable`). With less motion asked
   for, the director stands aside (`app/lib/board/director.test.ts`).
+
+- **Board blocks play like theory's scenes** (owner, 2026-12-04: one app,
+  the same guided discovery). `app/components/lesson/board/board-scene.tsx`
+  puts theory's own pieces on the table:
+  - the watch-first gate (`useBoardGate`, with `GatedAnswers`): the answers
+    wait for the table ("Setting up the board") and for the look the learner
+    is asked to watch, until the director says that shot is over
+    (`onShotEnd`; with less motion, at once);
+  - "your turn": the amber pill and glow (`SceneCue`, `.scene-frame`), which
+    the idle nudge finds as it does a scene's;
+  - Watch again and ½× (`BoardControls`), and one caption at a time over the
+    table for the move the car is making (`BoardCaption`, `captionFor` in
+    `app/lib/lesson/board-plan.ts`, 34 letters at most).
+
+  In the blocks: a wrong move in `<RoutePlan>` says where it really leads
+  (`whyOff`), Try again keeps the moves before it and crosses the wrong one
+  out, Check drives the whole route before the verdict (`revealAfter`,
+  `playSeconds`), Show me drives the answer, and "What if?" drives the
+  board's other ways. `<BoardFind>` pins are answers (`data-answer`: keys 1
+  to 9, the nudge, the spring and shake) and its "Why?" says what each pin
+  was. `<LaneRoutes>` drives each way picked round the real roundabout
+  (`routeFromPoints`), keeps the right ways on Try again and crosses out the
+  wrong. `<RouteWatch>` holds Next while the car drives a step (never longer
+  than the step takes; Watch again never holds it) and asks "Got it? Tap
+  Continue" once home. A phone that cannot draw the board gets stills or the
+  flat board instead.
+
+  The gate reads the table before the question does: a block that gates
+  Check opens its table and gate (`useBoardSlot`, `useBoardGate`) before
+  `useQuestion`, as theory's scene questions do.
+
+- **Board words.** `app/content/board/glossary.ts` adds the board's words to
+  the glossary (minus 1 rule, Q-turn, green box...). A board word's picture,
+  and `<Peek board="island">`, is a still of the real 3D table on that part:
+  `npm run board:stills` (`scripts/build-board-stills.ts`, the dev server on
+  `/tools/board-still`) writes them to `public/assets/lesson/board-stills/`
+  and `app/lib/lesson/board-stills.gen.ts`. `lessons:check` refuses a part
+  with no still, and holds board lessons to theory's quality rules.
 
 - **Small phones.** Every question fits between the bars on an iPhone SE
   (375 x 667, and 375 x 548 with Safari's bars): `e2e/specs/board-lessons.spec.ts`,

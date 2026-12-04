@@ -3,6 +3,8 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { LiveryDraftRowSchema } from "~/schemas/console";
+
 import {
   DEFAULT_LIVERY_META,
   LiveryMetaSchema,
@@ -111,5 +113,40 @@ describe("a livery folder", () => {
       "poster",
       "poster_2400",
     ]);
+  });
+});
+
+describe("a livery with no roof board (owner, 2026-12-04)", () => {
+  // A ride-hailing partner's cars, and some schools', wear no board.
+  const names = namesIn(path.join(FIXTURES, "heltz")).filter(
+    (n) => n !== "topboard.webp",
+  );
+
+  it("is whole without topboard.webp", () => {
+    const plan = planLivery(names);
+    expect(plan.missing).toEqual([]);
+    expect(plan.roofBoard).toBe(false);
+    expect(plan.parts.some((p) => p.key === "top_board")).toBe(false);
+    expect(planLivery([...names, "topboard.webp"]).roofBoard).toBe(true);
+  });
+
+  it("becomes a row with no roof board, which the draft's form takes", () => {
+    const plan = planLivery(names);
+    const id = "8a8d6f0e-6d3b-4a7e-9a55-1f0f1c2b3d4e";
+    const paths = Object.fromEntries(
+      plan.parts.map((p, i) => [
+        p.key,
+        `${id}/livery/${i.toString(16).padStart(16, "0")}.webp`,
+      ]),
+    );
+    const row = liveryRow(
+      id,
+      { ...DEFAULT_LIVERY_META, label: "No board" },
+      plan.cars,
+      paths,
+      null,
+    );
+    expect(row.top_board).toBeNull();
+    expect(LiveryDraftRowSchema.safeParse(row).success).toBe(true);
   });
 });

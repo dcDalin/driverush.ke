@@ -22,6 +22,7 @@ import {
   type GlossaryTerm,
   isGlossaryId,
 } from "~/content/theory/glossary";
+import { boardStill } from "~/lib/lesson/board-stills";
 import { POSTERS } from "~/lib/lesson/world/posters.gen";
 
 import { LAZY_PIECES } from "../lazy-blocks";
@@ -42,6 +43,17 @@ function Art({ art }: { art: PeekWhat }) {
   if ("sign" in art) return <SignArt slug={art.sign} size="lg" />;
   if ("light" in art) return <LightArt show={art.light} size="lg" />;
   if ("line" in art) return <LineArt kind={art.line} />;
+  if ("board" in art) {
+    // The real 3D table on that part (never a flat board), and its name.
+    const still = boardStill(art.board);
+    return still ? (
+      <img
+        src={still.src}
+        alt={still.alt}
+        className="aspect-[4/3] w-full rounded-soft border border-line object-cover"
+      />
+    ) : null;
+  }
   const stills = POSTERS[art.scene];
   const src = stills?.[art.at ?? "freeze"] ?? stills?.start;
   return src ? (
