@@ -70,8 +70,10 @@ test("the public pages open signed out", async ({ page }) => {
   );
   for (const path of OPEN) {
     await page.goto(path);
+    // A built app serves a prerendered page as a folder (`/page/`, CI's
+    // `npm run start`); the dev server answers without the slash.
     await expect(page, path).toHaveURL(
-      new RegExp(`${path.replace(/[?]/g, "\\?")}$`),
+      new RegExp(`${path.replace(/[?]/g, "\\?")}/?$`),
     );
     await expect(page.getByRole("main").first()).toBeVisible();
   }

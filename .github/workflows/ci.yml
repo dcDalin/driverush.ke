@@ -106,15 +106,30 @@ jobs:
     # Not on a draft pull request (see the top of this file).
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    name: e2e (${{ matrix.part }})
+    timeout-minutes: ${{ matrix.minutes }}
     # The specs run one at a time (they share the demo seed), and on one
-    # runner the whole suite outgrew the 30 minutes (2026-12-04: stopped at
-    # 25 minutes of tests). Three runners, each with its own stack and seed,
-    # take a third of the spec files each (Playwright's --shard).
+    # runner the whole suite outgrew its 30 minutes (2026-12-04). Three
+    # runners, each with its own stack and seed: the board lessons on a
+    # small phone alone (every lesson played through on the real 3D table,
+    # drawn without a GPU here: the slowest specs by far), and everything
+    # else in two halves (Playwright's --shard).
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        include:
+          - part: 1 of 2
+            id: half-1
+            minutes: 30
+            args: --project app --project personas --project phone --project phone-personas --shard=1/2
+          - part: 2 of 2
+            id: half-2
+            minutes: 30
+            args: --project app --project personas --project phone --project phone-personas --shard=2/2
+          - part: board lessons on phones
+            id: board-lessons
+            minutes: 50
+            args: --project iphone-se
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -153,12 +168,12 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: End-to-end tests
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
+        run: npm run test:e2e -- ${{ matrix.args }}
       - name: Keep the report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-${{ matrix.shard }}
+          name: playwright-report-${{ matrix.id }}
           path: playwright-report/
           retention-days: 7
       - name: Stop the stack

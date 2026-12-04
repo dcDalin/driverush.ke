@@ -67,10 +67,12 @@ servers, so nothing else may use ports 5730, 5738 and 5739. Run the seed
 again before a full run: journeys leave things behind (an approved bank, a
 released student) that the next run would trip on.
 
-In CI the suite is split over three runners (`.github/workflows/ci.yml`,
-Playwright's `--shard`), each with its own stack and seed: one at a time, the
-whole suite outgrew the job's 30 minutes. One part locally:
-`npx playwright test --shard=2/3`.
+In CI the suite runs on three runners (`.github/workflows/ci.yml`), each
+with its own stack and seed: one at a time, the whole suite outgrew a job's
+30 minutes. The board lessons on a small phone (`--project iphone-se`) have
+their own, as they play every lesson on the 3D table drawn without a GPU;
+everything else is split in two with Playwright's `--shard`. One half
+locally: `npx playwright test --project app --project personas --project phone --project phone-personas --shard=1/2`.
 
 ## How the specs run
 

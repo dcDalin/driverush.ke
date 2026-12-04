@@ -181,8 +181,10 @@ for (const [height, name] of [
 ] as const) {
   test.describe(`board lessons on ${name} (375 x ${height})`, () => {
     test.use({ viewport: { width: 375, height } });
-    // A whole lesson, every step a learner's: a few minutes on the table.
-    test.setTimeout(240_000);
+    // A whole lesson, every step a learner's: a few minutes on the table,
+    // more in CI, where the 3D is drawn without a GPU (the roundabout's
+    // lesson took over 4 minutes there).
+    test.setTimeout(process.env.CI ? 420_000 : 240_000);
 
     for (const [lessonId, file] of LESSONS) {
       test(`${lessonId}: every question fits on the screen`, async ({
