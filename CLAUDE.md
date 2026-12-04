@@ -160,6 +160,15 @@ missing backticked path, a broken link or an em dash in the docs.
   whose pictures are 3D stills (`npm run board:stills`, `<Peek board>`).
   Every question fits an iPhone SE (`e2e/specs/board-lessons.spec.ts`,
   the `iphone-se` project; a board block's question at most 80 letters).
+- All 3D is R3F, drei and live `@react-three/rapier` (owner, 2026-12-04;
+  `docs/3d.md`): no hand-built three.js in components (ESLint), models
+  through typed `useModel`, physics only in `<SteppedPhysics>`. The board
+  is `components/board/table/` (a 3D stick in a drei `Hud`, `CameraControls`,
+  diorama, mirror and reflections on high, "Watch your drive" replay,
+  `/tools/shots`); the lesson scenes' traffic runs live in the phone
+  (`world3d/sim-world.tsx`, brains in `lib/lesson/sim/`), nothing baked.
+  Tests: `*.r3f.test.tsx` (Vitest project `three`); costs:
+  `npm run scenes:budget` (low tier, CPU 6× slower, `DEV_URL`).
 - `useEntitlement()` / `liveryRule()` (`app/lib/auth/entitlement.ts`):
   `my_entitlement()` answers for the chosen track (tier school/paid/free,
   `full_access`, `pass_ends_at`, `writable`, `other_running`): the school's
