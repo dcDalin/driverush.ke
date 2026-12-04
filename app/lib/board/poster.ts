@@ -48,3 +48,31 @@ export function posterPath(
 export function boardCardPath(school: Sponsor | null): string {
   return school?.stills.og ?? PLAIN_STILL;
 }
+
+/** The schools as the root's loader gave them, and when (ms). */
+export type LoadedSchools = { schools: readonly Sponsor[]; at: number };
+
+/**
+ * The board's schools from a page's `meta` matches (the root's loader
+ * data), so a page's head picks the same school on the server and in the
+ * browser: `meta` runs in the head, before the root fills the catalog in
+ * the browser, and a prerendered page is opened on a later day than it was
+ * built (the day is the data's, `schoolsAt`, not the clock's).
+ */
+export function rootSchools(
+  matches: readonly unknown[],
+): LoadedSchools | undefined {
+  for (const match of matches) {
+    const m = match as {
+      id?: string;
+      loaderData?: unknown;
+      data?: unknown;
+    } | null;
+    if (m?.id !== "root") continue;
+    const data = (m.loaderData ?? m.data) as
+      { schools?: readonly Sponsor[]; schoolsAt?: number } | undefined;
+    if (!data?.schools) return undefined;
+    return { schools: data.schools, at: data.schoolsAt ?? Date.now() };
+  }
+  return undefined;
+}

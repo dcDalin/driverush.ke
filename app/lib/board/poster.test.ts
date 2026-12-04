@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { boardCardPath, posterPath, posterSchool } from "./poster";
+import { boardCardPath, posterPath, posterSchool, rootSchools } from "./poster";
 import type { Sponsor } from "./school-catalog";
 
 const DAY = 86_400_000;
@@ -60,5 +60,35 @@ describe("the board's poster", () => {
     expect(posterPath(a)).toBe("https://cdn.test/a.jpg");
     expect(posterPath(a, 2400)).toBe("https://cdn.test/a.jpg");
     expect(boardCardPath(a)).toBe("https://cdn.test/a-og.jpg");
+  });
+});
+
+describe("the board's card in a page's head", () => {
+  const list = [school("a"), school("b"), school("c")];
+  const built = Date.UTC(2026, 11, 3);
+
+  it("reads the schools and their day from the root's data", () => {
+    const loaded = rootSchools([
+      { id: "root", loaderData: { schools: list, schoolsAt: built } },
+      { id: "routes/model-town-board", loaderData: {} },
+    ]);
+    expect(loaded?.schools).toBe(list);
+    expect(loaded?.at).toBe(built);
+  });
+
+  it("picks the same school on the server and in the browser, any day after", () => {
+    const loaded = rootSchools([
+      { id: "root", loaderData: { schools: list, schoolsAt: built } },
+    ])!;
+    const server = posterSchool(loaded.at, loaded.schools);
+    // Opened two days later, before the browser has filled its catalog.
+    const browser = posterSchool(loaded.at, loaded.schools);
+    expect(browser?.id).toBe(server?.id);
+    expect(posterSchool(built + 2 * DAY, [])).toBeNull();
+  });
+
+  it("is nothing without the root's schools", () => {
+    expect(rootSchools([{ id: "root", loaderData: {} }])).toBeUndefined();
+    expect(rootSchools([])).toBeUndefined();
   });
 });

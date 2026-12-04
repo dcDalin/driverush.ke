@@ -21,6 +21,7 @@ import { BOARD_QUESTIONS } from "~/data/board-questions";
 import Body from "~/guides/model-town-board.mdx";
 import { COURSE_LEVELS, UNITS } from "~/lib/board/curriculum";
 import { freeLine } from "~/lib/board/free-copy";
+import { rootSchools } from "~/lib/board/poster";
 import {
   BOARD_CHECKED,
   BOARD_PATH,
@@ -53,14 +54,16 @@ export function loader() {
   return { questionCount: BOARD_QUESTIONS.length };
 }
 
-export function meta(_: Route.MetaArgs) {
+export function meta({ matches }: Route.MetaArgs) {
+  // The schools as the root loaded them: the same card on server and phone.
+  const card = ogCardPath("board", rootSchools(matches));
   return [
     ...pageMeta({
       title: TITLE,
       description: DESCRIPTION,
       path: PATH,
       extraKeywords: BOARD_KEYWORDS,
-      ogImage: ogCardPath("board"),
+      ogImage: card,
       ogImageAlt: ogCardAlt("board"),
     }),
     graphLd(
@@ -74,7 +77,7 @@ export function meta(_: Route.MetaArgs) {
         path: PATH,
         published: "2026-11-04",
         checked: CHECKED,
-        image: ogCardPath("board"),
+        image: card,
         type: "WebPage",
       }),
       webAppLd({
@@ -82,7 +85,7 @@ export function meta(_: Route.MetaArgs) {
         description:
           "A free 3D Model Town Board simulator for Kenyan learner drivers. You drive a car on the board and are told which rule you broke.",
         path: PATH,
-        image: ogCardPath("board"),
+        image: card,
       }),
       learningResourceLd({
         name: "Model Town Board course",
@@ -90,7 +93,7 @@ export function meta(_: Route.MetaArgs) {
         path: PATH,
         teaches: TEACHES,
         lessons: COURSE_LEVELS.length,
-        image: ogCardPath("board"),
+        image: card,
       }),
     ),
   ];

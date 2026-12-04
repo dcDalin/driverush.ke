@@ -12,6 +12,7 @@ import { HomeSchools } from "~/components/home/home-schools";
 import { HomeToday } from "~/components/home/home-today";
 import { useSession } from "~/lib/auth/session";
 import { freeLabel } from "~/lib/board/free-copy";
+import { rootSchools } from "~/lib/board/poster";
 import { theoryOn } from "~/lib/lesson/theory-flag";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 import { ogCardAlt, ogCardPath } from "~/lib/og-cards";
@@ -27,7 +28,7 @@ import { useSignProgress } from "~/lib/use-sign-progress";
 
 import type { Route } from "./+types/home";
 
-export function meta(_: Route.MetaArgs) {
+export function meta({ matches }: Route.MetaArgs) {
   return [
     ...pageMeta({
       // With theory on the page leads with the course, and says so. The
@@ -39,7 +40,7 @@ export function meta(_: Route.MetaArgs) {
       description: `Practise the Model Town Board online, from lanes and the roundabout to routes and parking, then learn ${SIGN_COUNT} Kenyan road signs${theoryOn() ? " and the driving theory" : ""} for your NTSA test. ${freeLabel()}, no account needed.`,
       path: "/",
       extraKeywords: [...BOARD_KEYWORDS, ...ROAD_SIGN_KEYWORDS],
-      ogImage: ogCardPath("board"),
+      ogImage: ogCardPath("board", rootSchools(matches)),
       ogImageAlt: ogCardAlt("board"),
     }),
     {

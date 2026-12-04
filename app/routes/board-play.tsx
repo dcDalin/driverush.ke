@@ -23,6 +23,7 @@ import { challengeById } from "~/lib/board/challenges";
 import type { Level } from "~/lib/board/curriculum";
 import { useLiveryPreview } from "~/lib/board/livery-preview";
 import { playTarget } from "~/lib/board/paywall";
+import { rootSchools } from "~/lib/board/poster";
 import {
   enterPlay,
   schoolHeld,
@@ -43,7 +44,7 @@ import { useThemeColor } from "~/lib/theme";
 
 import type { Route } from "./+types/board-play";
 
-export function meta(_: Route.MetaArgs) {
+export function meta({ matches }: Route.MetaArgs) {
   return [
     // No canonical: a page kept out of search should not also point
     // somewhere else. Shared links still preview as the Board page.
@@ -54,7 +55,7 @@ export function meta(_: Route.MetaArgs) {
       // The page to index is the guide, which says what the board is.
       path: BOARD_PATH,
       extraKeywords: BOARD_KEYWORDS,
-      ogImage: ogCardPath("board"),
+      ogImage: ogCardPath("board", rootSchools(matches)),
       ogImageAlt: ogCardAlt("board"),
     }).filter((tag) => !("rel" in tag && tag.rel === "canonical")),
     { name: "robots", content: "noindex, follow" },

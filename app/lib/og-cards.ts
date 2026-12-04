@@ -17,7 +17,11 @@
  *   npm run build:og       # in another
  */
 
-import { boardCardPath, posterSchool } from "./board/poster";
+import {
+  boardCardPath,
+  type LoadedSchools,
+  posterSchool,
+} from "./board/poster";
 
 /** Facebook/X/WhatsApp all render 1.91:1 well; 1200×630 is the safe size. */
 export const OG_WIDTH = 1200;
@@ -76,8 +80,14 @@ const JPEG_CARDS: ReadonlySet<OgCardId> = new Set(["board"]);
  * driving school's paint: today's school, one card per school
  * (`lib/board/poster.ts`).
  */
-export function ogCardPath(id: OgCardId): string {
-  if (id === "board") return boardCardPath(posterSchool());
+export function ogCardPath(id: OgCardId, loaded?: LoadedSchools): string {
+  // In a page's head: from the root's data (`rootSchools`), so the server
+  // and the browser agree on the school.
+  if (id === "board") {
+    return boardCardPath(
+      loaded ? posterSchool(loaded.at, loaded.schools) : posterSchool(),
+    );
+  }
   return `/og/${id}.${JPEG_CARDS.has(id) ? "jpg" : "png"}`;
 }
 
