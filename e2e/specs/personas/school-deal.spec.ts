@@ -1,0 +1,195 @@
+/**
+ * A school's deal with DriveRush (owner, 2026-12-03): what DriveRush keeps
+ * of each pass a learner buys through the school, set by staff for a term.
+ *
+ *   - su creates a school with a cut of KES 250 for 6 months and hands it
+ *     over; the new owner is emailed the agreement (the DealNotice, the PDF
+ *     attached), signs up, reads it on the Agreement page and says so;
+ *     staff change the deal; the owner is emailed again and the page lists
+ *     both deals.
+ *   - a learner joins Top Gear (its deal: KES 250) by paying its KES 600 on
+ *     Paystack (the stand-in); the owner's statement shows DriveRush's
+ *     KES 250, as the deal says. DriveRush's own pass is KES 1,200.
+ */
+import { freshEmail, open, signUp } from "../../support/flows";
+import { latestEmail, linkIn } from "../../support/mail";
+import { expect, schoolId, test } from "../../support/personas";
+import {
+  acceptMemberInvite,
+  addStudent,
+  payOnPaystack,
+  slugFor,
+} from "../../support/school-flows";
+import { say } from "../../support/teach";
+
+test("staff set a school's deal, the owner reads it, and a new deal follows", async ({
+  as,
+  person,
+}) => {
+  const su = await as("su@driverush.test");
+  const name = `Persona Deal ${Date.now().toString(36)}`;
+  const since = Date.now();
+  await say(
+    su,
+    "DriveRush su",
+    "Creates a school: DriveRush keeps KES 250 of each pass, for 6 months",
+  );
+  await open(su, "/console/schools/new");
+  const create = su.getByRole("dialog");
+  await create.getByLabel("School name").fill(name);
+  await create.getByLabel("Short name (for links)").fill(slugFor("deal"));
+  await create.getByLabel("DriveRush keeps (KES a pass)").fill("250");
+  await create.getByLabel("For (months)").fill("6");
+  await create.getByRole("button", { name: "Create school" }).click();
+  await expect(su.getByRole("heading", { name })).toBeVisible();
+  const id = su.url().match(/schools\/([0-9a-f-]{36})/)?.[1];
+  if (!id) throw new Error("No school id in the address");
+
+  await say(
+    su,
+    "DriveRush su",
+    "Hands it over to its owner: the hand-over email and the agreement go out",
+  );
+  const ownerEmail = freshEmail("deal-owner");
+  await open(su, `/console/schools/${id}/hand-over`);
+  const handOver = su.getByRole("dialog", { name: /Hand over/ });
+  await handOver.getByLabel("Owner's email").fill(ownerEmail);
+  await handOver.getByRole("button", { name: "Hand over and go live" }).click();
+  await expect(su.getByText(/Handed over/)).toBeVisible();
+
+  const notice = await latestEmail(
+    ownerEmail,
+    /Your agreement with DriveRush: KES 250 a pass/,
+    since,
+  );
+  expect(notice.text).toContain(`DriveRush keeps KES 250 of each pass`);
+  expect(notice.attachments).toEqual([
+    expect.objectContaining({
+      name: expect.stringMatching(/-driverush-deal-\d{4}-\d{2}-\d{2}\.pdf$/),
+      type: "application/pdf",
+    }),
+  ]);
+
+  await say(
+    su,
+    "Owner",
+    "Signs up from the hand-over email and accepts the school",
+  );
+  const invite = await latestEmail(
+    ownerEmail,
+    new RegExp(`Run ${name} on DriveRush`),
+    since,
+  );
+  const owner = await person();
+  await open(owner, linkIn(invite));
+  await signUp(owner, ownerEmail);
+  await acceptMemberInvite(owner, name);
+
+  await say(
+    owner,
+    "Owner",
+    "Opens Agreement: the deal in plain words, then taps I've read this",
+  );
+  await open(owner, `/school/${id}/agreement`);
+  await expect(
+    owner.getByText(`${name} and DriveRush: the pass deal`),
+  ).toBeVisible();
+  await expect(
+    owner.getByText(
+      `DriveRush keeps KES 250 of each pass a student buys through ${name}.`,
+    ),
+  ).toBeVisible();
+  await expect(owner.getByRole("link", { name: "Download PDF" })).toBeVisible();
+  await owner.getByRole("button", { name: "I've read this" }).click();
+  await expect(
+    owner.getByText("Thank you. DriveRush sees that you have read it."),
+  ).toBeVisible();
+  await expect(owner.getByText(/You said you read it on/)).toBeVisible();
+
+  await say(
+    su,
+    "DriveRush su",
+    "Sees that the owner read it, then sets a new deal: KES 200 for 12 months",
+  );
+  const changed = Date.now();
+  await open(su, `/console/schools/${id}/payments/deal`);
+  const deal = su.getByRole("dialog");
+  await deal.getByLabel("DriveRush keeps (KES a pass)").fill("200");
+  await deal.getByLabel("For (months)").fill("12");
+  await deal
+    .getByLabel("Note for the school (optional)")
+    .fill("Launch partner rate.");
+  await deal.getByRole("button", { name: "Save the new deal" }).click();
+  await expect(
+    su.getByText("Deal saved. The owner is emailed the agreement."),
+  ).toBeVisible();
+
+  await say(
+    owner,
+    "Owner",
+    "Is emailed the new deal, and reads both on the Agreement page",
+  );
+  const second = await latestEmail(
+    ownerEmail,
+    /Your deal with DriveRush changes: KES 200 a pass/,
+    changed,
+  );
+  expect(second.text).toContain("Launch partner rate.");
+  expect(second.attachments).toHaveLength(1);
+  await open(owner, `/school/${id}/agreement`);
+  await expect(
+    owner.getByText(
+      `DriveRush keeps KES 200 of each pass a student buys through ${name}.`,
+    ),
+  ).toBeVisible();
+  const history = owner.getByRole("table");
+  await expect(history.getByRole("row")).toHaveCount(3);
+  await expect(history).toContainText("KES 250");
+  await expect(history).toContainText("KES 200");
+});
+
+test("a learner pays a school's price and DriveRush keeps the school's deal", async ({
+  as,
+  person,
+}) => {
+  const topgear = await schoolId("topgear");
+  const base = `/school/${topgear}`;
+  const email = freshEmail("deal-learner");
+  const learner = await person();
+  await open(learner, "/pass");
+  await say(
+    learner,
+    "Learner",
+    "Makes an account: DriveRush's own pass is KES 1,200 for 60 days",
+  );
+  await signUp(learner, email);
+  await open(learner, "/pass");
+  await expect(
+    learner.getByRole("button", { name: "Pay KES 1,200" }),
+  ).toBeVisible();
+
+  const owner = await as("owner@topgear.test");
+  await say(owner, "Owner", "Top Gear adds them as a student: an invite");
+  await addStudent(owner, base, email);
+
+  await say(
+    learner,
+    "Learner",
+    "Joins Top Gear by paying its price, KES 600, on Paystack",
+  );
+  await open(learner, "/account/schools");
+  await learner.getByRole("link", { name: "Join" }).click();
+  await learner.getByRole("button", { name: "Pay KES 600" }).click();
+  await payOnPaystack(learner);
+
+  await say(
+    owner,
+    "Owner",
+    "The statement: KES 600 paid, DriveRush's KES 250 as the deal says, the rest theirs",
+  );
+  await open(owner, `${base}/money`);
+  const sale = owner.getByRole("row").filter({ hasText: email });
+  await expect(sale).toContainText("KES 600");
+  await expect(sale).toContainText(/KES 250 \+ KES 9/);
+  await expect(sale).toContainText("KES 341");
+});

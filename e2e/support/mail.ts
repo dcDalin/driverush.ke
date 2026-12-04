@@ -47,7 +47,14 @@ export async function latestCode(
 }
 
 type Message = { ID: string; Created: string; Subject: string };
-export type Email = { subject: string; text: string; html: string };
+export type Attachment = { name: string; type: string; size: number };
+export type Email = {
+  subject: string;
+  text: string;
+  html: string;
+  /** Files attached (a deal's agreement PDF). */
+  attachments: Attachment[];
+};
 
 /**
  * The newest email to an address since `sentAfter` whose subject matches:
@@ -71,8 +78,22 @@ export async function latestEmail(
     if (found) {
       const full = (await (
         await fetch(`${MAILPIT}/api/v1/message/${found.ID}`)
-      ).json()) as { Subject: string; Text: string; HTML: string };
-      return { subject: full.Subject, text: full.Text, html: full.HTML };
+      ).json()) as {
+        Subject: string;
+        Text: string;
+        HTML: string;
+        Attachments?: { FileName: string; ContentType: string; Size: number }[];
+      };
+      return {
+        subject: full.Subject,
+        text: full.Text,
+        html: full.HTML,
+        attachments: (full.Attachments ?? []).map((a) => ({
+          name: a.FileName,
+          type: a.ContentType,
+          size: a.Size,
+        })),
+      };
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }

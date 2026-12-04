@@ -15,6 +15,11 @@
  * (`private.ingest_learner_events`), so the tables are built the real way.
  */
 import { COURSE_LEVELS, learnedKey, type Level } from "~/lib/board/curriculum";
+import {
+  type BestScore,
+  type FirstScore,
+  SCORE_VERSION,
+} from "~/lib/board/score";
 import { kenyaDay } from "~/lib/daily-drive";
 import { LEVEL_REVISIONS } from "~/lib/progress/catalog-revisions.gen";
 
@@ -85,7 +90,14 @@ export type PracticePlan = {
   practice: Practice;
   events: SeedEvent[];
   /** Each level finished, in course order, with when. */
-  done: { level: Level; at: number; stars?: number }[];
+  /** A passed drive's stars, score (0 to 1,000) and time (ms). */
+  done: {
+    level: Level;
+    at: number;
+    stars?: number;
+    score?: number;
+    ms?: number;
+  }[];
   /** The Nairobi days practised, oldest first. */
   days: string[];
 };
@@ -226,6 +238,8 @@ export function practicePlan(
       );
       t += MINUTE;
       let stars: number | undefined;
+      let score: number | undefined;
+      let ms: number | undefined;
       if (level.kind === "drive") {
         const g = (salt: string) => hashFraction01(ordinal * 100 + next, salt);
         const fails = Math.floor(g("fails") * (practice === "ready" ? 2 : 3));
@@ -259,6 +273,8 @@ export function practicePlan(
             ? 2 + Math.round(g("stars"))
             : 1 + Math.floor(g("stars") * 3);
         const small = stars < 3 ? [{ rule: "wrong_lane", sev: "small" }] : [];
+        score = 300 + stars * 200 + Math.floor(g("score") * 100);
+        ms = 30_000 + Math.floor(g("ms") * 60_000);
         add(
           {
             kind: "task_attempt",
@@ -270,8 +286,8 @@ export function practicePlan(
               context: "level",
               outcome: "passed",
               stars,
-              score: 300 + stars * 200 + Math.floor(g("score") * 100),
-              ms: 30_000 + Math.floor(g("ms") * 60_000),
+              score,
+              ms,
               clean: small.length === 0,
               hinted: false,
               faults: small,
@@ -293,7 +309,12 @@ export function practicePlan(
         },
         session,
       );
-      done.push({ level, at: t, ...(stars === undefined ? {} : { stars }) });
+      done.push({
+        level,
+        at: t,
+        ...(stars === undefined ? {} : { stars }),
+        ...(score === undefined || ms === undefined ? {} : { score, ms }),
+      });
       t += MINUTE;
     }
 
@@ -526,9 +547,27 @@ export function practicePlan(
 export function boardBlob(done: PracticePlan["done"]) {
   const learned: string[] = [];
   const bestStars: Record<string, number> = {};
-  for (const { level, stars } of done) {
-    if (level.kind === "drive") bestStars[level.challenge] = stars ?? 1;
-    else if (level.kind === "watch") learned.push(level.demo);
+  // A passed drive's best, first and times, as the board saves them (the
+  // levels list and a done level's cover show them): one pass each here.
+  const bestScores: Record<string, BestScore> = {};
+  const firstScores: Record<string, FirstScore> = {};
+  const plays: Record<string, number> = {};
+  for (const { level, stars, score, ms, at } of done) {
+    if (level.kind === "drive") {
+      bestStars[level.challenge] = stars ?? 1;
+      if (score !== undefined && ms !== undefined) {
+        bestScores[level.challenge] = {
+          v: SCORE_VERSION,
+          score,
+          ms,
+          par: 45_000,
+          faults: (stars ?? 1) < 3 ? 1 : 0,
+          hinted: false,
+        };
+        firstScores[level.challenge] = { score, at };
+        plays[level.challenge] = 1;
+      }
+    } else if (level.kind === "watch") learned.push(level.demo);
     else learned.push(learnedKey(level));
   }
   return {
@@ -536,7 +575,9 @@ export function boardBlob(done: PracticePlan["done"]) {
       learned,
       bestStars,
       progress: {},
-      bestScores: {},
+      bestScores,
+      firstScores,
+      plays,
       places: {},
       homes: {},
     },

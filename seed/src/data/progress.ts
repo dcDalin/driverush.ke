@@ -6,6 +6,11 @@
  * from the app's own course list so the levels are real ones.
  */
 import { COURSE_LEVELS, learnedKey } from "~/lib/board/curriculum";
+import {
+  type BestScore,
+  type FirstScore,
+  SCORE_VERSION,
+} from "~/lib/board/score";
 import { dailyDriveId, kenyaDay } from "~/lib/daily-drive";
 import type { ProgressStore } from "~/lib/progress/keys";
 
@@ -26,13 +31,39 @@ function day(offsetDays: number, now: number) {
   return kenyaDay(now + offsetDays * DAY);
 }
 
-function boardState(levelsDone: number, ordinal: number) {
+/** The score bands of each star count (`starsForScore`): 50-69%, 70-89%, 90-100%. */
+const STAR_BANDS = { 1: [500, 690], 2: [700, 890], 3: [900, 1000] } as const;
+
+function boardState(levelsDone: number, ordinal: number, now: number) {
   const learned: string[] = [];
   const bestStars: Record<string, number> = {};
+  // A passed drive keeps its best score, its first and how often it was
+  // passed, as the board saves them (the levels list and a done level's
+  // cover show them).
+  const bestScores: Record<string, BestScore> = {};
+  const firstScores: Record<string, FirstScore> = {};
+  const plays: Record<string, number> = {};
   for (const [i, level] of COURSE_LEVELS.slice(0, levelsDone).entries()) {
     if (level.kind === "drive") {
-      bestStars[level.challenge] =
-        1 + Math.floor(hashFraction01(ordinal * 100 + i, "stars") * 3);
+      const f = (salt: string) => hashFraction01(ordinal * 100 + i, salt);
+      const stars = (1 + Math.floor(f("stars") * 3)) as 1 | 2 | 3;
+      const [low, high] = STAR_BANDS[stars];
+      const score = Math.round(low + f("score") * (high - low));
+      const times = 1 + Math.floor(f("plays") * 3);
+      bestStars[level.challenge] = stars;
+      bestScores[level.challenge] = {
+        v: SCORE_VERSION,
+        score,
+        ms: 30_000 + Math.round(f("ms") * 60_000),
+        par: 45_000,
+        faults: stars === 3 ? 0 : 3 - stars,
+        hinted: false,
+      };
+      firstScores[level.challenge] = {
+        score: times > 1 ? Math.max(400, score - 150) : score,
+        at: now - (levelsDone - i) * 3_600_000,
+      };
+      plays[level.challenge] = times;
     } else if (level.kind === "watch") {
       learned.push(level.demo);
     } else if (level.kind !== "mock") {
@@ -44,7 +75,9 @@ function boardState(levelsDone: number, ordinal: number) {
       learned,
       bestStars,
       progress: {},
-      bestScores: {},
+      bestScores,
+      firstScores,
+      plays,
       places: {},
       homes: {},
     },
@@ -62,7 +95,7 @@ export function progressFor(ordinal: number, now = Date.now()): ProgressRows {
   const levelsDone = Math.floor(
     f("levels") ** 0.8 * (COURSE_LEVELS.length + 1),
   );
-  if (levelsDone > 0) rows.board = boardState(levelsDone, ordinal);
+  if (levelsDone > 0) rows.board = boardState(levelsDone, ordinal, now);
 
   // Most keep a streak going; some let it lapse a few days ago.
   const days = 1 + Math.floor(f("streak") * 21);

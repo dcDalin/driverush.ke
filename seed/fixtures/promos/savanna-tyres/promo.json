@@ -10,13 +10,43 @@
     "contactEmail": "ads@savanna-tyres.test",
     "notes": "Fictional advertiser for the local demo."
   },
-  "colours": { "paint": "#1f6f43", "ink": "#0f2d1c" },
-  "weight": 5,
-  "deal": { "amountKes": 25000, "paidUntil": "2027-03-31" },
-  "media": {
-    "billboard": { "file": "billboard.webp" },
-    "shop_board": { "file": "shop-board.webp" },
-    "logo": { "file": "logo.webp" }
+  "colours": {
+    "paint": "#1f6f43",
+    "ink": "#0f2d1c"
   },
-  "placements": ["billboard", "shop_board", "lesson_card"]
+  "weight": 5,
+  "deal": {
+    "amountKes": 25000,
+    "paidUntil": "2027-03-31"
+  },
+  "media": {
+    "billboard": {
+      "file": "billboard.webp"
+    },
+    "shop_board": {
+      "file": "shop-board.webp"
+    },
+    "logo": {
+      "file": "logo.webp"
+    },
+    "top_board": {
+      "file": "top-board.webp",
+      "metres": {
+        "width": 1.35,
+        "height": 0.45
+      },
+      "cut": 0.04,
+      "edge": "#1f6f43"
+    },
+    "banner": {
+      "file": "banner.webp"
+    }
+  },
+  "placements": [
+    "billboard",
+    "shop_board",
+    "roof_board",
+    "board_room_banner",
+    "lesson_card"
+  ]
 }

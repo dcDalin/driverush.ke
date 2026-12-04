@@ -1,8 +1,9 @@
 /**
  * Draws the made-up "Savanna Tyres" ad's pictures for the promotions
  * fixture (seed/fixtures/promos/savanna-tyres/): a 1536 x 512 billboard, a
- * 1024 x 384 shop board and a 512 x 512 logo, as SVG rendered to WebP by
- * sharp. A fictional brand, for local testing only.
+ * 1024 x 384 shop board, a 512 x 512 logo, a 1024 x 341 roof board (the
+ * board's cars) and a 2048 x 384 classroom banner, as SVG rendered to WebP
+ * by sharp. A fictional brand, for local testing only.
  *
  *   npx tsx seed/src/promo-art.ts
  */
@@ -69,6 +70,28 @@ const logo = `
   <text x="256" y="300" text-anchor="middle" font-family="${FONT}" font-size="140" font-weight="800" fill="#ffffff">S</text>
 </svg>`;
 
+// The roof board on the board's cars: 1.35 m by 0.45 m, as the liveries'.
+const topBoard = `
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="341" viewBox="0 0 1024 341">
+  <rect width="1024" height="341" fill="${GREEN}"/>
+  <rect x="0" y="0" width="1024" height="12" fill="${SUN}"/>
+  ${tyre(170, 176, 118)}
+  <text x="330" y="176" font-family="${FONT}" font-size="104" font-weight="800" fill="#ffffff">SAVANNA</text>
+  <text x="334" y="262" font-family="${FONT}" font-size="64" font-weight="700" fill="${SUN}" letter-spacing="12">TYRES</text>
+</svg>`;
+
+// The classroom's banner round the board: long and low.
+const banner = `
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="384" viewBox="0 0 2048 384">
+  <rect width="2048" height="384" fill="${DEEP}"/>
+  <rect x="0" y="0" width="2048" height="14" fill="${SUN}"/>
+  <rect x="0" y="370" width="2048" height="14" fill="${SUN}"/>
+  ${tyre(220, 192, 130)}
+  <text x="420" y="225" font-family="${FONT}" font-size="128" font-weight="800" fill="#ffffff" letter-spacing="2">SAVANNA TYRES</text>
+  <text x="1440" y="222" font-family="${FONT}" font-size="48" font-weight="500" fill="#e8f3ec">Grip for every Kenyan road</text>
+  ${tyre(1880, 192, 110)}
+</svg>`;
+
 async function draw(svg: string, file: string, lossless = false) {
   const info = await sharp(Buffer.from(svg))
     .webp(lossless ? { nearLossless: true, quality: 60 } : { quality: 86 })
@@ -79,3 +102,5 @@ async function draw(svg: string, file: string, lossless = false) {
 await draw(billboard, "billboard.webp");
 await draw(shopBoard, "shop-board.webp");
 await draw(logo, "logo.webp", true);
+await draw(topBoard, "top-board.webp");
+await draw(banner, "banner.webp");

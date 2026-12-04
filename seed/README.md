@@ -246,10 +246,10 @@ fictional fixtures in `fixtures/promos/<slug>/`, each a `promo.json` (title,
 kind, advertiser, colours, weight, the deal, pictures by slot, places) and
 its pictures:
 
-| Fixture           | What                                                                                                                                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `heltz-exclusive` | An exclusive livery for the seeded school heltz (a school advertiser), reusing its livery fixture's saloon wrap and roof board (`fixtures/liveries/heltz/`), so nothing is copied.                           |
-| `savanna-tyres`   | "Savanna Tyres", a made-up company's ad: a 1536 x 512 billboard, a shop board and a logo, drawn by `src/promo-art.ts` (`npx tsx seed/src/promo-art.ts`), shown on the billboard, shop board and lesson card. |
+| Fixture           | What                                                                                                                                                                                                                                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `heltz-exclusive` | An exclusive livery for the seeded school heltz (a school advertiser), reusing its livery fixture's saloon wrap and roof board (`fixtures/liveries/heltz/`), so nothing is copied.                                                                                                                                 |
+| `savanna-tyres`   | "Savanna Tyres", a made-up company's ad: a 1536 x 512 billboard, a shop board, a logo, a roof board and a classroom banner, drawn by `src/promo-art.ts` (`npx tsx seed/src/promo-art.ts`), shown in every place: the billboard, the shop board, the board's roof boards, the classroom banner and the lesson card. |
 
 After `npm run db:reset` there are none; publish them as the demo su:
 
