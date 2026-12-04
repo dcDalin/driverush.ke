@@ -96,8 +96,8 @@ function lessonPictures(): string[] {
   const pictures = JSON.parse(
     readFileSync(path.join(cover, "offline.gen.json"), "utf8"),
   ) as string[];
-  // The 3D scenes: their models, surfaces and skies, the baked runs, and
-  // the board's cars they drive (all named by content or versioned).
+  // The 3D scenes: their models, surfaces and skies, and the board's cars
+  // they drive (all named by content or versioned).
   const filesIn = (file: string, pattern: RegExp) =>
     [...readFileSync(path.join(APP_DIR, file), "utf8").matchAll(pattern)].map(
       (m) => m[1] ?? "",
@@ -106,10 +106,6 @@ function lessonPictures(): string[] {
     ...filesIn(
       "components/lesson/world3d/world-assets.gen.ts",
       /"(\/assets\/lesson\/world\/[^"]+)"/g,
-    ),
-    ...filesIn(
-      "lib/lesson/world/runs.gen.ts",
-      /"(\/assets\/lesson\/runs\/[^"]+)"/g,
     ),
     ...filesIn("lib/board/cars.ts", /src:\s*"(\/assets\/board\/cars\/[^"]+)"/g),
   ];
@@ -175,7 +171,6 @@ export default defineConfig({
       "remix-toast",
       "sonner",
       "tailwind-merge",
-      "three/examples/jsm/environments/RoomEnvironment.js",
       "three/examples/jsm/geometries/RoundedBoxGeometry.js",
       "three/examples/jsm/libs/meshopt_decoder.module.js",
       "three/examples/jsm/loaders/GLTFLoader.js",
@@ -191,8 +186,6 @@ export default defineConfig({
       "@react-three/rapier",
       "@dimforge/rapier3d-compat",
       "framer-motion",
-      "matter-js",
-      "nipplejs",
       "react-day-picker",
       "three",
       "three-stdlib",
