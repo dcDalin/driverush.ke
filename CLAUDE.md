@@ -161,6 +161,21 @@ missing backticked path, a broken link or an em dash in the docs.
   `catalog_blocks` and `catalog_skills`); the `theory` store and its events
   (`block_answered`) live on the own track; schools see chapters, scores and
   weak skills. Chapters 1 to 3 and each chapter's first lesson are free.
+- Board lessons (owner, 2026-12-04; `docs/lessons.md`, the board course
+  section): the same player teaches the Model Town Board. Lessons teach,
+  drives practise: a `lesson` level in `app/lib/board/curriculum.ts`
+  (`replaces` the decks and watch levels it took over), MDX in
+  `app/content/board/`, at `/model-town-board/learn/:lesson`, progress in
+  the per-track `board-lessons` store. Always the real 3D table, never a
+  flat board, popups included: one table a lesson
+  (`components/lesson/board/board-stage-host.tsx`), its camera directed
+  (`app/lib/board/director.ts`; questions answered from the seat). Board
+  blocks play like theory's scenes (`board-scene.tsx`: the watch-first
+  gate, "your turn", crossed-out answers, a `because` for every wrong move,
+  Show me, captions, Watch again and ½×); board words are glossary terms
+  whose pictures are 3D stills (`npm run board:stills`, `<Peek board>`).
+  Every question fits an iPhone SE (`e2e/specs/board-lessons.spec.ts`,
+  the `iphone-se` project; a board block's question at most 80 letters).
 - `useEntitlement()` / `liveryRule()` (`app/lib/auth/entitlement.ts`):
   `my_entitlement()` answers for the chosen track (tier school/paid/free,
   `full_access`, `pass_ends_at`, `writable`, `other_running`): the school's
@@ -334,8 +349,17 @@ missing backticked path, a broken link or an em dash in the docs.
   (`test/support/leftovers.ts`).
 - School profiles and liveries are data, not code (`docs/schools/media.md`):
   owners edit their profile and logos on the dashboard; DriveRush makes
-  liveries (`scripts/sponsor-art`, `seed/fixtures/liveries/<slug>/`,
-  `npm run livery:publish <slug>`) and publishes them from the console.
+  liveries locally and sends them to the hosted project
+  (`docs/schools/livery-generation.md`: `scripts/sponsor-art`,
+  `seed/fixtures/liveries/<slug>/`, then the console's Livery tab or
+  `npm run livery:publish <slug>`) and publishes them from the console. A
+  roof board is optional (owner, 2026-12-04: ride-hailing partners such as
+  Faras and Yego, and some schools, have none); a partner's exclusive
+  livery is a promotion (`docs/schools/promotions.md`). The site's picture
+  of the board is each livery's board pictures: the 3D table low beside the
+  school's car, taken in the staff member's browser from the console
+  (Board pictures, automatically after an upload; `app/lib/console/board-stills.ts`,
+  `app/components/board/board-cover-scene.tsx`), never a server render.
   The app reads `board_schools()` once per few minutes
   (`app/lib/board/school-catalog.ts`); files live in the public
   `school-media` bucket, named by content, cached a year. Never put a

@@ -11,6 +11,7 @@ import type {
   AppRole,
   Enums,
   FunctionReturns,
+  Json,
   SchoolStatus,
   TypedSupabaseClient,
 } from "../types";
@@ -77,6 +78,8 @@ export type ConsoleLivery = {
   label: string;
   created_at: string;
   published_at: string | null;
+  /** Its board pictures, by name (`poster`, `poster_2400`, `og`); `{}` for none. */
+  stills: Json;
 };
 
 export type ConsoleSponsorship = {
@@ -142,7 +145,7 @@ export async function getConsoleSchool(
       .then(orThrow),
     supabase
       .from("school_liveries")
-      .select("id, status, label, created_at, published_at")
+      .select("id, status, label, created_at, published_at, stills")
       .eq("school_id", schoolId)
       .order("created_at", { ascending: false })
       .then(orThrow),

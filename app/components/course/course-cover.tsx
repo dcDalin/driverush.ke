@@ -36,7 +36,7 @@ import {
   Vehicle,
 } from "~/components/course/cover/stage";
 import { CAR, LiveryCar } from "~/components/course/livery-car";
-import { posterSchool } from "~/lib/board/poster";
+import { posterPath, posterSchool } from "~/lib/board/poster";
 import { camera } from "~/lib/lesson/iso";
 import { cn } from "~/lib/utils";
 
@@ -83,6 +83,9 @@ const LABEL: Record<CourseId, string> = {
   signs: "Three road signs beside a road: STOP, GIVE WAY and a 50 limit.",
 };
 
+const BOARD_COVER_ALT =
+  "A driving school's car on the Model Town Board's roundabout, the green island and the school's banner behind it.";
+
 export function CourseCover({
   course,
   view = "tile",
@@ -92,6 +95,31 @@ export function CourseCover({
   view?: CoverView;
   className?: string;
 }) {
+  // The board is the real 3D table (owner, 2026-12-04: the drawing "doesn't
+  // make users want to play"): low beside today's school's car on the
+  // roundabout, its banner behind (`/tools/og?card=board-3d`, `poster.ts`).
+  // The drawing stays for a day with no school's still.
+  const school = course === "board" ? posterSchool() : null;
+  if (course === "board" && school?.stills.poster) {
+    const small = posterPath(school);
+    return (
+      <img
+        src={small}
+        srcSet={`${small} 1200w, ${posterPath(school, 2400)} 2400w`}
+        sizes="(min-width: 40rem) 36rem, 100vw"
+        alt={BOARD_COVER_ALT}
+        width={1200}
+        height={630}
+        decoding="async"
+        className={cn(
+          "block h-full w-full object-cover",
+          // The car sits right of the middle and low: a banner keeps it.
+          view === "banner" ? "object-[60%_70%]" : "object-[62%_60%]",
+          className,
+        )}
+      />
+    );
+  }
   if (course === "signs") {
     return (
       <svg

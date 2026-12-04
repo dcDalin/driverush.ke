@@ -163,7 +163,9 @@ export async function uploadLivery(
         .filter(([key]) => key.startsWith(prefix))
         .map(([key, path]) => [key.slice(prefix.length), path]),
     );
-  const top = await sizeOf(files.find((f) => f.key === "top_board")!.file);
+  // No roof board in the folder: a livery for cars that wear none.
+  const roof = files.find((f) => f.key === "top_board");
+  const top = roof ? await sizeOf(roof.file) : null;
   return {
     meta,
     row: {
@@ -177,13 +179,18 @@ export async function uploadLivery(
           { hi: at(`paint:${car}:hi`), lo: at(`paint:${car}:lo`) },
         ]),
       ) as NonNullable<Json>,
-      top_board: {
-        path: at("top_board"),
-        ...top,
-        metres: { width: meta.topBoard.width, height: meta.topBoard.height },
-        cut: meta.topBoard.cut,
-        edge: meta.topBoard.edge,
-      } as NonNullable<Json>,
+      top_board: top
+        ? ({
+            path: at("top_board"),
+            ...top,
+            metres: {
+              width: meta.topBoard.width,
+              height: meta.topBoard.height,
+            },
+            cut: meta.topBoard.cut,
+            edge: meta.topBoard.edge,
+          } as NonNullable<Json>)
+        : null,
       banner: { hi: at("banner:hi"), lo: at("banner:lo") } as NonNullable<Json>,
       posters: {
         logo: at("poster:logo"),

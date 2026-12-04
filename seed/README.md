@@ -178,8 +178,9 @@ show empty rows too. Every run gives the same people and the same numbers.
      a reset gives every school a new id.
    - Then, for each of the six schools:
      - It uploads `fixtures/liveries/<slug>/` (`src/media.ts`: content-named
-       paths, one-year cache, files already stored are skipped) as a draft
-       livery, and the su publishes it.
+       paths, one-year cache, files already stored are skipped; no roof
+       board when the folder has no `topboard.webp`) as a draft livery, and
+       the su publishes it.
      - The owner fills in the profile and branch details, and the logos go
        in through `school_set_logo`.
      - The su starts a sponsorship.
@@ -233,9 +234,12 @@ Copycat is not used.
   reset step re-runs it. Demo rows go in a step here.
 - **A test persona**: only in `supabase/seeds/local_demo.sql`, and only when a
   test needs it.
-- **A school's look**: its art in `fixtures/liveries/<slug>/` (see
-  `docs/schools/media.md`). `npm run livery:publish <slug>` sends one school
-  without reseeding.
+- **A school's look**: its art in `fixtures/liveries/<slug>/` (made as
+  `docs/schools/livery-generation.md` says; a roof board is optional).
+  `npm run livery:publish <slug>` sends one school without reseeding. The
+  seed uploads the folder's board pictures (`stills/`) as they are; new
+  ones are taken in the console (Board pictures) or by
+  `scripts/school-stills.mjs`.
 - Every email ends in `.test`, and every URL is loopback.
   `test/seed/local-only.test.ts` fails otherwise.
 

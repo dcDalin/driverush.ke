@@ -16,9 +16,13 @@ export type LiveryPreview =
   | { state: "ready"; sponsor: Sponsor }
   | { state: "refused" };
 
-export function useLiveryPreview(): LiveryPreview {
+/**
+ * The livery in the address (`?livery=`), or the one named (`liveryId`: the
+ * console's Board pictures), held for the tab as the school on the board.
+ */
+export function useLiveryPreview(liveryId?: string): LiveryPreview {
   const [params] = useSearchParams();
-  const id = params.get("livery");
+  const id = liveryId ?? params.get("livery");
   const [preview, setPreview] = React.useState<LiveryPreview>({
     state: "none",
   });

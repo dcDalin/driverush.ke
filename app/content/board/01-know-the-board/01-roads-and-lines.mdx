@@ -10,7 +10,7 @@ sources:
 ---
 
 <Choice id="hook" predict>
-  A car comes up to the roundabout from the bottom of the board. Which way does it go round the island?
+  A car comes up to the <Peek board="roundabout">roundabout</Peek> from the bottom of the board. Which way does it go round the island?
   <Option because="Clockwise, with the island on your right. That is keeping left on a roundabout.">Clockwise, the island on its right</Option>
   <Option because="Anticlockwise is against every car on it. Kenya keeps left, so you go round clockwise.">Anticlockwise, the island on its left</Option>
   <Option because="Never the shorter way: always clockwise, however near your exit looks.">Whichever way is shorter to its exit</Option>
@@ -18,7 +18,7 @@ sources:
 
 <Teach id="four-roads" title="Four roads meet at one roundabout">
   <BoardLook at="dual-carriageway three-lane-road two-way-road street" />
-  The **dual carriageway** runs up the board: four lanes each way, a green central reserve between. The **three-lane road** crosses it at the roundabout, a double yellow line down its middle. The **two-way road** on the right has one lane each way and a single yellow line. The short **street** joins the dual carriageway to the two-way road.
+  The <Term id="dual-carriageway">**dual carriageway**</Term> runs up the board: four lanes each way, a green <Term id="central-reserve">central reserve</Term> between. The <Term id="three-lane-road">**three-lane road**</Term> crosses it at the roundabout, a <Term id="double-yellow-line">double yellow line</Term> down its middle. The <Term id="two-way-road">**two-way road**</Term> on the right has one lane each way and a single yellow line. The short **street** joins the dual carriageway to the two-way road.
   <Key>Dual carriageway: four lanes each way, a central reserve between.</Key>
   <Key>Three-lane road: a double yellow line. Two-way road: one lane each way.</Key>
 </Teach>
@@ -29,7 +29,8 @@ sources:
 
 <Teach id="round-the-island" title="Round the island, never over it">
   <BoardLook at="island" />
-  The <Term id="roundabout">roundabout</Term> is where the roads meet. Its green middle is the <Term id="roundabout-island">traffic island</Term>: you go round it **clockwise**, keeping it on your right, and never over it. Traffic already on the roundabout, coming from your right, goes first. Once on it: no stopping, no changing lanes, no overtaking.
+  The <Term id="roundabout">roundabout</Term> is where the roads meet. Its green middle is the <Term id="roundabout-island">traffic island</Term>: you go round it **clockwise**, keeping it on your right, and never over it. Once on it: no stopping, no changing lanes, no overtaking.
+  <Rule source="Learner Driver Handbook, p. 11">Give way to traffic already on the roundabout, coming from your right.</Rule>
   <Key>Clockwise, the island on your right, never over it.</Key>
   <Key>On the roundabout: no stopping, no changing lanes.</Key>
 </Teach>
@@ -44,7 +45,8 @@ sources:
 
 <Teach id="white-lines" title="Broken lines, then continuous">
   <BoardLook at="broken-lines continuous-lines" />
-  Back from the roundabout the white lines between lanes are **broken**: you may change lanes there, if it is clear. Check your mirrors, signal for 3 seconds, then move across. Nearer the roundabout they turn **continuous**: no changing lanes. So you choose your lane while the lines are still broken.
+  Back from the roundabout the white lines between lanes are **broken**: you may change lanes there, if it is clear. Check your mirrors, signal for 3 seconds, then move across. Nearer the roundabout they turn **continuous**: no changing lanes.
+  <Tip>Choose your lane while the lines are still broken. At the continuous lines it is already too late.</Tip>
   <Key>Broken white line: you may change lanes. Continuous: stay in your lane.</Key>
 </Teach>
 
@@ -57,8 +59,8 @@ sources:
 </WorkedExample>
 
 <Choice id="missed-lane" skills="board-lines" why="A white continuous line means no changing lanes: you stay in your lane. If it is the wrong lane for your turn, go where your lane goes and take the longest correct route (handbook, p. 12; the board's route rules).">
-  You reach the continuous lines in lane 1, and only now see you need to turn right. What do you do?
-  <Option correct>Stay in lane 1, go where it goes, and take a longer correct way round</Option>
+  You reach the <Peek board="continuous-lines">continuous lines</Peek> in lane 1, and only now see you need to turn right. What do you do?
+  <Option correct because="Your lane decides your way now. Go where lane 1 goes, then find the longest correct route round.">Stay in lane 1, go where it goes, and take a longer correct way round</Option>
   <Option because="The lines are continuous now: no changing lanes, however quickly you signal.">Signal and move across to lane 3 straight away</Option>
   <Option because="Stopping to wait for a gap blocks your lane, and you still may not cross a continuous line.">Stop at the line and wait for a gap to move across</Option>
 </Choice>

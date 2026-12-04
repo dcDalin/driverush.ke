@@ -4,6 +4,7 @@ import {
   beside,
   type CameraPose,
   chase,
+  coverPose,
   direct,
   directorFrame,
   drift,
@@ -12,6 +13,7 @@ import {
   GLIDE,
   hero,
   lead,
+  onShotEnd,
   onTable,
   pushIn,
   resetDirector,
@@ -19,6 +21,7 @@ import {
   roundabout,
   type Scene,
   showcase,
+  still,
 } from "./director";
 
 const scene: Scene = {
@@ -148,5 +151,64 @@ describe("the lessons' camera director", () => {
     // Heading 0 is north (-z): in front is further north.
     expect(pose.at[2]).toBeLessThan(scene.car.z);
     expect(pose.at[1]).toBeLessThan(4);
+  });
+
+  it("says once when a shot with a length has played, then its sequel's", () => {
+    const heard: string[] = [];
+    const stop = onShotEnd((name) => heard.push(name));
+    direct(reveal([{ x: 0, z: 0 }], { length: 1, then: drift(box) }));
+    run(0.5);
+    expect(heard).toEqual([]);
+    run(2);
+    expect(heard).toEqual(["reveal"]);
+    // The drift has no length: it never ends by itself.
+    run(5);
+    expect(heard).toEqual(["reveal"]);
+    stop();
+  });
+
+  it("ends a look at once when less motion is asked for", () => {
+    const heard: string[] = [];
+    const stop = onShotEnd((name) => heard.push(name));
+    direct(establish(box));
+    expect(run(0.1, true)).toBeNull();
+    expect(heard).toEqual(["establish"]);
+    expect(filming()).toBe("drift");
+    stop();
+  });
+});
+
+describe("the board's cover (the site's picture of the board)", () => {
+  // The saloon on ring lane 2 at the bottom, going round clockwise: as
+  // `board-cover-scene.tsx` stands it.
+  const car = { x: 0, z: 15, heading: Math.PI * 1.5 };
+
+  it("stands low beside the car, a few metres off, in front of its middle", () => {
+    const pose = coverPose(car);
+    const off = Math.hypot(pose.at[0] - car.x, pose.at[2] - car.z);
+    expect(off).toBeCloseTo(8, 5);
+    expect(pose.at[1]).toBeGreaterThan(1.5);
+    expect(pose.at[1]).toBeLessThan(4);
+    expect(onTable(pose.at)).toBe(true);
+  });
+
+  it("looks between the car and the island, so both are in the picture", () => {
+    const { aim } = coverPose(car);
+    // Half way from the car to the roundabout's middle (0, 0).
+    expect(aim[0]).toBeCloseTo(car.x * 0.5, 5);
+    expect(aim[2]).toBeCloseTo(car.z * 0.5, 5);
+    expect(coverPose(car, { aim: 0 }).aim[2]).toBeCloseTo(car.z, 5);
+  });
+
+  it("is a still: on its first frame, held, never ending by itself", () => {
+    const heard: string[] = [];
+    const stop = onShotEnd((name) => heard.push(name));
+    const pose = coverPose(car);
+    direct(still(pose));
+    expect(directorFrame(scene, seat, 1 / 60, false)?.pose).toEqual(pose);
+    expect(run(10)?.pose).toEqual(pose);
+    expect(heard).toEqual([]);
+    expect(filming()).toBe("still");
+    stop();
   });
 });

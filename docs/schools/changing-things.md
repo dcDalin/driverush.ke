@@ -271,10 +271,14 @@ A school and its look are data, not code: no commit and no deploy.
   ([media.md](media.md#setting-up-a-new-school)).
 - **A livery:** the art in `scripts/sponsor-art/`, built into
   `seed/fixtures/liveries/<slug>/` by `npm run build:sponsors <slug>`, its
-  thumbnails (`npm run build:car-thumbs`) and stills
-  (`scripts/school-stills.mjs`), then published from the console or with
-  `npm run livery:publish`
-  ([media.md](media.md#making-or-changing-a-schools-livery)).
+  thumbnails (`npm run build:car-thumbs`), then uploaded from the console
+  (which takes its board pictures) or with `npm run livery:publish`. A roof
+  board is optional. Step by step:
+  [livery-generation.md](livery-generation.md).
+- **A partner's exclusive livery** (a ride-hailing app, a brand): a
+  promotion with the saloon's wrap and, if their cars have one, a roof
+  board ([promotions.md](promotions.md),
+  [livery-generation.md](livery-generation.md#2-two-kinds-of-livery)).
 - **A sponsor's public page** (the guide and its map of listed branches) is
   code: `app/lib/driving-school-pages.ts` and
   `app/lib/driving-school-branches.ts`.

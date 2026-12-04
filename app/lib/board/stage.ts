@@ -307,6 +307,26 @@ const TURN_SPEED = 5.5;
 
 export const PLAY_RATES = [0.5, 1, 2] as const;
 
+/**
+ * How long the playback takes over this stretch of a route at this rate,
+ * seconds: each step at its own pace, as `advance` drives it.
+ */
+export function playSeconds(route: Route, rate = 1, from = 0): number {
+  let seconds = 0;
+  for (const step of route.steps) {
+    const length = step.to - Math.max(step.from, from);
+    if (length <= 0) continue;
+    const pace =
+      step.gear === "reverse"
+        ? REVERSE_SPEED
+        : step.maneuver === "follow" || step.maneuver === "hold_lane"
+          ? PLAY_SPEED
+          : TURN_SPEED;
+    seconds += length / (pace * rate);
+  }
+  return seconds;
+}
+
 type StageState = {
   lines: StageLine[];
   /** A part of the board to light up. */

@@ -1637,3 +1637,37 @@ export function controlAhead(
   }
   return best?.control ?? null;
 }
+
+/**
+ * A drawn line as a route the playback car can drive (a lane option's way
+ * round the roundabout): one plain step, its length the line's own.
+ */
+export function routeFromPoints(
+  points: readonly Vec[],
+  road: Road = "roundabout",
+): Route {
+  let length = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    const a = points[i - 1]!;
+    const b = points[i]!;
+    length += Math.hypot(b.x - a.x, b.z - a.z);
+  }
+  const first = points[0] ?? { x: 0, z: 0 };
+  const last = points.at(-1) ?? first;
+  return routeOf([
+    {
+      id: "line",
+      from: `line:${first.x},${first.z}`,
+      to: `line:${last.x},${last.z}`,
+      points: [...points],
+      length,
+      gear: "forward",
+      maneuver: "follow",
+      road,
+      title: "",
+      why: "",
+      confirmed: true,
+      parking: false,
+    },
+  ]);
+}

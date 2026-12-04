@@ -19,7 +19,7 @@ const WIDTH = 1200;
 const HEIGHT = 630;
 
 export const BOARD_THUMB_ALT =
-  "The Model Town Board game: a driving school's car going round the roundabout, past the green island, with two more of its cars waiting on the road in.";
+  "The Model Town Board game: a driving school's car going round the roundabout, the green island and the school's banner behind it.";
 
 export function BoardThumb({
   className,

@@ -46,6 +46,7 @@
     "scenes:bake": "tsx scripts/bake-scenes.ts",
     "scenes:posters": "tsx scripts/build-scene-posters.ts",
     "scenes:stills": "tsx scripts/build-block-stills.ts",
+    "board:stills": "tsx scripts/build-board-stills.ts",
     "lessons:check": "tsx scripts/lessons-check.ts",
     "emails:build": "tsx scripts/emails.tsx build",
     "emails:preview": "tsx scripts/emails.tsx preview",

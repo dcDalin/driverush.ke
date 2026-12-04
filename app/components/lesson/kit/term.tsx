@@ -130,6 +130,7 @@ export function Peek({
   line,
   scene,
   at,
+  board,
   children,
 }: {
   sign?: string;
@@ -137,6 +138,8 @@ export function Peek({
   line?: Extract<GlossaryArt, { line: string }>["line"];
   scene?: string;
   at?: string;
+  /** A painted part of the model town board (`features.ts` id): its 3D still. */
+  board?: string;
   children?: React.ReactNode;
 }) {
   const words = typeof children === "string" ? children : "this";
@@ -148,7 +151,9 @@ export function Peek({
         ? { line }
         : scene
           ? { scene, at }
-          : null;
+          : board
+            ? { board }
+            : null;
   if (!peek) return <>{children}</>;
   return (
     <Tappable

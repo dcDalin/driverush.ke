@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { network } from "~/lib/board/network";
+import { network, routeFromPoints, routeOf } from "~/lib/board/network";
 import { BLOCKED_ROUTES, ROUTE_DEMOS } from "~/lib/board/route-demos";
 
 import {
+  captionFor,
   choices,
   judgePlan,
+  MAX_CAPTION,
   MAX_MOVES,
   movesFrom,
   planFor,
   planReady,
   wayOf,
+  whyOff,
 } from "./board-plan";
 
 // Blocked routes need their upside-down car drawn before they can be asked.
@@ -83,5 +86,48 @@ describe("planning a route on the board, move by move", () => {
     for (const demo of BLOCKED_ROUTES) {
       expect(planFor(demo.id)?.ways[0]?.kind).toBe("answer");
     }
+  });
+});
+
+describe("what the table says about a plan", () => {
+  it.each(DEMOS)("%s: every wrong first move says where it leads", (id) => {
+    const plan = planFor(id)!;
+    const right = new Set(plan.ways.map((w) => w.moves[0]));
+    for (const move of choices(plan, [])) {
+      if (right.has(move.key)) continue;
+      const picks = [move.key];
+      const verdict = judgePlan(plan, picks);
+      if (verdict.kind !== "off") continue;
+      const why = whyOff(plan, picks, verdict.at);
+      expect(why).toMatch(/green box/);
+      expect(why).not.toMatch(/That move/);
+      expect(why).not.toContain("—");
+      expect(why.length).toBeLessThanOrEqual(140);
+    }
+  });
+
+  it.each(DEMOS)("%s: every step of every way has a short caption", (id) => {
+    const plan = planFor(id)!;
+    for (const way of plan.ways) {
+      for (const step of routeOf(way.edges).steps) {
+        const caption = captionFor(step);
+        expect(caption.length).toBeGreaterThan(0);
+        expect(caption.length).toBeLessThanOrEqual(MAX_CAPTION);
+        expect(caption).not.toContain("—");
+      }
+    }
+  });
+
+  it("drives a drawn line as a route of the same length", () => {
+    const points = [
+      { x: 0, z: 0 },
+      { x: 3, z: 4 },
+      { x: 3, z: 10 },
+    ];
+    const route = routeFromPoints(points);
+    expect(route.length).toBeCloseTo(11);
+    expect(route.points).toEqual(points);
+    expect(route.at.at(-1)).toBeCloseTo(11);
+    expect(route.headings).toHaveLength(points.length);
   });
 });

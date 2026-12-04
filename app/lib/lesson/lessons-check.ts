@@ -37,6 +37,7 @@ import {
   isSelfRated,
   KNOWN_TAGS,
 } from "./block-types";
+import { boardStillProblem } from "./board-stills";
 import { hotspotScene } from "./hotspot-scenes";
 import { attrValue, shapeLesson, textOf } from "./lesson-blocks";
 import { lessonFrontmatterSchema } from "./lesson-frontmatter";
@@ -429,19 +430,25 @@ export function checkLessonSource(
       const line = attrValue(node, "line");
       const scene = attrValue(node, "scene");
       const light = attrValue(node, "light");
+      const board = attrValue(node, "board");
       if (typeof sign === "string" && !signPageBySlug(sign)) {
         say(`<Peek sign="${sign}"> names no sign`);
       } else if (typeof line === "string" && !isRoadLine(line)) {
         say(`<Peek line="${line}"> names no line`);
       } else if (typeof scene === "string" && !POSTERS[scene]) {
         say(`<Peek scene="${scene}"> has no stills (npm run scenes:posters)`);
+      } else if (typeof board === "string" && boardStillProblem(board)) {
+        say(`<Peek board="${board}"> ${boardStillProblem(board)}`);
       } else if (
         typeof sign !== "string" &&
         typeof line !== "string" &&
         typeof scene !== "string" &&
-        typeof light !== "string"
+        typeof light !== "string" &&
+        typeof board !== "string"
       ) {
-        say("<Peek> shows nothing: give it a sign, light, line or scene");
+        say(
+          "<Peek> shows nothing: give it a sign, light, line, scene or board",
+        );
       }
     }
   });
@@ -626,6 +633,8 @@ export function checkBoardLessons(appDir: string): string[] {
   const listed = new Map(
     Object.entries(BOARD_LESSON_FILES).map(([id, file]) => [file, id]),
   );
+  const chapters = [...new Set(files.map((f) => f.split("/")[0] ?? ""))].sort();
+  const quality: QualityFile[] = [];
   for (const level of ALL_LEVELS) {
     if (level.kind === "lesson" && !BOARD_LESSON_FILES[level.id]) {
       problems.push(`board course: level ${level.id} has no lesson file`);
@@ -659,6 +668,17 @@ export function checkBoardLessons(appDir: string): string[] {
     }
     try {
       const tree = parseLesson(source);
+      // Theory's quality rules hold for the board's lessons too (owner,
+      // 2026-12-04: one standard): no giveaway answers, plain citations.
+      const chapter = file.split("/")[0] ?? "";
+      quality.push({
+        file: where,
+        chapter,
+        chapterIndex: chapters.indexOf(chapter),
+        roadTest: false,
+        tree,
+        source,
+      });
       const shaped = shapeLesson(tree, source);
       for (const block of shaped.elements) {
         if (!BOARD_BLOCKS.has(block.name ?? "")) continue;
@@ -673,6 +693,7 @@ export function checkBoardLessons(appDir: string): string[] {
       // Already said: it does not parse.
     }
   }
+  problems.push(...checkCourseQuality(quality, chapters));
   return problems;
 }
 

@@ -10,6 +10,8 @@ import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { setLiveryStills } from "~/database/console/mutations";
+
 import {
   anonClient,
   type Client,
@@ -141,6 +143,46 @@ describe("school_liveries rows", () => {
       .eq("id", made.data!.id)
       .select("id");
     expect(removed.data).toHaveLength(1);
+  });
+
+  it("lets staff record a livery's board pictures from the console; nobody else", async () => {
+    const made = await draft(staff);
+    const liveryId = made.data!.id;
+    const stills = {
+      poster: newPath().replace(/\.png$/, ".webp"),
+      poster_2400: newPath().replace(/\.png$/, ".webp"),
+      og: newPath().replace(/\.png$/, ".jpg"),
+    };
+    // The console's own write (`save-livery-stills`).
+    const saved = await setLiveryStills(staff, liveryId, stills);
+    expect(saved.error).toBeNull();
+    const row = await staff
+      .from("school_liveries")
+      .select("stills")
+      .eq("id", liveryId)
+      .single();
+    expect(row.data?.stills).toEqual(stills);
+
+    // A school owner changes nothing: their write matches no row.
+    const ownerWrite = await setLiveryStills(owner, liveryId, {
+      ...stills,
+      poster: stills.og,
+    });
+    expect(ownerWrite.error).not.toBeNull();
+    // A path in another school's folder is refused by the table's check.
+    const elsewhere = await setLiveryStills(staff, liveryId, {
+      ...stills,
+      poster: `${"0".repeat(8)}-0000-4000-8000-${"0".repeat(12)}/livery/0123456789abcdef.webp`,
+    });
+    expect(elsewhere.error).not.toBeNull();
+    const after = await staff
+      .from("school_liveries")
+      .select("stills")
+      .eq("id", liveryId)
+      .single();
+    expect(after.data?.stills).toEqual(stills);
+
+    await serviceClient().from("school_liveries").delete().eq("id", liveryId);
   });
 
   it("shows guests live liveries only, never drafts or who made them", async () => {

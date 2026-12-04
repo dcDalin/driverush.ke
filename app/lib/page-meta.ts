@@ -254,6 +254,11 @@ const ROUTES: Record<string, Entry> = {
     template: "/console/schools/:schoolId/livery/upload",
     path: "/console/schools/:schoolId/livery/upload",
   },
+  "routes/console/school-livery-stills": {
+    group: "Console",
+    template: "/console/schools/:schoolId/livery/:liveryId/stills",
+    path: "/console/schools/:schoolId/livery/:liveryId/stills",
+  },
   "routes/console/school-livery-confirm": {
     group: "Console",
     template: "/console/schools/:schoolId/livery/:liveryId/:verb",

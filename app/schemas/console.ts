@@ -83,14 +83,17 @@ export const LiveryDraftRowSchema = z.object({
   base_color: Hex,
   rail: z.object({ gold: Hex, red: Hex }),
   paint: z.record(z.string(), HiLo).refine((p) => Object.keys(p).length > 0),
-  top_board: z.object({
-    path: MediaPath,
-    width: z.number().positive(),
-    height: z.number().positive(),
-    metres: z.object({ width: z.number(), height: z.number() }),
-    cut: z.number(),
-    edge: Hex,
-  }),
+  // Null for a livery whose cars wear no roof board.
+  top_board: z
+    .object({
+      path: MediaPath,
+      width: z.number().positive(),
+      height: z.number().positive(),
+      metres: z.object({ width: z.number(), height: z.number() }),
+      cut: z.number(),
+      edge: Hex,
+    })
+    .nullable(),
   banner: HiLo,
   posters: z.object({ logo: MediaPath, lessons: MediaPath }),
   marks: z.object({ full: MediaPath, mono: MediaPath }),
@@ -126,6 +129,15 @@ export const ConsoleActionSchema = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("publish-livery"), liveryId: IdSchema }),
   z.object({ intent: z.literal("retire-livery"), liveryId: IdSchema }),
   z.object({ intent: z.literal("delete-livery"), liveryId: IdSchema }),
+  // The board pictures photographed in the console (`board-stills.ts`):
+  // school-media paths, which the table's check holds to the school.
+  z.object({
+    intent: z.literal("save-livery-stills"),
+    liveryId: IdSchema,
+    poster: MediaPath,
+    poster_2400: MediaPath,
+    og: MediaPath,
+  }),
   z.object({ intent: z.literal("end-sponsorship"), sponsorshipId: IdSchema }),
   z.object({
     intent: z.literal("revoke-role"),

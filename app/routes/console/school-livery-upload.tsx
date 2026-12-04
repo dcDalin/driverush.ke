@@ -41,8 +41,15 @@ export default function SchoolLiveryUpload() {
         <LiveryUploader
           schoolId={id}
           action={consoleSchoolPath(id, "livery/upload")}
-          onSaved={() =>
-            void navigate(closeTo, { replace: true, preventScrollReset: true })
+          onSaved={({ liveryId, needsStills }) =>
+            // A new livery with no board pictures goes straight on to them:
+            // taken in this browser and saved (a new school's site picture).
+            void navigate(
+              liveryId && needsStills
+                ? `${consoleSchoolPath(id, `livery/${liveryId}/stills`)}?auto=1`
+                : closeTo,
+              { replace: true, preventScrollReset: true },
+            )
           }
         />
       </RouteModalBody>

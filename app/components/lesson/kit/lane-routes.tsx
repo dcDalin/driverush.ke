@@ -20,6 +20,7 @@ import * as React from "react";
 import { direct, roundabout } from "~/lib/board/director";
 import { fullBoardSvg, RING_R } from "~/lib/board/full-board";
 import { ARMS, ISLAND_R, LANE_W, lanePoint } from "~/lib/board/geometry";
+import { routeFromPoints } from "~/lib/board/network";
 import { laneOptions } from "~/lib/board/route-demos";
 import { flyTo, type StageLine, useStage } from "~/lib/board/stage";
 import {
@@ -36,9 +37,11 @@ import {
 import { trueFalseScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
 
-import { BoardSlot } from "../board/board-frame";
+import { BoardScene, useBoardGate } from "../board/board-scene";
 import { useBoardSlot } from "../board/board-stage-host";
 import { useBlock } from "../lesson-runtime";
+import type { SceneAsk } from "../world3d/scene-cue";
+import { GatedAnswers } from "./answer-gate";
 import { AnswerButton, type AnswerState, Prompt } from "./parts";
 import { useQuestion } from "./use-question";
 
@@ -89,14 +92,32 @@ export function LaneRoutes({
     q.setAnswer(
       picked.includes(key) ? picked.filter((k) => k !== key) : [...picked, key],
     );
+  // Try again keeps the right picks (theory's several-answer questions);
+  // a way picked and found wrong stays crossed out.
+  const keepRight = React.useRef<string[] | null>(null);
+  const { phase, answer: given, setAnswer } = q;
+  React.useEffect(() => {
+    if (predict) return;
+    if (phase === "wrong" && given) {
+      keepRight.current = given.filter((k) => right.has(k));
+    }
+    if (phase === "answering" && given === null && keepRight.current) {
+      const keep = keepRight.current;
+      keepRight.current = null;
+      if (keep.length > 0) setAnswer(keep);
+    }
+  }, [predict, phase, given, setAnswer, right]);
+  const ruled = new Set(q.missed.flat().filter((k) => !right.has(k)));
 
   const stateOf = (key: string): AnswerState => {
     const on = picked.includes(key);
+    if (predict) return on ? "picked" : "idle";
     if (q.showAnswer) {
       if (right.has(key)) return on ? "right" : "missed";
       return on ? "wrong" : "idle";
     }
     if (q.wrongShown && on && !right.has(key)) return "wrong";
+    if (ruled.has(key)) return "ruled";
     return on ? "picked" : "idle";
   };
 
@@ -129,6 +150,12 @@ export function LaneRoutes({
     paintWays(lanes, lane, drawnWays);
     if (painted) direct(judged ? roundabout(0.1) : null);
   });
+  // The 3D table, unless this phone cannot draw it: then the flat board.
+  const on3d = table.hosted && !table.unsupported;
+  const gate = useBoardGate({
+    shown: table.painted || table.unsupported,
+    settled: block.settled || block.preview || !table.hosted,
+  });
   React.useEffect(() => {
     if (table.holds()) paintWays(lanes, lane, drawnWays);
     // Repainted when what is drawn changes.
@@ -139,22 +166,45 @@ export function LaneRoutes({
   }, [table, judged]);
   const last = drawn.at(-1);
   const lastWay = WAYS.find((w) => w.key === last);
+  // The way just picked (or, judged, the last one painted) is driven round
+  // the real roundabout by the playback car, as the flat board's car does.
+  React.useEffect(() => {
+    if (!on3d || !last || !table.holds()) return;
+    const stage = useStage.getState();
+    stage.watch(routeFromPoints(wayLine(lanes, lane, last).points));
+    stage.setRate(1.6);
+  }, [on3d, last, lanes, lane, judged, table]);
+
+  const ask: SceneAsk | null =
+    on3d && block.active && !block.settled && q.phase === "answering"
+      ? {
+          text:
+            picked.length > 0
+              ? "Pick every way, then Check"
+              : `Lane ${lane}: tap every way out`,
+          point: "down",
+        }
+      : null;
 
   return (
-    <div className={cn("flex flex-col", table.hosted ? "lt-gap" : "gap-4")}>
-      {table.hosted ? (
+    <div className={cn("flex flex-col", on3d ? "lt-gap" : "gap-4")}>
+      {on3d ? (
         <>
           <Prompt>{children}</Prompt>
-          <BoardSlot
+          <BoardScene
             slotRef={table.slot}
+            ask={ask}
             label={`The model town board's roundabout, with the ${lanes}-lane road coming in. Lane ${lane} is lit.${drawn.length ? ` Painted: ${drawn.map((k) => WAYS.find((w) => w.key === k)?.label ?? k).join(", ")}.` : ""}`}
           >
             {lastWay ? (
-              <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-ink/80 px-2.5 py-1 font-display text-[15px] font-bold text-paper tabular-nums">
+              <span
+                key={lastWay.key}
+                className="board-caption-pill pointer-events-none absolute top-2 left-2 rounded-full bg-ink/80 px-2.5 py-1 font-display text-[15px] font-bold text-paper tabular-nums"
+              >
                 {lastWay.degrees}° {lastWay.short.toLowerCase()}
               </span>
             ) : null}
-          </BoardSlot>
+          </BoardScene>
         </>
       ) : (
         <>
@@ -168,29 +218,39 @@ export function LaneRoutes({
           <Prompt>{children}</Prompt>
         </>
       )}
-      <div
-        role="group"
-        className={cn(
-          "grid gap-2",
-          // Two rows on a small phone, under the table.
-          table.hosted ? "grid-cols-3" : "grid-cols-2",
-        )}
-      >
-        {ways.map((w) => (
-          <AnswerButton
-            key={w.key}
-            state={stateOf(w.key)}
-            disabled={q.locked}
-            onClick={() => toggle(w.key)}
-            className="gap-2 px-3 py-2"
-          >
-            <span className="flex flex-col items-center text-center leading-tight">
-              <span className="font-bold tabular-nums">{w.degrees}°</span>
-              <span className="lt-small font-semibold">{w.short}</span>
-            </span>
-          </AnswerButton>
-        ))}
-      </div>
+      <GatedAnswers open={gate.open} reason={gate.reason ?? undefined}>
+        <div
+          role="group"
+          className={cn(
+            "grid gap-2",
+            // Two rows on a small phone, under the table.
+            on3d ? "grid-cols-3" : "grid-cols-2",
+          )}
+        >
+          {ways.map((w) => {
+            const state = stateOf(w.key);
+            return (
+              <AnswerButton
+                key={w.key}
+                state={state}
+                disabled={q.locked || state === "ruled"}
+                onClick={() => toggle(w.key)}
+                className={cn(
+                  "gap-2 px-3 py-2",
+                  // A short phone: two rows of ways under the table fit, each
+                  // still a thumb's target.
+                  on3d && "[@media(max-height:620px)]:py-1.5",
+                )}
+              >
+                <span className="flex flex-col items-center text-center leading-tight">
+                  <span className="font-bold tabular-nums">{w.degrees}°</span>
+                  <span className="lt-small font-semibold">{w.short}</span>
+                </span>
+              </AnswerButton>
+            );
+          })}
+        </div>
+      </GatedAnswers>
     </div>
   );
 }

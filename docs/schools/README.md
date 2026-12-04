@@ -10,20 +10,21 @@ and the one React Router app (`app/`).
 
 ## Pick your doc
 
-| If you want to...                                                       | Read                                       | Audience            |
-| ----------------------------------------------------------------------- | ------------------------------------------ | ------------------- |
-| Understand what the platform does and why                               | [overview.md](overview.md)                 | Everyone            |
-| Use the staff console or a school's dashboard                           | [console.md](console.md)                   | Staff, owners       |
-| Follow one school from creation to a learner's payment through the code | [how-it-works.md](how-it-works.md)         | Developers          |
-| Look up a role, status, table, function, route, email or env var        | [reference.md](reference.md)               | Developers          |
-| Understand prices, passes, banks, the split and the books               | [payments.md](payments.md)                 | Developers, staff   |
-| Understand profiles, liveries, pictures, maps and storage               | [media.md](media.md)                       | Developers, staff   |
-| Run exclusive liveries and paid ads (promotions)                        | [promotions.md](promotions.md)             | Developers, staff   |
-| See who did what in a school, and who may read it                       | [../audit.md](../audit.md)                 | Developers, staff   |
-| Understand the bell, the emails and each person's switches              | [../notifications.md](../notifications.md) | Developers, staff   |
-| Run it locally, take it live, or fix it                                 | [operations.md](operations.md)             | Developers, on call |
-| Change the schema, add a field, an action, an email or a school         | [changing-things.md](changing-things.md)   | Developers          |
-| Look up a word                                                          | [glossary.md](glossary.md)                 | Everyone            |
+| If you want to...                                                       | Read                                         | Audience            |
+| ----------------------------------------------------------------------- | -------------------------------------------- | ------------------- |
+| Understand what the platform does and why                               | [overview.md](overview.md)                   | Everyone            |
+| Use the staff console or a school's dashboard                           | [console.md](console.md)                     | Staff, owners       |
+| Follow one school from creation to a learner's payment through the code | [how-it-works.md](how-it-works.md)           | Developers          |
+| Look up a role, status, table, function, route, email or env var        | [reference.md](reference.md)                 | Developers          |
+| Understand prices, passes, banks, the split and the books               | [payments.md](payments.md)                   | Developers, staff   |
+| Understand profiles, liveries, pictures, maps and storage               | [media.md](media.md)                         | Developers, staff   |
+| Make a partner's livery locally and send it to the hosted project       | [livery-generation.md](livery-generation.md) | Developers, staff   |
+| Run exclusive liveries and paid ads (promotions)                        | [promotions.md](promotions.md)               | Developers, staff   |
+| See who did what in a school, and who may read it                       | [../audit.md](../audit.md)                   | Developers, staff   |
+| Understand the bell, the emails and each person's switches              | [../notifications.md](../notifications.md)   | Developers, staff   |
+| Run it locally, take it live, or fix it                                 | [operations.md](operations.md)               | Developers, on call |
+| Change the schema, add a field, an action, an email or a school         | [changing-things.md](changing-things.md)     | Developers          |
+| Look up a word                                                          | [glossary.md](glossary.md)                   | Everyone            |
 
 ## Reading order for a new developer
 
