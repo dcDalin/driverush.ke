@@ -17,7 +17,6 @@ import {
 } from "react-router";
 import { HoneypotProvider } from "remix-utils/honeypot/react";
 
-import { AccountShell } from "~/components/account/account-shell";
 import { EntitlementLivery } from "~/components/account/entitlement-livery";
 import { ProgressSync } from "~/components/account/progress-sync";
 import {
@@ -29,6 +28,8 @@ import { RouteError } from "~/components/brand/route-error";
 import { SiteFrame } from "~/components/brand/site-frame";
 import { Toaster } from "~/components/ui/sonner";
 import { useGaPage, usePageviews } from "~/lib/analytics";
+import { useAnalyticsIdentity } from "~/lib/analytics-identity";
+import { signedInHomeScript } from "~/lib/auth/signed-in-script";
 import {
   primeCatalog,
   type Sponsor,
@@ -40,7 +41,6 @@ import { useFlashToasts } from "~/lib/forms/use-flash-toasts";
 import { useFreshBuild } from "~/lib/fresh-build";
 import { GA_MEASUREMENT_ID, gaHeadScript } from "~/lib/ga";
 import { PUBLIC_PAGE_CACHE } from "~/lib/http-cache";
-import { guestVisitScript } from "~/lib/progress/guest-visit";
 import { loadActivePromos } from "~/lib/promos/catalog.server";
 import { primePromos, usePromosRefresh } from "~/lib/promos/store";
 import type { Promo } from "~/lib/promos/types";
@@ -59,10 +59,8 @@ import { useLearnerAnalytics } from "~/lib/use-learner-analytics";
 
 import type { Route } from "./+types/root";
 
-const GUEST_VISIT_SCRIPT = guestVisitScript(
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-    ? import.meta.env.VITE_SUPABASE_URL
-    : undefined,
+const SIGNED_IN_HOME_SCRIPT = signedInHomeScript(
+  import.meta.env.VITE_SUPABASE_URL,
 );
 
 const BOARD_INIT_SCRIPT = `try{var s=JSON.parse(localStorage.getItem("driverush:board")||"{}").state;if(s&&((s.learned&&s.learned.length)||(s.bestStars&&Object.keys(s.bestStars).length)))document.documentElement.dataset.board="started"}catch(e){}`;
@@ -73,7 +71,7 @@ const BOARD_INIT_SCRIPT = `try{var s=JSON.parse(localStorage.getItem("driverush:
  * `useCatalogRefresh`) and the bot trap's fields for server forms (remix-utils
  * honeypot; a build-time timestamp still passes its check). What is about one
  * visitor is asked for separately: GA's bot check (`/api/visit`), an action's
- * message (`/api/flash`), the session (in the browser).
+ * message (`/api/flash`), the person (the wall's layout, `signed-in.tsx`).
  */
 export async function loader() {
   // Primed here too so `meta` functions drawn on the server see the schools.
@@ -99,8 +97,9 @@ export function shouldRevalidate() {
 }
 
 /**
- * Public pages are the same for everyone (the session is read in the
- * browser), so Vercel's CDN may keep a server-rendered one for an hour and
+ * Public pages are the same for everyone (product pages sit behind the
+ * wall, which never lets a cache keep them), so Vercel's CDN may keep a
+ * server-rendered one for an hour and
  * serve it stale while it renders the next. Prerendered pages are files and
  * never get here. Pages about one person override this with `privatePage`
  * middleware (`lib/auth/private-page.server.ts`).
@@ -250,11 +249,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {/* The status bar's colour, by the same theme. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_COLOR_SCRIPT }} />
-        {/* A guest's progress lasts one visit: cleared before any store
-            reads it (`~/lib/progress/guest-visit.ts`). Before the board
-            marker below, which reads the same key. */}
-        {GUEST_VISIT_SCRIPT && (
-          <script dangerouslySetInnerHTML={{ __html: GUEST_VISIT_SCRIPT }} />
+        {/* Signed in on `/`: on to their own home before anything paints
+            (`~/lib/auth/signed-in-script.ts`). */}
+        {SIGNED_IN_HOME_SCRIPT && (
+          <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_HOME_SCRIPT }} />
         )}
         {/* A learner who has started the board course: marked before first
             paint, so the page opens as theirs (`course-label.css`). */}
@@ -329,6 +327,8 @@ export default function App() {
   // progress stores. PostHog itself is started in `entry.client.tsx`,
   // alongside the page.
   useLearnerAnalytics();
+  // One PostHog person per account, never an email (owner, 2026-12-04).
+  useAnalyticsIdentity();
   const loaderData = useRouteLoaderData<typeof loader>("root");
   // The board's schools, set before any child renders (server and browser
   // alike), then kept fresh in a page the installed app has kept for long.
@@ -361,9 +361,7 @@ export default function App() {
           <Outlet />
         </div>
       </ViewTransition>
-      {/* The sign-in sheet, loaded the first time something opens it. */}
-      <AccountShell />
-      {/* Saves a signed-in learner's progress; nudges a guest to sign in. */}
+      {/* Saves a signed-in learner's progress. */}
       <ProgressSync />
       {/* A friend's invite link: the welcome, then the claim once signed in. */}
       <InviteWelcome />

@@ -1,14 +1,16 @@
 /**
  * Steps the specs share, done the way a person does them: through the
- * sign-in sheet and the pages, never by calling the API behind them.
+ * account pages (owner, 2026-12-04: `/sign-in`, `/sign-up`, the code page,
+ * `/welcome`, `/forgot-password`), never by calling the API behind them.
+ * Each comes back to the page the spec was on (`next`), as a person sent to
+ * sign in does.
  *
  * Buttons are looked up where they live: the account button in the top bar
- * (`banner`), the sheet's submit inside the sheet (`dialog`). Pages such as
- * `/school` show their own "Sign in" button to a signed-out visitor, so an
- * unscoped lookup would find two.
+ * (`banner`).
  */
 import { expect, type Page } from "@playwright/test";
 
+import { serviceDb } from "./db";
 import { latestCode, mailIds } from "./mail";
 
 export const DEMO_PASSWORD = "driverush-local-1";
@@ -33,44 +35,79 @@ export function freshEmail(label: string) {
   return `e2e-${label}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}@e2e.test`;
 }
 
-/** The top bar's account button: "Sign in" for a guest, "Your account" once signed in. */
+/** The top bar's account entry: a "Sign in" link for a guest, "Your account" once signed in. */
 export function accountButton(page: Page, name: "Sign in" | "Your account") {
-  return page.getByRole("banner").getByRole("button", { name, exact: true });
+  const bar = page.getByRole("banner");
+  return name === "Sign in"
+    ? bar.getByRole("link", { name, exact: true })
+    : bar.getByRole("button", { name, exact: true });
 }
 
-function sheetSubmit(page: Page) {
-  return page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Sign in", exact: true });
+/** Where the spec is now, as the account pages' `next` (none on a blank page). */
+function here(page: Page) {
+  const url = page.url();
+  if (!url.startsWith("http")) return "";
+  const { pathname, search } = new URL(url);
+  if (
+    /^\/(sign-in|sign-up|welcome|forgot-password|reset-password)/.test(pathname)
+  )
+    return "";
+  return pathname === "/"
+    ? ""
+    : `?next=${encodeURIComponent(pathname + search)}`;
 }
 
-async function openSheet(page: Page) {
-  await accountButton(page, "Sign in").click();
-  await expect(
-    page.getByRole("heading", { name: /Sign in|Save your progress/ }),
-  ).toBeVisible();
+/** Waits for the page after an account page: the app, signed in. */
+async function landed(page: Page) {
+  await page.waitForURL(
+    (url) =>
+      !/^\/(sign-in|sign-up|welcome|forgot-password|reset-password)/.test(
+        url.pathname,
+      ),
+  );
 }
 
-function sheetButton(page: Page, name: string) {
-  return page.getByRole("dialog").getByRole("button", { name, exact: true });
+/**
+ * The profile's first questions (`/welcome`), as a new account answers
+ * them: a name, a username (the one suggested, or `username`) and public.
+ */
+export async function onboard(
+  page: Page,
+  { name = "E2E Learner", username }: { name?: string; username?: string } = {},
+) {
+  await expect(page.getByRole("heading", { name: /Welcome to/ })).toBeVisible();
+  await page.getByLabel("Your name").fill(name);
+  const box = page.getByLabel("Username");
+  await box.fill(
+    username ??
+      `e2e_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
+  );
+  await page.getByRole("button", { name: "Let's go" }).click();
+  await landed(page);
 }
 
-/** A new account: email and password, then the code emailed to confirm it. */
+/**
+ * A new account: email and password, the code emailed to confirm it, then
+ * /welcome. Back on the page it started from.
+ */
 export async function signUp(
   page: Page,
   email: string,
   password = DEMO_PASSWORD,
+  profile: { name?: string; username?: string } = {},
 ) {
-  await openSheet(page);
-  await sheetButton(page, "Create an account").click();
+  await page.goto(`/sign-up${here(page)}`);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   const before = await mailIds(email);
-  await sheetButton(page, "Create account").click();
+  await page
+    .getByRole("button", { name: "Create account", exact: true })
+    .click();
   const code = await latestCode(email, before);
   await page.getByLabel("Code").fill(code);
-  await sheetButton(page, "Confirm and sign in").click();
-  await expect(accountButton(page, "Your account")).toBeVisible();
+  await page.getByRole("button", { name: "Confirm and continue" }).click();
+  await page.waitForURL(/\/welcome/);
+  await onboard(page, profile);
 }
 
 export async function signInWithPassword(
@@ -78,32 +115,31 @@ export async function signInWithPassword(
   email: string,
   password = DEMO_PASSWORD,
 ) {
-  await openSheet(page);
+  await page.goto(`/sign-in${here(page)}`);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await sheetSubmit(page).click();
-  await expect(accountButton(page, "Your account")).toBeVisible();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await landed(page);
 }
 
 /**
- * Sets a password with an emailed code, which also signs in (on a code
- * session, not a password one). The same password again is accepted.
+ * Sets a password with an emailed code, which signs in with it too (a
+ * password session). The same password again is accepted.
  */
 export async function resetPassword(
   page: Page,
   email: string,
   password = DEMO_PASSWORD,
 ) {
-  await openSheet(page);
-  await sheetButton(page, "Forgot your password?").click();
+  await page.goto(`/forgot-password${here(page)}`);
   await page.getByLabel("Email").fill(email);
   const before = await mailIds(email);
-  await sheetButton(page, "Email me a code").click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   const code = await latestCode(email, before);
   await page.getByLabel("Code").fill(code);
   await page.getByRole("textbox", { name: "New password" }).fill(password);
-  await sheetButton(page, "Set password and sign in").click();
-  await expect(accountButton(page, "Your account")).toBeVisible();
+  await page.getByRole("button", { name: "Set password and sign in" }).click();
+  await landed(page);
 }
 
 /**
@@ -122,4 +158,31 @@ export async function signOut(page: Page) {
   await page.getByRole("button", { name: "Sign out" }).click();
   await reloaded;
   await expect(accountButton(page, "Sign in")).toBeVisible();
+}
+
+/**
+ * A learner of the spec's own, for a journey that is not about signing up
+ * (owner, 2026-12-04: nobody practises signed out): a confirmed, onboarded
+ * account made with the service role (no email, so the local stack's email
+ * limit is left to the sign-up journeys), then signed in on the page the way
+ * a person does, back on the page the spec was on. Returns its email.
+ */
+export async function newLearner(page: Page, label = "learner") {
+  const email = freshEmail(label);
+  const db = serviceDb();
+  const { data, error } = await db.auth.admin.createUser({
+    email,
+    password: DEMO_PASSWORD,
+    email_confirm: true,
+    user_metadata: { full_name: "E2E Learner" },
+  });
+  if (error) throw error;
+  const username = `e2e_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  const onboarded = await db
+    .from("profiles")
+    .update({ username, onboarded_at: new Date().toISOString() })
+    .eq("id", data.user.id);
+  if (onboarded.error) throw onboarded.error;
+  await signInWithPassword(page, email);
+  return email;
 }

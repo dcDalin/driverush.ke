@@ -42,7 +42,7 @@
  *                                 without it they are @staging.driverush.test
  *                                 (no mail is delivered).
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { createClient } from "@supabase/supabase-js";
@@ -50,6 +50,8 @@ import postgres from "postgres";
 import sharp from "sharp";
 
 import type { Database } from "~/database/types";
+
+import { type UploadCount, uploadLivery, uploadLogos } from "./src/media";
 
 const ROOT = join(import.meta.dirname, "..");
 
@@ -132,6 +134,13 @@ type SchoolSpec = {
   tagline?: string;
   about?: string;
   logo?: string;
+  /**
+   * The livery it wears, from `seed/fixtures/liveries/<slug>/` (tracked in
+   * git): uploaded and published the way staff do it (`livery:publish`),
+   * its logos set as the owner's upload does. Real use: a public school has
+   * its own colours on the board, not a plain square.
+   */
+  livery?: string;
 };
 
 const SCHOOLS: SchoolSpec[] = [
@@ -146,13 +155,15 @@ const SCHOOLS: SchoolSpec[] = [
     tagline: "The school staging runs on.",
     about:
       "A school for trying DriveRush before it reaches learners: add students, send a test bank, pay with a test card.",
-    logo: "#e5243b",
+    // Its logos come with its livery (`dress`), not a plain square.
+    livery: "heltz",
   },
   {
     slug: "staging-second-school",
     name: "Staging Second School",
     owner: PEOPLE.secondOwner,
     branches: [{ name: "Mombasa Road", town: "Nairobi" }],
+    livery: "topgear",
   },
   {
     slug: "staging-setup-school",
@@ -249,6 +260,14 @@ async function seed(
   const ids = new Map<string, { id: string; branches: Map<string, string> }>();
   for (const spec of SCHOOLS) {
     ids.set(spec.slug, await school(sql, service, staff, spec));
+    if (spec.livery)
+      await dress(
+        sql,
+        service,
+        await signIn(PEOPLE.su),
+        ids.get(spec.slug)!.id,
+        spec.livery,
+      );
   }
   const live = ids.get("staging-driving-school")!;
   const second = ids.get("staging-second-school")!;
@@ -335,6 +354,20 @@ async function seed(
   // is live.
   for (const email of [PEOPLE.joined1, PEOPLE.joined2, PEOPLE.chooser]) {
     await account(service, email, s.password);
+  }
+
+  // Accounts are required and each picks a name, a username and public or
+  // private right after sign-up (owner, 2026-12-04): every staging account
+  // is onboarded as `stg_<who>`, public, so it lands straight in the app.
+  for (const [key, email] of Object.entries(PEOPLE)) {
+    const who = key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+    await sql`
+      update public.profiles
+         set full_name = coalesce(full_name, ${`Staging ${who.replace(/_/g, " ")}`}),
+             username = ${`stg_${who}`.slice(0, 20)},
+             onboarded_at = now(),
+             username_changed_at = now()
+       where email = ${email} and username is null`;
   }
 
   console.table([
@@ -475,6 +508,52 @@ async function school(
     );
   }
   return { id, branches };
+}
+
+/**
+ * A school's livery and logos from the tracked fixtures, as in real use: the
+ * files go to the school-media bucket (named by content, so a second run
+ * sends nothing new), a draft livery is made and published by an su, and
+ * the logos are recorded as the owner's upload does. Once per school: a
+ * school that already wears a live livery is left as it is.
+ */
+async function dress(
+  sql: postgres.Sql,
+  service: Client,
+  su: Client,
+  schoolId: string,
+  fixture: string,
+) {
+  const [worn] = await sql<{ id: string }[]>`
+    select id from public.school_liveries
+     where school_id = ${schoolId} and status = 'live'`;
+  if (worn) return;
+  const dir = join(ROOT, "seed", "fixtures", "liveries", fixture);
+  const count: UploadCount = { uploaded: 0, kept: 0 };
+  const { row } = await uploadLivery(service, schoolId, dir, count);
+  const { data: livery, error } = await service
+    .from("school_liveries")
+    .insert(row)
+    .select("id")
+    .single();
+  if (error) throw new Error(`livery ${fixture}: ${error.message}`);
+  must(
+    `admin_publish_livery ${fixture}`,
+    await su.rpc("admin_publish_livery", { p_livery_id: livery.id }),
+  );
+  const mark = (name: string) => {
+    const webp = join(dir, `${name}.webp`);
+    return existsSync(webp) ? webp : join(dir, `${name}.png`);
+  };
+  await uploadLogos(
+    service,
+    schoolId,
+    { logo: mark("logo"), logo_mono: mark("logo-mono") },
+    count,
+  );
+  console.log(
+    `  ${fixture} livery on ${schoolId}: ${count.uploaded} files sent, ${count.kept} already there`,
+  );
 }
 
 /** A plain square logo in the school's colour, as the owner's upload makes. */

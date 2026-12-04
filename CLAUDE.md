@@ -82,16 +82,36 @@ missing backticked path, a broken link or an em dash in the docs.
 
 ## Accounts, progress, schools
 
-- Accounts are optional. Sign-in: Google first (`VITE_AUTH_GOOGLE=on`; dev
-  keys in `supabase/.env`, see `config.toml`), then email and password. A new
-  password account confirms its email with a 6-digit code, and a forgotten
-  password is replaced with one; there is no code sign-in in the sheet (owner,
-  2026-11-28). Staff roles count on a password or Google session, never a
-  code one (`private.signed_in_for_staff`). Code emails are `supabase/templates/`; the hosted project needs
-  the same templates.
-- Pages render as a guest on the server; the session is read in the browser
-  (`app/lib/auth/session.ts`, Supabase client loaded lazily). A build without
-  the `VITE_SUPABASE_*` settings has accounts off.
+- Accounts are required (owner, 2026-12-04; guide `docs/accounts.md`):
+  nobody practises signed out. Every product page (the board, trainers,
+  theory, `/learn`, `/home`, leaderboards, pass, account pages, dashboards,
+  console) sits under `routes/layouts/signed-in.tsx` (twice in `routes.ts`:
+  `signed-in-site`, `signed-in-app`), whose middleware
+  (`lib/auth/gate.server.ts`) sends a guest to `/sign-in?next=` and an
+  account not onboarded to `/welcome`; loaders read `signedInOf(context)`,
+  the browser `useMe()`. Marketing and SEO pages stay public and
+  prerendered; `/` sends a signed-in visitor to `/home` (head script).
+  `gate-first.test.ts` keeps the map.
+- Account pages are server actions (`routes/auth/`: `/sign-in`, `/sign-up`,
+  `/sign-up/confirm`, `/forgot-password`, `/reset-password`, `/auth/google`,
+  `/auth/callback`, `/sign-out`), no sheet: Google first
+  (`VITE_AUTH_GOOGLE=on`; dev keys in `supabase/.env`), then email and
+  password with a 6-digit code to confirm; a forgotten password is replaced
+  with one; there is no code sign-in. The email a code went to rides in a
+  signed cookie, never the URL. Staff roles count on a password or Google
+  session, never a code one (`private.signed_in_for_staff`); a reset signs
+  in again with the new password. Auth emails (codes, "password changed")
+  are React Email built into `supabase/templates/` (`npm run emails:build`),
+  sent by Mailpit locally and Resend on hosted (`supabase config push`).
+- Profiles (owner, 2026-12-04): right after sign-up `/welcome` asks a name,
+  a username (`/<username>` is their profile) and public or private
+  (`complete_onboarding`; settings `update_my_profile`; no client writes
+  `profiles`). Rules in `_private/usernames.sql`, mirrored in
+  `lib/profile/username.ts` (parity test; every first part of an address is
+  reserved). Others see `@username`, a private one a lock and `m****`
+  (masked in the database); the learner's current school and staff always
+  see who they are (`private.can_see_learner`). Seeds and test personas are
+  onboarded; `gift@learner.test` is not (for `/welcome`).
 - Page chrome is the route tree's (owner, 2026-12-03): site pages sit under
   `routes/layouts/site-layout.tsx`, which draws the top bar, the footer and
   the phone's tab bar once (`SiteFrame`) and fades only its outlet
@@ -101,8 +121,8 @@ missing backticked path, a broken link or an em dash in the docs.
   outside the layout in `routes.ts`. Guide: `docs/ui.md`.
 - Public pages are prerendered at build (`react-router.config.ts`, the list in
   `lib/prerender-paths.ts`); the rest render on request, public ones cached
-  by the CDN (root `headers`, `lib/http-cache.ts`), pages about one person
-  behind `privatePage` middleware (`private, no-store`). So the root loader
+  by the CDN (root `headers`, `lib/http-cache.ts`), pages behind the wall
+  and about one person `private, no-store` (`privatePage`). So the root loader
   is the same for everyone: GA's bot check is `/api/visit`, an action's
   toast is read from `/api/flash` after a form settles (`useFlashToasts`).
   Loaders read the router's `url`, never `new URL(request.url)` (it keeps
@@ -118,11 +138,8 @@ missing backticked path, a broken link or an em dash in the docs.
   `learner_{lesson,chapter,course}_progress`, recomputed with every summary
   refresh, read by the learner through `my_theory_progress()`; the phone
   counts the same way offline. Guide: `docs/progress.md`. The course
-  catalog is built from code (`npm run catalog:build`). Guests' progress lasts one visit, and a
-  visit is one tab (owner, 2026-12-02: "no keeping guest progress"): the
-  head script in `guest-visit.ts` clears it in a new tab or visit;
-  `GUEST_PROGRESS_KEPT` reverses it. Every lesson page tells a guest their
-  progress is not saved (`GuestBanner` in the player's top bar).
+  catalog is built from code (`npm run catalog:build`). Signing out clears
+  the phone's progress and the service worker's saved pages.
 - Several passes, one progress each (owner, 2026-11-30): a learner has one
   own track (`learner_tracks`, made at sign-up) and one per school they paid,
   made at the first payment as a copy of the board they were on

@@ -1,38 +1,80 @@
 /**
- * What a guest and the wrong person meet: the school dashboard, the console
- * and the pass ask a guest to sign in; level 15 needs a pass; a school
- * that is not ready is not public; DriveRush staff are sent from a school's
- * dashboard to the console; a learner is not staff.
+ * What a visitor and the wrong person meet (owner, 2026-12-04: accounts are
+ * required): every product page, the school dashboard, the console and the
+ * pass send a visitor to sign in and back after; the public pages (the
+ * landing page, the board's and the signs' pages, the guides, the blog,
+ * a sign's page) open signed out; a free learner's level 15 needs a pass;
+ * a school that is not ready is not public; DriveRush staff are sent from a
+ * school's dashboard to the console; a learner is not staff.
  */
+import { signInWithPassword } from "../../support/flows";
 import { expect, schoolId, test } from "../../support/personas";
 import { say } from "../../support/teach";
 
-test("guests are asked to sign in, and paid levels need a pass", async ({
+const WALLED = [
+  "/home",
+  "/learn",
+  "/model-town-board/play?level=first-drive",
+  "/model-town-board/levels",
+  "/road-signs/pelican",
+  "/road-signs/3d",
+  "/leaderboard",
+  "/pass",
+  "/account/settings",
+  "/account/schools",
+  "/school",
+  "/console",
+];
+
+const OPEN = [
+  "/",
+  "/model-town-board",
+  "/model-town-board/rules",
+  "/road-signs",
+  "/road-signs/stop",
+  "/guides",
+  "/ntsa-test",
+  "/blogs",
+  "/privacy",
+];
+
+test("a visitor is sent to sign in from every product page, and back after", async ({
   page,
 }) => {
-  await page.goto("/school");
   await say(
     page,
-    "Guest",
-    "Walks into the school dashboard, the console and /pass: each asks them to sign in",
+    "Visitor",
+    "Walks into the game, the trainers, the leaderboards, the pass, the dashboards: each asks them to sign in",
   );
-  await expect(
-    page.getByRole("heading", { name: "Your driving school" }),
-  ).toBeVisible();
-  await page.goto("/console");
-  await expect(page.getByRole("heading", { name: "Console" })).toBeVisible();
-  await expect(page.getByText("For DriveRush staff.")).toBeVisible();
-  await page.goto("/pass");
-  await expect(page.getByText(/Sign in/).first()).toBeVisible();
-  await page.goto("/account/schools");
-  await expect(
-    page.getByRole("heading", { name: "Your driving schools" }),
-  ).toBeVisible();
+  for (const path of WALLED) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(
+      `/sign-in?next=${encodeURIComponent(path)}`,
+    );
+  }
+  await say(page, "Learner", "Signs in from the game's door: back at the game");
   await page.goto("/model-town-board/play?level=drive-left");
-  await say(page, "Guest", "Opens level 15: it needs a pass");
+  await signInWithPassword(page, "esther@learner.test");
+  await expect(page).toHaveURL(/\/model-town-board\/play\?level=drive-left/);
+  await say(page, "Learner", "A free learner: level 15 needs a pass");
   await expect(
     page.getByRole("heading", { name: "Level 15 needs a pass" }),
   ).toBeVisible();
+});
+
+test("the public pages open signed out", async ({ page }) => {
+  await say(
+    page,
+    "Visitor",
+    "Reads the guides, the signs and the blog: no account asked",
+  );
+  for (const path of OPEN) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(
+      new RegExp(`${path.replace(/[?]/g, "\\?")}$`),
+    );
+    await expect(page.getByRole("main").first()).toBeVisible();
+  }
 });
 
 test("a school that is not ready is not public", async ({ db }) => {

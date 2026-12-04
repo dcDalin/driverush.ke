@@ -19,6 +19,12 @@
 --   esther@learner.test            free account (joined through Dan's invite, not paid)
 --   fatma@learner.test             joined Top Gear by herself (its code, no invite): KES 600
 --                                  (joined through Dan's invite)
+--   gift@learner.test              signed up, not onboarded yet (/welcome asks her name)
+--
+-- Every account but Gift is onboarded (owner, 2026-12-04: accounts are
+-- required, and each picks a name, a username and public or private): the
+-- username is the one after the email in the calls below; Esther's profile
+-- is private.
 --
 -- Schools, branches, invites and links are made first, the accounts last;
 -- signing up joins nothing, so each owner and admin accepts their invite.
@@ -27,7 +33,9 @@
 -- DriveRush keeps KES 300 of each Heltz pass and KES 250 of each Top Gear
 -- one (their deals).
 
-create function pg_temp.seed_user(p_email text, p_name text)
+create function pg_temp.seed_user(
+  p_email text, p_name text, p_username text default null, p_private boolean default false
+)
 returns uuid
 language plpgsql
 as $$
@@ -48,6 +56,12 @@ begin
   values (gen_random_uuid(), v_id, v_id::text,
           jsonb_build_object('sub', v_id::text, 'email', p_email, 'email_verified', true),
           'email', now(), now(), now());
+  if p_username is not null then
+    update public.profiles
+       set username = p_username, is_private = p_private, onboarded_at = now(),
+           username_changed_at = now()
+     where id = v_id;
+  end if;
   return v_id;
 end;
 $$;
@@ -90,18 +104,19 @@ begin
     (v_heltz, v_cbd, 'chebet@learner.test'),
     (v_topgear, v_thika, 'chebet@learner.test');
 
-  perform pg_temp.seed_user('su@driverush.test', 'DriveRush Su');
-  perform pg_temp.seed_user('admin@driverush.test', 'DriveRush Admin');
-  perform pg_temp.seed_user('owner@heltz.test', 'Heltz Owner');
-  perform pg_temp.seed_user('cbd.admin@heltz.test', 'Heltz CBD Admin');
-  perform pg_temp.seed_user('westlands.admin@heltz.test', 'Heltz Westlands Admin');
-  perform pg_temp.seed_user('owner@topgear.test', 'Top Gear Owner');
-  perform pg_temp.seed_user('amina@learner.test', 'Amina Learner');
-  perform pg_temp.seed_user('brian@learner.test', 'Brian Learner');
-  perform pg_temp.seed_user('chebet@learner.test', 'Chebet Learner');
-  v_dan := pg_temp.seed_user('dan@learner.test', 'Dan Learner');
-  perform pg_temp.seed_user('esther@learner.test', 'Esther Learner');
-  perform pg_temp.seed_user('fatma@learner.test', 'Fatma Learner');
+  perform pg_temp.seed_user('su@driverush.test', 'DriveRush Su', 'drsu');
+  perform pg_temp.seed_user('admin@driverush.test', 'DriveRush Admin', 'dradmin');
+  perform pg_temp.seed_user('owner@heltz.test', 'Heltz Owner', 'heltz_owner');
+  perform pg_temp.seed_user('cbd.admin@heltz.test', 'Heltz CBD Admin', 'heltz_cbd');
+  perform pg_temp.seed_user('westlands.admin@heltz.test', 'Heltz Westlands Admin', 'heltz_westlands');
+  perform pg_temp.seed_user('owner@topgear.test', 'Top Gear Owner', 'topgear_owner');
+  perform pg_temp.seed_user('amina@learner.test', 'Amina Learner', 'amina');
+  perform pg_temp.seed_user('brian@learner.test', 'Brian Learner', 'brian');
+  perform pg_temp.seed_user('chebet@learner.test', 'Chebet Learner', 'chebet');
+  v_dan := pg_temp.seed_user('dan@learner.test', 'Dan Learner', 'dan');
+  perform pg_temp.seed_user('esther@learner.test', 'Esther Learner', 'esther', true);
+  perform pg_temp.seed_user('fatma@learner.test', 'Fatma Learner', 'fatma');
+  perform pg_temp.seed_user('gift@learner.test', 'Gift Learner');
 
   -- Each says yes to their own invite (owner, 2026-11-30: signing up joins
   -- no school; the person accepts).

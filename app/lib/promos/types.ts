@@ -10,8 +10,14 @@
  * bucket, or school-media for a school's promotion wearing its own live
  * livery. Files are named by content and cached for a year.
  */
+import type { BoardCarId } from "~/lib/board/cars";
 import type { CarPaint, TopBoard } from "~/lib/board/school-catalog";
-import type { ActivePromo, PromoKind, PromoSlot } from "~/schemas/promos";
+import {
+  type ActivePromo,
+  PROMO_WRAP_CARS,
+  type PromoKind,
+  type PromoSlot,
+} from "~/schemas/promos";
 
 export type { PromoKind, PromoSlot };
 
@@ -38,7 +44,12 @@ export type Promo = {
   weight: number;
   /** An exclusive livery's saloon wrap, at two sizes (`lo` for phones that struggle). */
   wrap?: CarPaint;
-  /** The board on the car's roof (`top-board.ts`). */
+  /**
+   * Every vehicle it wraps, the saloon included (a company's livery may
+   * wrap several; owner, 2026-12-04). Empty for an ad.
+   */
+  cars: Partial<Record<BoardCarId, CarPaint>>;
+  /** The board on the car's roof (`top-board.ts`); none for a car without one. */
   topBoard?: TopBoard;
   /** 1536 x 512. */
   billboard?: PromoImage;
@@ -65,6 +76,14 @@ export function toPromo(row: ActivePromo, base: string): Promo {
       ? { src: url(ref.path), width: ref.width, height: ref.height }
       : undefined;
   const m = row.media;
+  const paint = (w?: { hi: string; lo: string }) =>
+    w ? { hi: url(w.hi), lo: url(w.lo) } : undefined;
+  const cars: Partial<Record<BoardCarId, CarPaint>> = {};
+  if (m.wrap) cars.saloon = paint(m.wrap);
+  for (const car of PROMO_WRAP_CARS) {
+    const art = paint(m[`wrap_${car}`]);
+    if (art) cars[car] = art;
+  }
   return {
     id: row.id,
     slug: row.slug,
@@ -72,7 +91,8 @@ export function toPromo(row: ActivePromo, base: string): Promo {
     title: row.title,
     colors: { paint: row.colours.paint, ink: row.colours.ink },
     weight: row.weight,
-    wrap: m.wrap ? { hi: url(m.wrap.hi), lo: url(m.wrap.lo) } : undefined,
+    wrap: paint(m.wrap),
+    cars,
     topBoard: m.top_board
       ? {
           src: url(m.top_board.path),

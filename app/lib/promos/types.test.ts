@@ -51,6 +51,38 @@ describe("toPromo", () => {
   });
 });
 
+describe("toPromo, a company's livery on several vehicles", () => {
+  it("makes every vehicle's wrap a URL, the saloon's included", () => {
+    const p = toPromo(
+      {
+        ...livery,
+        slug: "faras",
+        title: "Faras",
+        media: {
+          wrap: livery.media.wrap,
+          wrap_suv: {
+            hi: `promo-media/${ID}/wrap_suv/0123456789abcdef.webp`,
+            lo: `promo-media/${ID}/wrap_suv/fedcba9876543210.webp`,
+          },
+        },
+        school: null,
+      },
+      BASE,
+    );
+    expect(Object.keys(p.cars).sort()).toEqual(["saloon", "suv"]);
+    expect(p.cars.saloon).toEqual(p.wrap);
+    expect(p.cars.suv?.lo).toBe(
+      `http://127.0.0.1:54721/storage/v1/object/public/promo-media/${ID}/wrap_suv/fedcba9876543210.webp`,
+    );
+    expect(p.topBoard).toBeUndefined();
+  });
+
+  it("has no cars for an ad", () => {
+    const p = toPromo({ ...livery, kind: "ad", media: {}, school: null }, BASE);
+    expect(p.cars).toEqual({});
+  });
+});
+
 describe("picking", () => {
   const ad = toPromo(
     {

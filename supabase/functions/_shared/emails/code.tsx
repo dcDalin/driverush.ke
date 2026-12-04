@@ -98,3 +98,19 @@ export const AUTH_EMAILS = {
     intro: "Type this code in DriveRush to save your progress:",
   },
 } as const;
+
+/**
+ * Supabase Auth's security notices (owner, 2026-12-04): sent after the
+ * change, with no code; the button is the way back if it was not them.
+ * Built into `supabase/templates/<name>.html` with the code emails.
+ */
+export const AUTH_NOTICES = {
+  password_changed: {
+    heading: "Your password was changed",
+    lines: [
+      "The password on your DriveRush account ({{ .Email }}) was just changed.",
+      "If that was you, there is nothing to do. If it was not, set a new password now: it signs out whoever changed it.",
+    ],
+    button: { label: "Set a new password", path: "/forgot-password" },
+  },
+} as const;

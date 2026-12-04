@@ -338,7 +338,7 @@ export const KINDS: readonly KindDef[] = [
     label: "A friend you invited got a pass",
     description: "You earned free days for inviting them.",
     title: (p) =>
-      `${p.friend ?? "A friend you invited"} got a pass: you earned ${p.days ?? 7} free days`,
+      `${p.friend ? `@${p.friend}` : "A friend you invited"} got a pass: you earned ${p.days ?? 7} free days`,
     body: (p) =>
       p.ends
         ? `The full course is yours until ${day(p.ends)}.`

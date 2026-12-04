@@ -1,8 +1,8 @@
 # DriveRush documentation
 
-DriveRush (driverush.ke) is a free trainer for the Kenyan driving test: the
-Model Town Board on a 3D table, the road signs, and the NTSA test, for cheap
-phones. Driving schools use it with their own learners through the schools
+DriveRush (driverush.ke) is a trainer for the Kenyan driving test, free to
+start with an account: the Model Town Board on a 3D table, the road signs,
+and the NTSA test, for cheap phones. Driving schools use it with their own learners through the schools
 platform. The repository [README](../README.md) and `CLAUDE.md` cover setup
 and the house rules for code.
 
@@ -25,6 +25,7 @@ and the house rules for code.
 | Adding a school's art, a car or a sound | [asset-rights.md](asset-rights.md), then [schools/media.md](schools/media.md)                                                                 |
 | Exclusive liveries and paid ads         | [schools/promotions.md](schools/promotions.md)                                                                                                |
 | Points and the leaderboards             | [leaderboards.md](leaderboards.md)                                                                                                            |
+| Sign-in, onboarding, usernames, privacy | [accounts.md](accounts.md)                                                                                                                    |
 | Learner invites and their free days     | [invites.md](invites.md)                                                                                                                      |
 
 ## What is documented
@@ -39,6 +40,7 @@ and the house rules for code.
 | [deploying.md](deploying.md)                   | Setup     | Staging and production from GitHub: every account, key and setting, and where               |
 | [analytics.md](analytics.md)                   | Reference | PostHog and Google Analytics: events, properties, dashboards                                |
 | [progress.md](progress.md)                     | Guide     | Practice events, the outbox and offline, merging phones, what schools and staff read        |
+| [accounts.md](accounts.md)                     | Guide     | The sign-in wall, the account pages, emails, onboarding, usernames, who sees a name         |
 | [leaderboards.md](leaderboards.md)             | Guide     | Points, the weekly and all-time boards, who is listed, names, privacy, the tests            |
 | [invites.md](invites.md)                       | Guide     | Learner invite links, who counts as invited, the 7 free days, refunds, nudges, the tests    |
 | [lessons.md](lessons.md)                       | Guide     | Theory lessons: the MDX files, the blocks, the rules, the preview, adding a block           |

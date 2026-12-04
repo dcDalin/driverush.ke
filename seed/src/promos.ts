@@ -24,6 +24,7 @@ import sharp from "sharp";
 import { z } from "zod";
 
 import type { Database, Json } from "~/database/types";
+import { PROMO_MEDIA_KINDS, PROMO_WRAP_CARS } from "~/schemas/promos";
 
 import { contentName, type UploadCount } from "./media";
 
@@ -40,6 +41,7 @@ type Staff = SupabaseClient<Database>;
 
 const Hex = z.string().regex(/^#[0-9a-f]{6}$/);
 const FileRef = z.object({ file: z.string() });
+const Wrap = z.object({ hi: z.string(), lo: z.string() });
 
 /** promo.json: the promotion, its advertiser, and its pictures by slot. */
 export const PromoFixtureSchema = z.object({
@@ -66,7 +68,14 @@ export const PromoFixtureSchema = z.object({
     .default({}),
   useSchoolLivery: z.boolean().default(false),
   media: z.object({
-    wrap: z.object({ hi: z.string(), lo: z.string() }).optional(),
+    /** The saloon's wrap: the one a livery needs. */
+    wrap: Wrap.optional(),
+    /**
+     * Other vehicles' wraps (owner, 2026-12-04: Faras wraps its hatchbacks,
+     * SUVs and pickups too), stored as `wrap_<car>`.
+     */
+    wraps: z.partialRecord(z.enum(PROMO_WRAP_CARS), Wrap).default({}),
+    /** Leave out for cars with no roof board (a ride-hailing partner). */
     top_board: FileRef.extend({
       metres: z.object({ width: z.number(), height: z.number() }),
       cut: z.number(),
@@ -273,6 +282,15 @@ export async function publishPromo(
       lo: await put("wrap", m.wrap.lo),
     };
   }
+  for (const car of PROMO_WRAP_CARS) {
+    const wrap = m.wraps[car];
+    if (!wrap) continue;
+    const kind = `wrap_${car}`;
+    media[kind] = {
+      hi: await put(kind, wrap.hi),
+      lo: await put(kind, wrap.lo),
+    };
+  }
   if (m.top_board) {
     media.top_board = {
       ...(await ref("top_board", m.top_board.file)),
@@ -326,14 +344,7 @@ export async function pruneOrphanPromoFolders(
   let removed = 0;
   for (const folder of folders) {
     if (promoIds.has(folder.name)) continue;
-    for (const kind of [
-      "wrap",
-      "top_board",
-      "billboard",
-      "shop_board",
-      "logo",
-      "banner",
-    ]) {
+    for (const kind of PROMO_MEDIA_KINDS) {
       const names = await storedNames(staff, `${folder.name}/${kind}`);
       const paths = [...names].map((n) => `${folder.name}/${kind}/${n}`);
       if (paths.length === 0) continue;

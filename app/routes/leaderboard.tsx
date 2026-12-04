@@ -4,8 +4,10 @@
  * Theory), this week or all time, kept in the address (`?tab=`,
  * `?period=`). The top 50, a medal for the first three, and the learner's
  * own place pinned at the bottom ("You're #128 this week, 340 points
- * behind #127"). Guests may look; only accounts are listed, by the name
- * they show ("Mark K."), never an email or a full name. Points: every 1%
+ * behind #127"). Behind the wall (owner, 2026-12-04): learners are listed
+ * by their @username, linked to their profile; a private one is a lock and
+ * "m****". Never an email; full names only for DriveRush staff and a
+ * school's own people on its board. Points: every 1%
  * on a level or lesson is 10, a new best adds the difference
  * (docs/leaderboards.md).
  */
@@ -28,10 +30,7 @@ import {
   getMyLeaderboardRank,
   getMyLeaderboardSchool,
 } from "~/database/leaderboards/queries";
-import { getMyLeaderboardSettings } from "~/database/profiles/leaderboard-settings";
-import { getRequestClient } from "~/lib/auth/require.server";
-import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
-import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
+import { signedInOf } from "~/lib/auth/gate.server";
 import {
   formatPoints,
   LEADERBOARD_TABS,
@@ -71,28 +70,23 @@ function pick<T extends string>(
     : fallback;
 }
 
-export async function loader({ request, url }: Route.LoaderArgs) {
-  const { supabase, headers, caller } = await getRequestClient(request);
+export async function loader({ context, url }: Route.LoaderArgs) {
+  const { supabase, headers, caller, profile } = signedInOf(context);
   const period = pick(PERIODS, url.searchParams.get("period"), "week");
   const asked = pick<LeaderboardTab>(
     TAB_VALUES,
     url.searchParams.get("tab"),
     "everyone",
   );
-  const school = caller.signedIn
-    ? await getMyLeaderboardSchool(supabase)
-    : null;
+  const school = await getMyLeaderboardSchool(supabase);
   // "My school" without a school is the everyone board.
   const tab: LeaderboardTab =
     asked === "school" && !school ? "everyone" : asked;
   const board = LEADERBOARD_TABS.find((t) => t.value === tab)?.board ?? "all";
   const schoolId = tab === "school" ? (school?.id ?? null) : null;
-  const [rows, me, settings] = await Promise.all([
+  const [rows, me] = await Promise.all([
     getLeaderboard(supabase, { board, period, schoolId }),
-    caller.signedIn
-      ? getMyLeaderboardRank(supabase, { board, period, schoolId })
-      : null,
-    caller.signedIn ? getMyLeaderboardSettings(supabase) : null,
+    getMyLeaderboardRank(supabase, { board, period, schoolId }),
   ]);
   return data(
     {
@@ -101,10 +95,9 @@ export async function loader({ request, url }: Route.LoaderArgs) {
       rows,
       me,
       school,
-      signedIn: caller.signedIn,
-      staff: caller.signedIn && isStaffRole(caller.role),
-      hidden: settings ? !settings.visible : false,
-      shownName: settings?.shownName ?? null,
+      staff: isStaffRole(caller.role),
+      username: profile.username,
+      isPrivate: profile.isPrivate,
     },
     { headers },
   );
@@ -119,19 +112,19 @@ const PERIOD_LABELS: Record<Period, string> = {
 function MyPlace({
   me,
   period,
-  hidden,
   staff,
-  name,
+  username,
+  isPrivate,
 }: {
-  me: NonNullable<Route.ComponentProps["loaderData"]["me"]>;
+  me: Route.ComponentProps["loaderData"]["me"];
   period: Period;
-  hidden: boolean;
   staff: boolean;
-  name: string | null;
+  username: string | null;
+  isPrivate: boolean;
 }) {
   const line = staff
     ? "DriveRush staff are not on the leaderboards."
-    : myRankLine(me, period, hidden);
+    : myRankLine(me, period);
   return (
     <section
       aria-label="Your place"
@@ -151,9 +144,11 @@ function MyPlace({
         <span className="text-[14px] leading-snug font-semibold text-ink">
           {line}
         </span>
-        {name && !staff ? (
+        {username && !staff ? (
           <span className="text-[12.5px] leading-snug text-ink-3">
-            {name} · {formatPoints(me.points)} {pointsWord(me.points)}
+            @{username}
+            {isPrivate ? " (private)" : ""} · {formatPoints(me.points)}{" "}
+            {pointsWord(me.points)}
           </span>
         ) : null}
       </span>
@@ -162,7 +157,7 @@ function MyPlace({
         variant="ghost"
         size="icon"
         className="shrink-0 rounded-full"
-        aria-label="Leaderboard settings"
+        aria-label="Profile settings"
       >
         <Link to="/account/settings" prefetch="intent">
           <Icon icon={SettingsIcon} size={18} />
@@ -184,7 +179,7 @@ function Empty({ period, school }: { period: Period; school: boolean }) {
       <p className="m-0 max-w-sm text-[14px] text-ink-3">
         {school
           ? "Be the first in your class: pass a level or finish a lesson."
-          : "Be the first: pass a level or finish a lesson, and your name goes up here."}
+          : "Be the first: pass a level or finish a lesson, and your username goes up here."}
       </p>
       <Button asChild variant="rush" className="mt-2 rounded-full px-6">
         <Link to="/model-town-board/play">Drive a level</Link>
@@ -194,14 +189,12 @@ function Empty({ period, school }: { period: Period; school: boolean }) {
 }
 
 export default function Leaderboard({ loaderData }: Route.ComponentProps) {
-  useRevalidateOnSession();
-  const { rows, me, school, signedIn, staff, hidden, shownName } = loaderData;
+  const { rows, me, school, staff, username, isPrivate } = loaderData;
   const tabs = LEADERBOARD_TABS.filter((t) => t.value !== "school" || school);
   const [, setTab] = useTabParam(TAB_VALUES, "everyone", "tab");
   const [, setPeriod] = useTabParam(PERIODS, "week", "period");
   const tab = loaderData.tab;
   const period = loaderData.period;
-  const showSignIn = useSignInSheet((s) => s.show);
   const boardLabel =
     tab === "school" && school
       ? `${school.name}, ${PERIOD_LABELS[period].toLowerCase()}`
@@ -267,47 +260,21 @@ export default function Leaderboard({ loaderData }: Route.ComponentProps) {
         </div>
 
         <p className="m-0 text-center text-[13px] leading-snug text-ink-3">
-          {POINTS_RULE} Names show as first name and initial;{" "}
-          {signedIn ? (
-            <Link to="/account/settings" className="underline">
-              change yours or hide it
-            </Link>
-          ) : (
-            "you can change yours or hide it"
-          )}
+          {POINTS_RULE} Learners show by their username, and a private profile
+          as a lock;{" "}
+          <Link to="/account/settings" className="underline">
+            change yours
+          </Link>
           . Schools are never ranked against each other.
         </p>
 
-        {signedIn && me ? (
-          <MyPlace
-            me={me}
-            period={period}
-            hidden={hidden}
-            staff={staff}
-            name={shownName}
-          />
-        ) : (
-          <section
-            aria-label="Your place"
-            className={cn(
-              ACCOUNT_CARD,
-              "sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] z-10 flex items-center gap-3 p-3 md:bottom-4",
-            )}
-          >
-            <span className="min-w-0 flex-1 text-[14px] text-ink-2">
-              Your practice counts here once you have an account.
-            </span>
-            <Button
-              type="button"
-              variant="rush"
-              size="sm"
-              className="shrink-0 rounded-full"
-              onClick={() => showSignIn("account")}
-            >
-              Sign in
-            </Button>
-          </section>
-        )}
+        <MyPlace
+          me={me}
+          period={period}
+          staff={staff}
+          username={username}
+          isPrivate={isPrivate}
+        />
       </AccountColumn>
     </main>
   );

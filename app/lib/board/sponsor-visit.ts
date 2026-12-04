@@ -136,8 +136,10 @@ function heldId(): string | null {
 export function visitSponsor(): Sponsor | null {
   if (typeof window === "undefined") return null;
   if (current === undefined) {
-    // A held school that does not exist (an old link) holds nothing.
-    const pinned = sponsorById(heldId());
+    // A held school that does not exist (an old link) holds nothing. A live
+    // exclusive livery may be held too (`?sponsor=promo-faras`).
+    const id = heldId();
+    const pinned = sponsorById(id) ?? sponsorById(id, rotation());
     held = pinned !== null;
     waiting = true;
     show(

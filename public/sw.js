@@ -27,7 +27,7 @@
  *
  * To throw every cache away after a bad release, bump VERSION.
  */
-const VERSION = "v3";
+const VERSION = "v4";
 const FILES = `dr-files-${VERSION}`;
 const PAGES = `dr-pages-${VERSION}`;
 const KEEP = [FILES, PAGES];
@@ -48,8 +48,15 @@ const MEDIA_PREFIX = MEDIA_ORIGIN
 /** The board's school list: public, the same for everyone. */
 const SCHOOL_LIST = "/api/board-schools";
 
-/** The pages saved on install. The first is where the app opens. */
-const PAGES_TO_SAVE = ["/model-town-board", "/model-town-board/play"];
+/**
+ * The pages saved on install. The first is where the app opens. Behind the
+ * sign-in wall (owner, 2026-12-04): saved only for someone signed in (a
+ * page that ended at sign-in is never kept), and forgotten when they sign
+ * out (the "clear-private" message).
+ */
+const PAGES_TO_SAVE = ["/home", "/model-town-board/play"];
+/** Where the wall sends someone: a page that ends here is never kept. */
+const WALL = /^\/(sign-in|sign-up|welcome)(\/|$)/;
 const OFFLINE = "/offline.html";
 /** Small files every screen uses. */
 const SHELL = [
@@ -294,6 +301,11 @@ async function refreshTheory() {
 }
 
 self.addEventListener("message", (event) => {
+  // Signed out: the saved pages were the account's own.
+  if (event.data === "clear-private") {
+    event.waitUntil(caches.delete(PAGES).catch(() => false));
+    return;
+  }
   if (event.data === "refresh") {
     event.waitUntil(
       Promise.allSettled([refresh(), refreshTheory()]).catch(() => {}),
@@ -340,6 +352,8 @@ async function put(cacheName, request, response) {
   // ask with crossOrigin "anonymous"); never an opaque answer.
   if (!response || response.status !== 200) return;
   if (response.type !== "basic" && response.type !== "cors") return;
+  // Sent to sign in on the way: that page is not this one.
+  if (response.redirected && WALL.test(new URL(response.url).pathname)) return;
   const cache = await caches.open(cacheName);
   await cache.put(request, response.clone());
 }
@@ -464,12 +478,13 @@ async function routes(request) {
 }
 
 /**
- * Pages the worker leaves alone (school dashboard, console, sign-in, paying,
- * the leaderboards: they mark the learner's own row; a friend's invite link,
+ * Pages the worker leaves alone (school dashboard, console, the account
+ * pages: sign in, sign up, a new password, /welcome; paying, the
+ * leaderboards: they mark the learner's own row; a friend's invite link,
  * `/i/<code>`: it sets a cookie on its way home).
  */
 const PRIVATE =
-  /^\/(school|console|auth|api|pass|account|leaderboard|i)(\/|\.data|$)/;
+  /^\/(school|console|auth|api|pass|account|leaderboard|i|sign-in|sign-up|sign-out|forgot-password|reset-password|welcome)(\/|\.data|$)/;
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;

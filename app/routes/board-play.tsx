@@ -51,7 +51,7 @@ export function meta({ matches }: Route.MetaArgs) {
     ...pageMeta({
       title: "Drive the Model Town Board",
       description:
-        "Drive the Model Town Board online, free. Pick your lane, take the roundabout, and get told which rule you broke. No signup.",
+        "Drive the Model Town Board online, free. Pick your lane, take the roundabout, and get told which rule you broke. Free account.",
       // The page to index is the guide, which says what the board is.
       path: BOARD_PATH,
       extraKeywords: BOARD_KEYWORDS,

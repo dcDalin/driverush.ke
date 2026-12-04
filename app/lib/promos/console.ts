@@ -5,7 +5,12 @@
  * pictures a kind carries.
  */
 import type { PromoRow } from "~/database/promos/queries";
-import type { PromoMediaKind, PromoSlot } from "~/schemas/promos";
+import {
+  PROMO_WRAP_CARS,
+  type PromoMediaKind,
+  type PromoSlot,
+  type PromoWrapCar,
+} from "~/schemas/promos";
 
 import { isShownNow } from "./dates";
 
@@ -26,17 +31,36 @@ export const SLOT_MEDIA: Record<PromoSlot, PromoMediaKind> = {
   lesson_card: "logo",
 };
 
+const WRAP_CAR_LABEL: Record<PromoWrapCar, string> = {
+  hatchback: "Hatchback",
+  wagon: "Wagon",
+  crossover: "Crossover",
+  suv: "SUV",
+  pickup: "Pickup",
+  van: "Van",
+  lorry: "Lorry",
+};
+
 export const MEDIA_LABEL: Record<
   PromoMediaKind,
   { label: string; hint: string }
 > = {
   wrap: {
-    label: "Car wrap",
-    hint: "The saloon's wrap, square (the art pipeline's saloon-wrap4-hi.webp). Stored at 2048 and 1024.",
+    label: "Car wrap: saloon",
+    hint: "The saloon's wrap, square (the art pipeline's saloon-wrap4-hi.webp). Stored at 2048 and 1024. A livery needs this one.",
   },
+  ...(Object.fromEntries(
+    PROMO_WRAP_CARS.map((car) => [
+      `wrap_${car}`,
+      {
+        label: `Car wrap: ${WRAP_CAR_LABEL[car].toLowerCase().replace("suv", "SUV")}`,
+        hint: `Optional, square (${car}-wrap4-hi.webp). A learner who has not picked a car gets one of the wrapped ones.`,
+      },
+    ]),
+  ) as Record<`wrap_${PromoWrapCar}`, { label: string; hint: string }>),
   top_board: {
     label: "Roof board",
-    hint: "The board on the car's roof, about 3 to 1. Stored 1024 wide.",
+    hint: "Optional: not every car has one. The board on the car's roof, about 3 to 1. Stored 1024 wide.",
   },
   billboard: {
     label: "Billboard",
@@ -68,7 +92,16 @@ export function promoStatus(promo: PromoRow, now = Date.now()): PromoStatus {
 /** The pictures a promotion of this kind carries. */
 export function mediaKindsFor(kind: "livery" | "ad", useSchoolLivery: boolean) {
   if (kind === "livery") {
-    return useSchoolLivery ? [] : (["wrap", "top_board"] as PromoMediaKind[]);
+    // A company's livery may wrap several vehicles and have no roof board
+    // (owner, 2026-12-04: Faras); its logo shows where a sponsor's does.
+    return useSchoolLivery
+      ? []
+      : ([
+          "wrap",
+          ...PROMO_WRAP_CARS.map((car) => `wrap_${car}` as const),
+          "top_board",
+          "logo",
+        ] satisfies PromoMediaKind[]);
   }
   return ["billboard", "shop_board", "banner", "logo"] as PromoMediaKind[];
 }

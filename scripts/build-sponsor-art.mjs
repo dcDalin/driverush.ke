@@ -22,6 +22,11 @@
  * Every picture is saved by `saveCrisp` (sponsor-art/encode.mjs): near-lossless
  * or lossless WebP, whichever is smaller.
  *
+ * A brand file with `"promo": true` is a company's exclusive livery, not a
+ * school's (owner, 2026-12-04: Faras): it is written to
+ * seed/fixtures/promos/<id>/ instead, for only the vehicles its `cars` lists,
+ * with no room art and no roof board unless its design draws them.
+ *
  * Run:  node scripts/build-sponsor-art.mjs [id ...] [--style <style>] [--out <dir>] [--cars saloon,suv]
  *       (every school and car if none given; --style and --out try another
  *       style without touching the files the board loads)
@@ -43,6 +48,8 @@ const ASSETS = path.join(ROOT, "public/assets/board/sponsors");
 // Each school's art: published to Supabase Storage with
 // `npm run livery:publish <id>`, never served from the app.
 const LIVERIES = path.join(ROOT, "seed/fixtures/liveries");
+// A company's exclusive livery: a promotion's art (`npm run promo:publish`).
+const PROMOS = path.join(ROOT, "seed/fixtures/promos");
 export const CARS = [
   "saloon",
   "hatchback",
@@ -67,8 +74,9 @@ const schools = ids.length
   : readdirSync(SRC)
       .filter((f) => f.endsWith(".json"))
       .map((f) => f.replace(/\.json$/, ""));
-const out = path.resolve(option("out") ?? LIVERIES);
-const cars = option("cars")?.split(",") ?? CARS;
+const outFor = (brand) =>
+  path.resolve(option("out") ?? (brand.promo ? PROMOS : LIVERIES));
+const carsFor = (brand) => option("cars")?.split(",") ?? brand.cars ?? CARS;
 
 const fontCache = new Map();
 function fontsFor(brand) {
@@ -189,7 +197,8 @@ for (const id of schools) {
   const brand = JSON.parse(readFileSync(path.join(SRC, `${id}.json`), "utf8"));
   const fonts = fontsFor(brand);
   const styleName = option("style") ?? brand.style ?? "sweep";
-  const dir = path.join(out, id);
+  const dir = path.join(outFor(brand), id);
+  const cars = carsFor(brand);
   mkdirSync(dir, { recursive: true });
 
   for (const car of cars) {
@@ -220,10 +229,13 @@ for (const id of schools) {
     await logoOf(brand, fonts, "light"),
     path.join(dir, "logo.webp"),
   );
-  await saveCrisp(
-    await logoOf(brand, fonts, "mono"),
-    path.join(dir, "logo-mono.webp"),
-  );
+  // A promotion carries one logo (the colour one).
+  if (!brand.promo) {
+    await saveCrisp(
+      await logoOf(brand, fonts, "mono"),
+      path.join(dir, "logo-mono.webp"),
+    );
+  }
   console.log(
     id,
     brand.design && !option("style") ? brand.design : styleName,

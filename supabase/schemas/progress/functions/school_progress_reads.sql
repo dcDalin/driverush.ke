@@ -479,6 +479,9 @@ begin
   return jsonb_build_object(
     'student', jsonb_build_object(
       'link_id', v_row.link_id, 'email', v_row.email, 'full_name', v_row.full_name,
+      -- Their username, however private (owner, 2026-12-04: a school sees
+      -- who its students are).
+      'username', (select p.username::text from public.profiles as p where p.id = v_row.user_id),
       'branch_id', v_row.branch_id, 'branch_name', v_row.branch_name,
       'joined_at', v_row.joined_at, 'pass_ends_at', v_row.pass_ends_at,
       'pass_running', v_row.pass_running,

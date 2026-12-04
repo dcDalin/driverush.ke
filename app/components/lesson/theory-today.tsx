@@ -8,7 +8,7 @@
  * on either course plans both; here the plan counts lessons. It is asked for
  * once the learner has finished three lessons or taken a road test.
  *
- * Read in the browser only (the page is drawn for a new guest first).
+ * Read in the browser only (the stores live on the phone).
  */
 import * as React from "react";
 
@@ -18,15 +18,12 @@ import { FlameIcon, FreezeIcon } from "~/components/brand/icons";
 import { Button } from "~/components/ui/button";
 import { Progress } from "~/components/ui/progress";
 import { THEORY_SKILLS } from "~/content/theory/skills";
-import { useSession } from "~/lib/auth/session";
-import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
 import {
   lessonsFinishedOn,
   theoryReadiness,
 } from "~/lib/lesson/theory-readiness";
 import { useTheoryStore } from "~/lib/lesson/theory-store";
 import { usePracticeStreak } from "~/lib/practice-streak";
-import { GUEST_PROGRESS_KEPT } from "~/lib/progress/guest-visit";
 import { today as todayKey, useTestRecord } from "~/lib/test-date";
 import { planLine, planPromise, testPlan } from "~/lib/test-plan";
 import { cn } from "~/lib/utils";
@@ -56,8 +53,6 @@ export function TheoryToday({
   const lessons = useTheoryStore((s) => s.lessons);
   const roadTests = useTheoryStore((s) => s.roadTests);
   const [record, update] = useTestRecord();
-  const session = useSession();
-  const showSignIn = useSignInSheet((s) => s.show);
   const [picked, setPicked] = React.useState("");
   const [said, setSaid] = React.useState<string | null>(null);
 
@@ -79,7 +74,6 @@ export function TheoryToday({
     !record.date &&
     (lessonsDone >= ASK_DATE_AFTER_LESSONS ||
       Object.keys(roadTests).length > 0);
-  const guest = session.status === "signed-out" && !GUEST_PROGRESS_KEPT;
 
   const streakWords = streak.practisedToday
     ? "Today's done. See you tomorrow."
@@ -184,24 +178,6 @@ export function TheoryToday({
         </div>
       ) : null}
       {said ? <p className="m-0 text-[13.5px] text-ink-2">{said}</p> : null}
-
-      {guest && streak.days > 0 ? (
-        <div className="flex items-center gap-3 rounded-2xl bg-paper-2 px-4 py-3">
-          <span className="min-w-0 flex-1 text-[13px] leading-snug text-ink-2">
-            This visit only: sign in to keep your streak and your mistakes for
-            tomorrow.
-          </span>
-          <Button
-            type="button"
-            size="sm"
-            variant="paper"
-            className="shrink-0 rounded-full"
-            onClick={() => showSignIn("save-progress")}
-          >
-            Sign in
-          </Button>
-        </div>
-      ) : null}
     </section>
   );
 }

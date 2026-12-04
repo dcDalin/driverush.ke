@@ -5,9 +5,10 @@
  * one pill to press. `Notice` is the frame, shared with `FrameError`.
  */
 import type * as React from "react";
+import { Link } from "react-router";
 
 import { Button } from "~/components/ui/button";
-import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
+import { useSignInHref } from "~/lib/auth/use-sign-in-href";
 
 export function Notice({
   title,
@@ -32,20 +33,14 @@ export function Notice({
 }
 
 export function NeedsSignIn({ title, body }: { title: string; body: string }) {
-  const show = useSignInSheet((s) => s.show);
+  const signIn = useSignInHref();
   return (
     <Notice
       title={title}
       body={body}
       action={
-        <Button
-          type="button"
-          variant="rush"
-          size="lg"
-          className="rounded-full"
-          onClick={() => show("account")}
-        >
-          Sign in
+        <Button asChild variant="rush" size="lg" className="rounded-full">
+          <Link to={signIn}>Sign in</Link>
         </Button>
       }
     />

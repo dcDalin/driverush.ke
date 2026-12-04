@@ -1,10 +1,12 @@
 # Points and leaderboards
 
 Owner, 2026-12-03: leaderboards for everyone, for each driving school's
-class, and for theory; names shown as a first name and the surname's
-initial with the learner's school ("Mark K. · AA"), on by default with a
-switch to hide; guests never listed; competitive and communal, and private.
-Schools are never ranked against each other.
+class, and for theory; competitive and communal. Owner, 2026-12-04: accounts
+are required, and learners show by their **@username**, linked to their
+profile; a private profile shows as a lock and a masked username ("m****").
+The 2026-12-03 written leaderboard name and the "hide me" switch are gone.
+Schools are never ranked against each other. Who sees a name:
+[accounts.md](accounts.md#who-sees-a-name).
 
 ## Points
 
@@ -56,18 +58,18 @@ drive with a worse score.
 
 ## Who is listed
 
-| Who                                          | Listed                          |
-| -------------------------------------------- | ------------------------------- |
-| A learner with an account and points         | Yes, unless they hid themselves |
-| A learner with no points (this week or ever) | No                              |
-| A learner who turned the switch off          | No; they keep their points      |
-| DriveRush staff (su, admin)                  | Never                           |
-| A guest                                      | Never (no account)              |
+| Who                                          | Listed                                 |
+| -------------------------------------------- | -------------------------------------- |
+| An onboarded learner with points             | Yes, by username                       |
+| A learner whose profile is private           | Yes, masked ("m****", a lock), no link |
+| A learner with no points (this week or ever) | No                                     |
+| DriveRush staff (su, admin)                  | Never                                  |
 
-A school's board lists only its current students: an active link that is
-current (`private.link_is_current`: the pass running, or ended less than 30
-days ago). Not a pending invite, not a past student. Its owner and admins,
-its current students and DriveRush staff may look at it
+Only signed-in people may look (accounts are required). A school's board
+lists only its current students: an active link that is current
+(`private.link_is_current`: the pass running, or ended less than 30 days
+ago). Not a pending invite, not a past student. Its owner and admins, its
+current students and DriveRush staff may look at it
 (`private.can_read_school_board`); anyone else is refused (`42501`).
 
 The school shown on a row is the learner's latest current enrolment, or "No
@@ -75,25 +77,21 @@ school".
 
 ## Names
 
-`profiles.display_name` is the name the learner wrote, null for the default:
-the first word of their name and the last word's initial ("Mark Kamau" is
-"Mark K."), else "Learner". The rule for a written name (2 to 40 characters,
-trimmed with single spaces, a letter, no email, link or phone number of 7
-digits or more) is `private.valid_display_name`, the CHECK on the column,
-and `displayNameProblem` in `app/lib/leaderboard/display-name.ts`; the two
-are tested on the same examples. A learner changes the name and the switch
-only through `set_my_leaderboard_settings` (an empty name goes back to the
-default); no client writes either column.
+A row is the learner's username (`profiles.username`), or its mask when
+their profile is private and the caller is someone else
+(`private.mask_username`, applied in `private.leaderboard`, so a private
+username never leaves the database). DriveRush staff, and a school's owner
+and admins on its own board, see through the mask and also get each
+`full_name`; everyone else gets null. The rules for usernames and names:
+[accounts.md](accounts.md).
 
 ## Functions
 
-| Function                                     | Who         | What                                                                                     |
-| -------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------- |
-| `leaderboard(board, period, school, limit)`  | anyone      | Rank, name, school, points, `is_me`; at most 100 rows. Never an id or email              |
-| `my_leaderboard_rank(board, period, school)` | the learner | Rank (null when not listed), points, points to the next rank, that rank, how many listed |
-| `my_leaderboard_school()`                    | the learner | The school whose board they are on ("My school")                                         |
-| `my_leaderboard_settings()`                  | the learner | The name written, the default, the name shown, the switch                                |
-| `set_my_leaderboard_settings(name, visible)` | the learner | Changes either; `invalid_display_name` when the name breaks the rule                     |
+| Function                                     | Who         | What                                                                                                                                                                          |
+| -------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `leaderboard(board, period, school, limit)`  | signed in   | Rank, username (or its mask, `masked`), `is_private`, `full_name` (staff and a school's people on its board), school, points, `is_me`; at most 100 rows. Never an id or email |
+| `my_leaderboard_rank(board, period, school)` | the learner | Rank (null when not listed), points, points to the next rank, that rank, how many listed                                                                                      |
+| `my_leaderboard_school()`                    | the learner | The school whose board they are on ("My school")                                                                                                                              |
 
 `board` is `board`, `theory` or `all`; `period` is `week` or `all`. Ties
 share a rank (1, 2, 2, 4); who got there first is shown first.
@@ -108,10 +106,11 @@ refresh update.
   theory points), My school (when the learner has one) and Theory; This week
   or All time. Both are in the address (`?tab=`, `?period=`). The top 50, a
   medal for the first three, the learner's place pinned above the tab bar
-  ("You're #128 this week, 340 points behind #127"). Private (`privatePage`;
-  the service worker and robots.txt leave it alone).
-- `/account/settings` (`app/routes/account-settings.tsx`): the name (a form,
-  `LeaderboardNameSchema`) and "Show me on leaderboards" (one tap).
+  ("You're #128 this week, 340 points behind #127"). Behind the wall (the
+  service worker and robots.txt leave it alone). A row links to
+  `/<username>` (`app/routes/profile.tsx`); a private one is a lock.
+- `/account/settings` (`app/routes/account-settings.tsx`): the name, the
+  username and public or private ([accounts.md](accounts.md)).
 - The end card of a drive or lesson (`RankMoveLine`): for a signed-in
   learner, after the attempt is sent, "You moved up to #12 this week" when
   their place on the everyone board this week is better than the one this
@@ -124,15 +123,17 @@ refresh update.
 
 - pgTAP `supabase/tests/database/leaderboards.test.sql`: points from drives
   and lessons, rounding, `best_ms`, resets, the week (the difference, late
-  syncs, order, the next week), who is listed, ranks and ties, hiding,
-  names, a school's board and who may read it, the tables closed to clients.
+  syncs, order, the next week), who is listed, ranks and ties, private
+  learners masked (and who sees through it), a school's board and who may
+  read it, the tables closed to clients.
   The guards and the manifest cover the functions.
-- Unit: `app/lib/leaderboard/*.test.ts`, `app/schemas/leaderboard.test.ts`.
+- Unit: `app/lib/leaderboard/*.test.ts`.
 - Database: `test/db/leaderboards.test.ts` (real accounts through the API).
-- Routes: `test/routes/leaderboard.test.ts` (the loaders and the settings
-  action).
+- Routes: `test/routes/leaderboard.test.ts` (the wall, the loaders and the
+  settings action).
 
 ## Seeds
 
 `npm run db:seed` builds points from the demo practice through the derive.
-`seed/src/steps/leaderboards.ts` hides two learners and writes two names.
+`seed/src/steps/profiles.ts` gives every account a username and makes about
+one learner in seven private.

@@ -1,9 +1,15 @@
 /**
  * One leaderboard's rows (owner, 2026-12-03): rank (a medal for the top
- * three), the name the learner shows ("Mark K."), their school and their
- * points; the learner's own row stands out. Used by `/leaderboard` and the
+ * three), the learner's @username linked to their profile (owner,
+ * 2026-12-04), their school and their points; the learner's own row stands
+ * out. A private learner is a lock and "m****", with no link. Staff and a
+ * school's own people see full names too. Used by `/leaderboard` and the
  * school overview's "Top of the class".
  */
+import { Link } from "react-router";
+
+import { Icon } from "~/components/brand/icon";
+import { LockIcon } from "~/components/brand/icons";
 import type { LeaderboardRow } from "~/database/leaderboards/queries";
 import { formatPoints } from "~/lib/leaderboard/points";
 import { cn } from "~/lib/utils";
@@ -52,7 +58,7 @@ export function LeaderboardList({
     <ol aria-label={label} className={cn("m-0 list-none p-0", className)}>
       {rows.map((row, i) => (
         <li
-          key={`${row.rank}:${row.name}:${i}`}
+          key={`${row.rank}:${row.username}:${i}`}
           aria-current={row.isMe ? "true" : undefined}
           className={cn(
             "flex min-h-14 items-center gap-3 border-t border-line px-3 py-2 first:border-t-0",
@@ -61,14 +67,45 @@ export function LeaderboardList({
         >
           <RankBadge rank={row.rank} />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-[15px] font-semibold text-ink">
-              {row.name}
+            <span className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold text-ink">
+              {row.masked ? (
+                <>
+                  <Icon
+                    icon={LockIcon}
+                    size={14}
+                    className="shrink-0 text-ink-3"
+                    aria-label="Private profile"
+                  />
+                  <span className="truncate">@{row.username}</span>
+                </>
+              ) : (
+                <Link
+                  to={`/${row.username}`}
+                  prefetch="intent"
+                  className="truncate text-ink no-underline hover:underline"
+                >
+                  @{row.username}
+                </Link>
+              )}
+              {!row.masked && row.isPrivate ? (
+                <Icon
+                  icon={LockIcon}
+                  size={13}
+                  className="shrink-0 text-ink-3"
+                  aria-label="Private profile"
+                />
+              ) : null}
               {row.isMe ? (
-                <span className="ml-1.5 text-[12.5px] font-medium text-ink-3">
+                <span className="text-[12.5px] font-medium text-ink-3">
                   (you)
                 </span>
               ) : null}
             </span>
+            {row.fullName ? (
+              <span className="truncate text-[12.5px] text-ink-2">
+                {row.fullName}
+              </span>
+            ) : null}
             {showSchool ? (
               <span className="truncate text-[12.5px] text-ink-3">
                 {row.school ?? "No school"}

@@ -4,7 +4,9 @@
  * they wear a school's livery (owner, 2026-12-03): learners with no running
  * pass see these take turns. A driving school's promotion wears the
  * school's own full livery (its room, its posters, every car) when the
- * school has one live; any other promotion its saloon wrap and roof board.
+ * school has one live; any other promotion the cars it has wraps for (the
+ * saloon's at least) and its roof board if it has one: a ride-hailing
+ * partner such as Faras has none (owner, 2026-12-04).
  */
 import { type Sponsor, sponsorById } from "~/lib/board/school-catalog";
 
@@ -27,7 +29,10 @@ export function promoSponsor(
       full: promo.logo?.src ?? "",
       mono: promo.logo?.src ?? "",
     },
-    livery: { base: promo.colors.paint, cars: { saloon: promo.wrap } },
+    livery: {
+      base: promo.colors.paint,
+      cars: { ...promo.cars, saloon: promo.wrap },
+    },
     topBoard: promo.topBoard,
     thumbs: {},
     stills: {},

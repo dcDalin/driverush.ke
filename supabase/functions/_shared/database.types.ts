@@ -2281,42 +2281,48 @@ export type Database = {
         Row: {
           avatar_url: string | null;
           created_at: string;
-          display_name: string | null;
           email: string | null;
           full_name: string | null;
           id: string;
           invite_code: string;
-          leaderboard_visible: boolean;
+          is_private: boolean;
+          onboarded_at: string | null;
           referred_at: string | null;
           referred_by: string | null;
           updated_at: string;
+          username: string | null;
+          username_changed_at: string | null;
         };
         ComputedFields: never;
         Insert: {
           avatar_url?: string | null;
           created_at?: string;
-          display_name?: string | null;
           email?: string | null;
           full_name?: string | null;
           id: string;
           invite_code?: string;
-          leaderboard_visible?: boolean;
+          is_private?: boolean;
+          onboarded_at?: string | null;
           referred_at?: string | null;
           referred_by?: string | null;
           updated_at?: string;
+          username?: string | null;
+          username_changed_at?: string | null;
         };
         Update: {
           avatar_url?: string | null;
           created_at?: string;
-          display_name?: string | null;
           email?: string | null;
           full_name?: string | null;
           id?: string;
           invite_code?: string;
-          leaderboard_visible?: boolean;
+          is_private?: boolean;
+          onboarded_at?: string | null;
           referred_at?: string | null;
           referred_by?: string | null;
           updated_at?: string;
+          username?: string | null;
+          username_changed_at?: string | null;
         };
         Relationships: [];
       };
@@ -3561,6 +3567,14 @@ export type Database = {
         }[];
       };
       claim_referral: { Args: { p_code: string }; Returns: string };
+      complete_onboarding: {
+        Args: {
+          p_full_name: string;
+          p_is_private: boolean;
+          p_username: string;
+        };
+        Returns: undefined;
+      };
       custom_access_token_hook: { Args: { event: Json }; Returns: Json };
       fail_payment: {
         Args: { p_raw: Json; p_reference: string };
@@ -3581,11 +3595,14 @@ export type Database = {
           p_school_id?: string;
         };
         Returns: {
-          display_name: string;
+          full_name: string;
           is_me: boolean;
+          is_private: boolean;
+          masked: boolean;
           points: number;
           rank: number;
           school_name: string;
+          username: string;
         }[];
       };
       learner_accept_school_link: {
@@ -3674,15 +3691,6 @@ export type Database = {
           school_name: string;
         }[];
       };
-      my_leaderboard_settings: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          default_name: string;
-          display_name: string;
-          leaderboard_visible: boolean;
-          shown_name: string;
-        }[];
-      };
       my_member_invites: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -3741,6 +3749,20 @@ export type Database = {
           school_name: string;
           track_ends_at: string;
           track_id: string;
+        }[];
+      };
+      my_profile: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          avatar_url: string;
+          created_at: string;
+          email: string;
+          full_name: string;
+          id: string;
+          is_private: boolean;
+          onboarded_at: string;
+          username: string;
+          username_changed_at: string;
         }[];
       };
       my_referrals: {
@@ -3828,6 +3850,23 @@ export type Database = {
           school_id: string;
           school_name: string;
           school_slug: string;
+        }[];
+      };
+      profile_by_username: {
+        Args: { p_username: string };
+        Returns: {
+          avatar_url: string;
+          full_name: string;
+          is_me: boolean;
+          is_private: boolean;
+          member_since: string;
+          points: number;
+          rank: number;
+          school_name: string;
+          username: string;
+          visible: boolean;
+          week_points: number;
+          week_rank: number;
         }[];
       };
       progress_nightly: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -4235,10 +4274,6 @@ export type Database = {
         Args: { p_name: string; p_value: string };
         Returns: undefined;
       };
-      set_my_leaderboard_settings: {
-        Args: { p_display_name?: string; p_visible?: boolean };
-        Returns: undefined;
-      };
       set_notification_preference: {
         Args: {
           p_email: boolean;
@@ -4285,6 +4320,15 @@ export type Database = {
       };
       sync_course_catalog: { Args: { p_catalog: Json }; Returns: Json };
       sync_notification_kinds: { Args: { p_kinds: Json }; Returns: Json };
+      update_my_profile: {
+        Args: {
+          p_full_name?: string;
+          p_is_private?: boolean;
+          p_username?: string;
+        };
+        Returns: undefined;
+      };
+      username_available: { Args: { p_username: string }; Returns: string };
     };
     Enums: {
       advertiser_kind: "school" | "company";

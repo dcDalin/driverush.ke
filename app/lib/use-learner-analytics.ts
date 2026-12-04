@@ -2,8 +2,9 @@
  * Learner profile sync: turns the localStorage progress this app already keeps
  * into PostHog person properties.
  *
- * There are no accounts, so without this every learner is a shapeless anonymous
- * id and questions like "do people who know 20 signs come back?" can't be asked.
+ * Every learner has an account (owner, 2026-12-04) and PostHog knows them by
+ * its id (`analytics-identity.ts`); these properties make them segmentable,
+ * so questions like "do people who know 20 signs come back?" can be asked.
  * These properties make them segmentable instead: break trends down by
  * `learner_stage`, build cohorts on `board_levels_done` or
  * `signs_mastered_pelican`.

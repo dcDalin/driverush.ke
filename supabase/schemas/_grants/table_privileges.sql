@@ -119,8 +119,8 @@ grant select on public.revenue_schedules to authenticated;
 grant select on public.paystack_settlements to authenticated;
 
 -- ── 5. authenticated: the only direct writes ────────────────────────────
--- A learner's own profile fields.
-grant update (full_name, avatar_url) on public.profiles to authenticated;
+-- (A learner's profile is written only through complete_onboarding and
+-- update_my_profile, owner 2026-12-04.)
 -- A learner's own saved progress (the app upserts one row per store). An
 -- upsert's DO UPDATE sets every column it sends, user_id and store included;
 -- the policies keep user_id the caller's own.

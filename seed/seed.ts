@@ -19,11 +19,11 @@ import { seedBigSchools } from "./src/steps/big-schools";
 import { seedEvents } from "./src/steps/events";
 import { seedFixture } from "./src/steps/fixture";
 import { seedHistory } from "./src/steps/history";
-import { seedLeaderboards } from "./src/steps/leaderboards";
 import { seedLearners } from "./src/steps/learners";
 import { seedMedia } from "./src/steps/media";
 import { seedNotifications } from "./src/steps/notifications";
 import { seedOwnerSu } from "./src/steps/owner-su";
+import { seedProfiles } from "./src/steps/profiles";
 import { seedProgress } from "./src/steps/progress";
 import { seedPromos } from "./src/steps/promos";
 import { resetDatabase } from "./src/steps/reset";
@@ -82,16 +82,14 @@ async function main() {
   const media = await step("profiles, liveries, sponsorships", () =>
     seedMedia(ROOT),
   );
-  const promos = await step("promotions: an exclusive livery, an ad", () =>
-    seedPromos(ROOT),
+  const promos = await step(
+    "promotions: two exclusive liveries (Faras, Heltz), an ad",
+    () => seedPromos(ROOT),
   );
   const learners = await step("learners", () => seedLearners(schools));
   const rows = await step("progress", () => seedProgress(learners));
   const events = await step("practice (events)", () =>
     seedEvents(ROOT, learners),
-  );
-  const boards = await step("leaderboards: two hidden, two names written", () =>
-    seedLeaderboards(),
   );
   const big = await step("big schools, and one being set up", () =>
     seedBigSchools(),
@@ -99,6 +97,11 @@ async function main() {
   // Six months of the past, for the value dashboards (owner, 2026-12-03).
   const history = await step("history: six months of passes and offers", () =>
     seedHistory(ROOT),
+  );
+  // Every account picks a username at sign-up (owner, 2026-12-04): all of
+  // them are made by now.
+  const profiles = await step("profiles: usernames, some private", () =>
+    seedProfiles(),
   );
   const bells = await step("notifications: the daily job, preferences", () =>
     seedNotifications(schools),
@@ -117,7 +120,7 @@ async function main() {
       `${media.pruned ?? 0} old ones removed). ` +
       `${promos.promos} promotions live. ` +
       `${history.people} learners of the last six months (${history.events} events). ` +
-      `${boards.listed} learners on the leaderboards (${boards.hidden} hidden). ` +
+      `${profiles.onboarded} accounts onboarded (${profiles.private} private). ` +
       `${bells?.all ?? 0} notifications (${bells?.unread ?? 0} unread, ${bells?.queued ?? 0} emails queued). ` +
       "Every demo account's password: driverush-local-1.",
   );

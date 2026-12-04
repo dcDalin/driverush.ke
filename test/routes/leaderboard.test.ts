@@ -1,10 +1,12 @@
 /**
- * `/leaderboard` and `/account/settings` (owner, 2026-12-03), their loaders
- * and the settings action, called as React Router calls them with real
- * cookies: a guest looks at the everyone board with no place of their own;
- * a learner gets theirs; "My school" without a school is the everyone
- * board; the name is saved through the form and checked again by the
- * action; the switch hides them. Fresh accounts only.
+ * `/leaderboard` and `/account/settings` (owner, 2026-12-03; behind the
+ * sign-in wall with usernames and private profiles, 2026-12-04), their
+ * loaders and the settings action, called as React Router calls them with
+ * real cookies, after the wall's middleware: a guest is sent to sign in; a
+ * learner gets their place; "My school" without a school is the everyone
+ * board; the profile form saves a name, a username and privacy, checked
+ * again by the action; a new password needs the one they have now. Fresh
+ * accounts only.
  */
 import { describe, expect, it } from "vitest";
 
@@ -24,25 +26,30 @@ import {
   remixFields,
   routeArgs,
   run,
+  signedInArgs,
   signInCookies,
 } from "./harness";
 
 const board = (path: string, cookie?: string) =>
-  run(() =>
-    boardLoader(routeArgs({ request: getRequest(path, cookie) }) as never),
+  run(async () =>
+    boardLoader(
+      (await signedInArgs({ request: getRequest(path, cookie) })) as never,
+    ),
   );
 const settings = (cookie?: string) =>
-  run(() =>
+  run(async () =>
     settingsLoader(
-      routeArgs({ request: getRequest("/account/settings", cookie) }) as never,
+      (await signedInArgs({
+        request: getRequest("/account/settings", cookie),
+      })) as never,
     ),
   );
 const post = (fields: Record<string, string>, cookie?: string) =>
-  run(() =>
+  run(async () =>
     settingsAction(
-      routeArgs({
+      (await signedInArgs({
         request: postRequest("/account/settings", fields, cookie),
-      }) as never,
+      })) as never,
     ),
   );
 
@@ -82,36 +89,31 @@ async function driveOnce(email: string) {
 }
 
 describe("/leaderboard", () => {
-  it("shows a guest the everyone board this week, with no place of their own", async () => {
-    const out = await board("/leaderboard");
-    expect(out.status).toBe(200);
-    expect(out.data).toMatchObject({
-      tab: "everyone",
-      period: "week",
-      me: null,
-      signedIn: false,
-      school: null,
-    });
-    expect(Array.isArray(out.data.rows)).toBe(true);
-    expect(out.headers.get("Cache-Control")).toBe("private, no-store");
-    for (const row of out.data.rows)
-      expect(Object.keys(row).sort()).toEqual([
-        "isMe",
-        "name",
-        "points",
-        "rank",
-        "school",
-      ]);
+  it("sends a guest to sign in, and back here after", async () => {
+    const out = await board("/leaderboard?tab=theory");
+    expect(out.status).toBe(302);
+    expect(out.headers.get("Location")).toBe(
+      "/sign-in?next=%2Fleaderboard%3Ftab%3Dtheory",
+    );
+  });
+
+  it("sends an account not onboarded to /welcome first", async () => {
+    const me = await makeAccount("lb-new", undefined, { onboarded: false });
+    const out = await board("/leaderboard", await signInCookies(me.email));
+    expect(out.status).toBe(302);
+    expect(out.headers.get("Location")).toBe("/welcome?next=%2Fleaderboard");
   });
 
   it("keeps the tab and the time in the address", async () => {
-    const out = await board("/leaderboard?tab=theory&period=all");
+    const me = await makeAccount("lb-tabs");
+    const cookie = await signInCookies(me.email);
+    const out = await board("/leaderboard?tab=theory&period=all", cookie);
     expect(out.data).toMatchObject({ tab: "theory", period: "all" });
-    const junk = await board("/leaderboard?tab=signs&period=forever");
+    const junk = await board("/leaderboard?tab=signs&period=forever", cookie);
     expect(junk.data).toMatchObject({ tab: "everyone", period: "week" });
   });
 
-  it("gives a learner their place, and the everyone board when they have no school", async () => {
+  it("gives a learner their place by username, and the everyone board when they have no school", async () => {
     const me = await makeAccount("lb-place");
     await driveOnce(me.email);
     const cookie = await signInCookies(me.email);
@@ -121,8 +123,19 @@ describe("/leaderboard", () => {
     expect(out.data.school).toBeNull();
     expect(out.data.me).toMatchObject({ points: 1000, listed: true });
     expect(out.data.me.rank).toBeGreaterThan(0);
-    expect(out.data.hidden).toBe(false);
-    expect(out.data.shownName).toBe("Learner");
+    expect(out.data.username).toBe(me.username);
+    expect(out.data.isPrivate).toBe(false);
+    for (const row of out.data.rows)
+      expect(Object.keys(row).sort()).toEqual([
+        "fullName",
+        "isMe",
+        "isPrivate",
+        "masked",
+        "points",
+        "rank",
+        "school",
+        "username",
+      ]);
 
     const rank = await run(() =>
       rankLoader(
@@ -134,92 +147,107 @@ describe("/leaderboard", () => {
     expect(rank.data.rank).toBe(out.data.me.rank);
     expect(rank.data.week).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
-
-  it("answers a guest's rank with none", async () => {
-    const rank = await run(() =>
-      rankLoader(
-        routeArgs({ request: getRequest("/api/me/leaderboard-rank") }) as never,
-      ),
-    );
-    expect(rank.status).toBe(200);
-    expect(rank.data.rank).toBeNull();
-  });
 });
 
 describe("/account/settings", () => {
-  it("asks a guest to sign in", async () => {
-    const out = await settings();
-    expect(out.data).toEqual({ signedIn: false });
+  it("sends a guest to sign in", async () => {
+    expect((await settings()).status).toBe(302);
+    expect((await post(remixFields({ intent: "profile" }))).status).toBe(302);
   });
 
-  it("refuses a guest's change", async () => {
-    const out = await post({ intent: "set-visible", visible: "false" });
-    expect(out.status).toBe(401);
-  });
-
-  it("saves a name, checks it again, and goes back to the default when emptied", async () => {
-    const me = await makeAccount("lb-name");
-    await serviceClient()
-      .from("profiles")
-      .update({ full_name: "Wanjiku Kamau" })
-      .eq("id", me.id);
+  it("saves a name, a username and privacy, and checks them again", async () => {
+    const me = await makeAccount("lb-profile");
     const cookie = await signInCookies(me.email);
-    expect((await settings(cookie)).data.settings).toMatchObject({
-      displayName: null,
-      defaultName: "Wanjiku K.",
-      shownName: "Wanjiku K.",
-      visible: true,
+    expect((await settings(cookie)).data.profile).toMatchObject({
+      username: me.username,
+      isPrivate: false,
     });
 
+    const username = `wanjiku_${crypto.randomUUID().slice(0, 6)}`;
     const saved = await post(
-      remixFields({ intent: "set-name", displayName: "  Wanjiku   the Fast " }),
+      remixFields({
+        intent: "profile",
+        fullName: "  Wanjiku   Kamau ",
+        username: username.toUpperCase(),
+        isPrivate: true,
+      }),
       cookie,
     );
     expect(saved.status).toBe(200);
     expect(saved.data).toEqual({ ok: true });
     expect(await flashOf(saved.headers)).toMatch(/saved/);
-    expect((await settings(cookie)).data.settings.shownName).toBe(
-      "Wanjiku the Fast",
-    );
+    expect((await settings(cookie)).data.profile).toMatchObject({
+      fullName: "Wanjiku Kamau",
+      username,
+      isPrivate: true,
+    });
 
     const bad = await post(
-      remixFields({ intent: "set-name", displayName: "call 0712 345 678" }),
+      remixFields({
+        intent: "profile",
+        fullName: "call 0712 345 678",
+        username,
+        isPrivate: true,
+      }),
       cookie,
     );
     expect(bad.status).toBe(400);
-    expect(bad.data.errors.displayName.message).toMatch(/phone/);
+    expect(bad.data.errors.fullName.message).toMatch(/phone/);
 
-    const reset = await post(
-      remixFields({ intent: "set-name", displayName: "" }),
+    const reserved = await post(
+      remixFields({
+        intent: "profile",
+        fullName: "W K",
+        username: "theory",
+        isPrivate: false,
+      }),
       cookie,
     );
-    expect(reset.status).toBe(200);
-    expect((await settings(cookie)).data.settings).toMatchObject({
-      displayName: null,
-      shownName: "Wanjiku K.",
-    });
+    expect(reserved.status).toBe(400);
+    expect(reserved.data.errors.username.message).toMatch(/kept for DriveRush/);
+
+    const other = await makeAccount("lb-taken");
+    const taken = await post(
+      remixFields({
+        intent: "profile",
+        fullName: "W K",
+        username: other.username,
+        isPrivate: false,
+      }),
+      cookie,
+    );
+    expect(taken.status).toBe(400);
+    expect(taken.data.errors.username.message).toMatch(/taken/);
   });
 
-  it("hides and shows the learner with the switch", async () => {
-    const me = await makeAccount("lb-switch");
+  it("changes the password only with the one they have now", async () => {
+    const me = await makeAccount("lb-password");
     const cookie = await signInCookies(me.email);
-    const hidden = await post(
-      { intent: "set-visible", visible: "false" },
+    const wrong = await post(
+      remixFields({
+        intent: "password",
+        currentPassword: "not-it-1",
+        password: "newpass-2026",
+      }),
       cookie,
     );
-    expect(hidden.data).toEqual({ ok: true });
-    expect(await flashOf(hidden.headers)).toMatch(/hidden/);
-    expect((await settings(cookie)).data.settings.visible).toBe(false);
-    const out = await board("/leaderboard", cookie);
-    expect(out.data.hidden).toBe(true);
+    expect(wrong.status).toBe(400);
+    expect(wrong.data.errors.currentPassword.message).toMatch(
+      /not your password/,
+    );
 
-    await post({ intent: "set-visible", visible: "true" }, cookie);
-    expect((await settings(cookie)).data.settings.visible).toBe(true);
-
-    const junk = await post(
-      { intent: "set-visible", visible: "maybe" },
+    const done = await post(
+      remixFields({
+        intent: "password",
+        currentPassword: "driverush-local-1",
+        password: "newpass-2026",
+      }),
       cookie,
     );
-    expect(junk.status).toBe(400);
+    expect(done.status).toBe(200);
+    expect(await flashOf(done.headers)).toMatch(/new password/);
+    await expect(
+      signInWithPassword(me.email, "newpass-2026"),
+    ).resolves.toBeTruthy();
   });
 });

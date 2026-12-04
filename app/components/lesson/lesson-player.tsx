@@ -20,21 +20,13 @@ import { Link } from "react-router";
 
 import { InviteLine } from "~/components/account/invite-line";
 import { Icon } from "~/components/brand/icon";
-import {
-  ArrowRightIcon,
-  FreezeIcon,
-  GoogleIcon,
-  StarIcon,
-} from "~/components/brand/icons";
+import { ArrowRightIcon, FreezeIcon, StarIcon } from "~/components/brand/icons";
 import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { RankMoveLine } from "~/components/leaderboard/rank-move-line";
 import { BestNote, ResultStars, Stat } from "~/components/progress/result-card";
 import { Button } from "~/components/ui/button";
 import { analytics } from "~/lib/analytics";
 import { seesPromotions, useEntitlement } from "~/lib/auth/entitlement";
-import { useSession } from "~/lib/auth/session";
-import { googleEnabled } from "~/lib/auth/sign-in";
-import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
 import type { BlockInfo } from "~/lib/lesson/block-types";
 import type { LessonCourse } from "~/lib/lesson/lesson-course";
 import type { LessonModule } from "~/lib/lesson/lesson-types";
@@ -45,7 +37,6 @@ import {
 } from "~/lib/lesson/theory-store";
 import { bumpPracticeStreak, readPracticeStreak } from "~/lib/practice-streak";
 import { ActiveTime, useActiveTime } from "~/lib/progress/events/active-time";
-import { GUEST_PROGRESS_KEPT } from "~/lib/progress/guest-visit";
 import { usePromos } from "~/lib/promos/store";
 import { adsFor, pickByWeight } from "~/lib/promos/types";
 import { cn } from "~/lib/utils";
@@ -546,9 +537,6 @@ function LessonDone({
   const mistakesHref = course.mistakes?.(lessonId).href;
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
-  const session = useSession();
-  const showSignIn = useSignInSheet((s) => s.show);
-  const guest = session.status === "signed-out" && !GUEST_PROGRESS_KEPT;
   const days = streak ?? 1;
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center bg-paper px-4 py-10">
@@ -605,25 +593,6 @@ function LessonDone({
               ? `A streak freeze kept your ${days} days alive.`
               : `${days} days in a row: you earned a streak freeze. It covers a day you miss.`}
           </p>
-        ) : null}
-        {guest ? (
-          <div className="flex w-full items-center gap-3 rounded-soft border border-line bg-surface p-3 text-left">
-            <span className="min-w-0 flex-1 text-[14px] leading-snug text-ink-2">
-              {mistakes > 0
-                ? `Sign in to keep your ${days}-day streak and your ${mistakes} ${mistakes === 1 ? "mistake" : "mistakes"} for tomorrow.`
-                : `Sign in to keep your ${days}-day streak and this lesson for tomorrow.`}
-            </span>
-            <Button
-              type="button"
-              size="sm"
-              variant="paper"
-              className="shrink-0"
-              onClick={() => showSignIn("save-progress")}
-            >
-              {googleEnabled() ? <Icon icon={GoogleIcon} size={14} /> : null}
-              Sign in
-            </Button>
-          </div>
         ) : null}
         <div className="flex w-full flex-col gap-3">
           {/* The one thing to do next: the course's own next stop (the

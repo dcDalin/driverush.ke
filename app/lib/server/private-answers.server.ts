@@ -20,7 +20,7 @@ import type { MiddlewareFunction } from "react-router";
 import { PRIVATE_NO_STORE } from "~/lib/http-cache";
 
 const PRIVATE_PATHS =
-  /^\/(api\/(me|cron|flash)|pass|school|console|account|auth)(\/|\.data|$)/;
+  /^\/(api\/(me|cron|flash|username-available)|pass|school|console|account|auth|home|learn|leaderboard|theory|welcome|sign-in|sign-up|sign-out|forgot-password|reset-password|model-town-board\/(levels|play|learn)|road-signs\/(pelican|3d))(\/|\.data|$)/;
 const SESSION_COOKIE = /(?:^|;\s*)sb-[^=;]*-auth-token(?:\.\d+)?=/;
 
 export const privateAnswers: MiddlewareFunction<Response> = async (

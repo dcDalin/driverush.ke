@@ -10,12 +10,12 @@
 -- ===================================================
 begin;
 
-select plan(49);
+select plan(56);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
 
--- Whatever promotions the database had (the full demo seeds two) step aside.
+-- Whatever promotions the database had (the full demo seeds three) step aside.
 update public.promos set archived_at = now() where archived_at is null;
 
 create function pg_temp.hex(n int) returns text language sql as $$ select lpad(to_hex(n), 16, '0') $$;
@@ -163,6 +163,53 @@ select throws_ok(
   'a promotion keeps its kind'
 );
 
+-- ── A wrap per vehicle (owner, 2026-12-04: Faras) ──────────────────────
+insert into public.promos (id, advertiser_id, slug, title, kind, media)
+select v, pg_temp.company(), 'suv-only', 'SUV only', 'livery',
+       jsonb_build_object('wrap_suv', jsonb_build_object(
+         'hi', pg_temp.path(v, 'wrap_suv', 1), 'lo', pg_temp.path(v, 'wrap_suv', 2)))
+  from (select gen_random_uuid() as v) as x;
+select is(
+  (select media #>> '{wrap_suv,hi}' from public.promos where slug = 'suv-only'),
+  pg_temp.path((select id from public.promos where slug = 'suv-only'), 'wrap_suv', 1),
+  'a livery keeps another vehicle''s wrap in its own wrap_<car> folder'
+);
+select throws_ok(
+  $$update public.promos set active = true where slug = 'suv-only'$$,
+  'P0001', 'promo_incomplete',
+  'a livery with no saloon wrap cannot go live, whatever else it wraps'
+);
+select throws_ok(
+  $$update public.promos
+       set media = jsonb_build_object('wrap_suv', jsonb_build_object(
+             'hi', pg_temp.path(id, 'wrap', 1), 'lo', pg_temp.path(id, 'wrap', 2)))
+     where slug = 'suv-only'$$,
+  '23514', null,
+  'a vehicle''s wrap lives in its own folder, not the saloon''s'
+);
+select throws_ok(
+  $$update public.promos
+       set media = jsonb_build_object('wrap_suv', jsonb_build_object(
+             'hi', pg_temp.path(gen_random_uuid(), 'wrap_suv', 1), 'lo', pg_temp.path(id, 'wrap_suv', 2)))
+     where slug = 'suv-only'$$,
+  '23514', null,
+  'nor in another promotion''s'
+);
+select throws_ok(
+  $$update public.promos
+       set media = jsonb_build_object('wrap_bus', jsonb_build_object(
+             'hi', pg_temp.path(id, 'wrap_bus', 1), 'lo', pg_temp.path(id, 'wrap_bus', 2)))
+     where slug = 'suv-only'$$,
+  '23514', null,
+  'and only the board''s vehicles have wraps'
+);
+select ok(
+  private.is_promo_path(pg_temp.path(gen_random_uuid(), 'wrap_pickup', 1))
+    and not private.is_promo_path(pg_temp.path(gen_random_uuid(), 'wrap_bus', 1)),
+  'staff may upload into a vehicle''s wrap folder, and no made-up one'
+);
+update public.promos set archived_at = now() where slug = 'suv-only';
+
 -- ── At most 5 exclusive liveries live ──────────────────────────────────
 select is(private.promo_livery_cap(), 5, 'the cap is 5 (LIVERY_CAP in app/lib/promos/types.ts)');
 select lives_ok(
@@ -225,6 +272,16 @@ select is(
   (select e #>> '{media,wrap,hi}' from jsonb_array_elements(public.active_promos()) as e where e ->> 'slug' = 'l1'),
   'promo-media/' || pg_temp.path((select id from public.promos where slug = 'l1'), 'wrap', 1),
   'media paths come with their bucket'
+);
+
+update public.promos
+   set media = media || jsonb_build_object('wrap_hatchback', jsonb_build_object(
+         'hi', pg_temp.path(id, 'wrap_hatchback', 5), 'lo', pg_temp.path(id, 'wrap_hatchback', 6)))
+ where slug = 'l1';
+select is(
+  tests.value_as('anon', $$select e #>> '{media,wrap_hatchback,lo}' from jsonb_array_elements(public.active_promos()) as e where e ->> 'slug' = 'l1'$$),
+  'promo-media/' || pg_temp.path((select id from public.promos where slug = 'l1'), 'wrap_hatchback', 6),
+  'another vehicle''s wrap comes out with its bucket too'
 );
 
 -- ── Ads and their places ───────────────────────────────────────────────

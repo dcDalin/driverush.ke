@@ -1,20 +1,17 @@
 /**
- * DriveRush home. The Model Town Board leads, because it is what learners
- * and driving schools value and pay for most; then the road signs, then
- * theory (owner, 2026-12-03). A first visit is a landing page with one
- * button into level 1 (`HomeLanding`); a learner who has begun gets their
- * own page, "What should we do today?" (`HomeToday`). Then a quiet row
- * naming the driving schools whose colours the board's cars wear.
+ * DriveRush's public landing page (`/`, owner 2026-12-04: accounts are
+ * required, so `/` is for people who have not signed up yet). The Model
+ * Town Board leads, then the road signs, then theory (owner, 2026-12-03);
+ * every Start makes the account first (`HomeLanding`). Then a quiet row
+ * naming the driving schools whose colours the board's cars wear. One
+ * prerendered file for everyone: a signed-in visitor is sent to their own
+ * home (`/home`, `app-home.tsx`) by a head script before it paints.
  */
-import { useCourseStart } from "~/components/board/use-course-start";
 import { HomeLanding } from "~/components/home/home-landing";
 import { HomeSchools } from "~/components/home/home-schools";
-import { HomeToday } from "~/components/home/home-today";
-import { useSession } from "~/lib/auth/session";
 import { freeLabel } from "~/lib/board/free-copy";
 import { rootSchools } from "~/lib/board/poster";
 import { theoryOn } from "~/lib/lesson/theory-flag";
-import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 import { ogCardAlt, ogCardPath } from "~/lib/og-cards";
 import { SIGN_COUNT } from "~/lib/road-signs";
 import {
@@ -24,7 +21,6 @@ import {
   ROAD_SIGN_KEYWORDS,
   websiteLd,
 } from "~/lib/site";
-import { useSignProgress } from "~/lib/use-sign-progress";
 
 import type { Route } from "./+types/home";
 
@@ -37,7 +33,7 @@ export function meta({ matches }: Route.MetaArgs) {
       title: theoryOn()
         ? "Model Town Board practice, Kenya road signs and driving theory"
         : "Model Town Board practice and Kenya road signs",
-      description: `Practise the Model Town Board online, from lanes and the roundabout to routes and parking, then learn ${SIGN_COUNT} Kenyan road signs${theoryOn() ? " and the driving theory" : ""} for your NTSA test. ${freeLabel()}, no account needed.`,
+      description: `Practise the Model Town Board online, from lanes and the roundabout to routes and parking, then learn ${SIGN_COUNT} Kenyan road signs${theoryOn() ? " and the driving theory" : ""} for your NTSA test. ${freeLabel()} with a free account.`,
       path: "/",
       extraKeywords: [...BOARD_KEYWORDS, ...ROAD_SIGN_KEYWORDS],
       ogImage: ogCardPath("board", rootSchools(matches)),
@@ -62,36 +58,8 @@ function stripContext<T extends { "@context"?: unknown }>(
 export default function Home() {
   return (
     <main className="min-h-screen text-ink">
-      <HomePage />
+      <HomeLanding />
       <HomeSchools />
     </main>
   );
-}
-
-/**
- * Which page a learner gets. The server and the first paint always draw
- * the first visit (`/` is built ahead of time, the same file for
- * everyone); it becomes the learner's own once their saved progress is
- * read on the phone and says they have begun something, or they are
- * signed in.
- */
-function HomePage() {
-  const board = useCourseStart();
-  const theory = useTheoryProgress();
-  const signs = useSignProgress();
-  const session = useSession();
-  const theoryReady = !theoryOn() || theory.ready;
-  const signsBegun = Boolean(
-    signs &&
-    (Object.keys(signs.pelican ?? {}).length > 0 ||
-      Object.keys(signs["3d"] ?? {}).length > 0),
-  );
-  const begun =
-    board.ready &&
-    theoryReady &&
-    (board.done > 0 ||
-      (theoryOn() && theory.started) ||
-      signsBegun ||
-      session.status === "signed-in");
-  return begun ? <HomeToday /> : <HomeLanding />;
 }

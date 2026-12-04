@@ -11,12 +11,12 @@
  *     account only) and clears the cookies.
  */
 import * as React from "react";
-import { useFetcher } from "react-router";
+import { useFetcher, useNavigate } from "react-router";
 import { toast } from "sonner";
 
 import { analytics } from "~/lib/analytics";
+import { signUpHref } from "~/lib/auth/hrefs";
 import { useSession } from "~/lib/auth/session";
-import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
 import { claimPending } from "~/lib/invites/code";
 import type { action } from "~/routes/api/me.referral";
 
@@ -24,7 +24,7 @@ export const REFERRAL_PATH = "/api/me/referral";
 
 export function InviteWelcome() {
   const session = useSession();
-  const show = useSignInSheet((s) => s.show);
+  const navigate = useNavigate();
   const done = React.useRef(false);
 
   React.useEffect(() => {
@@ -47,10 +47,13 @@ export function InviteWelcome() {
       duration: 12000,
       action:
         session.status === "signed-out"
-          ? { label: "Make an account", onClick: () => show("account") }
+          ? {
+              label: "Make an account",
+              onClick: () => void navigate(signUpHref("/home")),
+            }
           : undefined,
     });
-  }, [session.status, show]);
+  }, [session.status, navigate]);
 
   return null;
 }
@@ -75,7 +78,11 @@ export function ReferralClaim() {
       return;
     if (answer.status === "claimed") {
       analytics.referralClaimed({ status: "claimed" });
-      toast.success(`You joined through ${answer.inviter}'s invite.`);
+      // A username (owner, 2026-12-04), or "your friend" when it has none.
+      const inviter = /\s/.test(answer.inviter)
+        ? answer.inviter
+        : `@${answer.inviter}`;
+      toast.success(`You joined through ${inviter}'s invite.`);
       return;
     }
     analytics.referralClaimed({ status: "refused", reason: answer.reason });

@@ -3,8 +3,12 @@
  * the app on 5739, the fake Paystack on 5738, the nightly
  * job's secret. In DriveRush's block of ports (5730-5742).
  */
-export const PERSONAS_PORT = 5739;
-export const FAKE_PAYSTACK_PORT = 5738;
+/** E2E_PERSONAS_PORT moves it when 5739 is taken by another checkout. */
+export const PERSONAS_PORT = Number(process.env.E2E_PERSONAS_PORT ?? 5739);
+/** E2E_FAKE_PAYSTACK_PORT moves it when 5738 is taken by another checkout. */
+export const FAKE_PAYSTACK_PORT = Number(
+  process.env.E2E_FAKE_PAYSTACK_PORT ?? 5738,
+);
 
 export const PERSONAS_ENV = {
   PAYSTACK_SECRET_KEY: "sk_test_e2e_fake",

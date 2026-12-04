@@ -27,6 +27,7 @@ import { listMyMemberInvites, listMySchools } from "~/database/schools/queries";
 import {
   anonClient,
   makeAccount,
+  onboard,
   payThroughSchool,
   schoolIdBySlug,
   seededBranchId,
@@ -163,11 +164,12 @@ describe("school invites", () => {
       ).error,
     ).toBeNull();
 
-    await serviceClient().auth.admin.createUser({
+    const made = await serviceClient().auth.admin.createUser({
       email,
       password: "driverush-local-1",
       email_confirm: true,
     });
+    await onboard(made.data.user!.id, "invited");
     const learner = await signInWithPassword(email);
     const invites = await listMySchoolInvites(learner);
     expect(invites.map((i) => i.school).sort()).toEqual([

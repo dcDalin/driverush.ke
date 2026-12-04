@@ -131,6 +131,25 @@ const ROUTES: Record<string, Entry> = {
   },
   "routes/share-landing": { group: "Share landing", path: "/s" },
   "routes/auth-callback": { group: "Account", path: "/auth/callback" },
+  // The account pages and the profile (owner, 2026-12-04).
+  "routes/auth/sign-in": { group: "Sign in", path: "/sign-in" },
+  "routes/auth/sign-up": { group: "Sign up", path: "/sign-up" },
+  "routes/auth/sign-up-confirm": {
+    group: "Sign up",
+    path: "/sign-up/confirm",
+  },
+  "routes/auth/forgot-password": {
+    group: "Sign in",
+    path: "/forgot-password",
+  },
+  "routes/auth/reset-password": { group: "Sign in", path: "/reset-password" },
+  "routes/welcome": { group: "Onboarding", path: "/welcome" },
+  "routes/app-home": { group: "Home (signed in)", path: "/home" },
+  "routes/profile": {
+    group: "Profile",
+    template: "/:username",
+    path: "/:username",
+  },
   "routes/pass": { group: "Pass", path: "/pass" },
   "routes/pass-done": { group: "Pass", path: "/pass/done" },
   "routes/account-schools": { group: "Account", path: "/account/schools" },

@@ -1,4 +1,4 @@
-/** The sign-in sheet's forms. */
+/** The account forms: sign in, sign up, codes and passwords. */
 import { z } from "zod";
 
 import {
@@ -33,3 +33,42 @@ export const PasswordResetSchema = z.object({
   password: NewPasswordSchema,
 });
 export type PasswordResetSchemaTypes = z.infer<typeof PasswordResetSchema>;
+
+// The account pages (owner, 2026-12-04: server actions on their own pages,
+// in place of the sign-in sheet). Each carries where to go after (`next`,
+// made safe by the action).
+const Next = z.string().max(2048).optional();
+
+export const SignInFormSchema = PasswordSignInSchema.extend({ next: Next });
+export type SignInFormSchemaTypes = z.input<typeof SignInFormSchema>;
+
+export const SignUpFormSchema = SignUpSchema.extend({ next: Next });
+export type SignUpFormSchemaTypes = z.input<typeof SignUpFormSchema>;
+
+export const ConfirmCodeFormSchema = VerifyEmailCodeSchema.extend({
+  intent: z.literal("confirm"),
+  next: Next,
+});
+export type ConfirmCodeFormSchemaTypes = z.input<typeof ConfirmCodeFormSchema>;
+
+export const ForgotPasswordFormSchema = PasswordResetRequestSchema.extend({
+  next: Next,
+});
+export type ForgotPasswordFormSchemaTypes = z.input<
+  typeof ForgotPasswordFormSchema
+>;
+
+export const ResetPasswordFormSchema = PasswordResetSchema.extend({
+  next: Next,
+});
+export type ResetPasswordFormSchemaTypes = z.input<
+  typeof ResetPasswordFormSchema
+>;
+
+/** Settings: a new password, with the one they have now. */
+export const ChangePasswordSchema = z.object({
+  intent: z.literal("password"),
+  currentPassword: PasswordSchema,
+  password: NewPasswordSchema,
+});
+export type ChangePasswordSchemaTypes = z.input<typeof ChangePasswordSchema>;

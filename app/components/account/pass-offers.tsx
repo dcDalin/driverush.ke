@@ -9,6 +9,7 @@
  * the page keeps one main action.
  */
 import type * as React from "react";
+import { Link } from "react-router";
 import { HoneypotInputs } from "remix-utils/honeypot/react";
 
 import { Icon } from "~/components/brand/icon";
@@ -23,7 +24,7 @@ import {
 } from "~/components/ui/card";
 import { ControlSize } from "~/components/ui/control-size";
 import { SelectField, ServerFormProvider } from "~/components/ui/forms/server";
-import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
+import { signInHref } from "~/lib/auth/hrefs";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { useServerForm } from "~/lib/forms/use-server-form";
 import { theoryOn } from "~/lib/lesson/theory-flag";
@@ -303,7 +304,6 @@ export function OwnPassPreview({
   price: number;
   days: number;
 }) {
-  const show = useSignInSheet((s) => s.show);
   return (
     <OfferCard
       title="On your own"
@@ -311,14 +311,8 @@ export function OwnPassPreview({
       terms={`Once, for ${days} days. No subscription.`}
       more="Sign in first: the pass is kept on your account, on every phone you use, and your progress so far comes with you."
     >
-      <Button
-        type="button"
-        variant="rush"
-        size="xl"
-        className="w-full"
-        onClick={() => show("pass")}
-      >
-        Sign in to pay {kes(price)}
+      <Button asChild variant="rush" size="xl" className="w-full">
+        <Link to={signInHref("/pass")}>Sign in to pay {kes(price)}</Link>
       </Button>
     </OfferCard>
   );

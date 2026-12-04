@@ -184,7 +184,7 @@ function PromoModal({
           {kinds.length === 0 ? (
             <p className="m-0 text-[14px] text-ink-3">
               {useSchool
-                ? "It wears the school's live livery: its saloon wrap and roof board. Nothing to upload."
+                ? "It wears the school's live livery: its cars and roof board. Nothing to upload."
                 : "Save the details to choose its pictures."}
             </p>
           ) : (

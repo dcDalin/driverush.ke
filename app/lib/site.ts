@@ -58,7 +58,7 @@ export const SITE = {
   /** Tagline used in title templates and as the default description suffix. */
   tagline: "Model Town Board and road signs practice for the NTSA test",
   description:
-    "DriveRush lets you practise the Model Town Board and memorise Kenyan road signs for the NTSA test. Drive the board, then train on the Pelican chart or in 3D. Free, no signup.",
+    "DriveRush lets you practise the Model Town Board and memorise Kenyan road signs for the NTSA test. Drive the board, then train on the Pelican chart or in 3D. Free with an account.",
   keywords: [
     // Brand — surface us on direct queries
     "DriveRush",

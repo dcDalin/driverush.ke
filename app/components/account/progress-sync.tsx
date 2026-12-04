@@ -2,33 +2,22 @@
  * Runs progress saving for the whole app (mounted once in the shell):
  *
  *   - signed in: keeps progress on the account (`~/lib/progress/sync`);
- *   - signed out after being signed in: clears the phone and reloads, so the
- *     next person starts clean;
- *   - a guest: once per visit, a quiet toast that their progress lasts
- *     the visit (never during a lesson: it waits for the course page),
- *     the first time they make some (or at once if progress from before
- *     accounts is waiting), with a button that opens the sign-in sheet.
+ *   - signed out with an account's progress still on the phone (after
+ *     `/sign-out`, or a session that ended): clears it and the service
+ *     worker's saved pages, so the next person starts clean. Only when
+ *     online: offline, a session that could not be refreshed is not a sign
+ *     out (owner, 2026-12-04: accounts are required; there are no guests).
  */
 import * as React from "react";
 import { toast } from "sonner";
 
 import { useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
-import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
-import { LEGACY_KEY, PROGRESS_KEYS } from "~/lib/progress/keys";
-
-const NUDGED_KEY = "driverush:nudged";
-const WATCH_EVERY_MS = 3000;
-
-function snapshot() {
-  return Object.values(PROGRESS_KEYS)
-    .map((key) => window.localStorage.getItem(key) ?? "")
-    .join("\u0000");
-}
+import { forgetSavedPages } from "~/lib/offline/forget-saved-pages";
+import { SYNCED_USER_KEY } from "~/lib/progress/keys";
 
 export function ProgressSync() {
   const session = useSession();
-  const show = useSignInSheet((s) => s.show);
   const userId = session.status === "signed-in" ? session.user.id : null;
   const entitlement = useEntitlement();
   const own = entitlement?.own_track_id ?? null;
@@ -81,10 +70,14 @@ export function ProgressSync() {
     };
   }, [userId]);
 
-  // Signed out after being signed in: clear the phone.
+  // Signed out with an account's progress on the phone: clear it.
   React.useEffect(() => {
-    if (session.status !== "signed-out" || !wasSignedIn.current) return;
+    if (session.status !== "signed-out" || !navigator.onLine) return;
+    if (!wasSignedIn.current && !window.localStorage.getItem(SYNCED_USER_KEY))
+      return;
+    const reload = wasSignedIn.current;
     wasSignedIn.current = false;
+    forgetSavedPages();
     void Promise.all([
       import("~/lib/progress/sync"),
       // The next person on this phone gets a new device id; the account's
@@ -94,41 +87,9 @@ export function ProgressSync() {
         .catch(() => undefined),
     ]).then(([{ clearAccountProgress }]) => {
       clearAccountProgress();
-      window.location.reload();
+      if (reload) window.location.reload();
     });
   }, [session.status]);
-
-  // A guest: nudge once per visit.
-  React.useEffect(() => {
-    if (session.status !== "signed-out") return;
-    if (window.sessionStorage.getItem(NUDGED_KEY)) return;
-    const nudge = (message: string) => {
-      window.sessionStorage.setItem(NUDGED_KEY, "1");
-      toast(message, {
-        duration: 10000,
-        action: { label: "Save it", onClick: () => show("save-progress") },
-      });
-    };
-    if (window.localStorage.getItem(LEGACY_KEY)) {
-      nudge(
-        "Your progress from before is kept. Sign in to save it to your account.",
-      );
-      return;
-    }
-    const start = snapshot();
-    const timer = window.setInterval(() => {
-      if (snapshot() === start) return;
-      // Never in the middle of a lesson, a review or a road test: it would
-      // cover the lesson's bar at the first moment of delight. It waits
-      // for the course page, or any other page.
-      if (/^\/theory\/./.test(window.location.pathname)) return;
-      window.clearInterval(timer);
-      // True to the rule (`guest-visit.ts`): a guest's progress lasts the
-      // visit.
-      nudge("Saved on this device for this visit. Sign in to keep it.");
-    }, WATCH_EVERY_MS);
-    return () => window.clearInterval(timer);
-  }, [session.status, show]);
 
   return null;
 }

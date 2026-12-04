@@ -220,7 +220,7 @@ const FALLBACK: ResolvedShare = {
   kind: "unknown",
   headline: "Someone sent you DriveRush",
   detail:
-    "Practise the Model Town Board and memorise Kenyan road signs for the NTSA test. Free, no signup.",
+    "Practise the Model Town Board and memorise Kenyan road signs for the NTSA test. Free with an account.",
   ctaHref: "/#try-now",
   ctaLabel: "Start training",
 };
@@ -251,7 +251,7 @@ export function resolveShare(params: URLSearchParams): ResolvedShare {
         valid: true,
         kind,
         headline: `They recalled ${total} Kenyan road ${total === 1 ? "sign" : "signs"} ${how}`,
-        detail: `${firstTry} of ${total} on the first try. Train on the Pelican chart or in 3D, free and no signup.`,
+        detail: `${firstTry} of ${total} on the first try. Train on the Pelican chart or in 3D, free with an account.`,
         ctaHref: kind === "pelican" ? "/road-signs/pelican" : "/road-signs/3d",
         ctaLabel: "Try the sign trainer",
       };
@@ -268,7 +268,7 @@ export function resolveShare(params: URLSearchParams): ResolvedShare {
           total === 1
             ? "They drove a Model Town Board task"
             : `They drove ${total} Model Town Board tasks`,
-        detail: `${firstTry} of ${total} clean on the first try. Drive the board yourself: pick your lane, take the roundabout, and get told which rule you broke. Free, no signup.`,
+        detail: `${firstTry} of ${total} clean on the first try. Drive the board yourself: pick your lane, take the roundabout, and get told which rule you broke. Free with an account.`,
         ctaHref: "/model-town-board/play",
         ctaLabel: "Drive the board",
       };
@@ -285,8 +285,8 @@ export function resolveShare(params: URLSearchParams): ResolvedShare {
         headline: milestoneLine(moment, n, "They"),
         detail:
           moment === "passed"
-            ? "They practised on DriveRush: the Model Town Board and the road signs, free, no signup. Your turn."
-            : "Drive the Model Town Board yourself: pick your lane, take the roundabout, and get told which rule you broke. Free, no signup.",
+            ? "They practised on DriveRush: the Model Town Board and the road signs, free with an account. Your turn."
+            : "Drive the Model Town Board yourself: pick your lane, take the roundabout, and get told which rule you broke. Free with an account.",
         ctaHref: "/model-town-board",
         ctaLabel: "Start the board",
       };

@@ -376,8 +376,6 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.promo_ready(promos)', 'service_role', 'none', '', 'called by promos_before_write'),
   ('private.promo_row_changes(jsonb, jsonb)', 'service_role', 'none', '', 'called by audit_promo_change, audit_advertiser_change'),
   -- Points and leaderboards (owner, 2026-12-03)
-  ('private.valid_display_name(text)', 'authenticated', 'public', 'a pure check of its argument; reads no table', 'CHECK on profiles.display_name (learners update their row), set_my_leaderboard_settings'),
-  ('private.short_name(text)', 'service_role', 'none', '', 'called by leaderboard_entries, my_leaderboard_settings'),
   ('private.points_week(timestamp with time zone)', 'service_role', 'none', '', 'points and leaderboard functions'),
   ('private.points_week_start(date)', 'service_role', 'none', '', 'called by raise_points'),
   ('private.score_points(text, numeric)', 'service_role', 'none', '', 'called by apply_learner_event, refresh_learner_points'),
@@ -386,16 +384,32 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.can_read_school_board(uuid, timestamp with time zone)', 'service_role', 'none', '', 'called by leaderboard, my_leaderboard_rank'),
   ('private.leaderboard_entries(text, text, uuid, timestamp with time zone)', 'service_role', 'none', '', 'called by leaderboard, my_leaderboard_rank'),
   ('private.leaderboard_school(uuid, uuid, timestamp with time zone)', 'service_role', 'none', '', 'called by leaderboard, my_leaderboard_school'),
-  ('leaderboard(text, text, uuid, integer)', 'anon', 'public', 'no ids; a school''s board private.can_read_school_board', '/leaderboard, school overview, /api/leaderboard'),
-  ('private.leaderboard(text, text, uuid, integer)', 'anon', 'public', 'no ids; a school''s board private.can_read_school_board', '/leaderboard, school overview, /api/leaderboard'),
+  ('leaderboard(text, text, uuid, integer)', 'authenticated', 'public', 'no ids; private learners masked; a school''s board private.can_read_school_board', '/leaderboard, school overview, /api/leaderboard'),
+  ('private.leaderboard(text, text, uuid, integer)', 'authenticated', 'public', 'no ids; private learners masked; a school''s board private.can_read_school_board', '/leaderboard, school overview, /api/leaderboard'),
   ('my_leaderboard_rank(text, text, uuid)', 'authenticated', 'self', 'answers for auth.uid(); a school''s board private.can_read_school_board', '/leaderboard, /api/me/leaderboard-rank'),
   ('private.my_leaderboard_rank(text, text, uuid)', 'authenticated', 'self', 'answers for auth.uid(); a school''s board private.can_read_school_board', '/leaderboard, /api/me/leaderboard-rank'),
   ('my_leaderboard_school()', 'authenticated', 'self', 'answers for auth.uid()', '/leaderboard'),
   ('private.my_leaderboard_school()', 'authenticated', 'self', 'answers for auth.uid()', '/leaderboard'),
-  ('my_leaderboard_settings()', 'authenticated', 'self', 'answers for auth.uid()', '/account/settings'),
-  ('private.my_leaderboard_settings()', 'authenticated', 'self', 'answers for auth.uid()', '/account/settings'),
-  ('set_my_leaderboard_settings(text, boolean)', 'authenticated', 'self', 'changes auth.uid()''s own profile only', '/account/settings'),
-  ('private.set_my_leaderboard_settings(text, boolean)', 'authenticated', 'self', 'changes auth.uid()''s own profile only', '/account/settings'),
+  -- Profiles, usernames and privacy (owner, 2026-12-04)
+  ('private.reserved_usernames()', 'service_role', 'none', '', 'called by username_problem'),
+  ('private.username_problem(text)', 'service_role', 'none', '', 'called by valid_username, username_available, write_my_profile'),
+  ('private.valid_username(text)', 'service_role', 'none', '', 'CHECK on profiles.username (written only by owner-rights functions)'),
+  ('private.valid_full_name(text)', 'service_role', 'none', '', 'called by write_my_profile'),
+  ('private.mask_username(text)', 'service_role', 'none', '', 'called by leaderboard, profile_by_username, shown_username'),
+  ('private.mask_name(text)', 'service_role', 'none', '', 'tests; any page that shows a private name'),
+  ('private.shown_username(text, boolean)', 'service_role', 'none', '', 'called by claim_referral, my_referrals, reward_referral'),
+  ('private.can_see_learner(uuid, timestamp with time zone)', 'service_role', 'none', '', 'called by profile_by_username'),
+  ('private.write_my_profile(text, text, boolean, boolean)', 'service_role', 'none', '', 'called by complete_onboarding, update_my_profile'),
+  ('my_profile()', 'authenticated', 'self', 'answers for auth.uid()', 'the gate (every product page), /welcome, /account/settings'),
+  ('private.my_profile()', 'authenticated', 'self', 'answers for auth.uid()', 'the gate (every product page), /welcome, /account/settings'),
+  ('username_available(text)', 'authenticated', 'public', 'says only whether a name is free', '/api/username-available'),
+  ('private.username_available(text)', 'authenticated', 'public', 'says only whether a name is free', '/api/username-available'),
+  ('complete_onboarding(text, text, boolean)', 'authenticated', 'self', 'changes auth.uid()''s own profile only, once', '/welcome'),
+  ('private.complete_onboarding(text, text, boolean)', 'authenticated', 'self', 'changes auth.uid()''s own profile only, once', '/welcome'),
+  ('update_my_profile(text, text, boolean)', 'authenticated', 'self', 'changes auth.uid()''s own profile only', '/account/settings'),
+  ('private.update_my_profile(text, text, boolean)', 'authenticated', 'self', 'changes auth.uid()''s own profile only', '/account/settings'),
+  ('profile_by_username(text)', 'authenticated', 'public', 'a private profile masked unless private.can_see_learner', '/:username'),
+  ('private.profile_by_username(text)', 'authenticated', 'public', 'a private profile masked unless private.can_see_learner', '/:username'),
   -- Learner invites (owner, 2026-12-03)
   ('private.invite_code_alphabet()', 'service_role', 'none', '', 'called by new_invite_code'),
   ('private.new_invite_code()', 'service_role', 'none', '', 'default of profiles.invite_code (handle_new_user)'),
@@ -470,7 +484,7 @@ insert into tests.table_access (tbl, anon, authenticated, reads, writes) values
   ('referral_rewards', '', 'SELECT', 'the inviter; staff', 'reward_referral (settle_payment), reverse_referral (refund_payment); append-only'),
   ('payments', '', 'SELECT(amount_kes, branch_id, created_at, driverush_share_kes, fee_kes, id, plan_id, provider, provider_ref, school_id, school_share_kes, settled_at, status)', 'payer; school owner; staff (admins via school_earnings); never raw, checkout_url, payer_user_id', 'start_pass_checkout; settle/fail/refund_payment (service role)'),
   ('plans', 'SELECT', 'SELECT', 'anyone (active); staff (all)', 'migrations'),
-  ('profiles', '', 'SELECT, UPDATE(avatar_url, full_name)', 'own; staff', 'own name and avatar; handle_new_user'),
+  ('profiles', '', 'SELECT', 'own; staff', 'handle_new_user; complete_onboarding, update_my_profile'),
   ('school_branches', '', 'SELECT', 'staff; school members; linked learners', 'school_create_branch, school_update_branch, school_update_branch_details'),
   ('school_member_branches', '', 'SELECT', 'staff; school members', 'school_add_admin, school_set_admin_branches'),
   ('school_member_invites', '', 'SELECT', 'staff; school owner', 'school_add_admin, admin_* functions, match_pending_invites'),
@@ -545,7 +559,6 @@ insert into tests.policy_access (tbl, policy, cmd, roles) values
   ('plans', 'plans: guests read active', 'SELECT', 'anon'),
   ('plans', 'plans: signed-in read active, staff read all', 'SELECT', 'authenticated'),
   ('profiles', 'profiles: read own or staff', 'SELECT', 'authenticated'),
-  ('profiles', 'profiles: update own', 'UPDATE', 'authenticated'),
   ('school_branches', 'school_branches: staff, members and linked learners read', 'SELECT', 'authenticated'),
   ('school_member_branches', 'school_member_branches: staff and members read', 'SELECT', 'authenticated'),
   ('school_member_invites', 'school_member_invites: staff and owner read', 'SELECT', 'authenticated'),
@@ -599,7 +612,9 @@ grant select on all tables in schema tests to anon, authenticated, service_role;
 -- ── Personas ───────────────────────────────────────────────────────────
 -- tests.make_persona creates an account the way Supabase Auth does
 -- (auth.users; handle_new_user adds the profile and `user` role), confirmed
--- unless p_confirmed is false, optionally with a platform role.
+-- unless p_confirmed is false, optionally with a platform role, and
+-- onboarded (owner, 2026-12-04: a username `<label>_<n>`, public) unless
+-- p_onboarded is false.
 -- tests.become switches the transaction to a caller: 'anon', 'service', a
 -- user id (password session) or 'otp:<user id>' (emailed-code session).
 -- tests.sqlstate_as and tests.value_as run one statement as that caller and
@@ -611,7 +626,8 @@ create function tests.make_persona(
   p_label text,
   p_role public.app_role default null,
   p_confirmed boolean default true,
-  p_email text default null
+  p_email text default null,
+  p_onboarded boolean default true
 )
 returns uuid
 language plpgsql
@@ -631,6 +647,12 @@ begin
   );
   if p_role is not null then
     insert into public.user_roles (user_id, role) values (v_id, p_role) on conflict do nothing;
+  end if;
+  if p_onboarded then
+    update public.profiles
+       set username = left(regexp_replace(lower(p_label), '[^a-z0-9_]+', '_', 'g'), 14) || '_' || v_n,
+           onboarded_at = now()
+     where id = v_id;
   end if;
   return v_id;
 end;

@@ -196,6 +196,8 @@ begin
 
   select jsonb_build_object(
     'learner', (select jsonb_build_object('user_id', p.id, 'email', p.email, 'full_name', p.full_name,
+                                          'username', p.username, 'is_private', p.is_private,
+                                          'onboarded_at', p.onboarded_at,
                                           'joined_at', u.created_at, 'last_sign_in_at', u.last_sign_in_at)
                   from public.profiles as p join auth.users as u on u.id = p.id where p.id = p_user_id),
     'chosen_track_id', private.chosen_track_id(p_user_id),

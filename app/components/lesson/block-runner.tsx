@@ -29,7 +29,6 @@ import {
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog";
 import { Button, buttonVariants } from "~/components/ui/button";
-import { useSession } from "~/lib/auth/session";
 import { BLOCK_TYPES, type BlockInfo } from "~/lib/lesson/block-types";
 import type { BlockResult, SavedLesson } from "~/lib/lesson/theory-store";
 import { playSfx } from "~/lib/sounds";
@@ -38,7 +37,6 @@ import { cn } from "~/lib/utils";
 import { AnswerKeys } from "./answer-keys";
 import { warmLessonSounds } from "./feel";
 import { glideTo, markStepShown } from "./glide";
-import { GuestBanner } from "./guest-banner";
 import { IdleNudge } from "./idle-nudge";
 import {
   ActionsContext,
@@ -544,7 +542,6 @@ export function PlayerFrame({
   children: React.ReactNode;
 }) {
   const navigate = useNavigate();
-  const guest = useSession().status === "signed-out";
   const {
     runtime,
     actions,
@@ -651,8 +648,6 @@ export function PlayerFrame({
                 <Icon icon={SoundIcon} size={20} />
               </Button>
             </div>
-            {/* A guest is told on every lesson page that nothing is kept. */}
-            {runtime.preview ? null : <GuestBanner />}
           </header>
 
           {paged ? (
@@ -712,9 +707,8 @@ export function PlayerFrame({
               <AlertDialogHeader>
                 <AlertDialogTitle>Leave the lesson?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  {guest
-                    ? "You are not signed in: what you have answered lasts only while this tab is open. Sign in to keep it."
-                    : "What you have answered so far is kept: you can carry on from here."}
+                  What you have answered so far is kept: you can carry on from
+                  here.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

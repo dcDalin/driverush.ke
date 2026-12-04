@@ -36,7 +36,8 @@ const KEY = "__drE2eCaption";
 
 /** Who acts in a journey: one colour each in the caption. */
 export type Who =
-  | "Guest"
+  /** Not signed in: reads the public pages, is sent to sign in elsewhere. */
+  | "Visitor"
   | "Learner"
   /** A learner's friend, brought by their invite link. */
   | "Friend"
@@ -50,7 +51,7 @@ export type Who =
   | "Time";
 
 const COLOUR: Record<Who, string> = {
-  Guest: "#5c6370",
+  Visitor: "#5c6370",
   Learner: "#1f8a4c",
   Friend: "#0f6e9f",
   "Phone A": "#1f8a4c",

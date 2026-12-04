@@ -106,6 +106,7 @@ if (mode === "build") {
       subject: name,
       html: authTemplateHtml(name)
         .replaceAll("{{ .Token }}", "482913")
+        .replaceAll("{{ .Email }}", "wanjiku@example.com")
         .replaceAll("{{ .SiteURL }}", origin),
     };
   const index = Object.entries(samples)

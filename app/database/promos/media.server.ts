@@ -8,6 +8,7 @@
  * promotion's `media`, and removes the file it replaced.
  *
  *   wrap        square: 2048 (hi) and 1024 (lo), the saloon's UV wrap
+ *   wrap_<car>  the same for another vehicle (hatchback, suv, pickup, ...)
  *   top_board   1024 wide, with its size in metres, corner cut and edge
  *   billboard   1536 x 512 (cropped to fill)
  *   shop_board  1024 x 384 (cropped to fill)
@@ -16,7 +17,11 @@
  */
 import { createHash } from "node:crypto";
 
-import type { PromoMediaKind } from "~/schemas/promos";
+import {
+  isWrapKind,
+  type PromoMediaKind,
+  type PromoWrapKind,
+} from "~/schemas/promos";
 
 import { fail, ok, type Result } from "../result";
 import { logoFormat } from "../schools/logo.server";
@@ -32,7 +37,7 @@ type Size = { width: number; height?: number; fit?: "cover" | "inside" };
 
 /** The sizes each kind is stored at (the budget the scenes are built for). */
 export const PROMO_MEDIA_SIZES: Record<
-  Exclude<PromoMediaKind, "wrap">,
+  Exclude<PromoMediaKind, PromoWrapKind>,
   Size
 > & { wrap: { hi: Size; lo: Size } } = {
   wrap: {
@@ -131,14 +136,14 @@ export async function uploadPromoMedia({
 
   let value: Json;
   try {
-    if (kind === "wrap") {
+    if (isWrapKind(kind)) {
       const { default: sharp } = await import("sharp");
       const meta = await sharp(input, {
         limitInputPixels: MAX_PIXELS,
       }).metadata();
       if (!meta.width || meta.width !== meta.height) {
         return fail(
-          "A car wrap is square, like the art pipeline's saloon-wrap4-hi.webp.",
+          "A car wrap is square, like the art pipeline's <car>-wrap4-hi.webp.",
         );
       }
       const [hi, lo] = await Promise.all([

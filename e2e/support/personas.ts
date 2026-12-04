@@ -16,47 +16,19 @@
  * Everything a test makes is named for the clean-up (`test/support/leftovers.ts`):
  * schools `e2e-…`, accounts `@e2e.test`.
  */
-import { execFileSync } from "node:child_process";
-
 import type {
   Browser,
   BrowserContext,
   BrowserContextOptions,
   Page,
 } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
-
-import type { Database } from "~/database/types";
 
 import { PERSONAS_ENV } from "./env";
 import { signInWithPassword } from "./flows";
 import { test as base } from "./teach";
 
-let stack: { url: string; serviceKey: string } | null = null;
-
-function localStack() {
-  if (stack) return stack;
-  const out = execFileSync("npx", ["supabase", "status", "-o", "env"], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "ignore"],
-  });
-  const env = Object.fromEntries(
-    out
-      .split("\n")
-      .map((line) => line.match(/^([A-Z_]+)="?(.*?)"?$/))
-      .filter((m): m is RegExpMatchArray => m !== null)
-      .map((m) => [m[1], m[2]]),
-  );
-  stack = { url: env.API_URL!, serviceKey: env.SERVICE_ROLE_KEY! };
-  return stack;
-}
-
-export function serviceDb() {
-  const { url, serviceKey } = localStack();
-  return createClient<Database>(url, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
+export { serviceDb } from "./db";
+import { localStack, serviceDb } from "./db";
 
 /** Sessions kept for the run, one per person. */
 const sessions = new Map<

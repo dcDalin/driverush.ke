@@ -1,7 +1,8 @@
 /**
- * The two promotion fixtures (seed/fixtures/promos/), published and switched
- * on by the su the way `npm run promo:publish <slug> -- --live` does: the
- * heltz school's exclusive livery and the made-up Savanna Tyres ad.
+ * The promotion fixtures (seed/fixtures/promos/), published and switched on
+ * by the su the way `npm run promo:publish <slug> -- --live` does: Faras's
+ * exclusive livery (a premium client, owner 2026-12-04), the heltz school's
+ * exclusive livery and the made-up Savanna Tyres ad.
  * Folders of promotions the last seed made (a reset gives new ids) are
  * removed from promo-media first.
  */

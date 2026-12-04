@@ -189,10 +189,6 @@ export const analytics = {
     question_index: number;
   }) => emit("sign_challenge_answered", args),
 
-  /** Visitor finished the ten-sign check on the homepage. */
-  signCheckCompleted: (args: { correct: number; total: number }) =>
-    emit("sign_check_completed", args),
-
   // ----- sign trainers -----
 
   /** Pelican chart run kicked off. */
@@ -670,6 +666,15 @@ export const analytics = {
     );
     emit("invite_opened", {});
   },
+
+  // ----- accounts (owner, 2026-12-04: accounts are required) -----
+
+  /** The sign-up form was sent (the code email goes next). */
+  signUpSubmitted: (args: { next: string }) => emit("sign_up_submitted", args),
+
+  /** /welcome was sent: a name, a username and public or private. */
+  onboardingSubmitted: (args: { is_private: boolean }) =>
+    emit("onboarding_submitted", args),
 
   /**
    * A new account asked to be recorded as invited (PostHog only):

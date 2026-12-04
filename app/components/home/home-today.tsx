@@ -146,7 +146,7 @@ export function HomeToday() {
         {theory.started ? (
           <TheoryToday lessonsDone={theory.done} lessonsTotal={theory.total} />
         ) : null}
-        <HomeAccount levelsDone={board.done} lessonsDone={theory.done} />
+        <HomeAccount />
         <LeaderboardRowLink />
       </div>
     </section>

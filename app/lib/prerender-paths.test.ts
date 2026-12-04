@@ -50,11 +50,33 @@ describe("prerenderPaths", () => {
       "/",
       "/road-signs",
       "/model-town-board",
-      "/model-town-board/play",
       "/sitemap.xml",
     ]) {
       expect(paths).toContain(path);
     }
+  });
+
+  it("never builds a page behind the sign-in wall or an account page (owner, 2026-12-04)", () => {
+    for (const path of [
+      "/home",
+      "/learn",
+      "/welcome",
+      "/sign-in",
+      "/sign-up",
+      "/sign-up/confirm",
+      "/forgot-password",
+      "/reset-password",
+      "/model-town-board/play",
+      "/model-town-board/levels",
+      "/model-town-board/learn/lanes",
+      "/road-signs/pelican",
+      "/road-signs/3d",
+    ]) {
+      expect(isPrerendered(path)).toBe(false);
+    }
+    expect(paths).not.toContain("/model-town-board/play");
+    // A sign's page is public: only the two trainers are behind the wall.
+    expect(isPrerendered("/road-signs/stop")).toBe(true);
   });
 
   it("never builds a page about one person, a school's data, the tools or the API", () => {

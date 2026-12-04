@@ -2,8 +2,7 @@
  * Over a theory lesson that needs a pass (`theory-paywall.ts`): what the
  * learner has done, what is free and what a pass opens (`PassCompare`),
  * and the way to one (their school's pass first when one invited them).
- * A guest goes to `/pass` too: it shows the price first and asks for an
- * account only to pay.
+ * Everyone here is signed in (owner, 2026-12-04: accounts are required).
  */
 import * as React from "react";
 import { Link } from "react-router";

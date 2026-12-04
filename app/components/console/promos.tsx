@@ -421,7 +421,7 @@ export function PromoFields({
         <SwitchField
           name="useSchoolLivery"
           label="Wear the school's live livery"
-          description="Its saloon wrap and roof board, instead of uploading them again."
+          description="Its cars and roof board, instead of uploading them again."
           disabled={busy}
         />
       ) : null}

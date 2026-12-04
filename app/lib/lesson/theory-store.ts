@@ -13,9 +13,7 @@
  * - `skills`: each skill's review box, by the sign trainers' rule
  *   (`applyGrade`): right first time moves it up when due, a miss a step
  *   down.
- *
- * Like every progress store, a guest's copy goes at the start of a new visit
- * (`guest-visit.ts`).
+
  */
 import { create } from "zustand";
 import {
