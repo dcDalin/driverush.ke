@@ -73,11 +73,14 @@ export async function ready(page: Page) {
  * the page once; `data-synced` is set when no reload follows).
  */
 async function landed(page: Page) {
+  // The page's own `load` can wait on a slow third party (analytics); the
+  // first sync below is what says the app is ready.
   await page.waitForURL(
     (url) =>
       !/^\/(sign-in|sign-up|welcome|forgot-password|reset-password)/.test(
         url.pathname,
       ),
+    { waitUntil: "domcontentloaded" },
   );
   await page.locator("html[data-synced]").waitFor({
     state: "attached",
