@@ -228,6 +228,36 @@
   }
 }
 
+/* The idle nudge (`idle-nudge.tsx`): every five quiet seconds, what to act
+   on now lifts a little and rings softly, once. Ringed only, without the
+   lift, for anyone who asks for less motion. */
+.lt-idle {
+  animation:
+    lt-idle-lift 900ms ease-in-out,
+    lt-idle-ring 1.1s ease-out;
+}
+@keyframes lt-idle-lift {
+  35% {
+    transform: translateY(-3px) scale(1.02);
+  }
+  70% {
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes lt-idle-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-amber) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lt-idle {
+    animation: lt-idle-ring 1.1s ease-out;
+  }
+}
+
 /* The guest's strip on a short screen: one line, the first sentence. */
 @media (max-height: 740px) {
   .guest-more {

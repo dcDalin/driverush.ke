@@ -10,6 +10,8 @@ import * as THREE from "three";
 
 import type { BoardTier } from "~/lib/board/quality";
 
+import { markStill } from "./overlap-watch";
+
 export type RoadSignKind = "stop" | "give-way";
 
 const RED = "#c8102e";
@@ -140,6 +142,7 @@ export function RoadSign({
     plate.scale.setScalar(size / 2);
     plate.position.set(0, height, 0.05);
     g.add(pole, plate, face);
+    markStill(g, `${kind} sign`, { r: 0.08 });
     g.traverse((n) => {
       if ((n as THREE.Mesh).isMesh) n.castShadow = tier === "high";
     });

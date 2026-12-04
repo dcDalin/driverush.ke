@@ -72,7 +72,9 @@
     "deps:check": "tsx scripts/check-deps.ts",
     "notifications:build": "tsx scripts/notifications-build.ts",
     "build:lesson-offline": "UPDATE_PICTURES=1 vitest run --project unit app/components/lesson/pictures.test.ts",
-    "scenes:explain": "tsx scripts/explain-scene.ts"
+    "scenes:explain": "tsx scripts/explain-scene.ts",
+    "scenes:collide": "tsx scripts/scene-collide.ts",
+    "scenes:collide:lessons": "tsx scripts/scene-collide-lessons.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

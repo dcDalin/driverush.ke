@@ -19,6 +19,25 @@
   transition: box-shadow 300ms ease;
 }
 
+/* The pill over the opening look at your car (`livery-intro.tsx`). */
+.livery-credit {
+  animation: livery-credit 3.7s ease-in-out both;
+}
+@keyframes livery-credit {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  12%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 @keyframes scene-cue-in {
   from {
     opacity: 0;
@@ -39,6 +58,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .scene-cue,
+  .livery-credit,
   .scene-cue-dot,
   .scene-cue-arrow {
     animation: none;

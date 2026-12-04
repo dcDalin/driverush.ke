@@ -30,13 +30,13 @@ export const POSTERS: Readonly<
     "end-fast": "/assets/lesson/posters/bad-wet-turn.end-fast.342d3c5860.webp",
   },
   "bad-wet-turn-car": {
-    start: "/assets/lesson/posters/bad-wet-turn-car.start.577b7d186e.webp",
-    freeze: "/assets/lesson/posters/bad-wet-turn-car.freeze.880e842cad.webp",
-    end: "/assets/lesson/posters/bad-wet-turn-car.end.ba2c2db006.webp",
+    start: "/assets/lesson/posters/bad-wet-turn-car.start.9029bafe5b.webp",
+    freeze: "/assets/lesson/posters/bad-wet-turn-car.freeze.fa6f9888a2.webp",
+    end: "/assets/lesson/posters/bad-wet-turn-car.end.5f4bc5e68a.webp",
     "end-slow":
-      "/assets/lesson/posters/bad-wet-turn-car.end-slow.ba2c2db006.webp",
+      "/assets/lesson/posters/bad-wet-turn-car.end-slow.5f4bc5e68a.webp",
     "end-fast":
-      "/assets/lesson/posters/bad-wet-turn-car.end-fast.02f366b6c2.webp",
+      "/assets/lesson/posters/bad-wet-turn-car.end-fast.da79c9839b.webp",
   },
   "ball-between-cars": {
     start: "/assets/lesson/posters/ball-between-cars.start.1c4b355c61.webp",

@@ -20,6 +20,7 @@ import { analytics } from "~/lib/analytics";
 import type { BoardTier } from "~/lib/board/quality";
 import type { Promo } from "~/lib/promos/types";
 
+import { markStill } from "./overlap-watch";
 import { adPicture, useLessonSceneAd } from "./scene-ad";
 import { TEXTURES } from "./world-assets.gen";
 
@@ -348,6 +349,15 @@ export function Building({
         box(1.1, 1.2, 0.05, glass, -w / 3 + (w / 3) * i, 4.8, front);
       }
     }
+    // The walls only: a boda under the lean-to, or a car at the shop's
+    // front on the murram, is where people park.
+    const footprint = new THREE.Object3D();
+    markStill(
+      footprint,
+      kind === "house" ? "house" : kind === "block" ? "block" : "duka",
+      { hl: d / 2, hw: w / 2 },
+    );
+    g.add(footprint);
     return g;
   }, [kind, seed, s, tier, art, ad]);
   return (
@@ -402,6 +412,7 @@ export function StreetLight({
     lens.rotation.x = Math.PI / 2;
     lens.position.set(0, 8.14, 1.8);
     g.add(pole, arm, head, lens);
+    markStill(g, "streetlight", { r: 0.12 });
     g.traverse((n) => {
       if ((n as THREE.Mesh).isMesh) n.castShadow = tier === "high";
     });
@@ -424,6 +435,7 @@ export function Cone({ position }: { position: [number, number, number] }) {
       roughness: 0.35,
     });
     const g = new THREE.Group();
+    markStill(g, "cone", { r: 0.18 });
     const body = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.68, 14), orange);
     body.position.y = 0.38;
     const foot = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.04, 0.4), orange);

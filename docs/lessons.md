@@ -101,6 +101,13 @@ opacity only.
   (`useWatchGate`); the amber question waits for the car to arrive. Answers
   that open rise into view and the first nudges; the bar's main button
   pulses once it can be pressed (`data-nudge`).
+- **A nudge while they wait** (owner, 2026-12-04;
+  `app/components/lesson/idle-nudge.tsx`). After five seconds with no tap,
+  key or scroll, the one thing to act on lifts a little and rings softly,
+  and again every five seconds until the learner acts: a scene's "your
+  turn" pill, the button that moves things on once it can be pressed, else
+  the answers (or what a block marks `data-nudge-target`). Only the active
+  block, only what is on screen; the ring alone with reduced motion.
 
 ### Tap for more: `<Term>` and `<Peek>`
 
@@ -441,6 +448,37 @@ outcome, with what happened. "Crash" is a contact; "Near miss" is someone
 coming within a metre of you or having to brake harder than 4.5 m/s²
 because of you. What a task is judged on stays in the task's own numbers:
 the physics decides how it looks when it happens.
+
+**Nothing drawn through anything** (owner, 2026-12-04). The physics keeps
+its own vehicles apart, but a scene also draws things the physics never
+saw: a looped strip of traffic, your move on its own clock, poles, signs,
+trees and buildings. In development every scene checks itself each frame
+(`app/components/lesson/world3d/overlap-watch.ts`): a vehicle drawn into
+another or into something fixed (marked with `markStill`, `markBox` or
+`<Still>`), or one that jumps in sight, is written to the console and to
+`window.__sceneFaults`. Two sweeps read it, with the dev server running:
+`npm run scenes:collide` plays every street scene and every run of it on
+`/tools/world`; `npm run scenes:collide:lessons` opens every other scene
+block in its lesson's preview. Both must end with no faults. Traffic that
+loops must still give way: the junction's strip drives as people do once
+Go is pressed (`convoyAfter` in `app/lib/lesson/junction-gap.ts`,
+following and easing off for your car), tested in `junction-gap.test.ts`.
+Props the physics does not know (a building) stand clear of where a crash
+can push a car.
+
+**Smooth loops.** A scene that replays rests a beat on its last frame, then
+dips to the sky and comes back up at its start (`SceneClock.seam`,
+`SeamDip` in `scene-stage.tsx`): nothing is seen jumping back. A block that
+becomes done keeps its picture going; only a new run starts it again, and
+one that starts somewhere else comes up out of the same dip.
+
+**Your car's colours** (owner, 2026-12-04;
+`app/components/lesson/world3d/livery-intro.tsx`). Once a lesson, the first
+scene with your car opens close on it in the visit's livery, drifts a
+quarter of the way round, and eases out to the scene (about three and a
+half seconds), with a small pill naming the school ("Your car today");
+the scene's clock waits for it, and a tap on the pill skips it. Never with
+reduced motion, with no livery, or for the stills.
 
 ### Street scenes: `<PredictScene>` and `<HazardTap>`
 

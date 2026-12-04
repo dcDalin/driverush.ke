@@ -30,11 +30,11 @@ const LINE_S = 125;
 /** Where your nose stops: the stop line, y 154. */
 const LINE_AT = 146;
 /**
- * Where a car that went too soon stamps on the brakes: its nose just over
- * the line, at the near lane's edge, as the traffic it pulled out in front
- * of goes by.
+ * Where a car that went too soon stamps on the brakes: its nose over the
+ * line, on the near lane's edge line, as the traffic it pulled out in
+ * front of goes by, close (the near miss) but never through it.
  */
-const LURCH_AT = 162;
+const LURCH_AT = 154;
 
 const MATATU: Actor = {
   id: "matatu",

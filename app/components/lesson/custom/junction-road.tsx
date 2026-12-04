@@ -173,7 +173,13 @@ export function JunctionRoad({
     playKey: `${outcome}-${runKey}-${boda}-${play.ready}`,
     traffic: !convoy,
     boda,
-    gap: convoy ? { run: convoy.run, pressedAt: convoy.pressedAt } : undefined,
+    gap: convoy
+      ? {
+          run: convoy.run,
+          pressedAt: convoy.pressedAt,
+          joining: outcome === "join",
+        }
+      : undefined,
     // The gap task's flag lands as the nearest vehicle goes by, after the
     // press: drawn over the picture from then (`overlay`).
     flag: convoy ? null : play.flag,

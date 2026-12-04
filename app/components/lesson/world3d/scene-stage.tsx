@@ -9,11 +9,13 @@
  */
 import "../lesson-type.css";
 
+import { useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import { useLocation, useSearchParams } from "react-router";
 
 import { BlockContext } from "~/components/lesson/lesson-runtime";
 import type { BoardTier } from "~/lib/board/quality";
+import type { Sponsor } from "~/lib/board/school-catalog";
 import { METRE } from "~/lib/lesson/sim/drive";
 import type { TeachGuide } from "~/lib/lesson/street/street";
 import { BLOCK_STILLS } from "~/lib/lesson/world/block-stills.gen";
@@ -31,6 +33,13 @@ import {
   StandingView,
 } from "./cast";
 import { FlatGround, type GroundSpec, slabHeightAt } from "./flat-ground";
+import { liveryDecided } from "./livery";
+import {
+  IntroCamera,
+  introCarOf,
+  IntroCredit,
+  useLiveryIntro,
+} from "./livery-intro";
 import { type SceneAsk, SceneAskContext, SceneCue } from "./scene-cue";
 import {
   captionWindows,
@@ -56,6 +65,8 @@ export type ScenePlayback = {
   finished?: boolean;
   paused?: boolean;
   loop?: boolean;
+  /** It repeats exactly: loop straight on, no rest, no dip. */
+  seamless?: boolean;
 };
 
 export type SceneStageProps = {
@@ -239,14 +250,45 @@ export function SceneStage({
   // Teaching moments slow the play down once the learner is watching an
   // answer (never while they are still deciding: that would tell them).
   const teaching = (teach ?? !task) && !holdStart;
+  // Once a lesson: a look at your car in the school's colours first
+  // (`livery-intro.tsx`). The clock waits for it.
+  const youTrack = React.useMemo(
+    () =>
+      cast.find((m) => "vehicle" in m.look && m.look.vehicle === "you")?.track,
+    [cast],
+  );
+  const [sponsor, setSponsor] = React.useState<Sponsor | null>(null);
+  const hasYou = Boolean(youTrack?.length);
+  React.useEffect(() => {
+    if (!hasYou) return;
+    let alive = true;
+    void liveryDecided().then((s) => {
+      if (alive) setSponsor(s);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [hasYou]);
+  const beingShotNow = useBeingShot();
+  const intro = useLiveryIntro({
+    enabled: hasYou && !holdStart && !beingShotNow && !playback.finished,
+    ready: ready && visible && !failed,
+    sponsor,
+  });
+  const introCar = React.useMemo(
+    () => (youTrack ? introCarOf(youTrack, metre) : null),
+    [youTrack, metre],
+  );
   const clock = useSceneClock({
     duration: playback.duration,
     run: playback.key,
     startAt: playback.startAt ?? 0,
     loopFrom: playback.loopFrom,
     finished: playback.finished ?? false,
-    paused: (playback.paused ?? false) || (looping && !visible),
+    paused:
+      (playback.paused ?? false) || (looping && !visible) || intro.playing,
     loop: (playback.loop ?? false) || looping,
+    seamless: playback.seamless,
     ready,
     slowAt: teaching ? moments.map((m) => m.at) : undefined,
   });
@@ -295,8 +337,9 @@ export function SceneStage({
     [cast],
   );
   // Watch again and slow motion, once there is an answer to watch.
-  const beingShot = useBeingShot();
-  const controls = ready && !failed && !task && !holdStart && !beingShot;
+  const beingShot = beingShotNow;
+  const controls =
+    ready && !failed && !task && !holdStart && !beingShot && !intro.playing;
   return (
     <div
       ref={frame}
@@ -397,6 +440,10 @@ export function SceneStage({
               <CrashJolt at={flag.at} clock={clock} />
             ) : null}
             {extras?.(clock, tier)}
+            {introCar ? (
+              <IntroCamera car={introCar} shot={shot} playing={intro.playing} />
+            ) : null}
+            <SeamDip clock={clock} />
           </SceneMetre.Provider>
         )}
       </WorldCanvas>
@@ -413,7 +460,10 @@ export function SceneStage({
         ) : null,
       )}
       {controls ? <SceneControls clock={clock} /> : null}
-      {ready && ask && !holdStart ? (
+      {intro.playing && intro.sponsor ? (
+        <IntroCredit sponsor={intro.sponsor} onSkip={intro.skip} />
+      ) : null}
+      {ready && ask && !holdStart && !intro.playing ? (
         <SceneCue key={ask.text} ask={ask} />
       ) : null}
       {due && flagSlot ? (
@@ -421,4 +471,29 @@ export function SceneStage({
       ) : null}
     </div>
   );
+}
+
+/**
+ * A loop's seam: the picture dips to the sky and back as the scene starts
+ * again, so nothing is seen jumping back (`SceneClock.seam`).
+ */
+function SeamDip({ clock }: { clock: SceneClock }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const was = React.useRef(0);
+  const wraps = React.useRef(0);
+  useFrame(() => {
+    // A seamless wrap jumps everything by a whole strip: nobody sees it,
+    // and the development check is told so (`overlap-watch.ts`).
+    const n = clock.wraps();
+    scene.userData.wrapped = n !== wraps.current;
+    wraps.current = n;
+    const dip = clock.seam();
+    if (dip === was.current) return;
+    was.current = dip;
+    // Eased, so it is a breath, not a blink.
+    const eased = dip * dip * (3 - 2 * dip);
+    gl.domElement.style.opacity = String(1 - 0.92 * eased);
+  });
+  return null;
 }

@@ -13,6 +13,7 @@ import type { BoardTier } from "~/lib/board/quality";
 import type { Track } from "~/lib/lesson/sim/track";
 
 import { type Clock, SceneMetre, useGltf } from "./actors";
+import { markBox, markStill } from "./overlap-watch";
 import { emptyPose, poseAt } from "./sample";
 import { MODEL_FILES, VEGETATION } from "./world-assets.gen";
 
@@ -128,7 +129,11 @@ function TreeFrom({
     const part = node ? gltf.scene.getObjectByName(node) : gltf.scene;
     const model = (part ?? gltf.scene).clone(true);
     model.position.set(0, 0, 0);
-    return standUp(model, { height }, tier).group;
+    const group = standUp(model, { height }, tier).group;
+    // A bush or a hedge is wide at the ground; a tree only at its trunk.
+    if (node === "bush" || node === "fence") markBox(group, node);
+    else markStill(group, node ?? "acacia", { r: 0.3 });
+    return group;
   }, [gltf, node, height, tier]);
   return (
     <primitive object={object} position={[x, y, z]} rotation={[0, turn, 0]} />

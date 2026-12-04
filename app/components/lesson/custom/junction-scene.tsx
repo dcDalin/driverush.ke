@@ -11,7 +11,7 @@
  */
 import * as React from "react";
 
-import { closestPass, judgeGo } from "~/lib/lesson/junction-gap";
+import { closestPass, judgeGo, nextSafe } from "~/lib/lesson/junction-gap";
 import { joinedAt } from "~/lib/lesson/junction-physics";
 import { pickScore, trueFalseScore } from "~/lib/lesson/score";
 
@@ -304,6 +304,8 @@ function GapTask({
             ? {
                 label: "Show me",
                 onClick: () => {
+                  // Shown at the next real gap, never into the traffic.
+                  setPressedAt(nextSafe(clock.current()));
                   const next = { ...s, phase: "done" as const };
                   setS(next);
                   save(next);

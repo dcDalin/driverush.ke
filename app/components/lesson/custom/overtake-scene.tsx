@@ -254,6 +254,8 @@ function ChooseScene({
               key: `deciding-${play.run}`,
               duration: CRUISE_SECONDS,
               loop: true,
+              // The roadside repeats every strip: round and round, no cut.
+              seamless: true,
             }
       }
       flag={run.flag}

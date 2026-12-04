@@ -66,7 +66,7 @@ export function promosOff(): boolean {
 }
 
 /** Whose livery this visit wears, decided once, out of any render. */
-function liveryDecided(): Promise<Sponsor | null> {
+export function liveryDecided(): Promise<Sponsor | null> {
   decided ??= new Promise((done) =>
     window.setTimeout(() => done(promosOff() ? null : visitSponsor()), 0),
   );

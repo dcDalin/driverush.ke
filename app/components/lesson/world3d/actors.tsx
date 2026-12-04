@@ -34,6 +34,7 @@ import { SturdyGLTFLoader } from "~/lib/sturdy-loaders";
 import { PEOPLE, type PersonName, type VehicleName, VEHICLES } from "./catalog";
 import { YouLivery } from "./livery";
 import { useBodaBike } from "./models";
+import { watchBody, WATCHING } from "./overlap-watch";
 import { emptyPose, poseAt } from "./sample";
 
 export type Clock = { now: () => number };
@@ -205,6 +206,10 @@ export function Vehicle({
     z: number;
   } | null>(null);
   const rest = restHeight(kind);
+  React.useEffect(
+    () => (WATCHING ? watchBody(made.group, kind, name) : undefined),
+    [made, kind, name],
+  );
 
   useFrame(() => {
     const p = poseAt(track, pose, clock.now(), scratch.current, metre);
@@ -314,6 +319,10 @@ export function Person({
     facing: 0,
     t: NaN,
   });
+  React.useEffect(
+    () => (WATCHING ? watchBody(made.group, "walker", name) : undefined),
+    [made, name],
+  );
 
   useFrame(() => {
     const now = clock.now();
@@ -473,6 +482,10 @@ export function Boda({
   const scratch = React.useRef(emptyPose());
   const metre = React.useContext(SceneMetre);
   const last = React.useRef<{ x: number; z: number } | null>(null);
+  React.useEffect(
+    () => (WATCHING ? watchBody(made.group, "boda", "boda") : undefined),
+    [made],
+  );
 
   useFrame(() => {
     const p = poseAt(track, pose, clock.now(), scratch.current, metre);

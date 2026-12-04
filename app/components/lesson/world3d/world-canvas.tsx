@@ -11,7 +11,7 @@
  * that can afford them, and a little haze toward the horizon.
  */
 import { Environment } from "@react-three/drei";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -21,6 +21,7 @@ import { Button } from "~/components/ui/button";
 import { type BoardTier, tierFor } from "~/lib/board/quality";
 import { cn } from "~/lib/utils";
 
+import { checkScene, WATCHING } from "./overlap-watch";
 import { SKY_FILES } from "./world-assets.gen";
 
 /**
@@ -240,6 +241,7 @@ export function WorldCanvas({
             {tier === "high" ? <SkyLight light={light} /> : null}
             {children(tier)}
             <Ready onReady={ready} />
+            {WATCHING ? <OverlapWatch label={label} /> : null}
           </React.Suspense>
         </Canvas>
       )}
@@ -348,4 +350,24 @@ function SkyLight({ light }: { light: Light }) {
       }
     />
   );
+}
+
+/** Development only: no two things drawn inside each other (`overlap-watch.ts`). */
+function OverlapWatch({ label }: { label: string }) {
+  const scene = useThree((s) => s.scene);
+  const gl = useThree((s) => s.gl);
+  useFrame(({ camera }) => {
+    // Named by its block where it has one (two blocks can share a label).
+    const block = gl.domElement
+      .closest("[data-still-key]")
+      ?.getAttribute("data-still-key");
+    checkScene(
+      scene,
+      camera,
+      block ?? label,
+      performance.now() / 1000,
+      Number(gl.domElement.style.opacity || 1) < 0.4,
+    );
+  });
+  return null;
 }

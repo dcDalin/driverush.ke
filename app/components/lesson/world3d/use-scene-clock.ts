@@ -13,10 +13,17 @@
  */
 import * as React from "react";
 
+import { sceneSpeed } from "./overlap-watch";
+
 export type SceneClockOptions = {
   /** Seconds. */
   duration: number;
   loop?: boolean;
+  /**
+   * The run repeats exactly (traffic and roadside the same at its end as
+   * at its start): it loops straight on, with no rest and no dip.
+   */
+  seamless?: boolean;
   paused?: boolean;
   /** Start again from `startAt` whenever this changes. */
   run: string | number;
@@ -41,6 +48,13 @@ export type SceneClock = {
   slow: boolean;
   /** How fast it runs now, for the picture (1 normal). */
   rate: () => number;
+  /**
+   * How far the picture is dipped (0 to 1) around a loop's new start, so
+   * a replay fades out and in instead of every car jumping back.
+   */
+  seam: () => number;
+  /** How many times it has gone round seamlessly (a jump nobody sees). */
+  wraps: () => number;
 };
 
 /** How slow a teaching moment plays, and over how long around it (s). */
@@ -49,11 +63,15 @@ const BEFORE = 0.5;
 const AFTER = 1.4;
 /** How long a looping scene rests on its last frame (s). */
 const REST = 1.4;
+/** The dip at a loop's seam: out over the end of the rest, in after (s). */
+const DIP_OUT = 0.35;
+const DIP_IN = 0.45;
 /** The learner's slow motion. */
 const SLOW = 0.4;
 
 export function useSceneClock(options: SceneClockOptions): SceneClock {
   const { duration, loop = false, paused = false, run, ready } = options;
+  const seamless = options.seamless ?? false;
   const startAt = options.startAt ?? 0;
   const loopFrom = options.loopFrom ?? startAt;
   const finished = options.finished ?? false;
@@ -68,6 +86,9 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
     from: startAt,
     /** Where this pass began: a moment before it is not slowed for. */
     pass: startAt,
+    /** Seconds since the picture last jumped back (a loop, a replay). */
+    since: Infinity,
+    wraps: 0,
   });
   const slowAt = React.useRef(options.slowAt ?? []);
   slowAt.current = options.slowAt ?? [];
@@ -75,14 +96,36 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
   slowRef.current = slow;
 
   // A new run, or a new moment to stand at: start over from there.
+  // Whether it loops is read when it ends, not a reason to start again: a
+  // block that becomes done keeps its picture going (no jump back).
+  const loopRef = React.useRef(loop);
+  loopRef.current = loop;
+  const started = React.useRef(false);
   React.useLayoutEffect(() => {
     const still =
-      !loop &&
+      !loopRef.current &&
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const at = finished || still ? duration : startAt;
-    Object.assign(state.current, { at, rest: 0, from: loopFrom, pass: at });
-  }, [run, startAt, loopFrom, finished, duration, loop]);
+    const s = state.current;
+    // A new run that starts somewhere else than the picture stands (or
+    // jumps to its end) comes up out of a dip, not with a cut; the first
+    // run needs none.
+    const jumped = started.current && Math.abs(s.at - at) > 0.05;
+    if (jumped && import.meta.env.DEV) {
+      console.debug(
+        `[scene] clock ${String(run)} from ${s.at.toFixed(2)} to ${at.toFixed(2)}`,
+      );
+    }
+    started.current = true;
+    Object.assign(s, {
+      at,
+      rest: 0,
+      from: loopFrom,
+      pass: at,
+      since: jumped ? 0 : s.since,
+    });
+  }, [run, startAt, loopFrom, finished, duration]);
 
   const go = ready && !paused && !finished;
   React.useEffect(() => {
@@ -92,7 +135,7 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
     let frame = 0;
     const tick = (wall: number) => {
       const s = state.current;
-      const dt = Math.min(0.1, (wall - last) / 1000);
+      const dt = Math.min(0.1, (wall - last) / 1000) * sceneSpeed();
       last = wall;
       // Slower near a teaching moment: eased in and out, never a jolt.
       let rate = slowRef.current ? SLOW : 1;
@@ -105,15 +148,21 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
         }
       }
       s.rate = rate;
+      s.since += dt;
       if (s.rest > 0) {
         s.rest -= dt;
         if (s.rest <= 0) {
           s.at = s.from;
           s.pass = s.from;
+          s.since = 0;
         }
       } else {
         s.at += dt * rate;
-        if (s.at >= duration) {
+        if (s.at >= duration && loop && seamless && duration > 0) {
+          s.at %= duration;
+          s.pass = 0;
+          s.wraps += 1;
+        } else if (s.at >= duration) {
           s.at = duration;
           if (loop) s.rest = REST;
           else {
@@ -129,7 +178,7 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
       cancelAnimationFrame(frame);
       state.current.going = false;
     };
-  }, [go, duration, loop, run, startAt, replays]);
+  }, [go, duration, loop, seamless, run, startAt, replays]);
 
   const read = React.useCallback(() => {
     const t = state.current.at;
@@ -142,12 +191,23 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
       running: () => state.current.going,
       replay: () => {
         const from = state.current.from;
-        Object.assign(state.current, { at: from, rest: 0, pass: from });
+        Object.assign(state.current, {
+          at: from,
+          rest: 0,
+          pass: from,
+          since: 0,
+        });
         setReplays((n) => n + 1);
       },
       setSlow: setSlowState,
       slow,
       rate: () => state.current.rate,
+      wraps: () => state.current.wraps,
+      seam: () => {
+        const s = state.current;
+        if (s.rest > 0) return Math.min(1, Math.max(0, 1 - s.rest / DIP_OUT));
+        return s.since < DIP_IN ? 1 - s.since / DIP_IN : 0;
+      },
     }),
     [read, slow],
   );

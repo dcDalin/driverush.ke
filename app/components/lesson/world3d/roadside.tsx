@@ -9,6 +9,8 @@ import { Instance, Instances } from "@react-three/drei";
 import * as React from "react";
 import * as THREE from "three";
 
+import { Still } from "./still";
+
 /** A whole-number hash in [0, 1): the same trees on the server and the phone. */
 function unit(seed: number) {
   let h = Math.imul(seed ^ 0x2c1b3c6d, 0x297a2d39);
@@ -77,6 +79,9 @@ export function PowerLine({
           <Instance key={x} position={[x, 8.6, z]} />
         ))}
       </Instances>
+      {xs.map((x) => (
+        <Still key={x} name="power pole" x={x} z={z} r={0.14} />
+      ))}
       <lineSegments geometry={wires}>
         <lineBasicMaterial color="#1d1d1d" />
       </lineSegments>
@@ -143,6 +148,9 @@ export function Acacias({
           />
         ))}
       </Instances>
+      {trees.map((t, i) => (
+        <Still key={i} name="acacia" x={t.x} z={t.z} r={0.22} />
+      ))}
       <Instances limit={trees.length * 3} geometry={canopy} castShadow>
         <meshStandardMaterial color="#4f6a2c" roughness={0.95} />
         {trees.flatMap((t, i) =>

@@ -18,6 +18,7 @@ import type { BoardTier } from "~/lib/board/quality";
 import type { Lamp } from "~/lib/lesson/lights";
 
 import type { Clock } from "./actors";
+import { markStill } from "./overlap-watch";
 
 export type LampsAt = readonly Lamp[] | ((t: number) => readonly Lamp[]);
 
@@ -212,6 +213,7 @@ export function SignalPost({
   const made = React.useMemo(() => {
     const group = new THREE.Group();
     group.add(makePole(height + 0.1, tier));
+    markStill(group, "signal post", { r: 0.12 });
     const heads = faces.map((face) => {
       const head = makeHead(tier);
       const arm = new THREE.Group();

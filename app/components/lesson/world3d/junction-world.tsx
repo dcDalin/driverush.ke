@@ -16,7 +16,15 @@ import * as React from "react";
 import * as THREE from "three";
 
 import type { BoardTier } from "~/lib/board/quality";
-import { CONVOY, ENTRY_X, PERIOD, SPEED } from "~/lib/lesson/junction-gap";
+import {
+  CONVOY,
+  CONVOY_Y,
+  convoyAfter,
+  ENTRY_X,
+  nextSafe,
+  PERIOD,
+  SPEED,
+} from "~/lib/lesson/junction-gap";
 import { KIND, METRE, POSE_STRIDE } from "~/lib/lesson/sim/drive";
 import type { Key, Track } from "~/lib/lesson/sim/track";
 
@@ -60,7 +68,7 @@ export type JunctionStageProps = {
    * `run`), and your car's play starting when Go was pressed (`pressedAt`,
    * seconds on that clock).
    */
-  gap?: { run: number; pressedAt?: number };
+  gap?: { run: number; pressedAt?: number; joining?: boolean };
   flag?: { text: string; at: number } | null;
   flagSlot?: (flag: { text: string; delay: number }) => React.ReactNode;
   overlay?: (clock: SceneClock, ready: boolean) => React.ReactNode;
@@ -411,9 +419,24 @@ export function JunctionStage({
   onClock,
   onReady,
 }: JunctionStageProps) {
-  const pressedAt = gap?.pressedAt ?? 0;
+  // Joining with no press (shown the answer, or a preview): at the first
+  // safe gap, never into the traffic.
+  const pressedAt = gap?.pressedAt ?? (gap?.joining ? nextSafe(0) : 0);
+  const youTrack = React.useMemo(
+    () => startingAt(run.tracks.you, run.poses?.you, pressedAt),
+    [run, pressedAt],
+  );
+  // Once Go is pressed the strip drives as people do: it follows, and
+  // eases off for your car, instead of looping through it.
+  const followers = React.useMemo(
+    () =>
+      gap && (gap.pressedAt !== undefined || gap.joining)
+        ? convoyAfter(pressedAt, youTrack.track, { join: !!gap.joining })
+        : null,
+    [gap, pressedAt, youTrack],
+  );
   const cast = React.useMemo<CastMember[]>(() => {
-    const you = startingAt(run.tracks.you, run.poses?.you, pressedAt);
+    const you = youTrack;
     const out: CastMember[] = [
       {
         id: "you",
@@ -443,8 +466,21 @@ export function JunctionStage({
       });
     }
     out.push(PARKED_BODA);
+    for (const [i, f] of (followers ?? []).entries()) {
+      out.push({
+        id: `convoy-${i}`,
+        look:
+          f.kind === "car"
+            ? { vehicle: CONVOY_LOOKS[f.index % CONVOY_LOOKS.length]! }
+            : f.kind === "boda"
+              ? { boda: true }
+              : { vehicle: f.kind },
+        kind: f.kind,
+        track: f.track,
+      });
+    }
     return out;
-  }, [run, traffic, boda, pressedAt]);
+  }, [run, traffic, boda, youTrack, followers]);
   const playback: ScenePlayback = gap
     ? { key: `gap-${gap.run}`, duration: GAP_SECONDS, loop: true }
     : { key: playKey, duration: run.seconds };
@@ -488,7 +524,7 @@ export function JunctionStage({
             clock={clock}
             tier={tier}
           />
-          {gap
+          {gap && !followers
             ? CONVOY.map((v, i) => {
                 const half = (KIND[v.kind].length * METRE) / 2;
                 return (
@@ -501,7 +537,7 @@ export function JunctionStage({
                     }
                     // The strip's numbers are each vehicle's nose.
                     x0={ENTRY_X + v.at + half}
-                    y={v.kind === "boda" ? 122 : 129}
+                    y={CONVOY_Y[v.kind]}
                     speed={-SPEED}
                     heading={180}
                     clock={clock}

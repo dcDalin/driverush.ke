@@ -4,7 +4,7 @@ export const RUN_FILES: Readonly<Record<string, string>> = {
   crossing: "/assets/lesson/runs/crossing.1cweaj10bqiof.json",
   "dead-lights": "/assets/lesson/runs/dead-lights.1tp8wqk19zihc.json",
   following: "/assets/lesson/runs/following.1m3vh700j6517.json",
-  junction: "/assets/lesson/runs/junction.178guk608dlvf.json",
+  junction: "/assets/lesson/runs/junction.0zpx6qc1m457p.json",
   overtake: "/assets/lesson/runs/overtake.0emyc7p03fq1n.json",
   "street-bad-dusk-boda":
     "/assets/lesson/runs/street-bad-dusk-boda.1671wiz0iw5s3.json",

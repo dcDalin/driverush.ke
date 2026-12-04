@@ -97,7 +97,9 @@ export const scenes = {
     props: [
       { name: "shop", x: 90, y: 8, heading: 90 },
       { name: "tree-small", x: 200, y: 14 },
-      { name: "block-b", x: 380, y: 6, heading: 90 },
+      // Clear of the corner: a car knocked across the side road's mouth
+      // must not be shoved into it.
+      { name: "block-b", x: 400, y: 6, heading: 90 },
       { name: "lamp", x: 150, y: 138, heading: 270 },
       { name: "bush", x: 260, y: 158 },
     ],
