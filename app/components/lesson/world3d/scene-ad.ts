@@ -38,6 +38,24 @@ export function adPicture(url: string): Promise<THREE.Texture | null> {
   return p;
 }
 
+/**
+ * No picture, already settled: what a scene thing without an ad reads, so
+ * it calls `use()` on every render whether its ad comes or goes (an ad
+ * claimed by one duka can move to another while the first waits, and a
+ * `use()` that is skipped on the retry is an error).
+ */
+export const NO_PICTURE: Promise<THREE.Texture | null> = Object.assign(
+  Promise.resolve(null),
+  { status: "fulfilled", value: null },
+);
+
+/** An ad's picture, or no picture, always through the same `use()`. */
+export function adPictureOrNone(
+  url: string | null | undefined,
+): Promise<THREE.Texture | null> {
+  return url ? adPicture(url) : NO_PICTURE;
+}
+
 /** One roll per page visit: every scene in a lesson shows the same ad. */
 let roll: number | null = null;
 

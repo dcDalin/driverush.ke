@@ -21,7 +21,7 @@ import type { BoardTier } from "~/lib/board/quality";
 import type { Promo } from "~/lib/promos/types";
 
 import { markStill } from "./overlap-watch";
-import { adPicture, useLessonSceneAd } from "./scene-ad";
+import { adPictureOrNone, useLessonSceneAd } from "./scene-ad";
 import { TEXTURES } from "./world-assets.gen";
 
 export type BuildingKind = "duka" | "block" | "house";
@@ -178,7 +178,7 @@ export function Building({
   const ad = useShopBoardAd(kind !== "house");
   // The scene waits for the ad's picture behind its loader (at most 8 s);
   // without it the duka keeps its painted name.
-  const art = ad?.shopBoard ? React.use(adPicture(ad.shopBoard.src)) : null;
+  const art = React.use(adPictureOrNone(ad?.shopBoard?.src));
   React.useEffect(() => {
     if (!ad || !art) return;
     analytics.promoShown({

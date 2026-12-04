@@ -12,7 +12,11 @@ import * as THREE from "three";
 import { analytics } from "~/lib/analytics";
 import type { Promo } from "~/lib/promos/types";
 
-import { adPicture, type LessonAdPlace, useLessonSceneAd } from "./scene-ad";
+import {
+  adPictureOrNone,
+  type LessonAdPlace,
+  useLessonSceneAd,
+} from "./scene-ad";
 
 /**
  * The ad a street scene's hoarding shows for this learner, if any: only
@@ -43,7 +47,7 @@ export function Billboard({
   z: number;
   lesson?: string;
 }) {
-  const art = ad.billboard ? React.use(adPicture(ad.billboard.src)) : null;
+  const art = React.use(adPictureOrNone(ad.billboard?.src));
   const made = React.useMemo(() => {
     const steel = new THREE.MeshStandardMaterial({
       color: "#8b9096",
