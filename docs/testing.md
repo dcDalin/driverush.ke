@@ -67,6 +67,11 @@ servers, so nothing else may use ports 5730, 5738 and 5739. Run the seed
 again before a full run: journeys leave things behind (an approved bank, a
 released student) that the next run would trip on.
 
+In CI the suite is split over three runners (`.github/workflows/ci.yml`,
+Playwright's `--shard`), each with its own stack and seed: one at a time, the
+whole suite outgrew the job's 30 minutes. One part locally:
+`npx playwright test --shard=2/3`.
+
 ## How the specs run
 
 Five Playwright projects (`playwright.config.ts`):
@@ -86,7 +91,9 @@ schools `e2e-…`) is removed after it (`e2e/support/global-teardown.ts`).
 
 The offline board specs need the service worker, which only runs in a
 build: they run in CI, or locally with `npm run build` and then
-`CI=1 npx playwright test e2e/specs/offline.spec.ts --project app`.
+`CI=1 npx playwright test e2e/specs/offline.spec.ts --project app` (the
+same for `offline-3d.spec.ts`, the board's table and a lesson's 3D scene,
+built with `VITE_THEORY=on`).
 
 ## The matrix
 
