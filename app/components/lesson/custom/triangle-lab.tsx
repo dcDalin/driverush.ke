@@ -18,10 +18,12 @@
  *
  * Each triangle can be dragged along the road in the picture (drei's
  * `DragControls`, owner 2026-12-04): back from your car, or on ahead of it.
- * Let go and it is judged where it stands, as the sliders' Check would; the
- * sliders stay, for a keyboard and a screen reader.
+ * Let go and it stays there, snapped to the sliders' steps (they move with
+ * it); Check judges both, as before. The sliders stay, for a keyboard and a
+ * screen reader.
  */
 import { DragControls, Html } from "@react-three/drei";
+import { useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 
@@ -325,12 +327,10 @@ export function TriangleLab({
     setPlaced(next);
     q.setAnswer(next);
   };
-  // A triangle let go in the picture: judged where it stands (a wrong
-  // spot says why, as a Check would).
-  const drop = (next: Placed) => {
-    setPlaced(next);
-    q.submit(next);
-  };
+  // A triangle let go in the picture stays where it is, as a slider does:
+  // the question asks for both triangles, then Check (judging on the first
+  // let-go would mark the other one before the learner had moved it).
+  const drop = set;
   React.useEffect(() => {
     if (q.answer === null && q.phase === "answering") q.setAnswer(placed);
     // Once on arrival: the sliders' start is an answer to check.
@@ -459,6 +459,17 @@ export function metresAt(side: Side, x: number): number {
 const dragged = new THREE.Vector3();
 
 /**
+ * What a finger takes hold of: an unseen post 12 m across and 8 m tall
+ * round the triangle, under its distance tag. In the scene's wide shot on
+ * a phone a metre is about 2 px, so the triangle itself is too small for a
+ * thumb; the tag over it is what a learner aims at. The two triangles
+ * stand some 30 m apart, so their posts never meet. Not drawn (no draw
+ * call); a ray still finds it.
+ */
+const GRIP = new THREE.CylinderGeometry(6, 6, 8, 16);
+const GRIP_MATERIAL = new THREE.MeshBasicMaterial();
+
+/**
  * A triangle that can be dragged along the road: drei's `DragControls` on
  * the ground's plane (`axisLock="z"`: across the picture, the y held at
  * the road by `dragLimits`), within the sliders' range. The triangle is
@@ -478,7 +489,8 @@ export function DraggableTriangle({
 }) {
   const from = React.useRef({ x: 0, m: metres });
   const last = React.useRef(metres);
-  const here = triangleAt(side, metres).x / U;
+  const spot = triangleAt(side, metres);
+  const here = spot.x / U;
   // How far the finger may go from where the triangle stands now (m on the
   // road's x): to the sliders' two ends.
   const ends = [triangleAt(side, 0).x / U, triangleAt(side, MOST).x / U];
@@ -487,6 +499,8 @@ export function DraggableTriangle({
     [0, 0],
     undefined,
   ];
+  // A mouse over it is told it can be taken hold of.
+  const gl = useThree((s) => s.gl);
   if (!drag) return <>{children}</>;
   return (
     <DragControls
@@ -506,7 +520,23 @@ export function DraggableTriangle({
       }}
       onDragEnd={() => drag.drop(side, last.current)}
     >
-      {children}
+      <group
+        onPointerOver={() => {
+          gl.domElement.style.cursor = "grab";
+        }}
+        onPointerOut={() => {
+          gl.domElement.style.cursor = "";
+        }}
+      >
+        {children}
+        <mesh
+          geometry={GRIP}
+          material={GRIP_MATERIAL}
+          position={[here, 4, spot.y / U]}
+          visible={false}
+          dispose={null}
+        />
+      </group>
     </DragControls>
   );
 }
@@ -577,7 +607,14 @@ function Roadside({
 /** A small label over a triangle: how far it stands from your car. */
 function Tag({ x, z, text }: { x: number; z: number; text: string }) {
   return (
-    <Html position={[x, 2.2, z]} center zIndexRange={[5, 0]}>
+    <Html
+      position={[x, 2.2, z]}
+      center
+      zIndexRange={[5, 0]}
+      // The tag sits over the triangle: a press on it goes through to the
+      // triangle's grip (`pointerEvents` only works in drei's transform mode).
+      style={{ pointerEvents: "none" }}
+    >
       <span
         aria-hidden
         className="pointer-events-none rounded-full bg-danger px-2 py-0.5 text-[12px] font-bold whitespace-nowrap text-danger-foreground shadow-sm"

@@ -1,7 +1,7 @@
 /**
  * Dragging a warning triangle along the road in 3D (drei's
  * `DragControls`): pointer down on it, along, up; it is let go at a
- * distance on the sliders' steps, and judged there.
+ * distance on the sliders' steps, where it stays until Check.
  */
 import { describe, expect, it, vi } from "vitest";
 
@@ -92,7 +92,7 @@ describe("the distances, read off the road", () => {
 });
 
 describe("a warning triangle dragged in the picture", () => {
-  it("moves back along the road as it is dragged, and is judged where it is let go", async () => {
+  it("moves back along the road as it is dragged, and reports where it is let go", async () => {
     const drag: Drag = { move: vi.fn(), drop: vi.fn() };
     const at = triangleAt("behind", 15);
     const r = await renderScene(
