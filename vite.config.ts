@@ -188,6 +188,8 @@ export default defineConfig({
       "lottie-web/build/player/lottie_light",
       "@react-three/drei",
       "@react-three/fiber",
+      "@react-three/rapier",
+      "@dimforge/rapier3d-compat",
       "framer-motion",
       "matter-js",
       "nipplejs",

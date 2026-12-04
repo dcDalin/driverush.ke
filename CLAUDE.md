@@ -6,7 +6,8 @@ remix-hook-form, shadcn everywhere. Docs index: `docs/README.md` (thinkrush's
 layout: flat guides, and `docs/schools/` for the schools platform with
 overview, how-it-works, reference, console, operations, changing-things,
 payments, media, glossary). Guides: `docs/forms-and-data.md`, `docs/ui.md`,
-`docs/database-access.md`. `npm run docs:check` (in `check` and CI) fails on a
+`docs/database-access.md`, `docs/3d.md` (all 3D: React Three Fiber v9,
+drei, `@react-three/rapier`, test-renderer tests). `npm run docs:check` (in `check` and CI) fails on a
 missing backticked path, a broken link or an em dash in the docs.
 
 ## Layout

@@ -133,6 +133,7 @@ import {
 import { usePromos } from "~/lib/promos/store";
 import type { PromoSlot } from "~/lib/promos/types";
 import { SturdyGLTFLoader } from "~/lib/sturdy-loaders";
+import { DevProbe } from "~/lib/three/dev-probe";
 
 export type { BoardTier };
 
@@ -2642,6 +2643,7 @@ export default function BoardTable(props: BoardTableProps) {
       }}
       style={{ touchAction: "none" }}
     >
+      <DevProbe name="board" />
       <CarsFallback tier={tier} fallback={<Scene {...scene} models={null} />}>
         <React.Suspense fallback={null}>
           <SceneWithCars {...scene} />

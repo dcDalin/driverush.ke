@@ -3,6 +3,8 @@ import { defineConfig } from "vitest/config";
 // Kept apart from `vite.config.ts` so the React Router plugin never loads
 // under test. Three projects:
 //   unit    pure logic and components beside the code, `npm test`
+//   three   3D components in Node with @react-three/test-renderer
+//           (`*.r3f.test.tsx`, `test/support/r3f.tsx`), `npm test` too
 //   db      database functions through the real API (local stack), `npm run test:db`
 //   routes  route loaders and actions called directly with persona cookies
 //           (local stack), `npm run test:routes`
@@ -17,8 +19,18 @@ export default defineConfig({
         test: {
           name: "unit",
           include: ["app/**/*.test.{ts,tsx}", "test/seed/**/*.test.ts"],
+          exclude: ["app/**/*.r3f.test.tsx"],
           environment: "node",
           setupFiles: ["test/physics-setup.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "three",
+          include: ["app/**/*.r3f.test.tsx"],
+          environment: "node",
+          setupFiles: ["test/support/r3f-setup.ts"],
         },
       },
       {

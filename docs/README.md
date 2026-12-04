@@ -19,6 +19,7 @@ and the house rules for code.
 | Learner progress, offline, Insights     | [progress.md](progress.md)                                                                                                                    |
 | Writing or adding a theory lesson       | [lessons.md](lessons.md)                                                                                                                      |
 | Writing a board lesson                  | [lessons.md](lessons.md#the-board-courses-lessons-owner-2026-12-04)                                                                           |
+| Building anything in 3D                 | [3d.md](3d.md)                                                                                                                                |
 | Changing the home page                  | [home.md](home.md)                                                                                                                            |
 | Testing, or watching a journey          | [testing.md](testing.md)                                                                                                                      |
 | Who did what in a school                | [audit.md](audit.md)                                                                                                                          |
@@ -44,6 +45,7 @@ and the house rules for code.
 | [leaderboards.md](leaderboards.md)             | Guide     | Points, the weekly and all-time boards, who is listed, names, privacy, the tests            |
 | [invites.md](invites.md)                       | Guide     | Learner invite links, who counts as invited, the 7 free days, refunds, nudges, the tests    |
 | [lessons.md](lessons.md)                       | Guide     | Theory lessons: the MDX files, the blocks, the rules, the preview, adding a block           |
+| [3d.md](3d.md)                                 | Patterns  | 3D on React Three Fiber, drei and Rapier: the rules, offline, normal phones, tests          |
 | [home.md](home.md)                             | Guide     | The home page: a first visit's one question and button, a learner's Continue, why           |
 | [audit.md](audit.md)                           | Guide     | A school's audit trail: what is recorded, who reads it, how to add an action                |
 | [notifications.md](notifications.md)           | Guide     | Kinds, routing, preferences and scopes, the bell, the email pipeline, the stop link         |

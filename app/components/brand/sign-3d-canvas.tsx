@@ -17,20 +17,16 @@ import {
   GradientTexture,
   OrbitControls,
 } from "@react-three/drei";
-import {
-  Canvas,
-  type ThreeElements,
-  useLoader,
-  useThree,
-} from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 
 import { analytics } from "~/lib/analytics";
 import { SIGN_BRAND } from "~/lib/sign-credits";
-import { loadSturdyTexture, SturdyGLTFLoader } from "~/lib/sturdy-loaders";
 import { useActiveTheme } from "~/lib/theme";
+import { useAnyModel, useModel } from "~/lib/three/use-model";
+import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
 
 const DEG = Math.PI / 180;
 
@@ -187,6 +183,8 @@ function cutOldStickerLettering(mesh: THREE.Mesh, sticker: THREE.Box3) {
   if (kept.length === index.count) return;
   mesh.geometry = geometry.clone();
   mesh.geometry.setIndex(kept);
+  // Ours, not the cached model's: freed with the sign (see SignModel).
+  mesh.userData.cut = true;
 }
 
 /** Find the post from its foot: nothing else on a sign reaches the ground. */
@@ -207,26 +205,27 @@ function postCenter(root: THREE.Object3D) {
 }
 
 /** The steel clamps that hold a plate to its post, seen from behind. They run from
- *  behind the post up to the plate's back, so nothing shows from the front. */
+ *  behind the post up to the plate's back, so nothing shows from the front. Made
+ *  once and shared by every sign (`dispose={null}` where they are drawn). */
 const CLAMP_GEOMETRY = new THREE.BoxGeometry(0.3, 0.075, 0.21);
 const CLAMP_MATERIAL = new THREE.MeshStandardMaterial({
   color: "#8b8f94",
   metalness: 0.85,
   roughness: 0.42,
 });
-function addPostClamps(
-  root: THREE.Object3D,
+/** Where the two clamps sit on a plate from `plateBottom` to `plateTop`. */
+function clampSpots(
   post: THREE.Vector2,
   plateBottom: number,
   plateTop: number,
-) {
+): [number, number, number][] {
   const height = plateTop - plateBottom;
-  for (const y of [plateBottom + height * 0.3, plateBottom + height * 0.75]) {
-    const clamp = new THREE.Mesh(CLAMP_GEOMETRY, CLAMP_MATERIAL);
+  return [plateBottom + height * 0.3, plateBottom + height * 0.75].map((y) => [
+    post.x,
     // The post stops just above 5 units, so a clamp can't sit higher than that.
-    clamp.position.set(post.x, Math.min(y, 4.9), post.y - 0.01);
-    root.add(clamp);
-  }
+    Math.min(y, 4.9),
+    post.y - 0.01,
+  ]);
 }
 
 /** How hard the sheeting throws light back: a hint by day, the whole show at night. */
@@ -325,25 +324,72 @@ function sheetingMaterial(
 }
 
 /**
- * The Pelican sticker's picture, loaded once for every sign. It is decoration,
- * so a picture that can't be had (a dropped download, a browser that blocks
- * images) leaves the sticker plain white vinyl and never stops the sign.
+ * The Pelican sticker wrapped round the post: printed vinyl, satin, no
+ * sheeting. Its picture is decoration, so it loads on its own: until it is in,
+ * or if it can't be had (a dropped download, a browser that blocks images),
+ * the sticker is plain white vinyl and the sign never waits for it.
  */
-let stickerLogo: Promise<THREE.Texture | null> | undefined;
-function loadStickerLogo(): Promise<THREE.Texture | null> {
-  stickerLogo ??= loadSturdyTexture(SIGN_BRAND.logo).then(
-    (texture) => {
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = 4;
-      texture.needsUpdate = true;
-      return texture;
-    },
-    () => {
-      analytics.signs3dLoadFailed({ reason: "logo" });
-      return null;
-    },
+function Sticker({
+  position,
+  night,
+}: {
+  position: [number, number, number];
+  night: boolean;
+}) {
+  return (
+    <StickerGuard fallback={<PlainSticker position={position} />}>
+      <React.Suspense fallback={<PlainSticker position={position} />}>
+        <PrintedSticker position={position} night={night} />
+      </React.Suspense>
+    </StickerGuard>
   );
-  return stickerLogo;
+}
+
+function PlainSticker({ position }: { position: [number, number, number] }) {
+  return (
+    <mesh geometry={STICKER_GEOMETRY} position={position} dispose={null}>
+      <meshStandardMaterial color="#ffffff" roughness={0.6} />
+    </mesh>
+  );
+}
+
+function PrintedSticker({
+  position,
+  night,
+}: {
+  position: [number, number, number];
+  night: boolean;
+}) {
+  const logo = useSturdyTexture(SIGN_BRAND.logo, { anisotropy: 4 });
+  return (
+    <mesh geometry={STICKER_GEOMETRY} position={position} dispose={null}>
+      <meshStandardMaterial
+        map={logo}
+        emissiveMap={logo}
+        emissive="#ffffff"
+        emissiveIntensity={night ? LOGO_NIGHT_GLOW : 0}
+        roughness={0.6}
+      />
+    </mesh>
+  );
+}
+
+/** A sticker picture that failed both asks: plain vinyl, and a note to analytics. */
+class StickerGuard extends React.Component<
+  { fallback: React.ReactNode; children: React.ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    useSturdyTexture.clear(SIGN_BRAND.logo);
+    analytics.signs3dLoadFailed({ reason: "logo" });
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
 }
 
 /** Load a GLB, clone it (so per-instance material changes don't poison the cache)
@@ -364,20 +410,8 @@ function SignModel({
   onReady?: () => void;
 }) {
   // Asks twice for the model; a second failure goes to `ModelGuard`.
-  const { scene } = useLoader(SturdyGLTFLoader, modelSrc);
-  const logo = React.use(loadStickerLogo());
+  const { scene } = useAnyModel(modelSrc);
   const invalidate = useThree((s) => s.invalidate);
-
-  const stickerMaterial = React.useMemo(() => {
-    // Printed vinyl: satin, and no sheeting.
-    return new THREE.MeshStandardMaterial({
-      map: logo,
-      emissiveMap: logo,
-      emissive: 0xffffff,
-      emissiveIntensity: 0,
-      roughness: 0.6,
-    });
-  }, [logo]);
 
   // One uniform shared by the sign's materials, so a theme flip needs no rebuild.
   const [retroGain] = React.useState(() => ({
@@ -385,16 +419,18 @@ function SignModel({
   }));
   React.useEffect(() => {
     retroGain.value = night ? RETRO_GAIN.night : RETRO_GAIN.day;
-    stickerMaterial.emissiveIntensity = night ? LOGO_NIGHT_GLOW : 0;
     invalidate();
-  }, [night, retroGain, stickerMaterial, invalidate]);
+  }, [night, retroGain, invalidate]);
 
-  const model = React.useMemo(() => {
+  // The copy, dressed: sheeting on the faces, the flat sticker plate taken
+  // off, and where the wrapped sticker and the clamps go (drawn as JSX below).
+  const dressed = React.useMemo(() => {
     const root = scene.clone(true);
     const bounds = new THREE.Box3().setFromObject(root);
     // A handful of models are bare panels: no post, sticker or clamps.
     const hasPost = bounds.max.y - bounds.min.y > 3;
     const stickerParts: THREE.Mesh[] = [];
+    const made: THREE.Material[] = [];
     root.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
@@ -403,54 +439,77 @@ function SignModel({
       if (hasPost && isSticker(mesh)) {
         stickerParts.push(mesh);
       } else {
-        mesh.material = sheetingMaterial(
+        const sheeting = sheetingMaterial(
           mesh.material as THREE.MeshStandardMaterial,
           retroGain,
           hasPost,
         );
+        made.push(sheeting);
+        mesh.material = sheeting;
       }
     });
+    let sticker: [number, number, number] | null = null;
+    let clamps: [number, number, number][] = [];
     if (hasPost) {
       const post = postCenter(root);
       // The sticker sits just under the plate, so it marks where the plate starts.
       let plateBottom = bounds.max.y - 2;
       if (stickerParts.length) {
-        const sticker = new THREE.Box3();
+        const area = new THREE.Box3();
         for (const part of stickerParts) {
-          sticker.union(part.geometry.boundingBox!);
+          area.union(part.geometry.boundingBox!);
           part.removeFromParent();
         }
         root.traverse((o) => {
           if ((o as THREE.Mesh).isMesh) {
-            cutOldStickerLettering(o as THREE.Mesh, sticker);
+            cutOldStickerLettering(o as THREE.Mesh, area);
           }
         });
-        plateBottom = sticker.max.y;
-        const wrapped = new THREE.Mesh(STICKER_GEOMETRY, stickerMaterial);
-        wrapped.position.set(
-          post.x,
-          sticker.getCenter(new THREE.Vector3()).y,
-          post.y,
-        );
-        root.add(wrapped);
+        plateBottom = area.max.y;
+        sticker = [post.x, area.getCenter(new THREE.Vector3()).y, post.y];
       }
-      addPostClamps(root, post, plateBottom, bounds.max.y);
+      clamps = clampSpots(post, plateBottom, bounds.max.y);
     }
-    return root;
-  }, [scene, retroGain, stickerMaterial]);
+    return { root, sticker, clamps, made };
+  }, [scene, retroGain]);
+
+  // The copy is ours: a primitive is never disposed by R3F, so free what the
+  // dressing made (the sheeting, the cut geometries) when the sign goes.
+  React.useEffect(
+    () => () => {
+      for (const material of dressed.made) material.dispose();
+      dressed.root.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (mesh.isMesh && mesh.userData.cut) mesh.geometry.dispose();
+      });
+    },
+    [dressed],
+  );
 
   // The GLB resolves a commit (or more) after the camera rig mounts, so by then
   // FitCamera has already run against an empty group. Once the geometry is in
   // the scene graph, ping the parent so it re-frames against real bounds.
   React.useLayoutEffect(() => {
     onReady?.();
-  }, [model, onReady]);
+  }, [dressed, onReady]);
 
   // Rotation is applied here, declaratively, so the bounds FitCamera measures
   // already include the authored orientation.
   return (
     <group ref={groupRef} rotation={[pitch * DEG, yaw * DEG, 0]}>
-      <primitive object={model} />
+      <primitive object={dressed.root} />
+      {dressed.sticker ? (
+        <Sticker position={dressed.sticker} night={night} />
+      ) : null}
+      {dressed.clamps.map((spot, i) => (
+        <mesh
+          key={i}
+          geometry={CLAMP_GEOMETRY}
+          material={CLAMP_MATERIAL}
+          position={spot}
+          dispose={null}
+        />
+      ))}
     </group>
   );
 }
@@ -474,7 +533,7 @@ class ModelGuard extends React.Component<
   }
   componentDidCatch() {
     // Forget the failure, or the next try would be handed it straight back.
-    useLoader.clear(SturdyGLTFLoader, this.props.modelSrc);
+    useModel.clear(this.props.modelSrc);
     this.props.onFail?.(this.props.modelSrc);
   }
   render() {
@@ -811,6 +870,3 @@ export default function Sign3DCanvas(props: Sign3DCanvasProps) {
     </Canvas>
   );
 }
-
-// `ThreeElements` is imported so the JSX intrinsics (mesh, group, …) resolve.
-export type { ThreeElements };

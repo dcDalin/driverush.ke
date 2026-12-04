@@ -19,6 +19,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { Button } from "~/components/ui/button";
 import { type BoardTier, tierFor } from "~/lib/board/quality";
+import { DevProbe } from "~/lib/three/dev-probe";
 import { cn } from "~/lib/utils";
 
 import { checkScene, WATCHING } from "./overlap-watch";
@@ -237,6 +238,7 @@ export function WorldCanvas({
           aria-hidden
         >
           <Lights light={light} tier={tier} />
+          <DevProbe name="scene" />
           <React.Suspense fallback={null}>
             {tier === "high" ? <SkyLight light={light} /> : null}
             {children(tier)}

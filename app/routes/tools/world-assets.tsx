@@ -6,17 +6,17 @@
  *
  * Internal: noindex, outside the tools layout.
  */
-import { OrbitControls } from "@react-three/drei";
+import { Clone, OrbitControls } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-import { useGltf } from "~/components/lesson/world3d/actors";
 import {
   MODEL_FILES,
   VEGETATION,
 } from "~/components/lesson/world3d/world-assets.gen";
+import { useAnyModel } from "~/lib/three/use-model";
 
 import type { Route } from "./+types/world-assets";
 
@@ -96,17 +96,22 @@ function Model({
   /** One node of a shared file (a tree of the vegetation pack). */
   only?: string;
 }) {
-  const gltf = useGltf(src);
-  const object = React.useMemo(() => {
-    const whole = cloneSkinned(gltf.scene);
-    const model = only
-      ? (whole.getObjectByName(only)?.clone(true) ?? whole)
-      : whole;
-    model.position.set(0, 0, 0);
-    model.updateMatrixWorld(true);
-    // A skinned mesh is measured as posed, not as bound.
+  const gltf = useAnyModel(src);
+  // The part to show: the whole file, or one tree of the pack. drei's
+  // <Clone> copies it (skinned people too) and shares the cached geometry.
+  const part = React.useMemo(
+    () =>
+      only ? (gltf.scene.getObjectByName(only) ?? gltf.scene) : gltf.scene,
+    [gltf, only],
+  );
+  // How to stand it: measured on a throwaway copy, as posed (a skinned mesh
+  // is measured as posed, not as bound).
+  const stand = React.useMemo(() => {
+    const copy = cloneSkinned(part);
+    copy.position.set(0, 0, 0);
+    copy.updateMatrixWorld(true);
     const box = new THREE.Box3();
-    model.traverse((n) => {
+    copy.traverse((n) => {
       const mesh = n as THREE.SkinnedMesh;
       if (!mesh.isMesh) return;
       let local: THREE.Box3;
@@ -124,22 +129,21 @@ function Model({
     const scale = height
       ? height / size.y
       : (length ?? 2) / Math.max(size.x, size.z);
-    model.position.set(-centre.x, -box.min.y, -centre.z);
-    const group = new THREE.Group();
-    group.add(model);
-    group.scale.setScalar(scale);
     // Every model the same size on screen: the stand scales to fit.
     const fit = 3 / Math.max(size.x, size.y, size.z) / scale;
-    const outer = new THREE.Group();
-    outer.add(group);
-    outer.scale.setScalar(fit);
-    outer.position.y = -1;
-    outer.traverse((n) => {
-      if ((n as THREE.Mesh).isMesh) n.castShadow = true;
-    });
-    return outer;
-  }, [gltf, height, length, only]);
-  return <primitive object={object} />;
+    return {
+      scale,
+      fit,
+      offset: [-centre.x, -box.min.y, -centre.z] as [number, number, number],
+    };
+  }, [part, height, length]);
+  return (
+    <group position-y={-1} scale={stand.fit}>
+      <group scale={stand.scale}>
+        <Clone object={part} position={stand.offset} castShadow />
+      </group>
+    </group>
+  );
 }
 
 function FileSize({ src }: { src: string }) {

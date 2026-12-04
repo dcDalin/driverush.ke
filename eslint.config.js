@@ -12,6 +12,79 @@ import unusedImports from "eslint-plugin-unused-imports";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+/**
+ * The 3D house rules (`docs/3d.md`): the scene graph is JSX, and the 3D code
+ * is fully typed.
+ */
+function threeRules() {
+  const folders = [
+    "app/components/board/**",
+    "app/components/lesson/world3d/**",
+    "app/components/lesson/custom/**",
+    "app/components/brand/sign-3d*",
+    "app/lib/three/**",
+    "app/routes/tools/**",
+  ];
+  const built = {
+    selector:
+      "NewExpression[callee.object.name='THREE'][callee.property.name=/^(Mesh|SkinnedMesh|Group|Sprite|InstancedMesh|LineSegments|Line|Points|Object3D|[A-Za-z]*Light|PerspectiveCamera|OrthographicCamera)$/]",
+    message:
+      "3D objects are JSX elements (<mesh>, <group>, lights), not `new THREE.X` (docs/3d.md, rule 1).",
+  };
+  const doubleCast = {
+    selector:
+      "TSAsExpression > TSAsExpression[typeAnnotation.type='TSUnknownKeyword']",
+    message: "No `as unknown as` in 3D code: type it (docs/3d.md, rule 8).",
+  };
+  // Files still to move to JSX. Each phase of the R3F move empties some;
+  // the list must end empty.
+  const notYetJsx = [
+    "app/components/board/board-paint.ts",
+    "app/components/board/board-room.ts",
+    "app/components/board/board-sponsor.ts",
+    "app/components/board/board-table.tsx",
+    "app/components/board/car-glb.ts",
+    "app/components/board/car-model.ts",
+    "app/components/board/route-ribbon.ts",
+    "app/components/board/sponsor-car-canvas.tsx",
+    "app/components/board/top-board.ts",
+    "app/components/lesson/world3d/actors.tsx",
+    "app/components/lesson/world3d/dukas.tsx",
+    "app/components/lesson/world3d/headlights.tsx",
+    "app/components/lesson/world3d/lane-lines.tsx",
+    "app/components/lesson/world3d/mirrors.tsx",
+    "app/components/lesson/world3d/models.tsx",
+    "app/components/lesson/world3d/overlap-watch.ts",
+    "app/components/lesson/world3d/props.tsx",
+    "app/components/lesson/world3d/road-sign.tsx",
+    "app/components/lesson/world3d/signal-head.tsx",
+    "app/components/lesson/world3d/still.tsx",
+    "app/components/lesson/world3d/weather.tsx",
+    "app/components/lesson/world3d/world-canvas.tsx",
+  ];
+  return [
+    {
+      files: folders,
+      rules: {
+        // R3F elements take three.js's own props, which React doesn't know.
+        "react/no-unknown-property": "off",
+        "@typescript-eslint/no-explicit-any": "error",
+        "@typescript-eslint/ban-ts-comment": [
+          "error",
+          { "ts-expect-error": true, "ts-ignore": true, "ts-nocheck": true },
+        ],
+        "no-restricted-syntax": ["error", built, doubleCast],
+      },
+    },
+    {
+      // The one typed door (a loaded model's names come from models.gen.ts),
+      // and the files not moved to JSX yet.
+      files: ["app/lib/three/use-model.ts", ...notYetJsx],
+      rules: { "no-restricted-syntax": "off" },
+    },
+  ];
+}
+
 export default tseslint.config(
   {
     ignores: [
@@ -174,6 +247,7 @@ export default tseslint.config(
     files: ["app/components/ui/**"],
     rules: { "react-refresh/only-export-components": "off" },
   },
+  ...threeRules(),
   {
     // Node scripts and configs.
     files: ["scripts/**", "*.config.{js,ts,mjs}", "test/**", "e2e/**"],

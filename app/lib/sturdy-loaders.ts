@@ -4,8 +4,12 @@
  * "Failed to fetch" in Chrome), and one dropped file shouldn't cost the
  * learner the board or the sign in front of them.
  *
- * This imports `three`, so only the lazily loaded 3D modules may import it
- * (`board-table.tsx`, `sign-3d-canvas.tsx`), never anything in the main bundle.
+ * They are classes so R3F's `useLoader` can take them (v9 takes a loader
+ * class or instance) and cache what they load by address: see
+ * `app/lib/three/use-model.ts` and `use-sturdy-texture.ts`.
+ *
+ * This imports `three`, so only the lazily loaded 3D modules may import it,
+ * never anything in the main bundle.
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -29,18 +33,48 @@ export class SturdyGLTFLoader extends GLTFLoader {
   }
 }
 
-/** A picture as a texture, asked for twice before giving up. */
+/**
+ * A picture as a texture, asked for twice before giving up. Pictures from
+ * the media bucket are cross-origin: WebGL, the plate canvas and the service
+ * worker's cache all need them asked for as `anonymous`.
+ */
+export class SturdyTextureLoader extends THREE.TextureLoader {
+  constructor(manager?: THREE.LoadingManager) {
+    super(manager);
+    this.setCrossOrigin("anonymous");
+  }
+
+  override load(
+    url: string,
+    onLoad?: (texture: THREE.Texture<HTMLImageElement>) => void,
+    onProgress?: (event: ProgressEvent) => void,
+    onError?: (err: unknown) => void,
+  ): THREE.Texture<HTMLImageElement> {
+    let texture: THREE.Texture<HTMLImageElement> | null = null;
+    texture = super.load(url, onLoad, onProgress, () => {
+      window.setTimeout(() => {
+        // The second ask fills the same texture, so whoever holds it sees
+        // the picture arrive.
+        super.load(
+          url,
+          (again) => {
+            if (texture) {
+              texture.image = again.image;
+              texture.needsUpdate = true;
+              onLoad?.(texture);
+            }
+          },
+          onProgress,
+          // The image loader fails with a DOM event, which has no message.
+          () => onError?.(new Error(`Could not load ${url}`)),
+        );
+      }, RETRY_AFTER_MS);
+    });
+    return texture;
+  }
+}
+
+/** A picture as a texture outside React (canvas plates, warm-ups). */
 export function loadSturdyTexture(url: string): Promise<THREE.Texture> {
-  const loader = new THREE.TextureLoader();
-  return loader.loadAsync(url).catch(
-    () =>
-      new Promise<THREE.Texture>((resolve, reject) => {
-        window.setTimeout(() => {
-          loader.loadAsync(url).then(resolve, () => {
-            // The image loader fails with a DOM event, which has no message.
-            reject(new Error(`Could not load ${url}`));
-          });
-        }, RETRY_AFTER_MS);
-      }),
-  );
+  return new SturdyTextureLoader().loadAsync(url);
 }
