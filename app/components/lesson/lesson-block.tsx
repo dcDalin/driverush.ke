@@ -21,7 +21,7 @@ import {
   LessonScopeContext,
   useLesson,
 } from "./lesson-runtime";
-import { Explanation, keepUnits } from "./why";
+import { Explanation, said } from "./why";
 
 export function LessonBlock({
   id,
@@ -163,7 +163,7 @@ function Hint({ text }: { text: string }) {
   return (
     <p className="dr-rise m-0 mt-3 rounded-soft border border-dashed border-ink/25 px-3.5 py-2.5 text-[15.5px] leading-snug text-ink">
       <span className="font-bold">Hint: </span>
-      {keepUnits(text)}
+      {said(text)}
     </p>
   );
 }

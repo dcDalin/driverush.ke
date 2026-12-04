@@ -25,6 +25,7 @@ import { useBlock } from "../lesson-runtime";
 import { whyWith } from "../why";
 import { Pair } from "./pair";
 import { partsOf, Prompt, promptOf, seededShuffle } from "./parts";
+import { richText } from "./rich";
 import { SignArt } from "./sign-art";
 import { cue } from "./use-question";
 
@@ -227,7 +228,9 @@ export function Match({
         {side === "left" && p.leftSign ? (
           <SignArt slug={p.leftSign} label={p.left} size="sm" />
         ) : (
-          <span className="min-w-0">{side === "left" ? p.left : p.right}</span>
+          <span className="min-w-0">
+            {richText(String(side === "left" ? p.left : p.right), true)}
+          </span>
         )}
         {colour ? (
           <span

@@ -25,6 +25,8 @@ import { useFeel } from "../feel";
 import { useBlock } from "../lesson-runtime";
 import { WhyAnswers } from "../why";
 import { partsOf, Prompt, promptOf, seededShuffle } from "./parts";
+import { Rich, textOf } from "./rich";
+import { InAnswer } from "./term";
 import { useQuestion } from "./use-question";
 
 type StepProps = {
@@ -100,7 +102,7 @@ export function Order({
         answers={steps.map((s, i) => ({
           label: (
             <>
-              {i + 1}. {s.props.children}
+              {i + 1}. <Rich>{s.props.children}</Rich>
             </>
           ),
           correct: true,
@@ -153,7 +155,7 @@ export function Order({
                   aria-label={
                     q.locked
                       ? undefined
-                      : `${typeof step.props.children === "string" ? step.props.children : `Step ${slot + 1}`}: take it back`
+                      : `${textOf(step.props.children) || `Step ${slot + 1}`}: take it back`
                   }
                   onClick={() => {
                     feel("tap");
@@ -168,7 +170,11 @@ export function Order({
                     q.phase === "wrong" && at === slot && "border-success-line",
                   )}
                 >
-                  <span className="min-w-0">{step.props.children}</span>
+                  <span className="min-w-0">
+                    <InAnswer>
+                      <Rich>{step.props.children}</Rich>
+                    </InAnswer>
+                  </span>
                   {q.locked ? null : (
                     <Icon
                       icon={CloseIcon}
@@ -220,7 +226,9 @@ export function Order({
                   q.locked && "opacity-60",
                 )}
               >
-                {steps[i]?.props.children}
+                <InAnswer>
+                  <Rich>{steps[i]?.props.children}</Rich>
+                </InAnswer>
               </Button>
             ))
           )}

@@ -41,6 +41,10 @@ few borders, one main action.
   is light with a soft pill under the current tab; the footer is quiet, on
   the page's ground.
 - **Copy** stays short: one line of lede, no pitches, no em dashes.
+- **Lesson emphasis** (owner, 2026-12-04): what you must not do in ink
+  capitals over a thin rush line, limits in ink capitals, numbers with
+  their units on a plate, an author's bold as an amber highlighter stroke;
+  set when drawn (`docs/lessons.md`, "Type and emphasis").
 
 ## Depth
 

@@ -8,6 +8,7 @@ import { join } from "node:path";
 
 import type { Root } from "mdast";
 import remarkFrontmatter from "remark-frontmatter";
+import remarkGfm from "remark-gfm";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
@@ -22,11 +23,12 @@ import {
 import type { BlockInfo } from "./block-types";
 import { shapeLesson } from "./lesson-blocks";
 
-/** A lesson file's tree, as written (not yet shaped into blocks). */
+/** A lesson file's tree, as written (not yet shaped into blocks), with the build's Markdown (GFM). */
 export function parseLesson(source: string): Root {
   return unified()
     .use(remarkParse)
     .use(remarkMdx)
+    .use(remarkGfm)
     .use(remarkFrontmatter)
     .parse(source);
 }

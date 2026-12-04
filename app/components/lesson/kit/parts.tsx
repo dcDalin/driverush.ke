@@ -11,6 +11,8 @@ import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 
 import { useFeel } from "../feel";
+import { askLayout, isPicture, Rich } from "./rich";
+import { InAnswer } from "./term";
 
 /** The children that are `part` elements, with their props. */
 export function partsOf<P>(
@@ -37,9 +39,17 @@ export function promptOf(
   );
 }
 
+/**
+ * A question's words: its situation in reading type, its ask in the
+ * question's, the words that matter marked (`rich.tsx`).
+ */
 export function Prompt({ children }: { children?: React.ReactNode }) {
   if (React.Children.count(children) === 0) return null;
-  return <div className="lesson-prose lt-prompt text-ink">{children}</div>;
+  return (
+    <div className="lesson-prose lt-prompt text-ink">
+      <Rich>{askLayout(children)}</Rich>
+    </div>
+  );
 }
 
 export type AnswerState =
@@ -73,7 +83,8 @@ export function AnswerButton({
   // A picture for an answer (a sign, a line): centred, and its tick or
   // cross sits on the corner, outside the art, so the art never moves or
   // hides under it.
-  const picture = React.isValidElement(children);
+  // A picture has no words of its own ("**MUST NOT**" is words, not one).
+  const picture = isPicture(children);
   const mark =
     state === "right" ? (
       <Icon icon={CheckIcon} size={picture ? 15 : 18} />
@@ -95,7 +106,7 @@ export function AnswerButton({
       }}
       className={cn(
         // A tile: raised on its edge, which takes each state's darker shade.
-        "lt-tile h-auto w-full justify-start gap-3 border-2 bg-tile px-4 py-2.5 text-left leading-snug font-semibold whitespace-normal lip-tile hover:bg-tile-hover disabled:opacity-100",
+        "lt-tile h-auto w-full justify-start gap-3 border-2 bg-tile px-4 py-2.5 text-left leading-snug font-medium whitespace-normal lip-tile hover:bg-tile-hover disabled:opacity-100",
         state === "ruled" &&
           "border-danger-line/60 bg-transparent text-ink-2 line-through decoration-danger-line shadow-none",
         state === "picked" &&
@@ -112,6 +123,8 @@ export function AnswerButton({
     >
       {picture ? (
         <>
+          {/* Its letter (A, B, C…: `lesson-type.css` counts them). */}
+          <span aria-hidden className="lt-key absolute top-1.5 left-1.5" />
           <span className="flex min-w-0 flex-1 items-center justify-center">
             {children}
           </span>
@@ -132,7 +145,12 @@ export function AnswerButton({
         </>
       ) : (
         <>
-          <span className="min-w-0 flex-1">{children}</span>
+          <span aria-hidden className="lt-key" />
+          <span className="min-w-0 flex-1">
+            <InAnswer>
+              <Rich>{children}</Rich>
+            </InAnswer>
+          </span>
           {/* The tick or cross has its room from the start: one coming in
               must not narrow the words, wrap them and push the answers
               below down under a thumb. */}

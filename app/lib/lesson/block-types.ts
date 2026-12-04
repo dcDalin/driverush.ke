@@ -231,6 +231,12 @@ export const INLINE_TAGS: ReadonlySet<string> = new Set([
   "Rule",
   "Tip",
   "Careful",
+  // Emphasis an author can set by hand (`kit/rich.tsx`).
+  "No",
+  "Stress",
+  "Num",
+  "Plain",
+  "Btn",
   "Term",
   "Peek",
 ]);

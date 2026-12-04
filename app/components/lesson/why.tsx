@@ -17,6 +17,7 @@ import { cn } from "~/lib/utils";
 
 import { useFeel } from "./feel";
 import { useRevealRef } from "./glide";
+import { richText } from "./kit/rich";
 
 /** "(handbook, p. 42)" in an explanation: shown as its source instead. */
 const CITED = /\s*\((?:handbook, )?(pp?\. ?[\d, -]+)\)/;
@@ -66,7 +67,7 @@ export function Explanation({ text }: { text: string }) {
         Why
       </p>
       <p className="m-0 mt-1 text-[16px] leading-relaxed text-ink">
-        {keepUnits(words)}
+        {said(words)}
       </p>
       {sources.length > 0 ? (
         <p className="m-0 mt-2 text-[12.5px] leading-snug text-ink-2">
@@ -90,6 +91,15 @@ export function keepUnits<T>(text: T): T {
   ) as T;
 }
 
+/**
+ * Feedback as the lessons set it (`kit/rich.tsx`): what you must not do,
+ * limits, numbers with their units, and an author's `**marks**`, from an
+ * attribute's plain text. Anything already drawn passes as it is.
+ */
+export function said(text: React.ReactNode): React.ReactNode {
+  return typeof text === "string" ? richText(keepUnits(text), true) : text;
+}
+
 export function WhyBody({
   text,
   children,
@@ -98,7 +108,7 @@ export function WhyBody({
   children?: React.ReactNode;
 }) {
   const cited = typeof text === "string" ? CITED.exec(text) : null;
-  const words = keepUnits(
+  const words = said(
     typeof text === "string" && cited ? text.replace(cited[0], "") : text,
   );
   return (
@@ -181,7 +191,7 @@ export function WhyAnswers({
             </span>
             {shown ? (
               <span className="dr-rise text-[14.5px] font-normal">
-                {keepUnits(answer.because) ??
+                {said(answer.because) ??
                   (answer.correct
                     ? "This is the right answer."
                     : "Not this one.")}
@@ -250,7 +260,7 @@ export function WhyScene<Outcome extends string>({
       </div>
       {option ? (
         <p key={run} className="dr-rise m-0 text-[15px] leading-snug text-ink">
-          {keepUnits(option.because) ??
+          {said(option.because) ??
             (option.correct ? "This is the right answer." : "Not this one.")}
         </p>
       ) : null}

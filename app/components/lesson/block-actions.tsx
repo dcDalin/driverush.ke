@@ -20,7 +20,7 @@ import { cn } from "~/lib/utils";
 import { type Feel, useFeel } from "./feel";
 import { glideTo } from "./glide";
 import { ActionsContext, type Footer } from "./lesson-runtime";
-import { keepUnits, whyWith } from "./why";
+import { said as setWords, whyWith } from "./why";
 
 /** How a block answered before this visit went, in a few words. */
 function resultWords(result: BlockResult): string {
@@ -226,7 +226,7 @@ export function BlockActions({
                     tone === "neutral" && "text-ink-2",
                   )}
                 >
-                  {keepUnits(footer.message)}
+                  {setWords(footer.message)}
                 </p>
               ) : null}
             </div>
@@ -353,7 +353,7 @@ export function BlockActions({
                   tone === "neutral" && "text-ink-2",
                 )}
               >
-                {keepUnits(footer.message)}
+                {setWords(footer.message)}
               </p>
             ) : null}
           </div>

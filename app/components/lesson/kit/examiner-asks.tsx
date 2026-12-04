@@ -12,6 +12,7 @@ import { trueFalseScore } from "~/lib/lesson/score";
 
 import { type Footer, useBlock } from "../lesson-runtime";
 import { AnswerButton, type AnswerState, Prompt } from "./parts";
+import { richText } from "./rich";
 import { useQuestion } from "./use-question";
 
 type Rating = "had" | "missed";
@@ -73,7 +74,7 @@ export function ExaminerAsks({
       {turned || block.preview ? (
         <>
           <div className="lt-text rounded-soft border border-line bg-state-done-soft p-4 leading-snug">
-            {answer}
+            {richText(answer, true)}
           </div>
           <p className="m-0 text-[14px] text-ink-2">
             Did you have it? Be honest: a miss only brings it back in review.

@@ -35,6 +35,7 @@ import type { BlockResult, SavedLesson } from "~/lib/lesson/theory-store";
 import { playSfx } from "~/lib/sounds";
 import { cn } from "~/lib/utils";
 
+import { AnswerKeys } from "./answer-keys";
 import { warmLessonSounds } from "./feel";
 import { glideTo, markStepShown } from "./glide";
 import { GuestBanner } from "./guest-banner";
@@ -587,8 +588,10 @@ export function PlayerFrame({
     <LessonContext value={runtime}>
       <ActionsContext value={actions}>
         <div className="min-h-dvh bg-paper">
-          {/* Every five quiet seconds, what to act on now pulses. */}
+          {/* Every ten quiet seconds, what to act on now pulses. */}
           <IdleNudge off={runtime.preview || leaving || whyOpen} />
+          {/* 1-9 or A-Z picks an answer on a computer. */}
+          <AnswerKeys off={runtime.preview || leaving || whyOpen} />
           {/* The site's own button look, over the header while it has the
               keyboard; the lesson it skips to starts under the header. */}
           <a

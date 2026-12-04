@@ -16,6 +16,7 @@ import { Order, Step } from "./kit/order";
 import { Pair, Region } from "./kit/pair";
 import { Read } from "./kit/read";
 import { Card, Reveal } from "./kit/reveal";
+import { Btn, Mark, No, Num, Plain, Stress } from "./kit/rich";
 import { Item, Sort } from "./kit/sort";
 import { Spot } from "./kit/spot";
 import { Key, Teach } from "./kit/teach";
@@ -68,8 +69,20 @@ export const BLOCK_COMPONENTS = {
 } as const;
 
 // The Markdown's own look is `.lesson-prose` (`lesson-type.css`): spacing,
-// list markers, strong and em. Headings take the lesson's serif.
+// list markers, strong and em. Headings take the lesson's serif. Its
+// paragraphs, lists and bold are the lesson's own, with no size or colour
+// of their own: they take the block's (`.lt-prompt`, `.lt-body`), never the
+// blog's (`brand/mdx-components.tsx`, 17px and grey, which hid the lesson
+// scale until 2026-12-04). Bold is a highlighter stroke (`.lt-mark`).
 const markdown = {
+  p: (props: React.ComponentProps<"p">) => <p {...props} />,
+  ul: (props: React.ComponentProps<"ul">) => <ul {...props} />,
+  ol: (props: React.ComponentProps<"ol">) => <ol {...props} />,
+  li: (props: React.ComponentProps<"li">) => <li {...props} />,
+  em: (props: React.ComponentProps<"em">) => <em {...props} />,
+  strong: ({ children }: React.ComponentProps<"strong">) => (
+    <Mark>{children}</Mark>
+  ),
   h1: ({ children, ...props }: React.ComponentProps<"h1">) => (
     <h2 className="lt-heading m-0 mb-1" {...props}>
       {children}
@@ -115,4 +128,9 @@ export const LESSON_COMPONENTS = {
   Careful,
   Term,
   Peek,
+  No,
+  Stress,
+  Num,
+  Plain,
+  Btn,
 };

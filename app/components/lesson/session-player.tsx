@@ -67,6 +67,7 @@ import { preloadLesson } from "./lazy-blocks";
 import { LESSON_COMPONENTS } from "./lesson-components";
 import { LessonScopeContext } from "./lesson-runtime";
 import { LottieMoment } from "./lottie-moment";
+import { said } from "./why";
 
 export type SessionKind = "review" | "mistakes" | "road_test";
 
@@ -583,7 +584,7 @@ function RoadTestDone({
                   </span>
                   {m.reason ? (
                     <span className="mt-0.5 block text-[14px] leading-snug text-ink-2">
-                      {m.reason}
+                      {said(m.reason)}
                     </span>
                   ) : null}
                 </li>
