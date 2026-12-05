@@ -174,7 +174,25 @@ function buildStamp(): Plugin {
  */
 const UPLOAD_SOURCEMAPS = Boolean(process.env.POSTHOG_CLI_API_KEY);
 
+/**
+ * Each dev server pre-bundles into its own folder, named by its port. They
+ * used to share `node_modules/.vite/deps`: a second server (Playwright's app
+ * servers, another session's) bundled again into it, and the running one
+ * then served its old React beside packages from the new bundle, which
+ * import another React ("reading 'useState'" in a lesson's swipe cards).
+ */
+function devCacheDir(): string | undefined {
+  const argv = process.argv;
+  if (!argv.includes("dev")) return undefined;
+  const at = argv.indexOf("--port");
+  const joined = argv.find((arg) => arg.startsWith("--port="));
+  const port =
+    (at >= 0 ? argv[at + 1] : joined?.slice("--port=".length)) ?? "5730";
+  return `node_modules/.vite/dev-${port}`;
+}
+
 export default defineConfig({
+  cacheDir: devCacheDir(),
   build: {
     sourcemap: UPLOAD_SOURCEMAPS,
   },
