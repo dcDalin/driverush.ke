@@ -97,6 +97,8 @@ export const StudentActionSchema = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("release-student"), linkId: IdSchema }),
   z.object({ intent: z.literal("cancel-student"), linkId: IdSchema }),
   z.object({ intent: z.literal("resend-student"), linkId: IdSchema }),
+  // A self-joined learner taken on as the school's own (owner, 2026-12-05).
+  z.object({ intent: z.literal("enrol-student"), linkId: IdSchema }),
   z.object({
     intent: z.literal("move-student"),
     linkId: IdSchema,

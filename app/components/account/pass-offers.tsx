@@ -105,6 +105,7 @@ function OfferCard({
   price,
   terms,
   more,
+  breakdown,
   featured,
   children,
 }: {
@@ -114,6 +115,8 @@ function OfferCard({
   terms: string;
   /** What paying means, in a quieter line. */
   more?: string;
+  /** How the price is made up, under it (a self-enrolment fee). */
+  breakdown?: React.ReactNode;
   /** The school the learner came to pay: a rush edge. */
   featured?: boolean;
   children: React.ReactNode;
@@ -133,6 +136,7 @@ function OfferCard({
         <CardDescription className="text-[15px] leading-relaxed text-ink-2">
           {terms}
         </CardDescription>
+        {breakdown}
         {more ? (
           <p className="m-0 text-[14px] leading-relaxed text-pretty text-ink-3">
             {more}
@@ -187,11 +191,17 @@ export function SchoolPass({
   renewFrom,
   featured,
   lead,
+  selfEnrolFee = 0,
 }: {
   schoolName: string;
   code: string;
   price: number;
   days: number;
+  /**
+   * The self-enrolment fee on top of the school's price (owner, 2026-12-05):
+   * the school did not add them, or has not enrolled them since.
+   */
+  selfEnrolFee?: number;
   /** The learner's invite or enrolment with this school. */
   linkId?: string;
   branchId?: string;
@@ -205,11 +215,21 @@ export function SchoolPass({
   lead?: boolean;
 }) {
   const only = branches?.length === 1 ? branches[0]?.id : undefined;
+  const total = price + selfEnrolFee;
   return (
     <OfferCard
       title={renewFrom ? `Renew ${schoolName}` : `Through ${schoolName}`}
-      price={price}
+      price={total}
       featured={featured}
+      breakdown={
+        selfEnrolFee > 0 ? (
+          <SelfEnrolNote
+            schoolName={schoolName}
+            price={price}
+            fee={selfEnrolFee}
+          />
+        ) : undefined
+      }
       terms={`Once, for ${days} days${renewFrom ? ` more, from ${renewFrom}` : ""}${branchName ? `, at ${branchName}` : ""}.`}
       more={
         renewFrom
@@ -219,7 +239,7 @@ export function SchoolPass({
     >
       <PayForm
         formKey={`buy-school:${linkId ?? code}:${branchId ?? ""}`}
-        label={`Pay ${kes(price)}`}
+        label={`Pay ${kes(total)}`}
         branches={branchId ? undefined : branches}
         lead={lead}
         values={{
@@ -231,6 +251,37 @@ export function SchoolPass({
         }}
       />
     </OfferCard>
+  );
+}
+
+/**
+ * Why a school pass costs more than the school's price: the learner joined
+ * by themselves, so DriveRush adds its self-enrolment fee (owner,
+ * 2026-12-05), and how to stop paying it.
+ */
+function SelfEnrolNote({
+  schoolName,
+  price,
+  fee,
+}: {
+  schoolName: string;
+  price: number;
+  fee: number;
+}) {
+  return (
+    <div className="mt-1 flex flex-col gap-2 rounded-2xl border border-warning-line bg-warning-soft px-4 py-3 text-[14px] leading-relaxed text-warning-strong">
+      <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 tabular-nums">
+        <dt>{schoolName}&apos;s price</dt>
+        <dd className="m-0 text-right">{kes(price)}</dd>
+        <dt>Self-enrolment fee</dt>
+        <dd className="m-0 text-right">{kes(fee)}</dd>
+      </dl>
+      <p className="m-0 text-pretty">
+        Joining {schoolName} by yourself adds a {kes(fee)} DriveRush fee to each
+        pass. Ask {schoolName} to enrol you on DriveRush (they add your email)
+        and you pay {kes(price)}.
+      </p>
+    </div>
   );
 }
 

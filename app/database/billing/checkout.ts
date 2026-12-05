@@ -13,6 +13,11 @@ export type PlanPrice = {
   code: PassPlan;
   price_kes: number;
   days: number;
+  /**
+   * The school pass's self-enrolment fee (owner, 2026-12-05): what a learner
+   * the school did not bring pays on top of its price. 0 on other plans.
+   */
+  self_enrol_fee_kes: number;
 };
 
 /** The public price of each pass (the school pass's price is the school's). */
@@ -22,14 +27,23 @@ export async function listPassPlans(
   const rows = orThrow(
     await supabase
       .from("plans")
-      .select("code, price_kes, period")
+      .select("code, price_kes, period, limits")
       .in("code", ["learner_pass", "school_pass", "learner_extension"]),
   );
   return rows.map((row) => ({
     code: row.code as PassPlan,
     price_kes: row.price_kes,
     days: daysOf(String(row.period)),
+    self_enrol_fee_kes: selfEnrolFeeOf(row.limits),
   }));
+}
+
+function selfEnrolFeeOf(limits: unknown): number {
+  const fee =
+    limits && typeof limits === "object" && "self_enrol_fee_kes" in limits
+      ? Number(limits.self_enrol_fee_kes)
+      : 0;
+  return Number.isFinite(fee) && fee > 0 ? fee : 0;
 }
 
 /**
@@ -57,6 +71,13 @@ export type SchoolOffer = {
   /** What DriveRush keeps of it: the school's deal in force. */
   driverush_share_kes: number;
   branches: { id: string; name: string; town: string | null }[];
+  /**
+   * The self-enrolment fee this learner pays on top of the price (owner,
+   * 2026-12-05): 0 when the school invited or enrolled them.
+   */
+  self_enrol_fee_kes: number;
+  /** The logo's path in the school-media bucket. */
+  logo: string | null;
 };
 
 /** A school's offer from its code, or null if the code takes no payments. */
@@ -94,6 +115,8 @@ export type MyPassOffer = {
   track_id: string | null;
   /** When that track's passes run out (past once ended). */
   track_ends_at: string | null;
+  /** The self-enrolment fee a renewal carries (a learner who joined by themselves). */
+  self_enrol_fee_kes: number;
 };
 
 /** The schools the learner can pay through without a code: invites and enrolments. */
@@ -159,4 +182,27 @@ export async function getMyPayment(
       .eq("provider_ref", reference)
       .maybeSingle(),
   );
+}
+
+/** A school that takes payments, as the /pass search lists it. */
+export type PassSchoolHit = {
+  school_id: string;
+  school_name: string;
+  code: string;
+  towns: string[];
+  /** The logo's path in the school-media bucket. */
+  logo: string | null;
+};
+
+/**
+ * Schools that take payments whose name or code matches, at most 8 (owner,
+ * 2026-12-05: the school search on /pass). No price: it shows once picked.
+ */
+export async function searchPassSchools(
+  supabase: TypedSupabaseClient,
+  query: string,
+): Promise<PassSchoolHit[]> {
+  return orThrow(
+    await supabase.rpc("pass_school_search", { p_query: query }),
+  ) as PassSchoolHit[];
 }

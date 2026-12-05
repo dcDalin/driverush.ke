@@ -322,10 +322,10 @@ their branches, invites, the profile and the logo.
 
 - **Banks waiting for a check**, across every school. Staff also hear of
   each one on the bell and by email (the `bank_to_check` notification).
-- **Totals** for this month and last: learners paid, DriveRush kept, schools
-  earned, Paystack fees.
+- **Totals** for this month and last: learners paid, DriveRush kept, the
+  self-enrolment fees in it, schools earned, Paystack fees.
 - **Every payment:** search by email, school or reference, filter by status,
-  a page at a time.
+  a page at a time. A payment that carried a self-enrolment fee says so.
 - **Refund** (`app/routes/console/payment-refund.tsx`, **su only**): only on
   DriveRush's own passes, in full. Paystack sends the money back over a few
   days; the pass ends and the books record it when Paystack confirms. A pass
@@ -463,8 +463,11 @@ until** a date with their board progress, and **Pass ended (view only)**
 once the pass runs out (their progress stays, as it was). Search by name or
 email; filter by branch and by: everyone, paid now, pass ended, waiting to
 join, invite expired. The roster also filters by how they came: **Joined by
-themselves** (paid with the school's code, no invite) or **Invited by the
-school**, and says who added each one. Its CSV has both.
+themselves** (found the school on DriveRush and paid, no invite) or
+**Invited by the school**, and says who added each one. Its CSV has both. A
+self-joined student's page has **Enrol as your student** (owner, 2026-12-05):
+it ends the self-enrolment fee on their next pass, and the roster then says
+**Enrolled by you**. The console's school Students tab says how each came.
 
 **Current and past students** (owner, 2026-11-30). A student stays on these
 lists until 30 days after their pass ended, or 30 days after their invite

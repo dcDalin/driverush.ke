@@ -83,6 +83,10 @@ grant execute on function public.learner_leave_school(uuid) to authenticated;
 grant execute on function private.learner_leave_school(uuid) to authenticated;
 grant execute on function public.pass_school_by_code(text) to authenticated;
 grant execute on function private.pass_school_by_code(text) to authenticated;
+-- The school search on /pass (owner, 2026-12-05): paying schools' names,
+-- codes, towns and logos, signed in only.
+grant execute on function public.pass_school_search(text) to authenticated;
+grant execute on function private.pass_school_search(text) to authenticated;
 grant execute on function public.start_pass_checkout(text, text, uuid, uuid) to authenticated;
 grant execute on function public.my_pass_offers() to authenticated;
 grant execute on function public.my_tracks() to authenticated;
@@ -148,6 +152,8 @@ grant execute on function public.school_leave_as_admin(uuid) to authenticated;
 grant execute on function private.school_leave_as_admin(uuid) to authenticated;
 grant execute on function public.school_release_student(uuid) to authenticated;
 grant execute on function private.school_release_student(uuid) to authenticated;
+grant execute on function public.school_enrol_self_joined(uuid) to authenticated;
+grant execute on function private.school_enrol_self_joined(uuid) to authenticated;
 grant execute on function public.school_cancel_student_invite(uuid) to authenticated;
 grant execute on function private.school_cancel_student_invite(uuid) to authenticated;
 grant execute on function public.school_move_student_branch(uuid, uuid) to authenticated;

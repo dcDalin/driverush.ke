@@ -29,6 +29,7 @@ const row: RosterRow = {
   test_result: null,
   source: "invite",
   added_by_name: "Jane Admin",
+  school_enrolled_at: null,
 };
 
 describe("csvCell", () => {
@@ -67,11 +68,18 @@ describe("rosterCsv", () => {
       [
         { ...row, source: "school_code", added_by_name: null },
         { ...row, source: "bulk", added_by_name: "=cmd()" },
+        {
+          ...row,
+          source: "school_code",
+          added_by_name: null,
+          school_enrolled_at: "2026-12-05T08:00:00Z",
+        },
       ],
       new Map([["b1", "CBD"]]),
     );
-    const [, own, bulk] = csv.slice(1).trim().split("\r\n");
+    const [, own, bulk, enrolled] = csv.slice(1).trim().split("\r\n");
     expect(own).toContain(",on their own,,");
+    expect(enrolled).toContain(',"on their own, then enrolled",,');
     expect(bulk).toContain(",invited with a class,'=cmd(),");
   });
 });

@@ -316,7 +316,15 @@ missing backticked path, a broken link or an em dash in the docs.
   school pass needs an invite or enrolment (`p_link_id` of
   `start_pass_checkout`) or the school's code, and the school must be public
   (`private.is_active_school`) and take payments. The KES 300 extension is
-  for the own track only. `/pass` (offers, "you already have a pass",
+  for the own track only. Joining by yourself (owner,
+  2026-12-05; `billing/functions/self_enrolment.sql`): "Find my school" on
+  `/pass` searches paying schools (`pass_school_search`, `/api/pass-schools`,
+  `AsyncSearchableDropdown`); a learner the school did not bring (no invite,
+  pending or lapsed, and not enrolled by it) pays a KES 200 self-enrolment
+  fee on every pass (`self_enrol_fee_kes` of the `school_pass` plan; KES 6 of
+  it left with the school for Paystack's fee, so its share is untouched;
+  ledger 4030, earned at the sale) until the school enrols them as its own
+  (`school_enrol_self_joined`, "Enrol as your student"). `/pass` (offers, "you already have a pass",
   renewals, `rejoin`), `/pass/done`,
   `/api/webhooks/paystack` (signature-gated), the dashboard's Passes tab, the
   console's Payments page (every payment, month totals, banks to check). Env:

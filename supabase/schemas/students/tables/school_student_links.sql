@@ -24,6 +24,12 @@ create table public.school_student_links (
   -- How they came (owner, 2026-11-30): an invite or a class added by
   -- added_by, or on their own with the school's code (added_by null).
   source public.enrolment_source not null default 'invite',
+  -- A learner who joined by themselves (school_code) whom the school has
+  -- since taken on as its own student (owner, 2026-12-05;
+  -- school_enrol_self_joined): no self-enrolment fee from their next pass.
+  -- source keeps how they came.
+  school_enrolled_at timestamptz,
+  school_enrolled_by uuid references auth.users (id) on delete set null,
   starts_at timestamptz,
   ended_at timestamptz,
   -- While active: when the learner's latest pass with the school ends
@@ -43,6 +49,9 @@ create table public.school_student_links (
   check (status <> 'active' or pass_ends_at is not null),
   -- Self-onboarded: no one added them.
   check (source <> 'school_code' or added_by is null),
+  -- Only a learner who joined by themselves is enrolled by the school later.
+  check (school_enrolled_at is null or source = 'school_code'),
+  check (school_enrolled_by is null or school_enrolled_at is not null),
   -- The dates each status carries.
   check (
     case status
@@ -73,6 +82,8 @@ create index school_student_links_branch_idx
   on public.school_student_links (branch_id, school_id, status);
 create index school_student_links_added_by_idx
   on public.school_student_links (added_by);
+create index school_student_links_school_enrolled_by_idx
+  on public.school_student_links (school_enrolled_by);
 -- Current students (private.link_is_current; owner, 2026-11-30): the
 -- dashboard reads a school's recent passes and invites by range, so years of
 -- past students cost nothing.

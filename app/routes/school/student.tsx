@@ -14,6 +14,7 @@ import { ArrowLeftIcon } from "~/components/brand/icons";
 import { PageHeader } from "~/components/console/shell";
 import { LearnerProgress } from "~/components/progress/learner-progress";
 import { FrameError } from "~/components/school/frame-error";
+import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { getStudentHistory } from "~/database/schools/activity";
@@ -73,7 +74,7 @@ export default function SchoolStudent({ loaderData }: Route.ComponentProps) {
   const { student, summary, history } = loaderData;
   const branchName = (id: string) => d.branches.find((b) => b.id === id)?.name;
   const back = `${schoolPath(d.school.id, "students")}${search}`;
-  const change = (verb: "move" | "release") =>
+  const change = (verb: "move" | "release" | "enrol") =>
     `${schoolPath(d.school.id, `students/${student.link_id}/${verb}`)}${search}`;
   const otherBranch = d.branches.some(
     (b) => b.is_active && b.id !== student.branch_id,
@@ -99,7 +100,11 @@ export default function SchoolStudent({ loaderData }: Route.ComponentProps) {
           student.joined_at
             ? `joined ${DATE.format(new Date(student.joined_at))}`
             : null,
-          joinedWords(student.source, student.added_by_name),
+          joinedWords(
+            student.source,
+            student.added_by_name,
+            student.school_enrolled_by_name,
+          ),
         ]
           .filter(Boolean)
           .join(" · ")}
@@ -138,6 +143,24 @@ export default function SchoolStudent({ loaderData }: Route.ComponentProps) {
           </Badge>
         )}
       </PageHeader>
+      {student.source === "school_code" && !student.school_enrolled_at ? (
+        <Alert variant="info">
+          <AlertTitle>They joined by themselves</AlertTitle>
+          <AlertDescription className="flex flex-col items-start gap-3">
+            <span>
+              They found you on DriveRush and paid without your invite, so
+              DriveRush charged them a self-enrolment fee on top of your price.
+              Your share was not touched. Enrol them as your student and their
+              next pass is your price, with no fee.
+            </span>
+            <Button asChild variant="paper" size="sm">
+              <Link to={change("enrol")} preventScrollReset>
+                Enrol as your student
+              </Link>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
       <LearnerProgress summary={summary} detail={loaderData} />
       <section
         aria-labelledby="student-history"

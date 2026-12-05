@@ -70,6 +70,21 @@ describe("eventWords", () => {
     );
   });
 
+  it("says a self-enrolment fee, and a self-joined learner enrolled", () => {
+    expect(
+      eventWords({
+        ...base,
+        action: "learner_joined",
+        detail: { source: "school_code", self_enrol_fee_kes: 200 },
+      }),
+    ).toBe(
+      "amina@x.test joined on their own and paid in Westlands (plus a KES 200 self-enrolment fee to DriveRush)",
+    );
+    expect(eventWords({ ...base, action: "student_enrolled" })).toBe(
+      "enrolled amina@x.test as the school's own student",
+    );
+  });
+
   it("writes the price in shillings", () => {
     expect(
       eventWords({
@@ -97,6 +112,7 @@ describe("eventWords", () => {
       "invite_withdrawn",
       "student_moved",
       "student_released",
+      "student_enrolled",
       "learner_joined",
       "pass_renewed",
       "learner_left",
@@ -135,7 +151,10 @@ describe("eventWords", () => {
 describe("joinedWords", () => {
   it("says how a learner came", () => {
     expect(joinedWords("school_code", null)).toBe(
-      "Joined by themselves, with the school's code",
+      "Joined by themselves on DriveRush",
+    );
+    expect(joinedWords("school_code", null, "Jane")).toBe(
+      "Joined by themselves, then enrolled by Jane",
     );
     expect(joinedWords("invite", "Jane")).toBe("Invited by Jane");
     expect(joinedWords("bulk", "Jane")).toBe("Invited with a class by Jane");

@@ -2075,6 +2075,8 @@ export type Database = {
           raw: Json | null;
           school_id: string | null;
           school_share_kes: number;
+          self_enrol_cover_kes: number;
+          self_enrol_fee_kes: number;
           settled_at: string | null;
           status: Database["public"]["Enums"]["payment_status"];
         };
@@ -2094,6 +2096,8 @@ export type Database = {
           raw?: Json | null;
           school_id?: string | null;
           school_share_kes?: number;
+          self_enrol_cover_kes?: number;
+          self_enrol_fee_kes?: number;
           settled_at?: string | null;
           status?: Database["public"]["Enums"]["payment_status"];
         };
@@ -2112,6 +2116,8 @@ export type Database = {
           raw?: Json | null;
           school_id?: string | null;
           school_share_kes?: number;
+          self_enrol_cover_kes?: number;
+          self_enrol_fee_kes?: number;
           settled_at?: string | null;
           status?: Database["public"]["Enums"]["payment_status"];
         };
@@ -3145,6 +3151,8 @@ export type Database = {
           id: string;
           last_sent_at: string;
           pass_ends_at: string | null;
+          school_enrolled_at: string | null;
+          school_enrolled_by: string | null;
           school_id: string;
           sent_count: number;
           source: Database["public"]["Enums"]["enrolment_source"];
@@ -3164,6 +3172,8 @@ export type Database = {
           id?: string;
           last_sent_at?: string;
           pass_ends_at?: string | null;
+          school_enrolled_at?: string | null;
+          school_enrolled_by?: string | null;
           school_id: string;
           sent_count?: number;
           source?: Database["public"]["Enums"]["enrolment_source"];
@@ -3182,6 +3192,8 @@ export type Database = {
           id?: string;
           last_sent_at?: string;
           pass_ends_at?: string | null;
+          school_enrolled_at?: string | null;
+          school_enrolled_by?: string | null;
           school_id?: string;
           sent_count?: number;
           source?: Database["public"]["Enums"]["enrolment_source"];
@@ -3405,6 +3417,7 @@ export type Database = {
           school_id: string;
           school_name: string;
           school_share_kes: number;
+          self_enrol_fee_kes: number;
           settled_at: string;
           status: Database["public"]["Enums"]["payment_status"];
           total: number;
@@ -3451,6 +3464,7 @@ export type Database = {
           payments: number;
           refunded: number;
           schools_kes: number;
+          self_enrol_kes: number;
         }[];
       };
       admin_post_adjustment: {
@@ -3751,6 +3765,7 @@ export type Database = {
           price_kes: number;
           school_id: string;
           school_name: string;
+          self_enrol_fee_kes: number;
           track_ends_at: string;
           track_id: string;
         }[];
@@ -3850,10 +3865,22 @@ export type Database = {
         Returns: {
           branches: Json;
           driverush_share_kes: number;
+          logo: string;
           price_kes: number;
           school_id: string;
           school_name: string;
           school_slug: string;
+          self_enrol_fee_kes: number;
+        }[];
+      };
+      pass_school_search: {
+        Args: { p_query: string };
+        Returns: {
+          code: string;
+          logo: string;
+          school_id: string;
+          school_name: string;
+          towns: string[];
         }[];
       };
       profile_by_username: {
@@ -3986,8 +4013,13 @@ export type Database = {
           payment_id: string;
           price_kes: number;
           school_share_kes: number;
+          self_enrol_fee_kes: number;
           status: Database["public"]["Enums"]["payment_status"];
         }[];
+      };
+      school_enrol_self_joined: {
+        Args: { p_link_id: string };
+        Returns: undefined;
       };
       school_enrolment_weeks: {
         Args: { p_branch_id?: string; p_school_id: string; p_weeks?: number };
@@ -4144,6 +4176,7 @@ export type Database = {
           practice_days: number;
           readiness: number;
           ready: boolean;
+          school_enrolled_at: string;
           signs_mastered: number;
           source: Database["public"]["Enums"]["enrolment_source"];
           streak_days: number;
@@ -4403,6 +4436,7 @@ export type Database = {
         | "invite_withdrawn"
         | "student_moved"
         | "student_released"
+        | "student_enrolled"
         | "learner_joined"
         | "pass_renewed"
         | "learner_left"
@@ -4635,6 +4669,7 @@ export const Constants = {
         "invite_withdrawn",
         "student_moved",
         "student_released",
+        "student_enrolled",
         "learner_joined",
         "pass_renewed",
         "learner_left",

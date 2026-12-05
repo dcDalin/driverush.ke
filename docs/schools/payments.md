@@ -25,6 +25,9 @@ worked examples of the split, every edge case) is in
   so DriveRush always receives its whole share. A school's earnings are shown
   after that fee: what reaches its bank. Paystack settles the school's
   share to its bank itself; DriveRush never holds a school's money.
+- **Joining by yourself:** KES 200 more on every pass, the self-enrolment
+  fee, for a learner the school did not bring (owner, 2026-12-05). See
+  [self-enrolment](#self-enrolment-owner-2026-12-05) below.
 - **30 more days:** KES 300, all to DriveRush, on the learner's own pass
   only, once it has had one. A school's pass renews at the school's price.
 - **7 free days for an invite** (owner, 2026-12-03): when a friend a
@@ -79,6 +82,44 @@ set by DriveRush staff for that school (`supabase/schemas/billing/`:
 - **The PDF** is made on the server with no library
   (`app/lib/pdf/simple-pdf.ts`: A4, the PDF's own Helvetica, wrapped text):
   one page of text needs nothing heavier.
+
+## Self-enrolment (owner, 2026-12-05)
+
+A learner can find any school that takes payments on `/pass` ("Find my
+school": a search by name or code, `pass_school_search`) and pay its pass
+without its invite. That lets learners shop for a cheaper school than the
+KES 1,200 own pass, and the school did not bring them. So:
+
+- **The fee.** A learner the school did not bring pays a **self-enrolment
+  fee** of KES 200 on top of the school's price
+  (`self_enrol_fee_kes` of the `school_pass` plan), on every pass, decided
+  at checkout (`private.self_enrol_fee_for`,
+  `supabase/schemas/billing/functions/self_enrolment.sql`). There is none
+  when the school invited them (a pending invite, even a lapsed one, which
+  paying takes up), when the school enrolled them, or once the school has
+  enrolled a self-joined learner as its own.
+- **The school's share is untouched.** `transaction_charge` is the deal's
+  share plus the fee less KES 6 (`self_enrol_paystack_cover_kes`), which
+  stays with the school to pay Paystack's fee on the extra 200. On a KES 700
+  price and the usual deal: the learner pays KES 900, DriveRush receives
+  KES 494, the school KES 406 less Paystack's fee on 900. The floor is
+  checked on the school's price alone.
+- **Told up front.** The pass card shows the school's price, the fee and
+  how to avoid it ("Ask the school to enrol you on DriveRush"); "What your
+  school sees" under the search says the same. The invite email says that
+  joining through it is the school's price.
+- **The school knows.** The roster says "Joined by themselves", the
+  notification (`learner_self_joined`, `pass_renewed`) names the fee, the
+  student's page explains it, and the Passes and Money pages mark the
+  payment ("not from your share"). The agreement (`deal-words.ts`) has the
+  clause.
+- **Enrol as your student.** On a self-joined student's page, the owner or
+  an admin can take them on as the school's own
+  (`school_enrol_self_joined`, once, never staff): their next pass is the
+  school's price, and they are told (`enrolled_by_school`). How they came
+  (`source`) is kept.
+- **The receipt.** The learner's `pass_started` notification (email on) is
+  the receipt: what they paid, the school's price and the fee.
 
 ## Joining is paying, and passes run side by side (owner, 2026-11-30)
 
@@ -148,24 +189,28 @@ There are two kinds of book:
 - **DriveRush's** (its own accounts): 1010 Bank, 1020 Paystack balance,
   2010 Unearned pass revenue, 2030 VAT payable (off until DriveRush
   registers), 3010 Retained earnings, 4010 Pass revenue, 4020 Platform fees,
-  4090 Refunds (contra-revenue), 5010 Payment processing fees, 5020
+  4030 Self-enrolment fees (earned at the sale: the fee pays for the
+  enrolment, and a school pass is never refunded), 4090 Refunds
+  (contra-revenue), 5010 Payment processing fees, 5020
   Chargebacks and disputes.
 - **Each school's statement** (its account with DriveRush and Paystack, not
   the school's own books): 1010 Paid to your bank, 1020 Due from Paystack,
-  4010 Pass sales, 4090 Refunds and chargebacks, 5010 DriveRush fee, 5020
-  Paystack fees.
+  4010 Pass sales (the school's price), 4020 Paystack fee covered by
+  DriveRush (the KES 6 of a self-enrolment fee), 4090 Refunds and
+  chargebacks, 5010 DriveRush fee, 5020 Paystack fees.
 
 DriveRush books only its own share of a school pass, as an agent for the
 rest: the school's share never passes through DriveRush.
 
-| Event                                                               | DriveRush's book                                                              | The school's book                                    |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Own pass, KES 1,200, fee 15                                         | Dr 1020 1,185, Dr 5010 15 / Cr 2010 1,200                                     |                                                      |
-| School pass, KES 1,000 (a KES 300 deal, the school pays the 15 fee) | Dr 1020 300 / Cr 2010 300                                                     | Dr 1020 685, Dr 5010 300, Dr 5020 15 / Cr 4010 1,000 |
-| Each night                                                          | Dr 2010 / Cr 4010 or 4020, for the days used                                  |                                                      |
-| Paystack payout                                                     | Dr 1010 / Cr 1020                                                             | Dr 1010 / Cr 1020                                    |
-| Refund of an own pass (su, console Payments)                        | Dr 2010 (unearned part), Dr 4090 (earned part) / Cr 1020 1,200; the pass ends |                                                      |
-| A school pass reversed anyway (dispute)                             | Dr 2010 / Dr 5020 / Cr 1020 300, flagged                                      | Dr 4090 685 / Cr 1020 685                            |
+| Event                                                               | DriveRush's book                                                              | The school's book                                                   |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Own pass, KES 1,200, fee 15                                         | Dr 1020 1,185, Dr 5010 15 / Cr 2010 1,200                                     |                                                                     |
+| School pass, KES 1,000 (a KES 300 deal, the school pays the 15 fee) | Dr 1020 300 / Cr 2010 300                                                     | Dr 1020 685, Dr 5010 300, Dr 5020 15 / Cr 4010 1,000                |
+| Joined by themselves, KES 700 + 200 fee (fee 13.50)                 | Dr 1020 494, Dr 5010 6 / Cr 2010 300, Cr 4030 200                             | Dr 1020 392.50, Dr 5010 300, Dr 5020 13.50 / Cr 4010 700, Cr 4020 6 |
+| Each night                                                          | Dr 2010 / Cr 4010 or 4020, for the days used                                  |                                                                     |
+| Paystack payout                                                     | Dr 1010 / Cr 1020                                                             | Dr 1010 / Cr 1020                                                   |
+| Refund of an own pass (su, console Payments)                        | Dr 2010 (unearned part), Dr 4090 (earned part) / Cr 1020 1,200; the pass ends |                                                                     |
+| A school pass reversed anyway (dispute)                             | Dr 2010 / Dr 5020 / Cr 1020 300, flagged                                      | Dr 4090 685 / Cr 1020 685                                           |
 
 School passes are never refunded by DriveRush (owner, 2026-11-28). A refund
 webhook is believed only after Paystack's own refund list confirms it.
@@ -231,8 +276,11 @@ checklist in the console says so.
 Everything else that touches money reaches people as a notification, in the
 app and by email when their switch is on: staff hear of a bank to check
 (`bank_to_check`), owners and admins of a learner who paid
-(`learner_joined`, `learner_self_joined`, `pass_renewed`), a learner of a
-pass ending (`pass_ending_soon`), an owner of a new deal (`deal_changed`,
+(`learner_joined`, `learner_self_joined`, `pass_renewed`, with the
+self-enrolment fee when there is one), a learner of their pass through a
+school with what they paid (`pass_started`, the receipt) and of being
+enrolled by a school they joined by themselves (`enrolled_by_school`), a
+learner of a pass ending (`pass_ending_soon`), an owner of a new deal (`deal_changed`,
 email off: the DealNotice says more) and an owner and staff of a deal
 ending (`deal_ending`, `deal_ending_staff`). The bank decision's own kinds
 (`bank_approved`, `bank_refused`) have their email off by default, since

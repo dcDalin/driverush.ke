@@ -291,7 +291,8 @@ begin
   v_params := jsonb_strip_nulls(jsonb_build_object(
     'school', v_school, 'student', v_student, 'branch', v_branch, 'actor', v_actor,
     'admin', v_subject, 'ends', new.detail ->> 'ends_at',
-    'price', (new.detail ->> 'price_kes')::integer, 'role', new.detail ->> 'role'));
+    'price', (new.detail ->> 'price_kes')::integer, 'role', new.detail ->> 'role',
+    'fee', nullif((new.detail ->> 'self_enrol_fee_kes')::integer, 0)));
   v_learner_params := v_params - 'actor';
 
   case new.action
@@ -318,6 +319,11 @@ begin
          from private.notify_school_people(new.school_id, new.branch_id, new.student_link_id, v_school_people) as p;
       perform private.notify(new.subject_user_id, 'pass_started', null, v_learner_params,
                              '/model-town-board/levels', v_dedupe, null, new.id, new.student_link_id);
+    when 'student_enrolled' then
+      -- A learner who joined by themselves, taken on as the school's own
+      -- (owner, 2026-12-05): their next pass has no self-enrolment fee.
+      perform private.notify(new.subject_user_id, 'enrolled_by_school', null, v_learner_params,
+                             '/pass', v_dedupe, null, new.id, new.student_link_id);
     when 'student_moved' then
       perform private.notify(p.user_id, 'student_moved', new.school_id, v_params,
                              v_base || '/students/' || new.student_link_id::text, v_dedupe,

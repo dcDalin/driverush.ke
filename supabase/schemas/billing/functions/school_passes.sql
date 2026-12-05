@@ -167,7 +167,8 @@ returns table (
   status public.payment_status,
   driverush_share_kes integer,
   fee_kes numeric,
-  net_kes numeric
+  net_kes numeric,
+  self_enrol_fee_kes integer
 )
 language plpgsql
 stable
@@ -181,11 +182,17 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   return query
+    -- A learner who joined by themselves (owner, 2026-12-05) paid a
+    -- self-enrolment fee on top: never the school's sale, so the school sees
+    -- its own price, the deal's share, and Paystack's fee less the part of
+    -- the fee DriveRush left with it.
     select p.id, p.settled_at, u.email::text, p.branch_id, b.name,
-           p.amount_kes, p.school_share_kes, p.status, p.driverush_share_kes,
-           coalesce(p.fee_kes, 0),
+           p.amount_kes - p.self_enrol_fee_kes, p.school_share_kes, p.status,
+           p.driverush_share_kes - p.self_enrol_fee_kes + p.self_enrol_cover_kes,
+           coalesce(p.fee_kes, 0) - p.self_enrol_cover_kes,
            -- What reaches the school's bank: its share less Paystack's fee.
-           p.school_share_kes - coalesce(p.fee_kes, 0)
+           p.school_share_kes - coalesce(p.fee_kes, 0),
+           p.self_enrol_fee_kes
       from public.payments as p
       left join auth.users as u on u.id = p.payer_user_id
       left join public.school_branches as b on b.id = p.branch_id
@@ -448,7 +455,8 @@ returns table (
   school_share_kes integer,
   fee_kes numeric,
   provider_ref text,
-  total bigint
+  total bigint,
+  self_enrol_fee_kes integer
 )
 language plpgsql
 stable
@@ -464,7 +472,7 @@ begin
   return query
     select p.id, p.created_at, p.settled_at, p.status, u.email::text, p.school_id,
            s.name, pl.code, p.amount_kes, p.driverush_share_kes, p.school_share_kes,
-           p.fee_kes, p.provider_ref, count(*) over ()
+           p.fee_kes, p.provider_ref, count(*) over (), p.self_enrol_fee_kes
       from public.payments as p
       left join auth.users as u on u.id = p.payer_user_id
       left join public.schools as s on s.id = p.school_id
@@ -482,8 +490,8 @@ end;
 $$;
 
 -- Money this month and last month (Kenyan calendar), for staff: settled
--- payments, what learners paid, DriveRush's and the schools' shares, and
--- Paystack's fees.
+-- payments, what learners paid, DriveRush's and the schools' shares,
+-- Paystack's fees, and the self-enrolment fees inside DriveRush's share.
 --
 -- Access:  authenticated (DriveRush su or admin)
 -- Guard:   admin (private.is_staff)
@@ -496,7 +504,8 @@ returns table (
   driverush_kes bigint,
   schools_kes bigint,
   fees_kes numeric,
-  refunded bigint
+  refunded bigint,
+  self_enrol_kes bigint
 )
 language plpgsql
 stable
@@ -516,7 +525,8 @@ begin
            coalesce(sum(p.driverush_share_kes) filter (where p.status = 'succeeded'), 0)::bigint,
            coalesce(sum(p.school_share_kes) filter (where p.status = 'succeeded'), 0)::bigint,
            coalesce(sum(p.fee_kes) filter (where p.status = 'succeeded'), 0),
-           count(p.id) filter (where p.status = 'refunded')
+           count(p.id) filter (where p.status = 'refunded'),
+           coalesce(sum(p.self_enrol_fee_kes) filter (where p.status = 'succeeded'), 0)::bigint
       from (values (v_this), ((v_this - interval '1 month')::date)) as m (month)
       left join public.payments as p
         on p.settled_at is not null
@@ -580,7 +590,8 @@ returns table (
   status public.payment_status,
   driverush_share_kes integer,
   fee_kes numeric,
-  net_kes numeric
+  net_kes numeric,
+  self_enrol_fee_kes integer
 )
 language sql
 stable
@@ -686,7 +697,8 @@ returns table (
   school_share_kes integer,
   fee_kes numeric,
   provider_ref text,
-  total bigint
+  total bigint,
+  self_enrol_fee_kes integer
 )
 language sql
 stable
@@ -707,7 +719,8 @@ returns table (
   driverush_kes bigint,
   schools_kes bigint,
   fees_kes numeric,
-  refunded bigint
+  refunded bigint,
+  self_enrol_kes bigint
 )
 language sql
 stable

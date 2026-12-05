@@ -38,6 +38,12 @@ export type EarningRow = {
   fee_kes: number;
   /** What reaches the school's bank: its share less Paystack's fee. */
   net_kes: number;
+  /**
+   * What the learner also paid DriveRush for joining by themselves (owner,
+   * 2026-12-05): never the school's, never taken from its share. 0 if the
+   * school brought them. `price_kes` is the school's own price either way.
+   */
+  self_enrol_fee_kes: number;
 };
 
 export async function listSchoolEarnings(

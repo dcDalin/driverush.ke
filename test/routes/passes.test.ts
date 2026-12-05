@@ -207,7 +207,14 @@ describe("/pass", () => {
     expect(out.data.codeOffer).toMatchObject({
       school_name: "Heltz Driving Academy",
       price_kes: 700,
+      // A learner Heltz did not bring (owner, 2026-12-05).
+      self_enrol_fee_kes: 200,
     });
+    expect(out.data.picked).toMatchObject({
+      value: "HELTZ",
+      label: "Heltz Driving Academy",
+    });
+    expect(out.data.school?.self_enrol_fee_kes).toBe(200);
     expect(out.data.more).toBeUndefined();
   });
 });
@@ -223,7 +230,7 @@ describe("paying, the webhook and the return page", () => {
     cookie = await signInCookies(learner.email);
   });
 
-  it("sends a school pass to Paystack with the school's subaccount and DriveRush's KES 300", async () => {
+  it("sends a self-joined learner's school pass to Paystack with the fee in DriveRush's share", async () => {
     const cbd = await seededBranchId("heltz", "Nairobi CBD");
     const out = await buy(cookie, {
       plan: "school_pass",
@@ -235,16 +242,18 @@ describe("paying, the webhook and the return page", () => {
     expect(schoolRef).toMatch(/^dr_/);
     expect(initialized.at(-1)).toMatchObject({
       reference: schoolRef,
-      amount: 70000,
+      // Heltz's KES 700 and the KES 200 self-enrolment fee; DriveRush
+      // keeps its KES 300 and 194 of the fee, leaving 6 for Paystack's fee.
+      amount: 90000,
       currency: "KES",
       subaccount: "ACCT_local_heltz",
-      transaction_charge: 30000,
+      transaction_charge: 49400,
       bearer: "subaccount",
       email: learner.email,
     });
     expect(await payment(schoolRef)).toMatchObject({
       status: "pending",
-      school_share_kes: 400,
+      school_share_kes: 406,
     });
   });
 
@@ -266,7 +275,7 @@ describe("paying, the webhook and the return page", () => {
   });
 
   it("settles once on a signed charge.success, after asking Paystack", async () => {
-    verdicts.set(schoolRef, { status: "success", amount: 70000 });
+    verdicts.set(schoolRef, { status: "success", amount: 90000 });
     const body = JSON.stringify({
       event: "charge.success",
       data: { reference: schoolRef, amount: 1 },

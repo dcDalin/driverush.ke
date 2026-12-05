@@ -58,6 +58,13 @@ export type StudentRow = {
   passEndsAt: string | null;
   /** The last practice that counts for this school (its track, or signs). */
   lastPractisedAt: string | null;
+  /**
+   * Joined by themselves (owner, 2026-12-05): they paid DriveRush a
+   * self-enrolment fee on each pass, until the school enrolled them as its
+   * own (`enrolledBySchool`).
+   */
+  selfJoined: boolean;
+  enrolledBySchool: boolean;
 };
 
 export type DashboardRole = SchoolRole | "staff";
@@ -145,6 +152,8 @@ export async function getSchoolDashboard(
         : null,
       passEndsAt: row?.pass_ends_at ?? null,
       lastPractisedAt: row?.last_active_at ?? null,
+      selfJoined: link.source === "school_code",
+      enrolledBySchool: link.school_enrolled_at !== null,
     };
   });
 

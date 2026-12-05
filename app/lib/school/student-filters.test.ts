@@ -22,6 +22,8 @@ const student = (
   summary: null,
   passEndsAt: null,
   lastPractisedAt: null,
+  selfJoined: false,
+  enrolledBySchool: false,
   ...more,
 });
 

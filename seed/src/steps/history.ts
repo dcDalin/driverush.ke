@@ -170,12 +170,20 @@ async function defineHelpers() {
       v_plan uuid;
       v_price integer;
       v_share integer;
+      v_fee integer := 0;
+      v_cover integer := 0;
       v_track uuid;
       v_email extensions.citext;
     begin
       select user_id into v_owner from public.school_members where school_id = p_school and role = 'owner';
       select price_kes into v_price from public.school_payment_settings where school_id = p_school;
       v_share := private.deal_share(p_school);
+      -- Joined by themselves (owner, 2026-12-05): the self-enrolment fee on
+      -- top, DriveRush's less the part left with the school.
+      if p_source = 'school_code' then
+        v_fee := private.self_enrol_fee();
+        v_cover := private.self_enrol_cover();
+      end if;
       select id into v_plan from public.plans where code = 'school_pass';
       select email into v_email from auth.users where id = p_user;
       update auth.users set created_at = p_at - interval '3 days' where id = p_user;
@@ -187,10 +195,12 @@ async function defineHelpers() {
         returning id into v_link;
       end if;
       insert into public.payments (payer_user_id, school_id, branch_id, plan_id, amount_kes,
-                                   driverush_share_kes, school_share_kes, fee_kes, provider, provider_ref,
+                                   driverush_share_kes, school_share_kes, self_enrol_fee_kes,
+                                   self_enrol_cover_kes, fee_kes, provider, provider_ref,
                                    status, raw, created_at, settled_at)
-      values (p_user, p_school, p_branch, v_plan, v_price, v_share, v_price - v_share,
-              round(v_price * 0.015, 2), 'paystack', 'dr_hist_' || replace(gen_random_uuid()::text, '-', ''),
+      values (p_user, p_school, p_branch, v_plan, v_price + v_fee, v_share + v_fee - v_cover,
+              v_price - v_share + v_cover, v_fee, v_cover,
+              round((v_price + v_fee) * 0.015, 2), 'paystack', 'dr_hist_' || replace(gen_random_uuid()::text, '-', ''),
               'succeeded', '{"seed": "history"}'::jsonb, p_at - interval '4 minutes', p_at)
       returning id into v_pay;
       insert into public.learner_tracks (user_id, school_id, copied_from)

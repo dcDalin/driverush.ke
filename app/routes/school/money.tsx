@@ -65,6 +65,8 @@ type Row = {
   paystackFee: number;
   toYou: number;
   toBank: number;
+  /** A learner who joined by themselves also paid DriveRush this (owner, 2026-12-05). */
+  selfEnrolFee: number;
 };
 
 export async function loader({ request, params, url }: Route.LoaderArgs) {
@@ -93,6 +95,9 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
     listSchoolEarnings(supabase, schoolId),
   ]);
   const email = new Map(earnings.map((e) => [e.payment_id, e.learner_email]));
+  const selfFee = new Map(
+    earnings.map((e) => [e.payment_id, e.self_enrol_fee_kes]),
+  );
   const due = (rows: typeof opening) =>
     rows.find((r) => r.code === "1020")?.balance_kes ?? 0;
   const rows: Row[] = journal.entries
@@ -108,9 +113,14 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
         branchId: e.lines.find((l) => l.branch_id)?.branch_id ?? null,
         paid: line("4010")?.credit_kes ?? 0,
         driverushFee: line("5010")?.debit_kes ?? 0,
-        paystackFee: line("5020")?.debit_kes ?? 0,
+        // Paystack's fee less the part of a self-enrolment fee DriveRush
+        // left for it (4020): what the school's share bore.
+        paystackFee:
+          (line("5020")?.debit_kes ?? 0) - (line("4020")?.credit_kes ?? 0),
         toYou: (dueLine?.debit_kes ?? 0) - (dueLine?.credit_kes ?? 0),
         toBank: line("1010")?.debit_kes ?? 0,
+        selfEnrolFee:
+          e.kind === "sale" && paymentId ? (selfFee.get(paymentId) ?? 0) : 0,
       };
     })
     .reverse();
@@ -237,6 +247,7 @@ function Statement({
               "paystack_fee_kes",
               "yours_kes",
               "to_your_bank_kes",
+              "learner_self_enrolment_fee_to_driverush_kes",
             ]}
             rows={s.rows.map((r) => [
               r.date,
@@ -248,6 +259,7 @@ function Statement({
               amount(r.paystackFee),
               amount(r.toYou),
               amount(r.toBank),
+              amount(r.selfEnrolFee),
             ])}
           />
         }
@@ -260,7 +272,7 @@ function Statement({
               <TableRow>
                 <TableHead>Day</TableHead>
                 <TableHead>What</TableHead>
-                <TableHead className="text-right">Learner paid</TableHead>
+                <TableHead className="text-right">Your price</TableHead>
                 <TableHead className="text-right">Fees</TableHead>
                 <TableHead className="text-right">Yours</TableHead>
               </TableRow>
@@ -279,6 +291,13 @@ function Statement({
                         {KIND_LABEL[r.kind]}
                         {r.learner ? ` · ${r.learner}` : ""}
                         {r.branchId ? ` · ${branch(r.branchId)}` : ""}
+                        {r.selfEnrolFee ? (
+                          <span className="block text-ink-3">
+                            Joined by themselves: they also paid DriveRush a{" "}
+                            {money(r.selfEnrolFee)} self-enrolment fee, not from
+                            your share
+                          </span>
+                        ) : null}
                       </>
                     )}
                   </TableCell>
@@ -320,15 +339,20 @@ function Statement({
   );
 }
 
-/** How a learner's payment reaches the school, in five lines. */
+/** How a learner's payment reaches the school, in six lines. */
 function HowMoneyMoves() {
   return (
     <Section title="How your money moves">
       <ol className="m-0 flex list-decimal flex-col gap-2 rounded-3xl border border-line bg-surface py-5 pr-6 pl-11 text-[14.5px] leading-relaxed text-ink-2 shadow-[0_3px_0_0_var(--color-paper-lip)] marker:font-semibold marker:text-ink-3">
         <li>A learner pays your price on Paystack with M-PESA or a card.</li>
         <li>
-          Paystack keeps its fee and DriveRush's fee (KES 300) and holds the
-          rest for you.
+          Paystack keeps its fee and DriveRush's fee (the share in your
+          agreement) and holds the rest for you.
+        </li>
+        <li>
+          A learner who joins by themselves, without your invite, also pays
+          DriveRush a self-enrolment fee on top of your price. It never comes
+          out of your share; enrol them as your student to stop it.
         </li>
         <li>
           Paystack pays that to your bank, usually two working days later.

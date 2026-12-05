@@ -151,7 +151,16 @@ export function RosterList({
                 ) : null}
                 {row.ready ? <Badge variant="green">Ready</Badge> : null}
                 {row.source === "school_code" ? (
-                  <Badge variant="outline">Joined by themselves</Badge>
+                  row.school_enrolled_at ? (
+                    <Badge variant="outline">Enrolled by you</Badge>
+                  ) : (
+                    <Badge
+                      variant="outline"
+                      title="They found you on DriveRush and paid a self-enrolment fee to DriveRush on top of your price. Your share is unchanged."
+                    >
+                      Joined by themselves
+                    </Badge>
+                  )
                 ) : null}
               </ItemTitle>
               <ReadinessBar

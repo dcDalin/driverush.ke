@@ -65,7 +65,9 @@ returns table (
   skills_strong integer,
   skills_total integer,
   road_tests_passed integer,
-  road_tests_total integer
+  road_tests_total integer,
+  school_enrolled_at timestamptz,
+  school_enrolled_by_name text
 )
 language sql
 stable
@@ -106,7 +108,12 @@ as $$
          coalesce(os.skills_total, (select count(*)::integer from public.catalog_skills where retired_at is null)),
          coalesce(os.road_tests_passed, 0),
          coalesce(os.road_tests_total, (select count(*)::integer from public.catalog_levels
-                                         where kind = 'road_test' and retired_at is null))
+                                         where kind = 'road_test' and retired_at is null)),
+         -- A learner who joined by themselves, since enrolled by the school
+         -- as its own (owner, 2026-12-05), and by whom.
+         l.school_enrolled_at,
+         case when l.school_enrolled_by is not null
+              then coalesce(nullif(btrim(ep.full_name), ''), eu.email::text) end
     from public.school_student_links as l
     left join public.learner_tracks as t on t.user_id = l.user_id and t.school_id = l.school_id
     left join public.learner_tracks as own on own.user_id = l.user_id and own.school_id is null
@@ -117,6 +124,8 @@ as $$
     left join public.profiles as p on p.id = l.user_id
     left join public.profiles as ap on ap.id = l.added_by
     left join auth.users as au on au.id = l.added_by
+    left join public.profiles as ep on ep.id = l.school_enrolled_by
+    left join auth.users as eu on eu.id = l.school_enrolled_by
    where l.school_id = p_school_id
      and l.status = 'active'
      and (p_branch_id is null or l.branch_id = p_branch_id)
@@ -390,6 +399,7 @@ returns table (
   test_result text,
   source public.enrolment_source,
   added_by_name text,
+  school_enrolled_at timestamptz,
   total_count bigint
 )
 language plpgsql
@@ -434,7 +444,7 @@ begin
          r.levels_done, r.levels_total, r.readiness, r.next_level_title, r.stuck_level_title,
          r.signs_mastered, r.streak_days, r.practice_days, r.last_active_at, r.total_seconds,
          r.mock_best_clean, r.mock_best_total, r.ready, r.test_date, r.test_result,
-         r.source, r.added_by_name,
+         r.source, r.added_by_name, r.school_enrolled_at,
          count(*) over ()
     from rows as r
    order by
@@ -485,7 +495,9 @@ begin
       'branch_id', v_row.branch_id, 'branch_name', v_row.branch_name,
       'joined_at', v_row.joined_at, 'pass_ends_at', v_row.pass_ends_at,
       'pass_running', v_row.pass_running,
-      'source', v_row.source, 'added_by_name', v_row.added_by_name),
+      'source', v_row.source, 'added_by_name', v_row.added_by_name,
+      'school_enrolled_at', v_row.school_enrolled_at,
+      'school_enrolled_by_name', v_row.school_enrolled_by_name),
     'summary', jsonb_build_object(
       'levels_done', v_row.levels_done, 'levels_total', v_row.levels_total,
       'readiness', v_row.readiness, 'ready', v_row.ready,
@@ -827,6 +839,7 @@ returns table (
   test_result text,
   source public.enrolment_source,
   added_by_name text,
+  school_enrolled_at timestamptz,
   total_count bigint
 )
 language sql

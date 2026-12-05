@@ -116,6 +116,16 @@ export default function SchoolStudents() {
                       {s.email}
                     </span>
                   ) : null}
+                  {/* How they came (owner, 2026-12-05): a learner who joined
+                      by themselves paid DriveRush a self-enrolment fee on
+                      each pass until the school enrolled them. */}
+                  {s.selfJoined ? (
+                    <span className="block truncate text-[12.5px] text-ink-3">
+                      {s.enrolledBySchool
+                        ? "Joined by themselves, now enrolled by the school"
+                        : "Joined by themselves (self-enrolment fee)"}
+                    </span>
+                  ) : null}
                   {/* On a phone the branch, where they are and their pass
                       sit under the name: the table needs no sideways scroll. */}
                   <span className="block truncate text-[12.5px] text-ink-3 sm:hidden">

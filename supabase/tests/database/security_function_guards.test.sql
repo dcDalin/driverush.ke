@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(169);
+select plan(173);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -22,6 +22,7 @@ insert into probed values
   ('school_create_branch'), ('school_update_branch'), ('school_add_admin'),
   ('school_set_admin_branches'), ('school_remove_admin'), ('school_cancel_member_invite'),
   ('school_add_student'), ('school_release_student'), ('school_cancel_student_invite'),
+  ('school_enrol_self_joined'),
   ('school_move_student_branch'), ('school_student_progress'), ('school_members_list'),
   ('school_roster'), ('school_student_detail'), ('school_class_overview'),
   ('school_theory_overview'), ('school_theory_lesson'),
@@ -118,6 +119,16 @@ select is(tests.sqlstate_as(pg_temp.w('admin_b1'), format('select public.school_
   'another school''s admin cannot add a student');
 select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select public.school_add_student(%L, %L)', pg_temp.w('a1'), 's3@y.test')), '42501',
   'another school''s owner cannot add a student');
+-- Taking a self-joined learner on (owner, 2026-12-05): the school's own
+-- people only; an invited student is refused as not self-joined.
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select public.school_enrol_self_joined(%L)', pg_temp.w('link_a1'))), '42501',
+  'a learner cannot enrol themselves as a school''s own student');
+select is(tests.sqlstate_as(pg_temp.w('admin_b1'), format('select public.school_enrol_self_joined(%L)', pg_temp.w('link_a1'))), '42501',
+  'another school''s admin cannot enrol a school''s student');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.school_enrol_self_joined(%L)', pg_temp.w('link_a1'))), '42501',
+  'DriveRush staff never enrol a school''s student');
+select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select public.school_enrol_self_joined(%L)', pg_temp.w('link_a1'))), 'P0001',
+  'the school''s admin passes the guard; an invited student is not self-joined');
 select is(tests.sqlstate_as(pg_temp.w('admin_b1'), format('select public.school_release_student(%L)', pg_temp.w('link_a2'))), '42501',
   'another school''s admin cannot release a student');
 select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select public.school_release_student(%L)', pg_temp.w('link_a2'))), 'ok',

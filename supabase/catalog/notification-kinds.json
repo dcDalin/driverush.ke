@@ -27,7 +27,7 @@
     "default_email": true,
     "roles": ["owner", "admin"],
     "label": "A learner joined on their own",
-    "description": "Someone found the school and paid with its code."
+    "description": "Someone found the school on DriveRush and paid its pass."
   },
   {
     "key": "pass_renewed",
@@ -204,10 +204,20 @@
     "audience": "learner",
     "category": "Your pass",
     "default_in_app": true,
-    "default_email": false,
+    "default_email": true,
     "roles": [],
     "label": "Your pass started",
-    "description": "Your payment went through."
+    "description": "Your payment through a school went through, with what you paid."
+  },
+  {
+    "key": "enrolled_by_school",
+    "audience": "learner",
+    "category": "Your school",
+    "default_in_app": true,
+    "default_email": true,
+    "roles": [],
+    "label": "Your school enrolled you",
+    "description": "A school you joined by yourself took you on as its own student."
   },
   {
     "key": "pass_ending_soon",

@@ -146,6 +146,7 @@ schema_paths = [
   './schemas/students/functions/student_months.sql',
   './schemas/billing/functions/my_entitlement.sql',
   './schemas/billing/functions/school_deals.sql',
+  './schemas/billing/functions/self_enrolment.sql',
   './schemas/billing/functions/passes.sql',
   './schemas/billing/functions/school_passes.sql',
   './schemas/progress/functions/catalog_sync.sql',

@@ -13,6 +13,9 @@ create type public.school_audit_action as enum (
   'invite_withdrawn',
   'student_moved',
   'student_released',
+  -- a learner who joined by themselves taken on as the school's own (owner,
+  -- 2026-12-05): no self-enrolment fee from their next pass
+  'student_enrolled',
   -- learners
   'learner_joined',
   'pass_renewed',

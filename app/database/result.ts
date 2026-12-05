@@ -56,6 +56,9 @@ const REASONS: Record<string, string> = {
   no_payer: "That payment has no payer.",
   no_branch: "That payment has no branch.",
   not_settled: "That payment was never settled.",
+  // Joining by yourself (billing/functions/self_enrolment.sql).
+  not_self_joined:
+    "Only a student who joined by themselves can be enrolled as yours, once.",
   // Invites (students/functions/invite_resend.sql).
   resend_too_soon:
     "It was sent a few minutes ago. Wait 10 minutes before sending it again.",

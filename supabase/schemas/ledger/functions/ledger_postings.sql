@@ -24,6 +24,8 @@ declare
   v_fee numeric(14, 2);
   v_date date;
   v_school_name text;
+  v_deal integer;
+  v_price integer;
 begin
   select * into v_pay from public.payments where id = p_payment_id;
   if v_pay.id is null or v_pay.status <> 'succeeded' then
@@ -49,38 +51,66 @@ begin
   end if;
 
   select name into v_school_name from public.schools where id = v_pay.school_id;
-  -- DriveRush's share of a school pass: unearned platform fee.
-  perform private.post_entry(
-    private.ledger_platform_book(), v_date, 'sale',
-    format('Platform fee on a %s pass, KES %s', coalesce(v_school_name, 'school'), v_pay.driverush_share_kes),
-    'payment', v_pay.id, 'sale:platform:' || v_pay.id,
-    jsonb_build_array(
-      jsonb_build_object('code', '1020', 'debit', v_pay.driverush_share_kes,
-                         'payment_id', v_pay.id, 'branch_id', v_pay.branch_id,
-                         'learner_user_id', v_pay.payer_user_id),
-      jsonb_build_object('code', '2010', 'credit', v_pay.driverush_share_kes, 'payment_id', v_pay.id)
-    ));
-  -- The school's statement: what the learner paid, DriveRush's fee,
-  -- Paystack's fee, and the rest due to the school from Paystack.
+  v_deal := v_pay.driverush_share_kes - v_pay.self_enrol_fee_kes + v_pay.self_enrol_cover_kes;
+  v_price := v_pay.amount_kes - v_pay.self_enrol_fee_kes;
+  if v_pay.self_enrol_fee_kes = 0 then
+    -- DriveRush's share of a school pass: unearned platform fee.
+    perform private.post_entry(
+      private.ledger_platform_book(), v_date, 'sale',
+      format('Platform fee on a %s pass, KES %s', coalesce(v_school_name, 'school'), v_pay.driverush_share_kes),
+      'payment', v_pay.id, 'sale:platform:' || v_pay.id,
+      jsonb_build_array(
+        jsonb_build_object('code', '1020', 'debit', v_pay.driverush_share_kes,
+                           'payment_id', v_pay.id, 'branch_id', v_pay.branch_id,
+                           'learner_user_id', v_pay.payer_user_id),
+        jsonb_build_object('code', '2010', 'credit', v_pay.driverush_share_kes, 'payment_id', v_pay.id)
+      ));
+  else
+    -- A learner who joined by themselves (owner, 2026-12-05): the deal's
+    -- share is unearned platform fee as usual; the self-enrolment fee is
+    -- earned now (it pays for the enrolment, and a school pass is never
+    -- refunded), less the part left with the school for Paystack's fee.
+    perform private.post_entry(
+      private.ledger_platform_book(), v_date, 'sale',
+      format('Platform fee on a %s pass, KES %s, and a self-enrolment fee, KES %s',
+             coalesce(v_school_name, 'school'), v_deal, v_pay.self_enrol_fee_kes),
+      'payment', v_pay.id, 'sale:platform:' || v_pay.id,
+      jsonb_build_array(
+        jsonb_build_object('code', '1020', 'debit', v_pay.driverush_share_kes,
+                           'payment_id', v_pay.id, 'branch_id', v_pay.branch_id,
+                           'learner_user_id', v_pay.payer_user_id),
+        jsonb_build_object('code', '5010', 'debit', v_pay.self_enrol_cover_kes,
+                           'payment_id', v_pay.id, 'branch_id', v_pay.branch_id),
+        jsonb_build_object('code', '2010', 'credit', v_deal, 'payment_id', v_pay.id),
+        jsonb_build_object('code', '4030', 'credit', v_pay.self_enrol_fee_kes,
+                           'payment_id', v_pay.id, 'branch_id', v_pay.branch_id)
+      ));
+  end if;
+  -- The school's statement: its price, DriveRush's fee, Paystack's fee, and
+  -- the rest due to the school from Paystack. A self-enrolment fee is never
+  -- the school's sale; only the part DriveRush left for Paystack's fee shows.
   perform private.post_entry(
     private.ledger_school_book(v_pay.school_id), v_date, 'sale',
-    format('Pass sold, KES %s', v_pay.amount_kes), 'payment', v_pay.id,
+    format('Pass sold, KES %s', v_price), 'payment', v_pay.id,
     'sale:school:' || v_pay.id,
     jsonb_build_array(
       jsonb_build_object('code', '1020', 'debit', v_pay.school_share_kes - v_fee,
                          'payment_id', v_pay.id, 'branch_id', v_pay.branch_id,
                          'learner_user_id', v_pay.payer_user_id),
-      jsonb_build_object('code', '5010', 'debit', v_pay.driverush_share_kes,
+      jsonb_build_object('code', '5010', 'debit', v_deal,
                          'payment_id', v_pay.id, 'branch_id', v_pay.branch_id),
       jsonb_build_object('code', '5020', 'debit', v_fee,
                          'payment_id', v_pay.id, 'branch_id', v_pay.branch_id),
-      jsonb_build_object('code', '4010', 'credit', v_pay.amount_kes,
+      jsonb_build_object('code', '4010', 'credit', v_price,
+                         'payment_id', v_pay.id, 'branch_id', v_pay.branch_id),
+      jsonb_build_object('code', '4020', 'credit', v_pay.self_enrol_cover_kes,
                          'payment_id', v_pay.id, 'branch_id', v_pay.branch_id)
     ));
 end;
 $$;
 
--- A pass from a payment started: DriveRush's share is earned over its days.
+-- A pass from a payment started: DriveRush's share is earned over its days
+-- (a self-enrolment fee was earned at the sale, so only the deal's share).
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -93,10 +123,12 @@ set search_path = ''
 as $$
   insert into public.revenue_schedules (payment_id, revenue_code, amount_kes, starts_at, ends_at)
   select p.id, case when p.school_id is null then '4010' else '4020' end,
-         p.driverush_share_kes, s.starts_at, s.ends_at
+         p.driverush_share_kes - p.self_enrol_fee_kes + p.self_enrol_cover_kes,
+         s.starts_at, s.ends_at
     from public.learner_subscriptions as s
     join public.payments as p on p.id = s.payment_id
-   where s.id = p_subscription_id and p.driverush_share_kes > 0
+   where s.id = p_subscription_id
+     and p.driverush_share_kes - p.self_enrol_fee_kes + p.self_enrol_cover_kes > 0
   on conflict (payment_id) do nothing;
 $$;
 
@@ -122,6 +154,8 @@ declare
   v_earned numeric(14, 2);
   v_unearned numeric(14, 2);
   v_fee numeric(14, 2);
+  v_deal integer;
+  v_self numeric(14, 2);
   v_date date := private.ledger_entry_date(now());
 begin
   select * into v_pay from public.payments where id = p_payment_id;
@@ -132,8 +166,12 @@ begin
   -- Earn up to today first, so the split between earned and unearned is right.
   perform private.ledger_recognise(private.nairobi_date(now()));
   select * into v_sched from public.revenue_schedules where payment_id = v_pay.id for update;
-  v_earned := coalesce(v_sched.recognised_kes, v_pay.driverush_share_kes);
-  v_unearned := v_pay.driverush_share_kes - v_earned;
+  -- A self-enrolment fee was earned at the sale: it comes back off as a
+  -- refund against revenue, net of the part left with the school.
+  v_self := v_pay.self_enrol_fee_kes - v_pay.self_enrol_cover_kes;
+  v_deal := v_pay.driverush_share_kes - v_self;
+  v_earned := coalesce(v_sched.recognised_kes, v_deal);
+  v_unearned := v_deal - v_earned;
   update public.revenue_schedules set status = 'stopped', updated_at = now()
    where payment_id = v_pay.id and status <> 'stopped';
 
@@ -158,6 +196,7 @@ begin
     jsonb_build_array(
       jsonb_build_object('code', '2010', 'debit', v_unearned, 'payment_id', v_pay.id),
       jsonb_build_object('code', '5020', 'debit', v_earned, 'payment_id', v_pay.id),
+      jsonb_build_object('code', '4090', 'debit', v_self, 'payment_id', v_pay.id),
       jsonb_build_object('code', '1020', 'credit', v_pay.driverush_share_kes,
                          'payment_id', v_pay.id, 'branch_id', v_pay.branch_id)
     ));

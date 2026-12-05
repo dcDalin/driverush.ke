@@ -168,6 +168,9 @@ export function studentEmail({
     lines: [
       `${school}${at} added you as a student on DriveRush, the Model Town Board course.`,
       `Sign in with this email address (or sign up with it, with Google or a password), then get your pass through ${school} by M-Pesa or card. Once you pay, the whole course opens, the board wears ${school}'s cars and your school sees your progress.`,
+      // Owner, 2026-12-05: joining through the invite is the school's price;
+      // joining by yourself adds a self-enrolment fee.
+      `Join through this invite and you pay ${school}'s own price, with no self-enrolment fee.`,
       "Already have a pass? You keep it. The new one has its own progress, and you choose which one to play.",
       openUntil(),
     ],

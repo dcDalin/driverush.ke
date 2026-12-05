@@ -34,13 +34,15 @@ the bell and the email say the same words.
 | `school`  | `student_invited`, `learner_joined`, `learner_self_joined`, `pass_renewed`, `student_moved`, `student_released`, `learner_left`, `pass_ending_soon_school`, `student_ready`, `student_inactive` | owner and admins                       |
 | `school`  | `admin_joined`, `admin_declined`, `admin_left`, `bank_approved`, `bank_refused`, `deal_changed`, `deal_ending`                                                                                  | the owner                              |
 | `school`  | `price_changed`, `branch_changed`                                                                                                                                                               | the admins (the owner made the change) |
-| `learner` | `school_invited_you`, `pass_started`, `pass_ending_soon`, `released_by_school`, `moved_branch`, `referral_rewarded` ([invites](invites.md))                                                     |                                        |
+| `learner` | `school_invited_you`, `pass_started`, `pass_ending_soon`, `released_by_school`, `moved_branch`, `enrolled_by_school`, `referral_rewarded` ([invites](invites.md))                               |                                        |
 | `account` | `team_invite` (a school invites you onto its team)                                                                                                                                              |                                        |
 | `staff`   | `bank_to_check`, `school_handed_over`, `deal_ending_staff`                                                                                                                                      | DriveRush su and admins                |
 
 Every kind is on in the app by default. Email is on by default only for
 `learner_joined`, `learner_self_joined`, `admin_joined`, `admin_declined`,
-`admin_left`, `pass_ending_soon`, `referral_rewarded`, `bank_to_check`,
+`admin_left`, `pass_started` (the learner's receipt for a school pass, with
+the self-enrolment fee when they paid one), `enrolled_by_school`,
+`pass_ending_soon`, `referral_rewarded`, `bank_to_check`,
 `deal_ending` and `deal_ending_staff`. A new deal (`deal_changed`) has its email off: the owner
 gets the DealNotice with the agreement attached instead
 (`sendDealNotice`, `app/lib/payments/deal-notice.server.ts`). The bank decision
@@ -79,6 +81,7 @@ change. Each action becomes zero or more notifications:
 | `learner_joined`, `pass_renewed`               | `learner_joined`, `learner_self_joined` (paid with the code) or `pass_renewed`; `pass_started` | the school's people by scope; the learner                               |
 | `student_moved`                                | `student_moved`; `moved_branch`                                                                | the school's people by scope; the learner                               |
 | `student_released`                             | `student_released`; `released_by_school`                                                       | the school's people by scope; the learner                               |
+| `student_enrolled`                             | `enrolled_by_school`                                                                           | the learner                                                             |
 | `learner_left`                                 | `learner_left`                                                                                 | the school's people by scope                                            |
 | `admin_invited`                                | `team_invite`                                                                                  | the person invited, if they have an account                             |
 | `admin_joined`, `admin_declined`, `admin_left` | the same names                                                                                 | the owner                                                               |

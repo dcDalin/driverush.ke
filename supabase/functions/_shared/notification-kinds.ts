@@ -27,6 +27,11 @@ export type NotificationParams = {
   role?: string;
   /** A friend the learner invited, as the leaderboards name them. */
   friend?: string;
+  /**
+   * The self-enrolment fee a learner paid on top of the school's price
+   * (owner, 2026-12-05); absent when the school brought them.
+   */
+  fee?: number;
 };
 
 export type KindDef = {
@@ -53,6 +58,7 @@ const DAY = new Intl.DateTimeFormat("en-KE", {
   timeZone: "Africa/Nairobi",
 });
 const day = (iso?: string) => (iso ? DAY.format(new Date(iso)) : "soon");
+const kes = (n: number) => `KES ${n.toLocaleString("en-KE")}`;
 
 export const KINDS: readonly KindDef[] = [
   // ── For the people who run a school ──────────────────────────────────
@@ -91,9 +97,12 @@ export const KINDS: readonly KindDef[] = [
     email: true,
     roles: ["owner", "admin"],
     label: "A learner joined on their own",
-    description: "Someone found the school and paid with its code.",
+    description: "Someone found the school on DriveRush and paid its pass.",
     title: (p) => `${who(p)} joined on their own`,
-    body: (p) => `Paid with your school's code${at(p)}.`,
+    body: (p) =>
+      p.fee
+        ? `Found you on DriveRush and paid${at(p)}. DriveRush charged them a ${kes(p.fee)} self-enrolment fee; your share is unchanged. Enrol them as your student and their next pass is at your price.`
+        : `Found you on DriveRush and paid${at(p)}.`,
   },
   {
     key: "pass_renewed",
@@ -105,7 +114,10 @@ export const KINDS: readonly KindDef[] = [
     label: "A pass renewed",
     description: "A student paid for more days.",
     title: (p) => `${who(p)} renewed their pass`,
-    body: (p) => `It now runs until ${day(p.ends)}.`,
+    body: (p) =>
+      p.fee
+        ? `It now runs until ${day(p.ends)}. They paid a ${kes(p.fee)} self-enrolment fee again: enrol them as your student and they pay your price.`
+        : `It now runs until ${day(p.ends)}.`,
   },
   {
     key: "student_moved",
@@ -309,14 +321,34 @@ export const KINDS: readonly KindDef[] = [
     audience: "learner",
     category: "Your pass",
     inApp: true,
-    email: false,
+    email: true,
     label: "Your pass started",
-    description: "Your payment went through.",
+    description:
+      "Your payment through a school went through, with what you paid.",
     title: (p) => `Your pass runs until ${day(p.ends)}`,
+    body: (p) => {
+      if (!p.school) return "The whole course is open.";
+      if (p.price && p.fee)
+        return `Through ${p.school}: ${kes(p.price + p.fee)}, their price ${kes(p.price)} and a ${kes(p.fee)} self-enrolment fee, since you joined by yourself. Ask ${p.school} to enrol you on DriveRush and your next pass is ${kes(p.price)}. The whole course is open.`;
+      if (p.price)
+        return `Through ${p.school}: ${kes(p.price)}. The whole course is open.`;
+      return `Through ${p.school}. The whole course is open.`;
+    },
+  },
+  {
+    key: "enrolled_by_school",
+    audience: "learner",
+    category: "Your school",
+    inApp: true,
+    email: true,
+    label: "Your school enrolled you",
+    description:
+      "A school you joined by yourself took you on as its own student.",
+    title: (p) => `${p.school ?? "Your school"} enrolled you`,
     body: (p) =>
-      p.school
-        ? `Through ${p.school}. The whole course is open.`
-        : "The whole course is open.",
+      p.price
+        ? `No more self-enrolment fee: your next ${p.school ?? "school"} pass is ${kes(p.price)}.`
+        : "No more self-enrolment fee on your next pass.",
   },
   {
     key: "pass_ending_soon",

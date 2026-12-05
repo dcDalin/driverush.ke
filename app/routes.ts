@@ -383,6 +383,7 @@ export default [
   route("api/leaderboard", "routes/api/leaderboard.ts"),
   // Whether a username is free, as it is typed (onboarding and settings).
   route("api/username-available", "routes/api/username-available.ts"),
+  route("api/pass-schools", "routes/api/pass-schools.ts"),
   route("api/board-schools", "routes/api/board-schools.ts"),
   // The promotions shown now (exclusive liveries and ads), as the board's schools.
   route("api/promos", "routes/api/promos.ts"),

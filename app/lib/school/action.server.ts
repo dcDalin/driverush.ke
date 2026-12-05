@@ -98,6 +98,8 @@ const DONE = {
   "update-branch": "Branch saved.",
   "set-admin-branches": "Branches saved.",
   "release-student": "Student released. We told them.",
+  "enrol-student":
+    "Enrolled as your student. Their next pass is your price, and we told them.",
   "cancel-student": "Withdrawn.",
   "move-student": "Moved.",
   "remove-admin": "Admin removed.",
@@ -459,6 +461,14 @@ export async function schoolAction(
         );
       }
       return reply(released, DONE[v.intent]);
+    }
+    if (v.intent === "enrol-student") {
+      // The database checks the branch and that they joined by themselves;
+      // the learner hears through the notification (enrolled_by_school).
+      return reply(
+        await schools.enrolSelfJoined(supabase, v.linkId),
+        DONE[v.intent],
+      );
     }
     if (v.intent === "cancel-student") {
       const link = await getStudentLink(supabase, v.linkId);

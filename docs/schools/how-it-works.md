@@ -407,9 +407,18 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    (`listMyPassOffers`, `app/database/billing/checkout.ts`): on their own
    (KES 1,200), through a school waiting for them (its price; the invite
    they opened, `?invite=<linkId>`, comes first), through a school they are
-   enrolled with (to renew), through a school whose code they typed
-   (`/pass?code=UPENDODRIV`, the link the Passes page hands out), and 30
-   more days on their own pass once it has had one. Only a school that is
+   enrolled with (to renew), through a school they found with "Find my
+   school" (a search of the schools that take payments by name or code,
+   `SchoolPicker`, or the school's own link `/pass?code=UPENDODRIV` from its
+   Passes page), and 30 more days on their own pass once it has had one.
+   The search is a shadcn Command in a Popover
+   (`app/components/ui/async-searchable-dropdown.tsx`): a keyed fetcher
+   loads `/api/pass-schools?q=` (`app/routes/api/pass-schools.ts`,
+   `pass_school_search`) 250 ms after the last key, React Router cancels an
+   older load, and picking a school puts its code in the address, so the
+   page's own loader shows that school's pass. Under it, "What your school
+   sees" (`app/components/pass/school-join-info.tsx`) says what the school
+   sees and never sees, and the self-enrolment fee. Only a school that is
    public (`private.is_active_school`) and takes payments is offered. A
    learner with a pass running reads "You already have a pass with X that
    ends in N days" and that another pass is a second one, with its own 60
@@ -421,14 +430,23 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    (`supabase/schemas/billing/functions/passes.sql`): a school pass needs the
    learner's own invite or enrolment (`p_link_id`; `bad_invite` otherwise)
    or the school's code (`bad_code`), and the school must be public and take
-   payments. It writes a `pending` row in `payments` with the amount,
-   DriveRush's share and the school's share fixed here, never by the
-   browser. A try of the last 30 minutes still waiting is answered again;
+   payments. A learner the school did not bring pays the **self-enrolment
+   fee** on top (owner, 2026-12-05; `private.self_enrol_fee_for`,
+   `supabase/schemas/billing/functions/self_enrolment.sql`): KES 200 on
+   every pass, unless they have an invite from the school (pending, even
+   lapsed, since paying takes it up), an enrolment the school made, or the
+   school has enrolled them as its own since (`school_enrolled_at`). The
+   floor is checked on the school's price alone. It writes a `pending` row
+   in `payments` with the amount, DriveRush's share, the school's share and
+   the fee (`self_enrol_fee_kes`, `self_enrol_cover_kes`) fixed here, never
+   by the browser. A try of the last 30 minutes still waiting is answered again;
    otherwise a new `dr_` reference, at most `private.checkout_hourly_cap()`
    an hour.
 3. **Paystack with the split.** `initializeTransaction`
    (`app/lib/payments/paystack.server.ts`) sends the school's subaccount,
-   `transaction_charge` (DriveRush's share, the school's deal: KES 300 on the usual one) and
+   `transaction_charge` (DriveRush's share, the school's deal: KES 300 on the usual one; with
+   a self-enrolment fee, the deal plus KES 194 of the fee, the other KES 6
+   left with the school for Paystack's fee on it) and
    `bearer: "subaccount"`, so Paystack's fee comes out of the school's share.
    The learner pays by M-PESA or card on Paystack's page.
 4. **Settling.** Paystack calls `/api/webhooks/paystack`
@@ -445,7 +463,9 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    the learner: their pending invite turns `active` (and a private "no
    thanks" on it is removed), or, paid by code with no invite, a new
    `active` link on the chosen branch with `source` `school_code` and no
-   `added_by` ("Joined by themselves"). The new pass's track becomes the
+   `added_by` ("Joined by themselves"; the payment carried the fee, and an
+   invite sent between checkout and payment is still taken up, fee paid).
+   The new pass's track becomes the
    chosen one. The link's `pass_ends_at` follows the pass (a trigger), and
    an audit row (`learner_joined` or `pass_renewed`) tells the school and
    the learner.

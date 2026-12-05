@@ -32,7 +32,9 @@
 -- idempotent, so both may call it.
 
 -- A school's pass offer, from the code the school handed out. Only a school
--- that can take payments answers (public, its payments set up).
+-- that can take payments answers (public, its payments set up). With it, the
+-- self-enrolment fee the caller would pay on top of the price (none if the
+-- school invited or enrolled them; self_enrolment.sql).
 --
 -- Access:  authenticated (any signed-in learner)
 -- Guard:   public (a school's public price and branch names, nothing else)
@@ -44,7 +46,9 @@ returns table (
   school_slug text,
   price_kes integer,
   driverush_share_kes integer,
-  branches jsonb
+  branches jsonb,
+  self_enrol_fee_kes integer,
+  logo text
 )
 language sql
 stable
@@ -56,7 +60,9 @@ as $$
            select jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'town', b.town) order by b.name)
              from public.school_branches as b
             where b.school_id = s.id and b.is_active
-         ), '[]'::jsonb)
+         ), '[]'::jsonb),
+         private.self_enrol_fee_for(s.id, auth.uid(), private.my_confirmed_email()),
+         (select p.logo ->> 'path' from public.school_profiles as p where p.school_id = s.id)
     from public.school_payment_settings as ps
     join public.schools as s on s.id = ps.school_id and s.status = 'active'
    where ps.code = upper(btrim(p_code))::extensions.citext
@@ -68,8 +74,10 @@ $$;
 -- The schools the caller can pay through without typing a code: the
 -- schools waiting for them (invites not declined or lapsed) and the schools
 -- they are enrolled with (to renew), each with its price, the branch, and
--- the learner's track for that school if they have one. Only schools that
--- are public and can take payments.
+-- the learner's track for that school if they have one, and the
+-- self-enrolment fee a renewal carries (a learner who joined by themselves
+-- and was not enrolled by the school since). Only schools that are public
+-- and can take payments.
 --
 -- Access:  authenticated (the learner)
 -- Guard:   self (answers for auth.uid() only)
@@ -86,7 +94,8 @@ returns table (
   linked boolean,
   link_id uuid,
   track_id uuid,
-  track_ends_at timestamptz
+  track_ends_at timestamptz,
+  self_enrol_fee_kes integer
 )
 language plpgsql
 stable
@@ -102,7 +111,8 @@ begin
   return query
     select s.id, s.name, ps.code::text, ps.price_kes, private.deal_share(s.id), b.id, b.name,
            l.status = 'active', l.id, t.id,
-           case when t.id is not null then private.track_pass_ends_at(t.id) end
+           case when t.id is not null then private.track_pass_ends_at(t.id) end,
+           private.self_enrol_fee_for(s.id, v_uid, private.my_confirmed_email())
       from public.school_student_links as l
       join public.schools as s on s.id = l.school_id and s.status = 'active'
       join public.school_payment_settings as ps
@@ -122,7 +132,8 @@ $$;
 -- shares worked out here, never by the client. A school pass goes to the
 -- school of the learner's invite or enrolment p_link_id, or of p_school_code;
 -- its branch is p_branch_id, else the link's branch, else the school's only
--- branch. The school must be public and take payments. A call that matches a try of the last 30 minutes still
+-- branch. The school must be public and take payments. A learner the school
+-- did not bring pays the self-enrolment fee on top (self_enrolment.sql). A call that matches a try of the last 30 minutes still
 -- waiting (same pass, school, branch and amount) answers that try again,
 -- with its checkout page; otherwise it is a new try with a new reference, at
 -- most checkout_hourly_cap() an hour.
@@ -160,6 +171,8 @@ declare
   v_link public.school_student_links;
   v_amount integer;
   v_share integer;
+  v_fee integer := 0;
+  v_cover integer := 0;
   v_ref text := 'dr_' || replace(gen_random_uuid()::text, '-', '');
   v_payment_id uuid;
 begin
@@ -251,6 +264,15 @@ begin
     if v_share is null or v_share <= 0 or v_amount < private.school_min_price(v_school.id) then
       raise exception 'price_below_share' using errcode = 'P0001';
     end if;
+    -- A learner the school did not bring pays the self-enrolment fee on top
+    -- (owner, 2026-12-05): DriveRush's, less the part left with the school
+    -- for Paystack's fee on it, so the school's share is untouched.
+    v_fee := private.self_enrol_fee_for(v_school.id, v_uid, v_email);
+    if v_fee > 0 then
+      v_cover := private.self_enrol_cover();
+      v_amount := v_amount + v_fee;
+      v_share := v_share + v_fee - v_cover;
+    end if;
   else
     v_amount := v_plan.price_kes;
     v_share := v_plan.price_kes;
@@ -279,10 +301,11 @@ begin
 
   insert into public.payments (
     payer_user_id, school_id, branch_id, plan_id, amount_kes,
-    driverush_share_kes, school_share_kes, provider, provider_ref
+    driverush_share_kes, school_share_kes, self_enrol_fee_kes, self_enrol_cover_kes,
+    provider, provider_ref
   ) values (
     v_uid, v_school.id, v_branch_id, v_plan.id, v_amount,
-    v_share, v_amount - v_share, 'paystack', v_ref
+    v_share, v_amount - v_share, v_fee, v_cover, 'paystack', v_ref
   )
   returning id into v_payment_id;
 
@@ -393,7 +416,9 @@ begin
       perform private.audit(v_pay.school_id, 'pass_renewed',
         (select branch_id from public.school_student_links where id = v_link_id), v_link_id,
         p_subject_user_id => v_pay.payer_user_id,
-        p_detail => jsonb_build_object('payment_id', v_pay.id, 'ends_at', v_end),
+        p_detail => jsonb_build_object('payment_id', v_pay.id, 'ends_at', v_end,
+                      'price_kes', v_pay.amount_kes - v_pay.self_enrol_fee_kes,
+                      'self_enrol_fee_kes', v_pay.self_enrol_fee_kes),
         p_actor => v_pay.payer_user_id, p_actor_role => 'learner');
     else
       select id into v_link_id from public.school_student_links
@@ -409,7 +434,9 @@ begin
         if v_pay.branch_id is null then
           raise exception 'no_branch' using errcode = 'P0001';
         end if;
-        -- No invite: they found the school and paid on their own (its code).
+        -- No invite: they found the school and paid on their own (its code),
+        -- with the self-enrolment fee checkout added. (An invite sent
+        -- between checkout and now is taken up above: they paid the fee.)
         insert into public.school_student_links (school_id, branch_id, email, user_id, status, starts_at, source)
         values (v_pay.school_id, v_pay.branch_id, v_email, v_pay.payer_user_id, 'active', now(), 'school_code')
         returning id into v_link_id;
@@ -418,7 +445,9 @@ begin
         (select branch_id from public.school_student_links where id = v_link_id), v_link_id,
         p_subject_user_id => v_pay.payer_user_id,
         p_detail => jsonb_build_object('payment_id', v_pay.id, 'ends_at', v_end,
-                      'source', (select source from public.school_student_links where id = v_link_id)),
+                      'source', (select source from public.school_student_links where id = v_link_id),
+                      'price_kes', v_pay.amount_kes - v_pay.self_enrol_fee_kes,
+                      'self_enrol_fee_kes', v_pay.self_enrol_fee_kes),
         p_actor => v_pay.payer_user_id, p_actor_role => 'learner');
     end if;
   end if;
@@ -505,7 +534,9 @@ returns table (
   school_slug text,
   price_kes integer,
   driverush_share_kes integer,
-  branches jsonb
+  branches jsonb,
+  self_enrol_fee_kes integer,
+  logo text
 )
 language sql
 stable
@@ -530,7 +561,8 @@ returns table (
   linked boolean,
   link_id uuid,
   track_id uuid,
-  track_ends_at timestamptz
+  track_ends_at timestamptz,
+  self_enrol_fee_kes integer
 )
 language sql
 stable

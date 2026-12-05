@@ -106,6 +106,10 @@ how much) are left out on purpose: they live in
   (`school_student_links.source`): `invite`, `bulk` (with a class) or
   `school_code` (they found the school and paid on their own; the roster
   says "Joined by themselves"). `added_by` is who invited them.
+- **Enrolled by the school:** A learner who joined by themselves whom the
+  school has since taken on as its own ("Enrol as your student",
+  `school_enrol_self_joined`; `school_enrolled_at`, `school_enrolled_by`).
+  Their next pass is the school's price, with no self-enrolment fee.
 - **Entitlement:** What a learner gets now, from `my_entitlement()`, for the
   track they chose: their tier, whether its pass runs, and whether its
   progress may be saved (`writable`). [Database access](../database-access.md).
@@ -268,6 +272,13 @@ how much) are left out on purpose: they live in
   files; logos go through the server. [Media](media.md#the-bucket).
 - **Security manifest:** `supabase/tests/database/000_security_manifest.test.sql`:
   the declared access of every function, table and policy, checked by pgTAP.
+- **Self-enrolment fee:** What a learner pays DriveRush on top of a school's
+  price when they join it by themselves, without its invite (owner,
+  2026-12-05): KES 200 on each pass (`self_enrol_fee_kes` of the
+  `school_pass` plan), until the school enrols them as its own. DriveRush
+  keeps KES 194 and leaves KES 6 with the school for Paystack's fee on it
+  (`self_enrol_paystack_cover_kes`), so the school's share is unchanged.
+  [Payments](payments.md#self-enrolment-owner-2026-12-05).
 - **Set-up (status `setup`):** A school created with no owner. Staff prepare
   its profile, branches, team and livery while it is hidden from everyone and
   nobody is emailed. It leaves set-up only by a hand-over.

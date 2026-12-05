@@ -36,7 +36,8 @@ type MaybeEmpty =
   | "mock_best_total"
   | "test_date"
   | "test_result"
-  | "added_by_name";
+  | "added_by_name"
+  | "school_enrolled_at";
 
 type RosterColumns = Omit<
   FunctionReturns<"school_roster">[number],
@@ -204,6 +205,12 @@ export type StudentDetail = TrackDetail & {
     /** How they came (owner, 2026-11-30), and who enrolled them. */
     source: "invite" | "bulk" | "school_code";
     added_by_name: string | null;
+    /**
+     * A learner who joined by themselves whom the school has since enrolled
+     * as its own (owner, 2026-12-05): no self-enrolment fee from then on.
+     */
+    school_enrolled_at: string | null;
+    school_enrolled_by_name: string | null;
   };
   summary: ProgressFigures;
 };

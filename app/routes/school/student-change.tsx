@@ -5,6 +5,9 @@
  *   move      to another open branch the person works in
  *   release   end their enrolment with the school now (they keep their pass)
  *   withdraw  take back an invite they have not taken up
+ *   enrol     take a learner who joined by themselves on as the school's
+ *             own (owner, 2026-12-05): no self-enrolment fee from their
+ *             next pass
  */
 import * as React from "react";
 import { useFetcher, useParams } from "react-router";
@@ -77,6 +80,24 @@ export default function StudentChange() {
         body="You stop seeing their progress now. The pass they paid you for stays theirs until it ends; to see them again, add them again."
         confirm="Release"
         fields={{ intent: "release-student", linkId }}
+      />
+    );
+  }
+  if (
+    verb === "enrol" &&
+    student.status !== "pending" &&
+    student.selfJoined &&
+    !student.enrolledBySchool
+  ) {
+    return (
+      <ConfirmModal
+        here={here}
+        closeTo={closeTo}
+        label="Students"
+        title={`Enrol ${who} as your student?`}
+        body={`${who} found you on DriveRush and joined by themselves, so DriveRush charged them a self-enrolment fee on top of your price. Your share was never touched. Enrol them and their next pass is your price, with no fee. We tell them.`}
+        confirm="Enrol as my student"
+        fields={{ intent: "enrol-student", linkId }}
       />
     );
   }

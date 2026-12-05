@@ -26,6 +26,7 @@ as $$
       (false, '3010', 'Retained earnings', 'equity', 'credit', true),
       (false, '4010', 'Pass revenue', 'revenue', 'credit', true),
       (false, '4020', 'Platform fees', 'revenue', 'credit', true),
+      (false, '4030', 'Self-enrolment fees', 'revenue', 'credit', true),
       (false, '4090', 'Refunds', 'revenue', 'debit', true),
       (false, '5010', 'Payment processing fees', 'expense', 'debit', true),
       (false, '5020', 'Chargebacks and disputes', 'expense', 'debit', true),
@@ -33,6 +34,7 @@ as $$
       (true, '1010', 'Paid to your bank', 'asset', 'debit', true),
       (true, '1020', 'Due from Paystack', 'asset', 'debit', true),
       (true, '4010', 'Pass sales', 'revenue', 'credit', true),
+      (true, '4020', 'Paystack fee covered by DriveRush', 'revenue', 'credit', true),
       (true, '4090', 'Refunds and chargebacks', 'revenue', 'debit', true),
       (true, '5010', 'DriveRush fee', 'expense', 'debit', true),
       (true, '5020', 'Paystack fees', 'expense', 'debit', true)

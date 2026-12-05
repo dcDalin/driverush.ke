@@ -17,6 +17,7 @@ const row = (
   driverush_share_kes: 300,
   fee_kes: 0,
   net_kes: share,
+  self_enrol_fee_kes: 0,
   status,
 });
 

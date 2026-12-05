@@ -3,7 +3,9 @@
  *
  * Money flow: a learner pays on Paystack's checkout page (M-PESA prompt or
  * card). A school pass carries the school's subaccount and a flat
- * `transaction_charge` (DriveRush's KES 300), so Paystack splits the payment
+ * `transaction_charge` (DriveRush's share: the school's deal, plus the
+ * self-enrolment fee less its Paystack cover for a learner who joined by
+ * themselves; fixed by `start_pass_checkout`), so Paystack splits the payment
  * at source and settles the school's share to the school's bank itself.
  * `bearer: "subaccount"` (owner, 2026-11-26): the school's share pays
  * Paystack's fee, so DriveRush always receives its whole share, whatever price

@@ -1198,6 +1198,13 @@ create table public.payments (
   -- (bearer: account); on a school pass it comes out of the school's share
   -- (bearer: subaccount), so DriveRush always receives its whole share.
   fee_kes numeric(10, 2) check (fee_kes is null or fee_kes >= 0),
+  -- A school pass the school did not bring (owner, 2026-12-05): the learner
+  -- joined by themselves, so amount_kes is the school's price plus this fee,
+  -- and driverush_share_kes is the deal's share plus the fee less
+  -- self_enrol_cover_kes, the part left with the school for Paystack's fee
+  -- on it (billing/functions/self_enrolment.sql). 0 otherwise.
+  self_enrol_fee_kes integer not null default 0 check (self_enrol_fee_kes >= 0),
+  self_enrol_cover_kes integer not null default 0,
   provider text not null check (char_length(provider) between 2 and 40),
   provider_ref text,
   status public.payment_status not null default 'pending',
@@ -1209,6 +1216,8 @@ create table public.payments (
   settled_at timestamptz,
   check (driverush_share_kes + school_share_kes = amount_kes),
   check ((school_share_kes > 0) = (school_id is not null)),
+  check (self_enrol_cover_kes between 0 and self_enrol_fee_kes),
+  check (self_enrol_fee_kes = 0 or school_id is not null),
   check ((status in ('succeeded', 'refunded')) = (settled_at is not null)),
   unique (provider, provider_ref)
 );
@@ -1493,6 +1502,12 @@ create table public.school_student_links (
   -- How they came (owner, 2026-11-30): an invite or a class added by
   -- added_by, or on their own with the school's code (added_by null).
   source public.enrolment_source not null default 'invite',
+  -- A learner who joined by themselves (school_code) whom the school has
+  -- since taken on as its own student (owner, 2026-12-05;
+  -- school_enrol_self_joined): no self-enrolment fee from their next pass.
+  -- source keeps how they came.
+  school_enrolled_at timestamptz,
+  school_enrolled_by uuid references auth.users (id) on delete set null,
   starts_at timestamptz,
   ended_at timestamptz,
   -- While active: when the learner's latest pass with the school ends
@@ -1512,6 +1527,9 @@ create table public.school_student_links (
   check (status <> 'active' or pass_ends_at is not null),
   -- Self-onboarded: no one added them.
   check (source <> 'school_code' or added_by is null),
+  -- Only a learner who joined by themselves is enrolled by the school later.
+  check (school_enrolled_at is null or source = 'school_code'),
+  check (school_enrolled_by is null or school_enrolled_at is not null),
   -- The dates each status carries.
   check (
     case status
@@ -1542,6 +1560,8 @@ create index school_student_links_branch_idx
   on public.school_student_links (branch_id, school_id, status);
 create index school_student_links_added_by_idx
   on public.school_student_links (added_by);
+create index school_student_links_school_enrolled_by_idx
+  on public.school_student_links (school_enrolled_by);
 -- Current students (private.link_is_current; owner, 2026-11-30): the
 -- dashboard reads a school's recent passes and invites by range, so years of
 -- past students cost nothing.
@@ -1592,6 +1612,9 @@ create type public.school_audit_action as enum (
   'invite_withdrawn',
   'student_moved',
   'student_released',
+  -- a learner who joined by themselves taken on as the school's own (owner,
+  -- 2026-12-05): no self-enrolment fee from their next pass
+  'student_enrolled',
   -- learners
   'learner_joined',
   'pass_renewed',
@@ -6343,7 +6366,8 @@ begin
   v_params := jsonb_strip_nulls(jsonb_build_object(
     'school', v_school, 'student', v_student, 'branch', v_branch, 'actor', v_actor,
     'admin', v_subject, 'ends', new.detail ->> 'ends_at',
-    'price', (new.detail ->> 'price_kes')::integer, 'role', new.detail ->> 'role'));
+    'price', (new.detail ->> 'price_kes')::integer, 'role', new.detail ->> 'role',
+    'fee', nullif((new.detail ->> 'self_enrol_fee_kes')::integer, 0)));
   v_learner_params := v_params - 'actor';
 
   case new.action
@@ -6370,6 +6394,11 @@ begin
          from private.notify_school_people(new.school_id, new.branch_id, new.student_link_id, v_school_people) as p;
       perform private.notify(new.subject_user_id, 'pass_started', null, v_learner_params,
                              '/model-town-board/levels', v_dedupe, null, new.id, new.student_link_id);
+    when 'student_enrolled' then
+      -- A learner who joined by themselves, taken on as the school's own
+      -- (owner, 2026-12-05): their next pass has no self-enrolment fee.
+      perform private.notify(new.subject_user_id, 'enrolled_by_school', null, v_learner_params,
+                             '/pass', v_dedupe, null, new.id, new.student_link_id);
     when 'student_moved' then
       perform private.notify(p.user_id, 'student_moved', new.school_id, v_params,
                              v_base || '/students/' || new.student_link_id::text, v_dedupe,
@@ -9117,6 +9146,226 @@ comment on function private.school_acknowledge_deal(uuid) is
 comment on function public.school_acknowledge_deal(uuid) is
   'School owner only: they have read the deal (recorded once).';
 
+-- ── supabase/schemas/billing/functions/self_enrolment.sql
+-- ===================================================
+-- FUNCTIONS: joining a school by yourself (owner, 2026-12-05)
+-- ===================================================
+-- A learner can find any school that takes payments on /pass
+-- (pass_school_search) and pay its pass without the school's invite. The
+-- school did not bring them, so DriveRush charges a self-enrolment fee on top
+-- of the school's price (limits.self_enrol_fee_kes of the school_pass plan,
+-- KES 200), on every pass, until the school enrols them as its own student
+-- (school_enrol_self_joined). The school's share is untouched: DriveRush
+-- leaves self_enrol_paystack_cover_kes (KES 6) of the fee with the school,
+-- which pays Paystack's fee on the whole payment (bearer: subaccount).
+
+-- The self-enrolment fee and the part of it left with the school for
+-- Paystack's fee, from the school_pass plan.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate; reads the public plans)
+-- Callers: self_enrol_fee_for, start_pass_checkout
+create or replace function private.self_enrol_fee()
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((select (p.limits ->> 'self_enrol_fee_kes')::integer
+                     from public.plans as p where p.code = 'school_pass'), 0);
+$$;
+
+-- Access:  service_role
+-- Guard:   none (the grant is the gate; reads the public plans)
+-- Callers: start_pass_checkout
+create or replace function private.self_enrol_cover()
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select least(private.self_enrol_fee(),
+               coalesce((select (p.limits ->> 'self_enrol_paystack_cover_kes')::integer
+                           from public.plans as p where p.code = 'school_pass'), 0));
+$$;
+
+-- The self-enrolment fee a learner pays on a school's pass: none when the
+-- school brought them (an invite, pending or lapsed, as settle_payment takes
+-- it up; an enrolment the school made; or a self-joined learner the school
+-- has since enrolled as its own), otherwise the plan's fee.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: start_pass_checkout, pass_school_by_code, my_pass_offers
+create or replace function private.self_enrol_fee_for(
+  p_school_id uuid,
+  p_user_id uuid,
+  p_email extensions.citext
+)
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case when exists (
+           select 1 from public.school_student_links as l
+            where l.school_id = p_school_id
+              and ((l.status = 'active' and l.user_id = p_user_id
+                    and (l.source <> 'school_code' or l.school_enrolled_at is not null))
+                   or (l.status = 'pending'
+                       and (l.user_id = p_user_id or l.email = p_email)))
+         ) then 0
+         else private.self_enrol_fee() end;
+$$;
+
+-- The schools a learner can join on /pass, found by name or code as they
+-- type: only schools that are public and take payments, at most 8, the
+-- exact code first, then names that start with the words, then the rest.
+-- No price (it shows once they pick one, fee included).
+--
+-- Access:  authenticated (any signed-in learner)
+-- Guard:   public (a paying school's name, code, towns and logo, nothing else)
+-- Callers: /api/pass-schools (server, learner session)
+create or replace function private.pass_school_search(p_query text)
+returns table (
+  school_id uuid,
+  school_name text,
+  code text,
+  towns text[],
+  logo text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_q text := btrim(coalesce(p_query, ''));
+  v_like text;
+begin
+  if char_length(v_q) < 2 or char_length(v_q) > 60 then
+    return;
+  end if;
+  v_like := replace(replace(replace(v_q, '\', '\\'), '%', '\%'), '_', '\_');
+  return query
+    select s.id, s.name, ps.code::text,
+           coalesce((select array_agg(distinct b.town order by b.town)
+                       from public.school_branches as b
+                      where b.school_id = s.id and b.is_active and b.town is not null), '{}'::text[]),
+           p.logo ->> 'path'
+      from public.school_payment_settings as ps
+      join public.schools as s on s.id = ps.school_id and s.status = 'active'
+      left join public.school_profiles as p on p.school_id = s.id
+     where ps.is_active
+       and ps.paystack_subaccount_code is not null
+       and (ps.code::text ilike v_like || '%' or s.name ilike '%' || v_like || '%')
+       and private.is_active_school(s.id)
+     order by upper(ps.code::text) = upper(v_q) desc,
+              s.name ilike v_like || '%' desc,
+              s.name
+     limit 8;
+end;
+$$;
+
+-- The school takes a learner who joined by themselves on as its own
+-- student: from their next pass they pay the school's price, with no
+-- self-enrolment fee. Once only; the learner is told.
+--
+-- Access:  authenticated (school owner or branch admin, never DriveRush staff)
+-- Guard:   admin (private.can_manage_branch on the link's branch)
+-- Callers: school dashboard (session)
+create or replace function private.school_enrol_self_joined(p_link_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_link public.school_student_links;
+begin
+  select * into v_link from public.school_student_links where id = p_link_id for update;
+  if v_link.id is null or not private.can_manage_branch(v_link.branch_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if v_link.status <> 'active' or v_link.source <> 'school_code'
+     or v_link.school_enrolled_at is not null then
+    raise exception 'not_self_joined' using errcode = 'P0001';
+  end if;
+  update public.school_student_links
+     set school_enrolled_at = now(), school_enrolled_by = auth.uid()
+   where id = p_link_id;
+  perform private.audit(v_link.school_id, 'student_enrolled', v_link.branch_id, p_link_id,
+                        p_subject_user_id => v_link.user_id,
+                        p_detail => jsonb_build_object('price_kes',
+                          (select ps.price_kes from public.school_payment_settings as ps
+                            where ps.school_id = v_link.school_id)));
+end;
+$$;
+
+-- Access:  authenticated (any signed-in learner)
+-- Guard:   public (the private body returns only paying schools' public details)
+-- Callers: /api/pass-schools (server, learner session)
+create or replace function public.pass_school_search(p_query text)
+returns table (
+  school_id uuid,
+  school_name text,
+  code text,
+  towns text[],
+  logo text
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.pass_school_search(p_query);
+$$;
+
+-- Access:  authenticated (school owner or branch admin, never DriveRush staff)
+-- Guard:   admin (the private body checks private.can_manage_branch)
+-- Callers: school dashboard (session)
+create or replace function public.school_enrol_self_joined(p_link_id uuid)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.school_enrol_self_joined(p_link_id);
+$$;
+
+revoke all on function private.self_enrol_fee() from public;
+revoke all on function private.self_enrol_cover() from public;
+revoke all on function private.self_enrol_fee_for(uuid, uuid, extensions.citext) from public;
+revoke all on function private.pass_school_search(text) from public;
+revoke all on function public.pass_school_search(text) from public;
+revoke all on function private.school_enrol_self_joined(uuid) from public;
+revoke all on function public.school_enrol_self_joined(uuid) from public;
+grant execute on function private.self_enrol_fee() to service_role;
+grant execute on function private.self_enrol_cover() to service_role;
+grant execute on function private.self_enrol_fee_for(uuid, uuid, extensions.citext) to service_role;
+grant execute on function private.pass_school_search(text) to service_role;
+grant execute on function public.pass_school_search(text) to service_role;
+grant execute on function private.school_enrol_self_joined(uuid) to service_role;
+grant execute on function public.school_enrol_self_joined(uuid) to service_role;
+
+comment on function private.self_enrol_fee() is
+  'The self-enrolment fee on a school pass the school did not bring (school_pass plan limits).';
+comment on function private.self_enrol_cover() is
+  'The part of the self-enrolment fee left with the school for Paystack''s fee on it.';
+comment on function private.self_enrol_fee_for(uuid, uuid, extensions.citext) is
+  'The self-enrolment fee a learner pays on a school''s pass: none if the school invited or enrolled them.';
+comment on function private.pass_school_search(text) is
+  'Learner: schools that take payments, by name or code, at most 8 (name, code, towns, logo).';
+comment on function public.pass_school_search(text) is
+  'Learner: schools that take payments, by name or code, at most 8 (name, code, towns, logo).';
+comment on function private.school_enrol_self_joined(uuid) is
+  'School: takes a self-joined learner on as its own student; their next pass has no self-enrolment fee.';
+comment on function public.school_enrol_self_joined(uuid) is
+  'School: takes a self-joined learner on as its own student; their next pass has no self-enrolment fee.';
+
 -- ── supabase/schemas/billing/functions/passes.sql
 -- ===================================================
 -- FUNCTIONS: a learner buys a pass (Paystack)
@@ -9152,7 +9401,9 @@ comment on function public.school_acknowledge_deal(uuid) is
 -- idempotent, so both may call it.
 
 -- A school's pass offer, from the code the school handed out. Only a school
--- that can take payments answers (public, its payments set up).
+-- that can take payments answers (public, its payments set up). With it, the
+-- self-enrolment fee the caller would pay on top of the price (none if the
+-- school invited or enrolled them; self_enrolment.sql).
 --
 -- Access:  authenticated (any signed-in learner)
 -- Guard:   public (a school's public price and branch names, nothing else)
@@ -9164,7 +9415,9 @@ returns table (
   school_slug text,
   price_kes integer,
   driverush_share_kes integer,
-  branches jsonb
+  branches jsonb,
+  self_enrol_fee_kes integer,
+  logo text
 )
 language sql
 stable
@@ -9176,7 +9429,9 @@ as $$
            select jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'town', b.town) order by b.name)
              from public.school_branches as b
             where b.school_id = s.id and b.is_active
-         ), '[]'::jsonb)
+         ), '[]'::jsonb),
+         private.self_enrol_fee_for(s.id, auth.uid(), private.my_confirmed_email()),
+         (select p.logo ->> 'path' from public.school_profiles as p where p.school_id = s.id)
     from public.school_payment_settings as ps
     join public.schools as s on s.id = ps.school_id and s.status = 'active'
    where ps.code = upper(btrim(p_code))::extensions.citext
@@ -9188,8 +9443,10 @@ $$;
 -- The schools the caller can pay through without typing a code: the
 -- schools waiting for them (invites not declined or lapsed) and the schools
 -- they are enrolled with (to renew), each with its price, the branch, and
--- the learner's track for that school if they have one. Only schools that
--- are public and can take payments.
+-- the learner's track for that school if they have one, and the
+-- self-enrolment fee a renewal carries (a learner who joined by themselves
+-- and was not enrolled by the school since). Only schools that are public
+-- and can take payments.
 --
 -- Access:  authenticated (the learner)
 -- Guard:   self (answers for auth.uid() only)
@@ -9206,7 +9463,8 @@ returns table (
   linked boolean,
   link_id uuid,
   track_id uuid,
-  track_ends_at timestamptz
+  track_ends_at timestamptz,
+  self_enrol_fee_kes integer
 )
 language plpgsql
 stable
@@ -9222,7 +9480,8 @@ begin
   return query
     select s.id, s.name, ps.code::text, ps.price_kes, private.deal_share(s.id), b.id, b.name,
            l.status = 'active', l.id, t.id,
-           case when t.id is not null then private.track_pass_ends_at(t.id) end
+           case when t.id is not null then private.track_pass_ends_at(t.id) end,
+           private.self_enrol_fee_for(s.id, v_uid, private.my_confirmed_email())
       from public.school_student_links as l
       join public.schools as s on s.id = l.school_id and s.status = 'active'
       join public.school_payment_settings as ps
@@ -9242,7 +9501,8 @@ $$;
 -- shares worked out here, never by the client. A school pass goes to the
 -- school of the learner's invite or enrolment p_link_id, or of p_school_code;
 -- its branch is p_branch_id, else the link's branch, else the school's only
--- branch. The school must be public and take payments. A call that matches a try of the last 30 minutes still
+-- branch. The school must be public and take payments. A learner the school
+-- did not bring pays the self-enrolment fee on top (self_enrolment.sql). A call that matches a try of the last 30 minutes still
 -- waiting (same pass, school, branch and amount) answers that try again,
 -- with its checkout page; otherwise it is a new try with a new reference, at
 -- most checkout_hourly_cap() an hour.
@@ -9280,6 +9540,8 @@ declare
   v_link public.school_student_links;
   v_amount integer;
   v_share integer;
+  v_fee integer := 0;
+  v_cover integer := 0;
   v_ref text := 'dr_' || replace(gen_random_uuid()::text, '-', '');
   v_payment_id uuid;
 begin
@@ -9371,6 +9633,15 @@ begin
     if v_share is null or v_share <= 0 or v_amount < private.school_min_price(v_school.id) then
       raise exception 'price_below_share' using errcode = 'P0001';
     end if;
+    -- A learner the school did not bring pays the self-enrolment fee on top
+    -- (owner, 2026-12-05): DriveRush's, less the part left with the school
+    -- for Paystack's fee on it, so the school's share is untouched.
+    v_fee := private.self_enrol_fee_for(v_school.id, v_uid, v_email);
+    if v_fee > 0 then
+      v_cover := private.self_enrol_cover();
+      v_amount := v_amount + v_fee;
+      v_share := v_share + v_fee - v_cover;
+    end if;
   else
     v_amount := v_plan.price_kes;
     v_share := v_plan.price_kes;
@@ -9399,10 +9670,11 @@ begin
 
   insert into public.payments (
     payer_user_id, school_id, branch_id, plan_id, amount_kes,
-    driverush_share_kes, school_share_kes, provider, provider_ref
+    driverush_share_kes, school_share_kes, self_enrol_fee_kes, self_enrol_cover_kes,
+    provider, provider_ref
   ) values (
     v_uid, v_school.id, v_branch_id, v_plan.id, v_amount,
-    v_share, v_amount - v_share, 'paystack', v_ref
+    v_share, v_amount - v_share, v_fee, v_cover, 'paystack', v_ref
   )
   returning id into v_payment_id;
 
@@ -9513,7 +9785,9 @@ begin
       perform private.audit(v_pay.school_id, 'pass_renewed',
         (select branch_id from public.school_student_links where id = v_link_id), v_link_id,
         p_subject_user_id => v_pay.payer_user_id,
-        p_detail => jsonb_build_object('payment_id', v_pay.id, 'ends_at', v_end),
+        p_detail => jsonb_build_object('payment_id', v_pay.id, 'ends_at', v_end,
+                      'price_kes', v_pay.amount_kes - v_pay.self_enrol_fee_kes,
+                      'self_enrol_fee_kes', v_pay.self_enrol_fee_kes),
         p_actor => v_pay.payer_user_id, p_actor_role => 'learner');
     else
       select id into v_link_id from public.school_student_links
@@ -9529,7 +9803,9 @@ begin
         if v_pay.branch_id is null then
           raise exception 'no_branch' using errcode = 'P0001';
         end if;
-        -- No invite: they found the school and paid on their own (its code).
+        -- No invite: they found the school and paid on their own (its code),
+        -- with the self-enrolment fee checkout added. (An invite sent
+        -- between checkout and now is taken up above: they paid the fee.)
         insert into public.school_student_links (school_id, branch_id, email, user_id, status, starts_at, source)
         values (v_pay.school_id, v_pay.branch_id, v_email, v_pay.payer_user_id, 'active', now(), 'school_code')
         returning id into v_link_id;
@@ -9538,7 +9814,9 @@ begin
         (select branch_id from public.school_student_links where id = v_link_id), v_link_id,
         p_subject_user_id => v_pay.payer_user_id,
         p_detail => jsonb_build_object('payment_id', v_pay.id, 'ends_at', v_end,
-                      'source', (select source from public.school_student_links where id = v_link_id)),
+                      'source', (select source from public.school_student_links where id = v_link_id),
+                      'price_kes', v_pay.amount_kes - v_pay.self_enrol_fee_kes,
+                      'self_enrol_fee_kes', v_pay.self_enrol_fee_kes),
         p_actor => v_pay.payer_user_id, p_actor_role => 'learner');
     end if;
   end if;
@@ -9625,7 +9903,9 @@ returns table (
   school_slug text,
   price_kes integer,
   driverush_share_kes integer,
-  branches jsonb
+  branches jsonb,
+  self_enrol_fee_kes integer,
+  logo text
 )
 language sql
 stable
@@ -9650,7 +9930,8 @@ returns table (
   linked boolean,
   link_id uuid,
   track_id uuid,
-  track_ends_at timestamptz
+  track_ends_at timestamptz,
+  self_enrol_fee_kes integer
 )
 language sql
 stable
@@ -9949,7 +10230,8 @@ returns table (
   status public.payment_status,
   driverush_share_kes integer,
   fee_kes numeric,
-  net_kes numeric
+  net_kes numeric,
+  self_enrol_fee_kes integer
 )
 language plpgsql
 stable
@@ -9963,11 +10245,17 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   return query
+    -- A learner who joined by themselves (owner, 2026-12-05) paid a
+    -- self-enrolment fee on top: never the school's sale, so the school sees
+    -- its own price, the deal's share, and Paystack's fee less the part of
+    -- the fee DriveRush left with it.
     select p.id, p.settled_at, u.email::text, p.branch_id, b.name,
-           p.amount_kes, p.school_share_kes, p.status, p.driverush_share_kes,
-           coalesce(p.fee_kes, 0),
+           p.amount_kes - p.self_enrol_fee_kes, p.school_share_kes, p.status,
+           p.driverush_share_kes - p.self_enrol_fee_kes + p.self_enrol_cover_kes,
+           coalesce(p.fee_kes, 0) - p.self_enrol_cover_kes,
            -- What reaches the school's bank: its share less Paystack's fee.
-           p.school_share_kes - coalesce(p.fee_kes, 0)
+           p.school_share_kes - coalesce(p.fee_kes, 0),
+           p.self_enrol_fee_kes
       from public.payments as p
       left join auth.users as u on u.id = p.payer_user_id
       left join public.school_branches as b on b.id = p.branch_id
@@ -10230,7 +10518,8 @@ returns table (
   school_share_kes integer,
   fee_kes numeric,
   provider_ref text,
-  total bigint
+  total bigint,
+  self_enrol_fee_kes integer
 )
 language plpgsql
 stable
@@ -10246,7 +10535,7 @@ begin
   return query
     select p.id, p.created_at, p.settled_at, p.status, u.email::text, p.school_id,
            s.name, pl.code, p.amount_kes, p.driverush_share_kes, p.school_share_kes,
-           p.fee_kes, p.provider_ref, count(*) over ()
+           p.fee_kes, p.provider_ref, count(*) over (), p.self_enrol_fee_kes
       from public.payments as p
       left join auth.users as u on u.id = p.payer_user_id
       left join public.schools as s on s.id = p.school_id
@@ -10264,8 +10553,8 @@ end;
 $$;
 
 -- Money this month and last month (Kenyan calendar), for staff: settled
--- payments, what learners paid, DriveRush's and the schools' shares, and
--- Paystack's fees.
+-- payments, what learners paid, DriveRush's and the schools' shares,
+-- Paystack's fees, and the self-enrolment fees inside DriveRush's share.
 --
 -- Access:  authenticated (DriveRush su or admin)
 -- Guard:   admin (private.is_staff)
@@ -10278,7 +10567,8 @@ returns table (
   driverush_kes bigint,
   schools_kes bigint,
   fees_kes numeric,
-  refunded bigint
+  refunded bigint,
+  self_enrol_kes bigint
 )
 language plpgsql
 stable
@@ -10298,7 +10588,8 @@ begin
            coalesce(sum(p.driverush_share_kes) filter (where p.status = 'succeeded'), 0)::bigint,
            coalesce(sum(p.school_share_kes) filter (where p.status = 'succeeded'), 0)::bigint,
            coalesce(sum(p.fee_kes) filter (where p.status = 'succeeded'), 0),
-           count(p.id) filter (where p.status = 'refunded')
+           count(p.id) filter (where p.status = 'refunded'),
+           coalesce(sum(p.self_enrol_fee_kes) filter (where p.status = 'succeeded'), 0)::bigint
       from (values (v_this), ((v_this - interval '1 month')::date)) as m (month)
       left join public.payments as p
         on p.settled_at is not null
@@ -10362,7 +10653,8 @@ returns table (
   status public.payment_status,
   driverush_share_kes integer,
   fee_kes numeric,
-  net_kes numeric
+  net_kes numeric,
+  self_enrol_fee_kes integer
 )
 language sql
 stable
@@ -10468,7 +10760,8 @@ returns table (
   school_share_kes integer,
   fee_kes numeric,
   provider_ref text,
-  total bigint
+  total bigint,
+  self_enrol_fee_kes integer
 )
 language sql
 stable
@@ -10489,7 +10782,8 @@ returns table (
   driverush_kes bigint,
   schools_kes bigint,
   fees_kes numeric,
-  refunded bigint
+  refunded bigint,
+  self_enrol_kes bigint
 )
 language sql
 stable
@@ -12789,7 +13083,9 @@ returns table (
   skills_strong integer,
   skills_total integer,
   road_tests_passed integer,
-  road_tests_total integer
+  road_tests_total integer,
+  school_enrolled_at timestamptz,
+  school_enrolled_by_name text
 )
 language sql
 stable
@@ -12830,7 +13126,12 @@ as $$
          coalesce(os.skills_total, (select count(*)::integer from public.catalog_skills where retired_at is null)),
          coalesce(os.road_tests_passed, 0),
          coalesce(os.road_tests_total, (select count(*)::integer from public.catalog_levels
-                                         where kind = 'road_test' and retired_at is null))
+                                         where kind = 'road_test' and retired_at is null)),
+         -- A learner who joined by themselves, since enrolled by the school
+         -- as its own (owner, 2026-12-05), and by whom.
+         l.school_enrolled_at,
+         case when l.school_enrolled_by is not null
+              then coalesce(nullif(btrim(ep.full_name), ''), eu.email::text) end
     from public.school_student_links as l
     left join public.learner_tracks as t on t.user_id = l.user_id and t.school_id = l.school_id
     left join public.learner_tracks as own on own.user_id = l.user_id and own.school_id is null
@@ -12841,6 +13142,8 @@ as $$
     left join public.profiles as p on p.id = l.user_id
     left join public.profiles as ap on ap.id = l.added_by
     left join auth.users as au on au.id = l.added_by
+    left join public.profiles as ep on ep.id = l.school_enrolled_by
+    left join auth.users as eu on eu.id = l.school_enrolled_by
    where l.school_id = p_school_id
      and l.status = 'active'
      and (p_branch_id is null or l.branch_id = p_branch_id)
@@ -13114,6 +13417,7 @@ returns table (
   test_result text,
   source public.enrolment_source,
   added_by_name text,
+  school_enrolled_at timestamptz,
   total_count bigint
 )
 language plpgsql
@@ -13158,7 +13462,7 @@ begin
          r.levels_done, r.levels_total, r.readiness, r.next_level_title, r.stuck_level_title,
          r.signs_mastered, r.streak_days, r.practice_days, r.last_active_at, r.total_seconds,
          r.mock_best_clean, r.mock_best_total, r.ready, r.test_date, r.test_result,
-         r.source, r.added_by_name,
+         r.source, r.added_by_name, r.school_enrolled_at,
          count(*) over ()
     from rows as r
    order by
@@ -13209,7 +13513,9 @@ begin
       'branch_id', v_row.branch_id, 'branch_name', v_row.branch_name,
       'joined_at', v_row.joined_at, 'pass_ends_at', v_row.pass_ends_at,
       'pass_running', v_row.pass_running,
-      'source', v_row.source, 'added_by_name', v_row.added_by_name),
+      'source', v_row.source, 'added_by_name', v_row.added_by_name,
+      'school_enrolled_at', v_row.school_enrolled_at,
+      'school_enrolled_by_name', v_row.school_enrolled_by_name),
     'summary', jsonb_build_object(
       'levels_done', v_row.levels_done, 'levels_total', v_row.levels_total,
       'readiness', v_row.readiness, 'ready', v_row.ready,
@@ -13551,6 +13857,7 @@ returns table (
   test_result text,
   source public.enrolment_source,
   added_by_name text,
+  school_enrolled_at timestamptz,
   total_count bigint
 )
 language sql
@@ -14993,6 +15300,7 @@ as $$
       (false, '3010', 'Retained earnings', 'equity', 'credit', true),
       (false, '4010', 'Pass revenue', 'revenue', 'credit', true),
       (false, '4020', 'Platform fees', 'revenue', 'credit', true),
+      (false, '4030', 'Self-enrolment fees', 'revenue', 'credit', true),
       (false, '4090', 'Refunds', 'revenue', 'debit', true),
       (false, '5010', 'Payment processing fees', 'expense', 'debit', true),
       (false, '5020', 'Chargebacks and disputes', 'expense', 'debit', true),
@@ -15000,6 +15308,7 @@ as $$
       (true, '1010', 'Paid to your bank', 'asset', 'debit', true),
       (true, '1020', 'Due from Paystack', 'asset', 'debit', true),
       (true, '4010', 'Pass sales', 'revenue', 'credit', true),
+      (true, '4020', 'Paystack fee covered by DriveRush', 'revenue', 'credit', true),
       (true, '4090', 'Refunds and chargebacks', 'revenue', 'debit', true),
       (true, '5010', 'DriveRush fee', 'expense', 'debit', true),
       (true, '5020', 'Paystack fees', 'expense', 'debit', true)
@@ -15294,6 +15603,8 @@ declare
   v_fee numeric(14, 2);
   v_date date;
   v_school_name text;
+  v_deal integer;
+  v_price integer;
 begin
   select * into v_pay from public.payments where id = p_payment_id;
   if v_pay.id is null or v_pay.status <> 'succeeded' then
@@ -15319,38 +15630,66 @@ begin
   end if;
 
   select name into v_school_name from public.schools where id = v_pay.school_id;
-  -- DriveRush's share of a school pass: unearned platform fee.
-  perform private.post_entry(
-    private.ledger_platform_book(), v_date, 'sale',
-    format('Platform fee on a %s pass, KES %s', coalesce(v_school_name, 'school'), v_pay.driverush_share_kes),
-    'payment', v_pay.id, 'sale:platform:' || v_pay.id,
-    jsonb_build_array(
-      jsonb_build_object('code', '1020', 'debit', v_pay.driverush_share_kes,
-                         'payment_id', v_pay.id, 'branch_id', v_pay.branch_id,
-                         'learner_user_id', v_pay.payer_user_id),
-      jsonb_build_object('code', '2010', 'credit', v_pay.driverush_share_kes, 'payment_id', v_pay.id)
-    ));
-  -- The school's statement: what the learner paid, DriveRush's fee,
-  -- Paystack's fee, and the rest due to the school from Paystack.
+  v_deal := v_pay.driverush_share_kes - v_pay.self_enrol_fee_kes + v_pay.self_enrol_cover_kes;
+  v_price := v_pay.amount_kes - v_pay.self_enrol_fee_kes;
+  if v_pay.self_enrol_fee_kes = 0 then
+    -- DriveRush's share of a school pass: unearned platform fee.
+    perform private.post_entry(
+      private.ledger_platform_book(), v_date, 'sale',
+      format('Platform fee on a %s pass, KES %s', coalesce(v_school_name, 'school'), v_pay.driverush_share_kes),
+      'payment', v_pay.id, 'sale:platform:' || v_pay.id,
+      jsonb_build_array(
+        jsonb_build_object('code', '1020', 'debit', v_pay.driverush_share_kes,
+                           'payment_id', v_pay.id, 'branch_id', v_pay.branch_id,
+                           'learner_user_id', v_pay.payer_user_id),
+        jsonb_build_object('code', '2010', 'credit', v_pay.driverush_share_kes, 'payment_id', v_pay.id)
+      ));
+  else
+    -- A learner who joined by themselves (owner, 2026-12-05): the deal's
+    -- share is unearned platform fee as usual; the self-enrolment fee is
+    -- earned now (it pays for the enrolment, and a school pass is never
+    -- refunded), less the part left with the school for Paystack's fee.
+    perform private.post_entry(
+      private.ledger_platform_book(), v_date, 'sale',
+      format('Platform fee on a %s pass, KES %s, and a self-enrolment fee, KES %s',
+             coalesce(v_school_name, 'school'), v_deal, v_pay.self_enrol_fee_kes),
+      'payment', v_pay.id, 'sale:platform:' || v_pay.id,
+      jsonb_build_array(
+        jsonb_build_object('code', '1020', 'debit', v_pay.driverush_share_kes,
+                           'payment_id', v_pay.id, 'branch_id', v_pay.branch_id,
+                           'learner_user_id', v_pay.payer_user_id),
+        jsonb_build_object('code', '5010', 'debit', v_pay.self_enrol_cover_kes,
+                           'payment_id', v_pay.id, 'branch_id', v_pay.branch_id),
+        jsonb_build_object('code', '2010', 'credit', v_deal, 'payment_id', v_pay.id),
+        jsonb_build_object('code', '4030', 'credit', v_pay.self_enrol_fee_kes,
+                           'payment_id', v_pay.id, 'branch_id', v_pay.branch_id)
+      ));
+  end if;
+  -- The school's statement: its price, DriveRush's fee, Paystack's fee, and
+  -- the rest due to the school from Paystack. A self-enrolment fee is never
+  -- the school's sale; only the part DriveRush left for Paystack's fee shows.
   perform private.post_entry(
     private.ledger_school_book(v_pay.school_id), v_date, 'sale',
-    format('Pass sold, KES %s', v_pay.amount_kes), 'payment', v_pay.id,
+    format('Pass sold, KES %s', v_price), 'payment', v_pay.id,
     'sale:school:' || v_pay.id,
     jsonb_build_array(
       jsonb_build_object('code', '1020', 'debit', v_pay.school_share_kes - v_fee,
                          'payment_id', v_pay.id, 'branch_id', v_pay.branch_id,
                          'learner_user_id', v_pay.payer_user_id),
-      jsonb_build_object('code', '5010', 'debit', v_pay.driverush_share_kes,
+      jsonb_build_object('code', '5010', 'debit', v_deal,
                          'payment_id', v_pay.id, 'branch_id', v_pay.branch_id),
       jsonb_build_object('code', '5020', 'debit', v_fee,
                          'payment_id', v_pay.id, 'branch_id', v_pay.branch_id),
-      jsonb_build_object('code', '4010', 'credit', v_pay.amount_kes,
+      jsonb_build_object('code', '4010', 'credit', v_price,
+                         'payment_id', v_pay.id, 'branch_id', v_pay.branch_id),
+      jsonb_build_object('code', '4020', 'credit', v_pay.self_enrol_cover_kes,
                          'payment_id', v_pay.id, 'branch_id', v_pay.branch_id)
     ));
 end;
 $$;
 
--- A pass from a payment started: DriveRush's share is earned over its days.
+-- A pass from a payment started: DriveRush's share is earned over its days
+-- (a self-enrolment fee was earned at the sale, so only the deal's share).
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -15363,10 +15702,12 @@ set search_path = ''
 as $$
   insert into public.revenue_schedules (payment_id, revenue_code, amount_kes, starts_at, ends_at)
   select p.id, case when p.school_id is null then '4010' else '4020' end,
-         p.driverush_share_kes, s.starts_at, s.ends_at
+         p.driverush_share_kes - p.self_enrol_fee_kes + p.self_enrol_cover_kes,
+         s.starts_at, s.ends_at
     from public.learner_subscriptions as s
     join public.payments as p on p.id = s.payment_id
-   where s.id = p_subscription_id and p.driverush_share_kes > 0
+   where s.id = p_subscription_id
+     and p.driverush_share_kes - p.self_enrol_fee_kes + p.self_enrol_cover_kes > 0
   on conflict (payment_id) do nothing;
 $$;
 
@@ -15392,6 +15733,8 @@ declare
   v_earned numeric(14, 2);
   v_unearned numeric(14, 2);
   v_fee numeric(14, 2);
+  v_deal integer;
+  v_self numeric(14, 2);
   v_date date := private.ledger_entry_date(now());
 begin
   select * into v_pay from public.payments where id = p_payment_id;
@@ -15402,8 +15745,12 @@ begin
   -- Earn up to today first, so the split between earned and unearned is right.
   perform private.ledger_recognise(private.nairobi_date(now()));
   select * into v_sched from public.revenue_schedules where payment_id = v_pay.id for update;
-  v_earned := coalesce(v_sched.recognised_kes, v_pay.driverush_share_kes);
-  v_unearned := v_pay.driverush_share_kes - v_earned;
+  -- A self-enrolment fee was earned at the sale: it comes back off as a
+  -- refund against revenue, net of the part left with the school.
+  v_self := v_pay.self_enrol_fee_kes - v_pay.self_enrol_cover_kes;
+  v_deal := v_pay.driverush_share_kes - v_self;
+  v_earned := coalesce(v_sched.recognised_kes, v_deal);
+  v_unearned := v_deal - v_earned;
   update public.revenue_schedules set status = 'stopped', updated_at = now()
    where payment_id = v_pay.id and status <> 'stopped';
 
@@ -15428,6 +15775,7 @@ begin
     jsonb_build_array(
       jsonb_build_object('code', '2010', 'debit', v_unearned, 'payment_id', v_pay.id),
       jsonb_build_object('code', '5020', 'debit', v_earned, 'payment_id', v_pay.id),
+      jsonb_build_object('code', '4090', 'debit', v_self, 'payment_id', v_pay.id),
       jsonb_build_object('code', '1020', 'credit', v_pay.driverush_share_kes,
                          'payment_id', v_pay.id, 'branch_id', v_pay.branch_id)
     ));
@@ -19200,6 +19548,10 @@ grant execute on function public.learner_leave_school(uuid) to authenticated;
 grant execute on function private.learner_leave_school(uuid) to authenticated;
 grant execute on function public.pass_school_by_code(text) to authenticated;
 grant execute on function private.pass_school_by_code(text) to authenticated;
+-- The school search on /pass (owner, 2026-12-05): paying schools' names,
+-- codes, towns and logos, signed in only.
+grant execute on function public.pass_school_search(text) to authenticated;
+grant execute on function private.pass_school_search(text) to authenticated;
 grant execute on function public.start_pass_checkout(text, text, uuid, uuid) to authenticated;
 grant execute on function public.my_pass_offers() to authenticated;
 grant execute on function public.my_tracks() to authenticated;
@@ -19265,6 +19617,8 @@ grant execute on function public.school_leave_as_admin(uuid) to authenticated;
 grant execute on function private.school_leave_as_admin(uuid) to authenticated;
 grant execute on function public.school_release_student(uuid) to authenticated;
 grant execute on function private.school_release_student(uuid) to authenticated;
+grant execute on function public.school_enrol_self_joined(uuid) to authenticated;
+grant execute on function private.school_enrol_self_joined(uuid) to authenticated;
 grant execute on function public.school_cancel_student_invite(uuid) to authenticated;
 grant execute on function private.school_cancel_student_invite(uuid) to authenticated;
 grant execute on function public.school_move_student_branch(uuid, uuid) to authenticated;
@@ -19495,8 +19849,8 @@ grant select on public.platform_daily_stats to authenticated;
 -- the payer's account id (an owner reads the school's payments; the payer's
 -- email comes from school_earnings): the pen test, 2026-11-28.
 grant select (id, school_id, branch_id, plan_id, amount_kes, driverush_share_kes,
-              school_share_kes, fee_kes, provider, provider_ref, status, created_at,
-              settled_at)
+              school_share_kes, fee_kes, self_enrol_fee_kes, self_enrol_cover_kes,
+              provider, provider_ref, status, created_at, settled_at)
   on public.payments to authenticated;
 grant select on public.plans to authenticated;
 grant select on public.profiles to authenticated;

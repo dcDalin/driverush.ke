@@ -18,6 +18,7 @@
 --                                  Fatma with his link: Fatma paid, so he earned 7 free days
 --   esther@learner.test            free account (joined through Dan's invite, not paid)
 --   fatma@learner.test             joined Top Gear by herself (its code, no invite): KES 600
+--                                  and the KES 200 self-enrolment fee
 --                                  (joined through Dan's invite)
 --   gift@learner.test              signed up, not onboarded yet (/welcome asks her name)
 --
@@ -197,13 +198,16 @@ begin
    where email in ('esther@learner.test', 'fatma@learner.test');
 
   -- Fatma found Top Gear on her own and paid with its code: no invite, so
-  -- the link is made as she pays ("Joined by themselves").
+  -- the link is made as she pays ("Joined by themselves"), and she paid the
+  -- KES 200 self-enrolment fee on top of its KES 600 (owner, 2026-12-05):
+  -- DriveRush its KES 250 deal and 194 of the fee, Top Gear 350 and 6.
   insert into public.payments (payer_user_id, school_id, branch_id, plan_id, amount_kes,
-                               driverush_share_kes, school_share_kes, provider, provider_ref)
-  select u.id, v_topgear, v_thika, p.id, 600, 250, 350, 'paystack', 'dr_local_fatma'
+                               driverush_share_kes, school_share_kes, self_enrol_fee_kes,
+                               self_enrol_cover_kes, provider, provider_ref)
+  select u.id, v_topgear, v_thika, p.id, 800, 444, 356, 200, 6, 'paystack', 'dr_local_fatma'
     from auth.users as u, public.plans as p
    where u.email = 'fatma@learner.test' and p.code = 'school_pass';
-  perform private.settle_payment('dr_local_fatma', 600, 10.50, '{"seed": true}'::jsonb);
+  perform private.settle_payment('dr_local_fatma', 800, 13.50, '{"seed": true}'::jsonb);
 
   -- Notification emails and jobs (owner, 2026-11-30): the queue, the minute
   -- and daily jobs, and where the local stack serves the Edge Function

@@ -40,6 +40,9 @@ import {
 } from "~/components/account/pass-offers";
 import { PageHero } from "~/components/page/page-hero";
 import { PassCompare } from "~/components/pass/compare";
+import { SchoolJoinInfo } from "~/components/pass/school-join-info";
+import { SchoolPicker } from "~/components/pass/school-picker";
+import type { SearchableItem } from "~/components/ui/async-searchable-dropdown";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
@@ -49,11 +52,13 @@ import {
   passSchoolByCode,
   shareOf,
 } from "~/database/billing/checkout";
+import { getSupabaseServerEnv } from "~/database/env.server";
 import { acceptSchoolInvite } from "~/database/learner/school-invites";
 import { listMyTracks } from "~/database/learner/tracks";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
 import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
 import { COURSE_LEVELS, levelById } from "~/lib/board/curriculum";
+import { mediaUrl } from "~/lib/board/school-catalog";
 import { BOARD_PATH, levelHref } from "~/lib/board-guides";
 import { readFormIntent } from "~/lib/forms/form-intent";
 import { dataWithError, dataWithSuccess } from "~/lib/forms/toast.server";
@@ -124,6 +129,25 @@ export async function loader({ request, url }: Route.LoaderArgs) {
       typed: typed ?? "",
       code: code?.success ? code.data : null,
       codeOffer,
+      // The school found by its code, as the school search draws it.
+      picked:
+        codeOffer && code?.success
+          ? {
+              value: code.data,
+              label: codeOffer.school_name,
+              description: [
+                [...new Set(codeOffer.branches.map((b) => b.town))]
+                  .filter(Boolean)
+                  .join(", "),
+                code.data,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+              imageUrl: codeOffer.logo
+                ? mediaUrl(getSupabaseServerEnv().SUPABASE_URL, codeOffer.logo)
+                : null,
+            }
+          : null,
     },
     { headers },
   );
@@ -221,8 +245,9 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
             <strong className="block font-display text-[17px] text-ink">
               Learning at a driving school?
             </strong>
-            Sign in, then type its DriveRush code here: your school sets the
-            price and sees your progress.
+            Sign in, then find it here by its name or DriveRush code: your
+            school sets the price and sees your progress. Ask the school to add
+            you on DriveRush first: joining by yourself costs a little more.
           </p>
           <p className="m-0 text-center text-[13.5px] leading-relaxed text-pretty text-ink-3">
             You pay on Paystack&apos;s page: approve the M-Pesa prompt on your
@@ -314,6 +339,7 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
                 schoolName={o.school_name}
                 code={o.code}
                 price={o.price_kes}
+                selfEnrolFee={o.self_enrol_fee_kes}
                 days={d.school?.days ?? days}
                 linkId={o.link_id}
                 branchId={o.branch_id}
@@ -335,6 +361,7 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
             schoolName={codeOffer.school_name}
             code={codeOffer.code}
             price={codeOffer.price_kes}
+            selfEnrolFee={codeOffer.self_enrol_fee_kes}
             days={codeOffer.days}
             branches={codeOffer.branches}
             level={d.level}
@@ -343,10 +370,12 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
           />
         )}
 
-        <SchoolCodeForm
+        <SchoolFinder
+          picked={d.picked}
           typed={d.typed}
           level={d.level}
           notFound={Boolean(d.typed) && !d.codeOffer}
+          fee={d.school?.self_enrol_fee_kes ?? 0}
         />
 
         {d.own && (
@@ -418,59 +447,77 @@ function Rejoin({ linkId, school }: { linkId: string; school: string }) {
   );
 }
 
-/** A school's code: opens that school's price and branches (a plain GET). */
-function SchoolCodeForm({
+/**
+ * "Find my school" (owner, 2026-12-05): a search of the schools that take
+ * payments (`SchoolPicker`, by name or code), what joining one means, and
+ * the self-enrolment fee. Picking a school puts its code in the address, as
+ * a school's shared `?code=` link does; without JavaScript the code is typed
+ * into a plain GET form.
+ */
+function SchoolFinder({
+  picked,
   typed,
   level,
   notFound,
+  fee,
 }: {
+  picked: SearchableItem | null;
   typed: string;
   level?: string;
   notFound: boolean;
+  fee: number;
 }) {
   return (
-    <Form method="get" className={cn(ACCOUNT_CARD, "flex flex-col gap-2 p-6")}>
-      <Label
-        htmlFor="school-code"
-        className="font-display text-[19px] font-bold tracking-tight text-ink normal-case"
+    <section
+      aria-labelledby="find-my-school"
+      className={cn(ACCOUNT_CARD, "flex flex-col gap-3 p-6")}
+    >
+      <h2
+        id="find-my-school"
+        className="m-0 font-display text-[19px] font-bold tracking-tight text-ink"
       >
         Learning at a driving school?
-      </Label>
+      </h2>
       <p className="m-0 text-[15px] leading-relaxed text-ink-2">
-        Type its DriveRush code: your school sets the price and sees your
-        progress.
+        Find it by its name or DriveRush code. Your school sets the price and
+        sees your progress on that pass.
       </p>
-      {level && <input type="hidden" name="level" value={level} />}
-      <div className="mt-2 flex gap-2">
-        <Input
-          id="school-code"
-          name="code"
-          defaultValue={typed}
-          placeholder="HELTZ"
-          autoCapitalize="characters"
-          autoComplete="off"
-          fieldSize="lg"
-          className="min-w-0 flex-1 uppercase"
-          aria-invalid={notFound || undefined}
-          aria-describedby={notFound ? "school-code-error" : undefined}
-        />
-        <Button
-          type="submit"
-          variant="paper"
-          size="lg"
-          className="rounded-full px-5"
-        >
-          Find my school
-        </Button>
+      <div className="mt-1">
+        <SchoolPicker selected={picked} />
       </div>
       {notFound && (
-        <p
-          id="school-code-error"
-          className="m-0 text-[13px] text-danger-strong"
-        >
-          No school takes payments with that code. Check it with your school.
+        <p role="alert" className="m-0 text-[13px] text-danger-strong">
+          No school takes payments with that code. Search by its name, or check
+          the code with your school.
         </p>
       )}
-    </Form>
+      <noscript>
+        <Form method="get" className="flex gap-2">
+          {level && <input type="hidden" name="level" value={level} />}
+          <Label htmlFor="school-code" className="sr-only">
+            School code
+          </Label>
+          <Input
+            id="school-code"
+            name="code"
+            defaultValue={typed}
+            placeholder="HELTZ"
+            autoCapitalize="characters"
+            autoComplete="off"
+            fieldSize="lg"
+            className="min-w-0 flex-1 uppercase"
+          />
+          <Button
+            type="submit"
+            variant="paper"
+            size="lg"
+            className="rounded-full px-5"
+          >
+            Find my school
+          </Button>
+        </Form>
+      </noscript>
+      <SchoolJoinInfo fee={fee} />
+    </section>
   );
 }

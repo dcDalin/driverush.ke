@@ -341,7 +341,9 @@ describe("paying by code after a release", () => {
       "https://checkout.paystack.com/",
       "",
     );
-    net.verdicts.set(reference, { status: "success", amount: 70000 });
+    // Released, then back by the code: a self-joined learner pays the
+    // self-enrolment fee (owner, 2026-12-05).
+    net.verdicts.set(reference, { status: "success", amount: 90000 });
     const done = await run(() =>
       doneLoader(
         routeArgs({

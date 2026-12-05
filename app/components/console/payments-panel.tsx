@@ -113,7 +113,7 @@ export function PaymentTotalsGrid({ totals }: { totals: PaymentTotals[] }) {
           <h3 className="m-0 text-[13px] font-semibold text-ink-2">
             {MONTH.format(new Date(t.month))}
           </h3>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
             <Total
               label="Learners paid"
               value={kes(Number(t.paid_kes))}
@@ -122,6 +122,13 @@ export function PaymentTotalsGrid({ totals }: { totals: PaymentTotals[] }) {
             <Total
               label="DriveRush kept"
               value={kes(Number(t.driverush_kes))}
+            />
+            {/* Learners who joined a school by themselves (owner,
+                2026-12-05): inside what DriveRush kept. */}
+            <Total
+              label="Self-enrolment fees"
+              value={kes(Number(t.self_enrol_kes))}
+              note="in what DriveRush kept"
             />
             <Total label="Schools earned" value={kes(Number(t.schools_kes))} />
             <Total
@@ -132,7 +139,10 @@ export function PaymentTotalsGrid({ totals }: { totals: PaymentTotals[] }) {
         </section>
       ))}
       <p className="m-0 text-[13px] text-ink-3">
-        On a school pass, Paystack's fee comes out of the school's share.
+        On a school pass, Paystack's fee comes out of the school's share. A
+        learner who joins a school by themselves pays a self-enrolment fee on
+        top; DriveRush leaves a few shillings of it with the school for
+        Paystack's fee on it.
       </p>
     </div>
   );
@@ -266,6 +276,11 @@ function PaymentRowContent({ row }: { row: PaymentRow }) {
           <span className="font-normal text-ink-3">
             {PLAN_LABEL[row.plan_code] ?? row.plan_code}
           </span>
+          {row.self_enrol_fee_kes > 0 ? (
+            <Badge variant="outline">
+              Self-enrolment {kes(row.self_enrol_fee_kes)}
+            </Badge>
+          ) : null}
         </ItemTitle>
         <ItemDescription className="flex flex-wrap gap-x-1">
           <Parts

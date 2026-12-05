@@ -28,6 +28,16 @@ export async function releaseStudent(supabase: Client, linkId: string) {
   );
 }
 
+/**
+ * Takes a learner who joined by themselves on as the school's own student
+ * (owner, 2026-12-05): their next pass has no self-enrolment fee.
+ */
+export async function enrolSelfJoined(supabase: Client, linkId: string) {
+  return toResult(
+    await supabase.rpc("school_enrol_self_joined", { p_link_id: linkId }),
+  );
+}
+
 export async function cancelStudentInvite(supabase: Client, linkId: string) {
   return toResult(
     await supabase.rpc("school_cancel_student_invite", { p_link_id: linkId }),

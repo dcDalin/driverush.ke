@@ -28,6 +28,13 @@ create table public.payments (
   -- (bearer: account); on a school pass it comes out of the school's share
   -- (bearer: subaccount), so DriveRush always receives its whole share.
   fee_kes numeric(10, 2) check (fee_kes is null or fee_kes >= 0),
+  -- A school pass the school did not bring (owner, 2026-12-05): the learner
+  -- joined by themselves, so amount_kes is the school's price plus this fee,
+  -- and driverush_share_kes is the deal's share plus the fee less
+  -- self_enrol_cover_kes, the part left with the school for Paystack's fee
+  -- on it (billing/functions/self_enrolment.sql). 0 otherwise.
+  self_enrol_fee_kes integer not null default 0 check (self_enrol_fee_kes >= 0),
+  self_enrol_cover_kes integer not null default 0,
   provider text not null check (char_length(provider) between 2 and 40),
   provider_ref text,
   status public.payment_status not null default 'pending',
@@ -39,6 +46,8 @@ create table public.payments (
   settled_at timestamptz,
   check (driverush_share_kes + school_share_kes = amount_kes),
   check ((school_share_kes > 0) = (school_id is not null)),
+  check (self_enrol_cover_kes between 0 and self_enrol_fee_kes),
+  check (self_enrol_fee_kes = 0 or school_id is not null),
   check ((status in ('succeeded', 'refunded')) = (settled_at is not null)),
   unique (provider, provider_ref)
 );

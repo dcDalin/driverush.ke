@@ -85,8 +85,8 @@ grant select on public.platform_daily_stats to authenticated;
 -- the payer's account id (an owner reads the school's payments; the payer's
 -- email comes from school_earnings): the pen test, 2026-11-28.
 grant select (id, school_id, branch_id, plan_id, amount_kes, driverush_share_kes,
-              school_share_kes, fee_kes, provider, provider_ref, status, created_at,
-              settled_at)
+              school_share_kes, fee_kes, self_enrol_fee_kes, self_enrol_cover_kes,
+              provider, provider_ref, status, created_at, settled_at)
   on public.payments to authenticated;
 grant select on public.plans to authenticated;
 grant select on public.profiles to authenticated;

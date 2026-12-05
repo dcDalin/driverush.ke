@@ -16,6 +16,10 @@ begin;
 select plan(43);
 
 create temp table w as select tests.make_world() as j;
+-- The plain split: the learners here pay by code, so the self-enrolment fee
+-- (owner, 2026-12-05) is switched off for this file; self_enrolment.test.sql
+-- covers it.
+update public.plans set limits = limits - 'self_enrol_fee_kes' where code = 'school_pass';
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
 create function pg_temp.set_deal(p_school text, p_share integer, p_starts date default null, p_months integer default null)
 returns text language sql as $$

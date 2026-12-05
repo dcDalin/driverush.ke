@@ -15,6 +15,18 @@ export const SchoolCodeSchema = z
   .toUpperCase()
   .regex(/^[A-Z0-9]{3,12}$/, "3 to 12 letters or numbers, like HELTZ.");
 
+/**
+ * What a learner types in the school search on /pass (owner, 2026-12-05):
+ * part of a school's name or code. Under 2 letters finds nothing.
+ */
+export const PassSchoolQuerySchema = z.object({
+  q: z
+    .string()
+    .trim()
+    .catch("")
+    .transform((q) => q.slice(0, 60)),
+});
+
 /** A level to come back to after paying (`?level=` on /pass). */
 const ReturnLevelSchema = z
   .string()

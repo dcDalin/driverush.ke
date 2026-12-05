@@ -1,7 +1,8 @@
 /**
  * A school's deal with DriveRush in plain words (owner, 2026-12-03): what
  * DriveRush keeps of each pass, the school's own price and its floor,
- * Paystack's fee, the term, and that it may change with notice. The one
+ * Paystack's fee, the self-enrolment fee a learner who joins by themselves
+ * pays DriveRush, the term, and that it may change with notice. The one
  * source for the email (`deal-notice.tsx`), the dashboard's Agreement page
  * and the agreement PDF, so all three say the same thing. Pure: no React,
  * no Node or Deno APIs.
@@ -63,6 +64,9 @@ export function dealLines(facts: DealFacts): string[] {
     `DriveRush keeps ${share} of each pass a student buys through ${facts.school}.`,
     `You set your own price for your students, at least ${kesSaid(minPriceOf(facts))} (DriveRush's ${share} plus at least ${kesSaid(facts.minSchoolShareKes)} for you). There is no ceiling: everything above ${share} is yours.`,
     "Paystack's fee comes out of your share. Paystack pays your share straight to your bank, about two working days after each payment.",
+    // Owner, 2026-12-05: a learner the school did not bring pays DriveRush a
+    // self-enrolment fee on top; it is never the school's sale or cost.
+    "A learner who finds you on DriveRush and joins without your invite pays DriveRush a self-enrolment fee on top of your price, on each pass, until you enrol them as your student. It never comes out of your share.",
     `This deal runs from ${daySaid(facts.startsOn)} to ${daySaid(facts.endsOn)}. DriveRush may change it with notice: each change is a new deal, sent to you like this one. If no new deal is set by then, this one carries on.`,
   ];
   if (facts.note) lines.push(`DriveRush's note: ${facts.note}`);

@@ -331,6 +331,11 @@ export function EarningsPanel({
                 <span className="text-[13px] text-ink-3">
                   {daySaid(r.paid_at)}
                   {r.branch_name ? ` · ${r.branch_name}` : ""}
+                  {/* Joined by themselves (owner, 2026-12-05): they also
+                      paid DriveRush a fee, never taken from the school. */}
+                  {r.self_enrol_fee_kes > 0
+                    ? ` · joined by themselves, paid DriveRush a ${kes(r.self_enrol_fee_kes)} self-enrolment fee on top`
+                    : ""}
                 </span>
               </span>
               {r.status === "refunded" ? (

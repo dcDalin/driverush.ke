@@ -70,12 +70,14 @@ export function eventWords(
     }
     case "student_released":
       return `released ${who}`;
+    case "student_enrolled":
+      return `enrolled ${who} as the school's own student`;
     case "learner_joined":
       return str(d, "source") === "school_code"
-        ? `${who} joined on their own and paid${at}`
+        ? `${who} joined on their own and paid${at}${feeWords(d)}`
         : `${who} paid and joined${at}`;
     case "pass_renewed":
-      return `${who} renewed their pass`;
+      return `${who} renewed their pass${feeWords(d)}`;
     case "learner_left":
       return `${who} left the school`;
     case "learner_rejoined":
@@ -131,6 +133,17 @@ export function eventWords(
   }
 }
 
+/**
+ * A learner who joined by themselves paid DriveRush a self-enrolment fee on
+ * top (owner, 2026-12-05): said in the school's history.
+ */
+function feeWords(d: Detail): string {
+  const fee = d.self_enrol_fee_kes;
+  return typeof fee === "number" && fee > 0
+    ? ` (plus a KES ${fee.toLocaleString("en-KE")} self-enrolment fee to DriveRush)`
+    : "";
+}
+
 /** The Activity page's filter: what kind of thing happened. */
 export const ACTIVITY_FILTERS: { value: AuditAction | "all"; label: string }[] =
   [
@@ -140,6 +153,7 @@ export const ACTIVITY_FILTERS: { value: AuditAction | "all"; label: string }[] =
     { value: "pass_renewed", label: "Passes renewed" },
     { value: "student_moved", label: "Students moved" },
     { value: "student_released", label: "Students released" },
+    { value: "student_enrolled", label: "Self-joined learners enrolled" },
     { value: "invite_withdrawn", label: "Invites withdrawn" },
     { value: "invite_resent", label: "Invites emailed again" },
     { value: "learner_left", label: "Learners who left" },
@@ -153,13 +167,19 @@ export const ACTIVITY_FILTERS: { value: AuditAction | "all"; label: string }[] =
     { value: "deal_set", label: "Deals with DriveRush" },
   ];
 
-/** How a learner came to the school, in a few words. */
+/**
+ * How a learner came to the school, in a few words; a learner who joined by
+ * themselves and was enrolled by the school since says by whom.
+ */
 export function joinedWords(
   source: Database["public"]["Enums"]["enrolment_source"],
   addedBy: string | null,
+  enrolledBy?: string | null,
 ): string {
   if (source === "school_code")
-    return "Joined by themselves, with the school's code";
+    return enrolledBy
+      ? `Joined by themselves, then enrolled by ${enrolledBy}`
+      : "Joined by themselves on DriveRush";
   const by = addedBy ? ` by ${addedBy}` : "";
   return source === "bulk" ? `Invited with a class${by}` : `Invited${by}`;
 }
