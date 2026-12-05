@@ -335,6 +335,15 @@ export async function listSettlements(
   }));
 }
 
+/** How many payouts the list will show (at most its 500): a count only. */
+export async function countSettlements(supabase: Client): Promise<number> {
+  const { count, error } = await supabase
+    .from("paystack_settlements")
+    .select("id", { count: "exact", head: true });
+  if (error) throw error;
+  return Math.min(count ?? 0, 500);
+}
+
 export type Period = {
   month: string;
   closed_at: string | null;
