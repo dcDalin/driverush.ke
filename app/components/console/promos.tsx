@@ -165,6 +165,7 @@ export function PromoFilters({
   total,
   advertisers,
 }: {
+  /** How many match (the count read ahead of the list). */
   total: number;
   advertisers: { id: string; name: string }[];
 }) {

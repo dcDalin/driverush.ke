@@ -17,17 +17,22 @@ import {
   PromoTabs,
 } from "~/components/console/promos";
 import { PageHeader } from "~/components/console/shell";
+import { Streamed } from "~/components/data/streamed";
 import { PaginationBar } from "~/components/list/pagination-bar";
 import { Button } from "~/components/ui/button";
+import { SkeletonGhost } from "~/components/ui/skeleton";
 import {
   countLivePromos,
+  countPromos,
   listAdvertiserOptions,
   listPromos,
+  type PromoRow,
   PROMOS_PAGE_SIZE,
 } from "~/database/promos/queries";
 import { getRequestClient, requireStaff } from "~/lib/auth/require.server";
 import { consoleGate, GATED } from "~/lib/console/gate.server";
 import { promoAction } from "~/lib/promos/action.server";
+import { stream } from "~/lib/stream";
 import { PromoFiltersSchema } from "~/schemas/promos";
 
 import type { Route } from "./+types/promos";
@@ -47,13 +52,26 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   const filters = PromoFiltersSchema.parse(
     Object.fromEntries(url.searchParams),
   );
-  const [list, live, advertisers] = await Promise.all([
-    listPromos(supabase, filters),
+  // The counts and the advertisers (the filter's choices) hold the page,
+  // three quick reads; the rows stream in behind as many as the count says
+  // (owner, 2026-12-05).
+  const list = stream(listPromos(supabase, filters));
+  const [total, live, advertisers] = await Promise.all([
+    countPromos(supabase, filters),
     countLivePromos(supabase),
     listAdvertiserOptions(supabase),
   ]);
   return data(
-    { ...list, page: Math.min(filters.page, list.pages), live, advertisers },
+    {
+      list,
+      total,
+      page: Math.min(
+        filters.page,
+        Math.max(1, Math.ceil(total / PROMOS_PAGE_SIZE)),
+      ),
+      live,
+      advertisers,
+    },
     { headers },
   );
 }
@@ -62,6 +80,32 @@ export async function action({ request }: Route.ActionArgs) {
   const staff = await requireStaff(request);
   return promoAction(staff, request);
 }
+
+/** A waiting promotion: a live exclusive livery, of usual words. */
+const standIn = (i: number): PromoRow =>
+  ({
+    id: String(i),
+    title: "A promotion's title",
+    slug: "a-promotion",
+    kind: "livery",
+    active: true,
+    archived_at: null,
+    starts_at: "2026-12-01T00:00:00Z",
+    ends_at: "2027-01-01T00:00:00Z",
+    weight: 1,
+    use_school_livery: false,
+    advertiser: {
+      id: "",
+      name: "An advertiser",
+      kind: "company",
+      school_id: null,
+      archived_at: null,
+    },
+    placements: [
+      { slot: "billboard", active: true },
+      { slot: "lesson_card", active: true },
+    ],
+  }) as unknown as PromoRow;
 
 export default function ConsolePromos({ loaderData }: Route.ComponentProps) {
   const { search } = useLocation();
@@ -90,7 +134,30 @@ export default function ConsolePromos({ loaderData }: Route.ComponentProps) {
         total={loaderData.total}
         advertisers={loaderData.advertisers}
       />
-      <PromoList promos={loaderData.promos} />
+      <Streamed
+        resolve={loaderData.list}
+        fallback={
+          <SkeletonGhost label="Loading promotions" className="contents">
+            <PromoList
+              promos={Array.from(
+                {
+                  length: Math.max(
+                    0,
+                    Math.min(
+                      PROMOS_PAGE_SIZE,
+                      loaderData.total -
+                        (loaderData.page - 1) * PROMOS_PAGE_SIZE,
+                    ),
+                  ),
+                },
+                (_, i) => standIn(i),
+              )}
+            />
+          </SkeletonGhost>
+        }
+      >
+        {(read) => <PromoList promos={read.promos} />}
+      </Streamed>
       <PaginationBar
         page={loaderData.page}
         pageSize={PROMOS_PAGE_SIZE}

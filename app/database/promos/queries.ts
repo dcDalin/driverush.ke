@@ -37,49 +37,65 @@ function likeTerm(search: string) {
   return `%${search.replace(/[%_\\,()*]/g, " ").trim()}%`;
 }
 
+/**
+ * The list's filters on a query of promotions (the list and its count use
+ * the same): a search, a kind, an advertiser and a status, never archived
+ * unless asked.
+ */
+function filtered<
+  Q extends {
+    or: (filters: string) => Q;
+    eq: (column: string, value: string | boolean) => Q;
+    not: (column: string, op: string, value: null) => Q;
+    is: (column: string, value: null) => Q;
+    lte: (column: string, value: string) => Q;
+  },
+>(query: Q, filters: PromoFilters, at: string): Q {
+  let q = query;
+  if (filters.q) {
+    const term = likeTerm(filters.q);
+    q = q.or(`title.ilike.${term},slug.ilike.${term}`);
+  }
+  if (filters.kind !== "all") q = q.eq("kind", filters.kind);
+  if (filters.advertiser) q = q.eq("advertiser_id", filters.advertiser);
+  switch (filters.status) {
+    case "archived":
+      return q.not("archived_at", "is", null);
+    case "live":
+      return q
+        .eq("active", true)
+        .is("archived_at", null)
+        .lte("starts_at", at)
+        .or(`ends_at.is.null,ends_at.gt.${at}`);
+    case "on":
+      return q.eq("active", true).is("archived_at", null);
+    case "off":
+      return q.eq("active", false).is("archived_at", null);
+    default:
+      return q.is("archived_at", null);
+  }
+}
+
 /** One page of promotions, with how many match in all. */
 export async function listPromos(
   supabase: TypedSupabaseClient,
   filters: PromoFilters,
   now = new Date(),
 ) {
-  const at = now.toISOString();
-  let query = supabase
-    .from("promos")
-    .select(PROMO_COLUMNS, { count: "exact" })
-    .order("kind")
-    .order("active", { ascending: false })
-    .order("created_at", { ascending: false })
-    .range(
-      (filters.page - 1) * PROMOS_PAGE_SIZE,
-      filters.page * PROMOS_PAGE_SIZE - 1,
-    );
-  if (filters.q) {
-    const term = likeTerm(filters.q);
-    query = query.or(`title.ilike.${term},slug.ilike.${term}`);
-  }
-  if (filters.kind !== "all") query = query.eq("kind", filters.kind);
-  if (filters.advertiser) query = query.eq("advertiser_id", filters.advertiser);
-  switch (filters.status) {
-    case "archived":
-      query = query.not("archived_at", "is", null);
-      break;
-    case "live":
-      query = query
-        .eq("active", true)
-        .is("archived_at", null)
-        .lte("starts_at", at)
-        .or(`ends_at.is.null,ends_at.gt.${at}`);
-      break;
-    case "on":
-      query = query.eq("active", true).is("archived_at", null);
-      break;
-    case "off":
-      query = query.eq("active", false).is("archived_at", null);
-      break;
-    default:
-      query = query.is("archived_at", null);
-  }
+  const query = filtered(
+    supabase
+      .from("promos")
+      .select(PROMO_COLUMNS, { count: "exact" })
+      .order("kind")
+      .order("active", { ascending: false })
+      .order("created_at", { ascending: false })
+      .range(
+        (filters.page - 1) * PROMOS_PAGE_SIZE,
+        filters.page * PROMOS_PAGE_SIZE - 1,
+      ),
+    filters,
+    now.toISOString(),
+  );
   const { data, count, error } = await query;
   if (error) throw error;
   const total = count ?? 0;
@@ -88,6 +104,24 @@ export async function listPromos(
     total,
     pages: Math.max(1, Math.ceil(total / PROMOS_PAGE_SIZE)),
   };
+}
+
+/**
+ * How many promotions match the filters: a count only, so the page can
+ * hold that many rows while the list is read.
+ */
+export async function countPromos(
+  supabase: TypedSupabaseClient,
+  filters: PromoFilters,
+  now = new Date(),
+): Promise<number> {
+  const { count, error } = await filtered(
+    supabase.from("promos").select("id", { count: "exact", head: true }),
+    filters,
+    now.toISOString(),
+  );
+  if (error) throw error;
+  return count ?? 0;
 }
 
 /** One promotion with its advertiser and places, or null. */
