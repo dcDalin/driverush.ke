@@ -33,6 +33,10 @@ import type { action, loader } from "~/routes/api/me.school-invites";
 
 export const SCHOOL_INVITES_PATH = "/api/me/school-invites";
 
+/** Keyed by the person: after a sign-out and another sign-in on the same
+ * page, the last person's schools are never shown (the menu warms it). */
+export const schoolInvitesKey = (userId: string) => `school-invites:${userId}`;
+
 export function MySchool({
   userId,
   page = false,
@@ -47,9 +51,7 @@ export function MySchool({
   /** Called when a link leaves the menu (to close it). */
   onGo?: () => void;
 }) {
-  // Keyed by the person: after a sign-out and another sign-in on the same
-  // page, the last person's schools are never shown.
-  const list = useFetcher<typeof loader>({ key: `school-invites:${userId}` });
+  const list = useFetcher<typeof loader>({ key: schoolInvitesKey(userId) });
 
   React.useEffect(() => {
     // Never offline: a fetcher's failed load would take the page down.

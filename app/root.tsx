@@ -254,8 +254,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {/* The status bar's colour, by the same theme. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_COLOR_SCRIPT }} />
-        {/* Signed in on `/`: on to their own home before anything paints
-            (`~/lib/auth/signed-in-script.ts`). */}
+        {/* Signed in on `/`: on to their own home before anything paints;
+            elsewhere `<html data-session>`, so the top bar shows the
+            account's skeleton (`~/lib/auth/signed-in-script.ts`). */}
         {signedInHome && (
           <script dangerouslySetInnerHTML={{ __html: signedInHome }} />
         )}

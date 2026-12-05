@@ -4,6 +4,10 @@
  * `<head>`, sends them to their own home (`/home`) before anything paints,
  * when the session cookie is there. Only a hint: `/home` asks the server,
  * whose wall decides (an expired session goes to sign in from there).
+ *
+ * On every other page it marks `<html data-session>`, so the top bar draws
+ * the account's skeleton (not "Sign in") until the browser has read the
+ * session (the `session-hint` variant, `app.css`; `account-button.tsx`).
  */
 
 /** The name Supabase gives the session cookie for this project URL. */
@@ -19,5 +23,5 @@ export function signedInHomeScript(supabaseUrl: string | undefined): string {
     "\\$&",
   );
   const test = JSON.stringify(`(^|; )${cookie}(\\.\\d+)?=`);
-  return `try{if(location.pathname==="/"&&new RegExp(${test}).test(document.cookie))location.replace("/home"+location.search)}catch(e){}`;
+  return `try{if(new RegExp(${test}).test(document.cookie)){if(location.pathname==="/")location.replace("/home"+location.search);document.documentElement.setAttribute("data-session","")}}catch(e){}`;
 }

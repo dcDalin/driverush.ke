@@ -21,10 +21,15 @@ import {
 } from "~/components/brand/icons";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import { useEntitlement } from "~/lib/auth/entitlement";
 import type { loader } from "~/routes/api/me.places";
 
 export const PLACES_PATH = "/api/me/places";
+
+/** Keyed by the person, so another sign-in on the same page never shows
+ * the last person's schools or console (the account menu warms it). */
+export const placesKey = (userId: string) => `my-places:${userId}`;
 
 const DATE = new Intl.DateTimeFormat("en-KE", {
   day: "numeric",
@@ -61,6 +66,17 @@ function Place({
   );
 }
 
+/** A place's row before it is known: its icon, its words, its chevron. */
+function PlaceSkeleton() {
+  return (
+    <div aria-hidden className="flex h-9 items-center gap-2.5 px-2.5">
+      <Skeleton className="size-4 rounded-md bg-line" />
+      <Skeleton className="h-3 w-32 rounded-full bg-line" />
+      <Skeleton className="ml-auto size-3.5 rounded-full bg-line" />
+    </div>
+  );
+}
+
 export function MyPlaces({
   userId,
   onGo,
@@ -69,13 +85,17 @@ export function MyPlaces({
   onGo: () => void;
 }) {
   const entitlement = useEntitlement();
-  // Keyed by the person, so another sign-in on the same page never shows
-  // the last person's schools or console.
-  const places = useFetcher<typeof loader>({ key: `my-places:${userId}` });
+  const places = useFetcher<typeof loader>({ key: placesKey(userId) });
 
   React.useEffect(() => {
+    // Never offline: a fetcher's failed load would take the page down.
+    if (!navigator.onLine) return;
     if (places.state === "idle" && !places.data) places.load(PLACES_PATH);
   }, [places]);
+
+  // Still on its way: a skeleton where its rows will be, not a menu that
+  // grows (or a "Get the full course" that turns into the pass) later.
+  const loading = !places.data && places.state === "loading";
 
   const schools = places.data?.schools ?? [];
   const invites = places.data?.invites ?? 0;
@@ -99,7 +119,9 @@ export function MyPlaces({
       <Place to="/account/invites" icon={PeopleIcon} onGo={onGo}>
         Invite friends
       </Place>
-      {pass ? (
+      {!entitlement && loading ? (
+        <PlaceSkeleton />
+      ) : pass ? (
         <p className="m-0 flex items-center gap-2.5 px-2.5 py-1 text-[13px] text-ink-2">
           <Icon icon={StarIcon} size={16} className="text-amber" />
           Full course until {DATE.format(new Date(pass))}
@@ -111,6 +133,11 @@ export function MyPlaces({
       ) : null}
       {/* The schools they run (owner, 2026-11-30: often more than one), and
           invitations waiting for their answer. */}
+      {loading ? (
+        <SkeletonGroup label="Loading your schools">
+          <PlaceSkeleton />
+        </SkeletonGroup>
+      ) : null}
       {schools.map((school) => (
         <Place
           key={school.id}

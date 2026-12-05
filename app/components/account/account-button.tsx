@@ -1,47 +1,91 @@
 /**
- * The account entry in the top bar: "Sign in" for a guest (a link to
- * `/sign-in` that comes back here); once signed in,
- * the learner's picture (Google's, or their initial) and first name, so it
- * is plain at a glance that they are in (owner, 2026-11-28), with its menu
- * (`account-menu.tsx`, loaded only then: guests never pay for it).
- * Nothing at all when this build has accounts off, and an empty slot of the
- * same size while the browser reads the session or the menu loads, so the
- * bar never jumps.
+ * The account entry in the top bar (owner, 2026-12-05: the profile must
+ * never look missing, however slow the connection).
+ *
+ *   - Signed in on a page behind the wall: the person comes with the page
+ *     (`useMe`, the wall's loader), so the pill is in the server's HTML and
+ *     never waits for the browser's session.
+ *   - Elsewhere, once the browser has read the session: the same pill from
+ *     the session's user.
+ *   - Before that: the head script's hint (`<html data-session>` when the
+ *     session cookie is there, `signed-in-script.ts`) picks, before first
+ *     paint, between the pill's skeleton and "Sign in" (a link to
+ *     `/sign-in` that comes back here).
+ *
+ * The menu (`account-menu.tsx`) is its own chunk, loaded once someone is
+ * signed in; until it lands the same pill stands in (`AccountTrigger`), and
+ * a tap on it opens the menu as soon as it arrives.
  */
 import * as React from "react";
 import { Link } from "react-router";
 
 import { Button } from "~/components/ui/button";
 import { useSession } from "~/lib/auth/session";
+import { useMe } from "~/lib/auth/use-me";
 import { useSignInHref } from "~/lib/auth/use-sign-in-href";
+import { cn } from "~/lib/utils";
+
+import {
+  AccountSkeleton,
+  AccountTrigger,
+  type Person,
+  personOf,
+} from "./account-trigger";
 
 const AccountMenu = React.lazy(() => import("./account-menu"));
 
-const EMPTY_SLOT = <span aria-hidden className="inline-block h-10 w-10" />;
-
 export function AccountButton() {
   const session = useSession();
-  const signIn = useSignInHref();
+  const me = useMe();
 
-  if (session.status === "loading") return EMPTY_SLOT;
+  // Signed out wins (a sign-out on this page); then the wall's profile,
+  // unless the browser is signed in as someone else since.
+  const person = React.useMemo(() => {
+    if (session.status === "signed-out") return null;
+    if (session.status === "signed-in" && session.user.id !== me?.id)
+      return personOf(session.user);
+    return me ? personOf(me) : null;
+  }, [session, me]);
 
-  if (session.status === "signed-out") {
-    return (
-      // A plain ink pill, the shape of the bar it sits in (owner, 2026-12-03).
-      <Button
-        asChild
-        variant="ink"
-        size="sm"
-        className="h-10 rounded-full px-5 text-[14px]"
-      >
-        <Link to={signIn}>Sign in</Link>
-      </Button>
-    );
-  }
-
+  if (person) return <AccountMenuSlot key={person.id} person={person} />;
+  if (session.status === "signed-out") return <SignInLink />;
   return (
-    <React.Suspense fallback={EMPTY_SLOT}>
-      <AccountMenu session={session} />
+    <>
+      <AccountSkeleton className="hidden session-hint:inline-flex" />
+      <SignInLink className="session-hint:hidden" />
+    </>
+  );
+}
+
+function SignInLink({ className }: { className?: string }) {
+  const signIn = useSignInHref();
+  return (
+    // A plain ink pill, the shape of the bar it sits in (owner, 2026-12-03).
+    <Button
+      asChild
+      variant="ink"
+      size="sm"
+      className={cn("h-10 rounded-full px-5 text-[14px]", className)}
+    >
+      <Link to={signIn}>Sign in</Link>
+    </Button>
+  );
+}
+
+function AccountMenuSlot({ person }: { person: Person }) {
+  // Tapped before the menu's chunk arrived: it opens when it does.
+  const [asked, setAsked] = React.useState(false);
+  return (
+    <React.Suspense
+      fallback={
+        <AccountTrigger
+          person={person}
+          aria-busy={asked || undefined}
+          onClick={() => setAsked(true)}
+        />
+      }
+    >
+      <AccountMenu person={person} defaultOpen={asked} />
     </React.Suspense>
   );
 }

@@ -4,16 +4,26 @@ import { authCookieName, signedInHomeScript } from "./signed-in-script";
 
 const URL = "http://127.0.0.1:54721";
 
-function run(script: string, path: string, cookie: string) {
+function mark(script: string, path: string, cookie: string) {
   const replaced: string[] = [];
+  const attributes = new Map<string, string>();
   const location = {
     pathname: path,
     search: "?utm=x",
     replace: (to: string) => replaced.push(to),
   };
-  new Function("location", "document", script)(location, { cookie });
-  return replaced;
+  const documentElement = {
+    setAttribute: (name: string, value: string) => attributes.set(name, value),
+  };
+  new Function("location", "document", script)(location, {
+    cookie,
+    documentElement,
+  });
+  return { replaced, marked: attributes.has("data-session") };
 }
+
+const run = (script: string, path: string, cookie: string) =>
+  mark(script, path, cookie).replaced;
 
 describe("signedInHomeScript", () => {
   it("names the cookie by the project", () => {
@@ -38,6 +48,15 @@ describe("signedInHomeScript", () => {
     expect(run(script, "/", "dr=1")).toEqual([]);
     expect(run(script, "/guides", "sb-127-auth-token=x")).toEqual([]);
     expect(run(script, "/", "sb-127-auth-token-code-verifier=x")).toEqual([]);
+  });
+
+  it("marks the page when the session cookie is there, for the top bar", () => {
+    const script = signedInHomeScript(URL);
+    expect(mark(script, "/guides", "sb-127-auth-token=x").marked).toBe(true);
+    expect(mark(script, "/guides", "dr=1").marked).toBe(false);
+    expect(
+      mark(script, "/guides", "sb-127-auth-token-code-verifier=x").marked,
+    ).toBe(false);
   });
 
   it("is nothing without Supabase settings", () => {

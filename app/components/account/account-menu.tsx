@@ -5,60 +5,74 @@
  * Its own chunk (`account-button.tsx` loads it once someone is signed in):
  * the popover and its positioning code are about 15 KB compressed that
  * most visitors, guests, never need.
+ *
+ * Its two reads (`/api/me/places`, `/api/me/school-invites`) start on the
+ * first sign of intent (a pointer over the pill, focus, a press) through
+ * keyed fetchers held here, so the answer is often in before the menu
+ * opens and stays for the next opening; the rows still on their way show
+ * as skeletons (`MyPlaces`).
  */
 import * as React from "react";
+import { useFetcher } from "react-router";
 import { toast } from "sonner";
 
-import { Icon } from "~/components/brand/icon";
-import { ChevronDownIcon } from "~/components/brand/icons";
 import { ThemeSwitch } from "~/components/brand/theme-switch";
-import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "~/components/ui/popover";
-import { type SessionState, signOut } from "~/lib/auth/session";
-import { whoIs } from "~/lib/auth/who-is";
+import { signOut } from "~/lib/auth/session";
+import type { loader as placesLoader } from "~/routes/api/me.places";
+import type { loader as invitesLoader } from "~/routes/api/me.school-invites";
 
+import { AccountTrigger, type Person, PersonAvatar } from "./account-trigger";
 import { MyPasses } from "./my-passes";
-import { MyPlaces } from "./my-places";
-import { MySchool } from "./my-school";
+import { MyPlaces, PLACES_PATH, placesKey } from "./my-places";
+import { MySchool, SCHOOL_INVITES_PATH, schoolInvitesKey } from "./my-school";
 
-type SignedIn = Extract<SessionState, { status: "signed-in" }>;
+/** Starts the menu's reads once; the menu's rows share them by key. */
+function useWarmMenu(userId: string) {
+  const places = useFetcher<typeof placesLoader>({ key: placesKey(userId) });
+  const invites = useFetcher<typeof invitesLoader>({
+    key: schoolInvitesKey(userId),
+  });
+  return () => {
+    // Never offline: a fetcher's failed load would take the page down.
+    if (!navigator.onLine) return;
+    if (places.state === "idle" && !places.data) places.load(PLACES_PATH);
+    if (invites.state === "idle" && !invites.data)
+      invites.load(SCHOOL_INVITES_PATH);
+  };
+}
 
-export default function AccountMenu({ session }: { session: SignedIn }) {
-  const [menuOpen, setMenuOpen] = React.useState(false);
-  const { user } = session;
-  const { fullName, firstName, initial, picture } = whoIs(user);
-  const face = (
-    <Avatar>
-      {picture && (
-        <AvatarImage src={picture} alt="" referrerPolicy="no-referrer" />
-      )}
-      <AvatarFallback>{initial}</AvatarFallback>
-    </Avatar>
-  );
+export default function AccountMenu({
+  person,
+  defaultOpen = false,
+}: {
+  person: Person;
+  /** Tapped while this chunk was on its way: open at once. */
+  defaultOpen?: boolean;
+}) {
+  const [menuOpen, setMenuOpen] = React.useState(defaultOpen);
+  const warm = useWarmMenu(person.id);
+
+  React.useEffect(() => {
+    if (menuOpen) warm();
+    // Only when the menu opens (a keyboard opening, or tapped early).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menuOpen]);
 
   return (
     <Popover open={menuOpen} onOpenChange={setMenuOpen}>
       <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="paper"
-          size="sm"
-          className="h-10 gap-1.5 rounded-full py-0 pr-3 pl-1 md:max-lg:pr-2"
-          aria-label="Your account"
-          title={user.email ?? "Your account"}
-        >
-          {face}
-          {/* The name hides on a tablet, where the top bar's links are icons. */}
-          <span className="max-w-20 truncate sm:max-w-24 md:max-lg:hidden">
-            {firstName}
-          </span>
-          <Icon icon={ChevronDownIcon} size={14} className="text-ink-3" />
-        </Button>
+        <AccountTrigger
+          person={person}
+          onPointerEnter={warm}
+          onPointerDown={warm}
+          onFocus={warm}
+        />
       </PopoverTrigger>
       <PopoverContent
         align="end"
@@ -67,24 +81,23 @@ export default function AccountMenu({ session }: { session: SignedIn }) {
         className="w-76 rounded-3xl p-5 shadow-lg"
       >
         <div className="mb-3 flex items-center gap-3 border-b border-line pb-4">
-          <Avatar className="size-10">
-            {picture && (
-              <AvatarImage src={picture} alt="" referrerPolicy="no-referrer" />
-            )}
-            <AvatarFallback className="text-[16px]">{initial}</AvatarFallback>
-          </Avatar>
+          <PersonAvatar
+            person={person}
+            className="size-10"
+            fallbackClassName="text-[16px]"
+          />
           <div className="min-w-0">
             <p className="m-0 truncate font-display text-[15px] font-bold text-ink">
-              {fullName ?? "Signed in"}
+              {person.fullName ?? "Signed in"}
             </p>
             <p className="m-0 truncate text-[12.5px] text-ink-3">
-              {user.email}
+              {person.email}
             </p>
           </div>
         </div>
         <MyPasses />
-        <MySchool userId={user.id} onGo={() => setMenuOpen(false)} />
-        <MyPlaces userId={user.id} onGo={() => setMenuOpen(false)} />
+        <MySchool userId={person.id} onGo={() => setMenuOpen(false)} />
+        <MyPlaces userId={person.id} onGo={() => setMenuOpen(false)} />
         <div className="mb-3 flex items-center justify-between gap-3 border-t border-line pt-3">
           <span className="text-[13px] font-medium text-ink-2">Theme</span>
           <ThemeSwitch />

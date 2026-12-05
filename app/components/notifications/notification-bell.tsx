@@ -16,7 +16,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "~/components/ui/popover";
+import { Skeleton } from "~/components/ui/skeleton";
 import { Spinner } from "~/components/ui/spinner";
+import { useSession } from "~/lib/auth/session";
+import { useMe } from "~/lib/auth/use-me";
 import { notificationWords } from "~/lib/notifications/kinds";
 import { useNotifications } from "~/lib/notifications/use-notifications";
 import { sinceDay } from "~/lib/progress/format";
@@ -31,8 +34,25 @@ export function NotificationBell({
   className?: string;
 }) {
   const n = useNotifications(schoolId);
+  const session = useSession();
+  const me = useMe();
   const [open, setOpen] = React.useState(false);
-  if (!n.signedIn) return null;
+  if (!n.signedIn) {
+    // Before the browser has read the session: the bell's place, kept for
+    // someone signed in (the wall's profile, or the head script's hint),
+    // so the top bar does not shift when it lands (owner, 2026-12-05).
+    if (session.status !== "loading") return null;
+    return (
+      <Skeleton
+        data-slot="bell-skeleton"
+        className={cn(
+          "size-8 shrink-0 rounded-full bg-line",
+          !me && "hidden session-hint:block",
+          className,
+        )}
+      />
+    );
+  }
   const label =
     n.unread > 0
       ? `Notifications, ${n.unread} unread`

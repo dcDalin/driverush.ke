@@ -3,6 +3,10 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* The session cookie is there (head script, `signed-in-script.ts`): before
+   the browser has read the session, the top bar shows the account's
+   skeleton instead of "Sign in". */
+@custom-variant session-hint (&:is(html[data-session] *));
 
 /* =============================================================
    DriveRush.ke — Precision design system
