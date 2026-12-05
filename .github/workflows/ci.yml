@@ -6,6 +6,11 @@
 #             longest job, so a draft pull request skips it: it runs once a
 #             pull request is ready for review (and on every push after),
 #             on main, and when started by hand (Actions, "Run workflow").
+#             The board lessons on a small phone (the slowest part: every
+#             lesson played on the 3D table, drawn without a GPU) run only
+#             when something they cover changed (`plan` below), and every
+#             night on staging, so a change elsewhere never waits on them
+#             (2026-12-05).
 name: CI
 
 on:
@@ -16,6 +21,11 @@ on:
     # Work goes feature -> staging -> main; both long-lived branches run CI.
     branches: [main, staging]
   workflow_dispatch:
+  # Every night (04:00 in Nairobi) on the default branch, staging:
+  # everything, the board lessons on phones included. A night run never
+  # deploys (deploy.yml takes pushes only).
+  schedule:
+    - cron: "0 1 * * *"
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -102,34 +112,64 @@ jobs:
         if: always()
         run: npx supabase stop --no-backup
 
+  # Which e2e runners this run needs: the board lessons on phones only
+  # when a file they cover changed (or at night, or by hand).
+  plan:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          # What the board lessons on a phone cover: the lessons, the player,
+          # the 3D table, board logic, the page's styles, the dependencies
+          # and the spec itself.
+          covers='^(app/content/board/|app/components/lesson/|app/components/board/|app/lib/board/|app/lib/lesson/|app/routes/board-lesson\.tsx|app/(app|motion|pwa)\.css|package(-lock)?\.json|playwright\.config\.ts|e2e/specs/board-lessons\.spec\.ts|e2e/support/)'
+          board=true
+          if [ "$EVENT" = "pull_request" ] || [ "$EVENT" = "push" ]; then
+            if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] \
+               && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+              # From where the branch left (three dots): only this change's files.
+              if git diff --name-only "$BASE...$HEAD" | grep -qE "$covers"; then
+                board=true
+              else
+                board=false
+              fi
+            fi
+          fi
+          halves='{"part":"1 of 2","id":"half-1","minutes":30,"args":"--project app --project personas --project phone --project phone-personas --shard=1/2"},{"part":"2 of 2","id":"half-2","minutes":30,"args":"--project app --project personas --project phone --project phone-personas --shard=2/2"}'
+          lessons='{"part":"board lessons on phones","id":"board-lessons","minutes":40,"args":"--project iphone-se"}'
+          if [ "$board" = true ]; then
+            echo "matrix={\"include\":[$halves,$lessons]}" >> "$GITHUB_OUTPUT"
+          else
+            echo "matrix={\"include\":[$halves]}" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Board lessons on phones: $board"
+
   e2e:
     # Not on a draft pull request (see the top of this file).
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    needs: plan
     runs-on: ubuntu-latest
     name: e2e (${{ matrix.part }})
     timeout-minutes: ${{ matrix.minutes }}
     # The specs run one at a time (they share the demo seed), and on one
-    # runner the whole suite outgrew its 30 minutes (2026-12-04). Three
-    # runners, each with its own stack and seed: the board lessons on a
-    # small phone alone (every lesson played through on the real 3D table,
-    # drawn without a GPU here: the slowest specs by far), and everything
-    # else in two halves (Playwright's --shard).
+    # runner the whole suite outgrew its 30 minutes (2026-12-04). Each
+    # runner has its own stack and seed: everything in two halves
+    # (Playwright's --shard), and the board lessons on a small phone on
+    # their own when `plan` asks for them.
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - part: 1 of 2
-            id: half-1
-            minutes: 30
-            args: --project app --project personas --project phone --project phone-personas --shard=1/2
-          - part: 2 of 2
-            id: half-2
-            minutes: 30
-            args: --project app --project personas --project phone --project phone-personas --shard=2/2
-          - part: board lessons on phones
-            id: board-lessons
-            minutes: 50
-            args: --project iphone-se
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

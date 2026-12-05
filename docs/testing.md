@@ -67,11 +67,17 @@ servers, so nothing else may use ports 5730, 5738 and 5739. Run the seed
 again before a full run: journeys leave things behind (an approved bank, a
 released student) that the next run would trip on.
 
-In CI the suite runs on three runners (`.github/workflows/ci.yml`), each
-with its own stack and seed: one at a time, the whole suite outgrew a job's
-30 minutes. The board lessons on a small phone (`--project iphone-se`) have
-their own, as they play every lesson on the 3D table drawn without a GPU;
-everything else is split in two with Playwright's `--shard`. One half
+In CI the suite runs on two runners (`.github/workflows/ci.yml`), each with
+its own stack and seed (one at a time, the whole suite outgrew a job's 30
+minutes), split with Playwright's `--shard`. The board lessons on a small
+phone (`--project iphone-se`) are the slowest part: they play every lesson on
+the 3D table, drawn without a GPU there. So they get a third runner only when
+something they cover changed (the lessons, the lesson player, the 3D table,
+board logic, styles, dependencies or the spec: CI's `plan` job decides), and
+every night on staging; a change elsewhere never waits on them (2026-12-05).
+They check the smaller screen only (375 x 548, Safari with its bars showing):
+a question that fits there fits the bare 375 x 667, which the roundabout
+journey walks. One half
 locally: `npx playwright test --project app --project personas --project phone --project phone-personas --shard=1/2`.
 
 ## How the specs run
@@ -84,7 +90,7 @@ Five Playwright projects (`playwright.config.ts`):
 | `personas`       | Each person's journey, start to finish, with passes on and Paystack answered by a local fake | 5739, its own server; fake Paystack on 5738   |
 | `phone`          | Key `app` journeys again on a phone (Pixel 7: touch, narrow screen, mobile browser)          | 5730                                          |
 | `phone-personas` | Key persona journeys again on a phone                                                        | 5739                                          |
-| `iphone-se`      | The board course's lessons on an iPhone SE (375 x 667, and 375 x 548 with Safari's bars)     | 5730                                          |
+| `iphone-se`      | The board course's lessons on an iPhone SE (375 x 548 with Safari's bars; the journey 667)   | 5730                                          |
 
 Emails are read from the local Mailpit; nothing a test needs is done in the
 database except moving time (a pass that ran out, ten minutes passing) and

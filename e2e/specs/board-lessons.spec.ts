@@ -1,8 +1,8 @@
 /**
  * The board course's lessons on the phone most learners have (owner,
- * 2026-12-04): an iPhone SE, 375 x 667, and the 375 x 548 Safari leaves it
- * with its bars showing. Every board lesson is played through by a new learner,
- * and at every question:
+ * 2026-12-04): an iPhone SE in Safari, its bars showing (375 x 548; a
+ * question that fits there fits the bare 375 x 667). Every board lesson is
+ * played through by a new learner, and at every question:
  *
  * - the step fits between the top bar and the step bar, nothing under
  *   either, so nothing has to be scrolled to answer it;
@@ -175,33 +175,31 @@ async function playAndMeasure(
 
 const LESSONS = Object.entries(BOARD_LESSON_FILES);
 
-for (const [height, name] of [
-  [667, "an iPhone SE"],
-  [548, "an iPhone SE in Safari, its bars showing"],
-] as const) {
-  test.describe(`board lessons on ${name} (375 x ${height})`, () => {
-    test.use({ viewport: { width: 375, height } });
-    // A whole lesson, every step a learner's: a few minutes on the table,
-    // more in CI, where the 3D is drawn without a GPU (the roundabout's
-    // lesson took over 4 minutes there).
-    test.setTimeout(process.env.CI ? 420_000 : 240_000);
+// The smaller of the two screens only (2026-12-05: half the time, the same
+// cover): a question that fits 548 fits 667, where it has more room. The
+// full 667 screen is still walked by the journey below.
+const SAFARI_HEIGHT = 548;
 
-    for (const [lessonId, file] of LESSONS) {
-      test(`${lessonId}: every question fits on the screen`, async ({
-        page,
-      }) => {
-        await page.goto("/");
-        await newLearner(page, "board-lesson");
-        await page.goto(`/model-town-board/learn/${lessonId}`);
-        await say(page, "Learner", `Plays ${lessonId} on a small phone`);
-        const tags = blockTags(file);
-        const measured = await playAndMeasure(page, tags);
-        const questions = [...tags].filter(([, tag]) => !READ.has(tag));
-        expect(measured.size).toBe(questions.length);
-      });
-    }
-  });
-}
+test.describe(`board lessons on an iPhone SE in Safari, its bars showing (375 x ${SAFARI_HEIGHT})`, () => {
+  test.use({ viewport: { width: 375, height: SAFARI_HEIGHT } });
+  // A whole lesson, every step a learner's: a few minutes on the table,
+  // more in CI, where the 3D is drawn without a GPU (the roundabout's
+  // lesson took over 4 minutes there).
+  test.setTimeout(process.env.CI ? 420_000 : 240_000);
+
+  for (const [lessonId, file] of LESSONS) {
+    test(`${lessonId}: every question fits on the screen`, async ({ page }) => {
+      await page.goto("/");
+      await newLearner(page, "board-lesson");
+      await page.goto(`/model-town-board/learn/${lessonId}`);
+      await say(page, "Learner", `Plays ${lessonId} on a small phone`);
+      const tags = blockTags(file);
+      const measured = await playAndMeasure(page, tags);
+      const questions = [...tags].filter(([, tag]) => !READ.has(tag));
+      expect(measured.size).toBe(questions.length);
+    });
+  }
+});
 
 test.describe("a learner learns the roundabout, then drives it", () => {
   test.use({ viewport: { width: 375, height: 667 } });

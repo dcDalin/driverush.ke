@@ -20,8 +20,8 @@ import {
 //             answered by a local fake on 5738 (`e2e/support/fake-paystack.ts`)
 //             and the nightly job's secret. Always its own server: a dev
 //             server started for something else would not have these.
-//   iphone-se the board course's lessons on an iPhone SE (375 x 667, and
-//             375 x 548 as Safari shows it): every question fits between
+//   iphone-se the board course's lessons on an iPhone SE (375 x 548 as
+//             Safari shows it; the journey at 667): every question fits between
 //             the bars, every answer is a thumb's target
 //             (`e2e/specs/board-lessons.spec.ts`)
 //   phone, phone-personas
