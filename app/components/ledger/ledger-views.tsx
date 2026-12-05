@@ -107,6 +107,10 @@ export function CsvButton({
   );
 }
 
+/** A figure's place while it is read: typical text, unseen. */
+const WAITING =
+  "dr-skeleton rounded-full bg-line box-decoration-clone text-transparent";
+
 const Amount = ({ kes, strong }: { kes: number; strong?: boolean }) => (
   <span className={cn("tabular-nums", strong && "font-semibold")}>
     {kes ? money(kes) : ""}
@@ -234,16 +238,33 @@ export function journalCsv(entries: JournalEntry[]) {
 export function TrialBalanceTable({
   rows,
   accountTo,
+  waiting = false,
 }: {
   rows: TrialBalanceRow[];
   accountTo?: (code: string) => string;
+  /**
+   * The figures are still being read (owner, 2026-12-05): the accounts are
+   * drawn for real from the chart, each figure and the check a bar.
+   */
+  waiting?: boolean;
 }) {
   const totals = trialBalanceTotals(rows);
+  const figure = (kes: number, strong?: boolean) =>
+    waiting ? (
+      // Most accounts' figures are short or blank: a short bar, so the
+      // names wrap as they will.
+      <span className={WAITING}>KES 1,000</span>
+    ) : (
+      <Amount kes={kes} strong={strong} />
+    );
   return (
     <div className="flex flex-col gap-2">
       <Badge
         variant={totals.balanced ? "green" : "rush"}
-        className="self-start"
+        className={cn(
+          "self-start",
+          waiting && "dr-skeleton border-transparent bg-line text-transparent",
+        )}
       >
         {totals.balanced
           ? "Debits equal credits"
@@ -278,23 +299,31 @@ export function TrialBalanceTable({
                 )}
               </TableCell>
               <TableCell className="text-right text-[13px]">
-                <Amount kes={r.debit_kes} />
+                {figure(r.debit_kes)}
               </TableCell>
               <TableCell className="text-right text-[13px]">
-                <Amount kes={r.credit_kes} />
+                {figure(r.credit_kes)}
               </TableCell>
               <TableCell className="text-right text-[13px]">
-                <Amount kes={r.balance_kes} strong />
+                {figure(r.balance_kes, true)}
               </TableCell>
             </TableRow>
           ))}
           <TableRow>
             <TableCell className="font-semibold">Total</TableCell>
             <TableCell className="text-right font-semibold tabular-nums">
-              {money(totals.debit)}
+              {waiting ? (
+                <span className={WAITING}>KES 100,000</span>
+              ) : (
+                money(totals.debit)
+              )}
             </TableCell>
             <TableCell className="text-right font-semibold tabular-nums">
-              {money(totals.credit)}
+              {waiting ? (
+                <span className={WAITING}>KES 100,000</span>
+              ) : (
+                money(totals.credit)
+              )}
             </TableCell>
             <TableCell />
           </TableRow>

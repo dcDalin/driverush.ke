@@ -48,6 +48,39 @@ export async function listBooks(supabase: Client): Promise<LedgerBook[]> {
   );
 }
 
+/**
+ * What a book's statements will hold, known before they are read: its chart
+ * of accounts (the trial balance lists every one) and the day of its first
+ * entry (the income statement starts there). Two small reads at once.
+ */
+export async function getStatementShape(
+  supabase: Client,
+  bookId: string,
+): Promise<{
+  accounts: (Pick<TrialBalanceRow, "code" | "name" | "type"> & {
+    is_active: boolean;
+  })[];
+  firstEntry: string | null;
+}> {
+  const [accounts, first] = await Promise.all([
+    supabase
+      .from("ledger_accounts")
+      .select("code, name, type, is_active")
+      .eq("book_id", bookId)
+      .order("code")
+      .then(orThrow),
+    supabase
+      .from("journal_entries")
+      .select("entry_date")
+      .eq("book_id", bookId)
+      .order("entry_date")
+      .limit(1)
+      .maybeSingle()
+      .then(orThrow),
+  ]);
+  return { accounts, firstEntry: first?.entry_date ?? null };
+}
+
 const num = (v: unknown) => Number(v ?? 0);
 
 export async function getTrialBalance(
