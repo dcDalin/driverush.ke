@@ -268,6 +268,14 @@
   user-select: none;
 }
 
+/* A ghost laid out as its parent's own children (`contents`) has no box
+   to pulse: its children pulse instead. */
+.dr-ghost.contents > *,
+.dr-ghost.contents > .contents > * {
+  animation: dr-pulse 1600ms ease-in-out 300ms infinite;
+  filter: grayscale(1);
+}
+
 .dr-ghost * {
   color: transparent !important;
   text-decoration-line: line-through !important;
@@ -402,6 +410,8 @@ p {
   .dr-count,
   .dr-skeleton,
   .dr-ghost,
+  .dr-ghost.contents > *,
+  .dr-ghost.contents > .contents > *,
   .dr-fill-in [data-slot="progress-indicator"] {
     animation: none;
   }

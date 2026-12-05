@@ -32,7 +32,10 @@ describe("console learners", () => {
       ),
     );
     expect(list.status).toBe(200);
-    const amina = list.data.learners.find(
+    // The list streams in behind its rows (owner, 2026-12-05).
+    const read = await list.data.list;
+    if (!read.ok) throw read.error;
+    const amina = read.value.learners.find(
       (l: { email: string }) => l.email === "amina@learner.test",
     );
     expect(amina).toBeTruthy();

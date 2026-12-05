@@ -9,6 +9,7 @@ import { data, Link, useLocation, useNavigation } from "react-router";
 import { Icon } from "~/components/brand/icon";
 import { ChevronRightIcon } from "~/components/brand/icons";
 import { PageHeader } from "~/components/console/shell";
+import { Streamed } from "~/components/data/streamed";
 import { FilterBar } from "~/components/list/filter-bar";
 import { FilterSelect } from "~/components/list/filter-select";
 import { PaginationBar } from "~/components/list/pagination-bar";
@@ -23,12 +24,19 @@ import {
   ItemGroup,
   ItemTitle,
 } from "~/components/ui/item";
-import { LEARNERS_PAGE_SIZE, listLearners } from "~/database/console/learners";
+import { Skeleton, SkeletonGhost } from "~/components/ui/skeleton";
+import {
+  type LearnerRow,
+  LEARNERS_PAGE_SIZE,
+  listLearners,
+} from "~/database/console/learners";
 import { orThrow } from "~/database/result";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { consoleGateOf, GATED } from "~/lib/console/gate.server";
 import { cachedClientLoader } from "~/lib/offline/client-cache";
 import { formatDuration, plural, sinceDay } from "~/lib/progress/format";
+import { stream } from "~/lib/stream";
+import { Seen, useSeen } from "~/lib/ui/seen";
 import { LearnerFiltersSchema } from "~/schemas/console";
 
 import type { Route } from "./+types/learners";
@@ -50,7 +58,9 @@ export async function loader({
   const { supabase, headers } = context;
   if (!gate.ok) return data(GATED, { headers });
   const f = LearnerFiltersSchema.parse(Object.fromEntries(url.searchParams));
-  const [list, schools] = await Promise.all([
+  // The schools (the filter's choices) are quick and hold the page; the
+  // learners stream in behind a page of rows (owner, 2026-12-05).
+  const list = stream(
     listLearners(supabase, {
       search: f.q,
       school: f.school,
@@ -59,18 +69,15 @@ export async function loader({
       paid: f.paid,
       sort: f.sort,
       page: f.page,
-    }),
-    supabase
-      .from("schools")
-      .select("id, name")
-      .eq("status", "active")
-      .order("name")
-      .then(orThrow),
-  ]);
-  return data(
-    { ...list, schools, page: Math.min(f.page, list.pages) },
-    { headers },
+    }).then((read) => ({ ...read, page: Math.min(f.page, read.pages) })),
   );
+  const schools = await supabase
+    .from("schools")
+    .select("id, name")
+    .eq("status", "active")
+    .order("name")
+    .then(orThrow);
+  return data({ list, schools }, { headers });
 }
 
 /** Offline, the last answer stays on screen (`cachedClientLoader`). */
@@ -101,13 +108,40 @@ const SORT = [
   { value: "name", label: "Name" },
 ] as const;
 
+type LearnersPage = Awaited<ReturnType<typeof listLearners>> & {
+  page: number;
+};
+
+/** A learner as a waiting row is drawn: typical words, one page of them. */
+const STAND_IN: LearnersPage = {
+  learners: Array.from(
+    { length: LEARNERS_PAGE_SIZE },
+    (_, i) =>
+      ({
+        user_id: String(i),
+        full_name: "A learner's name",
+        email: "learner.name@gmail.com",
+        // Most learners in the console hold a pass: its badge sets the
+        // title line's height.
+        paying: true,
+        ready: false,
+        readiness: 40,
+        schools: ["A driving school"],
+        levels_done: 12,
+        levels_total: 59,
+        total_seconds: 5400,
+        last_active_at: null,
+      }) as unknown as LearnerRow,
+  ),
+  total: LEARNERS_PAGE_SIZE * 10,
+  pages: 10,
+  page: 1,
+};
+
 export default function ConsoleLearners({ loaderData }: Route.ComponentProps) {
-  const { search } = useLocation();
-  const navigation = useNavigation();
+  const known = useSeen<LearnersPage>("console-learners");
   if ("gated" in loaderData) return null;
-  const loading =
-    navigation.state === "loading" &&
-    navigation.location?.pathname === "/console/learners";
+  const { list } = loaderData;
   return (
     <>
       <PageHeader
@@ -122,7 +156,21 @@ export default function ConsoleLearners({ loaderData }: Route.ComponentProps) {
             placeholder="Search by name or email"
           />
         }
-        summary={plural(loaderData.total, "learner")}
+        summary={
+          <Streamed
+            resolve={list}
+            fallback={
+              known ? (
+                plural(known.total, "learner")
+              ) : (
+                <Skeleton className="inline-block h-3 w-16 rounded-full align-middle" />
+              )
+            }
+            error={null}
+          >
+            {(read) => plural(read.total, "learner")}
+          </Streamed>
+        }
       >
         <FilterSelect
           param="school"
@@ -137,7 +185,39 @@ export default function ConsoleLearners({ loaderData }: Route.ComponentProps) {
         <FilterSelect param="paid" label="Pass" options={PAID} />
         <FilterSelect param="sort" label="Sort" options={SORT} />
       </FilterBar>
-      {loaderData.learners.length === 0 ? (
+      <Streamed
+        resolve={list}
+        fallback={
+          known ? (
+            <LearnerRows list={known} />
+          ) : (
+            <SkeletonGhost label="Loading learners" className="contents">
+              <LearnerRows list={STAND_IN} />
+            </SkeletonGhost>
+          )
+        }
+      >
+        {(read) => (
+          <>
+            <Seen name="console-learners" value={read} />
+            <LearnerRows list={read} />
+          </>
+        )}
+      </Streamed>
+    </>
+  );
+}
+
+/** One page of learners, each opening the learner, and the pages. */
+function LearnerRows({ list }: { list: LearnersPage }) {
+  const { search } = useLocation();
+  const navigation = useNavigation();
+  const loading =
+    navigation.state === "loading" &&
+    navigation.location?.pathname === "/console/learners";
+  return (
+    <>
+      {list.learners.length === 0 ? (
         <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-10 text-center text-[14px] text-ink-3">
           No learner matches. Clear the filters.
         </p>
@@ -150,7 +230,7 @@ export default function ConsoleLearners({ loaderData }: Route.ComponentProps) {
               : "overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]"
           }
         >
-          {loaderData.learners.map((l, i) => (
+          {list.learners.map((l, i) => (
             <Item
               key={l.user_id}
               asChild
@@ -207,9 +287,9 @@ export default function ConsoleLearners({ loaderData }: Route.ComponentProps) {
         </ItemGroup>
       )}
       <PaginationBar
-        page={loaderData.page}
+        page={list.page}
         pageSize={LEARNERS_PAGE_SIZE}
-        totalCount={loaderData.total}
+        totalCount={list.total}
         noun={["learner", "learners"]}
       />
     </>
