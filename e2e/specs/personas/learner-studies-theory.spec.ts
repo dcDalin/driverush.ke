@@ -15,15 +15,11 @@
  */
 import { newLearner, open } from "../../support/flows";
 import { playLesson } from "../../support/lesson-flows";
-import { expect, test, theoryOn } from "../../support/personas";
+import { expect, test } from "../../support/personas";
 import { say } from "../../support/teach";
 
 const CH4 = "/theory/what-happens-next";
 const WALL = /needs a pass/;
-
-test.beforeEach(async () => {
-  test.skip(!(await theoryOn()), "Theory is off in this build");
-});
 
 test("a free learner meets the wall in chapter 4, and a pass opens it", async ({
   as,

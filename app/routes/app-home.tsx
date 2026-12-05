@@ -8,7 +8,6 @@ import * as React from "react";
 
 import { HomeSchools } from "~/components/home/home-schools";
 import { HomeToday } from "~/components/home/home-today";
-import { theoryOn } from "~/lib/lesson/theory-flag";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 import { warmBoard, warmScenes } from "~/lib/three/warm";
 
@@ -25,7 +24,7 @@ export default function AppHome() {
   // begun theory gets the lesson scenes' 3D too. Never on data saver or 2G
   // (`app/lib/three/warm.ts`).
   const theory = useTheoryProgress();
-  const theoryStarted = theoryOn() && theory.started;
+  const theoryStarted = theory.started;
   React.useEffect(() => warmBoard(), []);
   React.useEffect(
     () => (theoryStarted ? warmScenes() : undefined),

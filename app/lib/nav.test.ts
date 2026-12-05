@@ -7,14 +7,19 @@ describe("which tab a page belongs to", () => {
     ["/", "home"],
     ["/model-town-board", "board"],
     ["/model-town-board/levels", "board"],
-    ["/model-town-board/rules", "guides"],
+    // A course's own guide belongs to that course.
+    ["/model-town-board/rules", "board"],
+    ["/model-town-board/roundabout", "board"],
     ["/road-signs", "signs"],
     ["/road-signs/pelican", "signs"],
     ["/road-signs/stop", "signs"],
-    ["/road-signs/warning-signs", "guides"],
-    ["/guides", "guides"],
-    ["/ntsa-test/", "guides"],
-    ["/blogs/some-post", "guides"],
+    ["/road-signs/warning-signs", "signs"],
+    // General reading pages belong to Theory.
+    ["/theory", "theory"],
+    ["/theory/speed-and-space/road-test", "theory"],
+    ["/guides", "theory"],
+    ["/ntsa-test/", "theory"],
+    ["/blogs/some-post", "theory"],
     ["/learn", "learn"],
     ["/s", null],
   ])("%s is %s", (path, tab) => {
@@ -22,27 +27,14 @@ describe("which tab a page belongs to", () => {
   });
 });
 
-describe("the tabs with theory on", () => {
+describe("the tabs", () => {
   it("are Home, Board, Signs, Theory, then the course map: the board first", () => {
-    expect(siteTabs(true).map((t) => t.label)).toEqual([
+    expect(siteTabs().map((t) => t.label)).toEqual([
       "Home",
       "Board",
       "Signs",
       "Theory",
       "Learn",
     ]);
-    expect(siteTabs(false).at(-1)?.label).toBe("Learn");
-    expect(siteTabs(false).map((t) => t.label)).toContain("Guides");
-  });
-
-  it("light Theory on the course and on reading pages, Guides otherwise", () => {
-    expect(activeTab("/theory", true)).toBe("theory");
-    expect(activeTab("/theory/speed-and-space/road-test", true)).toBe("theory");
-    expect(activeTab("/guides", true)).toBe("theory");
-    // A course's own guide belongs to that course.
-    expect(activeTab("/model-town-board/roundabout", true)).toBe("board");
-    expect(activeTab("/road-signs/warning-signs", true)).toBe("signs");
-    expect(activeTab("/model-town-board", true)).toBe("board");
-    expect(activeTab("/guides", false)).toBe("guides");
   });
 });

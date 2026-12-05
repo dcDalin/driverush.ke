@@ -5,9 +5,6 @@
  * button makes the account first, then opens level 1; nothing is playable
  * signed out. A signed-in learner never sees it: `/` sends them to `/home`,
  * "What should we do today?", with the board's Continue first.
- *
- * Theory is a build switch (`VITE_THEORY`): its section on the landing
- * page is checked only on a build with it on.
  */
 import { type Page } from "@playwright/test";
 
@@ -58,7 +55,6 @@ test("theory comes third, its first question shown, answered after sign-up", asy
 }) => {
   await page.goto("/");
   const theory = page.getByRole("region", { name: /And the theory/ });
-  test.skip((await theory.count()) === 0, "theory is off in this build");
   await say(page, "Visitor", "Further down: theory's first question, shown");
   await expect(theory.getByText("Stop at the line, then go")).toBeVisible();
   await expect(theory.getByRole("button")).toHaveCount(0);

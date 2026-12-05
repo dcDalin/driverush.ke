@@ -97,8 +97,7 @@ export default [
       route("road-signs/3d", "routes/road-signs-3d.tsx"),
       // Every level as a card to pick from.
       route("model-town-board/levels", "routes/board-levels.tsx"),
-      // Theory lessons (the LMS), behind VITE_THEORY while they are built:
-      // the course page. Its lessons are full screen, outside this layout.
+      // Theory lessons (the LMS): the course page. Its lessons are full screen, outside this layout.
       route("theory", "routes/theory.tsx"),
       // The course map (owner, 2026-12-03): everything a learner can study,
       // free and with a pass.

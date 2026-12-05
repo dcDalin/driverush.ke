@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { signInErrorMessage } from "~/database/auth/sign-in";
 
-import { callbackUrl, googleEnabled } from "./sign-in";
+import { callbackUrl } from "./sign-in";
 
 describe("callbackUrl", () => {
   it("returns to the page the learner was on", () => {
@@ -19,13 +19,6 @@ describe("callbackUrl", () => {
     expect(callbackUrl("https://driverush.ke", "https://evil.test")).toBe(
       "https://driverush.ke/auth/callback?next=%2F",
     );
-  });
-});
-
-describe("googleEnabled", () => {
-  it("is off unless the build turns it on", () => {
-    expect(googleEnabled({})).toBe(false);
-    expect(googleEnabled({ VITE_AUTH_GOOGLE: "on" })).toBe(true);
   });
 });
 

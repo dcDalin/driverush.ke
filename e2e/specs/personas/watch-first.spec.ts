@@ -5,7 +5,7 @@
  * holds, and only then can they pick what happens next and lock it in.
  */
 import { newLearner, open } from "../../support/flows";
-import { expect, test, theoryOn } from "../../support/personas";
+import { expect, test } from "../../support/personas";
 import { say } from "../../support/teach";
 
 const LESSON = "/theory/what-happens-next/read-the-road-ahead";
@@ -14,7 +14,6 @@ const ANSWER = "A child runs out after it";
 test("a prediction's answers wait until the scene has played to its freeze", async ({
   person,
 }) => {
-  test.skip(!(await theoryOn()), "Theory is off in this build");
   const learner = await person();
   // Nobody practises signed out (owner, 2026-12-04).
   await learner.goto("/guides");

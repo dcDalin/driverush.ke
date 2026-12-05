@@ -95,7 +95,7 @@ describe("prerenderPaths", () => {
       "/driving-schools-kenya/petanns",
       "/practice",
       "/blogs/ntsa-test-prep-kenya",
-      // Behind VITE_THEORY: a build with it off must not stop on a 404.
+      // Behind the wall, and read from the phone's progress.
       "/theory",
       "/theory/reading-the-road/stop-or-give-way",
     ]) {

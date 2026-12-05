@@ -20,7 +20,6 @@ import {
 import { chapterReturn } from "~/lib/lesson/course-tree";
 import { lessonPromise, loadLesson } from "~/lib/lesson/lesson-modules";
 import { ideaOf, objectiveOf } from "~/lib/lesson/lesson-types";
-import { theoryOn } from "~/lib/lesson/theory-flag";
 import { THEORY_LESSONS } from "~/lib/lesson/theory-lessons";
 import { lessonFree, useLessonWall } from "~/lib/lesson/theory-paywall";
 
@@ -64,7 +63,7 @@ async function lessonData({
 }) {
   const preview = url.searchParams.get("preview") === "1";
   const place = findLesson(params.chapter, params.lesson);
-  if (!place || (!theoryOn() && !preview)) {
+  if (!place) {
     throw data("Not found", { status: 404 });
   }
   const lesson = await loadLesson(place.lesson.file);

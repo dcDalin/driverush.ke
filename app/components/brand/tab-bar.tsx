@@ -28,7 +28,6 @@ const ICONS: Record<SiteTabId, IconDef> = {
   theory: BookIcon,
   board: RoadIcon,
   signs: WarningIcon,
-  guides: BookIcon,
   learn: GridIcon,
 };
 

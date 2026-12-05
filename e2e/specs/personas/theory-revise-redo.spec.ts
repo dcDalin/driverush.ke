@@ -14,7 +14,7 @@ import type { Page } from "@playwright/test";
 
 import { open } from "../../support/flows";
 import { playLesson } from "../../support/lesson-flows";
-import { expect, schoolId, test, theoryOn } from "../../support/personas";
+import { expect, schoolId, test } from "../../support/personas";
 import { say } from "../../support/teach";
 
 const LESSON = "/theory/signs-and-signals/information-signs";
@@ -37,7 +37,6 @@ test("a learner finishes a lesson, revises it and redoes it; her school sees the
   as,
   db,
 }) => {
-  test.skip(!(await theoryOn()), "Theory is off in this build");
   test.setTimeout(300_000);
   const learner = await as("amina@learner.test");
   const { data: amina } = await db

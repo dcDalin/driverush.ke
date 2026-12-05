@@ -1,20 +1,17 @@
 /**
  * `/theory/review` and `/theory/mistakes`: a Review or a Mistakes session
  * of theory questions (`session-player.tsx`), picked on the phone from the
- * learner's own progress. Behind `VITE_THEORY`, kept out of search.
+ * learner's own progress. Kept out of search.
  */
-import { data } from "react-router";
 
 import {
   type SessionKind,
   SessionPlayer,
 } from "~/components/lesson/session-player";
-import { theoryOn } from "~/lib/lesson/theory-flag";
 
 import type { Route } from "./+types/theory-session";
 
 function sessionData(url: URL) {
-  if (!theoryOn()) throw data("Not found", { status: 404 });
   const kind: SessionKind = url.pathname.endsWith("/mistakes")
     ? "mistakes"
     : "review";

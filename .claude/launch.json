@@ -103,26 +103,9 @@
       "port": 5739
     },
     {
-      "name": "dev-theory",
-      "runtimeExecutable": "env",
-      "runtimeArgs": [
-        "VITE_THEORY=on",
-        "npm",
-        "run",
-        "dev",
-        "--",
-        "--port",
-        "5732",
-        "--strictPort"
-      ],
-      "port": 5732
-    },
-    {
       "name": "dev-board-lessons",
-      "runtimeExecutable": "env",
+      "runtimeExecutable": "npm",
       "runtimeArgs": [
-        "VITE_THEORY=on",
-        "npm",
         "run",
         "dev",
         "--",

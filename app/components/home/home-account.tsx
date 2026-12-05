@@ -19,7 +19,6 @@ import { analytics } from "~/lib/analytics";
 import { useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
 import { paywallOn } from "~/lib/board/use-paywall";
-import { theoryOn } from "~/lib/lesson/theory-flag";
 
 const DATE = new Intl.DateTimeFormat("en-KE", {
   day: "numeric",
@@ -60,9 +59,7 @@ export function HomeAccount() {
         <span className="min-w-0 flex-1 text-[14px]">
           <strong className="block">Get the full course</strong>
           <span className="text-ink-2">
-            {theoryOn()
-              ? "Every level, every mock test and every lesson, for 60 days."
-              : "Every level and every mock test, for 60 days."}
+            Every level, every mock test and every lesson, for 60 days.
           </span>
         </span>
         <Icon icon={ChevronRightIcon} size={18} className="shrink-0" />

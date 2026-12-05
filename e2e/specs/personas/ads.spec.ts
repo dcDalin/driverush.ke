@@ -14,7 +14,7 @@
 import type { Page } from "@playwright/test";
 
 import { open } from "../../support/flows";
-import { expect, test, theoryOn } from "../../support/personas";
+import { expect, test } from "../../support/personas";
 import { say } from "../../support/teach";
 
 const LESSON = "/theory/what-happens-next/read-the-road-ahead";
@@ -45,17 +45,15 @@ test("a free learner sees an ad in a street scene and on the board", async ({
 }) => {
   const learner = await as("esther@learner.test");
 
-  if (await theoryOn()) {
-    await say(
-      learner,
-      "Learner",
-      "Esther has no pass. A lesson's street: Savanna Tyres on a hoarding or a duka",
-    );
-    const street = learner.waitForRequest(STREET_AD);
-    await open(learner, LESSON);
-    await street;
-    await expect(learner.getByRole("button", { name: "Watch" })).toBeVisible();
-  }
+  await say(
+    learner,
+    "Learner",
+    "Esther has no pass. A lesson's street: Savanna Tyres on a hoarding or a duka",
+  );
+  const street = learner.waitForRequest(STREET_AD);
+  await open(learner, LESSON);
+  await street;
+  await expect(learner.getByRole("button", { name: "Watch" })).toBeVisible();
 
   await say(
     learner,
@@ -75,16 +73,14 @@ test("a learner with a pass sees no ad", async ({ as, db }) => {
   const adIds = (ads ?? []).map((a) => a.id);
   const seen = adsFetched(learner, adIds);
 
-  if (await theoryOn()) {
-    await say(
-      learner,
-      "Learner",
-      "Dan has a pass: the same street, with no ad on it",
-    );
-    await open(learner, LESSON);
-    await expect(learner.getByRole("button", { name: "Watch" })).toBeVisible();
-    await learner.waitForLoadState("networkidle");
-  }
+  await say(
+    learner,
+    "Learner",
+    "Dan has a pass: the same street, with no ad on it",
+  );
+  await open(learner, LESSON);
+  await expect(learner.getByRole("button", { name: "Watch" })).toBeVisible();
+  await learner.waitForLoadState("networkidle");
 
   await say(learner, "Learner", "And the board, with no ad on it");
   await open(learner, FREE_DRIVE);

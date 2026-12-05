@@ -6,8 +6,6 @@
  */
 import { href } from "react-router";
 
-import { theoryOn } from "~/lib/lesson/theory-flag";
-
 /**
  * True if `href` represents the page the user is currently on.
  *
@@ -36,28 +34,16 @@ export function isNavLinkActive(
 }
 
 /**
- * The site's places: four, then the course map (`/learn`, owner 2026-12-03:
- * everything to study, free and with a pass, on one page). The phone's tab
- * bar and the top bar's links are both
- * built from this list, so they always agree. Typed addresses (`href`): a
- * route that moves or is renamed fails the typecheck here.
+ * The site's places: Home, Board, Signs, Theory, then the course map
+ * (`/learn`, owner 2026-12-03: everything to study, free and with a pass, on
+ * one page). The order is what learners and schools value most (the board
+ * first, then the signs, then theory). Guides live under Theory (its tab
+ * lights on a general reading page) and stay in the footer. The phone's tab
+ * bar and the top bar's links are both built from this list, so they always
+ * agree. Typed addresses (`href`): a route that moves or is renamed fails the
+ * typecheck here.
  */
 export const SITE_TABS = [
-  { id: "home", label: "Home", href: href("/") },
-  { id: "board", label: "Board", href: href("/model-town-board") },
-  { id: "signs", label: "Signs", href: href("/road-signs") },
-  { id: "guides", label: "Guides", href: href("/guides") },
-  { id: "learn", label: "Learn", href: href("/learn") },
-] as const;
-
-/**
- * With theory on (`VITE_THEORY`): Home, Board, Signs, Theory, then Learn
- * (the map of all three). The order is
- * what learners and schools value most (owner, 2026-12-03: the board first,
- * then the signs, then theory). Guides move under Theory (its tab lights on
- * a general reading page) and stay in the footer.
- */
-export const THEORY_TABS = [
   { id: "home", label: "Home", href: href("/") },
   { id: "board", label: "Board", href: href("/model-town-board") },
   { id: "signs", label: "Signs", href: href("/road-signs") },
@@ -65,21 +51,20 @@ export const THEORY_TABS = [
   { id: "learn", label: "Learn", href: href("/learn") },
 ] as const;
 
-export type SiteTabId =
-  (typeof SITE_TABS)[number]["id"] | (typeof THEORY_TABS)[number]["id"];
+export type SiteTabId = (typeof SITE_TABS)[number]["id"];
 
-/** The tabs this build shows. */
-export function siteTabs(
-  theory: boolean = theoryOn(),
-): readonly { id: SiteTabId; label: string; href: string }[] {
-  return theory ? THEORY_TABS : SITE_TABS;
+/** The site's tabs. */
+export function siteTabs(): readonly {
+  id: SiteTabId;
+  label: string;
+  href: string;
+}[] {
+  return SITE_TABS;
 }
 
 /**
- * Reading pages that live under the Board's and the Signs' addresses. With
- * a Guides tab (theory off) a learner reading one is in Guides, which is
- * where its link is. With theory on there is no Guides tab, and a board
- * guide belongs to the Board, a sign class to the Signs.
+ * Reading pages that live under the Board's and the Signs' addresses: a
+ * board guide belongs to the Board, a sign class to the Signs.
  */
 const BOARD_GUIDE_PATHS = [
   "/model-town-board/diagram",
@@ -96,19 +81,15 @@ const SIGN_GUIDE_PATHS = [
 ];
 
 /** Which tab a page belongs to. `null` for pages outside all four. */
-export function activeTab(
-  pathname: string,
-  theory: boolean = theoryOn(),
-): SiteTabId | null {
+export function activeTab(pathname: string): SiteTabId | null {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/") return "home";
   if (isNavLinkActive("/learn", path, "")) return "learn";
-  // With theory on, general reading pages belong to Theory (Guides live
-  // there); a course's own guides to that course.
-  const reading: SiteTabId = theory ? "theory" : "guides";
-  if (theory && isNavLinkActive("/theory", path, "")) return "theory";
-  if (BOARD_GUIDE_PATHS.includes(path)) return theory ? "board" : "guides";
-  if (SIGN_GUIDE_PATHS.includes(path)) return theory ? "signs" : "guides";
+  // General reading pages belong to Theory (Guides live there); a course's
+  // own guides to that course.
+  if (isNavLinkActive("/theory", path, "")) return "theory";
+  if (BOARD_GUIDE_PATHS.includes(path)) return "board";
+  if (SIGN_GUIDE_PATHS.includes(path)) return "signs";
   if (isNavLinkActive("/model-town-board", path, "")) return "board";
   if (isNavLinkActive("/road-signs", path, "")) return "signs";
   if (
@@ -123,7 +104,7 @@ export function activeTab(
       "/credits",
     ].some((href) => isNavLinkActive(href, path, ""))
   ) {
-    return reading;
+    return "theory";
   }
   return null;
 }

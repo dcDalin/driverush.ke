@@ -31,7 +31,6 @@ import { COURSE_LEVELS, doneCount, levelDone } from "~/lib/board/curriculum";
 import { COURSE_UNITS, levelFree } from "~/lib/board/paywall";
 import { usePaywall } from "~/lib/board/use-paywall";
 import { mapTotals, totalsLine } from "~/lib/learn/course-map";
-import { theoryOn } from "~/lib/lesson/theory-flag";
 import { stopFree } from "~/lib/lesson/theory-paywall";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 import { useCourseProgress } from "~/lib/use-course-progress";
@@ -58,7 +57,6 @@ export default function LearnPage() {
   const saved = useCourseProgress();
   const theory = useTheoryProgress({ server: true });
   const paywall = usePaywall();
-  const theoryShown = theoryOn();
   /** Locks show: passes are on sale and this learner has none. */
   const walls = paywall.on && paywall.ready && !paywall.full;
   const ready = saved !== null && theory.ready;
@@ -67,12 +65,10 @@ export default function LearnPage() {
       done: saved ? levelDone(level, saved) : false,
       free: levelFree(level),
     })),
-    ...(theoryShown
-      ? theory.stops.map((stop) => ({
-          done: stop.state === "done",
-          free: stopFree(stop),
-        }))
-      : []),
+    ...theory.stops.map((stop) => ({
+      done: stop.state === "done",
+      free: stopFree(stop),
+    })),
   ]);
   const boardDone = saved ? doneCount(saved) : 0;
 
@@ -86,11 +82,7 @@ export default function LearnPage() {
             Everything you can <em>learn</em>
           </>
         }
-        lede={
-          theoryShown
-            ? "The Model Town Board, the road signs and driving theory, on one page."
-            : "The Model Town Board and the road signs, on one page."
-        }
+        lede="The Model Town Board, the road signs and driving theory, on one page."
       >
         <div className="mx-auto grid w-full max-w-xl gap-4">
           <p
@@ -108,11 +100,9 @@ export default function LearnPage() {
               Board · {boardDone}/{COURSE_LEVELS.length}
             </Jump>
             <Jump to="#learn-signs">Road signs</Jump>
-            {theoryShown ? (
-              <Jump to="#learn-theory">
-                Theory · {theory.done}/{theory.total}
-              </Jump>
-            ) : null}
+            <Jump to="#learn-theory">
+              Theory · {theory.done}/{theory.total}
+            </Jump>
           </nav>
           <OfferCard className="text-left" />
         </div>
@@ -144,27 +134,25 @@ export default function LearnPage() {
         <LearnSigns walls={walls} guest={session.status === "signed-out"} />
       </section>
 
-      {theoryShown ? (
-        <section
-          id="learn-theory"
-          aria-labelledby="learn-theory-title"
-          className={cn(SECTION, "max-w-3xl")}
-        >
-          <SectionHead
-            id="learn-theory-title"
-            title="Driving theory"
-            line={`${THEORY_COURSE.chapters.length} chapters, each ending in its road test.`}
+      <section
+        id="learn-theory"
+        aria-labelledby="learn-theory-title"
+        className={cn(SECTION, "max-w-3xl")}
+      >
+        <SectionHead
+          id="learn-theory-title"
+          title="Driving theory"
+          line={`${THEORY_COURSE.chapters.length} chapters, each ending in its road test.`}
+        />
+        <ShowFreeContext.Provider value={walls}>
+          <CourseTree
+            chapters={THEORY_COURSE.chapters}
+            stops={theory.stops}
+            ready={theory.ready}
+            arrive={false}
           />
-          <ShowFreeContext.Provider value={walls}>
-            <CourseTree
-              chapters={THEORY_COURSE.chapters}
-              stops={theory.stops}
-              ready={theory.ready}
-              arrive={false}
-            />
-          </ShowFreeContext.Provider>
-        </section>
-      ) : null}
+        </ShowFreeContext.Provider>
+      </section>
 
       {walls ? (
         <section

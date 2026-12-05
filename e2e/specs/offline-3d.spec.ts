@@ -6,8 +6,7 @@
  *
  * The service worker runs only in a production build, so this runs against
  * the built app (CI, or `E2E_BUILT=1` with `CI=1` locally after
- * `npm run build`). The lesson part needs a build with theory on
- * (`VITE_THEORY=on`); without it only the board is checked.
+ * `npm run build`).
  */
 import { type Page } from "@playwright/test";
 
@@ -74,20 +73,15 @@ test.describe("the 3D offline", () => {
     await expect(page.locator("canvas").first()).toBeVisible({
       timeout: 60_000,
     });
-    // Theory is in the build only with `VITE_THEORY=on` (CI builds without
-    // it): with no lesson to open, the board is checked alone.
-    const lesson = await page.goto(LESSON);
-    const theory = lesson?.status() !== 404;
-    if (theory) {
-      await expect(page.locator("[data-still-ready]").first()).toBeAttached({
-        timeout: 60_000,
-      });
-      // The course page is what asks the worker to save the course
-      // (`app/lib/lesson/theory-offline.ts`).
-      await page.goto("/theory");
-      await say(page, "Learner", "Opens the course: it is saved on the phone");
-      await theorySaved(page);
-    }
+    await page.goto(LESSON);
+    await expect(page.locator("[data-still-ready]").first()).toBeAttached({
+      timeout: 60_000,
+    });
+    // The course page is what asks the worker to save the course
+    // (`app/lib/lesson/theory-offline.ts`).
+    await page.goto("/theory");
+    await say(page, "Learner", "Opens the course: it is saved on the phone");
+    await theorySaved(page);
 
     await context.setOffline(true);
     const failed = failuresOf(page);
@@ -96,13 +90,11 @@ test.describe("the 3D offline", () => {
     await expect(page.locator("canvas").first()).toBeVisible({
       timeout: 60_000,
     });
-    if (theory) {
-      await say(page, "Learner", "And the lesson's 3D scene, physics and all");
-      await page.goto(LESSON);
-      await expect(page.locator("[data-still-ready]").first()).toBeAttached({
-        timeout: 60_000,
-      });
-    }
+    await say(page, "Learner", "And the lesson's 3D scene, physics and all");
+    await page.goto(LESSON);
+    await expect(page.locator("[data-still-ready]").first()).toBeAttached({
+      timeout: 60_000,
+    });
     expect(failed).toEqual([]);
     await context.setOffline(false);
   });

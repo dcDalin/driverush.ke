@@ -37,7 +37,6 @@ import { freeLabel } from "~/lib/board/free-copy";
 import { posterSchool } from "~/lib/board/poster";
 import { paywallOn } from "~/lib/board/use-paywall";
 import { HOME_DEMO } from "~/lib/lesson/home-demo";
-import { theoryOn } from "~/lib/lesson/theory-flag";
 import { SIGN_COUNT } from "~/lib/road-signs";
 import { ROUND_SIZE } from "~/lib/trainer-rounds";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
@@ -58,7 +57,7 @@ export function HomeLanding() {
       <Hero href={href} onStart={() => start("hero")} />
       <HowItWorks />
       <Signs />
-      {theoryOn() ? <Theory /> : null}
+      <Theory />
       {paywallOn() ? <Price /> : null}
       <Closing href={href} onStart={() => start("closing")} />
       <StickyStart href={href} onStart={() => start("sticky")} />

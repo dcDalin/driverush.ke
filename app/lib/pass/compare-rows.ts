@@ -12,12 +12,11 @@ import {
   FREE_MOCK_TRIES,
   FREE_UNITS,
 } from "~/lib/board/paywall";
-import { theoryOn } from "~/lib/lesson/theory-flag";
 import { FREE_CHAPTERS } from "~/lib/lesson/theory-paywall";
 import { SIGN_COUNT } from "~/lib/road-signs";
 import { FREE_SIGN_ROUNDS } from "~/lib/signs/limits";
 
-/** The theory course's size, given (it is behind `VITE_THEORY`). */
+/** The theory course's size, given. */
 export type TheoryCounts = { chapters: number; freeChapters: number };
 
 /** The days a pass runs, unless the plan says otherwise. */
@@ -31,7 +30,7 @@ export function compareRows({
   days = PASS_DAYS,
   price,
 }: {
-  /** Theory's counts, or null where theory is off. */
+  /** Theory's counts, or null to leave theory out. */
   theory: TheoryCounts | null;
   /** How many road signs there are (`SIGN_COUNT`). */
   signs: number;
@@ -71,12 +70,10 @@ export function passCompareRows({
   days?: number;
 } = {}) {
   return compareRows({
-    theory: theoryOn()
-      ? {
-          chapters: THEORY_COURSE.chapters.length,
-          freeChapters: FREE_CHAPTERS,
-        }
-      : null,
+    theory: {
+      chapters: THEORY_COURSE.chapters.length,
+      freeChapters: FREE_CHAPTERS,
+    },
     signs: SIGN_COUNT,
     days,
     price,

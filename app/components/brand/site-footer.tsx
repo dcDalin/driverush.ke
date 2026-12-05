@@ -18,7 +18,6 @@ import {
   BOARD_PATH,
   BOARD_QUESTIONS_PDF,
 } from "~/lib/board-guides";
-import { theoryOn } from "~/lib/lesson/theory-flag";
 import { SIGN_CLASS_PAGES } from "~/lib/sign-class-pages";
 import { SIGN_SOURCE } from "~/lib/sign-credits";
 import { SITE } from "~/lib/site";
@@ -40,9 +39,8 @@ export function SiteFooter() {
           <div className="sm:col-span-2 lg:col-span-1">
             <Logo variant="plain" height={36} tight themed />
             <p className="mt-4 max-w-sm font-serif text-base leading-snug opacity-80">
-              {theoryOn()
-                ? "Practise the Model Town Board, learn every Kenyan road sign and play the driving theory, for the NTSA test."
-                : "Practise the Model Town Board and memorise Kenyan road signs for the NTSA test."}
+              Practise the Model Town Board, learn every Kenyan road sign and
+              play the driving theory, for the NTSA test.
             </p>
 
             <h3 className="m-0 mt-6 mb-3 font-sans text-[12px] font-semibold tracking-wider text-ink uppercase">
@@ -94,9 +92,7 @@ export function SiteFooter() {
                 label: page.name,
                 href: page.path,
               })),
-              ...(theoryOn()
-                ? [{ label: "Driving theory", href: THEORY_PATH }]
-                : []),
+              { label: "Driving theory", href: THEORY_PATH },
             ]}
           />
           <FooterCol

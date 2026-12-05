@@ -16,10 +16,3 @@ export { EMAIL_NOT_CONFIRMED } from "~/database/auth/sign-in";
 export function callbackUrl(origin: string, next: string): string {
   return `${origin}/auth/callback?next=${encodeURIComponent(safeNext(next))}`;
 }
-
-/** Google shows only when this build turns it on (the provider needs keys). */
-export function googleEnabled(
-  env: Record<string, string | undefined> = import.meta.env,
-) {
-  return env.VITE_AUTH_GOOGLE === "on";
-}

@@ -1,6 +1,6 @@
 /**
- * `/sign-in` (owner, 2026-12-04: accounts are required). Google first when
- * this build has it (`VITE_AUTH_GOOGLE=on`), then email and password. An
+ * `/sign-in` (owner, 2026-12-04: accounts are required). Google first, then
+ * email and password. An
  * account whose email was never confirmed gets a new code and goes to the
  * code page. Signed in, the whole page loads again at `next` (the browser's
  * Supabase client then reads the new session), and the wall sends a new
@@ -25,7 +25,6 @@ import {
   setPendingEmail,
 } from "~/lib/auth/auth-flow.server";
 import { safeNext } from "~/lib/auth/safe-next";
-import { googleEnabled } from "~/lib/auth/sign-in";
 import { useServerForm } from "~/lib/forms/use-server-form";
 import { validateForm } from "~/lib/forms/validate-form.server";
 import { SignInFormSchema } from "~/schemas/auth";
@@ -47,7 +46,6 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   await sendSignedInOn(request, url);
   return {
     next: safeNext(url.searchParams.get("next")),
-    google: googleEnabled(),
   };
 }
 
@@ -90,7 +88,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function SignIn({ loaderData }: Route.ComponentProps) {
-  const { next, google } = loaderData;
+  const { next } = loaderData;
   const { methods, fetcher, formRef, busy } = useServerForm({
     schema: SignInFormSchema,
     key: "sign-in",
@@ -105,11 +103,7 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
           Welcome <em>back</em>
         </>
       }
-      lede={
-        google
-          ? "Use your Google account, or your email and password."
-          : "Use your email and password."
-      }
+      lede="Use your Google account, or your email and password."
       footer={
         <>
           <Button asChild variant="quiet-rush" size="sm" className="px-0">
@@ -121,7 +115,7 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
         </>
       }
     >
-      {google && <GoogleButton next={next} disabled={busy} />}
+      <GoogleButton next={next} disabled={busy} />
       <ServerFormProvider methods={methods}>
         <fetcher.Form
           ref={formRef}
@@ -140,7 +134,6 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
               inputMode: "email",
               autoComplete: "email",
               placeholder: "name@gmail.com",
-              autoFocus: !google,
             }}
           />
           <InputField
@@ -151,7 +144,7 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
           />
           <Button
             type="submit"
-            variant={google ? "paper" : "rush"}
+            variant="paper"
             size="xl"
             className="mt-2"
             isLoading={busy}

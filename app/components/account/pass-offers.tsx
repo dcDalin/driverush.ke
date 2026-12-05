@@ -27,7 +27,6 @@ import { SelectField, ServerFormProvider } from "~/components/ui/forms/server";
 import { signInHref } from "~/lib/auth/hrefs";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { useServerForm } from "~/lib/forms/use-server-form";
-import { theoryOn } from "~/lib/lesson/theory-flag";
 import { cn } from "~/lib/utils";
 import { BuyPassSchema } from "~/schemas/billing";
 
@@ -270,7 +269,7 @@ export function PassIncludes() {
   const items = [
     `All ${COURSE_LEVELS.length} levels of the Model Town Board`,
     "Every mock test",
-    ...(theoryOn() ? ["Every theory lesson"] : []),
+    "Every theory lesson",
     "Paid once by M-Pesa or card. No subscription.",
   ];
   return (

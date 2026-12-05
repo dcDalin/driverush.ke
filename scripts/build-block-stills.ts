@@ -2,7 +2,7 @@
  * `npm run scenes:stills`: the opening still of every 3D scene block that is
  * not a street scene (junctions, crossings, lights, labs, mirrors,
  * headlights, hotspots), for a phone that cannot draw 3D. With the dev
- * server running (`DEV_URL`, default http://localhost:5730, `VITE_THEORY=on`)
+ * server running (`DEV_URL`, default http://localhost:5730)
  * it opens each lesson that has one as a preview held at the scene's first
  * moment (`?preview=1&still=start`), photographs every scene once it is
  * shown, and writes

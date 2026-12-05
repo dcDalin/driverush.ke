@@ -106,24 +106,6 @@ export async function payout() {
   if (!res.ok) throw new Error(`The fake Paystack answered ${res.status}`);
 }
 
-/**
- * Whether the persona app was built with theory on (`VITE_THEORY=on`): a dev
- * server reads it from `PERSONAS_ENV`, a CI build has what it was built
- * with. Journeys through lessons skip themselves when it is off.
- *
- * Asked of the landing page, which is public: since accounts are required
- * (owner, 2026-12-04) `/theory` sends every guest to sign in, on or off.
- * With theory on, the landing page shows its first question, whose link
- * signs up on the way to a lesson.
- */
-let theory: boolean | null = null;
-export async function theoryOn() {
-  if (theory !== null) return theory;
-  const res = await fetch(`${PERSONAS_BASE}/`);
-  theory = res.ok && /next=%2Ftheory%2F/.test(await res.text());
-  return theory;
-}
-
 /** A school's id by its short name. */
 export async function schoolId(slug: string) {
   const { data, error } = await serviceDb()

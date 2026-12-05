@@ -6,7 +6,7 @@
  * (and loop) and lists what the development check
  * (`world3d/overlap-watch.ts`) saw: a vehicle drawn into another or into
  * something fixed, or a jump. With the dev server running (`DEV_URL`,
- * default http://localhost:5730, `VITE_THEORY=on`). Exits 1 if it found any.
+ * default http://localhost:5730). Exits 1 if it found any.
  *
  *   SCENE_SPEED=2   how much faster than life to play
  *   WATCH=20        seconds each scene is watched (at that speed)

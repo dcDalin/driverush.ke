@@ -30,7 +30,6 @@ import { useSession } from "~/lib/auth/session";
 import { doneCount } from "~/lib/board/curriculum";
 import { paywallOn } from "~/lib/board/use-paywall";
 import { REWARD_DAYS } from "~/lib/invites/code";
-import { theoryOn } from "~/lib/lesson/theory-flag";
 import { stopFree } from "~/lib/lesson/theory-paywall";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 import {
@@ -83,7 +82,7 @@ function useMoment(): { ready: boolean; card: SessionCard | null } {
     const moment = pickMoment({
       full,
       board,
-      theory: theoryOn() ? { stops: theory.stops, free: stopFree } : null,
+      theory: { stops: theory.stops, free: stopFree },
       streakDays: streak?.days ?? 0,
     });
     const practised =

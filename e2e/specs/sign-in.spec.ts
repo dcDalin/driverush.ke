@@ -101,10 +101,6 @@ test("an email that already has an account is told so", async ({ page }) => {
 test("Google's button sends the browser to Google with our callback", async ({
   page,
 }) => {
-  test.skip(
-    process.env.VITE_AUTH_GOOGLE !== "on",
-    "Google is off in this build",
-  );
   await page.goto("/sign-in?next=%2Flearn");
   await ready(page);
   const leaving = page.waitForRequest((r) =>

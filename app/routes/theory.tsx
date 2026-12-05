@@ -3,11 +3,9 @@
  * in the clean look (owner, 2026-12-03): the page's top (`PageHero`), one
  * card with Continue and how far the learner is, today and the practice
  * cards, then every chapter with its lessons and road test
- * (`course-tree/`), as a path or as cards, in one centred column. Behind
- * `VITE_THEORY`.
+ * (`course-tree/`), as a path or as cards, in one centred column.
  */
 import * as React from "react";
-import { data } from "react-router";
 
 import { CourseStart } from "~/components/course/course-start";
 import { CourseTree } from "~/components/lesson/course-tree/course-tree";
@@ -19,14 +17,12 @@ import { TheoryToday } from "~/components/lesson/theory-today";
 import { PageHero } from "~/components/page/page-hero";
 import { THEORY_COURSE } from "~/content/theory/course";
 import { weightPercent } from "~/lib/lesson/course-progress";
-import { theoryOn } from "~/lib/lesson/theory-flag";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 import type { SiteHandle } from "~/lib/nav";
 
 import type { Route } from "./+types/theory";
 
 export function loader() {
-  if (!theoryOn()) throw data("Not found", { status: 404 });
   return null;
 }
 
@@ -35,7 +31,6 @@ export function loader() {
  * (on the phone): a move here asks the server nothing.
  */
 export function clientLoader() {
-  if (!theoryOn()) throw data("Not found", { status: 404 });
   return null;
 }
 

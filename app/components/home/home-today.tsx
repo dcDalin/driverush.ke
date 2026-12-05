@@ -29,7 +29,6 @@ import { useSession } from "~/lib/auth/session";
 import { whoIs } from "~/lib/auth/who-is";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { useDailyDrive } from "~/lib/daily-drive";
-import { theoryOn } from "~/lib/lesson/theory-flag";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 import { masteredCount } from "~/lib/pelican-progress";
 import { SIGN_COUNT, SIGN_GAMES, SIGN_IDS } from "~/lib/road-signs";
@@ -53,7 +52,7 @@ function useSignsKnown(): number {
 
 /** Whether this learner leads with theory: theory begun, the board not. */
 function theoryLeads(theoryStarted: boolean, levelsDone: number) {
-  return theoryOn() && theoryStarted && levelsDone === 0;
+  return theoryStarted && levelsDone === 0;
 }
 
 export function HomeToday() {
@@ -125,7 +124,7 @@ export function HomeToday() {
           progress={{ done: known, total: SIGN_COUNT, unit: "signs known" }}
           surface="returning"
         />
-        {theoryOn() && !theoryFirst ? (
+        {!theoryFirst ? (
           <CourseTile
             course="theory"
             title="Driving theory"

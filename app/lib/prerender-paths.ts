@@ -29,8 +29,7 @@ export const NEVER_PRERENDERED: readonly RegExp[] = [
   /^\/(home|learn|welcome|sign-in|sign-up|sign-out|forgot-password|reset-password)(\/|$)/,
   /^\/model-town-board\/(levels|play|learn)(\/|$)/,
   /^\/road-signs\/(pelican|3d)$/,
-  // Theory is behind VITE_THEORY: off, /theory is not found, and a build
-  // must not fail on it. Its pages read the phone's progress anyway.
+  // Theory is behind the wall too, and its pages read the phone's progress.
   /^\/theory(\/|$)/,
   /^\/driving-schools-kenya(\/|$)/,
   // Retired addresses (`legacy-redirects.ts`); Vercel redirects them first.

@@ -19,7 +19,6 @@ import { useActiveTab } from "~/components/brand/use-active-tab";
 import { useTheoryStart } from "~/components/lesson/use-theory-start";
 import { NotificationBell } from "~/components/notifications/notification-bell";
 import { Button } from "~/components/ui/button";
-import { theoryOn } from "~/lib/lesson/theory-flag";
 import { siteTabs } from "~/lib/nav";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
@@ -49,7 +48,7 @@ export function SiteNav() {
   // The one button is the board (owner, 2026-12-03: the board first, then
   // the signs, then theory), unless theory is the only course a learner
   // has started: then it is their next lesson.
-  const lead = theoryOn() && theory.started && board.done === 0 ? theory : null;
+  const lead = theory.started && board.done === 0 ? theory : null;
   const href = lead ? lead.href : board.href;
   const label = lead ? theoryWords(lead.label) : boardWords(board.label);
   const ready = lead ? lead.ready : board.ready;

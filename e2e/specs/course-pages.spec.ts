@@ -4,9 +4,6 @@
  * learner is. Everything else on the page is under that. The board's and
  * the signs' pages are public (search finds them); theory's is behind the
  * sign-in wall (owner, 2026-12-04), so its learner signs up first.
- *
- * The theory page needs a build with theory on (`VITE_THEORY`): on any
- * other it is not found, and its journey skips itself.
  */
 import { newLearner } from "../support/flows";
 import { expect, say, test } from "../support/teach";
@@ -71,8 +68,7 @@ test("the theory page opens on one Start button beside its lessons", async ({
 }) => {
   await page.goto("/");
   await newLearner(page, "theory-page");
-  const response = await page.goto("/theory");
-  test.skip(response?.status() === 404, "theory is off in this build");
+  await page.goto("/theory");
   await say(
     page,
     "Learner",

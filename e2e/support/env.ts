@@ -18,7 +18,4 @@ export const PERSONAS_ENV = {
   APP_ORIGIN: `http://localhost:${PERSONAS_PORT}`,
   CRON_SECRET: "e2e-cron-secret-0123456789",
   MAILPIT_URL: process.env.MAILPIT_URL ?? "http://127.0.0.1:54724",
-  // Theory on (a dev server reads it; a CI build has what it was built
-  // with): the journeys through lessons skip themselves when it is off.
-  VITE_THEORY: process.env.VITE_THEORY ?? "on",
 };
