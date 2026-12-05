@@ -14,9 +14,13 @@ import * as React from "react";
 import { Await, Link } from "react-router";
 
 import { kes } from "~/components/account/pass-offers";
-import { type BarSeries, GroupedBars } from "~/components/charts/grouped-bars";
+import {
+  type BarSeries,
+  GroupedBars,
+  GroupedBarsSkeleton,
+} from "~/components/charts/grouped-bars";
 import { Section } from "~/components/console/shell";
-import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
+import { SkeletonGroup } from "~/components/ui/skeleton";
 import type { EnrolmentWeek, RevenueMonth } from "~/database/schools/reports";
 import { plural } from "~/lib/progress/format";
 import {
@@ -45,10 +49,36 @@ const MONEY: BarSeries[] = [
   },
 ];
 
-function Waiting({ label }: { label: string }) {
+/** Typical text, unseen, so a waiting line wraps as the real one will. */
+const bar = (text: string) => (
+  <span className="dr-skeleton rounded-full bg-line box-decoration-clone text-transparent">
+    {text}
+  </span>
+);
+
+/**
+ * A trend before it is read (owner, 2026-12-05): its sentence and its chart
+ * in their places, as bars, so the page below does not move when it lands.
+ */
+function Waiting({
+  label,
+  line,
+  series,
+  groups,
+  caption,
+}: {
+  label: string;
+  line: string;
+  series: BarSeries[];
+  groups: number;
+  caption: string;
+}) {
   return (
-    <SkeletonGroup label={label}>
-      <Skeleton className="h-52 rounded-3xl" />
+    <SkeletonGroup label={label} className="contents">
+      <p aria-hidden className="m-0 text-[14px] text-ink-2">
+        {bar(line)}
+      </p>
+      <GroupedBarsSkeleton series={series} groups={groups} caption={caption} />
     </SkeletonGroup>
   );
 }
@@ -65,7 +95,17 @@ export function NewStudents({ weeks }: { weeks: Promise<EnrolmentWeek[]> }) {
       title="New students"
       description="Each week, students who joined by paying your pass, and students whose pass ended or who left."
     >
-      <React.Suspense fallback={<Waiting label="Reading new students" />}>
+      <React.Suspense
+        fallback={
+          <Waiting
+            label="Reading new students"
+            line="In 12 weeks, 14 students joined and 2 ended: your class grew by 12."
+            series={JOINED}
+            groups={12}
+            caption="Week of 30 Nov: 3 joined, 1 ended"
+          />
+        }
+      >
         <Await resolve={weeks} errorElement={failed}>
           {(loaded) => {
             const t = enrolmentTotals(loaded);
@@ -108,7 +148,17 @@ export function PassesEarned({
       title="Passes sold and earned"
       description="Each month, what your learners paid for your pass, and what you kept after DriveRush's share and Paystack's fee."
     >
-      <React.Suspense fallback={<Waiting label="Reading your money" />}>
+      <React.Suspense
+        fallback={
+          <Waiting
+            label="Reading your money"
+            line="This month: 14 passes sold, you earned KES 5,461. Your statement"
+            series={MONEY}
+            groups={6}
+            caption="December 2026: KES 9,800 learners paid, KES 5,461 you earned"
+          />
+        }
+      >
         <Await resolve={months} errorElement={failed}>
           {(loaded) => {
             if (!loaded) return null;

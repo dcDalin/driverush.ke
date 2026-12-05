@@ -50,7 +50,6 @@ import {
 } from "~/components/ui/alert-dialog";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
-import { Skeleton } from "~/components/ui/skeleton";
 import { type EarningRow, earningsTotals } from "~/database/billing/school";
 import { getLeaderboard } from "~/database/leaderboards/queries";
 import { schoolReadiness } from "~/database/schools/readiness";
@@ -61,6 +60,7 @@ import {
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
 import { schoolAction } from "~/lib/school/action.server";
+import { classShape } from "~/lib/school/class-shape";
 import { INVITE_DAYS } from "~/lib/school/invites";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
@@ -175,7 +175,7 @@ function EarnedThisMonth({
   rows: Promise<EarningRow[]>;
   to: string;
 }) {
-  const tile = (value: React.ReactNode, note: string) => (
+  const tile = (value: React.ReactNode, note: React.ReactNode) => (
     <StatTile
       label="Earned this month"
       icon={WalletIcon}
@@ -187,8 +187,12 @@ function EarnedThisMonth({
   return (
     <React.Suspense
       fallback={tile(
-        <Skeleton className="h-7 w-24" />,
-        "Reading what learners paid",
+        // The figure's own height (1em of the tile's type) and a typical
+        // note, so the tile does not change size when it lands.
+        <span className="dr-skeleton block h-[1em] w-24 rounded-lg bg-line" />,
+        <span className="dr-skeleton rounded-full bg-line box-decoration-clone text-transparent">
+          00 learners paid through you
+        </span>,
       )}
     >
       <Await
@@ -467,9 +471,25 @@ export default function SchoolOverview({ loaderData }: Route.ComponentProps) {
             schoolId={d.school.id}
             overview={d.classOverview}
             multiBranch={d.branches.length > 1}
+            shape={classShape(d.students)}
+            branchName={(id) =>
+              d.branches.find((b) => b.id === id)?.name ?? "No branch"
+            }
           />
 
-          {loaderData ? <TopOfClass top={loaderData.top} /> : null}
+          {loaderData ? (
+            <TopOfClass
+              top={loaderData.top}
+              // Points come from practice: those who practised this week.
+              rows={
+                active.filter(
+                  (s) =>
+                    s.lastPractisedAt !== null &&
+                    Date.parse(s.lastPractisedAt) > Date.now() - 7 * 864e5,
+                ).length
+              }
+            />
+          ) : null}
 
           <Section
             title="Newest students"

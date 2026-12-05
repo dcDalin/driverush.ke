@@ -165,3 +165,76 @@ export function GroupedBars({
     </figure>
   );
 }
+
+/** Typical text, unseen, so a waiting line wraps as the real one will. */
+const bar = (text: string) => (
+  <span className="dr-skeleton rounded-full bg-line box-decoration-clone text-transparent">
+    {text}
+  </span>
+);
+
+/**
+ * The chart before its figures stream in (owner, 2026-12-05): the same card,
+ * legend, bar area, names under the bars and read-out line, so nothing moves
+ * when the bars land. `caption` is a typical read-out ("Week of 30 Nov: 3
+ * joined, 1 ended") so the line wraps as the real one does.
+ */
+export function GroupedBarsSkeleton({
+  series,
+  groups,
+  caption,
+  className,
+}: {
+  series: BarSeries[];
+  /** How many groups the chart will have (12 weeks, 6 months). */
+  groups: number;
+  caption: string;
+  className?: string;
+}) {
+  const labelEvery = groups > 8 ? 3 : 1;
+  return (
+    <figure
+      aria-hidden
+      className={cn(
+        "m-0 flex flex-col gap-3 rounded-3xl border border-line bg-surface p-4 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5",
+        className,
+      )}
+    >
+      {series.length > 1 ? (
+        <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-[12px] text-ink-3">
+          {series.map((s) => (
+            <li key={s.key} className="flex items-center gap-1.5">
+              <span className={cn("size-2.5 rounded-sm", s.bar)} />
+              {s.label}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="flex h-36 items-end gap-1 sm:h-40 sm:gap-2">
+        {Array.from({ length: groups }, (_, i) => (
+          <span
+            key={i}
+            className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1 px-0.5 pt-1"
+          >
+            <span className="flex h-full w-full items-end justify-center gap-[2px]">
+              {series.map((s, j) => (
+                <span
+                  key={s.key}
+                  className="dr-skeleton max-w-5 min-w-0 flex-1 rounded-t bg-line"
+                  // A quiet rise and fall, the same on server and phone.
+                  style={{ height: `${30 + ((i * 37 + j * 23) % 50)}%` }}
+                />
+              ))}
+            </span>
+            <span className="w-full text-center text-[10px] whitespace-nowrap text-ink-3 sm:text-[11px]">
+              {(groups - 1 - i) % labelEvery === 0 ? bar("00 Mon") : " "}
+            </span>
+          </span>
+        ))}
+      </div>
+      <p className="m-0 min-h-5 text-[13px] text-ink-2 tabular-nums">
+        {bar(caption)}
+      </p>
+    </figure>
+  );
+}
