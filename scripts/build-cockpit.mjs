@@ -102,13 +102,23 @@ const FROM =
   path.join(os.homedir(), "Downloads", "cabin", "corolla-e180");
 const INSPECT = process.argv.includes("--inspect");
 
-/** Each tier's most weight once built, and how fine it is drawn. */
+/**
+ * Each tier's most weight once built, and how fine it is drawn. The file
+ * is the whole car (the learner steps out to see its lamps), cabin and
+ * outside both.
+ */
 const TIERS = {
-  high: { file: "cabin", budgetKb: 1700, texture: 1024, detail: 1 },
-  low: { file: "cabin-low", budgetKb: 800, texture: 512, detail: 0.6 },
+  high: { file: "cabin", budgetKb: 1800, texture: 1024, detail: 1 },
+  low: { file: "cabin-low", budgetKb: 850, texture: 512, detail: 0.6 },
 };
 /** Pictures with small print the learner reads (the dials, the switches). */
-const SHARP = { M_dashboard: 2, "M_dashboard.001": 2 };
+const SHARP = {
+  M_dashboard: 2,
+  "M_dashboard.001": 2,
+  // Seen only from outside, a few metres off.
+  tyre_side: 0.25,
+  "Material.011": 0.25,
+};
 /**
  * Bumps (normal maps) are what a cabin's grain and stitching are made of,
  * and they weigh the most: full size only where the eye lands (the seats,
@@ -160,6 +170,8 @@ const SWAP = {
   },
 };
 const BUMPS = {
+  tyre_side: 0.25,
+  "Material.011": 0.25,
   seat_fabric: 1,
   leather: 1,
   M_dashboard: 1,
@@ -183,9 +195,16 @@ const FINISH = {
  */
 const RULES = [
   // Never seen from the seat.
-  [/^corolla_e180_(wheels|frontlights)_|^Cube\.00/, "drop"],
-  [/^corolla_e180_body_(Material\.00[35]|klosz|invisible_dark)_/, "drop"],
+  [/^Cube\.00/, "drop"],
   [/_invisible_dark_/, "drop"],
+  // Outside (the learner can step out and walk round): the wheels, and
+  // each lamp its own part, so the app can light it.
+  [/^corolla_e180_wheels_/, "wheels"],
+  [/^corolla_e180_frontlights_Material\.014_/, "lamp_indicator"],
+  [/^corolla_e180_frontlights_/, "lamp_head"],
+  [/^corolla_e180_body_Material\.005_/, "lamp_tail"],
+  [/^corolla_e180_body_Material\.003_/, "lamp_reverse"],
+  [/^corolla_e180_body_klosz_/, "lamp_repeater"],
   // The footrest left of the clutch in a left-hand-drive car, which
   // turning over would leave by the door; a right-hand-drive car's clutch
   // is on the left instead.
@@ -1615,6 +1634,19 @@ async function build(tierName, tier, source) {
     for (const { starts } of boxedPieces(part)) {
       await still(`probe_${n++}`, [pick(part, starts)], { keep: 1 });
     }
+  }
+
+  // Outside: the wheels, and the lamps the app lights (`lamp_*`; the
+  // indicators and their repeaters one node a side).
+  await still("wheels", of("wheels"));
+  for (const lamp of ["lamp_head", "lamp_tail", "lamp_reverse"]) {
+    if (of(lamp).length) await still(lamp, of(lamp), { keep: 1 });
+  }
+  for (const lamp of ["lamp_indicator", "lamp_repeater"]) {
+    if (!of(lamp).length) continue;
+    const [left, right] = sideBySide(of(lamp));
+    await still(`${lamp}_left`, left, { keep: 1 });
+    await still(`${lamp}_right`, right, { keep: 1 });
   }
 
   await still("glass", of("glass"), { glass: true, keep: 1 });

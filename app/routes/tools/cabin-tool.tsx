@@ -10,11 +10,14 @@
  * Internal: noindex, outside the tools layout.
  */
 import { OrbitControls } from "@react-three/drei";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, type ThreeEvent, useThree } from "@react-three/fiber";
 import * as React from "react";
 import { useSearchParams } from "react-router";
+import * as THREE from "three";
 import { MeshBasicMaterial } from "three";
 
+import { CabinControlsView } from "~/components/lesson/cabin/cabin-controls";
+import { CabinControlsPanel } from "~/components/lesson/cabin/controls-panel";
 import { LiveMirrors } from "~/components/lesson/cabin/live-mirrors";
 import {
   type Gearbox,
@@ -23,6 +26,16 @@ import {
 import { CabinOutside } from "~/components/lesson/cabin/outside";
 import { useCatalog } from "~/lib/board/school-catalog";
 import { CABIN_FILES } from "~/lib/lesson/cabin/cabin-files.gen";
+import { playCabin } from "~/lib/lesson/cabin/cabin-sounds";
+import {
+  AUTO_GEARS,
+  type Controls,
+  type Move,
+  move,
+  type Outcome,
+  REFUSALS,
+  startingControls,
+} from "~/lib/lesson/cabin/controls";
 import { aimMirrors } from "~/lib/lesson/cabin/mirrors";
 import { usePromos } from "~/lib/promos/store";
 import { useAnyModel } from "~/lib/three/use-model";
@@ -38,6 +51,10 @@ type Vec = [number, number, number];
 /** Where to look from and at, as offsets from the driver's eyes. */
 const VIEWS: Record<string, { from: Vec; at: Vec; fov: number }> = {
   seat: { from: [0, 0, 0], at: [0, -0.1, -1], fov: 70 },
+  lab: { from: [0, 0, 0], at: [-0.1, -0.3, -0.8], fov: 64 },
+  // Out of the car, walking round it (drag to go round).
+  outside: { from: [-4, -0.45, -4.6], at: [-0.36, -0.55, 0], fov: 45 },
+  behind: { from: [3.3, -0.35, 4.9], at: [-0.36, -0.55, 0], fov: 45 },
   cluster: { from: [0, 0, 0], at: [0, -0.25, -0.8], fov: 40 },
   footwell: { from: [0.02, -0.5, -0.33], at: [0, -0.68, -0.95], fov: 72 },
   console: { from: [0, 0, 0], at: [-0.4, -0.45, -0.5], fov: 55 },
@@ -75,6 +92,28 @@ export default function CabinTool() {
         schools.find((s) => s.live) ??
         null);
   const ad = promos.find((p) => p.slug === params.get("promo")) ?? null;
+  // The labs: the controls, worked from the panel or by tapping the parts.
+  const dusk = params.get("dusk") === "1";
+  const [controls, setControls] = React.useState(() =>
+    startingControls(gearbox),
+  );
+  const [said, setSaid] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    setControls(startingControls(gearbox));
+    setSaid(null);
+  }, [gearbox]);
+  // Worked against the controls as they are now, outside any updater (an
+  // updater may run twice; a sound must not).
+  const current = React.useRef(controls);
+  current.current = controls;
+  const work = React.useCallback((m: Move) => {
+    const before = current.current;
+    const { controls: next, outcome } = move(before, m);
+    current.current = next;
+    soundFor(m, outcome, before.gearbox);
+    setSaid(outcome.kind === "refused" ? REFUSALS[outcome.why] : null);
+    setControls(next);
+  }, []);
   const set = (key: string, value: string) =>
     setParams((p) => {
       p.set(key, value);
@@ -94,7 +133,7 @@ export default function CabinTool() {
         gl={{ preserveDrawingBuffer: true }}
       >
         <React.Suspense fallback={null}>
-          <CabinOutside school={school} ad={ad} tier={tier} />
+          <CabinOutside school={school} ad={ad} tier={tier} dusk={dusk} />
         </React.Suspense>
         <React.Suspense fallback={null}>
           <Cabin
@@ -104,6 +143,9 @@ export default function CabinTool() {
             tint={tint}
             gearbox={gearbox}
             liveMirrors={tier === "high"}
+            controls={controls}
+            dusk={dusk}
+            onPart={(part, up) => work(...partMoves(part, up, controls))}
           />
         </React.Suspense>
       </Canvas>
@@ -138,7 +180,36 @@ export default function CabinTool() {
             {t}
           </button>
         ))}
+        <button
+          type="button"
+          onClick={() => set("dusk", dusk ? "0" : "1")}
+          className={`rounded-full px-3 py-1 ${dusk ? "bg-indigo-300 text-black" : "bg-black/60 text-white"}`}
+        >
+          dusk
+        </button>
+        <button
+          type="button"
+          onClick={() => set("panel", params.get("panel") === "0" ? "1" : "0")}
+          className="rounded-full bg-black/60 px-3 py-1 text-white"
+        >
+          panel
+        </button>
       </nav>
+      {said && (
+        <p
+          role="status"
+          className="absolute top-12 left-1/2 -translate-x-1/2 rounded-full bg-black/75 px-4 py-2 text-sm text-white"
+        >
+          {said}
+        </p>
+      )}
+      {params.get("panel") !== "0" && (
+        <CabinControlsPanel
+          controls={controls}
+          onMove={work}
+          className="absolute right-2 bottom-2 left-2 sm:left-auto sm:max-w-3xl"
+        />
+      )}
     </main>
   );
 }
@@ -150,6 +221,9 @@ function Cabin({
   tint,
   gearbox,
   liveMirrors,
+  controls,
+  dusk,
+  onPart,
 }: {
   src: string;
   view: string;
@@ -158,6 +232,10 @@ function Cabin({
   gearbox: Gearbox;
   /** The mirrors live (high tier), else they hold the sky. */
   liveMirrors: boolean;
+  controls: Controls;
+  dusk: boolean;
+  /** A part of the cabin tapped, and whether high on it (a stalk's up). */
+  onPart: (part: string, up: boolean) => void;
 }) {
   const gltf = useAnyModel(src);
   const camera = useThree((s) => s.camera);
@@ -201,7 +279,25 @@ function Cabin({
   }, [camera]);
   return (
     <>
-      <primitive object={scene} dispose={null} />
+      <primitive
+        object={scene}
+        dispose={null}
+        onClick={(e: ThreeEvent<MouseEvent>) => {
+          // The part is the named pivot above what was hit.
+          let o: THREE.Object3D | null = e.object;
+          while (o && !TAPPABLE.has(o.name)) o = o.parent;
+          if (!o) return;
+          e.stopPropagation();
+          const pivot = o.getWorldPosition(new THREE.Vector3());
+          onPart(o.name, e.point.y > pivot.y);
+        }}
+      />
+      <CabinControlsView
+        scene={scene}
+        controls={controls}
+        dusk={dusk}
+        onFlash={(on) => playCabin(on ? "tick" : "tock")}
+      />
       {view === "footwell" && (
         // The footwell is dark under the dash: a soft lamp at the knees,
         // as the lessons' footwell shot will have.
@@ -213,10 +309,96 @@ function Cabin({
         />
       )}
       {gearbox === "manual" && (
-        <ManualParts scene={scene} materials={gltf.materials} />
+        <ManualParts
+          scene={scene}
+          materials={gltf.materials}
+          gear={controls.gear}
+          clutch={controls.pedals.clutch}
+        />
       )}
       {liveMirrors && <LiveMirrors scene={scene} />}
-      <OrbitControls target={target} enableZoom={false} rotateSpeed={-0.35} />
+      {view === "outside" || view === "behind" ? (
+        // Walking round the car: above the ground, a few metres off.
+        <OrbitControls
+          target={target}
+          rotateSpeed={0.6}
+          minDistance={2.6}
+          maxDistance={9}
+          maxPolarAngle={Math.PI * 0.49}
+        />
+      ) : (
+        // A head turning in the seat.
+        <OrbitControls target={target} enableZoom={false} rotateSpeed={-0.35} />
+      )}
     </>
   );
+}
+
+/** The parts that do something when tapped. */
+const TAPPABLE = new Set([
+  "stalk_indicator",
+  "stalk_wiper",
+  "handbrake",
+  "pedal_brake",
+  "pedal_accel",
+  "selector",
+  "wheel",
+]);
+
+/** What tapping a part does: a stalk flicked up or down, a lever pulled. */
+function partMoves(part: string, up: boolean, c: Controls): [Move] {
+  switch (part) {
+    case "stalk_indicator": {
+      const side = up ? "right" : "left";
+      return [{ type: "indicate", side: c.indicator === side ? null : side }];
+    }
+    case "stalk_wiper": {
+      const order = ["off", "intermittent", "slow", "fast"] as const;
+      return [
+        {
+          type: "wipers",
+          to: order[(order.indexOf(c.wipers) + 1) % order.length]!,
+        },
+      ];
+    }
+    case "handbrake":
+      return [{ type: "handbrake", on: !c.handbrake }];
+    case "pedal_brake":
+      return [{ type: "pedal", pedal: "brake", down: !c.pedals.brake }];
+    case "pedal_accel":
+      return [
+        { type: "pedal", pedal: "accelerator", down: !c.pedals.accelerator },
+      ];
+    case "selector": {
+      const i = AUTO_GEARS.indexOf(c.gear as (typeof AUTO_GEARS)[number]);
+      return [{ type: "gear", to: AUTO_GEARS[(i + 1) % AUTO_GEARS.length]! }];
+    }
+    default:
+      return [{ type: "horn", on: !c.horn }];
+  }
+}
+
+/** The sound of a move: a click, the ratchet, a gear going in or not. */
+function soundFor(m: Move, outcome: Outcome, gearbox: Controls["gearbox"]) {
+  if (outcome.kind === "refused") {
+    if (outcome.why === "clutch-first") playCabin("grind");
+    return;
+  }
+  if (outcome.kind === "nothing") return;
+  switch (m.type) {
+    case "handbrake":
+      playCabin(m.on ? "ratchet" : "release");
+      return;
+    case "gear":
+      playCabin(gearbox === "automatic" ? "select" : "clunk");
+      return;
+    case "horn":
+      if (m.on) playCabin("horn");
+      return;
+    case "pedal":
+      if (m.pedal === "clutch" && m.down) playCabin("clutch", 0.6);
+      return;
+    default:
+      playCabin("click");
+  }
 }

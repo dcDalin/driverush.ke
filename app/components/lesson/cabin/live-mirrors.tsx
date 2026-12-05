@@ -73,9 +73,11 @@ export function LiveMirrors({ scene }: { scene: THREE.Object3D }) {
   return (
     <>
       {glasses.map((g) =>
-        g.shape.parent
-          ? createPortal(<LiveGlass key={g.name} glass={g} />, g.shape.parent)
-          : null,
+        g.shape.parent ? (
+          <React.Fragment key={g.name}>
+            {createPortal(<LiveGlass glass={g} />, g.shape.parent)}
+          </React.Fragment>
+        ) : null,
       )}
     </>
   );

@@ -38,6 +38,7 @@ import type { Promo } from "~/lib/promos/types";
 import { useAnyModel } from "~/lib/three/use-model";
 import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
 
+import { canvasTexture } from "../world3d/canvas-texture";
 import { adPictureOrNone } from "../world3d/scene-ad";
 
 /**
@@ -65,16 +66,24 @@ export function CabinOutside({
   school,
   ad,
   tier,
+  dusk = false,
 }: {
   school: Sponsor | null;
   ad: Promo | null;
   tier: BoardTier;
+  /**
+   * The yard at dusk, for the lights' labs: the photo dimmed and cooled,
+   * its light low, no sun, so the headlamps and tell-tales show as they
+   * do in the evening.
+   */
+  dusk?: boolean;
 }) {
   return (
     <>
-      <Sunlight shadows={tier === "high"} />
+      {!dusk && <Sunlight shadows={tier === "high"} />}
+      <CarOnTheGround sunShadow={!dusk && tier === "high"} />
       <React.Suspense fallback={null}>
-        <Yard tier={tier} />
+        <Yard tier={tier} dusk={dusk} />
       </React.Suspense>
       <React.Suspense fallback={null}>
         <Billboards school={school} ad={ad} />
@@ -89,7 +98,7 @@ export function CabinOutside({
  * plain picture, lights the scene as `map` and is drawn by a
  * `GroundedSkybox`.
  */
-function Yard({ tier }: { tier: BoardTier }) {
+function Yard({ tier, dusk }: { tier: BoardTier; dusk: boolean }) {
   const photo = useSturdyTexture(YARD_FILES[tier]);
   const yard = React.useMemo(() => {
     const t = photo.clone();
@@ -103,10 +112,11 @@ function Yard({ tier }: { tier: BoardTier }) {
     <>
       {/* A plain photo lights less than an HDR would, and the cabin's baked
           shade takes some away: brighter, to match. */}
-      <Environment map={yard} environmentIntensity={1.9} />
+      <Environment map={yard} environmentIntensity={dusk ? 0.22 : 1.9} />
       <groundedSkybox
         args={[yard, YARD_GROUND.height, YARD_GROUND.radius]}
         position={[0, YARD_GROUND.height - 0.01, 0]}
+        material-color={dusk ? "#2b3240" : "#ffffff"}
       />
     </>
   );
@@ -120,6 +130,45 @@ declare module "@react-three/fiber" {
   interface ThreeElements {
     groundedSkybox: ThreeElement<typeof GroundedSkybox>;
   }
+}
+
+/**
+ * The car standing on the yard, not floating over it: the photo's ground
+ * takes no shadows, so a soft dark patch lies under the car (the shade
+ * the sky cannot reach), and on the high tier a ground that shows only
+ * shadows catches the sun's.
+ */
+function CarOnTheGround({ sunShadow }: { sunShadow: boolean }) {
+  const shade = React.useMemo(() => {
+    const t = canvasTexture(128, 256, (g, c) => {
+      const r = g.createRadialGradient(64, 128, 10, 64, 128, 128);
+      r.addColorStop(0, "rgba(0,0,0,0.85)");
+      r.addColorStop(0.55, "rgba(0,0,0,0.55)");
+      r.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = r;
+      g.fillRect(0, 0, c.width, c.height);
+    });
+    return t;
+  }, []);
+  React.useEffect(() => () => shade.dispose(), [shade]);
+  return (
+    <>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]}>
+        <planeGeometry args={[2.3, 5.0]} />
+        <meshBasicMaterial map={shade} transparent depthWrite={false} />
+      </mesh>
+      {sunShadow && (
+        <mesh
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[0, 0.004, 0]}
+          receiveShadow
+        >
+          <planeGeometry args={[14, 14]} />
+          <shadowMaterial opacity={0.38} transparent depthWrite={false} />
+        </mesh>
+      )}
+    </>
+  );
 }
 
 /**
@@ -139,10 +188,10 @@ function Sunlight({ shadows }: { shadows: boolean }) {
       shadow-mapSize={[2048, 2048]}
       shadow-bias={-0.0004}
       shadow-normalBias={0.02}
-      shadow-camera-left={-2.4}
-      shadow-camera-right={2.4}
-      shadow-camera-top={2.4}
-      shadow-camera-bottom={-2.4}
+      shadow-camera-left={-3.6}
+      shadow-camera-right={3.6}
+      shadow-camera-top={3.6}
+      shadow-camera-bottom={-3.6}
       shadow-camera-near={1}
       shadow-camera-far={30}
     />

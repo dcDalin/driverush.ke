@@ -10,8 +10,16 @@
  * middle, on top, `extras.gate` its width and depth) and `anchor_clutch`.
  */
 import { Clone } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
+
+import { type Gear, leverAt } from "~/lib/lesson/cabin/controls";
+
+/** How far the lever leans into a gear, and the clutch goes down (radians). */
+const LEAN = { across: 0.17, along: 0.24 };
+const CLUTCH_TRAVEL = 0.3;
+const SNAP = 16;
 
 export type Gearbox = "manual" | "automatic";
 
@@ -32,9 +40,14 @@ const positionOf = (scene: THREE.Object3D, name: string): Vec | null => {
 export function ManualParts({
   scene,
   materials,
+  gear = "N",
+  clutch: clutchDown = false,
 }: {
   scene: THREE.Object3D;
   materials: Record<string, THREE.Material>;
+  /** The gear the lever stands in, and whether the clutch is held down. */
+  gear?: Gear;
+  clutch?: boolean;
 }) {
   const gate = positionOf(scene, "anchor_gate");
   const clutch = positionOf(scene, "anchor_clutch");
@@ -51,6 +64,7 @@ export function ManualParts({
       {gate && (
         <group position={gate}>
           <GearLever
+            gear={gear}
             width={size[0]}
             depth={size[1]}
             leather={leather}
@@ -62,19 +76,51 @@ export function ManualParts({
       {clutch && brake && (
         // The brake's own pedal, hinge and all, a little narrower: a CVT's
         // brake pad is wide enough for either foot; a manual's is not.
-        <Clone object={brake} position={clutch} scale={[0.6, 1, 1]} />
+        <ClutchPedal brake={brake} at={clutch} down={clutchDown} />
       )}
     </>
   );
 }
 
+/** The clutch: the brake's own pedal, narrower, turning about its hinge. */
+function ClutchPedal({
+  brake,
+  at,
+  down,
+}: {
+  brake: THREE.Object3D;
+  at: [number, number, number];
+  down: boolean;
+}) {
+  const hinge = React.useRef<THREE.Group>(null);
+  useFrame((_, delta) => {
+    const g = hinge.current;
+    if (!g) return;
+    g.rotation.x = THREE.MathUtils.damp(
+      g.rotation.x,
+      down ? CLUTCH_TRAVEL : 0,
+      SNAP,
+      delta,
+    );
+  });
+  return (
+    <group position={at}>
+      <group ref={hinge}>
+        <Clone object={brake} position={[0, 0, 0]} scale={[0.6, 1, 1]} />
+      </group>
+    </group>
+  );
+}
+
 function GearLever({
+  gear,
   width,
   depth,
   leather,
   chrome,
   plastic,
 }: {
+  gear: Gear;
   width: number;
   depth: number;
   leather?: THREE.Material;
@@ -85,6 +131,26 @@ function GearLever({
   const shaft = 0.08;
   const knob = 0.024;
   const pattern = usePatternTexture();
+  // The lever leans from its foot inside the boot into the gear's place
+  // in the H: across the car for the plane, forward or back for the gear.
+  const lever = React.useRef<THREE.Group>(null);
+  useFrame((_, delta) => {
+    const g = lever.current;
+    if (!g) return;
+    const { across, along } = leverAt(gear);
+    g.rotation.z = THREE.MathUtils.damp(
+      g.rotation.z,
+      -across * LEAN.across,
+      SNAP,
+      delta,
+    );
+    g.rotation.x = THREE.MathUtils.damp(
+      g.rotation.x,
+      along * LEAN.along,
+      SNAP,
+      delta,
+    );
+  });
   return (
     <group>
       {/* The boot: wide enough to cover the gate, gathered at the top. */}
@@ -95,27 +161,29 @@ function GearLever({
       >
         <cylinderGeometry args={[0.18, 1, 1, 28, 4]} />
       </mesh>
-      <mesh material={chrome} position={[0, boot, 0]}>
-        <torusGeometry args={[0.014, 0.003, 8, 24]} />
-      </mesh>
-      <mesh material={plastic} position={[0, boot + shaft / 2, 0]}>
-        <cylinderGeometry args={[0.007, 0.009, shaft, 12]} />
-      </mesh>
-      {/* The knob, and the pattern printed on its top. */}
-      <group position={[0, boot + shaft + knob * 0.6, 0]}>
-        <mesh material={plastic} scale={[1, 0.85, 1.1]}>
-          <sphereGeometry args={[knob, 24, 16]} />
+      <group ref={lever}>
+        <mesh material={chrome} position={[0, boot, 0]}>
+          <torusGeometry args={[0.014, 0.003, 8, 24]} />
         </mesh>
-        <mesh position={[0, knob * 0.86, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[knob * 0.72, 32]} />
-          <meshStandardMaterial
-            map={pattern}
-            transparent
-            roughness={0.5}
-            polygonOffset
-            polygonOffsetFactor={-2}
-          />
+        <mesh material={plastic} position={[0, boot + shaft / 2, 0]}>
+          <cylinderGeometry args={[0.007, 0.009, shaft, 12]} />
         </mesh>
+        {/* The knob, and the pattern printed on its top. */}
+        <group position={[0, boot + shaft + knob * 0.6, 0]}>
+          <mesh material={plastic} scale={[1, 0.85, 1.1]}>
+            <sphereGeometry args={[knob, 24, 16]} />
+          </mesh>
+          <mesh position={[0, knob * 0.86, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[knob * 0.72, 32]} />
+            <meshStandardMaterial
+              map={pattern}
+              transparent
+              roughness={0.5}
+              polygonOffset
+              polygonOffsetFactor={-2}
+            />
+          </mesh>
+        </group>
       </group>
     </group>
   );

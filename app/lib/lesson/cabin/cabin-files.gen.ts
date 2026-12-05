@@ -2,8 +2,8 @@
 
 /** The cabin's built files, by quality tier. */
 export const CABIN_FILES = {
-  "high": "/assets/lesson/cabin/cabin.1a21ceee47.glb",
-  "low": "/assets/lesson/cabin/cabin-low.5627ec40fc.glb"
+  "high": "/assets/lesson/cabin/cabin.000a6aff20.glb",
+  "low": "/assets/lesson/cabin/cabin-low.ac7533afec.glb"
 } as const;
 
 /** The yard round the parked car, by quality tier (Poly Haven, CC0). */
