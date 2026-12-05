@@ -8,39 +8,36 @@
 import { data, Link } from "react-router";
 
 import { Section, StatTile } from "~/components/console/shell";
+import { Streamed } from "~/components/data/streamed";
 import { Badge } from "~/components/ui/badge";
+import { SkeletonGhost } from "~/components/ui/skeleton";
 import {
   getMonthly,
   getTrialBalance,
   listJournal,
   listSettlements,
 } from "~/database/ledger/queries";
+import type { TypedSupabaseClient } from "~/database/types";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { consoleGateOf, GATED } from "~/lib/console/gate.server";
 import { monthParam, monthRange, monthSaid, today } from "~/lib/ledger/dates";
 import { financeContext } from "~/lib/ledger/load.server";
 import { trialBalanceTotals } from "~/lib/ledger/reports";
 import { money } from "~/lib/money";
+import { stream } from "~/lib/stream";
 
 import type { Route } from "./+types/finance-overview";
 
-export async function loader({
-  request,
-  context: router,
-  url,
-}: Route.LoaderArgs) {
-  const context = await getRequestClient(request);
-  const f = await financeContext(context, url, consoleGateOf(router));
-  const { headers, supabase } = f.context;
-  if (!f.gate.ok) return data(GATED, { headers });
-  const month = monthParam(url.searchParams.get("month"));
-  if (!f.platform) {
-    return data({ empty: true as const, month }, { headers });
-  }
+/** The month's figures and what needs someone, from the books. */
+async function readOverview(
+  supabase: TypedSupabaseClient,
+  platformId: string,
+  month: string,
+) {
   const { first, last } = monthRange(month);
   const [tb, monthly, chargebacks, settlements] = await Promise.all([
-    getTrialBalance(supabase, f.platform.id, today()),
-    getMonthly(supabase, f.platform.id, first, last),
+    getTrialBalance(supabase, platformId, today()),
+    getMonthly(supabase, platformId, first, last),
     listJournal(supabase, {
       kind: "chargeback",
       from: `${monthRange(month).first.slice(0, 4)}-01-01`,
@@ -60,30 +57,52 @@ export async function loader({
             : r.credit_kes - r.debit_kes),
         0,
       );
+  return {
+    balanced: trialBalanceTotals(tb).balanced,
+    figures: {
+      sold: monthly
+        .filter((r) => r.code === "2010")
+        .reduce((t, r) => t + r.credit_kes, 0),
+      earnedPasses: moved("4010", "credit"),
+      earnedFees: moved("4020", "credit"),
+      refunds: moved("4090", "debit"),
+      fees: moved("5010", "debit"),
+      chargebacks: moved("5020", "debit"),
+      unearned: balance("2010"),
+      atPaystack: balance("1020"),
+      bank: balance("1010"),
+    },
+    chargebacks: chargebacks.entries.slice(0, 10),
+    mismatched: settlements.filter(
+      (s) =>
+        s.expected_kes !== null &&
+        Math.abs(s.expected_kes - s.amount_kes) >= 0.01,
+    ),
+  };
+}
+
+export type FinanceOverview = Awaited<ReturnType<typeof readOverview>>;
+
+export async function loader({
+  request,
+  context: router,
+  url,
+}: Route.LoaderArgs) {
+  const context = await getRequestClient(request);
+  const f = await financeContext(context, url, consoleGateOf(router));
+  const { headers, supabase } = f.context;
+  if (!f.gate.ok) return data(GATED, { headers });
+  const month = monthParam(url.searchParams.get("month"));
+  if (!f.platform) {
+    return data({ empty: true as const, month }, { headers });
+  }
+  // The month holds the page; its figures stream in behind their tiles
+  // (owner, 2026-12-05).
   return data(
     {
       empty: false as const,
       month,
-      balanced: trialBalanceTotals(tb).balanced,
-      figures: {
-        sold: monthly
-          .filter((r) => r.code === "2010")
-          .reduce((t, r) => t + r.credit_kes, 0),
-        earnedPasses: moved("4010", "credit"),
-        earnedFees: moved("4020", "credit"),
-        refunds: moved("4090", "debit"),
-        fees: moved("5010", "debit"),
-        chargebacks: moved("5020", "debit"),
-        unearned: balance("2010"),
-        atPaystack: balance("1020"),
-        bank: balance("1010"),
-      },
-      chargebacks: chargebacks.entries.slice(0, 10),
-      mismatched: settlements.filter(
-        (s) =>
-          s.expected_kes !== null &&
-          Math.abs(s.expected_kes - s.amount_kes) >= 0.01,
-      ),
+      read: stream(readOverview(supabase, f.platform.id, month)),
     },
     { headers },
   );
@@ -98,7 +117,42 @@ export default function FinanceOverview({ loaderData }: Route.ComponentProps) {
       </p>
     );
   }
-  const { figures: x, month, balanced, chargebacks, mismatched } = loaderData;
+  const { month, read } = loaderData;
+  return (
+    <Streamed
+      resolve={read}
+      fallback={
+        <SkeletonGhost label="Reading the books" className="contents">
+          <Overview month={month} r={STAND_IN} />
+        </SkeletonGhost>
+      }
+    >
+      {(r) => <Overview month={month} r={r} />}
+    </Streamed>
+  );
+}
+
+/** Typical figures for the overview drawn as a ghost while the books are read. */
+const STAND_IN: FinanceOverview = {
+  balanced: true,
+  // Typical lengths: shillings and cents where a book's figures have them.
+  figures: {
+    sold: 26900,
+    earnedPasses: 30473.82,
+    earnedFees: 26950.38,
+    refunds: 0,
+    fees: 183,
+    chargebacks: 195.74,
+    unearned: 40327.54,
+    atPaystack: 102947,
+    bank: 300,
+  },
+  chargebacks: [],
+  mismatched: [],
+};
+
+function Overview({ month, r }: { month: string; r: FinanceOverview }) {
+  const { figures: x, balanced, chargebacks, mismatched } = r;
   const earned = x.earnedPasses + x.earnedFees - x.refunds;
   return (
     <>
