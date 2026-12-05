@@ -182,7 +182,7 @@ export function TestCard({
   mockBestClean: number;
   /** Where it is asked, for analytics. */
   surface: "course_page" | "level_done";
-  /** `game` sits on the board's dark cards. */
+  /** `game` sits on the board's cards: a shade off the card under it. */
   tone?: "page" | "game";
   className?: string;
 }) {
@@ -196,8 +196,8 @@ export function TestCard({
     passed?: boolean;
   } | null>(null);
   const now = today();
-  // On the game's cards the tokens take their dark values.
-  const shell = cn(card, tone === "game" && "dark bg-paper-2", className);
+  // On the game's cards, a shade off the card it stands on.
+  const shell = cn(card, tone === "game" && "bg-paper-2", className);
 
   React.useEffect(() => {
     analytics.testCardShown({ stage, surface });

@@ -77,10 +77,10 @@ export function BoardSpotPicks({
             >
               <span
                 className={cn(
-                  "flex size-9 items-center justify-center rounded-full border-2 border-game-gold-foreground font-mono text-[15px] leading-none font-bold shadow-[0_3px_0_rgba(0,0,0,0.45)]",
+                  "flex size-9 items-center justify-center rounded-full border-2 border-white text-[15px] leading-none font-bold tabular-nums shadow-[0_3px_0_0_rgb(0_0_0/0.25)]",
                   tried
-                    ? "bg-game-muted text-white/60"
-                    : "bg-game-gold text-game-gold-foreground",
+                    ? "bg-state-locked text-ink-3"
+                    : "bg-state-now text-state-now-foreground",
                 )}
               >
                 {LETTERS[i]}
@@ -89,7 +89,7 @@ export function BoardSpotPicks({
                 aria-hidden
                 className={cn(
                   "-mt-px size-0 border-x-[6px] border-t-[8px] border-x-transparent",
-                  tried ? "border-t-game-muted" : "border-t-game-gold",
+                  tried ? "border-t-state-locked" : "border-t-state-now",
                 )}
               />
             </span>

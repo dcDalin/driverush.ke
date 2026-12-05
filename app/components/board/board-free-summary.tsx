@@ -58,7 +58,7 @@ export function BoardFreeSummary({
     >
       <h2
         id="board-free-title"
-        className="m-0 font-display text-[clamp(22px,5.5vw,28px)] leading-none font-extrabold tracking-tight uppercase"
+        className="m-0 font-headline text-[clamp(26px,7vw,30px)] leading-[1.08] font-normal tracking-tight text-balance"
       >
         {total === 0
           ? "No rules broken"
@@ -77,11 +77,11 @@ export function BoardFreeSummary({
           {counts.map((one) => (
             <li
               key={one.id}
-              className="border-2 border-ink bg-paper-2 px-3 py-2 text-[13px] leading-snug text-ink"
+              className="border border-ink bg-paper-2 px-3 py-2 text-[13px] leading-snug text-ink"
             >
               <span className="flex items-baseline justify-between gap-3 font-bold">
                 {faultTip({ id: one.id, serious: one.serious }).title}
-                <span className="shrink-0 font-mono text-[12px] tabular-nums">
+                <span className="shrink-0 text-[12px] tabular-nums">
                   ×{one.times}
                 </span>
               </span>

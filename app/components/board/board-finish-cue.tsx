@@ -135,7 +135,7 @@ export function BoardFinishCue({
         className="absolute top-0 left-0 flex flex-col items-center will-change-transform"
         style={{ visibility: "hidden" }}
       >
-        <span className="inline-flex items-center gap-1.5 rounded-md border-2 border-game-goal-foreground bg-game-goal px-2.5 py-1 font-mono text-[11px] font-bold tracking-widest text-game-goal-foreground uppercase shadow-[0_3px_0_rgba(0,0,0,0.45)]">
+        <span className="inline-flex items-center gap-1.5 rounded-2xl border border-game-goal-foreground bg-game-goal px-2.5 py-1 font-display text-[12px] font-bold tracking-wider text-game-goal-foreground uppercase shadow-[0_3px_0_0_var(--color-paper-lip)]">
           <Icon icon={FinishIcon} size={14} />
           {parks ? "Park here" : "Stop here"}
         </span>
@@ -147,7 +147,7 @@ export function BoardFinishCue({
         type="button"
         aria-label="Show where this task ends"
         onClick={onPeek}
-        className="pointer-events-auto absolute top-0 left-0 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-game-goal-foreground bg-game-goal py-1.5 pr-3.5 pl-2 text-game-goal-foreground shadow-[0_4px_0_rgba(0,0,0,0.45)] will-change-transform outline-none focus-visible:border-white"
+        className="pointer-events-auto absolute top-0 left-0 inline-flex min-h-11 items-center gap-2 rounded-full border border-game-goal-foreground bg-game-goal py-1.5 pr-3.5 pl-2 text-game-goal-foreground shadow-[0_3px_0_0_var(--color-paper-lip)] will-change-transform outline-none focus-visible:border-ink"
         style={{ visibility: "hidden" }}
       >
         <span
@@ -157,7 +157,7 @@ export function BoardFinishCue({
           <Icon icon={ArrowRightIcon} size={16} />
         </span>
         <span className="grid text-left leading-none">
-          <span className="font-mono text-[10px] font-bold tracking-widest uppercase">
+          <span className="font-display text-[12px] font-bold tracking-wider uppercase">
             Finish
           </span>
           <span

@@ -60,15 +60,11 @@ class LoadGuard extends React.Component<
   render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-game px-6 text-center text-white">
+      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-paper px-6 text-center text-ink">
         <p className="m-0 max-w-sm text-[15px] leading-snug">
           The board did not finish loading. Check your connection and try again.
         </p>
-        <Button
-          variant="game-gold"
-          onClick={this.props.onRetry}
-          className="font-bold"
-        >
+        <Button variant="ink" onClick={this.props.onRetry}>
           Try again
         </Button>
       </div>
@@ -182,8 +178,8 @@ export function BoardViewer({
   }, []);
 
   const loader = (
-    <div className="absolute inset-0 z-10 flex items-center justify-center bg-game">
-      <LoadingPanel label="Loading the board" size="lg" onDark />
+    <div className="absolute inset-0 z-10 flex items-center justify-center bg-paper">
+      <LoadingPanel label="Loading the board" size="lg" />
     </div>
   );
 

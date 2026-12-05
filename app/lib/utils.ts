@@ -20,7 +20,6 @@ const twMerge = extendTailwindMerge<"lip-color" | "lip-size">({
             "amber",
             "gold",
             "paper",
-            "game",
             "tile",
             "tile-picked",
             "tile-right",

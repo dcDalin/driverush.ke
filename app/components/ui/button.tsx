@@ -45,18 +45,6 @@ const buttonVariants = cva(
         // The same, stronger: ink type on a red underline, for a way on
         "quiet-rush":
           "bg-transparent px-0 font-bold text-ink underline decoration-rush decoration-2 underline-offset-4 hover:text-rush focus-visible:text-rush active:translate-y-0",
-        // The game's own buttons, on its dark ground in both themes.
-        // Gold: the one thing to do next.
-        "game-gold":
-          "raised border-2 border-game-gold bg-game-gold text-game-gold-foreground lip-gold hover:border-game-gold-hover hover:bg-game-gold-hover focus-visible:outline-white",
-        // Over the table: a dark chip that reads on any part of the board
-        game: "raised border-2 border-white/15 bg-game/85 text-white lip-game hover:bg-white/15 focus-visible:outline-white",
-        // In a game panel: an outline on the panel's own dark ground
-        "game-outline":
-          "raised border-2 border-white/20 bg-white/5 text-white lip-game hover:bg-white/15 focus-visible:outline-white",
-        // In a game panel: a quiet underlined choice
-        "game-link":
-          "bg-transparent px-0 text-white/75 underline underline-offset-4 hover:text-white focus-visible:text-white focus-visible:outline-white active:translate-y-0",
       },
       size: {
         sm: "h-9 px-3.5 text-[13px] lip-sm",
@@ -80,7 +68,7 @@ const buttonVariants = cva(
       // Text-only buttons keep no side padding at the default size: the
       // size's padding would otherwise outrank the variant's.
       {
-        variant: ["quiet", "quiet-rush", "game-link"],
+        variant: ["quiet", "quiet-rush"],
         size: "default",
         class: "px-0",
       },

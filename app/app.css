@@ -91,7 +91,6 @@
   --color-amber-lip: var(--amber-lip);
   --color-gold-lip: var(--gold-lip);
   --color-paper-lip: var(--paper-lip);
-  --color-game-lip: var(--game-lip);
   --color-tile: var(--tile);
   --color-tile-lip: var(--tile-lip);
   --color-tile-hover: var(--tile-hover);
@@ -129,22 +128,18 @@
   --color-plate-blue-foreground: var(--plate-blue-foreground);
   --color-magenta-foreground: var(--magenta-foreground);
 
-  /* ---------- The game (Model Town Board) ----------
-     The table is played on a dark ground in both themes, so these do not
-     flip in dark mode. Gold is the game's one action colour. */
+  /* ---------- The Model Town Board's own colours ----------
+     The board's cards, buttons and type are theory's (product, 2026-12-05):
+     the theme's own tokens above, light and dark. These few are what the
+     table itself is drawn in, the same in both themes. */
+  /* A dark ground behind a picture of the board (thumbnails, stills). */
   --color-game: var(--game);
-  --color-game-gold: var(--game-gold);
-  --color-game-gold-hover: var(--game-gold-hover);
-  --color-game-gold-foreground: var(--game-gold-foreground);
   /* The way driven when it went wrong, and the green box a task ends in. */
   --color-game-wrong: var(--game-wrong);
   --color-game-goal: var(--game-goal);
   --color-game-goal-foreground: var(--game-goal-foreground);
-  /* Greys on the game's ground: small print, a pick already tried, the
-     joystick's knob. */
+  /* The printed question sheet's small print. */
   --color-game-ink-2: var(--game-ink-2);
-  --color-game-muted: var(--game-muted);
-  --color-game-raised: var(--game-raised);
 
   /* ---------- Status — semantic aliases over brand voices ---------- */
   --color-success: var(--success);
@@ -326,15 +321,10 @@
 
   /* The game: the same in both themes (see @theme) */
   --game: #101114;
-  --game-gold: #f6c416;
-  --game-gold-hover: #ffd84d;
-  --game-gold-foreground: #17181b;
   --game-wrong: #ff6b5e;
   --game-goal: #5fe08a;
   --game-goal-foreground: #0c3d1f;
   --game-ink-2: #5b6068;
-  --game-muted: #3a3c42;
-  --game-raised: #2b2d33;
 
   /* Depth: each voice's pressed edge, and the tiles' (see @theme) */
   --lip-sm: 2px;
@@ -346,7 +336,6 @@
   --amber-lip: #b07a00;
   --gold-lip: #c99a00;
   --paper-lip: #d3d7de;
-  --game-lip: #000000;
   --tile: var(--surface);
   --tile-lip: #d3d7de;
   --tile-hover: var(--paper-3);
@@ -470,7 +459,6 @@
   --amber-lip: #c99a20;
   --gold-lip: #c99a00;
   --paper-lip: #050608;
-  --game-lip: #000000;
   --tile: #20252e;
   --tile-lip: #0c0e13;
   --tile-hover: #272d38;
@@ -611,9 +599,6 @@
 }
 @utility lip-paper {
   --lip-color: var(--color-paper-lip);
-}
-@utility lip-game {
-  --lip-color: var(--color-game-lip);
 }
 @utility lip-tile {
   --lip-color: var(--color-tile-lip);

@@ -52,7 +52,6 @@ export function LevelTestNote({
   levelId,
   surface,
   tone = "game",
-  onDark = true,
   className,
 }: {
   /** The level just finished: the one visit-long ask belongs to it. */
@@ -60,8 +59,6 @@ export function LevelTestNote({
   /** For the install nudge's analytics, when it is shown instead. */
   surface: string;
   tone?: "game" | "page";
-  /** The plan line sits on a dark panel (the level's), not a light card. */
-  onDark?: boolean;
   className?: string;
 }) {
   const saved = useGameCourse();
@@ -110,8 +107,7 @@ export function LevelTestNote({
   const lineEl = line && (
     <p
       className={cn(
-        "m-0 text-[13.5px] leading-snug font-semibold",
-        onDark ? "text-white/85" : "text-ink-2",
+        "m-0 text-[13.5px] leading-snug font-semibold text-ink-2",
         className,
       )}
     >

@@ -2,9 +2,8 @@
  * shadcn's Item, in DriveRush's clothes: one row of a list, with something to
  * look at (ItemMedia), what it is (ItemContent: ItemTitle, ItemDescription)
  * and what it does (ItemActions). Give it `asChild` with a button or a link
- * when the whole row is the thing to tap. The game variants sit on the
- * game's dark ground in both themes. The parts are spans, so a row can be a
- * button and stay valid HTML.
+ * when the whole row is the thing to tap. The parts are spans, so a row can
+ * be a button and stay valid HTML.
  */
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
@@ -49,11 +48,6 @@ const itemVariants = cva(
         outline:
           "border-line bg-surface text-ink lip-tile [a&]:raised [a&]:hover:bg-paper-2 [button&]:raised [button&]:hover:bg-paper-2",
         muted: "bg-paper-2 text-ink",
-        // A card on the game's dark panel, like a lesson to play
-        game: "border-2 border-white/15 bg-white/5 text-white lip-game focus-visible:outline-white [a&]:raised [a&]:hover:bg-white/10 [button&]:raised [button&]:enabled:hover:bg-white/10",
-        // A plain line on the game's dark panel, like a step of a route
-        "game-ghost":
-          "border-2 text-white focus-visible:outline-white [a&]:hover:bg-white/5 [button&]:hover:bg-white/5",
       },
       size: {
         default: "gap-4 p-4",
@@ -151,7 +145,7 @@ function ItemDescription({
     <span
       data-slot="item-description"
       className={cn(
-        "block text-[12px] leading-snug font-normal text-ink-3 group-data-[variant^=game]/item:text-white/60",
+        "block text-[12px] leading-snug font-normal text-ink-3",
         className,
       )}
       {...props}

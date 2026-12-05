@@ -41,7 +41,7 @@ export function ProudShare({
   className,
 }: {
   moment: ProudMoment;
-  /** `game` sits on the board's dark cards. */
+  /** `game` sits on the board's cards: a shade off the card under it. */
   tone?: "page" | "game";
   className?: string;
 }) {
@@ -55,8 +55,8 @@ export function ProudShare({
     <div
       className={cn(
         "flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-md border-2 border-kenya-gold bg-surface px-4 py-3 text-left",
-        // On the game's cards the tokens take their dark values.
-        tone === "game" && "dark bg-paper-2",
+        // On the game's cards, a shade off the card it stands on.
+        tone === "game" && "bg-paper-2",
         className,
       )}
     >

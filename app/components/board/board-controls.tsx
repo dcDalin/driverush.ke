@@ -179,7 +179,7 @@ export function BoardControls({
       {((hint && !quietHint) || note) && (
         <p
           key={hint ? (nudging ? "nudge" : "hint") : "note"}
-          className="dr-rise m-0 max-w-[17rem] rounded-md bg-game/85 px-3 py-1.5 text-center text-[12.5px] leading-snug font-semibold text-white"
+          className="dr-rise m-0 max-w-[17rem] rounded-2xl bg-surface px-3 py-1.5 text-center text-[12.5px] leading-snug font-semibold text-ink"
         >
           {hint && !quietHint ? (
             nudging ? (
@@ -202,7 +202,7 @@ export function BoardControls({
       <p
         ref={gear}
         role="status"
-        className="m-0 rounded-md border-2 border-game-gold-foreground bg-game-gold px-3 py-1 text-center font-mono text-[11px] font-bold tracking-widest text-game-gold-foreground uppercase opacity-0 transition-opacity duration-150"
+        className="m-0 rounded-full bg-ink px-3 py-1 text-center font-display text-[12px] font-bold tracking-wider text-paper uppercase opacity-0 transition-opacity duration-150"
       />
 
       {/* Anywhere in this band, a thumb gets a stick right under it (the

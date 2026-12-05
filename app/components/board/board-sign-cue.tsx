@@ -63,7 +63,7 @@ export function BoardSignCue({
       key={control}
       role="status"
       data-msg="sign"
-      className="dr-rise flex w-full items-center gap-3 rounded-md border-2 border-white/25 bg-game/92 px-3 py-2.5 text-white shadow-[0_4px_0_rgba(0,0,0,0.45)]"
+      className="dr-rise flex w-full items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5 text-ink shadow-[0_3px_0_0_var(--color-paper-lip)]"
     >
       {sign && (
         <SignImage
@@ -72,7 +72,7 @@ export function BoardSignCue({
         />
       )}
       <div className="min-w-0">
-        <p className="m-0 font-mono text-[10px] font-bold tracking-widest text-kenya-gold uppercase">
+        <p className="m-0 font-display text-[12px] font-bold tracking-wider text-ink-2 uppercase">
           Sign ahead
         </p>
         <p className="m-0 mt-0.5 text-[15px] leading-snug font-bold">
@@ -81,7 +81,7 @@ export function BoardSignCue({
         {/* The first thing to go when the column runs out of room. */}
         <p
           data-fold="2"
-          className="m-0 mt-0.5 text-[13px] leading-snug text-white/85"
+          className="m-0 mt-0.5 text-[13px] leading-snug text-ink-2"
         >
           {cue.means}
         </p>

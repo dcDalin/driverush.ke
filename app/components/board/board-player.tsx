@@ -185,7 +185,7 @@ function Stars({ count, className }: { count: number; className?: string }) {
           key={n}
           icon={StarIcon}
           size={16}
-          className={n <= count ? "text-kenya-gold" : "text-white/25"}
+          className={n <= count ? "text-kenya-gold" : "text-ink-4"}
         />
       ))}
     </span>
@@ -252,7 +252,7 @@ function Minimap({
   const end = finish ? placeOnPage(finish.x, finish.z, seat) : null;
   return (
     <Button
-      variant="game"
+      variant="paper"
       aria-label={end ? "Show where this task ends" : "Show the whole board"}
       data-board-minimap
       disabled={!live}
@@ -260,7 +260,7 @@ function Minimap({
       className={cn(
         // A picture of the board, not a chip: no fill, a light frame that
         // reads on any part of the table, and full colour while it waits.
-        "pointer-events-auto relative block h-auto overflow-hidden border-white/80 bg-transparent p-0 hover:bg-transparent hover:brightness-110 disabled:opacity-100",
+        "pointer-events-auto relative block h-auto overflow-hidden border-2 border-surface bg-transparent p-0 hover:bg-transparent hover:brightness-110 disabled:opacity-100",
         sideways ? "w-28 sm:w-40" : "w-[4.5rem] sm:w-24",
       )}
       style={{ aspectRatio: sideways ? 1 / BOARD_ASPECT : BOARD_ASPECT }}
@@ -281,7 +281,7 @@ function Minimap({
       )}
       <span
         ref={dot}
-        className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-kenya-gold"
+        className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-rush"
       />
     </Button>
   );
@@ -360,9 +360,8 @@ function TaskHint({
     onNextStep();
   };
 
-  // A Button's height, in the game's small capitals
-  const small =
-    "px-4 font-mono text-[12px] font-bold uppercase tracking-widest";
+  // A Button's height, in a lesson's words
+  const small = "px-4 text-[14px]";
 
   return (
     <>
@@ -373,7 +372,7 @@ function TaskHint({
         )}
       >
         <Button
-          variant="game"
+          variant="paper"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
           className={cn(small, "gap-1.5")}
@@ -384,7 +383,7 @@ function TaskHint({
         {open && (
           <>
             <Button
-              variant="game-gold"
+              variant="ink"
               onClick={nextStep}
               data-feel="show"
               className={small}
@@ -392,14 +391,14 @@ function TaskHint({
               Next step
             </Button>
             <Button
-              variant="game"
+              variant="paper"
               data-feel="show"
               onClick={() => {
                 setOpen(false);
                 setTip(null);
                 onShowMe();
               }}
-              className={cn(small, "border-white/40")}
+              className={small}
             >
               Show me
             </Button>
@@ -411,32 +410,32 @@ function TaskHint({
         <div
           role="status"
           data-msg="tip"
-          className="dr-rise pointer-events-auto relative w-full rounded-md border-2 border-game-gold bg-game/90 py-2.5 pr-11 pl-3.5 shadow-[0_4px_0_rgba(0,0,0,0.4)]"
+          className="dr-rise pointer-events-auto relative w-full rounded-2xl border border-info-line bg-info-soft py-2.5 pr-11 pl-3.5 text-ink shadow-[0_3px_0_0_var(--color-paper-lip)]"
         >
           <p className="m-0 text-[14px] leading-snug font-bold">{tip.title}</p>
           <p
             data-fold="2"
-            className="m-0 mt-1 text-[13px] leading-snug text-white/80"
+            className="m-0 mt-1 text-[13px] leading-snug text-ink-2"
           >
             {tip.why}
           </p>
           {tip.then && (
             <p
               data-fold="6"
-              className="m-0 mt-1.5 text-[12.5px] leading-snug font-semibold text-kenya-gold"
+              className="m-0 mt-1.5 text-[12.5px] leading-snug font-semibold text-info-strong"
             >
               Then: {tip.then}
             </p>
           )}
           <Button
-            variant="game"
+            variant="ghost"
             size="icon"
             aria-label="Close hint"
             onClick={() => {
               setTip(null);
               useStage.getState().clear();
             }}
-            className="absolute top-0 right-0 border-transparent bg-transparent"
+            className="absolute top-0 right-0 hover:bg-info-line/40"
           >
             <Icon icon={CloseIcon} size={16} />
           </Button>
@@ -486,9 +485,9 @@ function TaskCard({
           byHand.current = !open;
           setOpen((v) => !v);
         }}
-        className="pointer-events-auto block min-h-11 w-full rounded-md border-2 border-white/15 bg-game/85 px-3.5 py-2.5 text-left shadow-[0_4px_0_rgba(0,0,0,0.4)] outline-none focus-visible:border-white"
+        className="pointer-events-auto block min-h-11 w-full rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-left text-ink shadow-[0_3px_0_0_var(--color-paper-lip)] outline-none focus-visible:border-ink"
       >
-        <span className="block font-mono text-[10px] font-bold tracking-widest text-kenya-gold uppercase">
+        <span className="block font-display text-[12px] font-bold tracking-wider text-ink-2 uppercase">
           {place} · {title}
         </span>
         {open && (
@@ -605,11 +604,11 @@ function StarLost({
       key={notice.n}
       role="status"
       data-msg="notice"
-      className="dr-flash w-full rounded-md border-2 border-game-gold-foreground bg-game-gold px-3.5 py-2.5 text-game-gold-foreground shadow-[0_4px_0_rgba(0,0,0,0.45)]"
+      className="dr-flash w-full rounded-2xl border border-warning-line bg-warning-soft px-3.5 py-2.5 text-warning-strong shadow-[0_3px_0_0_var(--color-paper-lip)]"
       // Long enough to read a one-line rule.
       style={{ animationDuration: "3.6s" }}
     >
-      <p className="m-0 font-mono text-[10px] font-bold tracking-widest uppercase">
+      <p className="m-0 font-display text-[12px] font-bold tracking-wider uppercase">
         {notice.route
           ? `Off route · ${tip.title}`
           : notice.turned
@@ -692,7 +691,7 @@ function StuckChip({ onRestart }: { onRestart: () => void }) {
   return (
     <div className="dr-rise pointer-events-none absolute inset-x-0 bottom-[calc(13.5rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-3">
       <Button
-        variant="game-gold"
+        variant="ink"
         onClick={onRestart}
         className="pointer-events-auto px-4 text-[14px] font-bold"
       >
@@ -713,8 +712,8 @@ const awayForTurn = (showing: boolean) =>
     showing && "invisible opacity-0",
   );
 
-/** An item of the More menu, on the game's dark ground. */
-const moreItem = "text-white focus:bg-white/10";
+/** An item of the More menu. */
+const moreItem = "text-ink focus:bg-paper-2";
 
 /** Said once, on a learner's first drive. */
 const COACH_STEPS = [
@@ -1179,7 +1178,7 @@ export function BoardGame() {
     <div
       data-board-game
       onClickCapture={onBoardClick}
-      className="fixed inset-0 z-40 overflow-hidden bg-game text-white"
+      className="fixed inset-0 z-40 overflow-hidden bg-paper text-ink"
     >
       {unsupported ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
@@ -1225,7 +1224,7 @@ export function BoardGame() {
           sponsor={sponsor}
           lead="Board by"
           place="loader"
-          className="pointer-events-auto absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-30 mx-auto w-fit max-w-[calc(100%-2rem)] rounded-md border border-white/15 bg-white/10 px-3 py-2 text-white"
+          className="pointer-events-auto absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-30 mx-auto w-fit max-w-[calc(100%-2rem)] rounded-2xl border border-line bg-surface px-3 py-2 text-ink"
         />
       )}
 
@@ -1233,7 +1232,7 @@ export function BoardGame() {
           drawn here. Learn and level panels bring their own. */}
       {!unsupported && !painted && s.mode === "drive" && (
         <Button
-          variant="game"
+          variant="paper"
           size="icon"
           aria-label="Close"
           onClick={s.exit}
@@ -1362,10 +1361,10 @@ export function BoardGame() {
                 >
                   <DropdownMenuTrigger asChild>
                     <Button
-                      variant="game"
+                      variant="paper"
                       size="icon"
                       aria-label="More: restart, settings, zoom"
-                      className="data-[state=open]:border-white data-[state=open]:bg-white/15"
+                      className="data-[state=open]:bg-paper-2"
                     >
                       <Icon icon={MenuIcon} size={20} />
                     </Button>
@@ -1373,7 +1372,7 @@ export function BoardGame() {
                   <DropdownMenuContent
                     align="end"
                     sideOffset={8}
-                    className="w-48 rounded-md border-2 border-white/15 bg-game/95 p-1.5 text-white shadow-none"
+                    className="w-48 rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-[0_3px_0_0_var(--color-paper-lip)]"
                   >
                     <DropdownMenuItem
                       className={moreItem}
@@ -1424,7 +1423,7 @@ export function BoardGame() {
                       <Icon icon={SettingsIcon} size={18} />
                       Settings
                     </DropdownMenuItem>
-                    <DropdownMenuSeparator className="mx-0 my-1.5 bg-white/15" />
+                    <DropdownMenuSeparator className="mx-0 my-1.5 bg-paper-2" />
                     {/* Zoom keeps the menu open, for a few taps in a row. */}
                     <div className="flex gap-1">
                       {zoomActions(true).map((action) => (
@@ -1445,7 +1444,7 @@ export function BoardGame() {
                 </DropdownMenu>
               )}
               <Button
-                variant="game"
+                variant="paper"
                 size="icon"
                 aria-label="Close"
                 onClick={askToLeave}
@@ -1466,7 +1465,7 @@ export function BoardGame() {
                 <div
                   data-free-tally
                   role="status"
-                  className="flex items-center gap-2 rounded-md border-2 border-white/15 bg-game/85 px-2.5 py-1.5 font-mono text-[12px] font-bold"
+                  className="flex items-center gap-2 rounded-2xl border border-line bg-surface px-2.5 py-1.5 text-[12px] font-bold tabular-nums"
                 >
                   <Clock
                     running={s.phase === "driving" && !held}
@@ -1475,7 +1474,9 @@ export function BoardGame() {
                   {(() => {
                     const n = rulesBroken(s.freeLog).length;
                     return (
-                      <span className={n ? "text-game-gold" : "text-white/80"}>
+                      <span
+                        className={n ? "text-warning-strong" : "text-ink-2"}
+                      >
                         <span className="sm:hidden">
                           {n === 0 ? "Clean" : `${n} broken`}
                         </span>
@@ -1489,7 +1490,7 @@ export function BoardGame() {
                   })()}
                 </div>
                 <Button
-                  variant="game-gold"
+                  variant="ink"
                   onClick={() => setSummaryOpen(true)}
                   className="px-3.5 text-[13.5px] font-bold"
                 >
@@ -1501,7 +1502,7 @@ export function BoardGame() {
             {!pickedCar && !warmup && !free && (
               <div
                 className={cn(
-                  "flex items-center gap-2 rounded-md border-2 border-white/15 bg-game/85 px-2.5 py-1.5 font-mono text-[12px] font-bold",
+                  "flex items-center gap-2 rounded-2xl border border-line bg-surface px-2.5 py-1.5 text-[12px] font-bold tabular-nums",
                   sheetUp && "max-sm:hidden",
                   awayForTurn(showing),
                 )}
@@ -1515,7 +1516,7 @@ export function BoardGame() {
                   <span
                     role="status"
                     data-msg="off-route"
-                    className="rounded-sm bg-game-gold px-1.5 py-0.5 text-[10px] tracking-widest text-game-gold-foreground uppercase"
+                    className="rounded-full bg-warning-soft px-2 py-0.5 font-display text-[11px] tracking-wider text-warning-strong uppercase"
                   >
                     Off route
                   </span>
@@ -1558,7 +1559,7 @@ export function BoardGame() {
             lead="Car by"
             place="showcase"
             // At the bottom edge, where the joystick was: clear of the car.
-            className="dr-rise pointer-events-auto absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-30 mx-auto w-fit max-w-[calc(100%-2rem)] gap-2.5 rounded-md border border-white/15 bg-black/55 px-4 py-2.5 text-[15px] text-white backdrop-blur-sm"
+            className="dr-rise pointer-events-auto absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-30 mx-auto w-fit max-w-[calc(100%-2rem)] gap-2.5 rounded-2xl border border-line bg-surface/90 px-4 py-2.5 text-[15px] text-ink backdrop-blur-sm"
           />
         )}
 
@@ -1574,33 +1575,33 @@ export function BoardGame() {
         !held && (
           <div
             role="status"
-            className="dr-rise absolute inset-x-0 bottom-[calc(13.5rem+env(safe-area-inset-bottom))] z-30 mx-auto w-[min(19rem,calc(100%-1.5rem))] rounded-md border-2 border-game-gold-foreground bg-game-gold p-3 text-game-gold-foreground shadow-[0_6px_0_rgba(0,0,0,0.45)]"
+            className="dr-rise absolute inset-x-0 bottom-[calc(13.5rem+env(safe-area-inset-bottom))] z-30 mx-auto w-[min(19rem,calc(100%-1.5rem))] rounded-2xl bg-ink p-3 text-paper shadow-[0_3px_0_0_var(--color-ink-lip)]"
           >
             <p className="m-0 text-[14px] leading-snug font-bold">
               {COACH_STEPS[coachStep]}
             </p>
             <div className="mt-2 flex items-center justify-between gap-3">
-              <span className="font-mono text-[10.5px] font-bold tracking-widest uppercase">
+              <span className="font-display text-[12px] font-bold tracking-wider uppercase opacity-70">
                 Tip {coachStep + 1} of {COACH_STEPS.length}
               </span>
               <span className="flex items-center gap-1">
                 {coachStep < COACH_STEPS.length - 1 && (
                   <Button
-                    variant="ghost"
+                    variant="quiet"
                     onClick={endCoach}
-                    className="px-3 font-mono text-[11px] font-bold tracking-widest text-game-gold-foreground uppercase underline underline-offset-4 hover:bg-black/10 focus-visible:outline-game-gold-foreground"
+                    className="px-3 text-paper/75 hover:text-paper focus-visible:text-paper"
                   >
                     Skip
                   </Button>
                 )}
                 <Button
-                  variant="game"
+                  variant="paper"
                   onClick={() =>
                     coachStep < COACH_STEPS.length - 1
                       ? setCoachStep((n) => n + 1)
                       : endCoach()
                   }
-                  className="border-transparent bg-game-gold-foreground px-4 font-mono text-[11px] font-bold tracking-widest uppercase hover:bg-game"
+                  className="px-4"
                 >
                   {coachStep < COACH_STEPS.length - 1 ? "Next" : "Got it"}
                 </Button>
@@ -1689,7 +1690,7 @@ export function BoardGame() {
         >
           <h2
             id="board-leave-title"
-            className="m-0 font-display text-[clamp(22px,5.5vw,28px)] leading-none font-extrabold tracking-tight uppercase"
+            className="m-0 font-headline text-[clamp(26px,7vw,30px)] leading-[1.08] font-normal tracking-tight text-balance"
           >
             Close the board?
           </h2>
@@ -1729,7 +1730,7 @@ export function BoardGame() {
         >
           <h2
             id="board-fault-title"
-            className="m-0 font-display text-[clamp(22px,5.5vw,28px)] leading-none font-extrabold tracking-tight uppercase"
+            className="m-0 font-headline text-[clamp(26px,7vw,30px)] leading-[1.08] font-normal tracking-tight text-balance"
           >
             {s.missed ? "You left the route" : faultTip(s.fault).title}
           </h2>
@@ -1824,7 +1825,7 @@ export function BoardGame() {
       {/* Watching the drive back: the share moment, the card out of the way. */}
       {s.phase === "passed" && challenge && watching && (
         <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <p className="m-0 rounded-md bg-game/85 px-3 py-1.5 text-center text-[13px] leading-snug font-semibold text-white">
+          <p className="m-0 rounded-full border border-line bg-surface px-3.5 py-1.5 text-center text-[13px] leading-snug font-semibold text-ink">
             Your drive, from the board's cameras.
           </p>
           <div className="flex w-full max-w-sm gap-2">
@@ -1862,7 +1863,7 @@ export function BoardGame() {
           }
         >
           {warmup || s.lastScore == null ? (
-            <h2 className="m-0 font-display text-[clamp(22px,5.5vw,28px)] leading-none font-extrabold tracking-tight uppercase">
+            <h2 className="m-0 font-headline text-[clamp(26px,7vw,30px)] leading-[1.08] font-normal tracking-tight text-balance">
               {warmup ? "You can drive it." : challenge.title}
             </h2>
           ) : (
@@ -1920,7 +1921,7 @@ export function BoardGame() {
           {s.lastWay && (
             <div
               data-msg="other-way"
-              className="space-y-1.5 border-2 border-ink bg-paper-2 p-3 text-left"
+              className="space-y-1.5 rounded-2xl border border-line bg-paper-2 p-3 text-left"
             >
               <p className="m-0 text-[14px] leading-snug font-bold text-ink">
                 {s.lastWay === "longer"
@@ -1969,15 +1970,9 @@ export function BoardGame() {
           {/* Not after the first drive: that is only push to go. The test
               plan, or the date asked for, or else the install nudge. */}
           {level && !warmup && (
-            <LevelTestNote
-              levelId={level.id}
-              surface="level_passed"
-              onDark={false}
-            />
+            <LevelTestNote levelId={level.id} surface="level_passed" />
           )}
-          {level && !warmup && (
-            <DailyDriveLink surface="level_passed" onDark={false} />
-          )}
+          {level && !warmup && <DailyDriveLink surface="level_passed" />}
           {/* Wraps on a phone: Share drops to its own full-width row. */}
           <div className="flex flex-wrap gap-2">
             {level ? (
@@ -2078,7 +2073,7 @@ export function BoardGame() {
                 {s.runFaultRules.map((id) => (
                   <li
                     key={id}
-                    className="border-2 border-ink bg-paper-2 px-3 py-2 text-[13px] leading-snug font-semibold text-ink"
+                    className="rounded-xl border border-line bg-paper-2 px-3 py-2 text-[13px] leading-snug font-semibold text-ink"
                   >
                     {faultRule(id)}
                   </li>
@@ -2130,12 +2125,12 @@ function DioramaToggle() {
   React.useEffect(() => () => setDiorama(false), []);
   return (
     <Button
-      variant="game"
+      variant="paper"
       size="icon"
       aria-label={on ? "Back to the drive's view" : "See the whole board"}
       aria-pressed={on}
       onClick={() => setDiorama(!on)}
-      className="aria-pressed:border-white aria-pressed:bg-white/15"
+      className="aria-pressed:border-transparent aria-pressed:bg-ink aria-pressed:text-paper aria-pressed:lip-ink"
     >
       <Icon icon={on ? FocusIcon : GridIcon} size={20} />
     </Button>

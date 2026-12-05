@@ -81,13 +81,13 @@ export function BoardCarPicks({
               its transform is where it stands on the table. */}
           <span
             data-nudge-target
-            className="rounded-md border-2 border-game-gold-foreground bg-game-gold px-1.5 py-0.5 font-mono text-[11px] leading-none font-bold text-game-gold-foreground"
+            className="rounded-full border-2 border-white bg-state-now px-2 py-0.5 text-[12px] leading-none font-bold text-state-now-foreground tabular-nums"
           >
             {car.lane}
           </span>
           <span
             aria-hidden
-            className="-mt-px size-0 border-x-[5px] border-t-[6px] border-x-transparent border-t-game-gold"
+            className="-mt-px size-0 border-x-[5px] border-t-[6px] border-x-transparent border-t-state-now"
           />
         </button>
       ))}

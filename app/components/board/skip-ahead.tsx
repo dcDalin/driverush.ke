@@ -18,7 +18,6 @@ import {
 import { analytics } from "~/lib/analytics";
 import { type Level } from "~/lib/board/curriculum";
 import { BOARD_PLAY_PATH, levelHref } from "~/lib/board-guides";
-import { cn } from "~/lib/utils";
 
 export const hrefOfLevel = (level: Level) =>
   level.kind === "mock" ? BOARD_PLAY_PATH : levelHref(level.id);
@@ -31,15 +30,12 @@ export function useSkipAhead({
   next,
   replace,
   surface,
-  dark,
   onGo,
 }: {
   /** The learner's next level: where they are pointed first. */
   next: Level;
   replace?: boolean;
   surface: "levels_page" | "levels_sheet";
-  /** Over the game, the ask is dark like every popup there. */
-  dark?: boolean;
   /** Called once either choice is taken, before the move. */
   onGo?: (level: Level) => void;
 }) {
@@ -66,10 +62,7 @@ export function useSkipAhead({
         // The dialog's stamp shadow outranks a `shadow-none` class; flat here,
         // like every other button and card in the game.
         style={{ boxShadow: "none" }}
-        className={cn(
-          "rounded-soft border shadow-none",
-          dark && "dark border-white/20 bg-background text-ink",
-        )}
+        className="rounded-soft border shadow-none"
       >
         {asked && (
           <div className="grid gap-4 p-5">

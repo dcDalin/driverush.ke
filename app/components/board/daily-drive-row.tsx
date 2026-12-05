@@ -105,12 +105,9 @@ export function DailyDriveRow({
  */
 export function DailyDriveLink({
   surface,
-  onDark = true,
   className,
 }: {
   surface: "level_done" | "level_passed";
-  /** On the level's dark panel, not a light card. */
-  onDark?: boolean;
   className?: string;
 }) {
   const drive = useDailyDrive();
@@ -119,11 +116,10 @@ export function DailyDriveLink({
   const run = streak?.days ?? 0;
   return (
     <Button
-      variant={onDark ? "game-link" : "quiet"}
+      variant="quiet"
       asChild
       className={cn(
         "h-auto min-h-11 justify-start py-1.5 text-left text-[13.5px] font-semibold whitespace-normal",
-        onDark && "text-white/85",
         className,
       )}
     >

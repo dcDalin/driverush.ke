@@ -90,12 +90,12 @@ import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { cn } from "~/lib/utils";
 
 const eyebrow =
-  "m-0 font-mono text-[10px] font-bold uppercase tracking-widest text-white/55";
+  "m-0 text-[12px] font-bold uppercase font-display tracking-wider text-ink-2";
 /** Layout for the panel's main Button: a long level name wraps. */
 const primary =
   "h-auto min-h-12 w-full whitespace-normal px-4 py-2.5 text-center font-bold leading-snug no-underline";
 const secondary =
-  "h-auto min-h-12 w-full whitespace-normal px-4 py-2.5 text-center font-mono text-[11px] font-bold uppercase tracking-widest no-underline disabled:opacity-40";
+  "h-auto min-h-12 w-full whitespace-normal px-4 py-2.5 text-center leading-snug no-underline disabled:opacity-40";
 const quiet = "h-auto min-h-10 text-center text-[13px] font-semibold";
 /** How soon after "Find it on the board" a letter tap counts as an answer. */
 const STRAY_TAP_MS = 500;
@@ -126,8 +126,8 @@ function Fold({
     <Collapsible defaultOpen={defaultOpen} className="grid gap-2">
       <CollapsibleTrigger asChild>
         <Button
-          variant="game-outline"
-          className="group/fold w-full justify-between bg-transparent px-3 text-left text-[13.5px] hover:bg-white/10"
+          variant="paper"
+          className="group/fold w-full justify-between bg-transparent px-3 text-left text-[13.5px] hover:bg-paper-2"
         >
           {label}
           <Icon
@@ -160,9 +160,9 @@ export function LevelNext({
   const needsPass = useNextNeedsPass(next);
   return (
     <PanelActions>
-      {next && needsPass && <FreeDoneOffer next={next} onDark />}
+      {next && needsPass && <FreeDoneOffer next={next} />}
       {next && !needsPass && (
-        <Button variant="game-gold" asChild className={primary}>
+        <Button variant="ink" asChild className={primary}>
           <Link
             prefetch={linkPrefetch()}
             to={levelHref(next.id)}
@@ -183,11 +183,11 @@ export function LevelNext({
       <div className="flex flex-wrap items-center justify-center gap-x-5">
         {children}
         {openLevels ? (
-          <Button variant="game-link" onClick={openLevels} className={quiet}>
+          <Button variant="quiet" onClick={openLevels} className={quiet}>
             All levels
           </Button>
         ) : (
-          <Button variant="game-link" asChild className={quiet}>
+          <Button variant="quiet" asChild className={quiet}>
             <Link prefetch={linkPrefetch()} to={BOARD_LEVELS_PATH} replace>
               All levels
             </Link>
@@ -204,10 +204,10 @@ function SkipOn({ level }: { level: Level }) {
   if (!next) return null;
   return (
     <PanelActions>
-      <p className="m-0 text-center text-[12.5px] leading-snug text-white/65">
+      <p className="m-0 text-center text-[12.5px] leading-snug text-ink-3">
         You have done this level before.
       </p>
-      <Button variant="game-outline" asChild className={secondary}>
+      <Button variant="paper" asChild className={secondary}>
         <Link
           prefetch={linkPrefetch()}
           to={levelHref(next.id)}
@@ -233,7 +233,7 @@ function LevelDone({
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid gap-2 rounded-md border-2 border-kenya-green/50 bg-kenya-green/10 p-3">
+    <div className="grid gap-2 rounded-2xl border border-kenya-green/50 bg-kenya-green/10 p-3">
       <DoneNote>{children}</DoneNote>
       <LevelCheer level={level} />
       <LevelTestNote levelId={level.id} surface="level_done" />
@@ -246,7 +246,7 @@ function DoneNote({ children }: { children: React.ReactNode }) {
   return (
     <p
       role="status"
-      className="m-0 flex items-center gap-2 text-[14px] leading-snug font-bold text-white"
+      className="m-0 flex items-center gap-2 text-[14px] leading-snug font-bold text-ink"
     >
       <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-kenya-green text-kenya-green-foreground">
         <Icon icon={CheckIcon} size={14} />
@@ -265,11 +265,11 @@ function RouteSteps({ route, step }: { route: Route; step: number }) {
         <li key={`${s.from}-${s.title}`}>
           <Item
             asChild
-            variant="game-ghost"
+            variant="default"
             size="sm"
             className={cn(
               "flex-nowrap items-start gap-2.5 px-2.5 py-2.5",
-              i === step ? "border-white/40 bg-white/10" : "border-transparent",
+              i === step ? "border-ink-4 bg-paper-2" : "border-transparent",
             )}
           >
             <button
@@ -277,18 +277,18 @@ function RouteSteps({ route, step }: { route: Route; step: number }) {
               onClick={() => toStep(i)}
               aria-current={i === step ? "step" : undefined}
             >
-              <ItemMedia className="mt-px font-mono text-[11px] font-bold text-white/55">
+              <ItemMedia className="mt-px text-[11px] font-bold text-ink-3 tabular-nums">
                 {i + 1}
               </ItemMedia>
               <ItemContent>
                 <ItemTitle>
                   {s.title}
-                  <span className="ml-1.5 inline-flex gap-1 align-middle font-mono text-[9.5px] font-bold tracking-widest uppercase">
+                  <span className="ml-1.5 inline-flex gap-1 align-middle font-display text-[12px] font-bold tracking-wider uppercase">
                     <StepTags step={s} />
                   </span>
                 </ItemTitle>
                 {!s.confirmed && (
-                  <ItemDescription className="font-semibold text-kenya-gold">
+                  <ItemDescription className="font-semibold text-warning-strong">
                     {UNSURE_NOTE}
                   </ItemDescription>
                 )}
@@ -415,16 +415,16 @@ function SlidesLevel({
         />
         <div
           aria-live="polite"
-          className="rounded-md border-2 border-game-gold bg-white/5 p-3"
+          className="rounded-2xl border border-line bg-paper-2 p-3"
         >
           <p className={eyebrow}>Find it on the board</p>
           <h3 className="m-0 mt-1 text-[17px] leading-snug font-bold">
             Which pin is on: {target.name}?
           </h3>
-          <p className="m-0 mt-1.5 text-[14px] leading-snug text-white/85">
+          <p className="m-0 mt-1.5 text-[14px] leading-snug text-ink-2">
             {lastWrong
               ? `Pin ${letter(lastWrong.id)} is: ${lastWrong.name}. Try another.`
-              : "Look for the yellow pins on the table. Tap the right one, or its letter below."}
+              : "Look for the blue pins on the table. Tap the right one, or its letter below."}
           </p>
         </div>
         {/*
@@ -446,7 +446,7 @@ function SlidesLevel({
               return (
                 <Button
                   key={spot.id}
-                  variant="game-outline"
+                  variant="paper"
                   disabled={tried}
                   aria-label={`Pin ${letter(spot.id)}`}
                   onClick={() => answer(spot.id, "letter")}
@@ -457,10 +457,10 @@ function SlidesLevel({
                 >
                   <span
                     className={cn(
-                      "flex size-8 items-center justify-center rounded-full border-2 border-game-gold-foreground font-mono text-[14px] leading-none font-bold",
+                      "flex size-8 items-center justify-center rounded-full text-[14px] leading-none font-bold tabular-nums",
                       tried
-                        ? "bg-game-muted text-white/60"
-                        : "bg-game-gold text-game-gold-foreground",
+                        ? "bg-state-locked text-ink-3"
+                        : "bg-state-now text-state-now-foreground",
                     )}
                   >
                     {letter(spot.id)}
@@ -470,7 +470,7 @@ function SlidesLevel({
             })}
           </div>
           <Button
-            variant="game-link"
+            variant="quiet"
             className={cn(quiet, "justify-self-center")}
             onClick={() => {
               setFinding(false);
@@ -491,7 +491,7 @@ function SlidesLevel({
       {ended && <LevelDone level={level}>Level {level.n} done.</LevelDone>}
       <div
         aria-live="polite"
-        className="rounded-md border-2 border-game-gold bg-white/5 p-3"
+        className="rounded-2xl border border-line bg-paper-2 p-3"
       >
         <p className={eyebrow}>
           {at + 1} of {cards.length}
@@ -499,20 +499,20 @@ function SlidesLevel({
         <h3 className="m-0 mt-1 text-[17px] leading-snug font-bold">
           {card.title}
         </h3>
-        <p className="m-0 mt-1.5 text-[14px] leading-snug text-white/85">
+        <p className="m-0 mt-1.5 text-[14px] leading-snug text-ink-2">
           {card.note}
         </p>
         {card.sign && (
           <Link
             prefetch={linkPrefetch()}
             to={card.sign.to}
-            className="mt-2 inline-flex min-h-11 items-center gap-1 text-[13px] font-bold text-kenya-gold underline-offset-4 hover:underline"
+            className="mt-2 inline-flex min-h-11 items-center gap-1 text-[13px] font-bold text-rush underline-offset-4 hover:underline"
           >
             The {card.sign.label} sign
             <Icon icon={ArrowRightIcon} size={13} />
           </Link>
         )}
-        <p className="m-0 mt-2 font-mono text-[10px] tracking-widest text-white/50 uppercase">
+        <p className="m-0 mt-2 font-display text-[12px] tracking-wider text-ink-3 uppercase">
           {card.block ? BLOCK_SOURCE : `${RULES_SOURCE}, Unit 3`}
         </p>
       </div>
@@ -520,7 +520,7 @@ function SlidesLevel({
       {ended ? (
         <LevelNext level={level}>
           <Button
-            variant="game-link"
+            variant="quiet"
             className={quiet}
             data-feel="retry"
             onClick={() => {
@@ -535,7 +535,7 @@ function SlidesLevel({
         <PanelActions>
           <div className="flex gap-2">
             <Button
-              variant="game-outline"
+              variant="paper"
               aria-label="Previous card"
               disabled={at === 0}
               onClick={() => setAt((n) => Math.max(0, n - 1))}
@@ -544,7 +544,7 @@ function SlidesLevel({
               <Icon icon={ChevronLeftIcon} size={18} />
             </Button>
             <Button
-              variant="game-gold"
+              variant="ink"
               // The room the back button leaves, never the whole row.
               className={cn(primary, "w-auto min-w-0 flex-1")}
               data-feel={last && !target ? "done" : "next"}
@@ -575,7 +575,7 @@ function SlidesLevel({
             </Button>
           </div>
           {done && after && (
-            <Button variant="game-link" asChild className={quiet}>
+            <Button variant="quiet" asChild className={quiet}>
               <Link prefetch={linkPrefetch()} to={levelHref(after.id)} replace>
                 Done before. Skip to level {after.n}
               </Link>
@@ -665,11 +665,11 @@ function LanesLevel({
     return (
       <Item
         asChild
-        variant="game"
+        variant="outline"
         size="sm"
         className={cn(
           "flex-nowrap text-[13.5px] leading-snug font-semibold",
-          canTake && "border-game-gold/70",
+          canTake && "border-ink-3",
           // On a phone the panel has half the screen: one line per car.
           compact && "max-sm:min-h-10 max-sm:py-1.5",
           !canTake && !isHome && "opacity-55",
@@ -685,19 +685,19 @@ function LanesLevel({
             aria-hidden
             // The colour of its way through, as the line on the table is
             // drawn: the cars themselves all wear the school's paint.
-            className="h-4 w-7 rounded-[5px] border border-white/40 group-has-[[data-slot=item-description]]/item:self-center"
+            className="h-4 w-7 rounded-[5px] border border-ink-4 group-has-[[data-slot=item-description]]/item:self-center"
             style={{ background: car.option.color }}
           />
           <ItemContent className="gap-0">
             <ItemTitle className="font-semibold">
               {compact && (
-                <span className="block font-mono text-[10px] font-bold tracking-widest text-white/55 uppercase max-sm:mr-1.5 max-sm:inline">
+                <span className="block font-display text-[12px] font-bold tracking-wider text-ink-3 uppercase max-sm:mr-1.5 max-sm:inline">
                   Lane {car.lane}
                 </span>
               )}
               <span className={cn(compact && "max-sm:truncate")}>
                 {car.option.label}{" "}
-                <span className="font-mono text-[11px] text-white/55">
+                <span className="text-[11px] text-ink-3 tabular-nums">
                   {car.option.degrees}
                 </span>
               </span>
@@ -710,7 +710,7 @@ function LanesLevel({
             {!car.option.confirmed && (
               <ItemDescription
                 className={cn(
-                  "mt-0.5 font-semibold text-kenya-gold",
+                  "mt-0.5 font-semibold text-warning-strong",
                   // The full list under "Where each lane may go" still says it.
                   compact && "max-sm:hidden",
                 )}
@@ -726,11 +726,11 @@ function LanesLevel({
                 <span className="sr-only">Home</span>
               </span>
             ) : canTake ? (
-              <span className="shrink-0 rounded-[4px] bg-game-gold px-2 py-1 font-mono text-[10.5px] leading-none font-bold tracking-widest text-game-gold-foreground uppercase">
+              <span className="shrink-0 rounded-full bg-ink px-2.5 py-1 text-[12px] leading-none font-bold text-paper">
                 Drive
               </span>
             ) : (
-              <span className="shrink-0 font-mono text-[10px] font-bold tracking-widest text-white/55 uppercase">
+              <span className="shrink-0 font-display text-[12px] font-bold tracking-wider text-ink-3 uppercase">
                 Waiting
               </span>
             )}
@@ -748,9 +748,9 @@ function LanesLevel({
         </LevelDone>
       )}
       {!allHome && (
-        <div className="grid gap-2 rounded-md border-2 border-game-gold bg-white/5 p-3 max-sm:gap-1.5 max-sm:p-2.5">
+        <div className="grid gap-2 rounded-2xl border border-line bg-paper-2 p-3 max-sm:gap-1.5 max-sm:p-2.5">
           <p className={cn(eyebrow, "max-sm:hidden")}>Do this</p>
-          <p className="m-0 text-[14.5px] leading-snug font-semibold text-white max-sm:text-[14px]">
+          <p className="m-0 text-[14.5px] leading-snug font-semibold text-ink max-sm:text-[14px]">
             {/* One line on a phone, so the panel fits a short screen. */}
             <span className="max-sm:hidden">
               Drive each car to its place. Tap a car marked Drive, here or on
@@ -769,7 +769,7 @@ function LanesLevel({
                 <span
                   key={car.id}
                   className={cn(
-                    "size-2.5 rounded-full border border-white/40",
+                    "size-2.5 rounded-full border border-ink-4",
                     home.includes(car.id) ? "bg-state-done" : "bg-state-locked",
                   )}
                 />
@@ -794,9 +794,9 @@ function LanesLevel({
       )}
 
       <Fold label="Where each lane may go">
-        <p className="m-0 text-[13.5px] leading-snug text-white/80">
+        <p className="m-0 text-[13.5px] leading-snug text-ink-2">
           {road?.road}, {lanes} lanes each way. Its option code is{" "}
-          <strong className="font-mono text-white">
+          <strong className="text-ink tabular-nums">
             {OPTION_CODES[lanes]}
           </strong>
           : the number of options in each lane, counted from the kerb. There is
@@ -806,7 +806,7 @@ function LanesLevel({
         {(only ?? Array.from({ length: lanes }, (_, i) => i + 1)).map(
           (lane) => (
             <section key={lane} aria-label={`Lane ${lane}`}>
-              <p className="m-0 text-[13px] leading-snug font-semibold text-white/80">
+              <p className="m-0 text-[13px] leading-snug font-semibold text-ink-2">
                 {laneRule(lanes, lane)}
               </p>
               <ul className="m-0 mt-1.5 grid list-none gap-1.5 p-0">
@@ -945,7 +945,7 @@ function WatchLevel({
 
   if (!lesson || !line || !chosen) {
     return (
-      <p className="m-0 text-[14px] leading-snug text-white/80">
+      <p className="m-0 text-[14px] leading-snug text-ink-2">
         This route could not be worked out. Try another level.
       </p>
     );
@@ -961,7 +961,7 @@ function WatchLevel({
       <p className={eyebrow}>{ways.length} ways to get there</p>
       <ToggleGroup
         type="single"
-        variant="game"
+        variant="outline"
         aria-label="Ways to get there"
         value={String(pick)}
         // A second tap on the way chosen keeps it chosen.
@@ -976,7 +976,7 @@ function WatchLevel({
               "h-auto w-full justify-start gap-3 px-3 py-2 text-left text-[13.5px] leading-snug whitespace-normal",
               // Chosen, it keeps the panel's dark ground: the line's colour
               // must read on it.
-              "data-[state=on]:border-game-gold/80 data-[state=on]:bg-white/10 data-[state=on]:text-white",
+              "data-[state=on]:border-ink data-[state=on]:bg-paper-2 data-[state=on]:text-ink",
             )}
           >
             <span
@@ -985,7 +985,7 @@ function WatchLevel({
               style={{ background: wayColor(way) }}
             />
             <span className="min-w-0 flex-1">
-              <span className="font-mono text-[10px] font-bold tracking-widest text-white/55 uppercase">
+              <span className="font-display text-[12px] font-bold tracking-wider text-ink-3 uppercase">
                 Way {i + 1}
               </span>{" "}
               {wayLabel(way, ways[0]!)}
@@ -993,7 +993,7 @@ function WatchLevel({
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      <p className="m-0 text-[12.5px] leading-snug text-white/75">
+      <p className="m-0 text-[12.5px] leading-snug text-ink-2">
         {wayMeans(chosen, rule?.name ?? null)}
       </p>
     </div>
@@ -1010,7 +1010,7 @@ function WatchLevel({
           {lesson.ask}
         </p>
         {rule && (
-          <p className="m-0 mt-1.5 text-[13px] leading-snug font-semibold text-kenya-gold">
+          <p className="m-0 mt-1.5 text-[13px] leading-snug font-semibold text-info-strong">
             {rule.name}. {rule.says}
           </p>
         )}
@@ -1018,7 +1018,7 @@ function WatchLevel({
 
       {route ? (
         <>
-          <BoardPlayback className="rounded-md border-2 border-white/15 bg-white/5 p-3" />
+          <BoardPlayback className="rounded-2xl border border-line bg-paper-2 p-3" />
           <Fold label={`Steps (${route.steps.length})`}>
             <RouteSteps route={route} step={step} />
           </Fold>
@@ -1032,14 +1032,14 @@ function WatchLevel({
       ) : (
         <>
           {wayRow}
-          <p className="m-0 text-[12.5px] leading-snug text-white/65">
+          <p className="m-0 text-[12.5px] leading-snug text-ink-3">
             {line.steps.length} steps
             {line.steps.some((s) => s.gear === "reverse") && ", with reversing"}
             . You can pause, step back and slow it down.
           </p>
           <PanelActions>
             <Button
-              variant="game-gold"
+              variant="ink"
               className={primary}
               data-feel="show"
               data-primary
@@ -1068,7 +1068,7 @@ function WatchLevel({
                 : "Watch the car drive it"}
             </Button>
             {done && levelAfter(level) && (
-              <Button variant="game-link" asChild className={quiet}>
+              <Button variant="quiet" asChild className={quiet}>
                 <Link
                   prefetch={linkPrefetch()}
                   to={levelHref(levelAfter(level)!.id)}
@@ -1148,21 +1148,21 @@ export function BoardLevel({
       <section
         ref={panel}
         aria-label={`Level ${level.n}: ${level.title}`}
-        className="dr-rise pointer-events-auto flex max-h-[54dvh] w-full flex-col border-t-2 border-white/15 bg-game/95 pb-[env(safe-area-inset-bottom)] text-white sm:h-full sm:max-h-none sm:w-[23.5rem] sm:border-t-0 sm:border-r-2"
+        className="dr-rise pointer-events-auto flex max-h-[54dvh] w-full flex-col rounded-t-3xl border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] text-ink sm:h-full sm:max-h-none sm:w-[23.5rem] sm:rounded-none sm:border-t-0 sm:border-r"
       >
         <header className="flex items-start justify-between gap-2 px-3.5 pt-3">
           <div className="min-w-0">
             <p className={eyebrow}>
               Level {level.n} of {COURSE_LEVELS.length} · {unit.title}
             </p>
-            <h2 className="m-0 mt-1 font-display text-[19px] leading-[1.05] font-extrabold tracking-tight uppercase">
+            <h2 className="m-0 mt-1 font-headline text-[25px] leading-[1.08] font-normal tracking-tight text-balance">
               {level.title}
             </h2>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {openLevels && (
               <Button
-                variant="game-outline"
+                variant="paper"
                 size="icon"
                 aria-label="All levels"
                 onClick={openLevels}
@@ -1171,7 +1171,7 @@ export function BoardLevel({
               </Button>
             )}
             <Button
-              variant="game-outline"
+              variant="paper"
               size="icon"
               aria-label="Settings"
               onClick={onSettings}
@@ -1179,7 +1179,7 @@ export function BoardLevel({
               <Icon icon={SettingsIcon} size={20} />
             </Button>
             <Button
-              variant="game-outline"
+              variant="paper"
               size="icon"
               aria-label="Close"
               onClick={exit}
@@ -1208,7 +1208,7 @@ export function BoardLevel({
         {/* The one thing to do next, never scrolled away. Empty, it takes no room. */}
         <div
           ref={setFoot}
-          className="grid shrink-0 gap-1.5 border-t-2 border-white/10 px-3.5 pt-3 pb-3 empty:hidden"
+          className="grid shrink-0 gap-1.5 border-t border-line px-3.5 pt-3 pb-3 empty:hidden"
         />
       </section>
     </div>

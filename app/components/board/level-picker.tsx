@@ -343,7 +343,6 @@ export function LevelPicker({
     next,
     replace,
     surface: inGame ? "levels_sheet" : "levels_page",
-    dark: inGame,
     onGo: onPick,
   });
 

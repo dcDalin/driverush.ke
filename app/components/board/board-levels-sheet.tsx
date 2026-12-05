@@ -95,7 +95,6 @@ export default function BoardLevelsSheet({
     next,
     replace: true,
     surface: "levels_sheet",
-    dark: true,
     onGo: close,
   });
   const paywall = usePaywall();
@@ -118,12 +117,11 @@ export default function BoardLevelsSheet({
         side="bottom"
         showCloseButton={false}
         aria-describedby={undefined}
-        // `dark` turns the brand's colours over, as on every popup in the game.
-        className="dark h-[92dvh] max-h-[92dvh] border-x-0 border-b-0 border-white/20 bg-background text-ink shadow-none"
+        className="h-[92dvh] max-h-[92dvh] border-x-0 border-b-0 border-line bg-background text-ink shadow-none"
       >
         <header className="flex items-center justify-between gap-3 border-b border-ink/15 px-4 py-2.5">
           <div className="min-w-0">
-            <p className="m-0 font-mono text-[10px] font-bold tracking-widest text-ink-3 uppercase">
+            <p className="m-0 font-display text-[12px] font-bold tracking-wider text-ink-2 uppercase">
               {level.kind === "mock"
                 ? "Mock test"
                 : `Level ${level.n} of ${COURSE_LEVELS.length}`}

@@ -89,8 +89,8 @@ export function InstallNudge({
     <div
       className={cn(
         "flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-md border border-ink/25 bg-surface px-4 py-3 text-left",
-        // On the game's cards the tokens take their dark values.
-        tone === "game" && "dark bg-paper-2",
+        // On the game's cards, a shade off the card it stands on.
+        tone === "game" && "bg-paper-2",
         className,
       )}
     >

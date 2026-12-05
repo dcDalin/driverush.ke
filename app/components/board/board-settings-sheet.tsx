@@ -70,7 +70,7 @@ const PICTURE_CHOICES: { value: BoardQuality; label: string }[] = [
 
 /** The look of every pick in this sheet, on top of the gold Toggle. */
 const CHOICE =
-  "h-auto min-h-11 min-w-[5.5rem] py-2 font-display text-[13px] font-extrabold uppercase tracking-wider";
+  "h-auto min-h-11 min-w-[5.5rem] py-2 font-display text-[13px] font-semibold tracking-wide";
 
 function SeatItem({ seat, className }: { seat: Seat; className?: string }) {
   return (
@@ -129,7 +129,7 @@ export function BoardSettingsSheet({
               />
               <div
                 aria-hidden
-                className="col-start-2 row-start-2 w-24 border-2 border-ink [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
+                className="col-start-2 row-start-2 w-24 border border-ink [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
                 dangerouslySetInnerHTML={{ __html: TABLE }}
               />
               <SeatItem

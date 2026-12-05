@@ -6,7 +6,8 @@
  */
 import { type FaultTip, RULES_SOURCE } from "~/lib/board/board-rules";
 
-const LABEL = "m-0 font-mono text-[10px] uppercase tracking-widest text-ink-3";
+const LABEL =
+  "m-0 text-[12px] uppercase font-display tracking-wider text-ink-3";
 
 export function BoardFaultTip({
   tip,
@@ -17,7 +18,7 @@ export function BoardFaultTip({
   offRoute?: boolean;
 }) {
   return (
-    <div className="space-y-3 border-2 border-ink bg-paper-2 p-3 text-left">
+    <div className="space-y-3 border border-ink bg-paper-2 p-3 text-left">
       <div className="space-y-1">
         <p className={LABEL}>
           {offRoute ? "Where you left the route" : "Why you were stopped"}

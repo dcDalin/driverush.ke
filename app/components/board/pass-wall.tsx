@@ -58,10 +58,10 @@ export function PassWall({ level }: { level: Level }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="pass-wall-title"
-      className="dark fixed inset-0 z-50 overflow-y-auto bg-game/95 text-ink"
+      className="fixed inset-0 z-50 overflow-y-auto bg-paper text-ink"
     >
       <div className="flex min-h-full items-center justify-center p-4 sm:p-5">
-        <div className="flex w-full max-w-md flex-col items-center gap-5 rounded-3xl border border-white/15 bg-background px-5 py-7 text-center shadow-2xl sm:px-9 sm:py-10">
+        <div className="flex w-full max-w-md flex-col items-center gap-5 rounded-3xl border border-line bg-surface px-5 py-7 text-center shadow-2xl sm:px-9 sm:py-10">
           <span className="flex size-14 items-center justify-center rounded-full bg-kenya-gold text-kenya-gold-foreground">
             <Icon icon={LockIcon} size={24} />
           </span>

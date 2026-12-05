@@ -70,10 +70,10 @@ export function DriveResult({
         className="-mt-3 -mb-5 aspect-[360/220] w-full max-w-[15rem]"
       />
       <div className="flex flex-col gap-1">
-        <p className="m-0 font-mono text-[10.5px] font-bold tracking-widest text-ink-3 uppercase">
+        <p className="m-0 font-display text-[12px] font-bold tracking-wider text-ink-3 uppercase">
           {eyebrow}
         </p>
-        <h2 className="m-0 font-display text-[clamp(22px,5.5vw,28px)] leading-none font-extrabold tracking-tight uppercase">
+        <h2 className="m-0 font-headline text-[clamp(26px,7vw,30px)] leading-[1.08] font-normal tracking-tight text-balance">
           {heading}
         </h2>
       </div>
@@ -146,7 +146,7 @@ export function DriveCover({
       <div className="flex flex-col items-center gap-3 text-center">
         <h2
           id="board-cover-title"
-          className="m-0 font-display text-[clamp(22px,5.5vw,28px)] leading-none font-extrabold tracking-tight uppercase"
+          className="m-0 font-headline text-[clamp(26px,7vw,30px)] leading-[1.08] font-normal tracking-tight text-balance"
         >
           {level.title}
         </h2>

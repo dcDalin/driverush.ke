@@ -64,7 +64,7 @@ export function BoardZoomButtons({
       {zoomActions(driving).map((action) => (
         <Button
           key={action.label}
-          variant="game"
+          variant="paper"
           size="icon"
           aria-label={action.label}
           onClick={action.run}

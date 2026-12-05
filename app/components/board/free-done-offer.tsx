@@ -34,12 +34,9 @@ export function useNextNeedsPass(next: Level | undefined): boolean {
 
 export function FreeDoneOffer({
   next,
-  onDark = false,
   className,
 }: {
   next: Level;
-  /** Over the game's dark panel: the gold button and light words. */
-  onDark?: boolean;
   className?: string;
 }) {
   const session = useSession();
@@ -60,13 +57,8 @@ export function FreeDoneOffer({
   }, [signedIn]);
   return (
     <div className={cn("grid gap-2.5", className)}>
-      <p
-        className={cn(
-          "m-0 text-center text-[14px] leading-snug",
-          onDark ? "text-white/80" : "text-ink-2",
-        )}
-      >
-        <strong className={onDark ? "text-white" : "text-ink"}>
+      <p className="m-0 text-center text-[14px] leading-snug text-ink-2">
+        <strong className="text-ink">
           {mock
             ? "That was your free mock test."
             : done > 0
@@ -79,7 +71,7 @@ export function FreeDoneOffer({
       </p>
       <Button
         asChild
-        variant={onDark ? "game-gold" : "rush"}
+        variant="rush"
         size="lg"
         className="h-auto min-h-12 w-full py-2 text-center leading-snug whitespace-normal"
       >

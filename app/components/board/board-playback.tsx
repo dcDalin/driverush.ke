@@ -52,12 +52,12 @@ export function StepTags({ step }: { step: RouteStep }) {
   return (
     <>
       {step.gear === "reverse" && (
-        <span className="rounded-sm bg-rush px-1.5 py-0.5 text-white">
+        <span className="rounded-full bg-rush px-2 py-0.5 text-primary-foreground">
           Reverse
         </span>
       )}
       {step.control && (
-        <span className="rounded-sm bg-white/15 px-1.5 py-0.5 text-white">
+        <span className="rounded-full border border-line bg-paper-2 px-2 py-0.5 text-ink-2">
           {CONTROL_LABEL[step.control]}
         </span>
       )}
@@ -110,10 +110,10 @@ function PlaybackScrubber({
       }}
       className={cn(
         "h-6 cursor-pointer",
-        "[&_[data-slot=slider-track]]:bg-white/15",
-        "[&_[data-slot=slider-range]]:bg-game-gold",
-        "[&_[data-slot=slider-thumb]]:border-game-gold [&_[data-slot=slider-thumb]]:bg-game-gold",
-        "[&_[data-slot=slider-thumb]]:focus-visible:ring-white/40",
+        "[&_[data-slot=slider-track]]:bg-paper-2",
+        "[&_[data-slot=slider-range]]:bg-ink",
+        "[&_[data-slot=slider-thumb]]:border-ink [&_[data-slot=slider-thumb]]:bg-surface",
+        "[&_[data-slot=slider-thumb]]:focus-visible:ring-ink/30",
       )}
     />
   );
@@ -168,23 +168,23 @@ export function BoardPlayback({
     <div className={cn("grid gap-3", className)}>
       {step && (
         <div aria-live="polite">
-          <p className="m-0 flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-bold tracking-widest text-kenya-gold uppercase">
+          <p className="m-0 flex flex-wrap items-center gap-1.5 font-display text-[12px] font-bold tracking-wider text-ink-2 uppercase">
             Step {index + 1} of {total}
             <StepTags step={step} />
           </p>
           {note && (
-            <p className="m-0 mt-1.5 text-[12.5px] leading-snug font-bold text-[#ff9d8a]">
+            <p className="m-0 mt-1.5 text-[12.5px] leading-snug font-bold text-danger-strong">
               {note}
             </p>
           )}
-          <p className="m-0 mt-1.5 text-[15.5px] leading-snug font-bold text-white">
+          <p className="m-0 mt-1.5 text-[15.5px] leading-snug font-bold text-ink">
             {step.title}
           </p>
-          <p className="m-0 mt-1 text-[13.5px] leading-snug text-white/80">
+          <p className="m-0 mt-1 text-[13.5px] leading-snug text-ink-2">
             {step.why}
           </p>
           {!step.confirmed && (
-            <p className="m-0 mt-1.5 text-[12.5px] leading-snug font-semibold text-kenya-gold">
+            <p className="m-0 mt-1.5 text-[12.5px] leading-snug font-semibold text-info-strong">
               {UNSURE_NOTE}
             </p>
           )}
@@ -203,7 +203,7 @@ export function BoardPlayback({
 
       <div className="flex items-center gap-2">
         <Button
-          variant="game-outline"
+          variant="paper"
           size="icon"
           aria-label="Previous step"
           className={stepButton}
@@ -213,7 +213,7 @@ export function BoardPlayback({
           <Icon icon={ChevronLeftIcon} size={18} />
         </Button>
         <Button
-          variant="game-gold"
+          variant="ink"
           aria-label={ended ? "Play again" : playing ? "Pause" : "Play"}
           className="min-w-0 flex-1 gap-0 px-0"
           onClick={() => {
@@ -225,12 +225,12 @@ export function BoardPlayback({
             icon={ended ? RefreshIcon : playing ? PauseIcon : PlayIcon}
             size={18}
           />
-          <span className="ml-2 font-mono text-[11px] font-bold tracking-widest uppercase">
+          <span className="ml-2">
             {ended ? "Again" : playing ? "Pause" : "Play"}
           </span>
         </Button>
         <Button
-          variant="game-outline"
+          variant="paper"
           size="icon"
           aria-label="Next step"
           className={stepButton}
@@ -240,10 +240,10 @@ export function BoardPlayback({
           <Icon icon={ChevronRightIcon} size={18} />
         </Button>
         <Button
-          variant="game-outline"
+          variant="paper"
           size="icon"
           aria-label={`Playback speed ${rate} times. Change speed.`}
-          className={cn(stepButton, "w-14 font-mono text-[12px] font-bold")}
+          className={cn(stepButton, "w-14 text-[12px] font-bold tabular-nums")}
           onClick={() => {
             const next =
               PLAY_RATES[

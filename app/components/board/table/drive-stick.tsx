@@ -1,7 +1,7 @@
 /**
- * The joystick, in 3D: a rubber base, a glossy knob in the house colours
- * (`--game-raised` with a `--game-gold` ring) and a small gold arrow on the
- * rim showing which way the car faces. Push it toward where you want the car
+ * The joystick, in 3D: a rubber base, a glossy graphite knob ringed in the
+ * site's one accent (`--rush`) and a small red arrow on the rim showing
+ * which way the car faces. Push it toward where you want the car
  * to go on the screen, further to go faster, and let go to stop. Up is
  * always away from you, whichever side of the table you stand at
  * (`joystick.ts` turns it into steering and pedals).
@@ -49,8 +49,8 @@ const NUDGE_REACH = 0.7;
 /** One slide out and back, seconds (the old CSS animation's). */
 const NUDGE_CYCLE = 1.8;
 
-/** The house colours (app.css): three.js takes a colour, not a token. */
-const GOLD = "#f6c416";
+/** `--rush` (app.css) and graphite: three.js takes a colour, not a token. */
+const ACCENT = "#e5243b";
 const RAISED = "#2b2d33";
 const WELL = "#17181b";
 
@@ -254,7 +254,7 @@ export function StickPad({
         <group ref={arrow}>
           <mesh position={[0, STICK_REACH + 9, 2]} rotation-z={Math.PI / 2}>
             <circleGeometry args={[7, 3]} />
-            <meshBasicMaterial color={GOLD} />
+            <meshBasicMaterial color={ACCENT} />
           </mesh>
         </group>
         {/* The nudge's ring, breathing round the stick. */}
@@ -262,7 +262,7 @@ export function StickPad({
           <ringGeometry args={[STICK_REACH + 3, STICK_REACH + 6, 48]} />
           <meshBasicMaterial
             ref={ringMaterial}
-            color={GOLD}
+            color={ACCENT}
             transparent
             opacity={0.9}
           />
@@ -276,7 +276,7 @@ export function StickPad({
               <meshBasicMaterial color="#000000" transparent opacity={0.5} />
             </mesh>
           )}
-          {/* The knob: a domed cap, gold-ringed. */}
+          {/* The knob: a domed cap, ringed in the accent. */}
           <mesh position-z={8} scale={[1, 1, 0.45]}>
             <sphereGeometry
               args={[KNOB - 2, simple ? 12 : 32, simple ? 8 : 16]}
@@ -295,7 +295,7 @@ export function StickPad({
           <mesh position-z={9}>
             <torusGeometry args={[KNOB - 1, 2, 8, 40]} />
             <meshStandardMaterial
-              color={GOLD}
+              color={ACCENT}
               metalness={simple ? 0 : 0.4}
               roughness={0.4}
               flatShading={simple}

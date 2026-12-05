@@ -59,7 +59,7 @@ export function LevelCheer({
     return (
       <p
         className={cn(
-          "m-0 font-mono text-[10.5px] font-bold tracking-widest uppercase opacity-70",
+          "m-0 font-display text-[12px] font-bold tracking-wider uppercase opacity-70",
           className,
         )}
       >
@@ -72,7 +72,7 @@ export function LevelCheer({
     <div
       role="status"
       className={cn(
-        "dr-pop flex items-center gap-3 rounded-md border-2 border-kenya-gold bg-kenya-gold/15 p-3",
+        "dr-pop flex items-center gap-3 rounded-2xl border border-kenya-gold bg-kenya-gold/15 p-3",
         !(whole && sponsor) && className,
       )}
     >
@@ -96,7 +96,7 @@ export function LevelCheer({
             tasks from all of it.
           </span>
         )}
-        <span className="mt-1 block font-mono text-[10.5px] font-bold tracking-widest uppercase opacity-70">
+        <span className="mt-1 block font-display text-[12px] font-bold tracking-wider uppercase opacity-70">
           {count}
         </span>
       </span>

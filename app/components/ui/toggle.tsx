@@ -28,8 +28,6 @@ const toggleVariants = cva(
           "raised border-line bg-tile text-ink lip-tile hover:bg-tile-hover data-[state=on]:border-transparent data-[state=on]:bg-ink data-[state=on]:text-paper data-[state=on]:lip-ink",
         // Kenya gold when chosen: one pick out of a few, like a seat or a car
         gold: "raised border-line bg-tile text-ink lip-tile hover:bg-tile-hover data-[state=on]:border-transparent data-[state=on]:bg-kenya-gold data-[state=on]:text-kenya-gold-foreground data-[state=on]:lip-gold",
-        // On the game's dark ground: gold when chosen
-        game: "raised border-2 border-white/15 bg-white/5 text-white lip-game hover:bg-white/10 focus-visible:outline-white data-[state=on]:border-game-gold data-[state=on]:bg-game-gold data-[state=on]:text-game-gold-foreground data-[state=on]:lip-gold",
       },
       size: {
         sm: "h-9 min-w-9 px-2.5 text-[13px]",

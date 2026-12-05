@@ -78,12 +78,12 @@ type Showing = {
   rule?: string;
 };
 
-const chipOff = "border-white/15 bg-white/5 text-white hover:bg-white/10";
+const chipOff = "border-line bg-surface text-ink-2 hover:bg-paper-2";
 /** A pick in a ToggleGroup: the chip's type, a Toggle's colours. */
 const pick =
   "h-auto min-h-11 px-3 py-2 text-[13.5px] font-semibold leading-snug whitespace-normal";
 const eyebrow =
-  "m-0 font-mono text-[10px] font-bold uppercase tracking-widest text-white/55";
+  "m-0 text-[12px] font-bold uppercase font-display tracking-wider text-ink-2";
 
 /** The roundabout and the road into it, for looking at one road's lanes. */
 function approachBox(arm: ArmId) {
@@ -205,7 +205,7 @@ export function BoardLearn({
     const done = learned?.includes(lesson.id);
     return (
       <li key={lesson.id}>
-        <Item asChild variant="game" size="sm" className="flex-nowrap">
+        <Item asChild variant="outline" size="sm" className="flex-nowrap">
           <button
             type="button"
             onClick={() =>
@@ -225,17 +225,17 @@ export function BoardLearn({
             <ItemMedia
               variant="icon"
               className={cn(
-                "border-2 group-has-[[data-slot=item-description]]/item:self-center",
+                "border group-has-[[data-slot=item-description]]/item:self-center",
                 done
                   ? "border-kenya-green bg-kenya-green text-kenya-green-foreground"
-                  : "border-white/25 bg-transparent text-white",
+                  : "border-white/25 bg-transparent text-ink",
               )}
             >
               <Icon icon={done ? CheckIcon : PlayIcon} size={14} />
             </ItemMedia>
             <ItemContent>
               <ItemTitle>{lesson.title}</ItemTitle>
-              <ItemDescription className="font-mono text-[10px] font-bold tracking-widest text-white/55 uppercase">
+              <ItemDescription className="font-display text-[12px] font-bold tracking-wider text-ink-3 uppercase">
                 {lesson.level} · {rule ? `${rule.name} · ` : ""}
                 {line.steps.length} steps
                 {line.steps.some((s) => s.gear === "reverse") && " · reversing"}
@@ -251,15 +251,15 @@ export function BoardLearn({
     <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-end sm:flex-row sm:justify-start">
       <section
         aria-label="Learn the board"
-        className="dr-rise pointer-events-auto flex max-h-[54dvh] w-full flex-col border-t-2 border-white/15 bg-game/95 pb-[env(safe-area-inset-bottom)] text-white sm:h-full sm:max-h-none sm:w-[23.5rem] sm:border-t-0 sm:border-r-2"
+        className="dr-rise pointer-events-auto flex max-h-[54dvh] w-full flex-col rounded-t-3xl border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] text-ink sm:h-full sm:max-h-none sm:w-[23.5rem] sm:rounded-none sm:border-t-0 sm:border-r"
       >
         <header className="flex items-center justify-between gap-2 px-3.5 pt-3">
-          <h2 className="m-0 font-display text-[19px] leading-none font-extrabold tracking-tight uppercase">
+          <h2 className="m-0 font-headline text-[25px] leading-[1.08] font-normal tracking-tight text-balance">
             Learn the board
           </h2>
           <div className="flex items-center gap-1.5">
             <Button
-              variant="game-outline"
+              variant="paper"
               size="icon"
               aria-label="Settings"
               onClick={onSettings}
@@ -267,7 +267,7 @@ export function BoardLearn({
               <Icon icon={SettingsIcon} size={20} />
             </Button>
             <Button
-              variant="game-outline"
+              variant="paper"
               size="icon"
               aria-label="Close"
               onClick={exit}
@@ -294,9 +294,9 @@ export function BoardLearn({
                 key={t.id}
                 value={t.id}
                 className={cn(
-                  "rounded-md border-2 px-0 py-2 font-mono text-[11px] font-bold tracking-widest uppercase focus-visible:outline-white",
+                  "rounded-full border px-0 py-2 text-[13.5px] font-semibold",
                   chipOff,
-                  "data-[state=active]:border-game-gold data-[state=active]:bg-game-gold data-[state=active]:text-game-gold-foreground data-[state=active]:shadow-none",
+                  "data-[state=active]:border-transparent data-[state=active]:bg-ink data-[state=active]:text-paper data-[state=active]:shadow-none",
                 )}
               >
                 {t.label}
@@ -311,9 +311,9 @@ export function BoardLearn({
             {route && showing ? (
               <div className="grid gap-3">
                 <Button
-                  variant="game-link"
+                  variant="quiet"
                   onClick={back}
-                  className="gap-1 self-start pr-4 font-mono text-[12px] font-bold tracking-widest text-white/80 uppercase no-underline focus-visible:underline"
+                  className="gap-1 self-start pr-4 text-[14px] no-underline focus-visible:underline"
                 >
                   <Icon icon={ChevronLeftIcon} size={14} />
                   Back
@@ -322,27 +322,27 @@ export function BoardLearn({
                   <h3 className="m-0 text-[17px] leading-snug font-bold">
                     {showing.title}
                   </h3>
-                  <p className="m-0 mt-1 text-[13.5px] leading-snug text-white/75">
+                  <p className="m-0 mt-1 text-[13.5px] leading-snug text-ink-2">
                     {showing.ask}
                   </p>
                   {showing.rule && (
-                    <p className="m-0 mt-1.5 text-[13px] leading-snug font-semibold text-kenya-gold">
+                    <p className="m-0 mt-1.5 text-[13px] leading-snug font-semibold text-info-strong">
                       {showing.rule}
                     </p>
                   )}
                 </div>
-                <BoardPlayback className="rounded-md border-2 border-white/15 bg-white/5 p-3" />
+                <BoardPlayback className="rounded-2xl border border-line bg-paper-2 p-3" />
                 <ol className="m-0 grid list-none gap-1 p-0">
                   {route.steps.map((s, i) => (
                     <li key={`${s.from}-${s.title}`}>
                       <Item
                         asChild
-                        variant="game-ghost"
+                        variant="default"
                         size="sm"
                         className={cn(
                           "flex-nowrap items-start gap-2.5 px-2.5 py-2.5",
                           i === step
-                            ? "border-white/40 bg-white/10"
+                            ? "border-ink-4 bg-paper-2"
                             : "border-transparent",
                         )}
                       >
@@ -351,18 +351,18 @@ export function BoardLearn({
                           onClick={() => toStep(i)}
                           aria-current={i === step ? "step" : undefined}
                         >
-                          <ItemMedia className="mt-px font-mono text-[11px] font-bold text-white/55">
+                          <ItemMedia className="mt-px text-[11px] font-bold text-ink-3 tabular-nums">
                             {i + 1}
                           </ItemMedia>
                           <ItemContent>
                             <ItemTitle>
                               {s.title}
-                              <span className="ml-1.5 inline-flex gap-1 align-middle font-mono text-[9.5px] font-bold tracking-widest uppercase">
+                              <span className="ml-1.5 inline-flex gap-1 align-middle font-display text-[12px] font-bold tracking-wider uppercase">
                                 <StepTags step={s} />
                               </span>
                             </ItemTitle>
                             {!s.confirmed && (
-                              <ItemDescription className="font-semibold text-kenya-gold">
+                              <ItemDescription className="font-semibold text-warning-strong">
                                 {UNSURE_NOTE}
                               </ItemDescription>
                             )}
@@ -379,7 +379,7 @@ export function BoardLearn({
                   <p className={eyebrow}>Coming from</p>
                   <ToggleGroup
                     type="single"
-                    variant="game"
+                    variant="outline"
                     aria-label="Coming from"
                     value={arm}
                     onValueChange={(next) => {
@@ -400,10 +400,10 @@ export function BoardLearn({
                       </ToggleGroupItem>
                     ))}
                   </ToggleGroup>
-                  <p className="m-0 mt-1.5 text-[12.5px] text-white/65">
+                  <p className="m-0 mt-1.5 text-[12.5px] text-ink-3">
                     {APPROACHES.find((a) => a.arm === arm)?.road},{" "}
                     {ARMS[arm].lanes} lanes each way. Option code{" "}
-                    <strong className="font-mono text-white">
+                    <strong className="text-ink tabular-nums">
                       {OPTION_CODES[ARMS[arm].lanes]}
                     </strong>
                     : the number of options in each lane, from the kerb.
@@ -413,7 +413,7 @@ export function BoardLearn({
                   <p className={eyebrow}>In lane</p>
                   <ToggleGroup
                     type="single"
-                    variant="game"
+                    variant="outline"
                     aria-label="In lane"
                     value={String(lane)}
                     onValueChange={(next) => next && setLane(Number(next))}
@@ -435,7 +435,7 @@ export function BoardLearn({
                   <p className="m-0 mt-2 text-[14px] leading-snug font-semibold">
                     {laneRule(ARMS[arm].lanes, lane)}
                   </p>
-                  <p className="m-0 mt-1 text-[12.5px] leading-snug text-white/65">
+                  <p className="m-0 mt-1 text-[12.5px] leading-snug text-ink-3">
                     Lane 1 is by the kerb. Change lanes only where the lines are
                     broken: mirrors, signal for 3 seconds, then move. Tap a turn
                     to watch it driven.
@@ -446,7 +446,7 @@ export function BoardLearn({
                     <li key={option.id}>
                       <Item
                         asChild
-                        variant="game"
+                        variant="outline"
                         size="sm"
                         className="flex-nowrap"
                       >
@@ -473,13 +473,13 @@ export function BoardLearn({
                           <ItemContent>
                             <ItemTitle>
                               {option.label}{" "}
-                              <span className="font-mono text-[11px] text-white/55">
+                              <span className="text-[11px] text-ink-3 tabular-nums">
                                 {option.degrees}
                               </span>
                             </ItemTitle>
                             <ItemDescription>{option.steps}</ItemDescription>
                             {!option.confirmed && (
-                              <ItemDescription className="font-semibold text-kenya-gold">
+                              <ItemDescription className="font-semibold text-warning-strong">
                                 {UNSURE_NOTE}
                               </ItemDescription>
                             )}
@@ -496,35 +496,35 @@ export function BoardLearn({
             ) : tab === "board" ? (
               <div className="grid gap-3">
                 {picked ? (
-                  <div className="rounded-md border-2 border-game-gold bg-white/5 p-3">
+                  <div className="rounded-2xl border border-line bg-paper-2 p-3">
                     <h3 className="m-0 text-[17px] leading-snug font-bold">
                       {picked.name}
                     </h3>
-                    <p className="m-0 mt-1.5 text-[14px] leading-snug text-white/85">
+                    <p className="m-0 mt-1.5 text-[14px] leading-snug text-ink-2">
                       {picked.note}
                     </p>
                     {picked.sign && (
                       <Link
                         to={picked.sign.to}
-                        className="mt-2 inline-flex items-center gap-1 text-[13px] font-bold text-kenya-gold underline-offset-4 hover:underline"
+                        className="mt-2 inline-flex items-center gap-1 text-[13px] font-bold text-rush underline-offset-4 hover:underline"
                       >
                         The {picked.sign.label} sign
                         <Icon icon={ArrowRightIcon} size={13} />
                       </Link>
                     )}
-                    <p className="m-0 mt-2 font-mono text-[10px] tracking-widest text-white/50 uppercase">
+                    <p className="m-0 mt-2 font-display text-[12px] tracking-wider text-ink-3 uppercase">
                       {RULES_SOURCE}, Unit 3
                     </p>
                   </div>
                 ) : (
-                  <p className="m-0 text-[14px] leading-snug text-white/80">
+                  <p className="m-0 text-[14px] leading-snug text-ink-2">
                     Tap anything painted on the board to see it and what it asks
                     of you.
                   </p>
                 )}
                 <ToggleGroup
                   type="single"
-                  variant="game"
+                  variant="outline"
                   aria-label="On the board"
                   value={feature ?? ""}
                   onValueChange={(next) => {
@@ -550,7 +550,7 @@ export function BoardLearn({
               </div>
             ) : (
               <div className="grid gap-3">
-                <p className="m-0 text-[14px] leading-snug text-white/80">
+                <p className="m-0 text-[14px] leading-snug text-ink-2">
                   {tab === "routes"
                     ? "Rule 1: use the shortest correct route without parking. Rule 2: use the longest correct route if needed. Rule 3: parking is only a last option. Tap a route to watch it driven, a step at a time."
                     : "Parking and leaving a bay, forward and in reverse. Tap one to watch it, a step at a time."}
@@ -562,9 +562,9 @@ export function BoardLearn({
             )}
 
             <Button
-              variant="game-outline"
+              variant="paper"
               asChild
-              className="mt-4 h-auto min-h-12 w-full bg-transparent py-2.5 font-mono text-[11px] font-bold tracking-widest uppercase no-underline hover:bg-white/10"
+              className="mt-4 h-auto min-h-12 w-full py-2.5 no-underline"
             >
               <Link to={BOARD_PATH} replace>
                 Go to the levels
