@@ -32,17 +32,17 @@ grant select (school_id, tagline, about, phone, whatsapp, email, website_url, so
               brand_paint, brand_ink, logo, logo_mono, updated_at)
   on public.school_profiles to anon, authenticated;
 grant select (id, school_id, status, label, base_color, rail, paint, top_board, banner,
-              posters, marks, thumbs, stills, created_at, published_at)
+              posters, marks, thumbs, created_at, published_at)
   on public.school_liveries to anon, authenticated;
 
 -- DriveRush staff make and edit liveries (the policies check private.is_staff).
 -- Status and published_at are not granted: going live or retiring is
 -- admin_publish_livery / admin_retire_livery.
 grant insert (school_id, label, base_color, rail, paint, top_board, banner, posters,
-              marks, thumbs, stills)
+              marks, thumbs)
   on public.school_liveries to authenticated;
 grant update (label, base_color, rail, paint, top_board, banner, posters, marks,
-              thumbs, stills)
+              thumbs)
   on public.school_liveries to authenticated;
 grant delete on public.school_liveries to authenticated;
 

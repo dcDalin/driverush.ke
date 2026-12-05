@@ -240,10 +240,7 @@ Copycat is not used.
   test needs it.
 - **A school's look**: its art in `fixtures/liveries/<slug>/` (made as
   `docs/schools/livery-generation.md` says; a roof board is optional).
-  `npm run livery:publish <slug>` sends one school without reseeding. The
-  seed uploads the folder's board pictures (`stills/`) as they are; new
-  ones are taken in the console (Board pictures) or by
-  `scripts/school-stills.mjs`.
+  `npm run livery:publish <slug>` sends one school without reseeding.
 - Every email ends in `.test`, and every URL is loopback.
   `test/seed/local-only.test.ts` fails otherwise.
 

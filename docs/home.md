@@ -163,12 +163,12 @@ The board guides' "Practise it on the board" card carries the same picture.
    on their page is quieter than Continue.
 7. **The pictures show the product, with no words laid over them**
    (`course-cover.tsx`). The board is the real 3D table (owner, 2026-12-04:
-   the drawing "doesn't make users want to play"): low beside today's
-   sponsoring school's car on the roundabout, the island and the school's
-   banner behind, the still its livery's board pictures
-   ([schools/media.md](schools/media.md#board-pictures-from-the-console-owner-2026-12-04)).
-   With no school's still, the drawing. Theory and the signs stay drawings:
-   the board's paint seen from above, and signs facing you.
+   the drawing "doesn't make users want to play"): low beside a plain car on
+   the roundabout, the island behind, one still for everyone with its blur
+   under it while it loads
+   ([schools/media.md](schools/media.md#the-sites-board-picture-owner-2026-12-05)).
+   Theory and the signs stay drawings: the board's paint seen from above,
+   and signs facing you.
 8. **Numbers on the page are ours and true.** Counts come from the code
    (`SIGN_COUNT`, `COURSE_LEVELS`, `levelFree`, `FREE_CHAPTERS`). No
    learner counts or ratings until there are real ones to quote. The price
@@ -242,8 +242,4 @@ Duolingo case study.
 
 ## Not done yet
 
-- The social cards (`/og/*.png`, `npm run build:og`) still say "Model Town
-  Board. Drive it.", which now fits the page again. A school's board share
-  card is now made with its board pictures in the console: the still across
-  the card, the words over a dark fade.
 - `/theory` is still kept out of search (`noindex`).

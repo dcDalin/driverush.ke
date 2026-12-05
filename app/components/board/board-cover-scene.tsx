@@ -4,13 +4,11 @@
  * the road in, the camera low beside the saloon with the island and the
  * school's banner behind it (owner, 2026-12-04: the old view from high
  * "doesn't make users want to play"; `coverPose`). It wears the paint of
- * the school on the board for this visit (`?sponsor=`, a held `?livery=`
- * preview).
+ * the school on the board, if any: the site's still holds none
+ * (`holdPlain`).
  *
- * Two places photograph it: `/tools/og?card=board-3d` (the scripts, with
- * its `tweaks` from the address) and the console's Board pictures
- * (`livery-stills.tsx`), drawn right in the page: the site is never framed
- * (`X-Frame-Options: DENY`). Always 1200 x 630; shrink it with CSS.
+ * `/tools/og?card=board-3d` photographs it (`npm run build:og`, with its
+ * `tweaks` from the address). Always 1200 x 630; shrink it with CSS.
  */
 import * as React from "react";
 

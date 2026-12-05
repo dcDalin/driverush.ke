@@ -298,16 +298,16 @@ manifest.
 
 ### 5.2 Schools (`supabase/schemas/schools/tables/`)
 
-| Table                    | One row per                     | Key columns                                                                                                     |
-| ------------------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `schools`                | driving school                  | `slug` (its id outside the database), `name`, `status`                                                          |
-| `school_branches`        | branch                          | `name`, `town`, `is_active`, `address`, `lat`, `lng`, `phone`, `hours`                                          |
-| `school_members`         | owner or admin of a school      | `role`; one owner per school (unique index)                                                                     |
-| `school_member_branches` | admin and their default branch  | `member_id`, `branch_id`, `school_id` (both keys carry the school)                                              |
-| `school_member_invites`  | owner or admin invited by email | `role`, `branch_ids`, `keep_previous_owner`, `status`, `expires_at`, `sent_count`, `last_sent_at`               |
-| `school_profiles`        | school (made on its first edit) | `tagline`, `about`, contacts, `socials`, `brand_paint`, `brand_ink`, `logo`, `logo_mono`                        |
-| `school_liveries`        | livery                          | `status`, `label`, `base_color`, `rail`, `paint`, `top_board`, `banner`, `posters`, `marks`, `thumbs`, `stills` |
-| `school_sponsorships`    | sponsorship period              | `starts_on`, `ends_on` (Kenyan dates; null runs until ended), `note`                                            |
+| Table                    | One row per                     | Key columns                                                                                           |
+| ------------------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `schools`                | driving school                  | `slug` (its id outside the database), `name`, `status`                                                |
+| `school_branches`        | branch                          | `name`, `town`, `is_active`, `address`, `lat`, `lng`, `phone`, `hours`                                |
+| `school_members`         | owner or admin of a school      | `role`; one owner per school (unique index)                                                           |
+| `school_member_branches` | admin and their default branch  | `member_id`, `branch_id`, `school_id` (both keys carry the school)                                    |
+| `school_member_invites`  | owner or admin invited by email | `role`, `branch_ids`, `keep_previous_owner`, `status`, `expires_at`, `sent_count`, `last_sent_at`     |
+| `school_profiles`        | school (made on its first edit) | `tagline`, `about`, contacts, `socials`, `brand_paint`, `brand_ink`, `logo`, `logo_mono`              |
+| `school_liveries`        | livery                          | `status`, `label`, `base_color`, `rail`, `paint`, `top_board`, `banner`, `posters`, `marks`, `thumbs` |
+| `school_sponsorships`    | sponsorship period              | `starts_on`, `ends_on` (Kenyan dates; null runs until ended), `note`                                  |
 
 ### 5.3 Students and progress
 
@@ -600,42 +600,41 @@ with `consoleGateOf`. One school is the layout route
 `app/routes/console/school.tsx`, read with `useConsoleSchool()`
 (`app/lib/console/use-console-school.ts`).
 
-| Path under `/console`                         | File                                                                                 | Who   | Purpose                                                        |
-| --------------------------------------------- | ------------------------------------------------------------------------------------ | ----- | -------------------------------------------------------------- |
-| (index)                                       | `app/routes/console/overview.tsx`                                                    | staff | What is waiting, the numbers, this month's money               |
-| `schools`                                     | `app/routes/console/schools.tsx`                                                     | staff | Every school, searched and filtered in the address             |
-| `schools/new`                                 | `app/routes/console/school-new.tsx`                                                  | staff | Modal: a new school (no email: `setup`)                        |
-| `schools/:schoolId` (index)                   | `app/routes/console/school-setup-index.tsx` in `app/routes/console/school-setup.tsx` | staff | Set-up: what is done and left                                  |
-| `schools/:schoolId/hand-over`                 | `app/routes/console/school-hand-over.tsx`                                            | staff | Modal: give it to its owner                                    |
-| `schools/:schoolId/status`                    | `app/routes/console/school-status.tsx`                                               | staff | Modal: active, suspended, archived                             |
-| `schools/:schoolId/livery`                    | `app/routes/console/school-livery.tsx`                                               | staff | Its liveries                                                   |
-| `schools/:schoolId/livery/upload`             | `app/routes/console/school-livery-upload.tsx`                                        | staff | Modal: upload a livery folder as a draft                       |
-| `schools/:schoolId/livery/:liveryId/stills`   | `app/routes/console/school-livery-stills.tsx`                                        | staff | Modal: take the livery's board pictures (`?auto=1` saves them) |
-| `schools/:schoolId/livery/:liveryId/:verb`    | `app/routes/console/school-livery-confirm.tsx`                                       | staff | Modal: `publish`, `retire`, `delete`                           |
-| `schools/:schoolId/payments`                  | `app/routes/console/school-payments.tsx`                                             | staff | Code, price, bank, a bank waiting, earnings                    |
-| `schools/:schoolId/payments/review/:decision` | `app/routes/console/school-bank-review.tsx`                                          | staff | Modal: `approve` or `decline` with a reason                    |
-| `schools/:schoolId/payments/code`             | `app/routes/console/school-code.tsx`                                                 | staff | Modal: the pass code                                           |
-| `schools/:schoolId/payments/bank`             | `app/routes/console/school-bank.tsx`                                                 | su    | Modal: set a checked bank, live at once                        |
-| `schools/:schoolId/sponsorship`               | `app/routes/console/school-sponsorship.tsx`                                          | staff | When its cars take turns                                       |
-| `schools/:schoolId/sponsorship/new`           | `app/routes/console/school-sponsorship-new.tsx`                                      | staff | Modal: a new period                                            |
-| `schools/:schoolId/profile` (and its modals)  | `app/routes/console/school-profile.tsx`                                              | staff | The owner's profile panel and modals                           |
-| `schools/:schoolId/branches` (and its modals) | `app/routes/console/school-branches.tsx`                                             | staff | The owner's branch list and modals                             |
-| `schools/:schoolId/team` (and its modals)     | `app/routes/console/school-team.tsx`                                                 | staff | The owner's team list and modals                               |
-| `schools/:schoolId/students`                  | `app/routes/console/school-students.tsx`                                             | staff | Read only                                                      |
-| `schools/:schoolId/activity`                  | `app/routes/console/school-activity.tsx`                                             | staff | The school's whole audit trail                                 |
-| `payments`                                    | `app/routes/console/payments.tsx`                                                    | staff | Banks to check, month totals, every payment                    |
-| `payments/:paymentId/refund`                  | `app/routes/console/payment-refund.tsx`                                              | su    | Modal: refund one of DriveRush's own passes                    |
-| `finance`                                     | `app/routes/console/finance.tsx`, `app/routes/console/finance-overview.tsx`          | staff | The books: the month on accrual                                |
-| `finance/journal`                             | `app/routes/console/finance-journal.tsx`                                             | staff | Every entry with its lines                                     |
-| `finance/journal/adjust`                      | `app/routes/console/finance-adjust.tsx`                                              | su    | Modal: an adjusting entry                                      |
-| `finance/journal/:entryId/reverse`            | `app/routes/console/finance-reverse.tsx`                                             | su    | Modal: reverse an entry                                        |
-| `finance/accounts`                            | `app/routes/console/finance-accounts.tsx`                                            | staff | One account's ledger with a running balance                    |
-| `finance/statements`                          | `app/routes/console/finance-statements.tsx`                                          | staff | Trial balance, income statement, balance sheet                 |
-| `finance/payouts`                             | `app/routes/console/finance-payouts.tsx`                                             | staff | Paystack payouts checked against their sales                   |
-| `finance/periods`                             | `app/routes/console/finance-periods.tsx`                                             | staff | Accounting months                                              |
-| `finance/periods/:month/:verb`                | `app/routes/console/finance-period.tsx`                                              | su    | Modal: `close` or `reopen`                                     |
-| `staff`                                       | `app/routes/console/staff.tsx`                                                       | su    | Who holds a staff role                                         |
-| `staff/grant`                                 | `app/routes/console/staff-grant.tsx`                                                 | su    | Modal: add staff                                               |
+| Path under `/console`                         | File                                                                                 | Who   | Purpose                                            |
+| --------------------------------------------- | ------------------------------------------------------------------------------------ | ----- | -------------------------------------------------- |
+| (index)                                       | `app/routes/console/overview.tsx`                                                    | staff | What is waiting, the numbers, this month's money   |
+| `schools`                                     | `app/routes/console/schools.tsx`                                                     | staff | Every school, searched and filtered in the address |
+| `schools/new`                                 | `app/routes/console/school-new.tsx`                                                  | staff | Modal: a new school (no email: `setup`)            |
+| `schools/:schoolId` (index)                   | `app/routes/console/school-setup-index.tsx` in `app/routes/console/school-setup.tsx` | staff | Set-up: what is done and left                      |
+| `schools/:schoolId/hand-over`                 | `app/routes/console/school-hand-over.tsx`                                            | staff | Modal: give it to its owner                        |
+| `schools/:schoolId/status`                    | `app/routes/console/school-status.tsx`                                               | staff | Modal: active, suspended, archived                 |
+| `schools/:schoolId/livery`                    | `app/routes/console/school-livery.tsx`                                               | staff | Its liveries                                       |
+| `schools/:schoolId/livery/upload`             | `app/routes/console/school-livery-upload.tsx`                                        | staff | Modal: upload a livery folder as a draft           |
+| `schools/:schoolId/livery/:liveryId/:verb`    | `app/routes/console/school-livery-confirm.tsx`                                       | staff | Modal: `publish`, `retire`, `delete`               |
+| `schools/:schoolId/payments`                  | `app/routes/console/school-payments.tsx`                                             | staff | Code, price, bank, a bank waiting, earnings        |
+| `schools/:schoolId/payments/review/:decision` | `app/routes/console/school-bank-review.tsx`                                          | staff | Modal: `approve` or `decline` with a reason        |
+| `schools/:schoolId/payments/code`             | `app/routes/console/school-code.tsx`                                                 | staff | Modal: the pass code                               |
+| `schools/:schoolId/payments/bank`             | `app/routes/console/school-bank.tsx`                                                 | su    | Modal: set a checked bank, live at once            |
+| `schools/:schoolId/sponsorship`               | `app/routes/console/school-sponsorship.tsx`                                          | staff | When its cars take turns                           |
+| `schools/:schoolId/sponsorship/new`           | `app/routes/console/school-sponsorship-new.tsx`                                      | staff | Modal: a new period                                |
+| `schools/:schoolId/profile` (and its modals)  | `app/routes/console/school-profile.tsx`                                              | staff | The owner's profile panel and modals               |
+| `schools/:schoolId/branches` (and its modals) | `app/routes/console/school-branches.tsx`                                             | staff | The owner's branch list and modals                 |
+| `schools/:schoolId/team` (and its modals)     | `app/routes/console/school-team.tsx`                                                 | staff | The owner's team list and modals                   |
+| `schools/:schoolId/students`                  | `app/routes/console/school-students.tsx`                                             | staff | Read only                                          |
+| `schools/:schoolId/activity`                  | `app/routes/console/school-activity.tsx`                                             | staff | The school's whole audit trail                     |
+| `payments`                                    | `app/routes/console/payments.tsx`                                                    | staff | Banks to check, month totals, every payment        |
+| `payments/:paymentId/refund`                  | `app/routes/console/payment-refund.tsx`                                              | su    | Modal: refund one of DriveRush's own passes        |
+| `finance`                                     | `app/routes/console/finance.tsx`, `app/routes/console/finance-overview.tsx`          | staff | The books: the month on accrual                    |
+| `finance/journal`                             | `app/routes/console/finance-journal.tsx`                                             | staff | Every entry with its lines                         |
+| `finance/journal/adjust`                      | `app/routes/console/finance-adjust.tsx`                                              | su    | Modal: an adjusting entry                          |
+| `finance/journal/:entryId/reverse`            | `app/routes/console/finance-reverse.tsx`                                             | su    | Modal: reverse an entry                            |
+| `finance/accounts`                            | `app/routes/console/finance-accounts.tsx`                                            | staff | One account's ledger with a running balance        |
+| `finance/statements`                          | `app/routes/console/finance-statements.tsx`                                          | staff | Trial balance, income statement, balance sheet     |
+| `finance/payouts`                             | `app/routes/console/finance-payouts.tsx`                                             | staff | Paystack payouts checked against their sales       |
+| `finance/periods`                             | `app/routes/console/finance-periods.tsx`                                             | staff | Accounting months                                  |
+| `finance/periods/:month/:verb`                | `app/routes/console/finance-period.tsx`                                              | su    | Modal: `close` or `reopen`                         |
+| `staff`                                       | `app/routes/console/staff.tsx`                                                       | su    | Who holds a staff role                             |
+| `staff/grant`                                 | `app/routes/console/staff-grant.tsx`                                                 | su    | Modal: add staff                                   |
 
 The profile, branch and team modals under a console school are the
 dashboard's own files (`app/routes/school/profile-edit.tsx` and the rest)
@@ -703,29 +702,28 @@ school's own people are refused every intent.
 
 ### 9.2 Console (`consoleAction` in `app/lib/console/action.server.ts`)
 
-| Intent               | Kind   | Calls                                                               | Who   |
-| -------------------- | ------ | ------------------------------------------------------------------- | ----- |
-| `create-school`      | form   | `admin_create_school` (with its first deal), then `sendDealNotice`  | staff |
-| `hand-over`          | form   | `admin_hand_over_school`, then `emailHeldInvites`                   | staff |
-| `set-status`         | inline | `admin_set_school_status`                                           | staff |
-| `save-livery-draft`  | form   | insert into `school_liveries` (a draft, under RLS); answers its id  | staff |
-| `save-livery-stills` | inline | update `school_liveries.stills` (`setLiveryStills`, under RLS)      | staff |
-| `publish-livery`     | inline | `admin_publish_livery`                                              | staff |
-| `retire-livery`      | inline | `admin_retire_livery`                                               | staff |
-| `delete-livery`      | inline | delete from `school_liveries` (never the live one)                  | staff |
-| `set-sponsorship`    | form   | `admin_set_sponsorship`                                             | staff |
-| `end-sponsorship`    | inline | `admin_end_sponsorship`                                             | staff |
-| `set-pass-code`      | form   | `admin_set_school_payments` with no subaccount                      | staff |
-| `review-bank`        | form   | `admin_review_bank`, then the old subaccount switched off           | staff |
-| `set-deal`           | form   | `admin_set_school_deal`, then `sendDealNotice` to the owner         | staff |
-| `set-up-payments`    | form   | Paystack subaccount, then `admin_set_school_payments`               | su    |
-| `refund-payment`     | form   | Paystack refund (`ledgerAction`, `app/lib/ledger/action.server.ts`) | su    |
-| `post-adjustment`    | form   | `admin_post_adjustment`                                             | su    |
-| `reverse-entry`      | form   | `admin_reverse_entry`                                               | su    |
-| `close-period`       | form   | `admin_close_period`                                                | su    |
-| `reopen-period`      | form   | `admin_reopen_period`                                               | su    |
-| `grant-role`         | form   | `grant_platform_role` (the database checks su)                      | su    |
-| `revoke-role`        | inline | `revoke_platform_role`                                              | su    |
+| Intent              | Kind   | Calls                                                               | Who   |
+| ------------------- | ------ | ------------------------------------------------------------------- | ----- |
+| `create-school`     | form   | `admin_create_school` (with its first deal), then `sendDealNotice`  | staff |
+| `hand-over`         | form   | `admin_hand_over_school`, then `emailHeldInvites`                   | staff |
+| `set-status`        | inline | `admin_set_school_status`                                           | staff |
+| `save-livery-draft` | form   | insert into `school_liveries` (a draft, under RLS); answers its id  | staff |
+| `publish-livery`    | inline | `admin_publish_livery`                                              | staff |
+| `retire-livery`     | inline | `admin_retire_livery`                                               | staff |
+| `delete-livery`     | inline | delete from `school_liveries` (never the live one)                  | staff |
+| `set-sponsorship`   | form   | `admin_set_sponsorship`                                             | staff |
+| `end-sponsorship`   | inline | `admin_end_sponsorship`                                             | staff |
+| `set-pass-code`     | form   | `admin_set_school_payments` with no subaccount                      | staff |
+| `review-bank`       | form   | `admin_review_bank`, then the old subaccount switched off           | staff |
+| `set-deal`          | form   | `admin_set_school_deal`, then `sendDealNotice` to the owner         | staff |
+| `set-up-payments`   | form   | Paystack subaccount, then `admin_set_school_payments`               | su    |
+| `refund-payment`    | form   | Paystack refund (`ledgerAction`, `app/lib/ledger/action.server.ts`) | su    |
+| `post-adjustment`   | form   | `admin_post_adjustment`                                             | su    |
+| `reverse-entry`     | form   | `admin_reverse_entry`                                               | su    |
+| `close-period`      | form   | `admin_close_period`                                                | su    |
+| `reopen-period`     | form   | `admin_reopen_period`                                               | su    |
+| `grant-role`        | form   | `grant_platform_role` (the database checks su)                      | su    |
+| `revoke-role`       | inline | `revoke_platform_role`                                              | su    |
 
 The console's school tabs post the dashboard's intents too (profile,
 branches, team): those go to `schoolAction`, limited by `STAFF_INTENTS`.
@@ -867,7 +865,6 @@ From `package.json`.
 | `promo:publish <slug>`           | Uploads a promotion folder (`seed/fixtures/promos/<slug>/`), the same flags                                                                          |
 | `build:sponsors <slug>`          | Draws a school's livery art into `seed/fixtures/liveries/`                                                                                           |
 | `build:car-thumbs`               | The car menu pictures for a livery                                                                                                                   |
-| `build:og -- board-3d`           | The board's 3D cover for one school (`SPONSOR=<slug> SCALE=2`); the console's Board pictures does the same per livery                                |
 | `notifications:build`            | Writes the notification kinds from the code to `supabase/catalog/notification-kinds.json` and `supabase/seeds/notification_kinds.sql`                |
 | `fn:check`, `fn:lint`, `fn:test` | Type-checks, lints and tests the Edge Functions with Deno (in `npm run check` and CI)                                                                |
 | `docs:check`                     | This doc's paths, links and dashes (`scripts/docs-check.ts`)                                                                                         |

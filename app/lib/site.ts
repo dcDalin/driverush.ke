@@ -3,7 +3,7 @@
  * this file the single source of truth for anything that gets serialized
  * into <head> across routes.
  */
-import { OG_HEIGHT, OG_WIDTH } from "./og-cards";
+import { OG_HEIGHT, OG_WIDTH, ogCardAlt, ogCardPath } from "./og-cards";
 
 export const SITE = {
   name: "DriveRush",
@@ -43,11 +43,10 @@ export const SITE = {
   // app itself: see `app/lib/og-cards.ts` and `/tools/og`. Pages with a
   // better-fitting card (road signs, the trainers) override it via
   // `pageMeta({ ogImage })`.
-  ogImage: "/og/default.png",
+  ogImage: ogCardPath("default"),
   ogImageWidth: 1200,
   ogImageHeight: 630,
-  ogImageAlt:
-    "DriveRush: practise the Model Town Board and memorise Kenyan road signs",
+  ogImageAlt: ogCardAlt("default"),
   /**
    * The phone's status bar, matched to what sits under it: the top bar's
    * `--surface` in each theme (`app/app.css`), and the game's own dark. The

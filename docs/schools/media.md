@@ -7,14 +7,14 @@ new school, or a changed look, needs no commit and no deploy.
 
 ## Where things are
 
-| What                                                                         | Where                                                           | Who changes it                                                                                                                                                 |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tagline, about, contacts, socials, colours                                   | `school_profiles`                                               | the owner (dashboard, Profile) or staff                                                                                                                        |
-| Colour logo, white logo                                                      | `school_profiles.logo`, `logo_mono` and the school-media bucket | the owner uploads; the server resizes and stores                                                                                                               |
-| Branch address, map pin, phone, hours                                        | `school_branches`                                               | the owner (dashboard, Profile, Branch details)                                                                                                                 |
-| Car wraps, roof board (optional), banner, posters, marks, thumbnails, stills | `school_liveries` and the school-media bucket                   | DriveRush: art pipeline ([livery-generation.md](livery-generation.md)), then the console or `npm run livery:publish`; stills from the console's Board pictures |
-| Which livery shows                                                           | `school_liveries.status` (one `live` per school)                | staff (console: Preview, Publish, Retire)                                                                                                                      |
-| Whose cars take turns for everyone                                           | `school_sponsorships` (Kenyan dates)                            | staff (console: Sponsorship)                                                                                                                                   |
+| What                                                                 | Where                                                           | Who changes it                                                                                                       |
+| -------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Tagline, about, contacts, socials, colours                           | `school_profiles`                                               | the owner (dashboard, Profile) or staff                                                                              |
+| Colour logo, white logo                                              | `school_profiles.logo`, `logo_mono` and the school-media bucket | the owner uploads; the server resizes and stores                                                                     |
+| Branch address, map pin, phone, hours                                | `school_branches`                                               | the owner (dashboard, Profile, Branch details)                                                                       |
+| Car wraps, roof board (optional), banner, posters, marks, thumbnails | `school_liveries` and the school-media bucket                   | DriveRush: art pipeline ([livery-generation.md](livery-generation.md)), then the console or `npm run livery:publish` |
+| Which livery shows                                                   | `school_liveries.status` (one `live` per school)                | staff (console: Preview, Publish, Retire)                                                                            |
+| Whose cars take turns for everyone                                   | `school_sponsorships` (Kenyan dates)                            | staff (console: Sponsorship)                                                                                         |
 
 The profile and branches also show on the school's public page,
 `/driving-schools-kenya/<slug>` (where a page's `schoolSlug` names it):
@@ -110,14 +110,9 @@ Measured on the six schools' files, not guessed:
   (the identical picture, up to a fifth smaller on photo-like paint such as
   Heltz's); true lossless. Near-lossless keeps every edge and colour a school
   pays for; lossy WebP smears lettering.
-- The stills are pictures of the 3D table, so they are lossy WebP:
-  about a quarter of the JPEGs they replaced, on the first thing the home
-  page shows. Since 2026-12-04 they are the board's cover (low beside the
-  school's car on the roundabout, its banner behind), taken in the console
-  (Board pictures, below) or from a capture by `scripts/school-stills.mjs`.
-  A browser that cannot write WebP (Safari) saves JPEG instead; both names
-  count.
-- The social card stays a JPEG: WhatsApp and Facebook previews want JPEG
+- The site's board still (not a school's: [below](media.md#the-sites-board-picture-owner-2026-12-05)) is a
+  picture of the 3D table, so it is lossy WebP.
+- The social cards stay JPEG: WhatsApp and Facebook previews want JPEG
   or PNG.
 - A school costs a phone about 200 to 400 KB the first time it is seen
   (one car's paint, roof board, banner, two posters, the logo), then
@@ -191,9 +186,6 @@ The whole job, from what a partner hands over to the hosted project, is
    - `npm run livery:publish <slug> -- --live` on the local stack.
    - With the dev server up, `npm run build:car-thumbs` (car menu pictures,
      into `<slug>/thumbs/`).
-   - The stills: the console's **Board pictures** on the livery (below), or
-     for the folder see the comments in `scripts/build-og-images.mjs`
-     (`scripts/school-stills.mjs` writes them), into `<slug>/stills/`.
    - Publish again. Only the new pictures upload.
 3. **Check it.** `/tools/sponsor?id=<slug>` shows every part; the board with
    `?sponsor=<slug>` (signed in as staff).
@@ -223,39 +215,22 @@ The whole job, from what a partner hands over to the hosted project, is
 6. **Sponsorship.** On the school's page, Sponsorship tab, add a period
    (from, until). With no end it runs until ended.
 
-### Board pictures from the console (owner, 2026-12-04)
+### The site's board picture (owner, 2026-12-05)
 
 The site's picture of the board (the course card, `board-thumb.tsx`, the
-board's social card) is a still of the 3D table in the school's livery:
-low beside its car on the roundabout, the island and its banner behind
-(`coverPose` in `app/lib/board/director.ts`). A server has no GPU to draw it,
-so the console takes it in the staff member's own browser:
+board's social card, the share picture) is one fixed still with plain cars
+in `public/og/`, the same for every school and on every environment. No
+school's livery is in it, so no school is shown over the others. From
+2026-12-04 to 12-05 each livery had its own stills ("Board pictures" in the
+console, a `stills` column); both were removed.
 
-- **A new livery** uploaded without stills goes straight on to **Board
-  pictures**, which draws the board in that livery, photographs it and saves
-  the stills on the draft (`?auto=1`). A new school's pictures are made with
-  its first livery; publishing the livery shows them.
-- **Board pictures** (or **Retake pictures**) on any livery row does it again
-  by hand: the still and the social card are shown first, **Take again**
-  redraws, **Save pictures** uploads and records them. A live livery's new
-  pictures show within the manifest's few minutes.
-
-How it works: the modal (`app/routes/console/school-livery-stills.tsx`,
-`app/components/console/livery-stills.tsx`) loads the livery with the staff
-session (`useLiveryPreview(id)`) and draws the board's cover scene
-(`app/components/board/board-cover-scene.tsx`, the same scene as
-`/tools/og?card=board-3d`) at its full 1200 x 630 just beside the page: the
-site is never framed (`X-Frame-Options: DENY`), and the canvas sizes itself
-from its box, so a shrunk one would make a small picture. Once the table has
-settled, `app/lib/console/board-stills.ts` copies its canvas, makes
-`poster_2400` (2400 x 1260), `poster` (1200 x 630) and the social card `og`
-(the words drawn over the still), uploads them named by content, and the
-action `save-livery-stills` records them on the livery (staff only, under row
-level security). It takes about 8 seconds. Keep the tab in front while it
-draws: a hidden tab draws nothing.
-
-The terminal way still works for the art folders
-(`scripts/build-og-images.mjs`, `scripts/school-stills.mjs`).
+`npm run build:og` (dev server running) draws it at 2400 x 1260 from
+`/tools/og?card=board-3d` (`board-cover-scene.tsx`, `holdPlain()`), saves a
+1200 and a 2400 WebP, and writes its blur (`app/lib/board/poster.gen.ts`): a
+ThumbHash, drawn at build time as a 16 x 9 PNG that the `<img>` shows as its
+background until the still arrives, from the first server-drawn paint and
+with no script. ThumbHash rather than BlurHash: BlurHash turned the dark
+tarmac purple. After a redraw, bump the `?v=` in `app/lib/board/poster.ts`.
 
 ## A school leaves
 

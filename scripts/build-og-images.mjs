@@ -1,32 +1,46 @@
 #!/usr/bin/env node
 /**
- * Capture the social cards from `/tools/og` into `public/og/*.png`.
+ * Capture the site's pictures from `/tools/og` into `public/og/`: the
+ * social cards and the board's still. They are committed with the code, so
+ * development, staging and production show the same ones (owner,
+ * 2026-12-05).
  *
  * The cards are authored as real app components (same fonts, same colours,
- * real sprite crops off the Pelican chart, real GLB models in the 3D card),
- * so this script just points headless Chrome at each one and takes a picture.
- * No image service, no runtime rendering, no cold starts: the PNGs ship as
- * static files and only change when we redesign a card.
+ * sign crops off the Pelican chart, the real GLB models, the board's own 3D
+ * table), so this script points headless Chrome at each one and takes a
+ * picture. Every one is taken at twice its size and shrunk with sharp, so
+ * text and edges come out sharp:
+ *
+ *   board-3d   public/og/board-3d.webp (1200×630) and board-3d-2400.webp
+ *              (2400×1260): the board's picture in the app, and the art of
+ *              the board's card. Taken first, since that card shows it.
+ *   the cards  public/og/<id>.jpg, 1200×630, the size every site wants,
+ *              under WhatsApp's limit (it drops a preview picture over
+ *              about 300 kB).
  *
  * Usage:
  *   npm run dev                    # terminal 1, the cards render from the app
- *   npm run build:og               # terminal 2
- *   npm run build:og -- signs3d    # just one card
- *   DEV_URL=http://localhost:3000 npm run build:og
+ *   npm run build:og               # terminal 2, everything
+ *   npm run build:og -- signs3d    # just one
+ *   DEV_URL=http://localhost:5731 npm run build:og
+ *
+ * After a redraw, bump `OG_VERSION` in `app/lib/og-cards.ts` (and the `?v=`
+ * in `app/lib/board/poster.ts` for the still): WhatsApp and Facebook keep a
+ * link's picture by its address.
  *
  * Requires Google Chrome. `--enable-unsafe-swiftshader` is what lets the 3D
- * card render WebGL without a GPU; the flag only ever runs on a developer's
- * machine against localhost, never in production.
+ * pictures render WebGL without a GPU; the flag only ever runs on a
+ * developer's machine against localhost, never in production.
  */
-import { execFile } from "node:child_process";
-import { mkdir, rm, stat } from "node:fs/promises";
+import { mkdir, rm, stat, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
+
+import sharp from "sharp";
+import { rgbaToThumbHash, thumbHashToRGBA } from "thumbhash";
 
 import { runChrome } from "./lib/headless-chrome.mjs";
-
-const execFileAsync = promisify(execFile);
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = path.join(ROOT, "public", "og");
@@ -34,62 +48,34 @@ const DEV_URL = process.env.DEV_URL ?? "http://localhost:5730";
 
 const WIDTH = 1200;
 const HEIGHT = 630;
-/**
- * Pixels per CSS pixel. Social cards stay at 1 (1200×630 is what the sites
- * want). `SCALE=2` is for the board still, which is shown large on retina
- * phones and has to stay sharp there.
- */
-const SCALE = Number(process.env.SCALE ?? 1);
-
-/**
- * A school's slug (it must be on the dev server's board: `npm run db:seed`,
- * or `npm run livery:publish <slug> -- --live` locally): the board still is
- * taken with the learner's car in that school's paint and its logo on the
- * table, and saved as `<card>-<id>.png`, for the school's sales deck and
- * socials. The site's own cards are never taken this way.
- *   SPONSOR=heltz SCALE=2 DEV_URL=http://localhost:5740 npm run build:og -- board-3d
- */
-const SPONSOR = process.env.SPONSOR ?? "";
-const fileOf = (card) => (SPONSOR ? `${card.id}-${SPONSOR}` : card.id);
+/** Pixels per CSS pixel of every capture: shrunk afterwards. */
+const SCALE = 2;
 
 /**
  * Keep in step with OG_CARDS in `app/lib/og-cards.ts`.
  *
- * `minBytes` is a blank-frame tripwire. The 3D card sometimes screenshots
- * before SwiftShader has painted the models, and the failure is silent: you
- * get a perfectly valid PNG with three empty tiles. An empty card compresses
- * far smaller than one with three rendered signs in it, so a size floor
- * catches it and we retry rather than shipping a blank preview.
+ * `minBytes` is a blank-frame tripwire, on the raw capture. The 3D pictures
+ * sometimes shoot before SwiftShader has painted, and the failure is
+ * silent: a valid PNG with an empty scene. An empty one compresses far
+ * smaller than a painted one, so a size floor catches it and we retry.
  */
 const CARDS = [
-  // The 3D still of the board game, one per live school, with the cars in its
-  // paint (`app/lib/board/poster.ts` shows a different school each day). It
-  // comes first because the board's social card below shows it. For each
-  // school, capture it at twice the size, make a large and a small WebP,
-  // which `board-thumb.tsx` offers with srcset, then capture the card:
-  //   SPONSOR=heltz SCALE=2 npm run build:og -- board-3d
-  //   node scripts/school-stills.mjs heltz public/og/board-3d-heltz.png \
-  //     && rm public/og/board-3d-heltz.png
-  //   SPONSOR=heltz npm run build:og -- board
-  //   mv public/og/board-heltz.jpg seed/fixtures/liveries/heltz/stills/og.jpg
-  // then `npm run livery:publish heltz` (the stills go with the livery).
-  { id: "board-3d", settleMs: 25000, minBytes: 200_000 },
-  { id: "default", settleMs: 2500, minBytes: 20_000 },
-  // Shipped as a JPEG: as a PNG this card is about 300 kB, which is where
-  // WhatsApp starts dropping the preview picture. See JPEG_CARDS in
-  // `app/lib/og-cards.ts`.
-  { id: "board", settleMs: 3500, minBytes: 20_000, jpeg: 85 },
-  { id: "pelican", settleMs: 3500, minBytes: 20_000 },
+  { id: "board-3d", settleMs: 25000, minBytes: 400_000, still: true },
+  // Three 3D sign models through SwiftShader, like signs3d.
+  { id: "default", settleMs: 20000, minBytes: 150_000 },
+  { id: "board", settleMs: 4000, minBytes: 400_000 },
+  { id: "pelican", settleMs: 4000, minBytes: 80_000 },
   // WebGL through SwiftShader plus three GLB loads: this one needs room.
-  { id: "signs3d", settleMs: 20000, minBytes: 50_000 },
-  { id: "road-signs", settleMs: 3500, minBytes: 20_000 },
-  // The homepage's 3D still rather than a social card. Compress it afterwards:
-  //   sips -s format jpeg -s formatOptions 72 -Z 640 public/og/poster-3d.png \
-  //     --out public/assets/road-signs/3d-poster.jpg && rm public/og/poster-3d.png
-  { id: "poster-3d", settleMs: 20000, minBytes: 15_000 },
+  { id: "signs3d", settleMs: 20000, minBytes: 120_000 },
+  { id: "road-signs", settleMs: 4000, minBytes: 120_000 },
 ];
 
-/** How many times to re-shoot a card that comes back under its floor. */
+/** JPEG for the cards: mozjpeg, and full colour so red text stays crisp. */
+const CARD_JPEG = { quality: 86, mozjpeg: true, chromaSubsampling: "4:4:4" };
+/** WhatsApp has been known to drop a preview picture over about this. */
+const CARD_MAX_BYTES = 300_000;
+
+/** How many times to re-shoot a capture that comes back under its floor. */
 const MAX_ATTEMPTS = 4;
 
 const CHROME_CANDIDATES = [
@@ -126,12 +112,8 @@ async function assertDevServer() {
   }
 }
 
-async function capture(chrome, card, attempt = 1) {
-  const out = path.join(OUT_DIR, `${fileOf(card)}.png`);
-  const url = `${DEV_URL}/tools/og?card=${encodeURIComponent(card.id)}${
-    SPONSOR ? `&sponsor=${encodeURIComponent(SPONSOR)}` : ""
-  }`;
-  const settleMs = card.settleMs * attempt;
+async function capture(chrome, card, out, attempt) {
+  const url = `${DEV_URL}/tools/og?card=${encodeURIComponent(card.id)}`;
   await runChrome(
     chrome,
     [
@@ -148,40 +130,102 @@ async function capture(chrome, card, attempt = 1) {
       `--force-device-scale-factor=${SCALE}`,
       `--window-size=${WIDTH},${HEIGHT}`,
       // Lets the page's own timers, fonts and model loads finish before the
-      // shot without us guessing at a wall-clock sleep.
-      `--virtual-time-budget=${settleMs}`,
+      // shot without us guessing at a wall-clock sleep. Each retry waits
+      // longer: the failure is "not painted yet".
+      `--virtual-time-budget=${card.settleMs * attempt}`,
       `--screenshot=${out}`,
       url,
     ],
     { maxBuffer: 1024 * 1024 * 16 },
   );
-  const { size } = await stat(out);
-  return { out, size };
+  return (await stat(out)).size;
+}
+
+/** The board's still, at both sizes the app offers. */
+async function saveStill(raw) {
+  const files = [
+    { name: "board-3d-2400.webp", width: 2400, quality: 84 },
+    { name: "board-3d.webp", width: 1200, quality: 82 },
+  ];
+  const sizes = [];
+  for (const file of files) {
+    const out = path.join(OUT_DIR, file.name);
+    await sharp(raw)
+      .resize({ width: file.width, kernel: "lanczos3" })
+      .webp({ quality: file.quality, effort: 6, smartSubsample: true })
+      .toFile(out);
+    sizes.push(`${file.name} ${kB((await stat(out)).size)}`);
+  }
+  return sizes.join(", ");
 }
 
 /**
- * Re-encode a captured card as a JPEG and drop the PNG. Uses `sips`, which
- * ships with macOS, the same tool the poster steps above use.
+ * The still's blur, for while it loads (`app/lib/board/poster.gen.ts`): a
+ * ThumbHash, and that hash drawn as a tiny PNG at build time, so the page
+ * shows it from its first, server-drawn paint with no script or canvas on
+ * the phone. ThumbHash, not BlurHash: BlurHash turned the board's dark
+ * tarmac purple; ThumbHash keeps the colours and the picture's shape.
+ * Written after every capture, never during one: a file changing under the
+ * dev server reloads the page being photographed.
  */
-async function toJpeg(card) {
-  const png = path.join(OUT_DIR, `${fileOf(card)}.png`);
-  const jpg = path.join(OUT_DIR, `${fileOf(card)}.jpg`);
-  await execFileAsync("sips", [
-    "-s",
-    "format",
-    "jpeg",
-    "-s",
-    "formatOptions",
-    String(card.jpeg),
-    png,
-    "--out",
-    jpg,
-  ]);
-  await rm(png);
-  return (await stat(jpg)).size;
+const BLUR_FILE = path.join(ROOT, "app", "lib", "board", "poster.gen.ts");
+
+async function writeBlur() {
+  const still = path.join(OUT_DIR, "board-3d.webp");
+  // ThumbHash takes at most 100 pixels a side.
+  const { data, info } = await sharp(still)
+    .resize(100, Math.round((100 * HEIGHT) / WIDTH), { fit: "fill" })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const hash = rgbaToThumbHash(info.width, info.height, data);
+  const { w, h, rgba } = thumbHashToRGBA(hash);
+  // Drawn small: the browser's own smoothing does the rest when stretched.
+  const png = await sharp(Buffer.from(rgba), {
+    raw: { width: w, height: h, channels: 4 },
+  })
+    .removeAlpha()
+    .resize(16, 9, { kernel: "cubic" })
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+  const text = Buffer.from(hash).toString("base64");
+  const dataUrl = `data:image/png;base64,${png.toString("base64")}`;
+  await writeFile(
+    BLUR_FILE,
+    `// Written by \`npm run build:og\` from public/og/board-3d.webp. Do not edit.\n\n` +
+      `/** The board still's ThumbHash, base64. */\n` +
+      `export const BOARD_STILL_THUMBHASH = ${JSON.stringify(text)};\n\n` +
+      `/** That hash drawn as a 16×9 PNG: the still's placeholder. */\n` +
+      `export const BOARD_STILL_BLUR =\n  ${JSON.stringify(dataUrl)};\n`,
+  );
+  return `${text} (${png.length} B placeholder)`;
 }
 
+/** A social card, shrunk to 1200×630. */
+async function saveCard(card, raw) {
+  const out = path.join(OUT_DIR, `${card.id}.jpg`);
+  await sharp(raw)
+    .resize({ width: WIDTH, height: HEIGHT, kernel: "lanczos3" })
+    .flatten({ background: "#ffffff" })
+    .jpeg(CARD_JPEG)
+    .toFile(out);
+  const { size } = await stat(out);
+  if (size > CARD_MAX_BYTES) {
+    throw new Error(
+      `${card.id}.jpg is ${kB(size)}, over WhatsApp's ${kB(CARD_MAX_BYTES)}: simplify the card.`,
+    );
+  }
+  return `${card.id}.jpg ${kB(size)}`;
+}
+
+const kB = (bytes) => `${(bytes / 1024).toFixed(0)} kB`;
+
 async function main() {
+  // `--blur`: only redo the still's blur, from the file there is.
+  if (process.argv.includes("--blur")) {
+    console.log(`  blur  →  ${await writeBlur()}`);
+    return;
+  }
   const only = process.argv.slice(2).filter((a) => !a.startsWith("-"));
   const wanted = only.length ? CARDS.filter((c) => only.includes(c.id)) : CARDS;
 
@@ -198,23 +242,21 @@ async function main() {
 
   for (const card of wanted) {
     process.stdout.write(`  ${card.id.padEnd(12)} `);
+    const raw = path.join(os.tmpdir(), `dr-og-${card.id}-${process.pid}.png`);
     let size = 0;
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-      // Each retry waits longer: the failure mode is "not painted yet", so
-      // more time is exactly the fix.
-      ({ size } = await capture(chrome, card, attempt));
+      size = await capture(chrome, card, raw, attempt);
       if (size >= card.minBytes) break;
       process.stdout.write(`(blank, retry ${attempt}) `);
-      if (attempt === MAX_ATTEMPTS) failed.push(card.id);
     }
-    let ext = "png";
-    if (card.jpeg && size >= card.minBytes) {
-      size = await toJpeg(card);
-      ext = "jpg";
+    if (size < card.minBytes) {
+      failed.push(card.id);
+      console.log("blank");
+      continue;
     }
-    console.log(
-      `${(size / 1024).toFixed(0)} kB  →  public/og/${fileOf(card)}.${ext}`,
-    );
+    const saved = card.still ? await saveStill(raw) : await saveCard(card, raw);
+    await rm(raw);
+    console.log(`→  public/og/: ${saved}`);
   }
 
   if (failed.length) {
@@ -224,7 +266,10 @@ async function main() {
     );
   }
 
-  console.log(`\n${wanted.length} card(s) captured at ${WIDTH}×${HEIGHT}.`);
+  if (wanted.some((c) => c.still)) {
+    console.log(`  blur         →  ${await writeBlur()}`);
+  }
+  console.log(`\n${wanted.length} picture(s) captured.`);
 }
 
 main().catch((err) => {

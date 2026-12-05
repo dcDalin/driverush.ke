@@ -8,8 +8,6 @@
  * blue lettering, the hard edge of a stripe. Near-lossless keeps every edge;
  * its pixels packed by the lossless coder are the same picture in a file up
  * to a fifth smaller on photo-like paint (Heltz's).
- *
- * The board stills are screenshots of the 3D table, so they are lossy WebP.
  */
 import { writeFileSync } from "node:fs";
 
@@ -34,20 +32,4 @@ export async function saveCrisp(input, file) {
   );
   writeFileSync(file, best);
   return best.length;
-}
-
-/** The board stills' widths and quality: shown large on retina phones. */
-export const STILLS = [
-  { name: "poster-2400.webp", width: 2400, quality: 82 },
-  { name: "poster.webp", width: 1200, quality: 80 },
-];
-
-/** Saves a captured board still (a PNG, twice the card size) as both stills. */
-export async function saveStills(capture, dir) {
-  for (const still of STILLS) {
-    await sharp(capture)
-      .resize({ width: still.width, withoutEnlargement: true })
-      .webp({ quality: still.quality, effort: 6 })
-      .toFile(`${dir}/${still.name}`);
-  }
 }

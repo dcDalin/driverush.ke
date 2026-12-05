@@ -125,11 +125,7 @@ export function liveryFiles(dir: string) {
     existsSync(join(dir, sub))
       ? readdirSync(join(dir, sub)).map((f) => `${sub}/${f}`)
       : [];
-  const plan = planLivery([
-    ...readdirSync(dir),
-    ...inside("thumbs"),
-    ...inside("stills"),
-  ]);
+  const plan = planLivery([...readdirSync(dir), ...inside("thumbs")]);
   if (plan.missing.length > 0) {
     throw new Error(`Missing in ${dir}: ${plan.missing.join(", ")}`);
   }
@@ -201,7 +197,6 @@ export async function uploadLivery(
         mono: at("marks:mono"),
       } as NonNullable<Json>,
       thumbs: prefixed("thumb:") as NonNullable<Json>,
-      stills: prefixed("still:") as NonNullable<Json>,
     } satisfies Database["public"]["Tables"]["school_liveries"]["Insert"],
   };
 }

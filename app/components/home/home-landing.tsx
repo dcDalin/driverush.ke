@@ -18,7 +18,6 @@
 import * as React from "react";
 import { Link } from "react-router";
 
-import { SponsorCredit } from "~/components/board/sponsor-credit";
 import { useCourseStart } from "~/components/board/use-course-start";
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon, PlayIcon } from "~/components/brand/icons";
@@ -34,7 +33,6 @@ import { analytics } from "~/lib/analytics";
 import { signInHref, signUpHref } from "~/lib/auth/hrefs";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { freeLabel } from "~/lib/board/free-copy";
-import { posterSchool } from "~/lib/board/poster";
 import { HOME_DEMO } from "~/lib/lesson/home-demo";
 import { SIGN_COUNT } from "~/lib/road-signs";
 import { ROUND_SIZE } from "~/lib/trainer-rounds";
@@ -95,13 +93,6 @@ function Hero({ href, onStart }: { href: string; onStart: () => void }) {
               Level 1 is your first drive. {COURSE_LEVELS.length} levels to the
               mock test.
             </p>
-            {/* Whose car is in the picture: the school on the board today. */}
-            <SponsorCredit
-              sponsor={posterSchool()}
-              lead="Car by"
-              place="course"
-              className="justify-center text-ink-3"
-            />
           </CourseStart>
         </div>
         <Button asChild variant="quiet">

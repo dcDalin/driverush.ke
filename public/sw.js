@@ -70,9 +70,9 @@ const SHELL = [
 /**
  * The board's cars and their menu pictures, from `app/lib/board/cars.ts`, and
  * the classroom's signs chart (`components/board/table/room.tsx`). The
- * board's still is one per driving school, a different one each day
- * (`app/lib/board/poster.ts`), so it is not saved here: it is kept once seen,
- * like any other picture.
+ * board's still (`app/lib/board/poster.ts`) comes in two sizes and the
+ * phone picks one, so it is not saved here: it is kept once seen, like any
+ * other picture.
  */
 const BOARD_FILES = [
   "/assets/board/cars/saloon.glb?v=8",

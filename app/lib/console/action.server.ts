@@ -184,12 +184,8 @@ export async function consoleAction(
     }
     const saved = await consoleDb.createLiveryDraft(supabase, v.draft);
     if (saved.error) return reply(saved, "");
-    // Its id, so the console can take its board pictures next.
     return dataWithSuccess(
-      {
-        ok: true as const,
-        liveryId: (saved.data as { id: string } | null)?.id ?? null,
-      },
+      { ok: true as const },
       "Livery saved as a draft. Preview it, then publish.",
       { headers },
     );
@@ -390,15 +386,6 @@ export async function consoleAction(
       return reply(
         await consoleDb.deleteLivery(supabase, v.liveryId),
         "Livery deleted.",
-      );
-    case "save-livery-stills":
-      return reply(
-        await consoleDb.setLiveryStills(supabase, v.liveryId, {
-          poster: v.poster,
-          poster_2400: v.poster_2400,
-          og: v.og,
-        }),
-        "Board pictures saved. The site shows them within a few minutes.",
       );
     case "end-sponsorship":
       return reply(

@@ -7,16 +7,14 @@
  * read as parts of one thing and each shows what you do in it:
  *
  * - `theory`: a decision on a real road (a crossing, someone on it);
- * - `board`: the board's roundabout, with cars going round it. The car
- *   coming up to it is the learner's, in the paint of the driving school
- *   on the board today, as the board's own cars are;
+ * - `board`: the game's own 3D table, a still (`lib/board/poster.ts`);
  * - `signs`: the signs themselves.
  *
  * `view` is how it is framed: `tile` for a card's picture, `banner` for a
  * wide strip across the top of one (`course-start.tsx`).
  *
- * They are drawings, not files: nothing to keep in step with a script, and
- * sharp at any size.
+ * Theory and signs are drawings, not files: nothing to keep in step with a
+ * script, and sharp at any size.
  */
 import {
   GRASS,
@@ -25,7 +23,6 @@ import {
   PAVEMENT,
   TAR,
   WHITE,
-  YELLOW,
   Zebra,
 } from "~/components/course/cover/paint";
 import {
@@ -35,8 +32,11 @@ import {
   Thing,
   Vehicle,
 } from "~/components/course/cover/stage";
-import { CAR, LiveryCar } from "~/components/course/livery-car";
-import { posterPath, posterSchool } from "~/lib/board/poster";
+import {
+  BOARD_STILL,
+  BOARD_STILL_SRCSET,
+  boardStillBlur,
+} from "~/lib/board/poster";
 import { camera } from "~/lib/lesson/iso";
 import { cn } from "~/lib/utils";
 
@@ -57,13 +57,10 @@ const CAM = camera(YAW);
  * (in the picture's units): a tile is 16 by 10, a banner 2 by 1. The
  * crossing is framed close, so the people on it read at a tile's size.
  */
-const FRAME: Record<CoverView, Record<"theory" | "board", number>> = {
-  tile: { theory: 250, board: 330 },
-  banner: { theory: 300, board: 380 },
-};
+const FRAME: Record<CoverView, number> = { tile: 250, banner: 300 };
 
-function cropOf(course: "theory" | "board", view: CoverView) {
-  const w = FRAME[view][course];
+function cropOf(view: CoverView) {
+  const w = FRAME[view];
   const h = view === "tile" ? (w * 10) / 16 : w / 2;
   const [x, y] = CAM.project(W / 2, H / 2);
   return { x: x - w / 2, y: y - h / 2 - 10, w, h };
@@ -79,12 +76,9 @@ const LABEL: Record<CourseId, string> = {
   theory:
     "A car waits at a pedestrian crossing while someone walks across, on a little model street.",
   board:
-    "The Model Town Board's roundabout as a little model, with cars going round it.",
+    "A car on the Model Town Board's roundabout, the green island behind it.",
   signs: "Three road signs beside a road: STOP, GIVE WAY and a 50 limit.",
 };
-
-const BOARD_COVER_ALT =
-  "A driving school's car on the Model Town Board's roundabout, the green island and the school's banner behind it.";
 
 export function CourseCover({
   course,
@@ -96,25 +90,23 @@ export function CourseCover({
   className?: string;
 }) {
   // The board is the real 3D table (owner, 2026-12-04: the drawing "doesn't
-  // make users want to play"): low beside today's school's car on the
-  // roundabout, its banner behind (`/tools/og?card=board-3d`, `poster.ts`).
-  // The drawing stays for a day with no school's still.
-  const school = course === "board" ? posterSchool() : null;
-  if (course === "board" && school?.stills.poster) {
-    const small = posterPath(school);
+  // make users want to play"), one still for everyone (`poster.ts`).
+  if (course === "board") {
     return (
       <img
-        src={small}
-        srcSet={`${small} 1200w, ${posterPath(school, 2400)} 2400w`}
+        src={BOARD_STILL}
+        srcSet={BOARD_STILL_SRCSET}
         sizes="(min-width: 40rem) 36rem, 100vw"
-        alt={BOARD_COVER_ALT}
+        alt={LABEL.board}
         width={1200}
         height={630}
         decoding="async"
+        // its blur until it arrives, placed as the picture is
+        style={boardStillBlur(view === "banner" ? "50% 75%" : "50% 65%")}
         className={cn(
           "block h-full w-full object-cover",
-          // The car sits right of the middle and low: a banner keeps it.
-          view === "banner" ? "object-[60%_70%]" : "object-[62%_60%]",
+          // The car sits low in the middle: a banner keeps it.
+          view === "banner" ? "object-[50%_75%]" : "object-[50%_65%]",
           className,
         )}
       />
@@ -140,13 +132,13 @@ export function CourseCover({
       width={W}
       height={H}
       yaw={YAW}
-      crop={cropOf(course, view)}
+      crop={cropOf(view)}
       slice
-      label={LABEL[course]}
+      label={LABEL.theory}
       className={cn("h-full", className)}
     >
       <rect x={-200} y={-200} width={W + 400} height={H + 400} fill={GRASS} />
-      {course === "theory" ? <Crossing /> : <Roundabout />}
+      <Crossing />
     </IsoStage>
   );
 }
@@ -156,21 +148,15 @@ export const COVER_PICTURES = picturesOf(YAW, {
   you: [0],
   "saloon-white": [-180],
   "car-blue": [180],
-  "car-red": [32],
-  "car-white": [240],
-  "car-silver": [128],
   matatu: [180],
   "child-stand": [90],
   "woman-walk": [90],
   "tree-large": undefined,
   "tree-palm": undefined,
   "tree-oak": undefined,
-  "tree-round": undefined,
-  "tree-small": undefined,
   bush: undefined,
   shop: undefined,
   lamp: undefined,
-  "house-a": undefined,
   "house-b": undefined,
 });
 
@@ -271,99 +257,6 @@ function Crossing() {
       <Thing name="tree-palm" x={74} y={200} />
       <Thing name="bush" x={150} y={186} />
       <Thing name="tree-oak" x={300} y={196} />
-    </>
-  );
-}
-
-/** The livery car is drawn bigger than a scene's: bring it to scale. */
-const LEARNER = 39 / CAR.length;
-
-// ---- board: the roundabout ---------------------------------------------------
-
-function Roundabout() {
-  const cx = W / 2;
-  const cy = H / 2;
-  const outer = 84;
-  const island = 34;
-  const lane = (outer + island) / 2;
-  const arm = 60;
-  /** A car on the ring, `a` degrees round from the right, going clockwise. */
-  const onRing = (a: number, r: number) => {
-    const rad = (a * Math.PI) / 180;
-    return {
-      x: Math.round((cx + Math.cos(rad) * r) * 10) / 10,
-      y: Math.round((cy + Math.sin(rad) * r) * 10) / 10,
-      heading: a + 90,
-    };
-  };
-  const dash = { stroke: WHITE, strokeWidth: 2, strokeDasharray: "12 9" };
-  const Car = ({
-    x,
-    y,
-    heading,
-    name,
-  }: {
-    x: number;
-    y: number;
-    heading: number;
-    name: "car-red" | "car-white" | "car-silver";
-  }) => (
-    <At x={x} y={y}>
-      <Vehicle name={name} heading={heading} />
-    </At>
-  );
-  return (
-    <>
-      {/* the four arms, edged in the board's yellow */}
-      <rect
-        x={-200}
-        y={cy - arm / 2 - 2}
-        width={W + 400}
-        height={arm + 4}
-        fill={YELLOW}
-      />
-      <rect
-        x={cx - arm / 2 - 2}
-        y={-200}
-        width={arm + 4}
-        height={H + 400}
-        fill={YELLOW}
-      />
-      <circle cx={cx} cy={cy} r={outer + 2} fill={YELLOW} />
-      <rect x={-200} y={cy - arm / 2} width={W + 400} height={arm} fill={TAR} />
-      <rect x={cx - arm / 2} y={-200} width={arm} height={H + 400} fill={TAR} />
-      <circle cx={cx} cy={cy} r={outer} fill={TAR} />
-      <line x1="0" y1={cy} x2={cx - outer - 6} y2={cy} {...dash} />
-      <line x1={cx + outer + 6} y1={cy} x2={W} y2={cy} {...dash} />
-      <line x1={cx} y1="0" x2={cx} y2={cy - outer - 6} {...dash} />
-      <line x1={cx} y1={cy + outer + 6} x2={cx} y2={H} {...dash} />
-      <circle cx={cx} cy={cy} r={lane} fill="none" {...dash} />
-      <circle cx={cx} cy={cy} r={island + 2} fill={YELLOW} />
-      <circle cx={cx} cy={cy} r={island} fill={GRASS} />
-      <Thing name="tree-round" x={cx} y={cy + 4} size={1.3} />
-      <Car {...onRing(-58, lane + 12)} name="car-red" />
-      <Car {...onRing(150, lane - 12)} name="car-white" />
-      <Car {...onRing(38, lane + 12)} name="car-silver" />
-      {/* You, coming up to it on the left of your road, in the paint of
-          the school on the board today (the same school on the server and
-          in the browser: it goes by the day). On the side road, so a
-          banner's crop never cuts it. */}
-      <At x={56} y={cy - arm / 4}>
-        <g transform={`scale(${LEARNER})`}>
-          <LiveryCar
-            sponsor={posterSchool()}
-            heading={0}
-            paintId="cover-car-paint"
-          />
-        </g>
-      </At>
-      <At x={W - 34} y={cy + arm / 4}>
-        <Vehicle name="matatu" heading={180} />
-      </At>
-      <Thing name="tree-oak" x={40} y={30} />
-      <Thing name="house-a" x={300} y={26} size={0.7} />
-      <Thing name="tree-palm" x={310} y={200} />
-      <Thing name="tree-small" x={50} y={196} />
     </>
   );
 }

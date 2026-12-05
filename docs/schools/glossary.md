@@ -45,10 +45,9 @@ how much) are left out on purpose: they live in
 - **Bearer:** Who pays Paystack's fee on a payment. On a school pass it is the
   school's share (`bearer: "subaccount"`), so DriveRush always receives its
   share whole. [Payments](payments.md).
-- **Board pictures, board stills:** Pictures of the 3D table in a school's
-  livery, low beside its car on the roundabout: the site's picture of the
-  board and its share card (`poster`, `poster_2400`, `og`). Taken in the
-  console (Board pictures) or by script. [Media](media.md#board-pictures-from-the-console-owner-2026-12-04).
+- **Board still:** The site's one picture of the 3D board, plain cars, in
+  `public/og/` with its blur. Schools' liveries had their own until
+  2026-12-05. [Media](media.md#the-sites-board-picture-owner-2026-12-05).
 - **Book:** One set of accounts in the ledger: DriveRush's own, and one per
   school that is the school's statement with DriveRush and Paystack
   (`ledger_books`). [Payments](payments.md#the-books-owner-2026-11-28).

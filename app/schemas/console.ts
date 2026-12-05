@@ -98,7 +98,6 @@ export const LiveryDraftRowSchema = z.object({
   posters: z.object({ logo: MediaPath, lessons: MediaPath }),
   marks: z.object({ full: MediaPath, mono: MediaPath }),
   thumbs: z.record(z.string(), MediaPath),
-  stills: z.record(z.string(), MediaPath),
 });
 export type LiveryDraftRow = z.infer<typeof LiveryDraftRowSchema>;
 
@@ -129,15 +128,6 @@ export const ConsoleActionSchema = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("publish-livery"), liveryId: IdSchema }),
   z.object({ intent: z.literal("retire-livery"), liveryId: IdSchema }),
   z.object({ intent: z.literal("delete-livery"), liveryId: IdSchema }),
-  // The board pictures photographed in the console (`board-stills.ts`):
-  // school-media paths, which the table's check holds to the school.
-  z.object({
-    intent: z.literal("save-livery-stills"),
-    liveryId: IdSchema,
-    poster: MediaPath,
-    poster_2400: MediaPath,
-    og: MediaPath,
-  }),
   z.object({ intent: z.literal("end-sponsorship"), sponsorshipId: IdSchema }),
   z.object({
     intent: z.literal("revoke-role"),

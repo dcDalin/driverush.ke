@@ -1,6 +1,6 @@
 /**
  * What a livery folder holds (`seed/fixtures/liveries/<slug>/`, written by
- * `npm run build:sponsors`, `build:car-thumbs` and `build:og`), and how its
+ * `npm run build:sponsors` and `build:car-thumbs`), and how its
  * files map onto a `school_liveries` row. One description for the console's
  * folder upload and for the seed, so both expect the same files.
  *
@@ -11,12 +11,11 @@
  *   poster-logo.webp, poster-lessons.webp
  *   logo.webp, logo-mono.webp        the marks drawn on the board
  *   thumbs/<car>.webp                car menu pictures (optional)
- *   stills/poster.webp, poster-2400.webp, og.jpg   board stills (optional)
  *   livery.json                      label, colours, roof board size
  *
- * Folders made before 2026-11-29 have `logo.png`, `logo-mono.png`,
- * `poster.jpg` and `poster-2400.jpg`; those names still count. The social
- * card stays a JPEG: WhatsApp and Facebook previews want JPEG or PNG.
+ * Folders made before 2026-11-29 have `logo.png` and `logo-mono.png`;
+ * those names still count. A `stills/` folder (board pictures, until
+ * 2026-12-05) is left out: the site's pictures are its own (`public/og/`).
  */
 import { z } from "zod";
 
@@ -62,17 +61,6 @@ const MARKS = [
   ["marks:mono", ["logo-mono.webp", "logo-mono.png"]],
 ] as const;
 
-const STILLS = [
-  ["still:poster", ["stills/poster.webp", "stills/poster.jpg"]],
-  ["still:poster_2400", ["stills/poster-2400.webp", "stills/poster-2400.jpg"]],
-  ["still:og", ["stills/og.jpg"]],
-] as const;
-
-/** The still names a file picked on its own (no folder) may have. */
-export const STILL_FILE_NAMES: readonly string[] = STILLS.flatMap(([, names]) =>
-  names.map((n) => n.slice("stills/".length)),
-);
-
 /**
  * The parts found among a folder's file names (relative to the folder),
  * and the required ones that are missing.
@@ -110,10 +98,6 @@ export function planLivery(names: readonly string[]) {
   const roof: LiveryPart[] = have.has("topboard.webp")
     ? [{ key: "top_board", name: "topboard.webp", required: false }]
     : [];
-  const stills: LiveryPart[] = STILLS.flatMap(([key, names]) => {
-    const name = names.find((n) => have.has(n));
-    return name ? [{ key, name, required: false }] : [];
-  });
   const missing = [
     ...(cars.length === 0 ? ["at least one car's wrap4-hi and -lo"] : []),
     ...required.filter((p) => !have.has(p.name)).map((p) => p.name),
@@ -125,11 +109,10 @@ export function planLivery(names: readonly string[]) {
       ...required.filter((p) => have.has(p.name)),
       ...roof,
       ...thumbs,
-      ...stills,
     ],
     missing,
     hasMeta: have.has("livery.json"),
-    counts: { cars: cars.length, thumbs: thumbs.length, stills: stills.length },
+    counts: { cars: cars.length, thumbs: thumbs.length },
     /** The folder has a roof board (`topboard.webp`). */
     roofBoard: roof.length > 0,
   };
@@ -183,7 +166,6 @@ export function liveryRow(
     posters: { logo: at("poster:logo"), lessons: at("poster:lessons") },
     marks: { full: at("marks:full"), mono: at("marks:mono") },
     thumbs: prefixed("thumb:"),
-    stills: prefixed("still:"),
   };
 }
 

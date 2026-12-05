@@ -162,6 +162,20 @@ export function holdForStaff(id: string | null): void {
 }
 
 /**
+ * The site's own pictures of the board (`/tools/og?card=board-3d`): plain
+ * cars, no school, whatever the turns or the entitlement say. The pictures
+ * are the same for every school (owner, 2026-12-05), so none wears one's
+ * paint.
+ */
+export function holdPlain(): void {
+  if (typeof window === "undefined") return;
+  held = true;
+  staffHeld = true;
+  waiting = true;
+  show(null, { remember: false });
+}
+
+/**
  * A new task or level is starting: the next live school takes the board. The
  * first task after a school was picked or asked for keeps it.
  *

@@ -62,8 +62,6 @@ export type Sponsor = {
   };
   /** Car menu pictures in the school's paint. */
   thumbs: Partial<Record<BoardCarId, string>>;
-  /** The board's still pictures and social card in the school's paint. */
-  stills: { poster?: string; poster2400?: string; og?: string };
   /** The school's site, for "Book lessons". */
   url?: string;
   /** Sponsoring now: its cars take turns for guests and free learners. */
@@ -162,13 +160,6 @@ export function toSponsor(row: BoardSchool, base: string): Sponsor {
           Object.entries(livery.thumbs).map(([car, p]) => [car, url(p)]),
         ) as Partial<Record<BoardCarId, string>>)
       : {},
-    stills: {
-      poster: livery?.stills.poster ? url(livery.stills.poster) : undefined,
-      poster2400: livery?.stills.poster_2400
-        ? url(livery.stills.poster_2400)
-        : undefined,
-      og: livery?.stills.og ? url(livery.stills.og) : undefined,
-    },
     url: profile?.website_url ?? undefined,
     live: row.sponsoring && livery !== null,
     liveryId: livery?.id,
@@ -178,12 +169,6 @@ export function toSponsor(row: BoardSchool, base: string): Sponsor {
 // ── The store ─────────────────────────────────────────────────────────────
 
 let schools: readonly Sponsor[] = [];
-/**
- * When the list was loaded (ms): the day a school is shown for
- * (`poster.ts`) is the data's, so a page drawn on the server and woken in
- * the browser, even days later from a prerendered file, picks the same one.
- */
-let loadedAt: number | null = null;
 /** Shown on top of the list for this tab only (a staff preview). */
 let preview: Sponsor | null = null;
 const listeners = new Set<() => void>();
@@ -200,17 +185,11 @@ function notify() {
  */
 export function primeCatalog(
   list: readonly Sponsor[],
-  { announce = false, at }: { announce?: boolean; at?: number } = {},
+  { announce = false }: { announce?: boolean } = {},
 ) {
-  if (at !== undefined) loadedAt = at;
   if (list === schools) return;
   schools = list;
   if (announce) notify();
-}
-
-/** When the schools were loaded (ms), or now if they never were. */
-export function catalogAt(): number {
-  return loadedAt ?? Date.now();
 }
 
 /** A staff preview of a draft livery, in this tab only. */
@@ -317,7 +296,7 @@ export function useCatalogRefresh(loadedAt: number | null) {
       .then((response) => (response.ok ? response.json() : null))
       .then((body: { schools?: Sponsor[] } | null) => {
         if (body?.schools) {
-          primeCatalog(body.schools, { announce: true, at: Date.now() });
+          primeCatalog(body.schools, { announce: true });
         }
       })
       .catch(() => {});

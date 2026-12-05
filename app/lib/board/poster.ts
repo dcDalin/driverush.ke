@@ -1,85 +1,38 @@
 /**
- * The board's picture (`board-thumb.tsx`) and its social card show the cars
- * in a driving school's paint, as the game does. The schools pay to be seen,
- * so the site's own picture is shared fairly: one still per sponsoring
- * school (its livery's `stills`, in Supabase Storage), a different school
- * each day, in turn. With none, the plain card (`/og/board.jpg`).
+ * The board's picture: a still of the game's own table, low beside the
+ * learner's car on the roundabout, the island behind it. One picture,
+ * shipped with the site (`public/og/`), so development, staging and
+ * production all show the same one (owner, 2026-12-05: no picture that
+ * changes with the day or the school). Its cars are plain: no school's
+ * paint, so no school is shown over the others.
  *
- * The day is the UTC day of the data (`catalogAt`: when the root loaded
- * the schools), not the clock's, so a page drawn on the server and the
- * same page woken in the browser pick the same school, even a prerendered
- * page opened days after its build.
- *
- * Stills are taken from `/tools/og?card=board-3d&sponsor=<slug>` by
- * `scripts/build-og-images.mjs` and published with the school's livery
- * (`npm run livery:publish`).
+ * `board-thumb.tsx` and `course-cover.tsx` offer both sizes with srcset;
+ * the board's social card (`/og/board.jpg`) and the share picture are made
+ * from it. Taken from `/tools/og?card=board-3d` by
+ * `scripts/build-og-images.mjs` (`npm run build:og`).
  */
-import {
-  catalog,
-  catalogAt,
-  liveSchools,
-  type Sponsor,
-} from "./school-catalog";
+import type { CSSProperties } from "react";
 
-const DAY_MS = 86_400_000;
-const PLAIN_STILL = "/og/board.jpg";
+import { BOARD_STILL_BLUR } from "./poster.gen";
 
-/** The sponsoring schools with a still, in the list's order. */
-export function posterSchools(list: readonly Sponsor[] = catalog()) {
-  return liveSchools(list).filter((s) => s.stills.poster);
-}
+/** The still, 1200 x 630. */
+export const BOARD_STILL = "/og/board-3d.webp?v=2";
+/** The same at 2400 x 1260, for sharp screens. */
+export const BOARD_STILL_2X = "/og/board-3d-2400.webp?v=2";
 
-/** The school whose still is shown today, if any. */
-export function posterSchool(
-  now = catalogAt(),
-  list: readonly Sponsor[] = catalog(),
-): Sponsor | null {
-  const schools = posterSchools(list);
-  if (schools.length === 0) return null;
-  return schools[Math.floor(now / DAY_MS) % schools.length]!;
-}
-
-/** The board still for a school, 1200 or 2400 pixels wide. */
-export function posterPath(
-  school: Sponsor | null,
-  width: 1200 | 2400 = 1200,
-): string {
-  const still =
-    width === 2400
-      ? (school?.stills.poster2400 ?? school?.stills.poster)
-      : school?.stills.poster;
-  return still ?? PLAIN_STILL;
-}
-
-/** The board's social card for a school. */
-export function boardCardPath(school: Sponsor | null): string {
-  return school?.stills.og ?? PLAIN_STILL;
-}
-
-/** The schools as the root's loader gave them, and when (ms). */
-export type LoadedSchools = { schools: readonly Sponsor[]; at: number };
+/** Both, for an `<img srcSet>`. */
+export const BOARD_STILL_SRCSET = `${BOARD_STILL} 1200w, ${BOARD_STILL_2X} 2400w`;
 
 /**
- * The board's schools from a page's `meta` matches (the root's loader
- * data), so a page's head picks the same school on the server and in the
- * browser: `meta` runs in the head, before the root fills the catalog in
- * the browser, and a prerendered page is opened on a later day than it was
- * built (the day is the data's, `schoolsAt`, not the clock's).
+ * The still's blur under it while it loads (`poster.gen.ts`, a ThumbHash
+ * drawn at build time): the `<img>`'s own background, placed as its
+ * `object-position` places the picture, so the blur and the still line up.
+ * No script: it is there from the first paint.
  */
-export function rootSchools(
-  matches: readonly unknown[],
-): LoadedSchools | undefined {
-  for (const match of matches) {
-    const m = match as {
-      id?: string;
-      loaderData?: unknown;
-      data?: unknown;
-    } | null;
-    if (m?.id !== "root") continue;
-    const data = (m.loaderData ?? m.data) as
-      { schools?: readonly Sponsor[]; schoolsAt?: number } | undefined;
-    if (!data?.schools) return undefined;
-    return { schools: data.schools, at: data.schoolsAt ?? Date.now() };
-  }
-  return undefined;
+export function boardStillBlur(position: string): CSSProperties {
+  return {
+    backgroundImage: `url("${BOARD_STILL_BLUR}")`,
+    backgroundSize: "cover",
+    backgroundPosition: position,
+  };
 }

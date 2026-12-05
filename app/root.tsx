@@ -79,7 +79,7 @@ export async function loader() {
     loadActivePromos(),
   ]);
   const at = Date.now();
-  primeCatalog(schools, { at });
+  primeCatalog(schools);
   primePromos(promos);
   return {
     schools,
@@ -341,9 +341,7 @@ export default function App() {
   const loaderData = useRouteLoaderData<typeof loader>("root");
   // The board's schools, set before any child renders (server and browser
   // alike), then kept fresh in a page the installed app has kept for long.
-  primeCatalog((loaderData?.schools ?? NO_SCHOOLS) as readonly Sponsor[], {
-    at: loaderData?.schoolsAt,
-  });
+  primeCatalog((loaderData?.schools ?? NO_SCHOOLS) as readonly Sponsor[]);
   useCatalogRefresh(loaderData?.schoolsAt ?? null);
   // The promotions shown now, primed the same way (`usePromos()` reads them).
   primePromos((loaderData?.promos ?? NO_PROMOS) as readonly Promo[]);

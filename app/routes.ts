@@ -253,11 +253,6 @@ export default [
             ]),
             route("livery", "routes/console/school-livery.tsx", [
               route("upload", "routes/console/school-livery-upload.tsx"),
-              // Its board pictures, taken in the browser (`board-stills.ts`).
-              route(
-                ":liveryId/stills",
-                "routes/console/school-livery-stills.tsx",
-              ),
               route(
                 ":liveryId/:verb",
                 "routes/console/school-livery-confirm.tsx",

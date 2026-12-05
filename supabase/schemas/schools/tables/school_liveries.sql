@@ -4,7 +4,7 @@
 -- A school's look on the board, made by DriveRush with the art pipeline
 -- (scripts/sponsor-art, `npm run livery:publish`): car wraps per car model,
 -- roof board, classroom banner and posters, the traced marks for the brass
--- plates, car menu thumbnails and the site's board stills. Every value is a
+-- plates and car menu thumbnails. Every value is a
 -- path in the school-media bucket. A draft is staff-only; at most one is
 -- live per school; board_schools() hands the live one to the app.
 create table public.school_liveries (
@@ -38,7 +38,6 @@ create table public.school_liveries (
   -- The marks drawn on the board: { "full": path, "mono": path }.
   marks jsonb not null check (private.valid_media_paths(marks, school_id) and marks ? 'full' and marks ? 'mono'),
   thumbs jsonb not null default '{}'::jsonb check (thumbs = '{}'::jsonb or private.valid_media_paths(thumbs, school_id)),
-  stills jsonb not null default '{}'::jsonb check (stills = '{}'::jsonb or private.valid_media_paths(stills, school_id)),
   -- Who made it: the staff member signed in (the console, livery:publish).
   created_by uuid default auth.uid() references auth.users (id) on delete set null,
   created_at timestamptz not null default now(),
@@ -52,4 +51,4 @@ create index school_liveries_school_idx on public.school_liveries (school_id, cr
 create index school_liveries_created_by_idx on public.school_liveries (created_by);
 
 comment on table public.school_liveries is
-  'A school''s board livery (car wraps, roof board, banner, posters, marks, thumbs, stills) as school-media paths. Staff only.';
+  'A school''s board livery (car wraps, roof board, banner, posters, marks, thumbs) as school-media paths. Staff only.';

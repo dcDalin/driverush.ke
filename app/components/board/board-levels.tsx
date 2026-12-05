@@ -23,7 +23,6 @@ import * as React from "react";
 import { Link } from "react-router";
 
 import { CourseLabel } from "~/components/board/course-label";
-import { SponsorCredit } from "~/components/board/sponsor-credit";
 import { TestCard } from "~/components/board/test-card";
 import { Icon } from "~/components/brand/icon";
 import {
@@ -47,7 +46,6 @@ import {
   unitState,
   weakestDrive,
 } from "~/lib/board/curriculum";
-import { posterSchool } from "~/lib/board/poster";
 import {
   BOARD_LEVELS_PATH,
   BOARD_PLAY_PATH,
@@ -191,13 +189,6 @@ export function CourseCard({
             </Link>
           </Button>
         )}
-        {/* Whose car is in the picture: the school on the board today. */}
-        <SponsorCredit
-          sponsor={posterSchool()}
-          lead="Car by"
-          place="course"
-          className="justify-center text-ink-3"
-        />
       </CourseStart>
 
       {/* After a finished level, not before: a first visit is not asked for

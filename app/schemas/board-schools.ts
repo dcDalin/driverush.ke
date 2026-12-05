@@ -37,11 +37,6 @@ export const BoardLiverySchema = z.object({
     .nullable(),
   marks: z.object({ full: MediaPathSchema, mono: MediaPathSchema }),
   thumbs: z.record(z.string(), MediaPathSchema),
-  stills: z.object({
-    poster: MediaPathSchema.optional(),
-    poster_2400: MediaPathSchema.optional(),
-    og: MediaPathSchema.optional(),
-  }),
 });
 export type BoardLivery = z.infer<typeof BoardLiverySchema>;
 

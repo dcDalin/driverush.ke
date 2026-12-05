@@ -142,7 +142,7 @@ matrix of who is covered is in [testing.md](testing.md).
 | `npm run board:stills`             | Photographs the 3D board on each painted part, for the board words' popups ([lessons.md](lessons.md))                                     |
 | `npm run build:brand`              | Draws every icon from the mark in `app/lib/brand-mark.ts`                                                                                 |
 | `npm run build:pwa`                | Takes the installed app's install screenshots                                                                                             |
-| `npm run build:og`                 | Captures the social cards; `board-3d` is the board's 3D cover (the console's Board pictures takes it per livery)                          |
+| `npm run build:og`                 | Draws the site's pictures into `public/og/`: the board's 3D still and every social card, at 2x, the same on every environment             |
 | `npm run build:sign-images`        | One picture per sign page, and the printable signs chart                                                                                  |
 | `npm run build:board-pdf`          | The Model Town Board questions as a PDF to print                                                                                          |
 | `npm run ping-indexnow`            | Tells Bing and the other IndexNow search engines about the sitemap's pages                                                                |

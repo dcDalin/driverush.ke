@@ -6,7 +6,7 @@ import {
   VerifyEmailCodeSchema,
 } from "./auth";
 import { DealActionSchema, SetDealSchema } from "./billing";
-import { ConsoleActionSchema, CreateSchoolSchema } from "./console";
+import { CreateSchoolSchema } from "./console";
 import { AddAdminSchema, StudentActionSchema } from "./school";
 
 const ID = "8a8d6f0e-6d3b-4a7e-9a55-1f0f1c2b3d4e";
@@ -68,27 +68,6 @@ describe("form schemas", () => {
     expect(
       StudentActionSchema.safeParse({ intent: "explode", linkId: ID }).success,
     ).toBe(false);
-  });
-
-  it("take a livery's board pictures only as paths in a school's livery folder", () => {
-    const path = (name: string) => `${ID}/livery/${name}`;
-    const stills = {
-      intent: "save-livery-stills",
-      liveryId: ID,
-      poster: path("0123456789abcdef.webp"),
-      poster_2400: path("fedcba9876543210.webp"),
-      og: path("00112233445566aa.jpg"),
-    } as const;
-    expect(ConsoleActionSchema.parse(stills).intent).toBe("save-livery-stills");
-    // Not named by content, another kind of file, or missing one.
-    for (const bad of [
-      { ...stills, poster: path("poster.webp") },
-      { ...stills, og: path("00112233445566aa.svg") },
-      { ...stills, og: "https://example.com/og.jpg" },
-      { ...stills, poster_2400: undefined },
-    ]) {
-      expect(ConsoleActionSchema.safeParse(bad).success).toBe(false);
-    }
   });
 
   it("check a school's short name", () => {

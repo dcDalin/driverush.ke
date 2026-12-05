@@ -63,7 +63,7 @@ as $$
       'id', p_livery.id, 'status', p_livery.status, 'base_color', p_livery.base_color,
       'rail', p_livery.rail, 'paint', p_livery.paint, 'top_board', p_livery.top_board,
       'banner', p_livery.banner, 'posters', p_livery.posters, 'marks', p_livery.marks,
-      'thumbs', p_livery.thumbs, 'stills', p_livery.stills
+      'thumbs', p_livery.thumbs
     ) end
   );
 $$;

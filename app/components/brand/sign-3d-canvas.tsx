@@ -48,6 +48,12 @@ export type Sign3DCanvasProps = {
   onModelFailed?: (modelSrc: string) => void;
   /** Bumped to ask again for a model that failed. */
   attempt?: number;
+  /**
+   * The scene's own sky behind the sign. Off, the canvas is see-through and
+   * the page's scenery shows (`/tools/og`'s roadside); the lighting and the
+   * reflections stay.
+   */
+  backdrop?: boolean;
 };
 
 /**
@@ -733,6 +739,7 @@ function SceneContents({
   onModelReady,
   onModelFailed,
   attempt = 0,
+  backdrop = true,
 }: Sign3DCanvasProps) {
   const groupRef = React.useRef<THREE.Group | null>(null);
   const controlsRef = React.useRef<OrbitControlsImpl | null>(null);
@@ -756,7 +763,7 @@ function SceneContents({
 
   return (
     <>
-      {night ? (
+      {!backdrop ? null : night ? (
         <color attach="background" args={["#0a0e1a"]} />
       ) : (
         <GradientTexture

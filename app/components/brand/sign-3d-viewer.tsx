@@ -88,6 +88,8 @@ export type Sign3DViewerProps = {
   loaderLabel?: string;
   /** Light loader caption, for the dark fullscreen overlay. */
   onDark?: boolean;
+  /** The scene's own sky; off, the page's scenery shows through. */
+  backdrop?: boolean;
   className?: string;
 };
 
@@ -101,6 +103,7 @@ export function Sign3DViewer({
   interactive = true,
   loaderLabel = "Loading the sign",
   onDark = false,
+  backdrop = true,
   className,
 }: Sign3DViewerProps) {
   const [mounted, setMounted] = React.useState(false);
@@ -164,6 +167,7 @@ export function Sign3DViewer({
               zoom={zoom}
               autoRotate={autoRotate && !reducedMotion}
               interactive={interactive}
+              backdrop={backdrop}
             />
           </React.Suspense>
           {failedModel === modelSrc && (

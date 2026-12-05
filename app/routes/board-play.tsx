@@ -26,7 +26,6 @@ import { challengeById } from "~/lib/board/challenges";
 import type { Level } from "~/lib/board/curriculum";
 import { useLiveryPreview } from "~/lib/board/livery-preview";
 import { playTarget } from "~/lib/board/paywall";
-import { rootSchools } from "~/lib/board/poster";
 import { holdForStaff, useVisitSponsor } from "~/lib/board/sponsor-visit";
 import {
   countMockTry,
@@ -43,7 +42,7 @@ import { useThemeColor } from "~/lib/theme";
 
 import type { Route } from "./+types/board-play";
 
-export function meta({ matches }: Route.MetaArgs) {
+export function meta(_: Route.MetaArgs) {
   return [
     // No canonical: a page kept out of search should not also point
     // somewhere else. Shared links still preview as the Board page.
@@ -54,7 +53,7 @@ export function meta({ matches }: Route.MetaArgs) {
       // The page to index is the guide, which says what the board is.
       path: BOARD_PATH,
       extraKeywords: BOARD_KEYWORDS,
-      ogImage: ogCardPath("board", rootSchools(matches)),
+      ogImage: ogCardPath("board"),
       ogImageAlt: ogCardAlt("board"),
     }).filter((tag) => !("rel" in tag && tag.rel === "canonical")),
     { name: "robots", content: "noindex, follow" },
@@ -195,14 +194,10 @@ export default function BoardPlay() {
     <main
       data-board-play
       data-school={school?.id}
-      className="fixed inset-0 flex flex-col items-center justify-center gap-6 bg-[#101114] text-white"
+      className="fixed inset-0 flex flex-col items-center justify-center gap-6 bg-paper text-ink"
     >
-      <LoadingPanel label="Loading the board" size="lg" onDark />
-      <Button
-        variant="game-link"
-        asChild
-        className="font-mono text-[11px] font-bold tracking-widest text-white/70 uppercase"
-      >
+      <LoadingPanel label="Loading the board" size="lg" />
+      <Button variant="quiet" asChild className="text-[13.5px]">
         <Link to={BOARD_PATH}>Back to the Model Town Board</Link>
       </Button>
       <BoardGame />

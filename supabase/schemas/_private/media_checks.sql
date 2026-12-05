@@ -55,7 +55,7 @@ as $$
 $$;
 
 -- Every value of an object is a media path of this school (paint, banner,
--- posters, thumbs, stills: { "<name>": "<path>" } or { "<name>": { "hi": path, "lo": path } }).
+-- posters, thumbs: { "<name>": "<path>" } or { "<name>": { "hi": path, "lo": path } }).
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)

@@ -269,8 +269,7 @@ For each school, from the console ([console.md](console.md)):
 
 1. **New school**, with no owner yet: it starts in set-up, hidden everywhere.
 2. Profile and logo, branches and admins, from its Set-up list.
-3. The livery: upload its folder on the Livery tab (its board pictures
-   are taken right after, in the browser), or from a terminal, then
+3. The livery: upload its folder on the Livery tab, or from a terminal, then
    **Publish** ([livery-generation.md](livery-generation.md)).
 
    ```bash
@@ -353,14 +352,12 @@ The board found no live livery it may show. In order:
    school, and nothing of it while the school is not public. An invite or
    an ended school pass shows no school cars.
 
-**The site's picture of the board is old, or the drawing.**
-The course card and the home picture show today's sponsoring school's
-board still, and the drawing when no sponsoring school has one. On the
-school's live livery in the console, **Board pictures** (or **Retake
-pictures**) takes and saves them; the site shows them within the
-manifest's few minutes. A row says "no board pictures yet" when it has
-none. It needs the tab in front: a hidden tab draws nothing, and after 90
-seconds it says so.
+**The site's picture of the board is old.**
+The course card, the home picture and the social cards are fixed files in
+`public/og/`, with plain cars, the same for every school and on every
+environment (owner, 2026-12-05). Redraw them with `npm run build:og` (dev
+server running) and bump their `?v=` (`app/lib/og-cards.ts`,
+`app/lib/board/poster.ts`). No school's livery is ever in them.
 
 **A school does not show on the site or the board.**
 It is not ready. The owner's "Get your school ready" list and the console's

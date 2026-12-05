@@ -2793,7 +2793,6 @@ export type Database = {
           rail: NonNullable<Json>;
           school_id: string;
           status: Database["public"]["Enums"]["livery_status"];
-          stills: NonNullable<Json>;
           thumbs: NonNullable<Json>;
           top_board: Json | null;
         };
@@ -2812,7 +2811,6 @@ export type Database = {
           rail: NonNullable<Json>;
           school_id: string;
           status?: Database["public"]["Enums"]["livery_status"];
-          stills?: NonNullable<Json>;
           thumbs?: NonNullable<Json>;
           top_board?: Json | null;
         };
@@ -2830,7 +2828,6 @@ export type Database = {
           rail?: NonNullable<Json>;
           school_id?: string;
           status?: Database["public"]["Enums"]["livery_status"];
-          stills?: NonNullable<Json>;
           thumbs?: NonNullable<Json>;
           top_board?: Json | null;
         };

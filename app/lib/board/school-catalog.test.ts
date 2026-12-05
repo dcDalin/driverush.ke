@@ -16,7 +16,6 @@ const school = (id: string, extra: Partial<Sponsor> = {}): Sponsor => ({
   colors: { paint: "#000000", ink: "#000000" },
   logo: { full: "", mono: "" },
   thumbs: {},
-  stills: {},
   live: true,
   ...extra,
 });
@@ -62,7 +61,6 @@ const row: BoardSchool = {
     posters: { logo: path("livery", 7), lessons: path("livery", 8) },
     marks: { full: path("livery", 9), mono: path("livery", 10) },
     thumbs: { saloon: path("livery", 11) },
-    stills: { poster: path("livery", 12) },
   },
 };
 
@@ -77,7 +75,6 @@ describe("toSponsor", () => {
       /^http:\/\/127\.0\.0\.1:54721\/storage\/v1\/object\/public\/school-media\//,
     );
     expect(sponsor.thumbs.saloon).toBe(mediaUrl(BASE, path("livery", 11)));
-    expect(sponsor.stills.poster).toBe(mediaUrl(BASE, path("livery", 12)));
   });
 
   it("credits with the owner's logo, engraves with the livery's white marks", () => {

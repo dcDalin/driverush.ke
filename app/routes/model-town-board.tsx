@@ -22,7 +22,6 @@ import { BOARD_QUESTIONS } from "~/data/board-questions";
 import Body from "~/guides/model-town-board.mdx";
 import { COURSE_LEVELS, UNITS } from "~/lib/board/curriculum";
 import { freeLine } from "~/lib/board/free-copy";
-import { rootSchools } from "~/lib/board/poster";
 import {
   BOARD_CHECKED,
   BOARD_PATH,
@@ -55,9 +54,8 @@ export function loader() {
   return { questionCount: BOARD_QUESTIONS.length };
 }
 
-export function meta({ matches }: Route.MetaArgs) {
-  // The schools as the root loaded them: the same card on server and phone.
-  const card = ogCardPath("board", rootSchools(matches));
+export function meta(_: Route.MetaArgs) {
+  const card = ogCardPath("board");
   return [
     ...pageMeta({
       title: TITLE,

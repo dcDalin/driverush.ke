@@ -272,7 +272,7 @@ A school and its look are data, not code: no commit and no deploy.
 - **A livery:** the art in `scripts/sponsor-art/`, built into
   `seed/fixtures/liveries/<slug>/` by `npm run build:sponsors <slug>`, its
   thumbnails (`npm run build:car-thumbs`), then uploaded from the console
-  (which takes its board pictures) or with `npm run livery:publish`. A roof
+  or with `npm run livery:publish`. A roof
   board is optional. Step by step:
   [livery-generation.md](livery-generation.md).
 - **A partner's exclusive livery** (a ride-hailing app, a brand): a

@@ -17,7 +17,8 @@
  * the image often drop the caption that carried the link.
  */
 import { UNITS } from "./board/curriculum";
-import { posterPath, posterSchool } from "./board/poster";
+import { BOARD_STILL } from "./board/poster";
+import { OG_TILES, ogCardPath } from "./og-cards";
 import type { SharePayload } from "./share";
 
 export const SHARE_PICTURE_WIDTH = 1080;
@@ -38,45 +39,43 @@ export type SharePictureSpec = {
   label: string;
   /** The line that turns a boast into an invitation. */
   challenge: string;
-  /** Artwork: tiles cut from an image we already ship. */
-  art: { src: string; tiles: ArtTile[]; framed: boolean };
+  /**
+   * Artwork: tiles cut from an image we already ship. `round` clips each
+   * to the card's own rounded tile (its corner over its width).
+   */
+  art: { src: string; tiles: ArtTile[]; framed: boolean; round?: number };
 };
 
 /** The units' names, in order: a unit share's `n` counts from 1. */
 const UNIT_TITLES = UNITS.filter((u) => u.id !== "mock").map((u) => u.title);
 
 /**
- * Artwork comes out of files the site already serves (the board poster and
- * the social cards), so the picture adds nothing to download. The tile
- * rectangles are where the pictures sit inside those 1200×630 cards; keep
- * them in step with `/tools/og` if a card is redesigned.
+ * Artwork comes out of files the site already serves (the board's still and
+ * the social cards), so the picture adds nothing to download. The tiles are
+ * where the signs sit inside those 1200×630 cards (`OG_TILES`, which
+ * `/tools/og` lays them out by).
  */
+/** The cards' tiles are 28 px round at about 185 px wide. */
+const TILE_ROUND = 0.15;
+const BOARD_ART: SharePictureSpec["art"] = {
+  src: BOARD_STILL,
+  tiles: [{ x: 0, y: 0, w: 1200, h: 630 }],
+  framed: true,
+};
 const ART: Record<ScoredPayload["kind"], SharePictureSpec["art"]> = {
-  board: {
-    // today's school's still, the one the board's pages show (read when the
-    // picture is made: the school list arrives with the page)
-    get src() {
-      return posterPath(posterSchool());
-    },
-    tiles: [{ x: 0, y: 0, w: 1200, h: 630 }],
-    framed: true,
-  },
-  milestone: {
-    get src() {
-      return posterPath(posterSchool());
-    },
-    tiles: [{ x: 0, y: 0, w: 1200, h: 630 }],
-    framed: true,
-  },
+  board: BOARD_ART,
+  milestone: BOARD_ART,
   pelican: {
-    src: "/og/pelican.png",
-    tiles: [56, 268, 480].map((x) => ({ x, y: 231, w: 196, h: 196 })),
+    src: ogCardPath("pelican"),
+    tiles: OG_TILES.pelican,
     framed: false,
+    round: TILE_ROUND,
   },
   signs3d: {
-    src: "/og/signs3d.png",
-    tiles: [470, 690, 910].map((x) => ({ x, y: 155, w: 204, h: 348 })),
-    framed: true,
+    src: ogCardPath("signs3d"),
+    tiles: OG_TILES.signs3d,
+    framed: false,
+    round: TILE_ROUND,
   },
 };
 
@@ -256,7 +255,14 @@ function drawArt(
   let x = PAD + (INNER - rowWidth) / 2;
   const y = top + (height - h) / 2;
   for (const t of art.tiles) {
+    ctx.save();
+    if (art.round) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, art.round * w);
+      ctx.clip();
+    }
     ctx.drawImage(img, t.x, t.y, t.w, t.h, x, y, w, h);
+    ctx.restore();
     if (art.framed) {
       ctx.strokeStyle = C.paper;
       ctx.lineWidth = 3;

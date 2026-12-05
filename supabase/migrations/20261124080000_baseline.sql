@@ -192,7 +192,7 @@ as $$
 $$;
 
 -- Every value of an object is a media path of this school (paint, banner,
--- posters, thumbs, stills: { "<name>": "<path>" } or { "<name>": { "hi": path, "lo": path } }).
+-- posters, thumbs: { "<name>": "<path>" } or { "<name>": { "hi": path, "lo": path } }).
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -1050,7 +1050,7 @@ comment on table public.school_profiles is
 -- A school's look on the board, made by DriveRush with the art pipeline
 -- (scripts/sponsor-art, `npm run livery:publish`): car wraps per car model,
 -- roof board, classroom banner and posters, the traced marks for the brass
--- plates, car menu thumbnails and the site's board stills. Every value is a
+-- plates and car menu thumbnails. Every value is a
 -- path in the school-media bucket. A draft is staff-only; at most one is
 -- live per school; board_schools() hands the live one to the app.
 create table public.school_liveries (
@@ -1084,7 +1084,6 @@ create table public.school_liveries (
   -- The marks drawn on the board: { "full": path, "mono": path }.
   marks jsonb not null check (private.valid_media_paths(marks, school_id) and marks ? 'full' and marks ? 'mono'),
   thumbs jsonb not null default '{}'::jsonb check (thumbs = '{}'::jsonb or private.valid_media_paths(thumbs, school_id)),
-  stills jsonb not null default '{}'::jsonb check (stills = '{}'::jsonb or private.valid_media_paths(stills, school_id)),
   -- Who made it: the staff member signed in (the console, livery:publish).
   created_by uuid default auth.uid() references auth.users (id) on delete set null,
   created_at timestamptz not null default now(),
@@ -1098,7 +1097,7 @@ create index school_liveries_school_idx on public.school_liveries (school_id, cr
 create index school_liveries_created_by_idx on public.school_liveries (created_by);
 
 comment on table public.school_liveries is
-  'A school''s board livery (car wraps, roof board, banner, posters, marks, thumbs, stills) as school-media paths. Staff only.';
+  'A school''s board livery (car wraps, roof board, banner, posters, marks, thumbs) as school-media paths. Staff only.';
 
 -- ── supabase/schemas/schools/tables/school_sponsorships.sql
 -- ===================================================
@@ -7719,7 +7718,7 @@ as $$
       'id', p_livery.id, 'status', p_livery.status, 'base_color', p_livery.base_color,
       'rail', p_livery.rail, 'paint', p_livery.paint, 'top_board', p_livery.top_board,
       'banner', p_livery.banner, 'posters', p_livery.posters, 'marks', p_livery.marks,
-      'thumbs', p_livery.thumbs, 'stills', p_livery.stills
+      'thumbs', p_livery.thumbs
     ) end
   );
 $$;
@@ -19842,17 +19841,17 @@ grant select (school_id, tagline, about, phone, whatsapp, email, website_url, so
               brand_paint, brand_ink, logo, logo_mono, updated_at)
   on public.school_profiles to anon, authenticated;
 grant select (id, school_id, status, label, base_color, rail, paint, top_board, banner,
-              posters, marks, thumbs, stills, created_at, published_at)
+              posters, marks, thumbs, created_at, published_at)
   on public.school_liveries to anon, authenticated;
 
 -- DriveRush staff make and edit liveries (the policies check private.is_staff).
 -- Status and published_at are not granted: going live or retiring is
 -- admin_publish_livery / admin_retire_livery.
 grant insert (school_id, label, base_color, rail, paint, top_board, banner, posters,
-              marks, thumbs, stills)
+              marks, thumbs)
   on public.school_liveries to authenticated;
 grant update (label, base_color, rail, paint, top_board, banner, posters, marks,
-              thumbs, stills)
+              thumbs)
   on public.school_liveries to authenticated;
 grant delete on public.school_liveries to authenticated;
 

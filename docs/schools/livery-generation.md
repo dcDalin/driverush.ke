@@ -147,14 +147,7 @@ With the local stack up (`npm run db:start`) and the dev server running:
    - optionally `npm run render:sponsor <slug>` (Blender; five cars).
 3. The car menu's pictures: `npm run build:car-thumbs` (into
    `<slug>/thumbs/`).
-4. The board pictures (the site's picture of the board and the share card):
-   on the school's Livery tab in the local console, **Board pictures**
-   ([media.md](media.md#board-pictures-from-the-console-owner-2026-12-04)).
-   For the folder too (the full seed uploads them):
-   `SPONSOR=<slug> SCALE=2 npm run build:og -- board-3d`, then
-   `node scripts/school-stills.mjs <slug> public/og/board-3d-<slug>.png`
-   and delete that PNG.
-5. `npm test`: `app/lib/board/livery-files.test.ts` holds every folder in
+4. `npm test`: `app/lib/board/livery-files.test.ts` holds every folder in
    `seed/fixtures/liveries/` to the folder's rules (every part there, all
    cars, a readable `livery.json`).
 
@@ -172,9 +165,7 @@ The partner must exist there first: a school is made in the hosted console
 
 - **A school:** its page, **Livery** tab, **Upload livery**, and pick the
   folder (`seed/fixtures/liveries/<slug>/`). A folder without a roof board
-  is fine: the form says so. With no stills in it, the console goes straight
-  on to **Board pictures**, takes them in the browser and saves them. Then
-  **Preview** and **Publish**.
+  is fine: the form says so. Then **Preview** and **Publish**.
 - **A partner:** **Promotions**, its promotion, upload the saloon wrap
   (`saloon-wrap4-hi.webp`), each other vehicle's (`Car wrap: hatchback`,
   ...), the logo and, if any, the roof board; switch it on.

@@ -35,7 +35,6 @@ export function promoSponsor(
     },
     topBoard: promo.topBoard,
     thumbs: {},
-    stills: {},
     live: true,
     promoId: promo.id,
   };
