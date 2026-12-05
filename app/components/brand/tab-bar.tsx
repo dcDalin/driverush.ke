@@ -11,6 +11,7 @@ import { Link, useLocation } from "react-router";
 import { Icon } from "~/components/brand/icon";
 import { SITE_TAB_ICONS } from "~/components/brand/site-tab-icons";
 import { useActiveTab } from "~/components/brand/use-active-tab";
+import { useSignedIn } from "~/components/brand/use-signed-in";
 import { analytics } from "~/lib/analytics";
 import { siteTabs } from "~/lib/nav";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
@@ -19,6 +20,8 @@ import { cn } from "~/lib/utils";
 export function TabBar() {
   const { pathname } = useLocation();
   const current = useActiveTab();
+  // Home is the learner's own home once they are signed in.
+  const signedIn = useSignedIn();
   return (
     <>
       {/* Holds the page clear of the bar (4rem, as the bar). */}
@@ -34,7 +37,7 @@ export function TabBar() {
         className="dr-vt-tab-bar fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_16px_-12px_rgb(0_0_0/0.25)] md:hidden"
       >
         <ul className="m-0 grid list-none grid-cols-5 p-0">
-          {siteTabs().map((tab) => {
+          {siteTabs(signedIn).map((tab) => {
             const on = tab.id === current;
             return (
               <li key={tab.id}>

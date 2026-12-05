@@ -53,13 +53,24 @@ export const SITE_TABS = [
 
 export type SiteTabId = (typeof SITE_TABS)[number]["id"];
 
-/** The site's tabs. */
-export function siteTabs(): readonly {
+/**
+ * Where Home goes (owner, 2026-12-05): a signed-in learner's own home,
+ * `/home`, as a move inside the app; a guest's is the landing page, `/`
+ * (`/home` is behind the sign-in wall).
+ */
+export function homeHref(signedIn: boolean): string {
+  return signedIn ? href("/home") : href("/");
+}
+
+/** The site's tabs, Home going where `homeHref` says. */
+export function siteTabs(signedIn = false): readonly {
   id: SiteTabId;
   label: string;
   href: string;
 }[] {
-  return SITE_TABS;
+  return SITE_TABS.map((tab) =>
+    tab.id === "home" ? { ...tab, href: homeHref(signedIn) } : tab,
+  );
 }
 
 /**
@@ -83,7 +94,7 @@ const SIGN_GUIDE_PATHS = [
 /** Which tab a page belongs to. `null` for pages outside all four. */
 export function activeTab(pathname: string): SiteTabId | null {
   const path = pathname.replace(/\/+$/, "") || "/";
-  if (path === "/") return "home";
+  if (path === "/" || path === "/home") return "home";
   if (isNavLinkActive("/learn", path, "")) return "learn";
   // General reading pages belong to Theory (Guides live there); a course's
   // own guides to that course.

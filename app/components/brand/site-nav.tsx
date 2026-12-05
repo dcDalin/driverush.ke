@@ -19,10 +19,11 @@ import { ArrowRightIcon } from "~/components/brand/icons";
 import { Logo } from "~/components/brand/logo";
 import { SITE_TAB_ICONS } from "~/components/brand/site-tab-icons";
 import { useActiveTab } from "~/components/brand/use-active-tab";
+import { useSignedIn } from "~/components/brand/use-signed-in";
 import { useTheoryStart } from "~/components/lesson/use-theory-start";
 import { NotificationBell } from "~/components/notifications/notification-bell";
 import { Button } from "~/components/ui/button";
-import { siteTabs } from "~/lib/nav";
+import { homeHref, siteTabs } from "~/lib/nav";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
 /**
@@ -46,6 +47,8 @@ function boardWords(label: string): string {
 
 export function SiteNav() {
   const current = useActiveTab();
+  // The logo is Home: the learner's own once they are signed in.
+  const signedIn = useSignedIn();
   const board = useCourseStart();
   const theory = useTheoryStart();
   // The one button is the board (owner, 2026-12-03: the board first, then
@@ -61,7 +64,7 @@ export function SiteNav() {
       brand={
         <Link
           prefetch={linkPrefetch()}
-          to="/"
+          to={homeHref(signedIn)}
           aria-label="DriveRush home"
           className="outline-none"
         >

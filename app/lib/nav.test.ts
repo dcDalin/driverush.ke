@@ -5,6 +5,7 @@ import { activeTab, siteTabs } from "./nav";
 describe("which tab a page belongs to", () => {
   it.each([
     ["/", "home"],
+    ["/home", "home"],
     ["/model-town-board", "board"],
     ["/model-town-board/levels", "board"],
     // A course's own guide belongs to that course.
@@ -28,6 +29,12 @@ describe("which tab a page belongs to", () => {
 });
 
 describe("the tabs", () => {
+  it("send Home to a signed-in learner's own home, a guest to the landing page", () => {
+    expect(siteTabs(true).find((t) => t.id === "home")?.href).toBe("/home");
+    expect(siteTabs(false).find((t) => t.id === "home")?.href).toBe("/");
+    expect(siteTabs().find((t) => t.id === "home")?.href).toBe("/");
+  });
+
   it("are Home, Board, Signs, Theory, then the course map: the board first", () => {
     expect(siteTabs().map((t) => t.label)).toEqual([
       "Home",
