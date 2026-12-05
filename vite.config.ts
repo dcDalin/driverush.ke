@@ -228,6 +228,15 @@ export default defineConfig({
       // loaded only when first needed.
       "recharts",
       "idb",
+      // Found late on 2026-12-05, each the same second-React crash: the
+      // command menu (`ui/command.tsx`), the board camera's damping
+      // (`table/view.tsx`), the lazy branch map, the confetti, the image
+      // cropper (`tools/image-region-editor.tsx`).
+      "cmdk",
+      "maath/easing",
+      "leaflet",
+      "react-confetti-boom",
+      "react-easy-crop",
     ],
   },
   plugins: [
