@@ -205,6 +205,7 @@ export default defineConfig({
   // re-bundle mid-session, which loads a second React and breaks its hooks.
   optimizeDeps: {
     include: [
+      "@dnd-kit/core",
       "@hookform/resolvers/zod",
       "class-variance-authority",
       "clsx",

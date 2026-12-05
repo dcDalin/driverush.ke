@@ -16,6 +16,21 @@
  */
 import "./match.css";
 
+import {
+  type Announcements,
+  DndContext,
+  type DragEndEvent,
+  DragOverlay,
+  type DragStartEvent,
+  type Modifier,
+  PointerSensor,
+  pointerWithin,
+  useDndMonitor,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
 import * as React from "react";
 
 import { Button } from "~/components/ui/button";
@@ -100,7 +115,24 @@ type MatchState = {
   tried: string[];
 };
 
-type Pick = { side: "left" | "right"; pair: number } | null;
+type Side = "left" | "right";
+type Pick = { side: Side; pair: number } | null;
+
+/**
+ * The lifted card rides above the finger, so neither the finger nor the
+ * card hides the card it is about to be dropped on.
+ */
+const aboveTheFinger: Modifier = ({ transform, activeNodeRect }) => ({
+  ...transform,
+  y: transform.y - (activeNodeRect?.height ?? 0) * 0.75,
+});
+
+/** A card's id for dragging and dropping: `left:2`. */
+const cardId = (side: Side, pair: number) => `${side}:${pair}`;
+function cardOf(id: string | number): { side: Side; pair: number } {
+  const [side, pair] = String(id).split(":");
+  return { side: side === "right" ? "right" : "left", pair: Number(pair) };
+}
 
 export function Match({
   id,
@@ -185,17 +217,8 @@ export function Match({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, result, state, pairs.length, complete, setFooter, why]);
 
-  const tap = (side: "left" | "right", pair: number) => {
-    if (!active || state.matched.includes(pair)) return;
-    feel("tap");
-    if (!pick || pick.side === side) {
-      setPick(
-        pick?.side === side && pick.pair === pair ? null : { side, pair },
-      );
-      return;
-    }
-    const left = side === "left" ? pair : pick.pair;
-    const right = side === "right" ? pair : pick.pair;
+  /** Tries a left card with a right one: a pair, or a mistake. */
+  const link = (left: number, right: number) => {
     setPick(null);
     let next: MatchState;
     if (left === right) {
@@ -212,6 +235,69 @@ export function Match({
     }
     setState(next);
     save(next);
+  };
+
+  // A drag ends with the button's own click on the way: that click is the
+  // drag's, not a tap.
+  const justDragged = React.useRef(false);
+  const tap = (side: Side, pair: number) => {
+    if (justDragged.current) return;
+    if (!active || state.matched.includes(pair)) return;
+    feel("tap");
+    if (!pick || pick.side === side) {
+      setPick(
+        pick?.side === side && pick.pair === pair ? null : { side, pair },
+      );
+      return;
+    }
+    link(
+      side === "left" ? pair : pick.pair,
+      side === "right" ? pair : pick.pair,
+    );
+  };
+
+  // Drag a card onto its partner (dnd-kit): the card dragged is the card
+  // in hand, so the dots, the ruled-out cards and the hint all follow it.
+  // A small move starts a drag; less is a tap.
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+  );
+  const [dragging, setDragging] = React.useState<Pick>(null);
+  const onDragStart = ({ active: card }: DragStartEvent) => {
+    const from = cardOf(card.id);
+    feel("tap");
+    setDragging(from);
+    setPick(from);
+  };
+  const onDragEnd = ({ active: card, over }: DragEndEvent) => {
+    setDragging(null);
+    justDragged.current = true;
+    window.setTimeout(() => (justDragged.current = false), 60);
+    const from = cardOf(card.id);
+    const to = over ? cardOf(over.id) : null;
+    if (!to || to.side === from.side) {
+      setPick(null);
+      return;
+    }
+    link(
+      from.side === "left" ? from.pair : to.pair,
+      from.side === "right" ? from.pair : to.pair,
+    );
+  };
+  const labelOf = (id: string | number) => {
+    const { side, pair } = cardOf(id);
+    const p = pairs[pair]?.props;
+    return String((side === "left" ? p?.left : p?.right) ?? "");
+  };
+  const announcements: Announcements = {
+    onDragStart: ({ active: card }) => `Picked up ${labelOf(card.id)}.`,
+    onDragOver: ({ over }) =>
+      over ? `Over ${labelOf(over.id)}.` : "Not over a card.",
+    onDragEnd: ({ active: card, over }) =>
+      over
+        ? `Dropped ${labelOf(card.id)} on ${labelOf(over.id)}.`
+        : `Put ${labelOf(card.id)} back.`,
+    onDragCancel: ({ active: card }) => `Put ${labelOf(card.id)} back.`,
   };
 
   // Where every card sits, for the links drawn between them.
@@ -253,9 +339,20 @@ export function Match({
       side === "right" ? `${pick.pair}-${pair}` : `${pair}-${pick.pair}`,
     );
 
-  const card = (side: "left" | "right", pair: number) => {
+  const labelNode = (side: Side, pair: number) => {
     const p = pairs[pair]?.props;
     if (!p) return null;
+    return side === "left" && p.leftSign ? (
+      <SignArt slug={p.leftSign} label={p.left} size="sm" />
+    ) : (
+      <span className="min-w-0">
+        {richText(String(side === "left" ? p.left : p.right), true)}
+      </span>
+    );
+  };
+
+  const card = (side: Side, pair: number) => {
+    if (!pairs[pair]) return null;
     const colour = colourOf(pair);
     const picked = pick?.side === side && pick.pair === pair;
     const ruled = !colour && ruledOut(side, pair);
@@ -266,58 +363,27 @@ export function Match({
       shake !== null &&
       (side === "left" ? shake.left : shake.right) === pair;
     return (
-      <Button
+      <MatchCard
         key={`${side}-${pair}-${shaking ? shake.n : 0}`}
-        ref={(el) => {
+        id={cardId(side, pair)}
+        side={side}
+        cardRef={(el) => {
           if (el) cardRefs.current.set(`${side}-${pair}`, el);
           else cardRefs.current.delete(`${side}-${pair}`);
         }}
-        type="button"
-        variant="paper"
-        aria-pressed={picked}
-        aria-label={
-          ruled
-            ? `${String(side === "left" ? p.left : p.right)}, already tried`
-            : undefined
-        }
+        label={labelOf(cardId(side, pair))}
+        colour={colour}
+        picked={picked}
+        ruled={ruled}
+        open={open}
+        shaking={shaking}
         disabled={!active || Boolean(colour) || ruled}
-        onClick={() => tap(side, pair)}
-        data-nudge-target={picked || colour ? undefined : ""}
-        className={cn(
-          "lt-tile relative h-auto min-h-14 w-full justify-center gap-2 border-2 bg-tile px-3 py-2.5 text-center leading-snug font-semibold whitespace-normal lip-tile hover:bg-tile-hover focus-visible:outline-state-now disabled:opacity-100",
-          picked &&
-            "-translate-y-0.5 border-state-now bg-tile-picked lip-tile-picked hover:bg-tile-picked",
-          colour && cn(colour.card, "match-lock text-ink shadow-none"),
-          ruled &&
-            "border-dashed border-line bg-transparent text-ink-3 shadow-none disabled:opacity-60",
-          shaking && "dr-shake border-danger-line bg-tile-wrong",
-        )}
+        // Only the other side's open cards take a drop.
+        droppable={open && dragging !== null}
+        onTap={() => tap(side, pair)}
       >
-        {side === "left" && p.leftSign ? (
-          <SignArt slug={p.leftSign} label={p.left} size="sm" />
-        ) : (
-          <span className="min-w-0">
-            {richText(String(side === "left" ? p.left : p.right), true)}
-          </span>
-        )}
-        <span
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute top-1/2 size-3.5 -translate-y-1/2 rounded-full border-2 ring-[3px] ring-background transition-colors duration-150",
-            side === "left" ? "-right-2" : "-left-2",
-            colour
-              ? colour.port
-              : picked
-                ? "match-port-live border-state-now bg-state-now text-state-now"
-                : open
-                  ? "border-state-now bg-background"
-                  : shaking
-                    ? "border-danger-line bg-danger-line"
-                    : "border-line bg-background",
-            ruled && "opacity-0",
-          )}
-        />
-      </Button>
+        {labelNode(side, pair)}
+      </MatchCard>
     );
   };
 
@@ -350,9 +416,11 @@ export function Match({
 
   const hint = all
     ? null
-    : pick === null
-      ? "Tap a card, then the one it goes with."
-      : `Now its partner on the ${pick.side === "left" ? "right" : "left"}.`;
+    : dragging
+      ? "Drop it on its partner."
+      : pick === null
+        ? "Drag a card to its partner, or tap both."
+        : `Now its partner on the ${pick.side === "left" ? "right" : "left"}.`;
 
   return (
     <div className="flex flex-col gap-4">
@@ -386,37 +454,223 @@ export function Match({
           })}
         </span>
       </div>
-      <div
-        ref={boardRef}
-        role="group"
-        className="relative grid grid-cols-2 gap-x-12 gap-y-3 sm:gap-x-16"
+      <DndContext
+        sensors={sensors}
+        // The card under the finger, never the one the lifted card covers most.
+        collisionDetection={pointerWithin}
+        autoScroll={false}
+        accessibility={{
+          announcements,
+          screenReaderInstructions: {
+            draggable: "Tap a card, then the one it goes with.",
+          },
+        }}
+        onDragStart={onDragStart}
+        onDragEnd={onDragEnd}
+        onDragCancel={() => {
+          setDragging(null);
+          setPick(null);
+        }}
       >
-        {/* Drawn first, so the cards and their dots sit over the ends. */}
-        <svg
-          aria-hidden
-          className="pointer-events-none absolute inset-0 size-full overflow-visible"
+        <div
+          ref={boardRef}
+          role="group"
+          className="relative grid grid-cols-2 gap-x-12 gap-y-3 sm:gap-x-16"
         >
-          {links}
-          {miss ? (
-            <path
-              key={shake?.n}
-              d={miss.line}
-              pathLength={1}
-              className="match-miss text-danger-line"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2.5}
-              strokeLinecap="round"
-            />
+          {/* Drawn first, so the cards and their dots sit over the ends. */}
+          <svg
+            aria-hidden
+            className="pointer-events-none absolute inset-0 size-full overflow-visible"
+          >
+            {links}
+            {miss ? (
+              <path
+                key={shake?.n}
+                d={miss.line}
+                pathLength={1}
+                className="match-miss text-danger-line"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.5}
+                strokeLinecap="round"
+              />
+            ) : null}
+          </svg>
+          {lefts.map((l, row) => (
+            <React.Fragment key={row}>
+              {card("left", l)}
+              {card("right", rights[row] ?? row)}
+            </React.Fragment>
+          ))}
+          <DragCable boardRef={boardRef} boxes={boxes} />
+        </div>
+        <DragOverlay dropAnimation={null} modifiers={[aboveTheFinger]}>
+          {dragging ? (
+            <div className="lt-tile match-ghost flex size-full min-h-14 items-center justify-center rounded-soft border-2 border-state-now bg-tile-picked px-3 py-2.5 text-center leading-snug font-semibold text-ink shadow-stamp-md">
+              {labelNode(dragging.side, dragging.pair)}
+            </div>
           ) : null}
-        </svg>
-        {lefts.map((l, row) => (
-          <React.Fragment key={row}>
-            {card("left", l)}
-            {card("right", rights[row] ?? row)}
-          </React.Fragment>
-        ))}
-      </div>
+        </DragOverlay>
+      </DndContext>
     </div>
+  );
+}
+
+/**
+ * One card: a button to tap, a card to drag, and a place to drop the card
+ * in hand. Its dot sits on the edge facing the other column.
+ */
+function MatchCard({
+  id,
+  side,
+  cardRef,
+  label,
+  colour,
+  picked,
+  ruled,
+  open,
+  shaking,
+  disabled,
+  droppable,
+  onTap,
+  children,
+}: {
+  id: string;
+  side: Side;
+  cardRef: (el: HTMLButtonElement | null) => void;
+  label: string;
+  colour: (typeof PAIR_COLOURS)[number] | undefined;
+  picked: boolean;
+  ruled: boolean;
+  open: boolean;
+  shaking: boolean;
+  disabled: boolean;
+  droppable: boolean;
+  onTap: () => void;
+  children: React.ReactNode;
+}) {
+  const drag = useDraggable({ id, disabled });
+  const drop = useDroppable({ id, disabled: !droppable });
+  const over = droppable && drop.isOver;
+  return (
+    <Button
+      ref={(el) => {
+        drag.setNodeRef(el);
+        drop.setNodeRef(el);
+        cardRef(el);
+      }}
+      {...drag.listeners}
+      type="button"
+      variant="paper"
+      aria-pressed={picked}
+      aria-label={ruled ? `${label}, already tried` : undefined}
+      disabled={disabled}
+      onClick={onTap}
+      data-nudge-target={picked || colour ? undefined : ""}
+      className={cn(
+        // `touch-none`: on a phone a finger on a card drags it, not the page.
+        "lt-tile relative h-auto min-h-14 w-full touch-none justify-center gap-2 border-2 bg-tile px-3 py-2.5 text-center leading-snug font-semibold whitespace-normal select-none lip-tile hover:bg-tile-hover focus-visible:outline-state-now disabled:opacity-100 [&_img]:pointer-events-none",
+        picked &&
+          "-translate-y-0.5 border-state-now bg-tile-picked lip-tile-picked hover:bg-tile-picked",
+        drag.isDragging && "opacity-60",
+        over && "scale-[1.04] border-state-now bg-tile-picked lip-tile-picked",
+        colour && cn(colour.card, "match-lock text-ink shadow-none"),
+        ruled &&
+          "border-dashed border-line bg-transparent text-ink-3 shadow-none disabled:opacity-60",
+        shaking && "dr-shake border-danger-line bg-tile-wrong",
+      )}
+    >
+      {children}
+      <span
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute top-1/2 size-3.5 -translate-y-1/2 rounded-full border-2 ring-[3px] ring-background transition-colors duration-150",
+          side === "left" ? "-right-2" : "-left-2",
+          colour
+            ? colour.port
+            : picked || over
+              ? "border-state-now bg-state-now text-state-now"
+              : open
+                ? "border-state-now bg-background"
+                : shaking
+                  ? "border-danger-line bg-danger-line"
+                  : "border-line bg-background",
+          picked && !colour && "match-port-live",
+          ruled && "opacity-0",
+        )}
+      />
+    </Button>
+  );
+}
+
+/**
+ * The line from the dragged card's dot to the finger: marching while it
+ * looks for a partner, snapping to a card's dot when over one. Its own
+ * component, so a move redraws the line and nothing else.
+ */
+function DragCable({
+  boardRef,
+  boxes,
+}: {
+  boardRef: React.RefObject<HTMLDivElement | null>;
+  boxes: Record<string, Box>;
+}) {
+  const [cable, setCable] = React.useState<{
+    from: { side: Side; pair: number };
+    origin: { x: number; y: number };
+    delta: { x: number; y: number };
+    over: { side: Side; pair: number } | null;
+  } | null>(null);
+  useDndMonitor({
+    onDragStart: ({ active, activatorEvent }) => {
+      const board = boardRef.current?.getBoundingClientRect();
+      const at = activatorEvent as PointerEvent | null;
+      if (!board || !at) return;
+      setCable({
+        from: cardOf(active.id),
+        origin: { x: at.clientX - board.left, y: at.clientY - board.top },
+        delta: { x: 0, y: 0 },
+        over: null,
+      });
+    },
+    onDragMove: ({ delta, over }) =>
+      setCable((c) =>
+        c ? { ...c, delta, over: over ? cardOf(over.id) : null } : c,
+      ),
+    onDragEnd: () => setCable(null),
+    onDragCancel: () => setCable(null),
+  });
+  if (!cable) return null;
+  const from = boxes[`${cable.from.side}-${cable.from.pair}`];
+  if (!from) return null;
+  const dir = cable.from.side === "left" ? 1 : -1;
+  const x1 = cable.from.side === "left" ? from.x + from.w + 1 : from.x - 1;
+  const y1 = from.y + from.h / 2;
+  const target =
+    cable.over && cable.over.side !== cable.from.side
+      ? boxes[`${cable.over.side}-${cable.over.pair}`]
+      : undefined;
+  const x2 = target
+    ? cable.from.side === "left"
+      ? target.x - 1
+      : target.x + target.w + 1
+    : cable.origin.x + cable.delta.x;
+  const y2 = target ? target.y + target.h / 2 : cable.origin.y + cable.delta.y;
+  const bend = Math.max(18, Math.abs(x2 - x1) * 0.5);
+  return (
+    <svg
+      aria-hidden
+      className="pointer-events-none absolute inset-0 z-10 size-full overflow-visible text-state-now"
+    >
+      <path
+        d={`M ${x1} ${y1} C ${x1 + dir * bend} ${y1}, ${x2 - dir * bend} ${y2}, ${x2} ${y2}`}
+        className={target ? undefined : "match-cable"}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.5}
+        strokeLinecap="round"
+      />
+      <circle cx={x2} cy={y2} r={target ? 7 : 5} fill="currentColor" />
+    </svg>
   );
 }

@@ -39,6 +39,19 @@
   animation: match-ping 1.2s var(--ease-out-quart) infinite;
 }
 
+/* While a card is dragged: the line to the finger marches, and a smaller
+   copy of the card rides above the finger, leaning a little. */
+.match-cable {
+  stroke-dasharray: 7 6;
+  animation: match-march 500ms linear infinite;
+}
+.match-ghost {
+  transform: rotate(-3deg) scale(0.86);
+  transform-origin: bottom center;
+  opacity: 0.95;
+  cursor: grabbing;
+}
+
 @keyframes match-draw {
   to {
     stroke-dashoffset: 0;
@@ -57,6 +70,11 @@
 @keyframes match-fade {
   to {
     opacity: 0;
+  }
+}
+@keyframes match-march {
+  to {
+    stroke-dashoffset: -13;
   }
 }
 @keyframes match-lock {
@@ -83,6 +101,7 @@
     opacity: 1;
   }
   .match-lock,
+  .match-cable,
   .match-port-live::after {
     animation: none;
   }
