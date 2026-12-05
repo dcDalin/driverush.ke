@@ -50,12 +50,19 @@ const claim = (cookie?: string) =>
     ),
   );
 
-const invites = (cookie?: string) =>
-  run(() =>
+/** The page, with its streamed link and friends merged in (as drawn). */
+const invites = async (cookie?: string) => {
+  const out = await run(() =>
     invitesLoader(
       routeArgs({ request: getRequest("/account/invites", cookie) }),
     ),
   );
+  if (!out.data.signedIn) return out;
+  const read = await out.data.referrals;
+  if (!read.ok) throw read.error;
+  const { referrals: _streamed, ...frame } = out.data;
+  return { ...out, data: { ...frame, ...read.value } };
+};
 
 describe("/i/:code", () => {
   it("keeps a code in an httpOnly cookie and goes home, invited", async () => {

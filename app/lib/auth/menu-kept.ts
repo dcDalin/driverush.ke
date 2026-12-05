@@ -15,10 +15,11 @@ const PREFIX = "driverush:account-menu:";
 /**
  * The reads kept: the menu's `/api/me/places` and `/api/me/school-invites`,
  * the bell's `/api/me/notifications` (one per school it is for), each
- * leaderboard (one per tab, period and school) and the notifications page
- * (`inbox`, one per filter and page).
+ * leaderboard (one per tab, period and school), the notifications page
+ * (`inbox`, one per filter and page) and the invites page (`invites`).
  */
-export type MenuPart = "places" | "schools" | "bell" | "leaderboard" | "inbox";
+export type MenuPart =
+  "places" | "schools" | "bell" | "leaderboard" | "inbox" | "invites";
 
 const keyOf = (userId: string, part: MenuPart, scope?: string) =>
   `${PREFIX}${part}:${userId}${scope ? `:${scope}` : ""}`;
