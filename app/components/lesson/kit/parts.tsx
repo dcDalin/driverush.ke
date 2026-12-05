@@ -72,12 +72,20 @@ export function AnswerButton({
   disabled,
   children,
   className,
+  tile = false,
 }: {
   state: AnswerState;
   onClick: () => void;
   disabled?: boolean;
   children?: React.ReactNode;
   className?: string;
+  /**
+   * A short answer in a grid of several across (the lane ways): its words
+   * centred and given the whole width, the tick or cross on the corner as a
+   * picture's, the letter in the corner on a computer and none on a phone,
+   * where no keyboard picks it and the room is wanted for the words.
+   */
+  tile?: boolean;
 }) {
   const feel = useFeel();
   // A picture for an answer (a sign, a line): centred, and its tick or
@@ -85,11 +93,13 @@ export function AnswerButton({
   // hides under it.
   // A picture has no words of its own ("**MUST NOT**" is words, not one).
   const picture = isPicture(children);
+  // A picture or a tile: centred, its mark on the corner.
+  const corner = picture || tile;
   const mark =
     state === "right" ? (
-      <Icon icon={CheckIcon} size={picture ? 15 : 18} />
+      <Icon icon={CheckIcon} size={corner ? 15 : 18} />
     ) : state === "wrong" || state === "ruled" ? (
-      <Icon icon={CloseIcon} size={picture ? 14 : 18} />
+      <Icon icon={CloseIcon} size={corner ? 14 : 18} />
     ) : null;
   return (
     <Button
@@ -117,14 +127,20 @@ export function AnswerButton({
         state === "wrong" &&
           "border-danger-line bg-tile-wrong text-danger-strong lip-tile-wrong hover:bg-tile-wrong",
         state === "missed" && "border-dashed border-success-line",
-        picture && "relative justify-center px-3",
+        corner && "relative justify-center px-3",
         className,
       )}
     >
-      {picture ? (
+      {corner ? (
         <>
           {/* Its letter (A, B, C…: `lesson-type.css` counts them). */}
-          <span aria-hidden className="lt-key absolute top-1.5 left-1.5" />
+          <span
+            aria-hidden
+            className={cn(
+              "lt-key absolute top-1.5 left-1.5",
+              tile && "lt-key-tile",
+            )}
+          />
           <span className="flex min-w-0 flex-1 items-center justify-center">
             {children}
           </span>

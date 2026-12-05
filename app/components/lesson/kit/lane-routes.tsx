@@ -222,7 +222,8 @@ export function LaneRoutes({
         <div
           role="group"
           className={cn(
-            "grid gap-2",
+            // Every tile the same height, whatever its words.
+            "grid auto-rows-fr gap-2",
             // Two rows on a small phone, under the table.
             on3d ? "grid-cols-3" : "grid-cols-2",
           )}
@@ -235,16 +236,21 @@ export function LaneRoutes({
                 state={state}
                 disabled={q.locked || state === "ruled"}
                 onClick={() => toggle(w.key)}
+                tile
                 className={cn(
-                  "gap-2 px-3 py-2",
+                  "px-2 py-2.5 sm:px-3",
                   // A short phone: two rows of ways under the table fit, each
                   // still a thumb's target.
                   on3d && "[@media(max-height:620px)]:py-1.5",
                 )}
               >
-                <span className="flex flex-col items-center text-center leading-tight">
-                  <span className="font-bold tabular-nums">{w.degrees}°</span>
-                  <span className="lt-small font-semibold">{w.short}</span>
+                <span className="flex flex-col items-center gap-0.5 text-center">
+                  <span className="font-display text-[1.15em] leading-none font-bold tabular-nums">
+                    {w.degrees}°
+                  </span>
+                  <span className="lt-small leading-tight font-semibold text-balance opacity-80">
+                    {w.short}
+                  </span>
                 </span>
               </AnswerButton>
             );

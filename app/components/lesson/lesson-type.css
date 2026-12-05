@@ -256,6 +256,13 @@
 .lt-key::before {
   content: counter(lt-answer, upper-alpha);
 }
+/* A tile in a grid of several across (`AnswerButton`'s `tile`): no letter
+   on a phone, where no keyboard picks it and the words want the room. */
+@media (max-width: 639.98px) {
+  .lt-key-tile {
+    display: none;
+  }
+}
 [data-answer="picked"] .lt-key {
   color: var(--color-paper);
   background: var(--color-state-now);
