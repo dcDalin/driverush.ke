@@ -142,7 +142,8 @@ With the local stack up (`npm run db:start`) and the dev server running:
 2. Look at it:
    - `/tools/sponsor?id=<slug>`: every part (each car, the roof board, the
      room);
-   - `/model-town-board/play?sponsor=<slug>`: on the board, driving;
+   - `/model-town-board/play?sponsor=<slug>`: on the board, driving (signed
+     in as staff: the board ignores `?sponsor=` from anyone else);
    - optionally `npm run render:sponsor <slug>` (Blender; five cars).
 3. The car menu's pictures: `npm run build:car-thumbs` (into
    `<slug>/thumbs/`).

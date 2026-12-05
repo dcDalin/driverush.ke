@@ -196,7 +196,7 @@ The whole job, from what a partner hands over to the hosted project, is
      (`scripts/school-stills.mjs` writes them), into `<slug>/stills/`.
    - Publish again. Only the new pictures upload.
 3. **Check it.** `/tools/sponsor?id=<slug>` shows every part; the board with
-   `?sponsor=<slug>`.
+   `?sponsor=<slug>` (signed in as staff).
 4. **Upload it (hosted or local): the console.** On the school's page,
    Livery tab, choose the livery folder (or all its files). The browser:
    - checks it is a whole livery and reads `livery.json` into the form

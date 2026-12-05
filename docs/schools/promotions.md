@@ -161,7 +161,7 @@ board picks a livery, not here. `promoSponsor` (`app/lib/promos/sponsors.ts`)
 turns a company's livery into a board school with `livery.cars = cars`, so a
 learner who has not picked a car gets one of the wrapped vehicles
 (`board-player.tsx`) and the lesson scenes fall back to the saloon. Staff
-pin one with `?sponsor=promo-<slug>` on the board, or look at it in
+(only staff) pin one with `?sponsor=promo-<slug>` on the board, or look at it in
 `/tools/sponsor?id=promo-<slug>`.
 
 ### Where ads show, and to whom

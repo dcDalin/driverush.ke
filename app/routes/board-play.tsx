@@ -4,8 +4,10 @@
  * its level, `playTarget`), `?learn=1`
  * opens the board to explore, `?free=1` is free drive (no task, every rule
  * said and counted; `&from=` names where it was opened), and with none of
- * them it is a round of mixed tasks. `?school=<id>` names the driving school on the board, and follows it
- * as it changes. Closing the game goes back to the page it was opened from,
+ * them it is a round of mixed tasks. Whose cars are on the board is the
+ * learner's entitlement's to say, never the address's
+ * (`~/lib/board/sponsor-visit`); staff alone may hold one with
+ * `?sponsor=<id>`. Closing the game goes back to the page it was opened from,
  * or to the Model Town Board page when it was opened cold.
  *
  * Search engines are pointed at that page, not this one: there is nothing here
@@ -19,16 +21,13 @@ import { PassWall } from "~/components/board/pass-wall";
 import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { Button } from "~/components/ui/button";
 import { analytics } from "~/lib/analytics";
+import { useMe } from "~/lib/auth/use-me";
 import { challengeById } from "~/lib/board/challenges";
 import type { Level } from "~/lib/board/curriculum";
 import { useLiveryPreview } from "~/lib/board/livery-preview";
 import { playTarget } from "~/lib/board/paywall";
 import { rootSchools } from "~/lib/board/poster";
-import {
-  enterPlay,
-  schoolHeld,
-  useVisitSponsor,
-} from "~/lib/board/sponsor-visit";
+import { holdForStaff, useVisitSponsor } from "~/lib/board/sponsor-visit";
 import {
   countMockTry,
   mightBeLocked,
@@ -63,43 +62,46 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 /**
- * Keeps `?school=<id>` in the address in step with the school on the board
- * (`~/lib/board/sponsor-visit`), which changes with every new task. A link
- * with a live school in it starts on that school; a wrong one is written
- * over with the school actually shown. Replaces the address, so it adds
- * nothing to go back through, and the game below does not notice.
+ * The school on the board, which the address never picks (owner,
+ * 2026-12-05): a learner on a school's pass sees that school, one with none
+ * sees the turns they may see, and changing the address changes nothing.
+ * An old link's `?school=`, and a `?sponsor=` from anyone but staff, are
+ * taken out of the address as the page opens. Staff keep theirs: it holds
+ * that school (`holdForStaff`) for checking a car or recording a video.
  */
-function useSchoolInAddress(): void {
+function useBoardSchool() {
   const [params, setParams] = useSearchParams();
+  const me = useMe();
+  const staff = me?.staff === true;
   const sponsor = useVisitSponsor();
-  const asked = params.get("school");
   // Once, as the page opens: before the game's first task starts.
   const opened = React.useRef(false);
   React.useEffect(() => {
     if (opened.current) return;
     opened.current = true;
-    enterPlay(asked);
-  }, [asked]);
-  React.useEffect(() => {
-    // A school held with `?sponsor=` keeps the address as it was given.
-    if (!sponsor || schoolHeld() || asked === sponsor.id) return;
+    if (staff) holdForStaff(params.get("sponsor"));
+    const strip = ["school", ...(staff ? [] : ["sponsor"])].filter((name) =>
+      params.has(name),
+    );
+    if (!strip.length) return;
     setParams(
       (before) => {
         const next = new URLSearchParams(before);
-        next.set("school", sponsor.id);
+        for (const name of strip) next.delete(name);
         return next;
       },
       { replace: true, preventScrollReset: true },
     );
-  }, [sponsor, asked, setParams]);
+  }, [params, setParams, staff]);
+  return sponsor;
 }
 
 export default function BoardPlay() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  // Before the effect that starts the game, so a school asked for in the
-  // address is on the board for the first task.
-  useSchoolInAddress();
+  // Before the effect that starts the game, so a school staff hold is on
+  // the board for the first task.
+  const school = useBoardSchool();
   // Staff: `?livery=<id>` puts a draft livery on the board for this tab.
   useLiveryPreview();
   // The board runs to the top edge: the status bar takes its dark.
@@ -192,6 +194,7 @@ export default function BoardPlay() {
   return (
     <main
       data-board-play
+      data-school={school?.id}
       className="fixed inset-0 flex flex-col items-center justify-center gap-6 bg-[#101114] text-white"
     >
       <LoadingPanel label="Loading the board" size="lg" onDark />

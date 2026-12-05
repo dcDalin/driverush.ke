@@ -10,6 +10,7 @@
  */
 import { Outlet, type ShouldRevalidateFunctionArgs } from "react-router";
 
+import { isStaffRole } from "~/database/auth/roles";
 import { signedInMiddleware, signedInOf } from "~/lib/auth/gate.server";
 
 import type { Route } from "./+types/signed-in";
@@ -17,7 +18,7 @@ import type { Route } from "./+types/signed-in";
 export const middleware: Route.MiddlewareFunction[] = [signedInMiddleware];
 
 export function loader({ context }: Route.LoaderArgs) {
-  const { profile } = signedInOf(context);
+  const { profile, caller } = signedInOf(context);
   return {
     me: {
       id: profile.id,
@@ -26,6 +27,10 @@ export function loader({ context }: Route.LoaderArgs) {
       username: profile.username,
       isPrivate: profile.isPrivate,
       avatarUrl: profile.avatarUrl,
+      // From the session's role claim: no extra read. Only decides what the
+      // page offers (staff's `?sponsor=` on the board); the database checks
+      // again on everything it guards.
+      staff: isStaffRole(caller.role),
     },
   };
 }

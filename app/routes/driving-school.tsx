@@ -343,14 +343,10 @@ export default function DrivingSchool({ loaderData }: Route.ComponentProps) {
         <>
           <MDX.h2 id="board">{school.name} on our Model Town Board</MDX.h2>
           <MDX.p>
-            {school.name} sponsors our free{" "}
-            <MDX.a href="/model-town-board">Model Town Board simulator</MDX.a>,
-            and some of the learner cars wear its colours, copied from its own
-            cars.{" "}
-            <MDX.a href={`/model-town-board/play?school=${sponsor.id}`}>
-              Drive the board in {school.name}'s car
-            </MDX.a>
-            . Sponsorship isn't a review or a ranking.
+            {school.name} sponsors our{" "}
+            <MDX.a href="/model-town-board">Model Town Board simulator</MDX.a>.
+            Its learners on DriveRush drive the board in its colours, copied
+            from its own cars. Sponsorship isn't a review or a ranking.
           </MDX.p>
         </>
       ) : null}

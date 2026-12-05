@@ -3,22 +3,26 @@
  * everything that shows it (car, roof board, plates, board, room, loader,
  * cards).
  *
- * The schools are shuffled so a learner sees them all (owner, 2026-11-22):
- * every new task or level moves to the next live school (`startRound`). A
- * retry of the same task keeps its school. The school a learner saw last is
- * remembered on the device, so the next visit carries on from there.
+ * Whose cars a learner sees is the learner's entitlement's to say, never the
+ * address's (owner, 2026-12-05; `liveryRule` in `~/lib/auth/entitlement`):
+ * on a running school pass, that school's livery and no other; on their own
+ * paid pass, plain cars; with no pass running, the exclusive liveries take
+ * turns (`promoSponsors`), never a driving school's. Nothing a learner can
+ * type picks one: there is no `?school=` any more, and what this module
+ * keeps on the device only ever chooses among the turns they may see.
  *
- * Two things in the address pick a school:
- *   `?school=<id>`   the school to start on, if it is a live one. The play
- *                    page keeps this in step with the school on screen
- *                    (`app/routes/board-play.tsx`), so a reload shows the
- *                    same one. A wrong id is ignored.
- *   `?sponsor=<id>`  holds that school, live or not, for the rest of the
- *                    tab's session, with no shuffling: for showing a school
- *                    its own car, checking one before it goes live, and
- *                    recording promo videos.
- *   `?livery=<id>`   staff only: holds a draft livery for a preview
- *                    (`holdPreview`, from `board-play.tsx`).
+ * The turns move on with every new task or level (`startRound`); a retry of
+ * the same task keeps its school. The school shown is kept for the tab, so a
+ * reload shows the same one, and the last one seen for the device, so the
+ * next visit carries on from there.
+ *
+ * Staff only (the wall's `me.staff`, from the session's role):
+ *   `?sponsor=<id>`  holds that school, live or not, with no turns: for
+ *                    showing a school its own car, checking one before it
+ *                    goes live, and recording promo videos
+ *                    (`holdForStaff`, from `board-play.tsx`).
+ *   `?livery=<id>`   holds a draft livery for a preview (`holdPreview`;
+ *                    the database refuses anyone else).
  *
  * The schools themselves come from `~/lib/board/school-catalog` (Supabase).
  */
@@ -26,7 +30,6 @@ import * as React from "react";
 
 import { analytics, withPostHog } from "~/lib/analytics";
 import {
-  askedSchool,
   catalog,
   pickSponsor,
   previewSchool,
@@ -45,8 +48,8 @@ function rotation(): Sponsor[] {
   return promoSponsors(promos(), catalog());
 }
 
-/** A held school (`?sponsor=`), for the tab's session. */
-const KEY = "driverush:sponsor";
+/** The school on the board in this tab, so a reload keeps it. */
+const NOW_KEY = "driverush:sponsor-now";
 /** The school this learner saw last, kept on the device. */
 const LAST_KEY = "driverush:sponsor-last";
 
@@ -68,18 +71,12 @@ function write(
     // Private windows: the school is still picked, only not remembered.
   }
 }
-const inAddress = (name: string) => {
-  try {
-    return new URLSearchParams(window.location.search).get(name);
-  } catch {
-    return null;
-  }
-};
-
 /** The school on the board. `undefined` until one has been picked. */
 let current: Sponsor | null | undefined;
-/** Held by `?sponsor=`: it never changes. */
+/** Held by the entitlement or by staff: no turns. */
 let held = false;
+/** Held by staff (`?sponsor=`, `?livery=`): the entitlement leaves it be. */
+let staffHeld = false;
 /**
  * The school on the board has not had its task yet: it was just picked, or
  * just asked for in the address. The next task to start keeps it.
@@ -107,7 +104,10 @@ function show(next: Sponsor | null, { remember }: { remember: boolean }) {
   // new livery, a refreshed list): the board still has to redraw.
   const redraw = changed || current !== next;
   current = next;
-  if (next && remember) write("localStorage", LAST_KEY, next.id);
+  if (next && remember) {
+    write("localStorage", LAST_KEY, next.id);
+    write("sessionStorage", NOW_KEY, next.id);
+  }
   if (!redraw) return;
   if (!changed) {
     for (const listener of listeners) listener();
@@ -123,54 +123,42 @@ function show(next: Sponsor | null, { remember }: { remember: boolean }) {
   for (const listener of listeners) listener();
 }
 
-function heldId(): string | null {
-  const asked = inAddress("sponsor");
-  if (asked) {
-    write("sessionStorage", KEY, asked);
-    return asked;
-  }
-  return read("sessionStorage", KEY);
-}
-
 /** The school on the board. Browser only; on the server it is always none. */
 export function visitSponsor(): Sponsor | null {
   if (typeof window === "undefined") return null;
   if (current === undefined) {
-    // A held school that does not exist (an old link) holds nothing. A live
-    // exclusive livery may be held too (`?sponsor=promo-faras`).
-    const id = heldId();
-    const pinned = sponsorById(id) ?? sponsorById(id, rotation());
-    held = pinned !== null;
+    const list = rotation();
     waiting = true;
+    // The one this tab showed last, if it is still one of the turns (only
+    // ever one of them, whatever the device says), else the next turn.
     show(
-      pinned ??
-        askedSchool(inAddress("school")) ??
+      sponsorById(read("sessionStorage", NOW_KEY), list) ??
         pickSponsor({
           roll: Math.random(),
           last: read("localStorage", LAST_KEY),
-          list: rotation(),
+          list,
         }),
-      // A held school is not a turn: the shuffle carries on from before it.
-      { remember: !held },
+      { remember: true },
     );
   }
   return current ?? null;
 }
 
 /**
- * The play page has opened with this `?school=` in its address. On a first
- * load the school is picked from it anyway; arriving from another page of
- * the site, a live school asked for here takes over.
+ * Staff asked for this school with `?sponsor=<id>`: it holds the board for
+ * this page, live or not (a live exclusive livery too, `promo-faras`), and
+ * the learner's entitlement leaves it be. A school that does not exist (an
+ * old link) holds nothing.
  */
-export function enterPlay(asked: string | null): void {
-  if (typeof window === "undefined") return;
-  const had = visitSponsor();
-  if (held) return;
-  const school = askedSchool(asked);
-  if (school && school.id !== had?.id) {
-    waiting = true;
-    show(school, { remember: true });
-  }
+export function holdForStaff(id: string | null): void {
+  if (typeof window === "undefined" || !id) return;
+  const school = sponsorById(id) ?? sponsorById(id, rotation());
+  if (!school) return;
+  visitSponsor();
+  held = true;
+  staffHeld = true;
+  waiting = true;
+  show(school, { remember: false });
 }
 
 /**
@@ -207,8 +195,8 @@ export function nextSchool(): Sponsor | null {
 /**
  * What the signed-in learner's entitlement asks of the board
  * (`~/lib/auth/entitlement.ts`): their school's livery, plain cars, or the
- * usual turns. A `?sponsor=` hold in the address still wins (promo videos,
- * checking a school's car).
+ * usual turns. Only a staff hold wins (promo videos, checking a school's
+ * car).
  */
 let ruled = false;
 export function applyLiveryRule(
@@ -219,7 +207,7 @@ export function applyLiveryRule(
 ): void {
   if (typeof window === "undefined") return;
   visitSponsor();
-  if (sponsorById(heldId())) return;
+  if (staffHeld) return;
   if (rule.kind === "rotate") {
     if (!ruled) return;
     ruled = false;
@@ -249,17 +237,10 @@ export function applyLiveryRule(
 export function holdPreview(sponsor: Sponsor): void {
   if (typeof window === "undefined") return;
   previewSchool(sponsor);
-  write("sessionStorage", KEY, sponsor.id);
   visitSponsor();
   held = true;
+  staffHeld = true;
   show(sponsor, { remember: false });
-}
-
-/** A school is held by `?sponsor=`: the address is not ours to write. */
-export function schoolHeld(): boolean {
-  // A school held by the learner's entitlement (their own school) is shown
-  // in the address like any other; only `?sponsor=` keeps it as given.
-  return held && !ruled;
 }
 
 const none = () => null;

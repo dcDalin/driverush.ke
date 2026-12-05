@@ -165,8 +165,8 @@ export default function SponsorTool() {
             ? "Previewing this livery (staff only). "
             : ""}
           {sponsor.live
-            ? "Sponsoring: guests and free learners are shown this school."
-            : `Not sponsoring: only shown with ?sponsor=${sponsor.id} and to its own learners.`}{" "}
+            ? "Live: its own learners drive in this livery."
+            : "Not live yet: only staff see it, with ?sponsor= on the board."}{" "}
           Check every part below before publishing it.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -181,7 +181,7 @@ export default function SponsorTool() {
           ))}
           <Button variant="rush" asChild>
             <Link to={`/model-town-board/play?sponsor=${sponsor.id}`}>
-              Open the game as this school
+              Open the game as this school (staff)
             </Link>
           </Button>
         </div>

@@ -42,7 +42,7 @@ export type TopBoard = {
 };
 
 export type Sponsor = {
-  /** The school's slug: `?school=`, `?sponsor=`, PostHog's `school`. */
+  /** The school's slug: staff's `?sponsor=`, PostHog's `school`. */
   id: string;
   /** The school's full name, as it should be written. */
   school: string;
@@ -260,20 +260,6 @@ export function sponsorById(
 ): Sponsor | null {
   if (!id) return null;
   return list.find((s) => s.id === id) ?? null;
-}
-
-/**
- * The school asked for by `?school=<slug>` in the address, if it is one a
- * learner may be shown: sponsoring now. Anything else (a typo, a school that
- * has left) is nothing, and the shuffle carries on.
- */
-export function askedSchool(
-  id: string | null | undefined,
-  { list = catalog() }: { list?: readonly Sponsor[] } = {},
-): Sponsor | null {
-  if (!id) return null;
-  const school = list.find((s) => s.id === id);
-  return school?.live ? school : null;
 }
 
 /**

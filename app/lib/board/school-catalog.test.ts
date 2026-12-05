@@ -4,7 +4,6 @@ import { BOARD_CARS, resolveCar } from "~/lib/board/cars";
 import type { BoardSchool } from "~/schemas/board-schools";
 
 import {
-  askedSchool,
   mediaUrl,
   pickSponsor,
   type Sponsor,
@@ -106,24 +105,6 @@ describe("toSponsor", () => {
     expect(mediaUrl(`${BASE}/`, "a/b.webp")).toBe(
       `${BASE}/storage/v1/object/public/school-media/a/b.webp`,
     );
-  });
-});
-
-describe("the school asked for in the address (?school=)", () => {
-  const list = [school("a"), school("hidden", { live: false })];
-
-  it("is that school when it sponsors the board", () => {
-    expect(askedSchool("a", { list })?.id).toBe("a");
-  });
-
-  it("is nothing for a wrong slug, or none at all", () => {
-    expect(askedSchool("nope", { list })).toBeNull();
-    expect(askedSchool("", { list })).toBeNull();
-    expect(askedSchool(null, { list })).toBeNull();
-  });
-
-  it("is nothing for a school that does not sponsor now", () => {
-    expect(askedSchool("hidden", { list })).toBeNull();
   });
 });
 

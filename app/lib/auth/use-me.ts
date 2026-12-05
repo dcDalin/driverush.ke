@@ -12,6 +12,8 @@ export type Me = {
   username: string | null;
   isPrivate: boolean;
   avatarUrl: string | null;
+  /** DriveRush staff (su or admin), from the session's role. */
+  staff: boolean;
 };
 
 /** The two ids the wall has in `routes.ts`. */
