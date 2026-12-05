@@ -109,7 +109,19 @@ opacity only.
   open together, in a quick wave, never one alone (it would read as the
   answer): idle answers and whatever a block marks `data-nudge-target`
   (bins, swipe sides, steps, spots, pairs, words). Only the active block,
-  only what is on screen; the ring alone with reduced motion.
+  only what is on screen; the ring alone with reduced motion. Which
+  elements: `app/components/lesson/nudge-targets.ts`.
+- **The board game feels the same** (2026-12-05). The game at
+  `/model-town-board/play` nudges with the same `IdleNudge`
+  (`boardNudgeTargets`: the card's or sheet's button marked
+  `data-primary data-nudge`, else every `data-nudge-target` choice: the
+  line-up's cars, the pin letters), never while the car is driven or a
+  route plays. Every control it draws answers a tap with the lesson's
+  sounds and buzz (`app/lib/board/touch-feel.ts`, one click listener in
+  `app/components/board/board-feel.ts`): a plain tap, or what its
+  `data-feel` says (`next` clicks then whooshes the next thing in,
+  `retry`, `show`, `done`, `none` for an answer that sounds its own
+  verdict). Sound follows the board's switch; the buzz always plays.
 
 ### Type and emphasis
 

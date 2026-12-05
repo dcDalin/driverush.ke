@@ -68,11 +68,12 @@ import {
   releaseCamera,
   useStage,
 } from "./board/stage";
+import { boardFeelWith, warmBoardSounds } from "./board/touch-feel";
 import { FIRST_DRIVE } from "./board/warmup";
 import { applyGrade, type SignProgress } from "./pelican-progress";
 import { bumpPracticeStreak, dayKey } from "./practice-streak";
 import { emitEvent } from "./progress/events/emit";
-import { BUZZ, buzz, playSfx, stopAllSfx, warmSfx } from "./sounds";
+import { stopAllSfx } from "./sounds";
 import { pickRound } from "./trainer-rounds";
 
 export type BoardQuality = "auto" | "low" | "high";
@@ -481,8 +482,7 @@ export const useBoardStore = create<BoardState>()(
 
       /** A serious mistake: the examiner stops the attempt. */
       const onFault = (fault: Fault) => {
-        if (get().settings.sound) playSfx("wrong");
-        buzz(BUZZ.miss);
+        boardFeelWith("wrong", get().settings.sound);
         const kind = gentle();
         const room =
           kind === "free" ||
@@ -511,8 +511,7 @@ export const useBoardStore = create<BoardState>()(
        * first drive has no route to lose: the car is put back, as before.
        */
       const onDeviation = (fault: Fault) => {
-        if (get().settings.sound) playSfx("wrong");
-        buzz(BUZZ.miss);
+        boardFeelWith("wrong", get().settings.sound);
         if (gentle() === "free") {
           const back = setBack(
             fault.id === "past_end" ? SET_BACK_PAST : SET_BACK,
@@ -552,8 +551,7 @@ export const useBoardStore = create<BoardState>()(
 
       /** In the box, but not by the task's route: the drive ends, not passed. */
       const missed = (challenge: BoardChallenge, fault: Fault) => {
-        if (get().settings.sound) playSfx("wrong");
-        buzz(BUZZ.miss);
+        boardFeelWith("wrong", get().settings.sound);
         const seconds = elapsedSeconds();
         stopped(fault, "missed");
         set({ missed: true, lastScore: OFF_ROUTE_SCORE, lastSeconds: seconds });
@@ -598,8 +596,7 @@ export const useBoardStore = create<BoardState>()(
 
       /** A small mistake: a star is lost, and the drive goes on. */
       const onSmall = (fault: Fault) => {
-        if (get().settings.sound) playSfx("wrong");
-        buzz(BUZZ.miss);
+        boardFeelWith("wrong", get().settings.sound);
         // The first drive only says the rule. Nothing is counted. Free drive
         // counts it for its own summary, and nothing else.
         if (gentle() === "free") {
@@ -634,8 +631,7 @@ export const useBoardStore = create<BoardState>()(
 
       /** A car of a lane options level is home: it stays, and the line-up is back. */
       const carHome = (run: LanesRun, id: string) => {
-        if (get().settings.sound) playSfx("correct");
-        buzz(BUZZ.tap);
+        boardFeelWith("right", get().settings.sound);
         const rest = {
           ...run.rest,
           [id]: { x: car.x, z: car.z, heading: car.heading },
@@ -665,7 +661,7 @@ export const useBoardStore = create<BoardState>()(
           };
         });
         if (all) {
-          if (get().settings.sound) playSfx("complete");
+          boardFeelWith("done", get().settings.sound);
           get().completeLevel();
         }
       };
@@ -719,8 +715,7 @@ export const useBoardStore = create<BoardState>()(
           carHome(run, run.picked);
           return;
         }
-        if (settings.sound) playSfx("correct");
-        buzz(BUZZ.tap);
+        boardFeelWith("right", settings.sound);
         // The first drive is not graded: it is done, and that is all.
         const here = levelById(get().level);
         if (here?.kind === "warmup") {
@@ -936,7 +931,7 @@ export const useBoardStore = create<BoardState>()(
             ? BOARD_CHALLENGES.filter((c) => wanted.has(c.id))
             : pickRound(BOARD_CHALLENGES, get().progress, BOARD_ROUND_SIZE);
           if (queue.length === 0) return;
-          if (get().settings.sound) warmSfx();
+          if (get().settings.sound) warmBoardSounds();
           set({
             ...FRESH_RUN,
             queue,
@@ -965,7 +960,7 @@ export const useBoardStore = create<BoardState>()(
         go: () => {
           const s = get();
           if (!s.cover || s.phase === "driving") return;
-          if (s.settings.sound) warmSfx();
+          if (s.settings.sound) warmBoardSounds();
           analytics.boardStarted({
             challenges: s.queue.length,
             scope: "drill",
@@ -998,7 +993,7 @@ export const useBoardStore = create<BoardState>()(
           const s = get();
           if (s.phase !== "passed") return;
           if (s.pos >= s.queue.length - 1) {
-            if (s.settings.sound) playSfx("complete");
+            boardFeelWith("done", s.settings.sound);
             const best = s.mockBest;
             const clean = s.runClean.length;
             analytics.boardCompleted({
@@ -1121,7 +1116,7 @@ export const useBoardStore = create<BoardState>()(
         },
 
         freeDrive: (surface = "link") => {
-          if (get().settings.sound) warmSfx();
+          if (get().settings.sound) warmBoardSounds();
           set({
             ...FRESH_RUN,
             queue: [FREE_DRIVE],
@@ -1154,7 +1149,7 @@ export const useBoardStore = create<BoardState>()(
           }
           levelOpened(level);
           if (level.kind === "warmup") {
-            if (get().settings.sound) warmSfx();
+            if (get().settings.sound) warmBoardSounds();
             set({
               ...FRESH_RUN,
               queue: [FIRST_DRIVE],
@@ -1197,7 +1192,7 @@ export const useBoardStore = create<BoardState>()(
             (one) => one.id === id,
           );
           if (!picked) return;
-          if (settings.sound) warmSfx();
+          if (settings.sound) warmBoardSounds();
           set({
             mode: "drive",
             queue: [queueChallenge(cars, picked, lanes.rest)],

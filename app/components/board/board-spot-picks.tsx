@@ -63,6 +63,8 @@ export function BoardSpotPicks({
             type="button"
             data-spot={spot.id}
             disabled={tried}
+            // Judged at once: the answer sounds right or wrong instead.
+            data-feel="none"
             onClick={() => onPick(spot.id)}
             aria-label={`Pin ${LETTERS[i]}`}
             style={{ visibility: "hidden" }}

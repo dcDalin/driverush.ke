@@ -16,10 +16,18 @@
  *
  * Only the active block is asked, only what is on screen pulses, and a
  * hidden tab never does. One pulse is a lift and a soft ring
- * (`lesson-type.css`, `.lt-idle`); for anyone who asks for less motion,
+ * (`idle-nudge.css`, `.lt-idle`); for anyone who asks for less motion,
  * the ring alone.
+ *
+ * The board game asks the same way (`boardNudgeTargets`): its cards and
+ * sheets mark the button that moves on (`data-primary data-nudge`) and the
+ * choices still open (`data-nudge-target`).
  */
+import "./idle-nudge.css";
+
 import * as React from "react";
+
+import { nudgeTargets } from "./nudge-targets";
 
 /** Seconds of quiet before a nudge, and between nudges. */
 export const IDLE_SECONDS = 10;
@@ -28,46 +36,6 @@ export const IDLE_SECONDS = 10;
 const WAVE_MS = 90;
 
 const ACTIVITY = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
-
-function onScreen(el: Element): boolean {
-  const r = el.getBoundingClientRect();
-  return (
-    r.width > 0 &&
-    r.height > 0 &&
-    r.bottom > 0 &&
-    r.top < window.innerHeight &&
-    r.right > 0 &&
-    r.left < window.innerWidth
-  );
-}
-
-const usable = (el: Element | null | undefined): el is HTMLElement =>
-  !!el &&
-  el instanceof HTMLElement &&
-  !el.closest("[inert]") &&
-  !(el as HTMLButtonElement).disabled &&
-  onScreen(el);
-
-/** What to nudge now (see the list above), or nothing. */
-export function nudgeTargets(root: ParentNode = document): HTMLElement[] {
-  const block = root.querySelector('[data-block][data-status="active"]');
-  if (!block) return [];
-  const out: HTMLElement[] = [];
-  const cue = block.querySelector(".scene-frame[data-waiting] .scene-cue");
-  if (usable(cue)) out.push(cue);
-  // The button to press: in the block's own strip, or the step bar's.
-  const primary = [
-    ...block.querySelectorAll("[data-primary][data-nudge]"),
-    ...root.querySelectorAll(".step-bar [data-primary][data-nudge]"),
-  ].find(usable);
-  if (primary) out.push(primary);
-  if (out.length) return out;
-  // Every choice still open, never just one: a single one would read as
-  // the answer.
-  return [
-    ...block.querySelectorAll('[data-answer="idle"], [data-nudge-target]'),
-  ].filter(usable);
-}
 
 function pulse(el: HTMLElement) {
   el.classList.remove("lt-idle");
@@ -83,8 +51,18 @@ function pulse(el: HTMLElement) {
   );
 }
 
-/** Mounted once by a lesson's player: nudges while the learner is idle. */
-export function IdleNudge({ off = false }: { off?: boolean }) {
+/**
+ * Mounted once by a lesson's player (or the board game, with its own
+ * `targets`): nudges while the learner is idle.
+ */
+export function IdleNudge({
+  off = false,
+  targets = nudgeTargets,
+}: {
+  off?: boolean;
+  /** What to nudge now; a lesson's active block by default. */
+  targets?: () => HTMLElement[];
+}) {
   React.useEffect(() => {
     if (off) return;
     let quietSince = performance.now();
@@ -100,11 +78,11 @@ export function IdleNudge({ off = false }: { off?: boolean }) {
       const now = performance.now();
       const wait = IDLE_SECONDS * 1000;
       if (now - quietSince < wait || now - nudgedAt < wait) return;
-      const targets = nudgeTargets();
-      if (!targets.length) return;
+      const found = targets();
+      if (!found.length) return;
       nudgedAt = now;
       // A quick wave across them, top to bottom.
-      targets.forEach((el, i) => {
+      found.forEach((el, i) => {
         window.setTimeout(() => pulse(el), i * WAVE_MS);
       });
     }, 500);
@@ -114,6 +92,6 @@ export function IdleNudge({ off = false }: { off?: boolean }) {
         window.removeEventListener(type, woke, { capture: true });
       }
     };
-  }, [off]);
+  }, [off, targets]);
   return null;
 }

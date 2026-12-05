@@ -60,6 +60,8 @@ export function BoardCarPicks({
           key={car.id}
           aria-hidden
           data-pick={car.id}
+          // A tap area, not a button: it still ticks like one.
+          data-feel="tap"
           onClick={() => onPick(car.id)}
           style={{ visibility: "hidden" }}
           className="pointer-events-auto absolute top-0 left-0 h-11 w-8"
@@ -75,7 +77,12 @@ export function BoardCarPicks({
           style={{ visibility: "hidden" }}
           className="pointer-events-auto absolute top-0 left-0 flex flex-col items-center pb-0.5 outline-none"
         >
-          <span className="rounded-md border-2 border-game-gold-foreground bg-game-gold px-1.5 py-0.5 font-mono text-[11px] leading-none font-bold text-game-gold-foreground">
+          {/* The number pulses when the learner idles, never the button:
+              its transform is where it stands on the table. */}
+          <span
+            data-nudge-target
+            className="rounded-md border-2 border-game-gold-foreground bg-game-gold px-1.5 py-0.5 font-mono text-[11px] leading-none font-bold text-game-gold-foreground"
+          >
             {car.lane}
           </span>
           <span

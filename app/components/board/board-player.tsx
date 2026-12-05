@@ -14,6 +14,7 @@ import { BoardCarPicks } from "~/components/board/board-car-picks";
 import { LevelCheer } from "~/components/board/board-cheer";
 import { BoardControls } from "~/components/board/board-controls";
 import { BoardFaultTip } from "~/components/board/board-fault-tip";
+import { boardFeel, onBoardClick } from "~/components/board/board-feel";
 import { BoardFinishCue } from "~/components/board/board-finish-cue";
 import { BoardFps } from "~/components/board/board-fps";
 import { BoardFreeSummary } from "~/components/board/board-free-summary";
@@ -55,7 +56,9 @@ import {
   StarIcon,
 } from "~/components/brand/icons";
 import { ShareButton } from "~/components/brand/share-button";
+import { IdleNudge } from "~/components/lesson/idle-nudge";
 import { LottieMoment, warmMoment } from "~/components/lesson/lottie-moment";
+import { boardNudgeTargets } from "~/components/lesson/nudge-targets";
 import { Button } from "~/components/ui/button";
 import {
   DropdownMenu,
@@ -380,11 +383,17 @@ function TaskHint({
         </Button>
         {open && (
           <>
-            <Button variant="game-gold" onClick={nextStep} className={small}>
+            <Button
+              variant="game-gold"
+              onClick={nextStep}
+              data-feel="show"
+              className={small}
+            >
               Next step
             </Button>
             <Button
               variant="game"
+              data-feel="show"
               onClick={() => {
                 setOpen(false);
                 setTip(null);
@@ -651,7 +660,13 @@ function WatchCard({
             : null
         }
       />
-      <Button variant="rush" size="lg" className="w-full" onClick={onDone}>
+      <Button
+        variant="rush"
+        size="lg"
+        className="w-full"
+        onClick={onDone}
+        data-feel="next"
+      >
         <Icon icon={PlayIcon} size={16} />
         Try it yourself
       </Button>
@@ -1078,16 +1093,29 @@ export function BoardGame() {
       if (heldRef.current.settingsOpen || heldRef.current.levelsOpen) return;
       if (e.key === "Escape") askRef.current();
       if (e.key === "Enter") {
-        if (store.phase === "fault") store.retry();
+        if (store.phase === "fault") {
+          boardFeel("retry");
+          store.retry();
+        }
         if (store.phase === "passed") {
           // A level's pass card goes on to the next level, not a next task.
-          if (!store.level) store.next();
-          else if (nextRef.current) {
+          if (!store.level) {
+            // The last task's card sounds the round done instead.
+            if (store.pos < store.queue.length - 1) boardFeel("next");
+            store.next();
+          } else if (nextRef.current) {
+            boardFeel("next");
             navigate(levelHref(nextRef.current), { replace: true });
           }
         }
-        if (store.phase === "watch") store.resume();
-        if (store.phase === "ready" && store.cover) store.go();
+        if (store.phase === "watch") {
+          boardFeel("next");
+          store.resume();
+        }
+        if (store.phase === "ready" && store.cover) {
+          boardFeel("retry");
+          store.go();
+        }
       }
     };
     window.addEventListener("keydown", onKey);
@@ -1148,7 +1176,11 @@ export function BoardGame() {
   };
 
   const overlay = (
-    <div className="fixed inset-0 z-40 overflow-hidden bg-game text-white">
+    <div
+      data-board-game
+      onClickCapture={onBoardClick}
+      className="fixed inset-0 z-40 overflow-hidden bg-game text-white"
+    >
       {unsupported ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
           <p className="m-0 max-w-sm text-[15px] leading-snug">
@@ -1212,6 +1244,20 @@ export function BoardGame() {
       )}
 
       <BoardFps />
+      {/* Ten quiet seconds on a card or sheet: what to tap next pulses, as
+          in a lesson. Never while the car is being driven. */}
+      <IdleNudge
+        targets={boardNudgeTargets}
+        off={
+          unsupported ||
+          !painted ||
+          s.phase === "driving" ||
+          s.phase === "watch" ||
+          settingsOpen ||
+          levelsOpen ||
+          moreOpen
+        }
+      />
 
       {/* The learner can slide and zoom the view, in a drive and off the clock. */}
       {!unsupported && s.phase !== "complete" && (
@@ -1329,7 +1375,11 @@ export function BoardGame() {
                     sideOffset={8}
                     className="w-48 rounded-md border-2 border-white/15 bg-game/95 p-1.5 text-white shadow-none"
                   >
-                    <DropdownMenuItem className={moreItem} onSelect={s.restart}>
+                    <DropdownMenuItem
+                      className={moreItem}
+                      onSelect={s.restart}
+                      data-feel="retry"
+                    >
                       <Icon icon={RefreshIcon} size={18} />
                       Restart
                     </DropdownMenuItem>
@@ -1708,6 +1758,9 @@ export function BoardGame() {
             className="w-full"
             onClick={s.retry}
             autoFocus
+            data-feel="retry"
+            data-primary
+            data-nudge
           >
             <Icon icon={RefreshIcon} size={16} />
             Try again
@@ -1717,6 +1770,7 @@ export function BoardGame() {
               variant="ink"
               className="w-full"
               onClick={() => showTheWay("after_fault")}
+              data-feel="show"
             >
               <Icon icon={PlayIcon} size={14} />
               Watch the right way
@@ -1901,7 +1955,13 @@ export function BoardGame() {
               size="lg"
               className="h-auto min-h-12 w-full py-2 text-center leading-snug whitespace-normal"
             >
-              <Link to={levelHref(nextUp.id)} replace>
+              <Link
+                to={levelHref(nextUp.id)}
+                replace
+                data-feel="next"
+                data-primary
+                data-nudge
+              >
                 Next: level {nextUp.n}, {nextUp.title}
               </Link>
             </Button>
@@ -1944,6 +2004,10 @@ export function BoardGame() {
                 className="flex-1"
                 onClick={s.next}
                 autoFocus
+                // The last task's card sounds the round done instead.
+                data-feel={last ? "none" : "next"}
+                data-primary
+                data-nudge
               >
                 {last ? "See how you did" : "Next task"}
               </Button>

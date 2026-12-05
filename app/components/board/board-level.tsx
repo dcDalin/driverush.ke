@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router";
 
 import { LevelCheer } from "~/components/board/board-cheer";
+import { boardFeel } from "~/components/board/board-feel";
 import {
   BoardPlayback,
   routeLines,
@@ -162,7 +163,14 @@ export function LevelNext({
       {next && needsPass && <FreeDoneOffer next={next} onDark />}
       {next && !needsPass && (
         <Button variant="game-gold" asChild className={primary}>
-          <Link prefetch={linkPrefetch()} to={levelHref(next.id)} replace>
+          <Link
+            prefetch={linkPrefetch()}
+            to={levelHref(next.id)}
+            replace
+            data-feel="next"
+            data-primary
+            data-nudge
+          >
             <span className="min-w-0">
               {next.kind === "mock"
                 ? "Next: the mock test"
@@ -200,7 +208,12 @@ function SkipOn({ level }: { level: Level }) {
         You have done this level before.
       </p>
       <Button variant="game-outline" asChild className={secondary}>
-        <Link prefetch={linkPrefetch()} to={levelHref(next.id)} replace>
+        <Link
+          prefetch={linkPrefetch()}
+          to={levelHref(next.id)}
+          replace
+          data-feel="next"
+        >
           {next.kind === "mock"
             ? "Go to the mock test"
             : `Go to level ${next.n}`}
@@ -344,9 +357,11 @@ function SlidesLevel({
       tries: wrong.length + 1,
     });
     if (!correct) {
+      boardFeel("wrong");
       setWrong((was) => [...was, id]);
       return;
     }
+    boardFeel("right");
     setFinding(false);
     setFinished(true);
     onDone();
@@ -435,6 +450,9 @@ function SlidesLevel({
                   disabled={tried}
                   aria-label={`Pin ${letter(spot.id)}`}
                   onClick={() => answer(spot.id, "letter")}
+                  // Judged at once: the answer sounds right or wrong instead.
+                  data-feel="none"
+                  data-nudge-target
                   className={cn(secondary, "px-0")}
                 >
                   <span
@@ -504,6 +522,7 @@ function SlidesLevel({
           <Button
             variant="game-link"
             className={quiet}
+            data-feel="retry"
             onClick={() => {
               setFinished(false);
               setAt(0);
@@ -528,6 +547,9 @@ function SlidesLevel({
               variant="game-gold"
               // The room the back button leaves, never the whole row.
               className={cn(primary, "w-auto min-w-0 flex-1")}
+              data-feel={last && !target ? "done" : "next"}
+              data-primary
+              data-nudge
               onClick={() => {
                 if (!last) {
                   setAt((n) => n + 1);
@@ -657,6 +679,7 @@ function LanesLevel({
           type="button"
           disabled={!canTake}
           onClick={() => pickCar(car.id)}
+          data-nudge-target
         >
           <ItemMedia
             aria-hidden
@@ -1018,6 +1041,9 @@ function WatchLevel({
             <Button
               variant="game-gold"
               className={primary}
+              data-feel="show"
+              data-primary
+              data-nudge
               onClick={() => {
                 setPlayed(pick);
                 watch(line);

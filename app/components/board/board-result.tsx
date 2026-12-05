@@ -194,6 +194,9 @@ export function DriveCover({
         variant="rush"
         size="lg"
         onClick={onRedo}
+        data-feel="retry"
+        data-primary
+        data-nudge
         className="h-auto min-h-12 w-full flex-col gap-0.5 py-2.5"
       >
         <span className="flex items-center gap-2">
@@ -210,6 +213,7 @@ export function DriveCover({
           variant="ink"
           className="w-full"
           onClick={onWatch}
+          data-feel="show"
         >
           <Icon icon={PlayIcon} size={14} />
           Watch it again
