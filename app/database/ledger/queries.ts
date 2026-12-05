@@ -265,6 +265,34 @@ export async function listAccountLines(
     .map(({ posted_at: _posted, ...line }) => line);
 }
 
+/**
+ * How many lines one account has between two dates: a count only, so its
+ * ledger page can hold that many rows while the lines are read.
+ */
+export async function countAccountLines(
+  supabase: Client,
+  bookId: string,
+  code: string,
+  from: string,
+  to: string,
+): Promise<number> {
+  const { count, error } = await supabase
+    .from("journal_lines")
+    .select(
+      "entry_id, ledger_accounts!inner(code), journal_entries!inner(entry_date)",
+      {
+        count: "exact",
+        head: true,
+      },
+    )
+    .eq("book_id", bookId)
+    .eq("ledger_accounts.code", code)
+    .gte("journal_entries.entry_date", from)
+    .lte("journal_entries.entry_date", to);
+  if (error) throw error;
+  return Math.min(count ?? 0, 5000);
+}
+
 export type Settlement = {
   id: string;
   paystack_id: string;
