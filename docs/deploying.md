@@ -120,7 +120,9 @@ signs webhooks with the secret key itself (`x-paystack-signature`): there is
 no separate webhook secret to set.
 
 Payments are tested on staging (owner, 2026-12-05): its test-mode webhook
-URL is `https://staging.driverush.ke/api/webhooks/paystack`. Local
+URL is `https://staging.driverush.ke/api/webhooks/paystack`. Paystack accepts
+it only once `staging.driverush.ke` resolves, so set it after the first
+staging deploy (until then it points at the retired `dev.driverush.ke`). Local
 development never calls Paystack: `npm run dev` pays on the stand-in
 (`e2e/support/fake-paystack.ts`), as the end-to-end tests do.
 
