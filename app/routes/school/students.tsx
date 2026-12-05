@@ -9,6 +9,7 @@
  * (`students/:linkId/move|release|withdraw`) are modal routes over the list,
  * drawn through the `<Outlet />`.
  */
+import * as React from "react";
 import {
   data,
   Link,
@@ -20,10 +21,16 @@ import {
 import { Icon } from "~/components/brand/icon";
 import { DownloadIcon, PlusIcon } from "~/components/brand/icons";
 import { PageHeader } from "~/components/console/shell";
+import { Streamed } from "~/components/data/streamed";
 import { PaginationBar } from "~/components/list/pagination-bar";
-import { RosterFilters, RosterList } from "~/components/school/roster";
+import {
+  RosterFilters,
+  RosterList,
+  RosterSkeleton,
+} from "~/components/school/roster";
 import { StudentsPanel } from "~/components/school/students-panel";
 import { Button } from "~/components/ui/button";
+import { Skeleton } from "~/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import {
   listSchoolRoster,
@@ -31,9 +38,12 @@ import {
 } from "~/database/schools/progress";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
 import { cachedClientLoader } from "~/lib/offline/client-cache";
+import { plural } from "~/lib/progress/format";
 import { schoolAction } from "~/lib/school/action.server";
 import { schoolPath } from "~/lib/school/nav";
+import { linkIsCurrent } from "~/lib/school/student-filters";
 import { useSchool } from "~/lib/school/use-school";
+import { stream } from "~/lib/stream";
 import { useTabParam } from "~/lib/ui/use-tab-param";
 import { rosterParams } from "~/schemas/school";
 
@@ -47,30 +57,48 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
   // The frame draws "sign in" and "not a member"; this page has nothing.
   if (!caller.signedIn) return data(null, { headers });
   const p = rosterParams(url.searchParams);
-  try {
-    const roster = await listSchoolRoster(supabase, params.schoolId, {
+  const filtered = Boolean(
+    p.q || p.branch || p.show !== "all" || p.when !== "current",
+  );
+  // The roster streams in behind its rows (owner, 2026-12-05); the frame
+  // (the dashboard's own read, `useSchool`) says how many in the plain
+  // view. A read refused (not this school's) shows nothing, as before.
+  const roster = stream(
+    listSchoolRoster(supabase, params.schoolId, {
       branchId: p.branch,
       search: p.q,
       filter: p.show,
       sort: p.sort,
       when: p.when,
       page: p.page,
-    });
-    return data(
-      {
-        ...roster,
-        page: Math.min(p.page, roster.pages),
-        filtered: Boolean(
-          p.q || p.branch || p.show !== "all" || p.when !== "current",
-        ),
+    }).then(
+      (read) => ({ ...read, page: Math.min(p.page, read.pages), filtered }),
+      (error: unknown) => {
+        if ((error as { code?: string }).code === "42501") return null;
+        throw error;
       },
-      { headers },
-    );
-  } catch (error) {
-    if ((error as { code?: string }).code === "42501")
-      return data(null, { headers });
-    throw error;
-  }
+    ),
+  );
+  return data({ roster, filtered, page: p.page }, { headers });
+}
+
+type Roster = Awaited<ReturnType<typeof listSchoolRoster>> & {
+  page: number;
+  filtered: boolean;
+};
+
+/**
+ * The rosters read this visit, by address: a filter or the tab come back
+ * to draws its last answer at once while the fresh one streams. In memory
+ * only (students' names never go to the phone's storage), browser only.
+ */
+const seen = new Map<string, Roster>();
+
+function Remember({ at, roster }: { at: string; roster: Roster }) {
+  React.useEffect(() => {
+    seen.set(at, roster);
+  }, [at, roster]);
+  return null;
 }
 
 /** Offline, the last answer stays on screen (`cachedClientLoader`). */
@@ -158,36 +186,11 @@ export default function SchoolStudents({ loaderData }: Route.ComponentProps) {
         </TabsList>
         <TabsContent value="progress" className="flex flex-col gap-3">
           {loaderData ? (
-            <>
-              <RosterFilters
-                total={loaderData.total}
-                branches={d.branches}
-                assignedBranchIds={d.assignedBranchIds}
-              />
-              <RosterList
-                schoolId={d.school.id}
-                students={loaderData.students}
-                branchNames={branchNames}
-                filtered={loaderData.filtered}
-              />
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <PaginationBar
-                  page={loaderData.page}
-                  pageSize={ROSTER_PAGE_SIZE}
-                  totalCount={loaderData.total}
-                  noun={["student", "students"]}
-                />
-                {loaderData.total > 0 ? (
-                  <Button asChild variant="paper" size="sm">
-                    {/* A file, not a page: the browser downloads it. */}
-                    <a href={csv} download>
-                      <Icon icon={DownloadIcon} size={16} />
-                      Download CSV
-                    </a>
-                  </Button>
-                ) : null}
-              </div>
-            </>
+            <RosterTab
+              loaderData={loaderData}
+              branchNames={branchNames}
+              csv={csv}
+            />
           ) : null}
         </TabsContent>
         <TabsContent value="manage">
@@ -200,6 +203,123 @@ export default function SchoolStudents({ loaderData }: Route.ComponentProps) {
         </TabsContent>
       </Tabs>
       <Outlet />
+    </>
+  );
+}
+
+/**
+ * The Progress tab: the filters at once, the roster streamed behind as many
+ * rows as it will hold (the plain view's count is the dashboard's current
+ * joined students, `linkIsCurrent`), or this visit's last answer.
+ */
+function RosterTab({
+  loaderData,
+  branchNames,
+  csv,
+}: {
+  loaderData: NonNullable<Route.ComponentProps["loaderData"]>;
+  branchNames: Map<string, string>;
+  csv: string;
+}) {
+  const d = useSchool();
+  const { pathname, search } = useLocation();
+  const at = pathname + search;
+  const known = seen.get(at);
+  const { filtered, page } = loaderData;
+  // Joined (anything but a waiting invite: the dashboard calls an ended
+  // pass "ended") and current as the database says: until 30 days after
+  // the pass ended (`linkIsCurrent` on an active link).
+  const expected = filtered
+    ? null
+    : d.students.filter(
+        (s) =>
+          s.status !== "pending" && linkIsCurrent({ ...s, status: "active" }),
+      ).length;
+  const rows =
+    expected === null
+      ? 5
+      : Math.max(
+          0,
+          Math.min(ROSTER_PAGE_SIZE, expected - (page - 1) * ROSTER_PAGE_SIZE),
+        );
+  const bottom = (total: number, at: number) => (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <PaginationBar
+        page={at}
+        pageSize={ROSTER_PAGE_SIZE}
+        totalCount={total}
+        noun={["student", "students"]}
+      />
+      {total > 0 ? (
+        <Button asChild variant="paper" size="sm">
+          {/* A file, not a page: the browser downloads it. */}
+          <a href={csv} download>
+            <Icon icon={DownloadIcon} size={16} />
+            Download CSV
+          </a>
+        </Button>
+      ) : null}
+    </div>
+  );
+  const drawn = (roster: Roster) => (
+    <>
+      <RosterList
+        schoolId={d.school.id}
+        students={roster.students}
+        branchNames={branchNames}
+        filtered={roster.filtered}
+      />
+      {bottom(roster.total, roster.page)}
+    </>
+  );
+  return (
+    <>
+      <RosterFilters
+        summary={
+          <Streamed
+            resolve={loaderData.roster}
+            fallback={
+              expected !== null ? (
+                plural(expected, "student")
+              ) : (
+                <Skeleton className="inline-block h-3 w-16 rounded-full align-middle" />
+              )
+            }
+            error={null}
+          >
+            {(roster) => (roster ? plural(roster.total, "student") : null)}
+          </Streamed>
+        }
+        branches={d.branches}
+        assignedBranchIds={d.assignedBranchIds}
+      />
+      <Streamed
+        resolve={loaderData.roster}
+        fallback={
+          known ? (
+            drawn(known)
+          ) : rows === 0 ? (
+            <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-10 text-center text-[14px] text-ink-3">
+              No student has joined yet. Add your class by email; each one shows
+              here once they pay their pass.
+            </p>
+          ) : (
+            <>
+              <RosterSkeleton rows={rows} />
+              {expected !== null ? bottom(expected, page) : null}
+            </>
+          )
+        }
+      >
+        {(roster) =>
+          roster ? (
+            <>
+              <Remember at={at} roster={roster} />
+              {drawn(roster)}
+            </>
+          ) : null
+        }
+      </Streamed>
     </>
   );
 }

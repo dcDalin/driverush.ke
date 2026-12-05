@@ -4,6 +4,7 @@
  * and a sort, all in the address (`school_roster` does the work). Each row
  * opens the student's page.
  */
+import type * as React from "react";
 import { Link, useLocation, useNavigation } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
@@ -21,11 +22,13 @@ import {
   ItemGroup,
   ItemTitle,
 } from "~/components/ui/item";
+import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import type { RosterRow } from "~/database/schools/progress";
-import { formatDuration, plural, sinceDay } from "~/lib/progress/format";
+import { formatDuration, sinceDay } from "~/lib/progress/format";
 import { PROGRESS_LIMITS } from "~/lib/progress/limits";
 import { branchFilterOptions } from "~/lib/school/branches";
 import { schoolPath } from "~/lib/school/nav";
+import { cn } from "~/lib/utils";
 
 const SHOW_OPTIONS = [
   { value: "all", label: "Everyone" },
@@ -54,11 +57,12 @@ const SORT_OPTIONS = [
 ] as const;
 
 export function RosterFilters({
-  total,
+  summary,
   branches,
   assignedBranchIds = [],
 }: {
-  total: number;
+  /** "18 students", or its place while the roster streams. */
+  summary: React.ReactNode;
   /** The school's branches; a choice only when there are several. */
   branches: { id: string; name: string; is_active: boolean }[];
   /** The viewer's own branches, listed first and marked. */
@@ -73,7 +77,7 @@ export function RosterFilters({
           placeholder="Search by name or email"
         />
       }
-      summary={plural(total, "student")}
+      summary={summary}
     >
       <FilterSelect param="when" label="Students" options={WHEN_OPTIONS} />
       <FilterSelect param="show" label="Show" options={SHOW_OPTIONS} />
@@ -86,6 +90,47 @@ export function RosterFilters({
       ) : null}
       <FilterSelect param="sort" label="Sort" options={SORT_OPTIONS} />
     </FilterBar>
+  );
+}
+
+/** The roster's card, shared with its skeleton. */
+const ROSTER_CARD =
+  "overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]";
+
+/**
+ * The roster before it is read (owner, 2026-12-05): as many rows as the
+ * page will hold, each a student's frame at its most common size: the
+ * name, the readiness bar, then the line of levels, time and when they
+ * last practised (two lines on a phone, one from a tablet up).
+ */
+export function RosterSkeleton({ rows }: { rows: number }) {
+  return (
+    <SkeletonGroup label="Loading students">
+      <ItemGroup aria-hidden className={ROSTER_CARD}>
+        {Array.from({ length: rows }, (_, i) => (
+          <Item
+            key={i}
+            className={
+              i > 0 ? "rounded-none border-t border-line-soft" : "rounded-none"
+            }
+          >
+            <ItemContent className="gap-1.5">
+              <span className="flex h-[18.56px] items-center">
+                <Skeleton className="h-3.5 w-40 rounded-full bg-line" />
+              </span>
+              <Skeleton className="h-[19.5px] w-full max-w-sm rounded-full bg-line" />
+              <span className="flex h-[33px] flex-col justify-center gap-[4.5px] sm:h-[16.5px]">
+                <Skeleton className="h-2.5 w-4/5 rounded-full bg-line sm:w-3/5" />
+                <Skeleton className="h-2.5 w-2/5 rounded-full bg-line sm:hidden" />
+              </span>
+            </ItemContent>
+            <ItemActions>
+              <Icon icon={ChevronRightIcon} size={18} className="text-ink-3" />
+            </ItemActions>
+          </Item>
+        ))}
+      </ItemGroup>
+    </SkeletonGroup>
   );
 }
 
@@ -124,9 +169,7 @@ export function RosterList({
     <ItemGroup
       aria-busy={loading}
       className={
-        loading
-          ? "overflow-hidden rounded-3xl border border-line bg-surface opacity-60 shadow-[0_3px_0_0_var(--color-paper-lip)] transition-opacity"
-          : "overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]"
+        loading ? cn(ROSTER_CARD, "opacity-60 transition-opacity") : ROSTER_CARD
       }
     >
       {students.map((row, i) => (

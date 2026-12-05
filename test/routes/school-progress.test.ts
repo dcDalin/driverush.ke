@@ -25,6 +25,16 @@ async function aminaLink(schoolId: string) {
   return data!.id;
 }
 
+/** The roster the page streams (owner, 2026-12-05), as drawn. */
+async function rosterOf(res: { data: { roster: Promise<unknown> } }) {
+  const read = (await res.data.roster) as
+    | { ok: true; value: { students: { email: string }[] } | null }
+    | { ok: false; error: unknown };
+  if (!read.ok) throw read.error;
+  if (!read.value) throw new Error("the roster was refused");
+  return read.value;
+}
+
 describe("a school's students' practice", () => {
   it("lists the roster, filtered, for the owner and the branch admin", async () => {
     const heltz = await schoolIdBySlug("heltz");
@@ -39,7 +49,7 @@ describe("a school's students' practice", () => {
       ),
     );
     expect(all.status).toBe(200);
-    const amina = all.data.students.find(
+    const amina = (await rosterOf(all)).students.find(
       (s: { email: string }) => s.email === "amina@learner.test",
     );
     expect(amina).toMatchObject({ pass_running: true, levels_done: 5 });
@@ -56,7 +66,7 @@ describe("a school's students' practice", () => {
     // An admin runs every branch (owner, 2026-11-30): the Westlands admin
     // sees Amina of Nairobi CBD.
     expect(
-      other.data.students.some(
+      (await rosterOf(other)).students.some(
         (s: { email: string }) => s.email === "amina@learner.test",
       ),
     ).toBe(true);
