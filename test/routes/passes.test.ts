@@ -16,6 +16,7 @@ import { action as passAction, loader as passLoader } from "~/routes/pass";
 import { loader as doneLoader } from "~/routes/pass-done";
 
 import { seededBranchId, serviceClient } from "../db/helpers";
+import { withSchools } from "../support/pass-page";
 import { setTestEnv } from "../support/set-test-env";
 import { TEST_PAYSTACK } from "../support/test-env";
 import {
@@ -184,14 +185,15 @@ describe("/pass", () => {
       ),
     );
     expect(out.data.state).toBe("ok");
-    expect(out.data.offers).toEqual([
+    const page = await withSchools(out.data);
+    expect(page.offers).toEqual([
       expect.objectContaining({ code: "HELTZ", price_kes: 700, linked: true }),
     ]);
-    expect(out.data.running).toEqual([
+    expect(page.running).toEqual([
       expect.objectContaining({ name: "Heltz Driving Academy" }),
     ]);
     // Her own track never had a pass: no extension to offer.
-    expect(out.data.more).toBeUndefined();
+    expect(page.more).toBeUndefined();
   });
 
   it("finds a school by the code it hands out", async () => {
@@ -205,18 +207,19 @@ describe("/pass", () => {
         }),
       ),
     );
-    expect(out.data.codeOffer).toMatchObject({
+    const page = await withSchools(out.data);
+    expect(page.codeOffer).toMatchObject({
       school_name: "Heltz Driving Academy",
       price_kes: 700,
       // A learner Heltz did not bring (owner, 2026-12-05).
       self_enrol_fee_kes: 200,
     });
-    expect(out.data.picked).toMatchObject({
+    expect(page.picked).toMatchObject({
       value: "HELTZ",
       label: "Heltz Driving Academy",
     });
-    expect(out.data.school?.self_enrol_fee_kes).toBe(200);
-    expect(out.data.more).toBeUndefined();
+    expect(page.school?.self_enrol_fee_kes).toBe(200);
+    expect(page.more).toBeUndefined();
   });
 });
 

@@ -27,6 +27,7 @@ import {
   SearchableSelectField,
   ServerFormProvider,
 } from "~/components/ui/forms/server";
+import { Skeleton } from "~/components/ui/skeleton";
 import { signInHref } from "~/lib/auth/hrefs";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { useServerForm } from "~/lib/forms/use-server-form";
@@ -116,6 +117,10 @@ function PayForm({
   );
 }
 
+/** An offer's card, shared with its skeleton. */
+const OFFER_CARD =
+  "gap-5 rounded-3xl pb-6 shadow-[0_3px_0_0_var(--color-paper-lip)]";
+
 /** One offer: its name, the price large, what it is, then its form. */
 function OfferCard({
   title,
@@ -141,7 +146,7 @@ function OfferCard({
   return (
     <Card
       className={cn(
-        "gap-5 rounded-3xl pb-6 shadow-[0_3px_0_0_var(--color-paper-lip)]",
+        OFFER_CARD,
         featured && "border-rush/70 ring-4 ring-rush/10",
       )}
     >
@@ -161,6 +166,31 @@ function OfferCard({
         ) : null}
       </CardHeader>
       <CardContent className="px-6">{children}</CardContent>
+    </Card>
+  );
+}
+
+/**
+ * An offer's place while the learner's part of /pass is read (owner,
+ * 2026-12-05): the same card, its title, the price large and the terms,
+ * then the pay button (their own pass, the 30 more days).
+ */
+export function OfferCardSkeleton() {
+  return (
+    <Card aria-hidden className={OFFER_CARD}>
+      <CardHeader className="gap-2 px-6 pt-6">
+        {/* The title (19px), the price (34px), the terms (15px, relaxed). */}
+        <span className="flex h-[28.5px] items-center">
+          <Skeleton className="h-4 w-36 rounded-full bg-line" />
+        </span>
+        <Skeleton className="h-[34px] w-36 rounded-xl bg-line" />
+        <span className="flex h-[24.38px] items-center">
+          <Skeleton className="h-3 w-52 max-w-full rounded-full bg-line" />
+        </span>
+      </CardHeader>
+      <CardContent className="px-6">
+        <Skeleton className="h-14 w-full rounded-full bg-line" />
+      </CardContent>
     </Card>
   );
 }

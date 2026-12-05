@@ -27,6 +27,7 @@ import {
   rawPost,
   stubNetwork,
 } from "../security/support";
+import { withSchools } from "../support/pass-page";
 import {
   doneOf,
   flashOf,
@@ -106,13 +107,15 @@ async function release(linkId: string) {
 }
 
 const loadPass = async (cookie: string, query = "") =>
-  (
-    await run(() =>
-      passLoader(
-        routeArgs({ request: getRequest(`/pass${query}`, cookie) }) as never,
-      ),
-    )
-  ).data;
+  withSchools(
+    (
+      await run(() =>
+        passLoader(
+          routeArgs({ request: getRequest(`/pass${query}`, cookie) }) as never,
+        ),
+      )
+    ).data,
+  );
 
 const postPass = (cookie: string, entries: [string, string][]) =>
   run(() =>

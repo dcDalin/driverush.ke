@@ -22,6 +22,7 @@
  * (`~/lib/payments/pass-flow.server.ts`); they come back to /pass/done.
  * `?level=` is the level they were on, to go back to.
  */
+import type * as React from "react";
 import { data, Form, Link, redirect } from "react-router";
 import { HoneypotInputs } from "remix-utils/honeypot/react";
 
@@ -34,10 +35,12 @@ import {
 import {
   kes,
   MoreDays,
+  OfferCardSkeleton,
   OwnPass,
   OwnPassPreview,
   SchoolPass,
 } from "~/components/account/pass-offers";
+import { Streamed, StreamError } from "~/components/data/streamed";
 import { PageHero } from "~/components/page/page-hero";
 import { PassCompare } from "~/components/pass/compare";
 import { SchoolJoinInfo } from "~/components/pass/school-join-info";
@@ -46,6 +49,7 @@ import type { SearchableItem } from "~/components/ui/async-searchable-dropdown";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import {
   listMyPassOffers,
   listPassPlans,
@@ -65,6 +69,7 @@ import { dataWithError, dataWithSuccess } from "~/lib/forms/toast.server";
 import { validateForm } from "~/lib/forms/validate-form.server";
 import { beginCheckout } from "~/lib/payments/pass-flow.server";
 import { appOrigin } from "~/lib/server/app-origin.server";
+import { stream } from "~/lib/stream";
 import { cn } from "~/lib/utils";
 import { BuyPassSchema, SchoolCodeSchema } from "~/schemas/billing";
 import { IdSchema } from "~/schemas/fields";
@@ -95,15 +100,35 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   const typed = url.searchParams.get("code");
   const code = typed ? SchoolCodeSchema.safeParse(typed) : null;
   const inviteParam = IdSchema.safeParse(url.searchParams.get("invite"));
-  const [plans, tracks, offers, codeOffer] = await Promise.all([
+  const invite = inviteParam.success ? inviteParam.data : null;
+  // The page's frame: the plans (the price and what a pass opens) and the
+  // learner's passes (a pass running, the 30 more days): both quick. The
+  // schools (invites, enrolments) stream in behind a skeleton of the cards
+  // under them (owner, 2026-12-05).
+  const [plans, tracks] = await Promise.all([
     listPassPlans(supabase),
     listMyTracks(supabase),
-    listMyPassOffers(supabase),
-    code?.success ? passSchoolByCode(supabase, code.data) : null,
   ]);
   const plan = (c: string) => plans.find((p) => p.code === c);
   const ownTrack = tracks.find((t) => t.school_id === null);
-  const invite = inviteParam.success ? inviteParam.data : null;
+  const schoolsRead = stream(
+    Promise.all([
+      listMyPassOffers(supabase),
+      code?.success ? passSchoolByCode(supabase, code.data) : null,
+    ]).then(([offers, codeOffer]) =>
+      mySchools({
+        offers,
+        codeOffer,
+        code: code?.success ? code.data : null,
+        invite,
+      }),
+    ),
+  );
+  // A school in the address (its invite, its code) is what the learner came
+  // for: read it with the frame, so its card paints at once. Otherwise the
+  // schools stream (most learners have none waiting).
+  const schools =
+    invite !== null || code?.success ? await schoolsRead : schoolsRead;
   return data(
     {
       state: "ok" as const,
@@ -122,36 +147,55 @@ export async function loader({ request, url }: Route.LoaderArgs) {
           name: t.school_name,
           endsAt: t.pass_ends_at as string,
         })),
-      offers,
       invite,
-      inviteMissing:
-        invite !== null && !offers.some((o) => o.link_id === invite),
       typed: typed ?? "",
       code: code?.success ? code.data : null,
-      codeOffer,
-      // The school found by its code, as the school search draws it.
-      picked:
-        codeOffer && code?.success
-          ? {
-              value: code.data,
-              label: codeOffer.school_name,
-              description: [
-                [...new Set(codeOffer.branches.map((b) => b.town))]
-                  .filter(Boolean)
-                  .join(", "),
-                code.data,
-              ]
-                .filter(Boolean)
-                .join(" · "),
-              imageUrl: codeOffer.logo
-                ? mediaUrl(getSupabaseServerEnv().SUPABASE_URL, codeOffer.logo)
-                : null,
-            }
-          : null,
+      schools,
     },
     { headers },
   );
 }
+
+/** The learner's schools on the page: their offers, a school by its code. */
+function mySchools({
+  offers,
+  codeOffer,
+  code,
+  invite,
+}: {
+  offers: Awaited<ReturnType<typeof listMyPassOffers>>;
+  codeOffer: Awaited<ReturnType<typeof passSchoolByCode>>;
+  code: string | null;
+  invite: string | null;
+}) {
+  return {
+    offers,
+    inviteMissing: invite !== null && !offers.some((o) => o.link_id === invite),
+    codeOffer,
+    // The school found by its code, as the school search draws it.
+    picked:
+      codeOffer && code
+        ? {
+            value: code,
+            label: codeOffer.school_name,
+            description: [
+              [...new Set(codeOffer.branches.map((b) => b.town))]
+                .filter(Boolean)
+                .join(", "),
+              code,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+            imageUrl: codeOffer.logo
+              ? mediaUrl(getSupabaseServerEnv().SUPABASE_URL, codeOffer.logo)
+              : null,
+          }
+        : null,
+  };
+}
+
+/** What the streamed part of the page holds. */
+type Mine = ReturnType<typeof mySchools>;
 
 export async function action({ request }: Route.ActionArgs) {
   const { supabase, headers } = await requireUser(request);
@@ -260,30 +304,6 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
   const d = loaderData;
   const back = d.level ? levelHref(d.level) : BOARD_PATH;
   const days = d.own?.days ?? 60;
-  const now = Date.now();
-  const runs = (iso: string | null) => iso !== null && Date.parse(iso) > now;
-  // The invite they came to pay first, then other invites, then renewals.
-  const ordered = [...d.offers].sort(
-    (a, b) =>
-      Number(b.link_id === d.invite) - Number(a.link_id === d.invite) ||
-      Number(a.linked) - Number(b.linked),
-  );
-  const typedIsOffered = d.offers.some((o) => o.code === d.code);
-  const schoolOffers = d.school
-    ? ordered.filter((o) => o.linked || !runs(o.track_ends_at))
-    : [];
-  const codeOffer =
-    d.school && d.codeOffer && !typedIsOffered && d.code
-      ? { ...d.codeOffer, code: d.code, days: d.school.days }
-      : null;
-  // One main action: the first offer on the page carries the rush pill.
-  const lead = schoolOffers[0]?.link_id ?? (codeOffer ? "code" : "own");
-  // What DriveRush keeps of the school passes shown: each school's own deal
-  // (owner, 2026-12-03).
-  const shares = new Set(
-    [...schoolOffers, ...(codeOffer ? [codeOffer] : [])].map(shareOf),
-  );
-  const [onlyShare] = shares;
   return (
     <AccountPage>
       <PageHero
@@ -308,7 +328,7 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
               <p key={r.name ?? "own"} className="m-0 font-semibold">
                 You already have{" "}
                 {r.name ? `a pass with ${r.name}` : "your own pass"} that ends
-                in {daysLeft(r.endsAt, now)} ({dateSaid(r.endsAt)}).
+                in {daysLeft(r.endsAt, Date.now())} ({dateSaid(r.endsAt)}).
               </p>
             ))}
             <p className="m-0 mt-1">
@@ -318,100 +338,199 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
             </p>
           </div>
         )}
-        {d.inviteMissing && (
-          <p className="m-0 rounded-3xl border border-warning-line bg-warning-soft px-5 py-4 text-[14.5px] leading-relaxed text-warning-strong">
-            That school is not taking payments on DriveRush yet, or its invite
-            has lapsed. Ask the school, then open the invite again.
-          </p>
-        )}
-
-        {d.school &&
-          ordered.map((o) =>
-            !o.linked && runs(o.track_ends_at) ? (
-              <Rejoin
-                key={o.link_id}
-                linkId={o.link_id}
-                school={o.school_name}
+        {d.schools instanceof Promise ? (
+          <Streamed
+            resolve={d.schools}
+            fallback={
+              <PassChoicesSkeleton
+                own={Boolean(d.own)}
+                more={Boolean(d.more)}
+                fee={d.school?.self_enrol_fee_kes ?? 0}
+                back={back}
+                backLabel={d.level ? "Back to the level" : "Back to the board"}
               />
-            ) : (
-              <SchoolPass
-                key={o.link_id}
-                schoolName={o.school_name}
-                code={o.code}
-                price={o.price_kes}
-                selfEnrolFee={o.self_enrol_fee_kes}
-                days={d.school?.days ?? days}
-                linkId={o.link_id}
-                branchId={o.branch_id}
-                branchName={o.branch_name}
-                level={d.level}
-                featured={o.link_id === d.invite}
-                lead={o.link_id === lead}
-                renewFrom={
-                  o.linked && runs(o.track_ends_at) && o.track_ends_at
-                    ? dateSaid(o.track_ends_at)
-                    : undefined
-                }
-              />
-            ),
-          )}
-
-        {codeOffer && (
-          <SchoolPass
-            schoolName={codeOffer.school_name}
-            code={codeOffer.code}
-            price={codeOffer.price_kes}
-            selfEnrolFee={codeOffer.self_enrol_fee_kes}
-            days={codeOffer.days}
-            branches={codeOffer.branches}
-            level={d.level}
-            featured
-            lead={lead === "code"}
-          />
+            }
+          >
+            {(m) => <PassChoices d={d} m={m} back={back} days={days} />}
+          </Streamed>
+        ) : d.schools.ok ? (
+          // Read with the frame (a school in the address): drawn at once,
+          // with no boundary that could show the skeleton first.
+          <PassChoices d={d} m={d.schools.value} back={back} days={days} />
+        ) : (
+          <StreamError />
         )}
-
-        <SchoolFinder
-          picked={d.picked}
-          typed={d.typed}
-          level={d.level}
-          notFound={Boolean(d.typed) && !d.codeOffer}
-          fee={d.school?.self_enrol_fee_kes ?? 0}
-        />
-
-        {d.own && (
-          <OwnPass
-            price={d.own.price_kes}
-            days={d.own.days}
-            level={d.level}
-            lead={lead === "own"}
-            renewFrom={d.ownEndsAt ? dateSaid(d.ownEndsAt) : undefined}
-          />
-        )}
-
-        {d.more && (
-          <MoreDays
-            price={d.more.price_kes}
-            days={d.more.days}
-            level={d.level}
-          />
-        )}
-
-        <p className="m-0 mt-2 text-center text-[13.5px] leading-relaxed text-pretty text-ink-3">
-          You pay on Paystack&apos;s page: approve the M-Pesa prompt on your
-          phone, or use a card.
-          {shares.size === 1 && onlyShare
-            ? ` A school pass costs what your school set; DriveRush keeps ${kes(onlyShare)} of it.`
-            : shares.size > 1
-              ? " A school pass costs what your school set; DriveRush keeps a part agreed with each school."
-              : ""}
-        </p>
-        <Button asChild variant="quiet" className="self-center">
-          <Link to={back}>
-            {d.level ? "Back to the level" : "Back to the board"}
-          </Link>
-        </Button>
       </AccountColumn>
     </AccountPage>
+  );
+}
+
+type SignedIn = Extract<Route.ComponentProps["loaderData"], { state: "ok" }>;
+
+/** The learner's ways to pay, once their passes and schools are read. */
+function PassChoices({
+  d,
+  m,
+  back,
+  days,
+}: {
+  d: SignedIn;
+  m: Mine;
+  back: string;
+  days: number;
+}) {
+  const now = Date.now();
+  const runs = (iso: string | null) => iso !== null && Date.parse(iso) > now;
+  // The invite they came to pay first, then other invites, then renewals.
+  const ordered = [...m.offers].sort(
+    (a, b) =>
+      Number(b.link_id === d.invite) - Number(a.link_id === d.invite) ||
+      Number(a.linked) - Number(b.linked),
+  );
+  const typedIsOffered = m.offers.some((o) => o.code === d.code);
+  const schoolOffers = d.school
+    ? ordered.filter((o) => o.linked || !runs(o.track_ends_at))
+    : [];
+  const codeOffer =
+    d.school && m.codeOffer && !typedIsOffered && d.code
+      ? { ...m.codeOffer, code: d.code, days: d.school.days }
+      : null;
+  // One main action: the first offer on the page carries the rush pill.
+  const lead = schoolOffers[0]?.link_id ?? (codeOffer ? "code" : "own");
+  // What DriveRush keeps of the school passes shown: each school's own deal
+  // (owner, 2026-12-03).
+  const shares = new Set(
+    [...schoolOffers, ...(codeOffer ? [codeOffer] : [])].map(shareOf),
+  );
+  const [onlyShare] = shares;
+  return (
+    <>
+      {m.inviteMissing && (
+        <p className="m-0 rounded-3xl border border-warning-line bg-warning-soft px-5 py-4 text-[14.5px] leading-relaxed text-warning-strong">
+          That school is not taking payments on DriveRush yet, or its invite has
+          lapsed. Ask the school, then open the invite again.
+        </p>
+      )}
+
+      {d.school &&
+        ordered.map((o) =>
+          !o.linked && runs(o.track_ends_at) ? (
+            <Rejoin key={o.link_id} linkId={o.link_id} school={o.school_name} />
+          ) : (
+            <SchoolPass
+              key={o.link_id}
+              schoolName={o.school_name}
+              code={o.code}
+              price={o.price_kes}
+              selfEnrolFee={o.self_enrol_fee_kes}
+              days={d.school?.days ?? days}
+              linkId={o.link_id}
+              branchId={o.branch_id}
+              branchName={o.branch_name}
+              level={d.level}
+              featured={o.link_id === d.invite}
+              lead={o.link_id === lead}
+              renewFrom={
+                o.linked && runs(o.track_ends_at) && o.track_ends_at
+                  ? dateSaid(o.track_ends_at)
+                  : undefined
+              }
+            />
+          ),
+        )}
+
+      {codeOffer && (
+        <SchoolPass
+          schoolName={codeOffer.school_name}
+          code={codeOffer.code}
+          price={codeOffer.price_kes}
+          selfEnrolFee={codeOffer.self_enrol_fee_kes}
+          days={codeOffer.days}
+          branches={codeOffer.branches}
+          level={d.level}
+          featured
+          lead={lead === "code"}
+        />
+      )}
+
+      <SchoolFinder
+        picked={m.picked}
+        typed={d.typed}
+        level={d.level}
+        notFound={Boolean(d.typed) && !m.codeOffer}
+        fee={d.school?.self_enrol_fee_kes ?? 0}
+      />
+
+      {d.own && (
+        <OwnPass
+          price={d.own.price_kes}
+          days={d.own.days}
+          level={d.level}
+          lead={lead === "own"}
+          renewFrom={d.ownEndsAt ? dateSaid(d.ownEndsAt) : undefined}
+        />
+      )}
+
+      {d.more && (
+        <MoreDays price={d.more.price_kes} days={d.more.days} level={d.level} />
+      )}
+
+      <p className={FOOTNOTE}>
+        {PAY_LINE}
+        {shares.size === 1 && onlyShare
+          ? ` A school pass costs what your school set; DriveRush keeps ${kes(onlyShare)} of it.`
+          : shares.size > 1
+            ? " A school pass costs what your school set; DriveRush keeps a part agreed with each school."
+            : ""}
+      </p>
+      <Button asChild variant="quiet" className="self-center">
+        <Link to={back}>
+          {d.level ? "Back to the level" : "Back to the board"}
+        </Link>
+      </Button>
+    </>
+  );
+}
+
+const FOOTNOTE =
+  "m-0 mt-2 text-center text-[13.5px] leading-relaxed text-pretty text-ink-3";
+const PAY_LINE =
+  "You pay on Paystack's page: approve the M-Pesa prompt on your phone, or use a card.";
+
+/**
+ * The rest of the page while the learner's schools are read (only when
+ * the address names none, so no school card is expected): "Find my
+ * school" with its words and what the school sees drawn for real, their
+ * own pass and the 30 more days (the frame knows), the footnote and the
+ * way back. Each offer's place is the real card's (`OfferCardSkeleton`).
+ */
+function PassChoicesSkeleton({
+  own,
+  more,
+  fee,
+  back,
+  backLabel,
+}: {
+  own: boolean;
+  /** The 30 more days on their own pass (the frame knows). */
+  more: boolean;
+  fee: number;
+  back: string;
+  backLabel: string;
+}) {
+  return (
+    <SkeletonGroup label="Loading your passes" className="contents">
+      <SchoolFinderFrame
+        fee={fee}
+        search={<Skeleton className="h-14 w-full rounded-xl" />}
+      />
+      {own ? <OfferCardSkeleton /> : null}
+      {more ? <OfferCardSkeleton /> : null}
+      <p className={FOOTNOTE}>{PAY_LINE}</p>
+      <Button asChild variant="quiet" className="self-center">
+        <Link to={back}>{backLabel}</Link>
+      </Button>
+    </SkeletonGroup>
   );
 }
 
@@ -468,6 +587,62 @@ function SchoolFinder({
   fee: number;
 }) {
   return (
+    <SchoolFinderFrame
+      fee={fee}
+      search={<SchoolPicker selected={picked} />}
+      after={
+        <>
+          {notFound && (
+            <p role="alert" className="m-0 text-[13px] text-danger-strong">
+              No school takes payments with that code. Search by its name, or
+              check the code with your school.
+            </p>
+          )}
+          <noscript>
+            <Form method="get" className="flex gap-2">
+              {level && <input type="hidden" name="level" value={level} />}
+              <Label htmlFor="school-code" className="sr-only">
+                School code
+              </Label>
+              <Input
+                id="school-code"
+                name="code"
+                defaultValue={typed}
+                placeholder="HELTZ"
+                autoCapitalize="characters"
+                autoComplete="off"
+                fieldSize="lg"
+                className="min-w-0 flex-1 uppercase"
+              />
+              <Button
+                type="submit"
+                variant="paper"
+                size="lg"
+                className="rounded-full px-5"
+              >
+                Find my school
+              </Button>
+            </Form>
+          </noscript>
+        </>
+      }
+    />
+  );
+}
+
+/** "Find my school"'s card: its heading, its line, the search, what joining means. */
+function SchoolFinderFrame({
+  fee,
+  search,
+  after,
+}: {
+  fee: number;
+  /** The search (or its skeleton), under the line. */
+  search: React.ReactNode;
+  /** Under the search: "no school with that code", the no-script form. */
+  after?: React.ReactNode;
+}) {
+  return (
     <section
       aria-labelledby="find-my-school"
       className={cn(ACCOUNT_CARD, "flex flex-col gap-3 p-6")}
@@ -482,41 +657,8 @@ function SchoolFinder({
         Find it by its name or DriveRush code. Your school sets the price and
         sees your progress on that pass.
       </p>
-      <div className="mt-1">
-        <SchoolPicker selected={picked} />
-      </div>
-      {notFound && (
-        <p role="alert" className="m-0 text-[13px] text-danger-strong">
-          No school takes payments with that code. Search by its name, or check
-          the code with your school.
-        </p>
-      )}
-      <noscript>
-        <Form method="get" className="flex gap-2">
-          {level && <input type="hidden" name="level" value={level} />}
-          <Label htmlFor="school-code" className="sr-only">
-            School code
-          </Label>
-          <Input
-            id="school-code"
-            name="code"
-            defaultValue={typed}
-            placeholder="HELTZ"
-            autoCapitalize="characters"
-            autoComplete="off"
-            fieldSize="lg"
-            className="min-w-0 flex-1 uppercase"
-          />
-          <Button
-            type="submit"
-            variant="paper"
-            size="lg"
-            className="rounded-full px-5"
-          >
-            Find my school
-          </Button>
-        </Form>
-      </noscript>
+      <div className="mt-1">{search}</div>
+      {after}
       <SchoolJoinInfo fee={fee} />
     </section>
   );
