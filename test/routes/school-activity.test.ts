@@ -35,8 +35,9 @@ beforeAll(async () => {
   added = result.data!;
 });
 
-const loadActivity = async (who: string, search = "") =>
-  run(() =>
+/** The page with its streamed list merged in; null when it is refused. */
+const loadActivity = async (who: string, search = "") => {
+  const res = await run(() =>
     activityLoader(
       routeArgs({
         request: getRequest(`/school/${heltz}/activity${search}`, who),
@@ -44,6 +45,11 @@ const loadActivity = async (who: string, search = "") =>
       }),
     ),
   );
+  if (!res.data) return res;
+  const read = await res.data.list;
+  if (!read.ok) throw read.error;
+  return { ...res, data: read.value };
+};
 
 describe("a school's activity", () => {
   it("shows the owner who did what, the admin by name", async () => {

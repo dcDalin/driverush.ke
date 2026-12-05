@@ -18,6 +18,7 @@ import {
   ItemGroup,
   ItemTitle,
 } from "~/components/ui/item";
+import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import {
   ACTIVITY_PAGE_SIZE,
   type ActivityRow,
@@ -28,6 +29,7 @@ import {
   actorWords,
   eventWords,
 } from "~/lib/school/activity";
+import { cn } from "~/lib/utils";
 
 const WHEN = new Intl.DateTimeFormat("en-KE", {
   day: "numeric",
@@ -58,47 +60,103 @@ export function ActivityList({
   path: string;
   empty: string;
 }) {
+  return (
+    <section className={ACTIVITY_SECTION}>
+      <h2 className="sr-only">Activity</h2>
+      <ActivityFilters
+        branches={branches}
+        people={people}
+        summary={plural(total, "event")}
+      />
+      <ActivityRows
+        events={events}
+        total={total}
+        page={page}
+        branches={branches}
+        path={path}
+        empty={empty}
+      />
+    </section>
+  );
+}
+
+/** The list's section: its filters, then its rows (`ActivityList`). */
+export const ACTIVITY_SECTION = "flex flex-col gap-4";
+
+/** The filters: what, which branch, who; and how many match (`summary`). */
+export function ActivityFilters({
+  branches,
+  people,
+  summary,
+}: {
+  branches: { id: string; name: string }[];
+  people?: { id: string; name: string }[];
+  summary: React.ReactNode;
+}) {
+  return (
+    <FilterBar
+      params={["awhat", "abranch", "awho"]}
+      pageKey="apage"
+      summary={summary}
+    >
+      <FilterSelect
+        param="awhat"
+        pageKey="apage"
+        label="What"
+        options={ACTIVITY_FILTERS}
+      />
+      {branches.length > 1 ? (
+        <FilterSelect
+          param="abranch"
+          pageKey="apage"
+          label="Branch"
+          options={[
+            { value: "all", label: "All branches" },
+            ...branches.map((b) => ({ value: b.id, label: b.name })),
+          ]}
+        />
+      ) : null}
+      {people && people.length > 1 ? (
+        <FilterSelect
+          param="awho"
+          pageKey="apage"
+          label="Who"
+          options={[
+            { value: "all", label: "Everyone" },
+            ...people.map((p) => ({ value: p.id, label: p.name })),
+          ]}
+        />
+      ) : null}
+    </FilterBar>
+  );
+}
+
+/** The list's card, shared with its skeleton. */
+const LIST_CARD =
+  "overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]";
+
+/** The events, or that there are none, and the pages. */
+export function ActivityRows({
+  events,
+  total,
+  page,
+  branches,
+  path,
+  empty,
+}: {
+  events: ActivityRow[];
+  total: number;
+  page: number;
+  branches: { id: string; name: string }[];
+  path: string;
+  empty: string;
+}) {
   const navigation = useNavigation();
   const loading =
     navigation.state === "loading" && navigation.location?.pathname === path;
   const branchName = (id: string) => branches.find((b) => b.id === id)?.name;
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="sr-only">Activity</h2>
-      <FilterBar
-        params={["awhat", "abranch", "awho"]}
-        pageKey="apage"
-        summary={plural(total, "event")}
-      >
-        <FilterSelect
-          param="awhat"
-          pageKey="apage"
-          label="What"
-          options={ACTIVITY_FILTERS}
-        />
-        {branches.length > 1 ? (
-          <FilterSelect
-            param="abranch"
-            pageKey="apage"
-            label="Branch"
-            options={[
-              { value: "all", label: "All branches" },
-              ...branches.map((b) => ({ value: b.id, label: b.name })),
-            ]}
-          />
-        ) : null}
-        {people && people.length > 1 ? (
-          <FilterSelect
-            param="awho"
-            pageKey="apage"
-            label="Who"
-            options={[
-              { value: "all", label: "Everyone" },
-              ...people.map((p) => ({ value: p.id, label: p.name })),
-            ]}
-          />
-        ) : null}
-      </FilterBar>
+    <>
       {events.length === 0 ? (
         <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-10 text-center text-[14px] text-ink-3">
           {empty}
@@ -107,9 +165,7 @@ export function ActivityList({
         <ItemGroup
           aria-busy={loading}
           className={
-            loading
-              ? "overflow-hidden rounded-3xl border border-line bg-surface opacity-60 shadow-[0_3px_0_0_var(--color-paper-lip)] transition-opacity"
-              : "overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]"
+            loading ? cn(LIST_CARD, "opacity-60 transition-opacity") : LIST_CARD
           }
         >
           {events.map((e, i) => (
@@ -148,6 +204,36 @@ export function ActivityList({
         pageKey="apage"
         noun={["event", "events"]}
       />
-    </section>
+    </>
+  );
+}
+
+/**
+ * The events before they are read (owner, 2026-12-05): rows in an
+ * event's frame at its most common size (who did what, one line; when).
+ */
+export function ActivityRowsSkeleton({ rows }: { rows: number }) {
+  return (
+    <SkeletonGroup label="Loading activity">
+      <ItemGroup aria-hidden className={LIST_CARD}>
+        {Array.from({ length: rows }, (_, i) => (
+          <Item
+            key={i}
+            className={
+              i > 0 ? "rounded-none border-t border-line-soft" : "rounded-none"
+            }
+          >
+            <ItemContent className="gap-1">
+              <span className="flex h-[18.56px] items-center">
+                <Skeleton className="h-3 w-3/5 rounded-full bg-line" />
+              </span>
+              <span className="flex h-[16.5px] items-center">
+                <Skeleton className="h-2.5 w-28 rounded-full bg-line" />
+              </span>
+            </ItemContent>
+          </Item>
+        ))}
+      </ItemGroup>
+    </SkeletonGroup>
   );
 }

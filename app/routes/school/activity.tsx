@@ -7,37 +7,53 @@
 import { data, type ShouldRevalidateFunctionArgs } from "react-router";
 
 import { PageHeader } from "~/components/console/shell";
-import { ACTIVITY_KEYS, ActivityList } from "~/components/school/activity-list";
+import { Streamed } from "~/components/data/streamed";
+import {
+  ACTIVITY_KEYS,
+  ACTIVITY_SECTION,
+  ActivityFilters,
+  ActivityRows,
+  ActivityRowsSkeleton,
+} from "~/components/school/activity-list";
+import { Skeleton } from "~/components/ui/skeleton";
 import {
   type AuditAction,
   listSchoolActivity,
 } from "~/database/schools/activity";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { cachedClientLoader } from "~/lib/offline/client-cache";
+import { plural } from "~/lib/progress/format";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
+import { type Settled, stream } from "~/lib/stream";
+import { Seen, useSeen } from "~/lib/ui/seen";
 import { activityParams } from "~/schemas/school";
 
 import type { Route } from "./+types/activity";
 
 export async function loader({ request, params, url }: Route.LoaderArgs) {
   const { supabase, caller, headers } = await getRequestClient(request);
-  // The frame draws "sign in" and "not a member"; this page has nothing.
   if (!caller.signedIn) return data(null, { headers });
   const p = activityParams(url.searchParams);
-  try {
-    const list = await listSchoolActivity(supabase, params.schoolId, {
+  // The events stream in behind their rows (owner, 2026-12-05); the
+  // filters come with the frame (the dashboard's branches and team). A read
+  // refused (not this school's) shows nothing, as before.
+  const list = stream(
+    listSchoolActivity(supabase, params.schoolId, {
       action: p.what as AuditAction | null,
       branchId: p.branch,
       actorId: p.who,
       page: p.page,
-    });
-    return data({ ...list, page: Math.min(p.page, list.pages) }, { headers });
-  } catch (error) {
-    const code = (error as { code?: string }).code;
-    if (code === "42501" || code === "22023") return data(null, { headers });
-    throw error;
-  }
+    }).then(
+      (read) => ({ ...read, page: Math.min(p.page, read.pages) }),
+      (error: unknown) => {
+        const code = (error as { code?: string }).code;
+        if (code === "42501" || code === "22023") return null;
+        throw error;
+      },
+    ),
+  );
+  return data({ list }, { headers });
 }
 
 /** Offline, the last answer stays on screen (`cachedClientLoader`). */
@@ -78,10 +94,8 @@ export default function SchoolActivity({ loaderData }: Route.ComponentProps) {
         }
       />
       {loaderData ? (
-        <ActivityList
-          events={loaderData.events}
-          total={loaderData.total}
-          page={loaderData.page}
+        <ActivityBody
+          list={loaderData.list}
           branches={d.branches}
           people={people}
           path={schoolPath(d.school.id, "activity")}
@@ -93,5 +107,73 @@ export default function SchoolActivity({ loaderData }: Route.ComponentProps) {
         />
       ) : null}
     </>
+  );
+}
+
+type List = NonNullable<
+  Awaited<ReturnType<typeof listSchoolActivity>> & { page: number }
+>;
+
+/** The filters at once; the events streamed behind their rows. */
+function ActivityBody({
+  list,
+  branches,
+  people,
+  path,
+  empty,
+}: {
+  list: Promise<Settled<List | null>>;
+  branches: { id: string; name: string }[];
+  people?: { id: string; name: string }[];
+  path: string;
+  empty: string;
+}) {
+  const known = useSeen<List>("school-activity");
+  const rows = (read: List) => (
+    <ActivityRows
+      events={read.events}
+      total={read.total}
+      page={read.page}
+      branches={branches}
+      path={path}
+      empty={empty}
+    />
+  );
+  return (
+    <section className={ACTIVITY_SECTION}>
+      <h2 className="sr-only">Activity</h2>
+      <ActivityFilters
+        branches={branches}
+        people={people}
+        summary={
+          <Streamed
+            resolve={list}
+            fallback={
+              known ? (
+                plural(known.total, "event")
+              ) : (
+                <Skeleton className="inline-block h-3 w-16 rounded-full align-middle" />
+              )
+            }
+            error={null}
+          >
+            {(read) => (read ? plural(read.total, "event") : null)}
+          </Streamed>
+        }
+      />
+      <Streamed
+        resolve={list}
+        fallback={known ? rows(known) : <ActivityRowsSkeleton rows={8} />}
+      >
+        {(read) =>
+          read ? (
+            <>
+              <Seen name="school-activity" value={read} />
+              {rows(read)}
+            </>
+          ) : null
+        }
+      </Streamed>
+    </section>
   );
 }
