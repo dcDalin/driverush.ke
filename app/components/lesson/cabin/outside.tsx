@@ -4,8 +4,8 @@
  * the yard ("slight promo").
  *
  * - The yard is a photograph, Poly Haven's "Driving School" (CC0),
- *   projected onto the ground round the car (drei `Environment ground`);
- *   it lights the cabin too.
+ *   projected onto the ground round the car (three's `GroundedSkybox`);
+ *   it lights the cabin too (drei `Environment map`).
  * - The billboards are a real one, Jotrain Models' steel billboard (CC BY,
  *   `BILLBOARD_FILE`), twice over. The nearer one carries the paid
  *   promotion when the visit's one ad touch is a billboard (free learners
@@ -18,8 +18,10 @@
  * middle at the origin, the driver on +x).
  */
 import { Clone, Environment } from "@react-three/drei";
+import { extend, type ThreeElement } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
+import { GroundedSkybox } from "three/examples/jsm/objects/GroundedSkybox.js";
 
 import type { BoardTier } from "~/lib/board/quality";
 import type { Sponsor } from "~/lib/board/school-catalog";
@@ -40,14 +42,20 @@ import { adPictureOrNone } from "../world3d/scene-ad";
 
 /**
  * How high the yard's camera stood, and how far its ground reaches before
- * it turns to sky (drei's `ground`, in metres).
+ * it turns to sky (`GroundedSkybox`, in metres).
  */
-const YARD_GROUND = { height: 1.7, radius: 140, scale: 260 };
+const YARD_GROUND = { height: 1.7, radius: 140 };
+
+/**
+ * The yard photo's sun: 33° up, behind the car and to its right (found as
+ * the photo's brightest point; three's equirectangular mapping).
+ */
+const SUN: readonly [number, number, number] = [0.68, 0.54, 0.5];
 
 /** Where each billboard stands, and how it is turned toward the car. */
 const SPOTS = {
   near: { x: -16, z: -58, turn: 0.22 },
-  far: { x: 26, z: -76, turn: -0.3 },
+  far: { x: 19, z: -78, turn: -0.24 },
 } as const;
 
 type Spot = { x: number; z: number; turn: number };
@@ -64,6 +72,7 @@ export function CabinOutside({
 }) {
   return (
     <>
+      <Sunlight shadows={tier === "high"} />
       <React.Suspense fallback={null}>
         <Yard tier={tier} />
       </React.Suspense>
@@ -76,7 +85,9 @@ export function CabinOutside({
 
 /**
  * The yard photo round the car. drei reads a .webp panorama as an HDR gain
- * map, so this one is loaded as a plain picture and handed over as `map`.
+ * map (and its `ground` loads its own files), so this one is loaded as a
+ * plain picture, lights the scene as `map` and is drawn by a
+ * `GroundedSkybox`.
  */
 function Yard({ tier }: { tier: BoardTier }) {
   const photo = useSturdyTexture(YARD_FILES[tier]);
@@ -88,7 +99,54 @@ function Yard({ tier }: { tier: BoardTier }) {
     return t;
   }, [photo]);
   React.useEffect(() => () => yard.dispose(), [yard]);
-  return <Environment map={yard} background ground={YARD_GROUND} />;
+  return (
+    <>
+      {/* A plain photo lights less than an HDR would, and the cabin's baked
+          shade takes some away: brighter, to match. */}
+      <Environment map={yard} environmentIntensity={1.9} />
+      <groundedSkybox
+        args={[yard, YARD_GROUND.height, YARD_GROUND.radius]}
+        position={[0, YARD_GROUND.height - 0.01, 0]}
+      />
+    </>
+  );
+}
+
+// three's own projected sky, as a JSX element (`<groundedSkybox>`).
+extend({ GroundedSkybox });
+declare module "@react-three/fiber" {
+  // Adding to R3F's own list of elements needs an interface.
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+  interface ThreeElements {
+    groundedSkybox: ThreeElement<typeof GroundedSkybox>;
+  }
+}
+
+/**
+ * The sun through the glass: a directional light from where the photo's
+ * sun is, so grain and stitching catch it and the roof and pillars throw
+ * their shade into the cabin (high tier; the cabin's meshes cast and take
+ * shadows, the canvas has `shadows`).
+ */
+function Sunlight({ shadows }: { shadows: boolean }) {
+  const far = 12;
+  return (
+    <directionalLight
+      position={[SUN[0] * far, SUN[1] * far, SUN[2] * far]}
+      intensity={2.4}
+      color="#fff4e2"
+      castShadow={shadows}
+      shadow-mapSize={[2048, 2048]}
+      shadow-bias={-0.0004}
+      shadow-normalBias={0.02}
+      shadow-camera-left={-2.4}
+      shadow-camera-right={2.4}
+      shadow-camera-top={2.4}
+      shadow-camera-bottom={-2.4}
+      shadow-camera-near={1}
+      shadow-camera-far={30}
+    />
+  );
 }
 
 function Billboards({

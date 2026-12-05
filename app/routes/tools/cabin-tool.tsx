@@ -84,6 +84,7 @@ export default function CabinTool() {
         key={`${tier}-${view}-${params.get("from")}-${params.get("at")}-${tint}-${gearbox}-${school?.id}-${ad?.slug}`}
         camera={{ fov: VIEWS[view]!.fov, near: 0.02, far: 200 }}
         dpr={[1, 2]}
+        shadows={tier === "high"}
         gl={{ preserveDrawingBuffer: true }}
       >
         <React.Suspense fallback={null}>
@@ -155,6 +156,11 @@ function Cabin({
   const at = custom.at ?? VIEWS[view]!.at;
   const scene = React.useMemo(() => {
     const scene = gltf.scene.clone(true);
+    // The sun's shade falls in the cabin (`Sunlight` in outside.tsx).
+    scene.traverse((o) => {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    });
     const selector = scene.getObjectByName("selector");
     if (selector) selector.visible = gearbox === "automatic";
     if (tint) {

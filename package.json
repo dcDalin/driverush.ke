@@ -170,6 +170,7 @@
     "shadcn": "^4.23.1",
     "supabase": "^3.4.0",
     "tailwindcss": "^4.2.2",
+    "three-mesh-bvh": "0.8.3",
     "thumbhash": "^0.1.1",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",

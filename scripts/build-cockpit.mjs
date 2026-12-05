@@ -64,7 +64,13 @@ import os from "node:os";
 import path from "node:path";
 
 import { Document, NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS, EXTTextureWebP } from "@gltf-transform/extensions";
+import {
+  ALL_EXTENSIONS,
+  EXTTextureWebP,
+  KHRMaterialsEmissiveStrength,
+  KHRMaterialsSpecular,
+  KHRTextureTransform,
+} from "@gltf-transform/extensions";
 import {
   meshopt,
   prune,
@@ -78,6 +84,8 @@ import {
   MeshoptSimplifier,
 } from "meshoptimizer";
 import sharp from "sharp";
+import * as THREE from "three";
+import { MeshBVH } from "three-mesh-bvh";
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, "public", "assets", "lesson", "cabin");
@@ -100,7 +108,72 @@ const TIERS = {
   low: { file: "cabin-low", budgetKb: 800, texture: 512, detail: 0.6 },
 };
 /** Pictures with small print the learner reads (the dials, the switches). */
-const SHARP = { M_dashboard: 2, "M_dashboard.001": 2, M_Steering_wheel: 1 };
+const SHARP = { M_dashboard: 2, "M_dashboard.001": 2 };
+/**
+ * Bumps (normal maps) are what a cabin's grain and stitching are made of,
+ * and they weigh the most: full size only where the eye lands (the seats,
+ * the door leather, the wheel, the dash), half elsewhere, a quarter on the
+ * pedals' pads.
+ */
+/**
+ * Lifts for the darkest colour pictures (`sharp.linear(a, b)`: a·x + b):
+ * the source's black plastic averages 8 of 255, which no light can show
+ * grain on; real black car plastic sits near 45. White print stays white.
+ */
+const LIFT = {
+  dark_plastic_grainy: [1.6, 32],
+  M_dashboard: [0.88, 30],
+  M_Steering_wheel: [0.9, 26],
+  leather: [0.9, 22],
+};
+/**
+ * The source's own materials are thin (its leather is nearly one flat
+ * colour), so the big surfaces wear photographed materials instead:
+ * ambientCG's (CC0), from `~/Downloads/cabin/materials/<id>/`, on the
+ * source's own UVs. `repeat` scales the UVs (the seats' repeat every 50 cm,
+ * too coarse for a weave), `tint` darkens the colour, `lift` is
+ * `sharp.linear` on it, `colour` and `bumps` the colour's and normal map's
+ * share of the tier's size (a fine weave is noise to a compressor).
+ */
+const MATERIALS = path.join(os.homedir(), "Downloads", "cabin", "materials");
+const SWAP = {
+  dark_plastic_grainy: {
+    id: "Plastic012A",
+    repeat: 0.8,
+    tint: 0.72,
+    bumps: 0.5,
+  },
+  leather: { id: "Leather026", lift: [1, 12], bumps: 0.5 },
+  seat_fabric: {
+    id: "Fabric030",
+    repeat: 2,
+    tint: 0.6,
+    colour: 0.5,
+    bumps: 0.5,
+  },
+  fabric_high: {
+    id: "Fabric034",
+    repeat: 3,
+    tint: 0.78,
+    colour: 0.5,
+    bumps: 0.25,
+  },
+};
+const BUMPS = {
+  seat_fabric: 1,
+  leather: 1,
+  M_dashboard: 1,
+  speaker: 0.25,
+};
+/**
+ * Finishes put right from the seat's distance: the trim's "chrome" is a
+ * perfect mirror in the source, which reads as fake; a Corolla's is satin.
+ * The mirrors' glass reflects (until the app gives them a live view).
+ */
+const FINISH = {
+  main_paint: { roughness: 0.3 },
+  miror: { metallic: 1, roughness: 0.02, colour: [0.92, 0.93, 0.95, 1] },
+};
 
 /**
  * What becomes of each part of the source. A part is "<node>|<material>";
@@ -406,6 +479,7 @@ function pick(part, starts, as = part.as) {
     uvs: part.uvs && starts.flatMap((i) => part.uvs.slice(i, i + 3)),
     normals:
       part.normals && starts.flatMap((i) => part.normals.slice(i, i + 3)),
+    shade: part.shade && starts.flatMap((i) => part.shade.slice(i, i + 3)),
   };
 }
 
@@ -841,6 +915,8 @@ function lighten(scratch, part, ratio) {
   if (part.uvs) prim.setAttribute("TEXCOORD_0", acc("VEC2", flat(part.uvs, 2)));
   if (part.normals)
     prim.setAttribute("NORMAL", acc("VEC3", flat(part.normals, 3)));
+  if (part.shade)
+    prim.setAttribute("COLOR_0", acc("SCALAR", Float32Array.from(part.shade)));
   weldPrimitive(prim);
   simplifyPrimitive(prim, {
     simplifier: MeshoptSimplifier,
@@ -851,11 +927,13 @@ function lighten(scratch, part, ratio) {
   const pos = prim.getAttribute("POSITION");
   const uv = prim.getAttribute("TEXCOORD_0");
   const nor = prim.getAttribute("NORMAL");
+  const shade = prim.getAttribute("COLOR_0");
   const out = {
     ...part,
     positions: [],
     uvs: uv ? [] : null,
     normals: nor ? [] : null,
+    shade: shade ? [] : null,
   };
   const count = idx ? idx.getCount() : pos.getCount();
   for (let k = 0; k < count; k++) {
@@ -863,6 +941,7 @@ function lighten(scratch, part, ratio) {
     out.positions.push(pos.getElement(v, []));
     if (uv) out.uvs.push(uv.getElement(v, []));
     if (nor) out.normals.push(nor.getElement(v, []));
+    if (shade) out.shade.push(shade.getScalar(v));
   }
   for (const a of prim.listAttributes()) a.dispose();
   idx?.dispose();
@@ -968,6 +1047,7 @@ async function read() {
     }
     return { ...part, positions, uvs, normals };
   });
+  bakeShade(placed);
   return {
     file,
     parts: placed,
@@ -975,6 +1055,82 @@ async function read() {
     eye: turnedOver(EYE),
     columnX,
   };
+}
+
+/**
+ * Ambient occlusion, baked into each corner as a shade (`COLOR_0`, which
+ * three multiplies into the surface's colour): the light from the sky
+ * photo has no shadow of its own, so without this the footwell, the dash
+ * under its screen and the roof's shade all come out as bright as the
+ * bonnet. Each corner looks out over its side of the surface (48 rays,
+ * cosine-weighted) and is darker for every ray that meets the cabin within
+ * `REACH`; glass does not count.
+ */
+const REACH = 0.45;
+const RAYS = 48;
+const SHADE_FLOOR = 0.42;
+/** Under 1: softer, so only the deep places go dark. */
+const SHADE_CURVE = 0.55;
+function bakeShade(parts) {
+  const solid = parts.filter(
+    (p) => p.as !== "glass" && p.as !== "mirror_glass",
+  );
+  const count = solid.reduce((n, p) => n + p.positions.length, 0);
+  const flatPositions = new Float32Array(count * 3);
+  let o = 0;
+  for (const part of solid) {
+    for (const q of part.positions) {
+      flatPositions[o++] = q[0];
+      flatPositions[o++] = q[1];
+      flatPositions[o++] = q[2];
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new THREE.BufferAttribute(flatPositions, 3),
+  );
+  const bvh = new MeshBVH(geometry);
+  // Directions over a hemisphere about +z, cosine-weighted (Fibonacci).
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  const hemisphere = Array.from({ length: RAYS }, (_, i) => {
+    const r = Math.sqrt((i + 0.5) / RAYS);
+    const a = i * golden;
+    return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - r * r)];
+  });
+  const ray = new THREE.Ray();
+  const seen = new Map();
+  const shadeAt = (p, n) => {
+    const key = `${p.map((v) => v.toFixed(3)).join()}|${n.map((v) => v.toFixed(1)).join()}`;
+    const known = seen.get(key);
+    if (known !== undefined) return known;
+    const z = normalize(n);
+    const x = normalize(cross(Math.abs(z[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], z));
+    const y = cross(z, x);
+    let open = 0;
+    for (const [a, b, c] of hemisphere) {
+      const d = [0, 1, 2].map((k) => x[k] * a + y[k] * b + z[k] * c);
+      ray.origin.set(
+        p[0] + z[0] * 0.003,
+        p[1] + z[1] * 0.003,
+        p[2] + z[2] * 0.003,
+      );
+      ray.direction.set(d[0], d[1], d[2]);
+      if (!bvh.raycastFirst(ray, THREE.DoubleSide, 0, REACH)) open += 1;
+    }
+    const shade =
+      SHADE_FLOOR + (1 - SHADE_FLOOR) * (open / RAYS) ** SHADE_CURVE;
+    seen.set(key, shade);
+    return shade;
+  };
+  const started = Date.now();
+  for (const part of solid) {
+    if (!part.normals) continue;
+    part.shade = part.positions.map((q, i) => shadeAt(q, part.normals[i]));
+  }
+  console.log(
+    `  shade: ${seen.size} corners in ${((Date.now() - started) / 1000).toFixed(1)} s`,
+  );
 }
 
 async function build(tierName, tier, source) {
@@ -993,14 +1149,21 @@ async function build(tierName, tier, source) {
   scene.addChild(root);
 
   const textures = new Map();
-  const textureCopy = async (texture, key, size, quality, lettered) => {
+  // One copy of each source picture at each size, however many materials
+  // use it (the fabric's bumps serve the roof lining, carpet and belts).
+  const sourceIds = new Map();
+  const textureCopy = async (texture, key, size, quality, lettered, lift) => {
     if (!texture) return null;
-    const id = `${key}|${size}`;
+    if (!sourceIds.has(texture)) sourceIds.set(texture, sourceIds.size);
+    const id = `${sourceIds.get(texture)}|${size}|${lettered ? "inked" : ""}|${lift ?? ""}`;
     if (!textures.has(id)) {
       const bytes = lettered
         ? await unmirrorLabels(texture.getImage(), lettered)
         : texture.getImage();
-      const image = await sharp(bytes)
+      let picture = sharp(bytes);
+      if (lift)
+        picture = sharp(await picture.linear(lift[0], lift[1]).toBuffer());
+      const image = await picture
         .resize(size, size, { fit: "inside", withoutEnlargement: true })
         .webp({ quality })
         .toBuffer();
@@ -1011,6 +1174,9 @@ async function build(tierName, tier, source) {
     }
     return textures.get(id);
   };
+  const glowExt = doc.createExtension(KHRMaterialsEmissiveStrength);
+  const tiling = doc.createExtension(KHRTextureTransform);
+  const sheenExt = doc.createExtension(KHRMaterialsSpecular);
   const tint = doc
     .createMaterial("glass")
     .setBaseColorFactor([0.06, 0.08, 0.09, 0.18])
@@ -1031,21 +1197,53 @@ async function build(tierName, tier, source) {
           .setAlphaMode(source.getAlphaMode())
           .setAlphaCutoff(source.getAlphaCutoff())
           .setDoubleSided(source.getDoubleSided());
-        const sharp2 = SHARP[name] ?? 0.5;
+        const sharp2 = SHARP[name] ?? 1;
+        const finish = FINISH[name];
+        if (finish?.roughness !== undefined)
+          m.setRoughnessFactor(finish.roughness);
+        if (finish?.metallic !== undefined)
+          m.setMetallicFactor(finish.metallic);
+        if (finish?.colour) m.setBaseColorFactor(finish.colour);
+        // The glow of the dials and screens, and plastics' own sheen.
+        const strength = source
+          .getExtension("KHR_materials_emissive_strength")
+          ?.getEmissiveStrength();
+        if (strength && strength !== 1) {
+          m.setExtension(
+            "KHR_materials_emissive_strength",
+            glowExt.createEmissiveStrength().setEmissiveStrength(strength),
+          );
+        }
+        const specular = source.getExtension("KHR_materials_specular");
+        if (specular) {
+          m.setExtension(
+            "KHR_materials_specular",
+            sheenExt
+              .createSpecular()
+              .setSpecularFactor(specular.getSpecularFactor())
+              .setSpecularColorFactor(specular.getSpecularColorFactor()),
+          );
+        }
+        if (SWAP[name]) {
+          await wear(m, SWAP[name]);
+          materials.set(key, m);
+          return m;
+        }
         const colour = await textureCopy(
           source.getBaseColorTexture(),
           `${name}-colour`,
           tier.texture * sharp2,
           84,
           inked.get(source),
+          LIFT[name],
         );
         if (colour) m.setBaseColorTexture(colour);
         if (tierName === "high") {
           const bumps = await textureCopy(
             source.getNormalTexture(),
             `${name}-bumps`,
-            tier.texture / 2,
-            90,
+            tier.texture * (BUMPS[name] ?? 0.5),
+            86,
           );
           if (bumps)
             m.setNormalTexture(bumps).setNormalScale(source.getNormalScale());
@@ -1053,7 +1251,7 @@ async function build(tierName, tier, source) {
         const shine = await textureCopy(
           source.getMetallicRoughnessTexture(),
           `${name}-shine`,
-          tier.texture / 4,
+          tier.texture / 2,
           84,
         );
         if (shine) m.setMetallicRoughnessTexture(shine);
@@ -1070,9 +1268,80 @@ async function build(tierName, tier, source) {
     return materials.get(key);
   };
 
+  /** A photographed material's picture, once per file and size. */
+  const fromFile = async (file, key, size, quality, prepare) => {
+    const id = `${file}|${size}`;
+    if (!textures.has(id)) {
+      if (!existsSync(file))
+        throw new Error(`Missing ${file}: download it first`);
+      let picture = sharp(file);
+      if (prepare) picture = prepare(picture);
+      const image = await picture
+        .resize(size, size, { fit: "inside", withoutEnlargement: true })
+        .webp({ quality })
+        .toBuffer();
+      textures.set(
+        id,
+        doc.createTexture(key).setImage(image).setMimeType("image/webp"),
+      );
+    }
+    return textures.get(id);
+  };
+  /** A material dressed in a photographed one (`SWAP`). */
+  async function wear(m, swap) {
+    const file = (kind) =>
+      path.join(MATERIALS, swap.id, `${swap.id}_1K-JPG_${kind}.jpg`);
+    const tint = swap.tint ?? 1;
+    m.setBaseColorTexture(
+      await fromFile(
+        file("Color"),
+        `${swap.id}-colour`,
+        tier.texture * (swap.colour ?? 1),
+        84,
+        swap.lift ? (p) => p.linear(swap.lift[0], swap.lift[1]) : null,
+      ),
+    ).setBaseColorFactor([tint, tint, tint, 1]);
+    if (tierName === "high") {
+      m.setNormalTexture(
+        await fromFile(
+          file("NormalGL"),
+          `${swap.id}-bumps`,
+          tier.texture * (swap.bumps ?? 0.5),
+          86,
+        ),
+      );
+    }
+    // Roughness in green, as glTF reads it; metal none.
+    m.setMetallicRoughnessTexture(
+      await fromFile(
+        file("Roughness"),
+        `${swap.id}-shine`,
+        tier.texture / 2,
+        80,
+        (p) => p.toColourspace("srgb"),
+      ),
+    )
+      .setMetallicFactor(0)
+      .setRoughnessFactor(1);
+    const repeat = swap.repeat ?? 1;
+    if (repeat !== 1) {
+      for (const info of [
+        m.getBaseColorTextureInfo(),
+        m.getNormalTextureInfo(),
+        m.getMetallicRoughnessTextureInfo(),
+      ]) {
+        if (!info) continue;
+        info.setExtension(
+          "KHR_texture_transform",
+          tiling.createTransform().setScale([repeat, repeat]),
+        );
+      }
+    }
+  }
+
   const accessor = (type, array) =>
     doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
-  function primitive(positions, uvs, normals, material) {
+  function primitive(positions, uvs, normals, material, shade) {
     const prim = doc.createPrimitive().setMaterial(material);
     const flat = (list, size) => {
       const out = new Float32Array(list.length * size);
@@ -1091,6 +1360,14 @@ async function build(tierName, tier, source) {
       prim.setAttribute("TEXCOORD_0", accessor("VEC2", flat(uvs, 2)));
     if (normals)
       prim.setAttribute("NORMAL", accessor("VEC3", flat(normals, 3)));
+    if (shade) {
+      // A byte a channel is plenty for a shade.
+      const bytes = new Uint8Array(shade.length * 3);
+      shade.forEach((v, i) =>
+        bytes.fill(Math.round(v * 255), i * 3, i * 3 + 3),
+      );
+      prim.setAttribute("COLOR_0", accessor("VEC3", bytes).setNormalized(true));
+    }
     weldPrimitive(prim);
     return prim;
   }
@@ -1115,12 +1392,17 @@ async function build(tierName, tier, source) {
       const normals = own.every((p) => p.normals)
         ? own.flatMap((p) => p.normals)
         : null;
+      const shade =
+        !glass && own.every((p) => p.shade)
+          ? own.flatMap((p) => p.shade)
+          : null;
       mesh.addPrimitive(
         primitive(
           frame ? positions.map((p) => frame.local(p)) : positions,
           uvs,
           frame && normals ? normals.map((n) => frame.turned(n)) : normals,
           glass ? tint : await ownMaterial(source),
+          shade,
         ),
       );
     }
@@ -1613,7 +1895,9 @@ async function buildBillboard() {
       .setMesh(doc.createMesh("face").addPrimitive(facePrim)),
   );
   await doc.transform(
-    prune({ keepLeaves: true }),
+    // The face keeps its UVs though its material has no picture yet: the
+    // app gives it one.
+    prune({ keepLeaves: true, keepAttributes: true }),
     quantize({
       quantizePosition: 14,
       quantizeNormal: 10,
