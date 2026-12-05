@@ -39,6 +39,33 @@ export const SCHOOL_INVITES_PATH = "/api/me/school-invites";
  * page, the last person's schools are never shown (the menu warms it). */
 export const schoolInvitesKey = (userId: string) => `school-invites:${userId}`;
 
+/** The page's card when no school is waiting, shared with its skeleton. */
+const EMPTY_CARD = cn(
+  ACCOUNT_CARD,
+  "m-0 px-6 py-8 text-center text-[15px] leading-relaxed text-pretty text-ink-3",
+);
+const EMPTY_WORDS =
+  "No school is waiting for you. When a driving school adds your email, it shows here for you to join.";
+
+/**
+ * The page's schools before they are read, on a full load with nothing
+ * kept on the phone (owner, 2026-12-05): the empty card most learners
+ * see, its words drawn as skeleton bars in their own lines (transparent
+ * text on a line-coloured, cloned background), so it wraps as the real
+ * card does at every width.
+ */
+export function MySchoolSkeleton() {
+  return (
+    <SkeletonGroup label="Loading your schools">
+      <p aria-hidden className={EMPTY_CARD}>
+        <span className="dr-skeleton rounded-full bg-line box-decoration-clone text-transparent">
+          {EMPTY_WORDS}
+        </span>
+      </p>
+    </SkeletonGroup>
+  );
+}
+
 export function MySchool({
   userId,
   page = false,
@@ -82,17 +109,7 @@ export function MySchool({
     return expected > 0 ? <SchoolRowsSkeleton rows={expected} /> : null;
   }
   if (enrolments.length === 0 && invites.length === 0) {
-    return page && answer ? (
-      <p
-        className={cn(
-          ACCOUNT_CARD,
-          "m-0 px-6 py-8 text-center text-[15px] leading-relaxed text-pretty text-ink-3",
-        )}
-      >
-        No school is waiting for you. When a driving school adds your email, it
-        shows here for you to join.
-      </p>
-    ) : null;
+    return page && answer ? <p className={EMPTY_CARD}>{EMPTY_WORDS}</p> : null;
   }
 
   return (

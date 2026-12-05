@@ -14,15 +14,15 @@ import {
   AccountSignIn,
 } from "~/components/account/account-page";
 import { MyPasses } from "~/components/account/my-passes";
-import { MySchool } from "~/components/account/my-school";
+import { MySchool, MySchoolSkeleton } from "~/components/account/my-school";
 import { Streamed } from "~/components/data/streamed";
 import { PageHero } from "~/components/page/page-hero";
-import { SkeletonGroup, SkeletonRows } from "~/components/ui/skeleton";
 import {
   listMyEnrolments,
   listMySchoolInvites,
 } from "~/database/learner/school-invites";
 import { listMyTracks } from "~/database/learner/tracks";
+import { KeepMenu, useKeptMenu } from "~/lib/auth/menu-kept";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
 import { stream } from "~/lib/stream";
@@ -39,22 +39,39 @@ export function meta() {
 export async function loader({ request }: Route.LoaderArgs) {
   const { supabase, headers, caller } = await getRequestClient(request);
   if (!caller.signedIn) return data({ signedIn: false as const }, { headers });
-  // The schools and passes stream in with the page (skeleton rows first),
-  // instead of being asked for once the page has run.
+  // The passes are quick: with the frame, so "Your passes" draws at once.
+  // The schools (invites, enrolments) stream in behind their place: the
+  // answer this phone kept last time, else a skeleton (owner, 2026-12-05).
+  const tracks = await listMyTracks(supabase);
   const schools = stream(
     Promise.all([
       listMySchoolInvites(supabase),
       listMyEnrolments(supabase, caller.userId),
-      listMyTracks(supabase),
-    ]).then(([invites, enrolments, tracks]) => ({
-      invites,
-      enrolments,
-      tracks,
-    })),
+    ]).then(([invites, enrolments]) => ({ invites, enrolments })),
   );
   return data(
-    { signedIn: true as const, userId: caller.userId, schools },
+    { signedIn: true as const, userId: caller.userId, tracks, schools },
     { headers },
+  );
+}
+
+/** The schools' answer: the same as the account menu's (`/api/me/school-invites`). */
+type Schools = {
+  invites: Awaited<ReturnType<typeof listMySchoolInvites>>;
+  enrolments: Awaited<ReturnType<typeof listMyEnrolments>>;
+};
+
+/**
+ * The schools' place while they stream: the answer this phone kept (the
+ * account menu keeps the same one, `~/lib/auth/menu-kept`), drawn at once
+ * on a move from another page; else a skeleton of the empty card.
+ */
+function SchoolsHeld({ userId }: { userId: string }) {
+  const kept = useKeptMenu<Schools>(userId, "schools");
+  return kept ? (
+    <MySchool userId={userId} page initial={kept} />
+  ) : (
+    <MySchoolSkeleton />
   );
 }
 
@@ -77,23 +94,20 @@ export default function AccountSchools({ loaderData }: Route.ComponentProps) {
           <AccountColumn>
             <Streamed
               resolve={loaderData.schools}
-              fallback={
-                <SkeletonGroup label="Loading your schools">
-                  <SkeletonRows rows={2} />
-                </SkeletonGroup>
-              }
+              fallback={<SchoolsHeld userId={loaderData.userId} />}
             >
-              {({ invites, enrolments, tracks }) => (
+              {(answer) => (
                 <>
-                  <MySchool
+                  <KeepMenu
                     userId={loaderData.userId}
-                    page
-                    initial={{ invites, enrolments }}
+                    part="schools"
+                    value={answer}
                   />
-                  <MyPasses page initial={tracks} />
+                  <MySchool userId={loaderData.userId} page initial={answer} />
                 </>
               )}
             </Streamed>
+            <MyPasses page initial={loaderData.tracks} />
           </AccountColumn>
         </>
       ) : (
