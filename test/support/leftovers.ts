@@ -37,6 +37,16 @@ export async function removeTestLeftovers(url: string, serviceRoleKey: string) {
       );
   }
 
+  // Promotions the specs sold (short names `e2e-…`) and their advertisers
+  // ("E2E …"): a left-over ad would show in the next run's scenes. Their
+  // audit rows stay (no foreign keys, by design). One that was on is never
+  // deleted (`promo_was_live`); test-made ones forget they were, first.
+  await db
+    .from("promos")
+    .update({ active: false, first_active_at: null })
+    .like("slug", "e2e-%");
+  await db.from("promos").delete().like("slug", "e2e-%");
+  await db.from("advertisers").delete().like("name", "E2E %");
   // What the runs told the demo schools' people about their test students
   // (a test school's own notifications and audit trail went with it above).
   const { data: testLinks } = await db

@@ -89,7 +89,8 @@ Five Playwright projects (`playwright.config.ts`):
 Emails are read from the local Mailpit; nothing a test needs is done in the
 database except moving time (a pass that ran out, ten minutes passing) and
 looking at what a step did. Everything a run makes (accounts `@e2e.test`,
-schools `e2e-…`) is removed after it (`e2e/support/global-teardown.ts`).
+schools `e2e-…`, promotions `e2e-…` and advertisers "E2E …") is removed
+after it (`e2e/support/global-teardown.ts`).
 
 The offline board specs need the service worker, which only runs in a
 build: they run in CI, or locally with `npm run build` and then
@@ -156,6 +157,13 @@ and is sent to sign in from every product page; a new account answers
 | Finishes a lesson, opens its cover, revises it (nothing scored), redoes it: "New best" or "Your best stays" (theory on)          | `e2e/specs/personas/theory-revise-redo.spec.ts`       |       |
 | Free: an ad in a lesson's street (hoarding or duka) and on the board (roof boards or banner); with a pass, none                  | `e2e/specs/personas/ads.spec.ts`                      |       |
 | Pays a school's price; DriveRush keeps the school's deal; DriveRush's own pass is KES 1,200                                      | `e2e/specs/personas/school-deal.spec.ts`              |       |
+| Types their school's code on /pass (a wrong one first), pays its price; the school sees "Joined by themselves"                   | `e2e/specs/personas/learner-subscribes.spec.ts`       | yes   |
+| Cancels on Paystack's page: nothing taken, no pass; Try again pays                                                               | `e2e/specs/personas/learner-subscribes.spec.ts`       | yes   |
+| Released while their school pass runs, invited back: rejoins free, no second payment                                             | `e2e/specs/personas/learner-subscribes.spec.ts`       | yes   |
+| Changes name and username (a taken one and one kept for DriveRush are refused); others see the new name on the profile           | `e2e/specs/personas/learner-account.spec.ts`          | yes   |
+| Changes the password (the wrong current one refused), signs out from settings and back in with it                                | `e2e/specs/personas/learner-account.spec.ts`          | yes   |
+| Theory: chapter 4's first lesson is free, its second and its road test show the wall; a pass opens them (theory on)              | `e2e/specs/personas/learner-studies-theory.spec.ts`   |       |
+| Theory: takes chapter 1's road test; the misses wait in Mistakes, and a Mistakes session puts them right (theory on)             | `e2e/specs/personas/learner-studies-theory.spec.ts`   |       |
 
 ### School owner
 
@@ -178,6 +186,11 @@ and is sent to sign in from every product page; a new account answers
 | New students and Passes sold on the overview; Branches side by side, sorted by a tap; the month's Report printed and as a CSV with the money | `e2e/specs/personas/school-dashboards.spec.ts`       |       |
 | Top of the class this week on the overview                                                                                                   | `e2e/specs/personas/leaderboards.spec.ts`            |       |
 | Theory: a student's lesson finished, the best and the goes it took                                                                           | `e2e/specs/personas/theory-revise-redo.spec.ts`      |       |
+| A bank turned down by staff: reads why on Passes and by email, sends another, approved                                                       | `e2e/specs/personas/owner-runs-the-school.spec.ts`   |       |
+| A price below the floor refused, then one set; a branch renamed                                                                              | `e2e/specs/personas/owner-runs-the-school.spec.ts`   |       |
+| Invites an admin, then withdraws it: "Withdrawn" on Invites                                                                                  | `e2e/specs/personas/owner-runs-the-school.spec.ts`   |       |
+| A student's invite lapses (a week passes): "Expired", Send again, open 7 more days                                                           | `e2e/specs/personas/owner-runs-the-school.spec.ts`   |       |
+| Reads all of it on Activity, in the school's own words                                                                                       | `e2e/specs/personas/owner-runs-the-school.spec.ts`   |       |
 
 ### Branch admin
 
@@ -192,15 +205,17 @@ and is sent to sign in from every product page; a new account answers
 
 ### DriveRush staff (admin)
 
-| Journey                                                                                        | Spec                                                 | Phone |
-| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----- |
-| Creates a school for an owner with no account; sets one up first, then hands it over           | `e2e/specs/console.spec.ts`                          |       |
-| Helps a school from the console, never from its dashboard                                      | `e2e/specs/console.spec.ts`                          |       |
-| Sets a school up: branches by size, team, profile                                              | `e2e/specs/console.spec.ts`                          |       |
-| Approves an owner's bank                                                                       | `e2e/specs/personas/owner-gets-ready.spec.ts`        |       |
-| Finds any learner, with each of their passes; reads Insights                                   | `e2e/specs/personas/school-follows-practice.spec.ts` | yes   |
-| On an emailed-code session, asked to sign in again                                             | `e2e/specs/console.spec.ts`                          |       |
-| Growth: the funnel, where offers work, how buyers came, the money by month, the schools ranked | `e2e/specs/personas/school-dashboards.spec.ts`       |       |
+| Journey                                                                                                                                                        | Spec                                                 | Phone |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----- |
+| Creates a school for an owner with no account; sets one up first, then hands it over                                                                           | `e2e/specs/console.spec.ts`                          |       |
+| Helps a school from the console, never from its dashboard                                                                                                      | `e2e/specs/console.spec.ts`                          |       |
+| Sets a school up: branches by size, team, profile                                                                                                              | `e2e/specs/console.spec.ts`                          |       |
+| Approves an owner's bank                                                                                                                                       | `e2e/specs/personas/owner-gets-ready.spec.ts`        |       |
+| Finds any learner, with each of their passes; reads Insights                                                                                                   | `e2e/specs/personas/school-follows-practice.spec.ts` | yes   |
+| On an emailed-code session, asked to sign in again                                                                                                             | `e2e/specs/console.spec.ts`                          |       |
+| Growth: the funnel, where offers work, how buyers came, the money by month, the schools ranked                                                                 | `e2e/specs/personas/school-dashboards.spec.ts`       |       |
+| Turns down an owner's bank, saying why                                                                                                                         | `e2e/specs/personas/owner-runs-the-school.spec.ts`   |       |
+| Sells an ad: an advertiser, a billboard ad refused until its picture is up, on (learners' apps get it), off, archived (never deleted); the advertiser archived | `e2e/specs/personas/staff-runs-promotions.spec.ts`   |       |
 
 ### DriveRush su
 

@@ -4,7 +4,7 @@
  * has played to its freeze. The learner taps Watch, the scene plays and
  * holds, and only then can they pick what happens next and lock it in.
  */
-import { open } from "../../support/flows";
+import { newLearner, open } from "../../support/flows";
 import { expect, test, theoryOn } from "../../support/personas";
 import { say } from "../../support/teach";
 
@@ -16,6 +16,9 @@ test("a prediction's answers wait until the scene has played to its freeze", asy
 }) => {
   test.skip(!(await theoryOn()), "Theory is off in this build");
   const learner = await person();
+  // Nobody practises signed out (owner, 2026-12-04).
+  await learner.goto("/guides");
+  await newLearner(learner, "watch-first");
   await say(
     learner,
     "Learner",
