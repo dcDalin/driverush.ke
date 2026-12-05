@@ -424,6 +424,8 @@ export default [
     // And a theory scene in 3D, alone, to check and to photograph.
     route("world", "routes/tools/world.tsx"),
     route("world-assets", "routes/tools/world-assets.tsx"),
+    // The car's cabin for theory chapter 5, to look over and to photograph.
+    route("cabin", "routes/tools/cabin-tool.tsx"),
     // Every newer lesson block with sample content (development only).
     route("blocks", "routes/tools/blocks.tsx"),
   ]),
