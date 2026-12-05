@@ -39,6 +39,7 @@ import { SIGN_IMAGE_SIZE, signPageBySlug } from "~/lib/road-sign-pages";
 import { SIGN_COUNT } from "~/lib/road-signs";
 import { SIGN_BRAND } from "~/lib/sign-credits";
 import { signCrop } from "~/lib/sign-crops";
+import { STILLS } from "~/lib/stills";
 import { cn } from "~/lib/utils";
 
 const BoardCoverScene = React.lazy(
@@ -255,10 +256,8 @@ const ROAD_SIGNS_WALL = [
  * The site's card, for every page without its own: the three courses as
  * they really look, the board in the middle (board first). The signs are
  * the trainer's own 3D models (owner, 2026-12-05: "that realism"), theory
- * one of its 3D street scenes (a lesson block's still: if that file is
- * renamed, `block-stills.gen.ts` has the new one).
+ * one of its lessons' 3D street scenes (the theory still, `lib/stills.ts`).
  */
-const THEORY_SCENE = "/assets/lesson/posters/blocks/4ad4c9adfcfc.webp";
 /** Stop, give way, a speed limit: the three a learner meets first. */
 const DEFAULT_SIGNS = ["R_1", "R_2", "P_25"];
 
@@ -295,10 +294,10 @@ function DefaultCard() {
       </span>
       <span className={TILE} style={{ left: 808, ...tile }}>
         <img
-          src={THEORY_SCENE}
+          src={STILLS.theory.src2x}
           alt=""
           // the taxi coming up to the crossing, the man about to cross
-          className="size-full object-cover object-[22%_50%]"
+          className="size-full object-cover object-[28%_50%]"
         />
       </span>
     </Card>

@@ -16,6 +16,10 @@
  *              the board's card. Taken first, since that card shows it.
  *   signs-3d   public/og/signs-3d.webp and signs-3d-2400.webp: the signs
  *              course's picture, the 3D models on the roadside.
+ *   theory-3d  public/og/theory-3d.webp and theory-3d-2400.webp: the theory
+ *              course's picture, a lesson's own 3D street scene, taken from
+ *              the lesson itself (signed in as a demo learner, on the real
+ *              GPU, as `npm run scenes:stills` does).
  *   the cards  public/og/<id>.jpg, 1200×630, the size every site wants,
  *              under WhatsApp's limit (it drops a preview picture over
  *              about 300 kB).
@@ -64,6 +68,16 @@ const SCALE = 2;
 const CARDS = [
   { id: "board-3d", settleMs: 25000, minBytes: 400_000, still: true },
   { id: "signs-3d", settleMs: 20000, minBytes: 400_000, still: true },
+  {
+    id: "theory-3d",
+    minBytes: 400_000,
+    still: true,
+    // The crossing: a taxi coming up to it, people at the kerb.
+    scene: {
+      lesson: "/theory/reading-the-road/crossings-and-kerbs",
+      block: "child",
+    },
+  },
   // Three 3D sign models through SwiftShader, like signs3d.
   { id: "default", settleMs: 20000, minBytes: 150_000 },
   { id: "board", settleMs: 4000, minBytes: 400_000 },
@@ -145,7 +159,84 @@ async function capture(chrome, card, out, attempt) {
 }
 
 /** The stills, by their id here: the name of their files and blur. */
-const STILLS = { "board-3d": "BOARD_STILL", "signs-3d": "SIGNS_STILL" };
+const STILLS = {
+  "board-3d": "BOARD_STILL",
+  "signs-3d": "SIGNS_STILL",
+  "theory-3d": "THEORY_STILL",
+};
+
+/**
+ * A lesson's 3D scene, photographed in the lesson (`card.scene`): the
+ * scenes play in the lesson player only, behind the sign-in wall, and want
+ * the real GPU. The block's frame is 720 CSS pixels wide; at 3.4 pixels each
+ * it comes out wider than 2400. Its rounded corners are trimmed off.
+ */
+async function captureScene(card, out) {
+  const { chromium } = await import("playwright");
+  const browser = await chromium.launch({
+    args: ["--use-angle=metal", "--ignore-gpu-blocklist", "--enable-gpu"],
+  });
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      deviceScaleFactor: 3.4,
+    });
+    const page = await context.newPage();
+    await page.goto(`${DEV_URL}/sign-in`, { waitUntil: "domcontentloaded" });
+    await page.getByLabel("Email").fill(SCENES_AS);
+    await page.getByLabel("Password", { exact: true }).fill(DEMO_PASSWORD);
+    await page
+      .getByRole("button", { name: /^Sign in$/ })
+      .last()
+      .click();
+    await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), {
+      timeout: 60_000,
+    });
+    await page.goto(
+      `${DEV_URL}${card.scene.lesson}?preview=1&still=start&tier=high&promos=off`,
+      { waitUntil: "domcontentloaded", timeout: 120_000 },
+    );
+    const key = `[data-still-key="${card.scene.lesson}#${card.scene.block}"]`;
+    // Every block mounts as the page settles: go down it once.
+    await page.waitForSelector("[data-still-key]", { timeout: 120_000 });
+    for (let y = 0; y < 30; y += 1) {
+      const more = await page.evaluate(() => {
+        window.scrollBy(0, window.innerHeight);
+        return window.scrollY + window.innerHeight < document.body.scrollHeight;
+      });
+      await page.waitForTimeout(250);
+      if (!more) break;
+    }
+    const frame = page.locator(key).first();
+    await frame.scrollIntoViewIfNeeded({ timeout: 30_000 });
+    await page.waitForSelector(`${key}[data-still-ready]`, {
+      timeout: 120_000,
+    });
+    await page.waitForTimeout(800);
+    const shot = await frame.screenshot({ type: "png" });
+    const { width, height } = await sharp(shot).metadata();
+    // In from the rounded corners, then cut to the stills' 1200×630 shape.
+    const inset = Math.round(width * 0.02);
+    await sharp(shot)
+      .extract({
+        left: inset,
+        top: inset,
+        width: width - inset * 2,
+        height: height - inset * 2,
+      })
+      // From the top: the scene's foot is pavement and a half-cut rider.
+      .resize({ width: 2400, height: 1260, fit: "cover", position: "north" })
+      .png()
+      .toFile(out);
+  } finally {
+    await browser.close();
+  }
+  return (await stat(out)).size;
+}
+
+/** The demo learner the scenes are watched as (`scripts/lib/signed-in.ts`). */
+const SCENES_AS = process.env.SCENES_AS ?? "dan@learner.test";
+const DEMO_PASSWORD = "driverush-local-1";
 
 /** A still, at both sizes the app offers. */
 async function saveStill(id, raw) {
@@ -262,7 +353,9 @@ async function main() {
     const raw = path.join(os.tmpdir(), `dr-og-${card.id}-${process.pid}.png`);
     let size = 0;
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-      size = await capture(chrome, card, raw, attempt);
+      size = card.scene
+        ? await captureScene(card, raw)
+        : await capture(chrome, card, raw, attempt);
       if (size >= card.minBytes) break;
       process.stdout.write(`(blank, retry ${attempt}) `);
     }

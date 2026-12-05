@@ -1,7 +1,7 @@
 /**
  * The board's course picture: the 3D still of the table, one for everyone
  * and the same on every environment (owner, 2026-12-05), at both sizes.
- * The signs are a 3D still too; theory keeps its drawing.
+ * The signs and theory are 3D stills too.
  */
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -40,7 +40,9 @@ describe("the courses' pictures", () => {
     expect(html).not.toContain("<svg");
   });
 
-  it("keeps theory a drawing", () => {
-    expect(renderToString(<CourseCover course="theory" />)).toMatch(/<svg/);
+  it("shows theory as a lesson's own 3D street scene", () => {
+    const html = renderToString(<CourseCover course="theory" />);
+    expect(html).toContain(`src="${attr(STILLS.theory.src)}"`);
+    expect(html).not.toContain("<svg");
   });
 });

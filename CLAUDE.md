@@ -393,7 +393,7 @@ missing backticked path, a broken link or an em dash in the docs.
   roof board is optional (owner, 2026-12-04: ride-hailing partners such as
   Faras and Yego, and some schools, have none); a partner's exclusive
   livery is a promotion (`docs/schools/promotions.md`). The site's
-  pictures (the board's and the signs' 3D stills, every social card) are fixed files in
+  pictures (the three courses' 3D stills, every social card) are fixed files in
   `public/og/`, the same on every environment and for every school (owner,
   2026-12-05: no picture that changes with the day or the school; plain
   cars), drawn at 2x from `/tools/og` by `npm run build:og`

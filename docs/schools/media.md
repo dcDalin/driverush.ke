@@ -230,8 +230,9 @@ console, a `stills` column); both were removed.
 ThumbHash, drawn at build time as a 16 x 9 PNG that the `<img>` shows as its
 background until the still arrives, from the first server-drawn paint and
 with no script. ThumbHash rather than BlurHash: BlurHash turned the dark
-tarmac purple. The signs course has a still the same way (`signs-3d`: the
-trainer's 3D models on a drawn roadside). After a redraw, bump the still's
+tarmac purple. The other courses have stills the same way: `signs-3d` (the
+trainer's 3D models on a drawn roadside) and `theory-3d` (a lesson's own 3D
+street scene, photographed in the lesson on the real GPU). After a redraw, bump the still's
 `?v=` in `app/lib/stills.ts`.
 
 ## A school leaves

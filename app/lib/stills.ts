@@ -1,8 +1,8 @@
 /**
  * The courses' 3D stills: real pictures of the product, in HD, the same
  * files on every environment (owner, 2026-12-05). The board's table, low
- * beside a plain car (`lib/board/poster.ts`), and the signs trainer's own
- * models on the roadside. Each comes at 1200 and 2400 wide, with its blur.
+ * beside a plain car (`lib/board/poster.ts`), the signs trainer's own
+ * models on the roadside, and a theory lesson's own street scene. Each comes at 1200 and 2400 wide, with its blur.
  *
  * Taken from `/tools/og?card=<id>` by `scripts/build-og-images.mjs`
  * (`npm run build:og`), which also writes the blurs (`stills.gen.ts`).
@@ -10,7 +10,11 @@
  */
 import type { CSSProperties } from "react";
 
-import { BOARD_STILL_BLUR, SIGNS_STILL_BLUR } from "./stills.gen";
+import {
+  BOARD_STILL_BLUR,
+  SIGNS_STILL_BLUR,
+  THEORY_STILL_BLUR,
+} from "./stills.gen";
 
 export type Still = {
   /** 1200 x 630. */
@@ -32,6 +36,7 @@ function still(id: string, version: number, blur: string): Still {
 export const STILLS = {
   board: still("board-3d", 2, BOARD_STILL_BLUR),
   signs: still("signs-3d", 1, SIGNS_STILL_BLUR),
+  theory: still("theory-3d", 2, THEORY_STILL_BLUR),
 } as const;
 
 /**
