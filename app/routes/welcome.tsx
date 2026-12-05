@@ -86,7 +86,7 @@ export async function action({ request, url }: Route.ActionArgs) {
 
 export default function Welcome({ loaderData }: Route.ComponentProps) {
   const { next, fullName, suggestion } = loaderData;
-  const { methods, fetcher, formRef, busy } = useServerForm({
+  const { methods, fetcher, formRef, busy, formAction } = useServerForm({
     schema: OnboardingSchema,
     key: "welcome",
     defaultValues: { fullName, username: suggestion, isPrivate: false, next },
@@ -105,6 +105,7 @@ export default function Welcome({ loaderData }: Route.ComponentProps) {
         <fetcher.Form
           ref={formRef}
           method="post"
+          action={formAction}
           onSubmit={(event) => {
             analytics.onboardingSubmitted({ is_private: isPrivate });
             return methods.handleSubmit(event);

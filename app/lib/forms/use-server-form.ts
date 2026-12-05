@@ -80,5 +80,32 @@ export function useServerForm<S extends z.ZodType<FieldValues, FieldValues>>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accepted, fetcher.data, resetOnSuccess, reset]);
 
-  return { methods, fetcher, formRef, busy: fetcher.state !== "idle" };
+  const here = useStableFormAction();
+  return {
+    methods,
+    fetcher,
+    formRef,
+    busy: fetcher.state !== "idle",
+    /** For the form's `action`: the same on the server's page and the browser's. */
+    formAction: action ?? here,
+  };
+}
+
+/**
+ * The page's own address for a form's `action`, its query written one way
+ * (owner, 2026-12-05: the sign-in page's hydration mismatch). Without an
+ * `action`, React Router writes the address as each side holds it: the
+ * server re-encodes the query (`?next=%2Flearn`) while the browser keeps a
+ * link's own spelling (`?next=/learn`), so the page's `<form action>` came
+ * out different on each side. Both now go through `URLSearchParams`.
+ */
+export function useStableFormAction(): string {
+  const { pathname, search } = useLocation();
+  return stableFormAction(pathname, search);
+}
+
+/** `pathname` and `search` as one address, the query encoded one way. */
+export function stableFormAction(pathname: string, search: string): string {
+  const query = new URLSearchParams(search).toString();
+  return query ? `${pathname}?${query}` : pathname;
 }

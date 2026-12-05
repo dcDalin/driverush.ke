@@ -95,7 +95,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function SignUpConfirm({ loaderData }: Route.ComponentProps) {
   const { email, next } = loaderData;
-  const { methods, fetcher, formRef, busy } = useServerForm({
+  const { methods, fetcher, formRef, busy, formAction } = useServerForm({
     schema: ConfirmCodeFormSchema,
     key: "sign-up-confirm",
     defaultValues: { code: "", intent: "confirm" as const, next },
@@ -134,6 +134,7 @@ export default function SignUpConfirm({ loaderData }: Route.ComponentProps) {
         <fetcher.Form
           ref={formRef}
           method="post"
+          action={formAction}
           onSubmit={methods.handleSubmit}
           noValidate
           className="flex flex-col gap-3"

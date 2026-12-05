@@ -92,7 +92,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function ResetPassword({ loaderData }: Route.ComponentProps) {
   const { email, next } = loaderData;
-  const { methods, fetcher, formRef, busy } = useServerForm({
+  const { methods, fetcher, formRef, busy, formAction } = useServerForm({
     schema: ResetPasswordFormSchema,
     key: "reset-password",
     defaultValues: { code: "", password: "", next },
@@ -117,6 +117,7 @@ export default function ResetPassword({ loaderData }: Route.ComponentProps) {
         <fetcher.Form
           ref={formRef}
           method="post"
+          action={formAction}
           onSubmit={methods.handleSubmit}
           noValidate
           className="flex flex-col gap-3"

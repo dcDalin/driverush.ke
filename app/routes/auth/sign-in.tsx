@@ -89,7 +89,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function SignIn({ loaderData }: Route.ComponentProps) {
   const { next } = loaderData;
-  const { methods, fetcher, formRef, busy } = useServerForm({
+  const { methods, fetcher, formRef, busy, formAction } = useServerForm({
     schema: SignInFormSchema,
     key: "sign-in",
     defaultValues: { email: "", password: "", next },
@@ -120,6 +120,7 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
         <fetcher.Form
           ref={formRef}
           method="post"
+          action={formAction}
           onSubmit={methods.handleSubmit}
           noValidate
           className="flex flex-col gap-3"

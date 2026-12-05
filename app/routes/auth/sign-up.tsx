@@ -75,7 +75,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function SignUp({ loaderData }: Route.ComponentProps) {
   const { next } = loaderData;
-  const { methods, fetcher, formRef, busy } = useServerForm({
+  const { methods, fetcher, formRef, busy, formAction } = useServerForm({
     schema: SignUpFormSchema,
     key: "sign-up",
     defaultValues: { email: "", password: "", next },
@@ -101,6 +101,7 @@ export default function SignUp({ loaderData }: Route.ComponentProps) {
         <fetcher.Form
           ref={formRef}
           method="post"
+          action={formAction}
           onSubmit={(event) => {
             analytics.signUpSubmitted({ next });
             return methods.handleSubmit(event);
