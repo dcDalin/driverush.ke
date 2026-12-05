@@ -1395,6 +1395,241 @@ async function build(tierName, tier, source) {
   return name;
 }
 
+// ---- around the car -------------------------------------------------------------
+
+/** Where the downloads for the car's surroundings are. */
+const AROUND = path.join(os.homedir(), "Downloads", "cabin");
+/**
+ * The yard the car is parked in: Poly Haven's "Driving School" by Sergej
+ * Majboroda (CC0), its tonemapped 8K photo, shrunk per tier. The app
+ * projects it onto the ground round the car (drei `Environment ground`).
+ */
+const YARD = path.join(AROUND, "driving-school", "driving_school.jpg");
+const YARD_SIZES = { high: 4096, low: 2048 };
+/**
+ * The roadside billboard: "Metal Billboard Advertising Single Sided
+ * [Free]" by Jotrain Models (CC BY 4.0), 12 m tall.
+ */
+const BILLBOARD = path.join(AROUND, "billboard", "scene.gltf");
+const BILLBOARD_BUDGET_KB = 400;
+
+const hashed = (stem, ext, bytes) => {
+  const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 10);
+  const name = `${stem}.${hash}.${ext}`;
+  writeFileSync(path.join(OUT, name), bytes);
+  return { name, kb: Math.round(bytes.byteLength / 1024) };
+};
+
+async function buildYard() {
+  if (!existsSync(YARD)) throw new Error(`Missing ${YARD}: download it first`);
+  const out = {};
+  for (const [tierName, size] of Object.entries(YARD_SIZES)) {
+    const bytes = await sharp(YARD)
+      .resize(size, size / 2)
+      .webp({ quality: tierName === "high" ? 74 : 72 })
+      .toBuffer();
+    const file = hashed(
+      `yard${tierName === "low" ? "-low" : ""}`,
+      "webp",
+      bytes,
+    );
+    console.log("yard", tierName, file);
+    out[tierName] = `/assets/lesson/cabin/${file.name}`;
+  }
+  return out;
+}
+
+/**
+ * The billboard turned to face +z (toward the car), its pole's foot at the
+ * origin; the front of its panel cut out as `face`, with UVs across the
+ * whole panel (glTF's way: v = 0 at the top) for the app's own picture;
+ * everything else `frame`, in the model's own material.
+ */
+async function buildBillboard() {
+  if (!existsSync(BILLBOARD))
+    throw new Error(`Missing ${BILLBOARD}: download it first`);
+  const { parts } = await readParts(BILLBOARD);
+  const foot = parts.reduce(
+    (m, p) => p.positions.reduce((n, q) => Math.min(n, q[1]), m),
+    Infinity,
+  );
+  // A quarter turn about y: the model's +x (its face) becomes +z.
+  const turn = ([x, y, z]) => [-z, y, x];
+  const placed = parts.map((part) => ({
+    ...part,
+    positions: part.positions.map(([x, y, z]) => turn([x, y - foot, z])),
+    normals: part.normals?.map(turn) ?? null,
+  }));
+  // The panel's front: the triangles facing +z, standing furthest forward.
+  // (The floodlights share its mesh, a metre further forward: only big
+  // triangles count.)
+  const front = (part) => {
+    const big = [];
+    for (let i = 0; i < part.positions.length; i += 3) {
+      const [a, b, c] = part.positions.slice(i, i + 3);
+      const facingZ = part.normals
+        ? (part.normals[i][2] +
+            part.normals[i + 1][2] +
+            part.normals[i + 2][2]) /
+          3
+        : 0;
+      const area = Math.hypot(...cross(sub(b, a), sub(c, a))) / 2;
+      if (facingZ > 0.9 && area > 0.5) big.push([i, (a[2] + b[2] + c[2]) / 3]);
+    }
+    const reach = big.reduce((m, [, z]) => Math.max(m, z), -Infinity);
+    const yes = big.filter(([, z]) => z > reach - 0.03).map(([i]) => i);
+    const taken = new Set(yes);
+    const no = [];
+    for (let i = 0; i < part.positions.length; i += 3)
+      if (!taken.has(i)) no.push(i);
+    return { yes, no };
+  };
+  const panel = placed.filter((p) => /^Object_6/.test(p.name));
+  const faces = [];
+  const frames = placed.filter((p) => !/^Object_6/.test(p.name));
+  for (const part of panel) {
+    const { yes, no } = front(part);
+    faces.push(pick(part, yes));
+    frames.push(pick(part, no));
+  }
+  const facePoints = faces.flatMap((p) => p.positions);
+  if (!facePoints.length) throw new Error("billboard: no face found");
+  const box = boxOf(facePoints);
+
+  const doc = new Document();
+  doc.createExtension(EXTTextureWebP);
+  const buffer = doc.createBuffer();
+  const scene = doc.createScene("billboard");
+  const root = doc.createNode("billboard-root");
+  scene.addChild(root);
+  root.setExtras({
+    face: round([box.size[0], box.size[1]]),
+    credit:
+      '"Metal Billboard Advertising Single Sided [Free]" by Jotrain Models, CC BY 4.0',
+  });
+  const accessor = (type, array) =>
+    doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
+  const flat = (list, size) => {
+    const out = new Float32Array(list.length * size);
+    list.forEach((v, i) => {
+      for (let k = 0; k < size; k++) out[i * size + k] = v[k];
+    });
+    return out;
+  };
+  const source = parts[0].material;
+  const texture = async (t, size, quality = 84) =>
+    t
+      ? doc
+          .createTexture(t.getName() || "billboard")
+          .setImage(
+            await sharp(t.getImage())
+              .resize(size, size, { fit: "inside" })
+              .webp({ quality })
+              .toBuffer(),
+          )
+          .setMimeType("image/webp")
+      : null;
+  const steel = doc
+    .createMaterial("billboard")
+    .setBaseColorFactor(source.getBaseColorFactor())
+    .setMetallicFactor(source.getMetallicFactor())
+    .setRoughnessFactor(source.getRoughnessFactor())
+    .setAlphaMode(source.getAlphaMode())
+    .setAlphaCutoff(source.getAlphaCutoff())
+    .setDoubleSided(source.getDoubleSided())
+    .setEmissiveFactor([0, 0, 0]);
+  const colour = await texture(source.getBaseColorTexture(), 1024);
+  if (colour) steel.setBaseColorTexture(colour);
+  const shine = await texture(source.getMetallicRoughnessTexture(), 512);
+  if (shine) steel.setMetallicRoughnessTexture(shine);
+  const bumps = await texture(source.getNormalTexture(), 512, 90);
+  if (bumps) steel.setNormalTexture(bumps);
+  const frameMesh = doc.createMesh("frame");
+  const framePrim = doc
+    .createPrimitive()
+    .setMaterial(steel)
+    .setAttribute(
+      "POSITION",
+      accessor(
+        "VEC3",
+        flat(
+          frames.flatMap((p) => p.positions),
+          3,
+        ),
+      ),
+    )
+    .setAttribute(
+      "TEXCOORD_0",
+      accessor(
+        "VEC2",
+        flat(
+          frames.flatMap((p) => p.uvs),
+          2,
+        ),
+      ),
+    )
+    .setAttribute(
+      "NORMAL",
+      accessor(
+        "VEC3",
+        flat(
+          frames.flatMap((p) => p.normals),
+          3,
+        ),
+      ),
+    );
+  weldPrimitive(framePrim);
+  frameMesh.addPrimitive(framePrim);
+  root.addChild(doc.createNode("frame").setMesh(frameMesh));
+  // The face: plain white until the app gives it its picture.
+  const paper = doc
+    .createMaterial("face")
+    .setBaseColorFactor([1, 1, 1, 1])
+    .setRoughnessFactor(0.75)
+    .setMetallicFactor(0);
+  const faceUvs = facePoints.map(([x, y]) => [
+    (x - box.min[0]) / box.size[0],
+    (box.max[1] - y) / box.size[1],
+  ]);
+  const facePrim = doc
+    .createPrimitive()
+    .setMaterial(paper)
+    .setAttribute("POSITION", accessor("VEC3", flat(facePoints, 3)))
+    .setAttribute("TEXCOORD_0", accessor("VEC2", flat(faceUvs, 2)))
+    .setAttribute(
+      "NORMAL",
+      accessor(
+        "VEC3",
+        flat(
+          facePoints.map(() => [0, 0, 1]),
+          3,
+        ),
+      ),
+    );
+  weldPrimitive(facePrim);
+  root.addChild(
+    doc
+      .createNode("face")
+      .setMesh(doc.createMesh("face").addPrimitive(facePrim)),
+  );
+  await doc.transform(
+    prune({ keepLeaves: true }),
+    quantize({
+      quantizePosition: 14,
+      quantizeNormal: 10,
+      quantizeTexcoord: 12,
+    }),
+    meshopt({ encoder: MeshoptEncoder, level: "high" }),
+  );
+  const file = hashed("billboard", "glb", await io.writeBinary(doc));
+  console.log("billboard", file, { face: root.getExtras().face });
+  if (file.kb > BILLBOARD_BUDGET_KB)
+    overBudget.push(
+      `billboard: ${file.kb} kB is over its ${BILLBOARD_BUDGET_KB} kB budget`,
+    );
+  return `/assets/lesson/cabin/${file.name}`;
+}
+
 /** Tiers that came out too heavy: said after both are written. */
 const overBudget = [];
 await MeshoptSimplifier.ready;
@@ -1402,19 +1637,32 @@ await MeshoptEncoder.ready;
 const source = await read();
 mkdirSync(OUT, { recursive: true });
 for (const old of readdirSync(OUT)) {
-  if (/^cabin(-low)?\.[0-9a-f]+\.glb$/.test(old)) rmSync(path.join(OUT, old));
+  if (
+    /^(cabin|cabin-low|billboard|yard|yard-low)\.[0-9a-f]+\.(glb|webp)$/.test(
+      old,
+    )
+  )
+    rmSync(path.join(OUT, old));
 }
 const files = {};
 for (const [tierName, tier] of Object.entries(TIERS)) {
   files[tierName] =
     `/assets/lesson/cabin/${await build(tierName, tier, source)}`;
 }
+const yard = await buildYard();
+const billboard = await buildBillboard();
 writeFileSync(
   GEN,
   `// Written by scripts/build-cockpit.mjs (npm run build:cockpit). Do not edit.
 
 /** The cabin's built files, by quality tier. */
 export const CABIN_FILES = ${JSON.stringify(files, null, 2)} as const;
+
+/** The yard round the parked car, by quality tier (Poly Haven, CC0). */
+export const YARD_FILES = ${JSON.stringify(yard, null, 2)} as const;
+
+/** The roadside billboard (Jotrain Models, CC BY 4.0). */
+export const BILLBOARD_FILE = ${JSON.stringify(billboard)};
 `,
 );
 console.log(`Wrote ${path.relative(ROOT, GEN)}`);

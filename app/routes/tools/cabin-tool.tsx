@@ -9,7 +9,7 @@
  *
  * Internal: noindex, outside the tools layout.
  */
-import { Environment, OrbitControls } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import * as React from "react";
 import { useSearchParams } from "react-router";
@@ -20,7 +20,6 @@ import {
   ManualParts,
 } from "~/components/lesson/cabin/made-parts";
 import { CabinOutside } from "~/components/lesson/cabin/outside";
-import { SKY_FILES } from "~/components/lesson/world3d/world-assets.gen";
 import { useCatalog } from "~/lib/board/school-catalog";
 import { CABIN_FILES } from "~/lib/lesson/cabin/cabin-files.gen";
 import { usePromos } from "~/lib/promos/store";
@@ -87,12 +86,8 @@ export default function CabinTool() {
         dpr={[1, 2]}
         gl={{ preserveDrawingBuffer: true }}
       >
-        <hemisphereLight args={["#dfe9f5", "#5a5040", 1.1]} />
         <React.Suspense fallback={null}>
-          <Environment files={SKY_FILES.day.src} background />
-        </React.Suspense>
-        <React.Suspense fallback={null}>
-          <CabinOutside school={school} ad={ad} />
+          <CabinOutside school={school} ad={ad} tier={tier} />
         </React.Suspense>
         <React.Suspense fallback={null}>
           <Cabin
