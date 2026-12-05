@@ -16,3 +16,32 @@ html[data-board="started"] [data-first-only] {
 html[data-board="started"] [data-course-label]:not([data-ready]) {
   visibility: hidden;
 }
+
+/*
+ * The same for the numbers beside it on the board's page (`#levels`): the
+ * next level's name, "0 of 56", the bar and each unit's count are drawn
+ * for a first visit, so for a returning learner they show as skeletons
+ * until the button's words are ready (owner, 2026-12-05). Marked with
+ * `data-course-progress` (`course-start.tsx`, `board-levels.tsx`).
+ */
+html[data-board="started"]
+  #levels:has([data-course-label]:not([data-ready]))
+  [data-course-progress] {
+  border-radius: 9999px;
+  background-color: var(--color-line);
+  color: transparent;
+  animation: dr-pulse 1600ms ease-in-out 300ms infinite;
+}
+html[data-board="started"]
+  #levels:has([data-course-label]:not([data-ready]))
+  [data-course-progress]
+  * {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-board="started"]
+    #levels:has([data-course-label]:not([data-ready]))
+    [data-course-progress] {
+    animation: none;
+  }
+}

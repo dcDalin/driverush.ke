@@ -288,9 +288,13 @@ export function BoardLevels({ className }: { className?: string }) {
                       {unit.blurb}
                     </span>
                   </span>
+                  {/* As wide with a tick or a lock as without, so the
+                      words beside it wrap the same before and after the
+                      learner's progress is read. */}
                   <span
+                    data-course-progress
                     className={cn(
-                      "inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold tabular-nums",
+                      "inline-flex min-w-16 shrink-0 items-center justify-end gap-1 text-[13px] font-semibold tabular-nums",
                       state === "done" ? "text-success-strong" : "text-ink-3",
                     )}
                   >

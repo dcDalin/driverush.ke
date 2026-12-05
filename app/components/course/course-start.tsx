@@ -101,14 +101,24 @@ export function CourseStart({
       {progress ? (
         <div className="grid gap-2">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0 text-[15px] leading-snug font-semibold text-ink">
+            {/* `data-course-progress`: held as a skeleton on the board's
+                page until a returning learner's progress is read
+                (`course-label.css`). */}
+            <span
+              data-course-progress
+              className="min-w-0 text-[15px] leading-snug font-semibold text-ink"
+            >
               {progress.next}
             </span>
-            <span className="shrink-0 text-[13px] font-semibold text-ink-3 tabular-nums">
+            <span
+              data-course-progress
+              className="shrink-0 text-[13px] font-semibold text-ink-3 tabular-nums"
+            >
               {progress.done} of {progress.total}
             </span>
           </div>
           <Progress
+            data-course-progress
             value={(progress.done / Math.max(1, progress.total)) * 100}
             tone="green"
             showTicks={false}

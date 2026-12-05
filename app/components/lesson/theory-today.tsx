@@ -246,7 +246,7 @@ function TheoryTodaySkeleton({
           <span className="font-semibold">Theory ready</span>
           <Skeleton className="h-4 w-10 rounded-full bg-line" />
         </div>
-        {/* The bar: \`Progress\`'s own height. */}
+        {/* The bar: `Progress`'s own height. */}
         <Skeleton className="h-3 w-full rounded-full bg-line" />
         <span className="text-[12.5px] text-ink-3">{READY_LINE}</span>
       </div>
