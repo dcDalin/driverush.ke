@@ -1,24 +1,28 @@
 /**
- * `/learn`: the course map (owner, 2026-12-03). Everything a learner can
- * study on one page, in the owner's order: the Model Town Board's units and
- * levels, the road sign trainers, then theory's chapters and lessons. Each
- * shows its stars and best, done or next, and (for a learner without a
- * pass) whether it is free or opens with a pass, the same Pass chip as
- * everywhere. Locked things are shown, never hidden.
+ * `/learn`: the course map (owner, 2026-12-03), opened by where the learner
+ * stands (owner, 2026-12-05): their pass at a glance (days left, amber from
+ * 14 days, red from 7 and once ended, `PassStatusCard`) and how ready they
+ * are for the NTSA test (`ReadinessOverview`: one number, the three parts,
+ * the mock test and the test day, and the one thing to do next). Then
+ * everything a learner can study, in the owner's order: the Model Town
+ * Board's units and levels, the road sign trainers, then theory's chapters
+ * and lessons. Each shows its stars and best, done or next, and (for a
+ * learner without a pass) whether it is free or opens with a pass, the
+ * same Pass chip as everywhere. Locked things are shown, never hidden.
  *
- * Personal, but the same file for everyone: the server and the first paint
- * draw a new guest, and the learner's own progress is read from the phone
- * once the page runs (the board store, the sign stores, the theory store
- * and, signed in, the database's theory lessons), like `/theory`. No
- * loader: nothing here is asked of the server.
+ * Behind the sign-in wall, but no loader: the learner's progress is read
+ * from the phone once the page runs (the board store, the sign stores, the
+ * theory store and the database's theory lessons), and the pass from
+ * `useEntitlement()`; the first paint holds each card's place.
  */
-import type * as React from "react";
 import { Link } from "react-router";
 
 import { LevelPicker } from "~/components/board/level-picker";
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon } from "~/components/brand/icons";
 import { LearnSigns } from "~/components/learn/learn-signs";
+import { PassStatusCard } from "~/components/learn/pass-status-card";
+import { ReadinessOverview } from "~/components/learn/readiness-overview";
 import { CourseTree } from "~/components/lesson/course-tree/course-tree";
 import { ShowFreeContext } from "~/components/lesson/course-tree/use-stop";
 import { PageHero } from "~/components/page/page-hero";
@@ -27,7 +31,7 @@ import { OfferCard } from "~/components/pass/offer-card";
 import { Button } from "~/components/ui/button";
 import { THEORY_COURSE } from "~/content/theory/course";
 import { useSession } from "~/lib/auth/session";
-import { COURSE_LEVELS, doneCount, levelDone } from "~/lib/board/curriculum";
+import { COURSE_LEVELS, levelDone } from "~/lib/board/curriculum";
 import { COURSE_UNITS, levelFree } from "~/lib/board/paywall";
 import { usePaywall } from "~/lib/board/use-paywall";
 import { mapTotals, totalsLine } from "~/lib/learn/course-map";
@@ -70,43 +74,37 @@ export default function LearnPage() {
       free: stopFree(stop),
     })),
   ]);
-  const boardDone = saved ? doneCount(saved) : 0;
 
   return (
     <main className="pb-16 text-ink">
       <PageHero
         size="md"
+        align="start"
         eyebrow="Your course"
         title={
           <>
-            Everything you can <em>learn</em>
+            Your road to the <em>NTSA test</em>
           </>
         }
-        lede="The Model Town Board, the road signs and driving theory, on one page."
-      >
-        <div className="mx-auto grid w-full max-w-xl gap-4">
-          <p
-            data-totals
-            aria-live="polite"
-            className="m-0 min-h-7 text-center text-[17px] font-semibold text-ink"
-          >
-            {ready ? totalsLine(totals, walls) : null}
-          </p>
-          <nav
-            aria-label="Parts of the course"
-            className="flex flex-wrap justify-center gap-2"
-          >
-            <Jump to="#learn-board">
-              Board · {boardDone}/{COURSE_LEVELS.length}
-            </Jump>
-            <Jump to="#learn-signs">Road signs</Jump>
-            <Jump to="#learn-theory">
-              Theory · {theory.done}/{theory.total}
-            </Jump>
-          </nav>
+        lede="The Model Town Board, the road signs and driving theory: where you stand, and what to do next."
+        className="pb-6 sm:pb-8"
+      />
+
+      <div className="mx-auto grid w-full max-w-5xl items-start gap-4 px-5 sm:px-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:gap-6">
+        <div className="grid gap-4 lg:sticky lg:top-20 lg:order-2">
+          <PassStatusCard />
           <OfferCard className="text-left" />
         </div>
-      </PageHero>
+        <ReadinessOverview
+          className="lg:order-1"
+          board={saved}
+          theoryNext={theory.next}
+          lessonsDone={theory.done}
+          lessonsTotal={theory.total}
+          theoryReady={theory.ready}
+          totals={ready ? totalsLine(totals, walls) : null}
+        />
+      </div>
 
       <section
         id="learn-board"
@@ -199,18 +197,5 @@ function SectionHead({
       </h2>
       <p className="m-0 mt-1.5 text-[15.5px] text-ink-3">{line}</p>
     </header>
-  );
-}
-
-function Jump({ to, children }: { to: string; children: React.ReactNode }) {
-  return (
-    <Button
-      asChild
-      variant="paper"
-      size="sm"
-      className="rounded-full px-4 tabular-nums"
-    >
-      <a href={to}>{children}</a>
-    </Button>
   );
 }

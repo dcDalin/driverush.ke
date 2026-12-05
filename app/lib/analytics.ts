@@ -425,7 +425,7 @@ export const analytics = {
    * page's price section. `signed_in` whether the learner already was.
    */
   passOfferClicked: (args: {
-    surface: "level_done" | "wall" | "lesson_wall" | "home";
+    surface: "level_done" | "wall" | "lesson_wall" | "home" | "learn";
     signed_in: boolean;
   }) => emit("pass_offer_clicked", args),
 

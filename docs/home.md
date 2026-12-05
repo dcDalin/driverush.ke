@@ -84,8 +84,15 @@ with the same gold Pass chip (`app/components/pass/pass-badge.tsx`).
   rules in `app/lib/pass/offer.ts`): the board's free road done, the free
   theory chapters done, or a third day in a row. At most one a session,
   always dismissible, on home and the course map only, never over a task.
-- **The course map** (`/learn`): everything, free and locked, with the
-  totals at the top ("You've done 14 · 52 more with a pass").
+- **The course map** (`/learn`): opens with the learner's pass at a
+  glance (`app/components/learn/pass-status-card.tsx`: days left, amber
+  from 14 days, red from 7 and once ended, with Renew; rules in
+  `app/lib/pass/pass-status.ts`) and how ready they are for the NTSA test
+  (`app/components/learn/readiness-overview.tsx`: one number with the
+  board counting double, the board, signs and theory each ready at 80%,
+  the mock test, the test day and one button to the weakest part; sums in
+  `app/lib/learn/readiness.ts`). Then everything, free and locked, with
+  the totals under the overview ("You've done 14 · 52 more with a pass").
 - **`/pass`** is behind the wall: everyone there is signed in, and the
   button pays. The landing page shows what a pass opens (`PassCompare`).
   Sign-in brings the learner back to the same address, query and all
