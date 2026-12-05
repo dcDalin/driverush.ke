@@ -16,9 +16,11 @@
 import { data } from "react-router";
 
 import { PageHeader, Section, StatTile } from "~/components/console/shell";
+import { Streamed } from "~/components/data/streamed";
 import { CsvButton, KIND_LABEL } from "~/components/ledger/ledger-views";
 import { FilterBar } from "~/components/list/filter-bar";
 import { FilterSelect } from "~/components/list/filter-select";
+import { SkeletonGroup } from "~/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -34,6 +36,7 @@ import {
   listJournal,
 } from "~/database/ledger/queries";
 import { getMySchoolRole } from "~/database/schools/queries";
+import type { TypedSupabaseClient } from "~/database/types";
 import { getRequestClient } from "~/lib/auth/require.server";
 import {
   daySaid,
@@ -45,6 +48,8 @@ import {
 } from "~/lib/ledger/dates";
 import { amount, money } from "~/lib/money";
 import { useSchool } from "~/lib/school/use-school";
+import { stream } from "~/lib/stream";
+import { Seen, useSeen } from "~/lib/ui/seen";
 
 import type { Route } from "./+types/money";
 
@@ -69,30 +74,19 @@ type Row = {
   selfEnrolFee: number;
 };
 
-export async function loader({ request, params, url }: Route.LoaderArgs) {
-  const { supabase, headers, caller } = await getRequestClient(request);
-  const schoolId = params.schoolId;
-  // The role and the book at once (one round trip, not two). The book is
-  // the owner's to read: anyone else's answer is dropped, never shown.
-  const [role, ownBook] = caller.signedIn
-    ? await Promise.all([
-        getMySchoolRole(supabase, schoolId, caller.userId),
-        getSchoolBook(supabase, schoolId).catch(() => null),
-      ])
-    : [null, null];
-  if (role !== "owner")
-    return data({ state: "owner-only" as const }, { headers });
-  const month = monthParam(url.searchParams.get("month"));
+/** The month's statement from the school's book: what streams in. */
+async function readStatement(
+  supabase: TypedSupabaseClient,
+  bookId: string,
+  schoolId: string,
+  month: string,
+) {
   const { first, last } = monthRange(month);
-  const book = ownBook;
-  if (!book) {
-    return data({ state: "empty" as const, month }, { headers });
-  }
   const [opening, closing, journal, earnings] = await Promise.all([
-    getTrialBalance(supabase, book.id, dayBefore(first)),
-    getTrialBalance(supabase, book.id, last),
+    getTrialBalance(supabase, bookId, dayBefore(first)),
+    getTrialBalance(supabase, bookId, last),
     listJournal(supabase, {
-      bookId: book.id,
+      bookId: bookId,
       from: first,
       to: last,
       pageSize: 2000,
@@ -134,30 +128,57 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
     list: Row[],
     key: "paid" | "driverushFee" | "paystackFee" | "toYou" | "toBank",
   ) => Math.round(list.reduce((t, r) => t + r[key], 0) * 100) / 100;
+  return {
+    opening: due(opening),
+    closing: due(closing),
+    rows,
+    totals: {
+      sold: sales.length,
+      paid: sum(sales, "paid"),
+      driverushFee: sum(sales, "driverushFee"),
+      paystackFee: sum(sales, "paystackFee"),
+      toYou: sum(sales, "toYou"),
+      toBank: sum(rows, "toBank"),
+    },
+    byBranch: [...new Set(sales.map((r) => r.branchId))].map((branchId) => {
+      const here = sales.filter((r) => r.branchId === branchId);
+      return {
+        branchId,
+        sold: here.length,
+        paid: sum(here, "paid"),
+        toYou: sum(here, "toYou"),
+      };
+    }),
+  };
+}
+
+export type Statement = Awaited<ReturnType<typeof readStatement>>;
+
+export async function loader({ request, params, url }: Route.LoaderArgs) {
+  const { supabase, headers, caller } = await getRequestClient(request);
+  const schoolId = params.schoolId;
+  // The role and the book at once (one round trip, not two). The book is
+  // the owner's to read: anyone else's answer is dropped, never shown.
+  const [role, ownBook] = caller.signedIn
+    ? await Promise.all([
+        getMySchoolRole(supabase, schoolId, caller.userId),
+        getSchoolBook(supabase, schoolId).catch(() => null),
+      ])
+    : [null, null];
+  if (role !== "owner")
+    return data({ state: "owner-only" as const }, { headers });
+  const month = monthParam(url.searchParams.get("month"));
+  const book = ownBook;
+  if (!book) {
+    return data({ state: "empty" as const, month }, { headers });
+  }
+  // The checks above held the page; the month's lines stream in behind
+  // their place (owner, 2026-12-05).
   return data(
     {
       state: "ok" as const,
       month,
-      opening: due(opening),
-      closing: due(closing),
-      rows,
-      totals: {
-        sold: sales.length,
-        paid: sum(sales, "paid"),
-        driverushFee: sum(sales, "driverushFee"),
-        paystackFee: sum(sales, "paystackFee"),
-        toYou: sum(sales, "toYou"),
-        toBank: sum(rows, "toBank"),
-      },
-      byBranch: [...new Set(sales.map((r) => r.branchId))].map((branchId) => {
-        const here = sales.filter((r) => r.branchId === branchId);
-        return {
-          branchId,
-          sold: here.length,
-          paid: sum(here, "paid"),
-          toYou: sum(here, "toYou"),
-        };
-      }),
+      statement: stream(readStatement(supabase, book.id, schoolId, month)),
     },
     { headers },
   );
@@ -165,6 +186,7 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
 
 export default function SchoolMoney({ loaderData }: Route.ComponentProps) {
   const d = useSchool();
+  const known = useSeen<Statement>("school-statement");
   const branch = (id: string | null) =>
     d.branches.find((b) => b.id === id)?.name ?? "No branch";
   const months: string[] = [];
@@ -200,23 +222,68 @@ export default function SchoolMoney({ loaderData }: Route.ComponentProps) {
           Your statement starts with the first pass a learner buys through you.
         </p>
       ) : (
-        <Statement data={loaderData} branch={branch} />
+        <Streamed
+          resolve={loaderData.statement}
+          fallback={
+            known ? (
+              <MonthStatement
+                month={loaderData.month}
+                s={known}
+                branch={branch}
+              />
+            ) : (
+              <StatementSkeleton month={loaderData.month} />
+            )
+          }
+        >
+          {(statement) => (
+            <>
+              <Seen name="school-statement" value={statement} />
+              <MonthStatement
+                month={loaderData.month}
+                s={statement}
+                branch={branch}
+              />
+            </>
+          )}
+        </Streamed>
       )}
     </>
   );
 }
 
-function Statement({
-  data: s,
+const TILES = "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4";
+const STATEMENT_TITLE = "Statement";
+const STATEMENT_LINE =
+  "Every line, newest first. DriveRush's fee and Paystack's fee come out of each pass before it reaches you.";
+
+function StatementHead() {
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead>Day</TableHead>
+        <TableHead>What</TableHead>
+        <TableHead className="text-right">Your price</TableHead>
+        <TableHead className="text-right">Fees</TableHead>
+        <TableHead className="text-right">Yours</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
+function MonthStatement({
+  month,
+  s,
   branch,
 }: {
-  data: Extract<Route.ComponentProps["loaderData"], { state: "ok" }>;
+  month: string;
+  s: Statement;
   branch: (id: string | null) => string;
 }) {
   return (
     <>
-      <Section title={monthSaid(s.month)}>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <Section title={monthSaid(month)}>
+        <div className={TILES}>
           <StatTile
             label="Passes sold"
             value={String(s.totals.sold)}
@@ -237,11 +304,11 @@ function Statement({
         </div>
       </Section>
       <Section
-        title="Statement"
-        description="Every line, newest first. DriveRush's fee and Paystack's fee come out of each pass before it reaches you."
+        title={STATEMENT_TITLE}
+        description={STATEMENT_LINE}
         actions={
           <CsvButton
-            name={`statement-${s.month}.csv`}
+            name={`statement-${month}.csv`}
             header={[
               "date",
               "what",
@@ -273,15 +340,7 @@ function Statement({
           <p className="m-0 text-ink-3">Nothing this month.</p>
         ) : (
           <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Day</TableHead>
-                <TableHead>What</TableHead>
-                <TableHead className="text-right">Your price</TableHead>
-                <TableHead className="text-right">Fees</TableHead>
-                <TableHead className="text-right">Yours</TableHead>
-              </TableRow>
-            </TableHeader>
+            <StatementHead />
             <TableBody>
               {s.rows.map((r) => (
                 <TableRow key={r.id}>
@@ -341,6 +400,76 @@ function Statement({
         </Section>
       ) : null}
     </>
+  );
+}
+
+/** A figure's or a line's place: typical text, unseen, so it wraps alike. */
+const bar = (text: string) => (
+  <span className="dr-skeleton rounded-full bg-line box-decoration-clone text-transparent">
+    {text}
+  </span>
+);
+/**
+ * The month before its lines are read (owner, 2026-12-05): the month, the
+ * tiles' labels, the statement's heading and table head drawn for real;
+ * the figures and a few lines as bars. How many lines the month has is not
+ * known, so the table holds five.
+ */
+function StatementSkeleton({ month }: { month: string }) {
+  return (
+    <SkeletonGroup label="Loading the statement" className="contents">
+      <Section title={monthSaid(month)}>
+        <div aria-hidden className={TILES}>
+          <StatTile
+            label="Passes sold"
+            value={bar("00")}
+            note={bar("Learners paid KES 00,000")}
+          />
+          <StatTile
+            label="Yours"
+            value={bar("KES 0,000.00")}
+            note="After DriveRush's and Paystack's fees"
+            tone="good"
+          />
+          <StatTile label="Paid to your bank" value={bar("KES 000.00")} />
+          <StatTile
+            label="Paystack owes you"
+            value={bar("KES 00,000.00")}
+            note={bar("At the month's end (it began at KES 0,000)")}
+          />
+        </div>
+      </Section>
+      <Section
+        title={STATEMENT_TITLE}
+        description={STATEMENT_LINE}
+        actions={<CsvButton name="statement.csv" header={[]} rows={[]} />}
+      >
+        <Table aria-hidden>
+          <StatementHead />
+          <TableBody>
+            {Array.from({ length: 5 }, (_, i) => (
+              <TableRow key={i}>
+                <TableCell className="text-[13px] whitespace-nowrap">
+                  {bar("0 Dec 2026")}
+                </TableCell>
+                <TableCell className="text-[13px]">
+                  {bar("Sale · learner.name@gmail.com · Nairobi CBD")}
+                </TableCell>
+                <TableCell className="text-right text-[13px] tabular-nums">
+                  {bar("KES 700")}
+                </TableCell>
+                <TableCell className="text-right text-[13px] text-ink-3 tabular-nums">
+                  {bar("KES 300 + KES 10.50")}
+                </TableCell>
+                <TableCell className="text-right text-[13px] font-semibold tabular-nums">
+                  {bar("KES 389.50")}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Section>
+    </SkeletonGroup>
   );
 }
 
