@@ -24,7 +24,14 @@ npm run db:seed             # wipe and seed (asks first in a terminal)
 npm run db:seed -- --yes    # no question
 npm run db:refresh          # db:sync, then db:seed
 npm run seed:typecheck      # this folder's own typecheck (needs db:sync first)
+npm run paystack:subaccounts  # after a seed: real Paystack test-mode subaccounts
 ```
+
+The seeds give the schools made-up Paystack subaccount codes, which only
+the end-to-end stand-in accepts. Local runs Paystack's real test mode
+(owner, 2026-12-05), so after a seed or a reset run
+`npm run paystack:subaccounts` once (your `sk_test_` keys in `.env`) and
+the demo schools take test payments.
 
 `db:seed` starts with Snaplet's `$resetDatabase`. It empties the app's tables
 and auth users without re-running migrations, so it takes about 6 seconds,

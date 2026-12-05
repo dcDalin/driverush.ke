@@ -17,6 +17,7 @@
     "build": "react-router build && node scripts/upload-sourcemaps.mjs",
     "dev": "react-router dev",
     "env:check": "tsx scripts/check-env.ts",
+    "paystack:subaccounts": "tsx scripts/paystack-subaccounts.ts",
     "start": "react-router-serve ./build/server/index.js",
     "typecheck": "react-router typegen && tsc",
     "test": "vitest run --project unit --project three",
