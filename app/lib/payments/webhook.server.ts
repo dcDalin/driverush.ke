@@ -3,7 +3,7 @@
  * before anything is parsed, so the route's first line is this gate (as an
  * account route's is `requireUser`). See `app/lib/auth/gate-first.test.ts`.
  */
-import { getPaystackEnv, paymentsEnabled } from "./env.server";
+import { getPaystackEnv } from "./env.server";
 import { verifySignature } from "./paystack.server";
 
 export type PaystackEvent = {
@@ -18,7 +18,6 @@ export type SignedEvent =
 export async function readSignedPaystackEvent(
   request: Request,
 ): Promise<SignedEvent> {
-  if (!paymentsEnabled()) return { ok: false, status: 503 };
   const raw = await request.text();
   const check = verifySignature(raw, request.headers, getPaystackEnv());
   if (!check.ok) return { ok: false, status: 401 };

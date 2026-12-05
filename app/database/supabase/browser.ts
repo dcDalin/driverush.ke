@@ -13,8 +13,8 @@ export function getSupabaseBrowserClient() {
   if (!cached) {
     const env = getSupabaseClientEnv();
     cached = createBrowserClient<Database>(
-      env.VITE_SUPABASE_URL,
-      env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      env.SUPABASE_URL,
+      env.SUPABASE_PUBLISHABLE_KEY,
     );
   }
   return cached;

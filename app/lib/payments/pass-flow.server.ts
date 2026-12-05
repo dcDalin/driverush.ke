@@ -24,7 +24,7 @@ import { getSupabaseServiceClient } from "~/database/supabase/service.server";
 import type { Json, TypedSupabaseClient } from "~/database/types";
 import type { BuyPassSchemaTypes } from "~/schemas/billing";
 
-import { getPaystackEnv, paymentsEnabled } from "./env.server";
+import { getPaystackEnv } from "./env.server";
 import {
   initializeTransaction,
   PaystackError,
@@ -60,9 +60,6 @@ export async function beginCheckout(
   requestUrl: string,
   fetchFn?: Fetch,
 ): Promise<Result<{ url: string; reference: string }>> {
-  if (!paymentsEnabled()) {
-    return fail("Payments are not switched on yet. Try again soon.");
-  }
   const { secretKey } = getPaystackEnv();
 
   const started = await startPassCheckout(supabase, {

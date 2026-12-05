@@ -14,13 +14,11 @@ describe("PostHog alongside the page", () => {
     vi.stubGlobal("window", { location: { pathname: "/" } });
   });
   afterEach(() => {
-    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
 
   it("queues calls made before it loads, then runs them in order", async () => {
-    vi.stubEnv("VITE_PUBLIC_POSTHOG_PROJECT_TOKEN", "phc_test");
-    vi.stubEnv("VITE_PUBLIC_POSTHOG_HOST", "https://us.i.posthog.com");
+    vi.stubGlobal("ENV", { ...globalThis.ENV, APP_ENV: "development" });
     const { getPostHog, startPostHog, withPostHog } = await import("./posthog");
     expect(getPostHog()).toBeUndefined();
     const order: string[] = [];
@@ -39,9 +37,8 @@ describe("PostHog alongside the page", () => {
     expect(order).toEqual(["first", "second", "third"]);
   });
 
-  it("drops the queue when PostHog is not configured, never throwing in production", async () => {
-    vi.stubEnv("VITE_PUBLIC_POSTHOG_PROJECT_TOKEN", "");
-    vi.stubEnv("DEV", false);
+  it("sends nothing from the test environment, and drops the queue", async () => {
+    vi.stubGlobal("ENV", { ...globalThis.ENV, APP_ENV: "test" });
     const { startPostHog, withPostHog } = await import("./posthog");
     const run = vi.fn();
     withPostHog(run);

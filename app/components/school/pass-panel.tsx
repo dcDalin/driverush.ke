@@ -46,38 +46,18 @@ export function PassPanel({
   schoolName,
   info,
   canManage,
-  paymentsOn,
 }: {
   schoolId: string;
   schoolName: string;
   info: SchoolPassInfo | null;
   canManage: boolean;
-  paymentsOn: boolean;
 }) {
   const ready = Boolean(info?.ready);
   return (
     <section id="passes" className="flex flex-col gap-4">
-      {!paymentsOn ? (
-        <Alert>
-          <AlertBody>
-            <AlertTitle>Passes are not on sale yet</AlertTitle>
-            <AlertDescription>
-              DriveRush opens passes soon. Until then every learner gets the
-              first 16 levels free.{" "}
-              {ready
-                ? "Your code below starts working on the day passes open."
-                : "You can add your bank and get your code once they open."}
-            </AlertDescription>
-          </AlertBody>
-        </Alert>
-      ) : null}
       {info && ready ? (
         <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-5 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-6">
-          <CodeAndLink
-            code={info.code}
-            schoolName={schoolName}
-            shareable={paymentsOn}
-          />
+          <CodeAndLink code={info.code} schoolName={schoolName} />
           <p className="m-0 text-[14px] text-ink-2">
             Learners pay {kes(info.price_kes)} for 60 days of the full course.
             You earn{" "}
@@ -117,9 +97,7 @@ export function PassPanel({
           school's bank, then learners can pay through you.
         </p>
       ) : null}
-      {canManage ? (
-        <BankCard schoolId={schoolId} info={info} paymentsOn={paymentsOn} />
-      ) : null}
+      {canManage ? <BankCard schoolId={schoolId} info={info} /> : null}
     </section>
   );
 }
@@ -127,11 +105,9 @@ export function PassPanel({
 function BankCard({
   schoolId,
   info,
-  paymentsOn,
 }: {
   schoolId: string;
   info: SchoolPassInfo | null;
-  paymentsOn: boolean;
 }) {
   const live = info?.ready ? info.bank_label : null;
   const waiting = info?.pending_bank_label ?? null;
@@ -178,7 +154,7 @@ function BankCard({
             </AlertBody>
           </Alert>
         ) : null}
-        {paymentsOn && !waiting ? (
+        {!waiting ? (
           <Button
             asChild
             variant={live ? "paper" : "rush"}
@@ -198,11 +174,9 @@ function BankCard({
 function CodeAndLink({
   code,
   schoolName,
-  shareable,
 }: {
   code: string;
   schoolName: string;
-  shareable: boolean;
 }) {
   const link = `${SITE.url}/pass?code=${code}`;
   const [copied, setCopied] = React.useState(false);
@@ -216,37 +190,35 @@ function CodeAndLink({
         </Badge>
       </p>
       <p className="m-0 font-mono text-[13px] break-all text-ink-2">{link}</p>
-      {shareable ? (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="paper"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(link);
-                setCopied(true);
-                window.setTimeout(() => setCopied(false), 2000);
-              } catch {
-                // No clipboard (an old browser): the link is on screen to copy.
-              }
-            }}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="paper"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(link);
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 2000);
+            } catch {
+              // No clipboard (an old browser): the link is on screen to copy.
+            }
+          }}
+        >
+          <Icon icon={copied ? CheckIcon : CopyIcon} size={16} />
+          {copied ? "Copied" : "Copy link"}
+        </Button>
+        <Button asChild size="sm" variant="paper">
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(say)}`}
+            target="_blank"
+            rel="noreferrer"
           >
-            <Icon icon={copied ? CheckIcon : CopyIcon} size={16} />
-            {copied ? "Copied" : "Copy link"}
-          </Button>
-          <Button asChild size="sm" variant="paper">
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent(say)}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Icon icon={WhatsappIcon} size={16} />
-              Share on WhatsApp
-            </a>
-          </Button>
-        </div>
-      ) : null}
+            <Icon icon={WhatsappIcon} size={16} />
+            Share on WhatsApp
+          </a>
+        </Button>
+      </div>
     </div>
   );
 }

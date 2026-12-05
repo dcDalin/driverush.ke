@@ -4,6 +4,7 @@
  * waiting on (a signed, short-lived cookie: never in the URL), and sending
  * someone who is already signed in on their way.
  */
+import { getServerEnv } from "~/lib/env/env.server";
 import { createCookie, redirect } from "react-router";
 
 import { getMyProfile } from "~/database/profiles/profile";
@@ -43,7 +44,7 @@ const pendingEmail = createCookie("dr_pending_email", {
   path: "/",
   maxAge: 60 * 60,
   secure: process.env.NODE_ENV === "production",
-  secrets: [process.env.SESSION_SECRET ?? "driverush-local-pending-email"],
+  secrets: [getServerEnv().SESSION_SECRET],
 });
 
 export async function setPendingEmail(headers: Headers, email: string) {

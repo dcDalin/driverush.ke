@@ -35,12 +35,6 @@ const EMPTY: Read = { list: [], profiles: new Map() };
 let cached: ({ at: number } & Read) | null = null;
 let pending: Promise<Read> | null = null;
 
-function accountsOn() {
-  return Boolean(
-    process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY,
-  );
-}
-
 async function read(): Promise<Read> {
   const env = getSupabaseServerEnv();
   const client = createClient<Database>(
@@ -67,7 +61,6 @@ async function read(): Promise<Read> {
 }
 
 async function load(now: number): Promise<Read> {
-  if (!accountsOn()) return EMPTY;
   if (cached && now - cached.at < CATALOG_TTL_MS) return cached;
   pending ??= read()
     .then((fresh) => {

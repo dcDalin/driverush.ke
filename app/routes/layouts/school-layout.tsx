@@ -144,13 +144,9 @@ function SchoolFrame({
   loaded: Loaded;
   children: React.ReactNode;
 }) {
-  const { school, canManage, passInfo, role, paymentsOn, deals } = loaded;
-  // Only while passes are on sale: until then there is nothing to be paid.
+  const { school, canManage, passInfo, role, deals } = loaded;
   const bankNeeded =
-    paymentsOn &&
-    canManage &&
-    !passInfo?.ready &&
-    !passInfo?.pending_bank_label;
+    canManage && !passInfo?.ready && !passInfo?.pending_bank_label;
   // The owner has a deal with DriveRush to read (owner, 2026-12-03).
   const dealToRead =
     role === "owner" && Boolean(currentDeal(deals)?.acknowledged_at === null);

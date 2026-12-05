@@ -18,6 +18,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { z } from "zod";
 
+import { getServerEnv } from "~/lib/env/env.server";
+
 const API = "https://api.paystack.co";
 
 /**
@@ -26,10 +28,9 @@ const API = "https://api.paystack.co";
  * loopback address, so no setting can send a secret key anywhere else.
  */
 export function paystackApi(
-  source: Record<string, string | undefined> = process.env,
+  base: string = getServerEnv().PAYSTACK_API_BASE,
 ): string {
-  const base = source.PAYSTACK_API_BASE;
-  if (!base) return API;
+  if (base === API) return API;
   try {
     const url = new URL(base);
     if (

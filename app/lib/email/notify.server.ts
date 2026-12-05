@@ -18,12 +18,9 @@ import {
 } from "./messages";
 import { type Attachment, sendEmail } from "./send.server";
 
-/**
- * The site links open: the configured one, never the request's Host
- * (`appOrigin`); locally, the app that sent it.
- */
-export function originOf(request: Request) {
-  return appOrigin(request);
+/** The site links open: the configured one, never the request's Host. */
+export function originOf(_request?: Request) {
+  return appOrigin();
 }
 
 export function tellOwner(to: string, input: Parameters<typeof ownerEmail>[0]) {

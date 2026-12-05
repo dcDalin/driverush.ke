@@ -132,9 +132,7 @@ export default function BoardPlay() {
   const triesAtOpen = React.useRef<number | null>(null);
   if (triesAtOpen.current === null && typeof window !== "undefined")
     triesAtOpen.current = mockTriesUsed();
-  const waiting = Boolean(
-    target && gate.on && !gate.ready && mightBeLocked(target),
-  );
+  const waiting = Boolean(target && !gate.ready && mightBeLocked(target));
   const walled = Boolean(
     target && gate.walled(target, triesAtOpen.current ?? 0),
   );

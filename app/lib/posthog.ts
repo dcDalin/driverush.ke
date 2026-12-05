@@ -10,37 +10,21 @@
  * ({@link withPostHog}) and goes out once it is up, with the time it
  * happened. A missing PostHog config is never allowed to break the app.
  *
- * Config is read from Vite env:
- *   VITE_PUBLIC_POSTHOG_PROJECT_TOKEN   project write key
- *   VITE_PUBLIC_POSTHOG_HOST            https://us.i.posthog.com | eu…
- *
- * In DEV a missing variable throws loudly (silently-missed events are worse
- * than a red screen while wiring things up). In PROD it is a no-op.
+ * Its settings are the page's (`window.ENV`, `app/lib/env/client.ts`):
+ * POSTHOG_PROJECT_TOKEN and POSTHOG_HOST, required everywhere. The test
+ * environment (CI, the end-to-end servers) never sends.
  */
 import type { PostHog } from "posthog-js";
 
-import { pageMetaForPath } from "./page-meta";
+import { clientEnv } from "~/lib/env/client";
 
-const TOKEN = import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN;
-const HOST = import.meta.env.VITE_PUBLIC_POSTHOG_HOST;
+import { pageMetaForPath } from "./page-meta";
 
 /**
  * Routes that exist for us, not for learners: the internal authoring tools.
  * Their traffic would otherwise inflate every top-of-funnel number we look at.
  */
 const INTERNAL_PATH_RE = /^\/tools(\/|$)/;
-
-/**
- * Stamped on every event so localhost, staging and preview traffic can be
- * excluded in PostHog with a single `app_env = production` filter (or kept,
- * when you want to verify an integration). `VITE_APP_ENV` when the build sets
- * it (`staging` in Vercel's staging scope; `vite.config.ts` falls back to
- * Vercel's own VERCEL_ENV), else production for a build and development for
- * the dev server.
- */
-export const APP_ENV: string =
-  import.meta.env.VITE_APP_ENV ||
-  (import.meta.env.PROD ? "production" : "development");
 
 const APP_VERSION: string = import.meta.env.VITE_APP_VERSION ?? "dev";
 
@@ -81,18 +65,14 @@ export function withPostHog(run: (posthog: PostHog) => void) {
 }
 
 async function load(): Promise<PostHog | undefined> {
-  if (!TOKEN || !HOST) {
-    if (import.meta.env.DEV) {
-      const missing = !TOKEN
-        ? "VITE_PUBLIC_POSTHOG_PROJECT_TOKEN"
-        : "VITE_PUBLIC_POSTHOG_HOST";
-      throw new Error(
-        `${missing} variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once ${missing} is configured`,
-      );
-    }
+  const env = clientEnv();
+  // Tests (CI, the end-to-end servers) never send.
+  if (env.APP_ENV === "test") {
     waiting.length = 0;
     return undefined;
   }
+  const TOKEN = env.POSTHOG_PROJECT_TOKEN;
+  const HOST = env.POSTHOG_HOST;
 
   const { default: posthog } = await import("posthog-js");
   posthog.init(TOKEN, {
@@ -156,7 +136,9 @@ async function load(): Promise<PostHog | undefined> {
     },
     loaded: (ph) => {
       ph.register({
-        app_env: APP_ENV,
+        // Stamped on every event, so one `app_env = production` filter
+        // leaves out local and staging traffic.
+        app_env: clientEnv().APP_ENV,
         // The commit this build came from (see `vite.config.ts`), so a spike
         // in errors or a drop in a funnel can be tied to the deploy.
         app_version: APP_VERSION,

@@ -6,11 +6,9 @@
  * payment the webhook settles meanwhile changes nothing.
  */
 import { listStalePendingPayments } from "~/database/billing/settle.server";
-import { paymentsEnabled } from "~/lib/payments/env.server";
 import { confirmPayment } from "~/lib/payments/pass-flow.server";
 
 export async function reconcilePendingPayments() {
-  if (!paymentsEnabled()) return { checked: 0, skipped: "payments off" };
   const references = await listStalePendingPayments();
   const tally = { checked: 0, paid: 0, failed: 0, waiting: 0, problems: 0 };
   for (const reference of references) {

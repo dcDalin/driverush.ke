@@ -22,7 +22,6 @@ import { getRequestClient } from "~/lib/auth/require.server";
 import { useSession } from "~/lib/auth/session";
 import { levelById } from "~/lib/board/curriculum";
 import { BOARD_PATH, levelHref } from "~/lib/board-guides";
-import { paymentsEnabled } from "~/lib/payments/env.server";
 import { confirmPayment } from "~/lib/payments/pass-flow.server";
 import { SITE } from "~/lib/site";
 
@@ -45,7 +44,7 @@ export async function loader({ request, url }: Route.LoaderArgs) {
     url.searchParams.get("reference") ?? url.searchParams.get("trxref") ?? "";
   if (!caller.signedIn)
     return data({ state: "signed-out" as const, back }, { headers });
-  if (!paymentsEnabled() || !REFERENCE.test(reference)) {
+  if (!REFERENCE.test(reference)) {
     return data({ state: "missing" as const, back }, { headers });
   }
   const payment = await getMyPayment(supabase, reference);

@@ -3,14 +3,13 @@
  * six hours (the list barely changes). Empty when payments are off or
  * Paystack does not answer: the console says so.
  */
-import { getPaystackEnv, paymentsEnabled } from "./env.server";
+import { getPaystackEnv } from "./env.server";
 import { type KenyanBank, listKenyanBanks } from "./paystack.server";
 
 const SIX_HOURS = 6 * 60 * 60 * 1000;
 let cached: { at: number; banks: KenyanBank[] } | null = null;
 
 export async function kenyanBanks(now = Date.now()): Promise<KenyanBank[]> {
-  if (!paymentsEnabled()) return [];
   if (cached && now - cached.at < SIX_HOURS) return cached.banks;
   try {
     const banks = await listKenyanBanks(getPaystackEnv().secretKey);

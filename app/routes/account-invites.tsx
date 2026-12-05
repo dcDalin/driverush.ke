@@ -41,7 +41,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   return data(
     {
       signedIn: true as const,
-      link: inviteUrl(referrals.code, appOrigin(request)),
+      link: inviteUrl(referrals.code, appOrigin()),
       ...referrals,
     },
     { headers },

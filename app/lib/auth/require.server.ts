@@ -19,7 +19,6 @@ import { data } from "react-router";
 import { type Caller, getCaller } from "~/database/auth/get-caller";
 import { isStaffRole, isSuRole } from "~/database/auth/roles";
 import { createSupabaseServerClient } from "~/database/supabase/server";
-import { serverSecretProblems } from "~/lib/server/secrets.server";
 
 export type RequestContext = Awaited<ReturnType<typeof getRequestClient>>;
 export type SignedIn = RequestContext & {
@@ -27,16 +26,6 @@ export type SignedIn = RequestContext & {
 };
 
 async function readRequestClient(request: Request) {
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_PUBLISHABLE_KEY) {
-    throw data("Not found", { status: 404 });
-  }
-  // Accounts on in production without the form and toast secrets: refuse
-  // the account pages rather than run them half protected.
-  const missing = serverSecretProblems();
-  if (missing.length) {
-    console.error(`[accounts] missing in production: ${missing.join(", ")}`);
-    throw data("Accounts are not set up on this server.", { status: 503 });
-  }
   const { supabase, headers } = createSupabaseServerClient(request);
   // Pages behind sign-in hold people's details: never stored by a cache.
   headers.set("Cache-Control", "private, no-store");

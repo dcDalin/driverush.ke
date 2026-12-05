@@ -10,15 +10,10 @@
 import { Link } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
-import {
-  CheckIcon,
-  ChevronRightIcon,
-  StarIcon,
-} from "~/components/brand/icons";
+import { ChevronRightIcon, StarIcon } from "~/components/brand/icons";
 import { analytics } from "~/lib/analytics";
 import { useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
-import { paywallOn } from "~/lib/board/use-paywall";
 
 const DATE = new Intl.DateTimeFormat("en-KE", {
   day: "numeric",
@@ -46,34 +41,22 @@ export function HomeAccount() {
       </p>
     );
   }
-  if (paywallOn()) {
-    return (
-      <Link
-        to="/pass"
-        onClick={() =>
-          analytics.passOfferClicked({ surface: "home", signed_in: true })
-        }
-        className={`${row} raised no-underline outline-none lip-tile hover:bg-paper-2 focus-visible:bg-paper-2`}
-      >
-        <Icon icon={StarIcon} size={18} className="shrink-0 text-amber" />
-        <span className="min-w-0 flex-1 text-[14px]">
-          <strong className="block">Get the full course</strong>
-          <span className="text-ink-2">
-            Every level, every mock test and every lesson, for 60 days.
-          </span>
-        </span>
-        <Icon icon={ChevronRightIcon} size={18} className="shrink-0" />
-      </Link>
-    );
-  }
   return (
-    <p className={`${row} m-0 text-[14px] text-ink-2`}>
-      <Icon
-        icon={CheckIcon}
-        size={18}
-        className="shrink-0 text-success-strong"
-      />
-      Your progress is saved to your account, on any phone you sign in on.
-    </p>
+    <Link
+      to="/pass"
+      onClick={() =>
+        analytics.passOfferClicked({ surface: "home", signed_in: true })
+      }
+      className={`${row} raised no-underline outline-none lip-tile hover:bg-paper-2 focus-visible:bg-paper-2`}
+    >
+      <Icon icon={StarIcon} size={18} className="shrink-0 text-amber" />
+      <span className="min-w-0 flex-1 text-[14px]">
+        <strong className="block">Get the full course</strong>
+        <span className="text-ink-2">
+          Every level, every mock test and every lesson, for 60 days.
+        </span>
+      </span>
+      <Icon icon={ChevronRightIcon} size={18} className="shrink-0" />
+    </Link>
   );
 }

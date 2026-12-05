@@ -39,7 +39,8 @@ import { loadBoardSchools } from "~/lib/board/school-catalog.server";
 import { honeypot } from "~/lib/forms/honeypot.server";
 import { useFlashToasts } from "~/lib/forms/use-flash-toasts";
 import { useFreshBuild } from "~/lib/fresh-build";
-import { GA_MEASUREMENT_ID, gaHeadScript } from "~/lib/ga";
+import { clientEnv, clientEnvScript } from "~/lib/env/client";
+import { gaHeadScript } from "~/lib/ga";
 import { PUBLIC_PAGE_CACHE } from "~/lib/http-cache";
 import { loadActivePromos } from "~/lib/promos/catalog.server";
 import { primePromos, usePromosRefresh } from "~/lib/promos/store";
@@ -58,10 +59,6 @@ import { frameKey } from "~/lib/ui/frame-key";
 import { useLearnerAnalytics } from "~/lib/use-learner-analytics";
 
 import type { Route } from "./+types/root";
-
-const SIGNED_IN_HOME_SCRIPT = signedInHomeScript(
-  import.meta.env.VITE_SUPABASE_URL,
-);
 
 const BOARD_INIT_SCRIPT = `try{var s=JSON.parse(localStorage.getItem("driverush:board")||"{}").state;if(s&&((s.learned&&s.learned.length)||(s.bestStars&&Object.keys(s.bestStars).length)))document.documentElement.dataset.board="started"}catch(e){}`;
 
@@ -177,6 +174,10 @@ export function meta() {
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  // The deployment's public settings: from the server's checked settings on
+  // the server, from the page's own `window.ENV` in the browser.
+  const env = clientEnv();
+  const signedInHome = signedInHomeScript(env.SUPABASE_URL);
   // Track live OS changes / cross-tab choices. The toggle itself lives in the
   // main nav (see <AppBar>) — it used to float over every page, which got in
   // the way of the games on mobile.
@@ -200,7 +201,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     let checked = Date.now();
     const register = () => {
       navigator.serviceWorker
-        .register(swUrl())
+        .register(swUrl(env.SUPABASE_URL))
         .then((r) => {
           registration = r;
           // After a deploy: the worker saves the new game files if the build
@@ -230,7 +231,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       window.removeEventListener("load", register);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, []);
+  }, [env.SUPABASE_URL]);
   return (
     // The theme init script writes `style="color-scheme: …"` on <html> before
     // React hydrates (so light/dark settles without a flash). That edit comes
@@ -238,6 +239,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <html lang={SITE.lang} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
+        {/* The page's settings, before any module reads them. */}
+        <script dangerouslySetInnerHTML={{ __html: clientEnvScript(env) }} />
         {/* `viewport-fit=cover` lets the page run under the notch and the
             home bar, so the `env(safe-area-inset-*)` padding on the tab bar,
             the top bar and the game's controls takes effect. */}
@@ -251,17 +254,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_COLOR_SCRIPT }} />
         {/* Signed in on `/`: on to their own home before anything paints
             (`~/lib/auth/signed-in-script.ts`). */}
-        {SIGNED_IN_HOME_SCRIPT && (
-          <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_HOME_SCRIPT }} />
+        {signedInHome && (
+          <script dangerouslySetInnerHTML={{ __html: signedInHome }} />
         )}
         {/* A learner who has started the board course: marked before first
             paint, so the page opens as theirs (`course-label.css`). */}
         <script dangerouslySetInnerHTML={{ __html: BOARD_INIT_SCRIPT }} />
         <Meta />
         {/* After <Meta />, so the landing page view has the page's title. */}
-        {GA_MEASUREMENT_ID && (
+        {env.APP_ENV !== "test" && (
           <script
-            dangerouslySetInnerHTML={{ __html: gaHeadScript(gaLanding) }}
+            dangerouslySetInnerHTML={{
+              __html: gaHeadScript(gaLanding, env.GA_MEASUREMENT_ID),
+            }}
           />
         )}
         <Links />
@@ -284,9 +289,7 @@ const NO_PROMOS: readonly Promo[] = [];
  * The worker's address tells it where school media lives (Supabase Storage),
  * so it can keep schools a phone has seen for offline.
  */
-function swUrl() {
-  const supabase = import.meta.env.VITE_SUPABASE_URL;
-  if (!supabase) return "/sw.js";
+function swUrl(supabase: string) {
   return `/sw.js?media=${encodeURIComponent(new URL(supabase).origin)}`;
 }
 

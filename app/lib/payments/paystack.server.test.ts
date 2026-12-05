@@ -2,7 +2,6 @@ import { createHmac } from "node:crypto";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { getPaystackEnv, paymentsEnabled } from "./env.server";
 import {
   deactivateSubaccount,
   fromSubunits,
@@ -40,55 +39,6 @@ describe("amounts", () => {
   it("refuses fractions and negatives", () => {
     expect(() => toSubunits(10.5)).toThrow(RangeError);
     expect(() => toSubunits(-1)).toThrow(RangeError);
-  });
-});
-
-describe("env", () => {
-  it("is off without a secret key", () => {
-    expect(paymentsEnabled({})).toBe(false);
-    expect(() => getPaystackEnv({})).toThrow(/Payments are off/);
-  });
-  it("knows a live key", () => {
-    expect(getPaystackEnv({ PAYSTACK_SECRET_KEY: "sk_live_1" }).live).toBe(
-      true,
-    );
-  });
-  it("ignores a public key in the secret's place: payments stay off", () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(paymentsEnabled({ PAYSTACK_SECRET_KEY: "pk_test_1" })).toBe(false);
-    expect(error).toHaveBeenCalledWith(
-      "[payments] PAYSTACK_SECRET_KEY is not valid; it is ignored.",
-    );
-    error.mockRestore();
-  });
-  it("drops a malformed webhook secret and keeps the key", () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const env = getPaystackEnv({
-      PAYSTACK_SECRET_KEY: "sk_test_1",
-      PAYSTACK_WEBHOOK_SECRET: "not-a-secret",
-    });
-    expect(env.webhookSecret).toBeNull();
-    error.mockRestore();
-  });
-  it("accepts a webhook secret with base64 characters", () => {
-    const secret = "whsec_Ab3+/xY9=_-z";
-    expect(
-      getPaystackEnv({
-        PAYSTACK_SECRET_KEY: "sk_test_1",
-        PAYSTACK_WEBHOOK_SECRET: secret,
-      }).webhookSecret,
-    ).toBe(secret);
-  });
-  it("treats an empty setting as unset, without logging", () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(paymentsEnabled({ PAYSTACK_SECRET_KEY: "" })).toBe(false);
-    const env = getPaystackEnv({
-      PAYSTACK_SECRET_KEY: "sk_test_1",
-      PAYSTACK_WEBHOOK_SECRET: "",
-    });
-    expect(env.webhookSecret).toBeNull();
-    expect(error).not.toHaveBeenCalled();
-    error.mockRestore();
   });
 });
 

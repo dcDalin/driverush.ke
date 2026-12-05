@@ -12,6 +12,8 @@
  *     previews), `X-Robots-Tag: noindex`, so search engines never list it.
  *     `vercel.json` says the same for staging's prerendered files.
  */
+import { getServerEnv } from "~/lib/env/env.server";
+import type { AppEnv } from "~/lib/env/schema";
 import type { MiddlewareFunction } from "react-router";
 
 const CSP = [
@@ -43,11 +45,9 @@ export const SECURITY_HEADERS: Record<string, string> = {
   "Content-Security-Policy-Report-Only": CSP,
 };
 
-/** A Vercel deploy that is not production: kept out of search engines. */
-export function notForSearch(
-  env: Record<string, string | undefined> = process.env,
-): boolean {
-  return Boolean(env.VERCEL_ENV) && env.VERCEL_ENV !== "production";
+/** Every deploy but production (staging, a local run): kept out of search. */
+export function notForSearch(appEnv: AppEnv = getServerEnv().APP_ENV): boolean {
+  return appEnv !== "production";
 }
 
 export const securityHeaders: MiddlewareFunction<Response> = async (

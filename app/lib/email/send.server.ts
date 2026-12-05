@@ -11,6 +11,8 @@ import {
   type SendResult,
 } from "~shared/send-email.ts";
 
+import { getServerEnv } from "~/lib/env/env.server";
+
 export type { Attachment, Email, SendResult };
 
 export function sendEmail(
@@ -20,5 +22,5 @@ export function sendEmail(
     fetchFn?: typeof fetch;
   } = {},
 ): Promise<SendResult> {
-  return send(email, { source: options.source ?? process.env, ...options });
+  return send(email, { source: options.source ?? getServerEnv(), ...options });
 }

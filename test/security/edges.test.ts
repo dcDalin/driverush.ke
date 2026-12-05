@@ -4,6 +4,7 @@
  * headers that stop framing and sniffing, posts from another site (CSRF),
  * missing secrets in production, and the developer tools' file writes.
  */
+import { forgetServerEnv } from "~/lib/env/env.server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { safeNext } from "~/lib/auth/safe-next";
@@ -13,7 +14,6 @@ import { isDevWriteEnabled as pelicanWrites } from "~/lib/road-signs-data.server
 import { appOrigin } from "~/lib/server/app-origin.server";
 import { privateAnswers } from "~/lib/server/private-answers.server";
 import { sameOriginPosts } from "~/lib/server/same-origin.server";
-import { serverSecretProblems } from "~/lib/server/secrets.server";
 import {
   SECURITY_HEADERS,
   securityHeaders,
@@ -72,34 +72,9 @@ describe("where sign-in sends you next", () => {
 });
 
 describe("the site links point at", () => {
-  it("is the configured site in production, whatever the Host says", () => {
-    const spoofed = new Request("http://evil.test/school/x", {
-      headers: { "X-Forwarded-Host": "evil.test" },
-    });
-    expect(
-      appOrigin(spoofed, {
-        NODE_ENV: "production",
-        APP_ORIGIN: "https://driverush.ke",
-      }),
-    ).toBe("https://driverush.ke");
-    expect(
-      appOrigin(spoofed, {
-        NODE_ENV: "production",
-        VERCEL_ENV: "preview",
-        VERCEL_URL: "driverush-git-x.vercel.app",
-      }),
-    ).toBe("https://driverush-git-x.vercel.app");
-    expect(appOrigin(spoofed, { NODE_ENV: "production" })).toBe(
-      "https://driverush.ke",
-    );
-  });
-
-  it("follows the request while developing", () => {
-    expect(
-      appOrigin(new Request("http://localhost:5730/x"), {
-        NODE_ENV: "development",
-      }),
-    ).toBe("http://localhost:5730");
+  it("is the configured site, whatever the Host says", () => {
+    // `appOrigin` takes no request at all: a spoofed Host cannot reach it.
+    expect(appOrigin()).toBe(new URL(process.env.APP_ORIGIN!).origin);
   });
 
   it("an invite sent through a spoofed host links to the real site", async () => {
@@ -107,6 +82,7 @@ describe("the site links point at", () => {
     vi.stubEnv("APP_ORIGIN", "https://driverush.ke");
     vi.stubEnv("SESSION_SECRET", "s".repeat(32));
     vi.stubEnv("HONEYPOT_SECRET", "h".repeat(32));
+    forgetServerEnv();
     try {
       const owner = await signInCookies("owner@heltz.test");
       const { data } = await (
@@ -137,6 +113,7 @@ describe("the site links point at", () => {
       expect(sent!.html).toContain("https://driverush.ke/");
     } finally {
       vi.unstubAllEnvs();
+      forgetServerEnv();
     }
   });
 
@@ -145,6 +122,7 @@ describe("the site links point at", () => {
     vi.stubEnv("APP_ORIGIN", "https://driverush.ke");
     vi.stubEnv("SESSION_SECRET", "s".repeat(32));
     vi.stubEnv("HONEYPOT_SECRET", "h".repeat(32));
+    forgetServerEnv();
     try {
       const learner = await makeAccount("sec-host-pass");
       const cookie = await signInCookies(learner.email);
@@ -164,6 +142,7 @@ describe("the site links point at", () => {
       );
     } finally {
       vi.unstubAllEnvs();
+      forgetServerEnv();
     }
   });
 });
@@ -308,26 +287,6 @@ describe("posts from another site (CSRF)", () => {
   });
 });
 
-describe("secrets in production", () => {
-  it("names a missing session or honeypot secret once accounts are on", () => {
-    expect(
-      serverSecretProblems({
-        NODE_ENV: "production",
-        SUPABASE_URL: "https://x.supabase.co",
-      }),
-    ).toEqual(["SESSION_SECRET", "HONEYPOT_SECRET"]);
-    expect(
-      serverSecretProblems({
-        NODE_ENV: "production",
-        SUPABASE_URL: "https://x.supabase.co",
-        SESSION_SECRET: "a".repeat(32),
-        HONEYPOT_SECRET: "b".repeat(32),
-      }),
-    ).toEqual([]);
-    expect(serverSecretProblems({ NODE_ENV: "development" })).toEqual([]);
-  });
-});
-
 describe("the developer tools' file writes", () => {
   it("are off in a production build, whatever NODE_ENV says", () => {
     vi.stubEnv("DEV", false);
@@ -337,6 +296,7 @@ describe("the developer tools' file writes", () => {
       expect(signs3dWrites()).toBe(false);
     } finally {
       vi.unstubAllEnvs();
+      forgetServerEnv();
     }
   });
 });

@@ -152,13 +152,13 @@ jobs:
             echo "SUPABASE_URL=$API_URL"
             echo "SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
             echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
-            echo "VITE_SUPABASE_URL=$API_URL"
-            echo "VITE_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
-            echo "SESSION_SECRET=$(openssl rand -hex 32)"
-            echo "HONEYPOT_SECRET=$(openssl rand -hex 32)"
             # App emails land in the stack's Mailpit, where the specs read them.
             echo "MAILPIT_URL=$MAILPIT_URL"
           } >> "$GITHUB_ENV"
+      # Every other setting, the test environment's (app/lib/env/schema.ts:
+      # the build and the servers refuse to start without a complete set).
+      - name: The test environment's settings
+        run: npx tsx scripts/test-env.ts >> "$GITHUB_ENV"
       - name: Seed the full demo (schools' liveries in Storage)
         run: |
           npm run db:sync

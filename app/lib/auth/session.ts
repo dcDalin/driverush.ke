@@ -1,14 +1,10 @@
 /**
  * The signed-in learner, in the browser.
  *
- * Accounts are optional: the board and signs work for guests. The session
- * lives in cookies (`~/database/supabase/browser.ts`), so server loaders that need
+ * The session lives in cookies (`~/database/supabase/browser.ts`), so server loaders that need
  * it later (school dashboard, console) see the same one. Pages render as a
  * guest on the server and during hydration, then switch once the browser has
  * read the session, so cached and offline pages never depend on it.
- *
- * When the Supabase settings are missing (a build without them), accounts are
- * simply off: `useSession()` stays "off" and nothing asks anyone to sign in.
  *
  * The Supabase client is loaded on demand, after the page is up, so it never
  * weighs on the first load (cheap phones, slow data).
@@ -17,19 +13,10 @@ import type { Session, User } from "@supabase/supabase-js";
 import * as React from "react";
 
 export type SessionState =
-  | { status: "off" }
   | { status: "loading" }
   | { status: "signed-out" }
   | { status: "signed-in"; user: User };
 
-/** Whether this build has the Supabase settings that accounts need. */
-export function authConfigured(
-  env: Record<string, string | undefined> = import.meta.env,
-) {
-  return Boolean(env.VITE_SUPABASE_URL && env.VITE_SUPABASE_PUBLISHABLE_KEY);
-}
-
-const OFF: SessionState = { status: "off" };
 const LOADING: SessionState = { status: "loading" };
 const SIGNED_OUT: SessionState = { status: "signed-out" };
 
@@ -51,10 +38,6 @@ function fromSession(session: Session | null): SessionState {
 function start() {
   if (started) return;
   started = true;
-  if (!authConfigured()) {
-    set(OFF);
-    return;
-  }
   void loadClient().then(async (supabase) => {
     // getSession() waits for the client to finish starting, which includes
     // exchanging a sign-in code in the address (the Google return trip).
@@ -103,6 +86,5 @@ export function sessionReady(): Promise<SessionState> {
 }
 
 export async function signOut() {
-  if (!authConfigured()) return;
   await (await loadClient()).auth.signOut();
 }

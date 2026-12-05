@@ -8,8 +8,9 @@ import tailwindcss from "@tailwindcss/vite";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 
+import { parseServerEnv } from "./app/lib/env/schema";
 import remarkLessonBlocks from "./app/lib/lesson/remark-lesson-blocks";
 
 const APP_DIR = fileURLToPath(new URL("./app", import.meta.url));
@@ -118,15 +119,34 @@ function lessonPictures(): string[] {
 
 /**
  * The release every PostHog event and error is stamped with: the commit Vercel
- * is building, or `dev`. Set on `process.env` here because Vite reads `VITE_*`
- * variables from it after loading this file.
+ * is building, or `dev`. A fact about the build, not a setting: set on
+ * `process.env` here because Vite reads `VITE_*` variables from it after
+ * loading this file.
  */
-/** Which deploy this is, for analytics (`app/lib/posthog.ts`). */
-process.env.VITE_APP_ENV ??= process.env.VERCEL_ENV ?? "";
-
 process.env.VITE_APP_VERSION ??= (
   process.env.VERCEL_GIT_COMMIT_SHA ?? "dev"
 ).slice(0, 7);
+
+/**
+ * Every setting checked before the app runs (`app/lib/env/schema.ts`, as
+ * gonasi): `npm run dev` stops before serving and `npm run build` before
+ * building when one is missing or malformed. The `.env` files and the
+ * shell's own variables count, as they will at run time. Not for
+ * `react-router typegen` (the typecheck), which needs no settings.
+ */
+function checkEnv(): Plugin {
+  const check = (mode: string, root: string) => {
+    parseServerEnv({ ...loadEnv(mode, root, ""), ...process.env });
+  };
+  return {
+    name: "driverush:check-env",
+    configResolved(config) {
+      if (process.argv.includes("typegen")) return;
+      if (config.command === "build" && config.build.ssr) return;
+      check(config.mode, config.root);
+    },
+  };
+}
 
 /**
  * `build.txt`: the release above, so an app that stays open can see that a
@@ -211,6 +231,7 @@ export default defineConfig({
     ],
   },
   plugins: [
+    checkEnv(),
     // MDX must run before reactRouter so .mdx files are JSX by the time the
     // router plugin sees them. `frontmatter` is exported as a named export so
     // routes can pluck `title`, `description`, `slug`, etc.

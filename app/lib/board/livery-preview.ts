@@ -4,6 +4,7 @@
  * member's own session (`admin_livery_draft_get` refuses anyone else) and
  * held for the tab like `?sponsor=`. Supabase is loaded only when asked.
  */
+import { clientEnv } from "~/lib/env/client";
 import * as React from "react";
 import { useSearchParams } from "react-router";
 
@@ -41,7 +42,7 @@ export function useLiveryPreview(liveryId?: string): LiveryPreview {
         const row = await getLiveryPreview(getSupabaseBrowserClient(), id);
         if (!alive) return;
         if (!row) return setPreview({ state: "refused" });
-        const sponsor = toSponsor(row, import.meta.env.VITE_SUPABASE_URL);
+        const sponsor = toSponsor(row, clientEnv().SUPABASE_URL);
         holdPreview(sponsor);
         setPreview({ state: "ready", sponsor });
       } catch {

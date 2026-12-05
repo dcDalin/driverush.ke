@@ -338,7 +338,7 @@ export function LevelPicker({
   const inGame = current != null;
   const paywall = usePaywall();
   /** Locks show: passes are on sale and this learner has none. */
-  const walls = paywall.on && paywall.ready && !paywall.full;
+  const walls = paywall.ready && !paywall.full;
   const skip = useSkipAhead({
     next,
     replace,

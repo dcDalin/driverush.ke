@@ -58,7 +58,6 @@ import { BOARD_PATH, levelHref } from "~/lib/board-guides";
 import { readFormIntent } from "~/lib/forms/form-intent";
 import { dataWithError, dataWithSuccess } from "~/lib/forms/toast.server";
 import { validateForm } from "~/lib/forms/validate-form.server";
-import { paymentsEnabled } from "~/lib/payments/env.server";
 import { beginCheckout } from "~/lib/payments/pass-flow.server";
 import { appOrigin } from "~/lib/server/app-origin.server";
 import { cn } from "~/lib/utils";
@@ -80,7 +79,6 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   const { supabase, headers, caller } = await getRequestClient(request);
   const level = url.searchParams.get("level") ?? "";
   const back = LEVEL.test(level) && levelById(level) ? level : undefined;
-  if (!paymentsEnabled()) return data({ state: "off" as const }, { headers });
   if (!caller.signedIn) {
     // The price before the account (plans are public): a guest sees what a
     // pass opens and costs, and signs in only to pay.
@@ -167,7 +165,7 @@ export async function action({ request }: Route.ActionArgs) {
   }
   // Paystack sends the learner back to the configured site, never to the
   // request's Host (`appOrigin`).
-  const started = await beginCheckout(supabase, values, appOrigin(request));
+  const started = await beginCheckout(supabase, values, appOrigin());
   if (started.error !== null) {
     return dataWithError({ ok: false as const }, started.error, { headers });
   }
@@ -186,21 +184,6 @@ const dateSaid = (iso: string) =>
 export default function Pass({ loaderData }: Route.ComponentProps) {
   // Signed in from the sheet (an invite link opened signed out): read again.
   useRevalidateOnSession();
-  if (loaderData.state === "off") {
-    return (
-      <AccountPage>
-        <PageHero
-          size="md"
-          title={
-            <>
-              The <em>full course</em>
-            </>
-          }
-          lede="Passes are not on sale yet. Every level, both sign trainers and the guides are free."
-        />
-      </AccountPage>
-    );
-  }
   if (loaderData.state === "signed-out") {
     const own = loaderData.own;
     if (!own) {

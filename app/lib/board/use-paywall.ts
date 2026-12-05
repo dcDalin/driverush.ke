@@ -2,9 +2,8 @@
  * The paywall in the browser: `levelPaywalled` (what is locked) asked with
  * the learner's entitlement, once it is known.
  *
- * Always on where accounts are (owner, 2026-12-03: "introduces a point of
- * failure"; there is no launch switch). Off only in a build
- * without accounts, where nobody could pay (`authConfigured`).
+ * Always on (owner, 2026-12-03: a launch switch "introduces a point of
+ * failure"; there is none).
  *
  * While a signed-in learner's entitlement loads, `ready` is false and the
  * game waits before starting a level that might be locked. If it never
@@ -14,7 +13,7 @@
 import * as React from "react";
 
 import { useEntitlement } from "~/lib/auth/entitlement";
-import { authConfigured, useSession } from "~/lib/auth/session";
+import { useSession } from "~/lib/auth/session";
 
 import type { Level } from "./curriculum";
 import { levelFree, levelPaywalled } from "./paywall";
@@ -23,17 +22,6 @@ const MOCK_TRIES_KEY = "driverush:mock-tries";
 /** The board store's saved key (read only: the store is the game's). */
 const BOARD_KEY = "driverush:board";
 const WAIT_MS = 4000;
-
-/**
- * Whether this build can sell passes: it has accounts. Every page that
- * speaks of free and paid asks this, so a build without accounts never
- * shows a lock nobody could open.
- */
-export function paywallOn(
-  env: Record<string, string | undefined> = import.meta.env,
-): boolean {
-  return authConfigured(env);
-}
 
 /** Where a locked level sends the learner: the pass page, coming back here. */
 export function passHref(level?: Pick<Level, "id" | "kind">) {
@@ -73,7 +61,6 @@ export function mightBeLocked(level: Pick<Level, "id" | "unit" | "kind">) {
 }
 
 export type Paywall = {
-  on: boolean;
   /** The answer is known (or waited out). */
   ready: boolean;
   /** The learner has a running pass on the chosen track. */
@@ -88,26 +75,22 @@ export type Paywall = {
 export function usePaywall(): Paywall {
   const session = useSession();
   const entitlement = useEntitlement();
-  const on = paywallOn() && session.status !== "off";
   const [waitedOut, setWaitedOut] = React.useState(false);
   const known =
     session.status === "signed-out" ||
     (session.status === "signed-in" && entitlement !== null);
 
   React.useEffect(() => {
-    if (!on || known) return;
+    if (known) return;
     const timer = window.setTimeout(() => setWaitedOut(true), WAIT_MS);
     return () => window.clearTimeout(timer);
-  }, [on, known]);
+  }, [known]);
 
-  const ready = !on || known || waitedOut;
+  const ready = known || waitedOut;
   return {
-    on,
     ready,
     full: Boolean(entitlement?.full_access),
     walled: (level, mockTries = mockTriesUsed()) =>
-      on &&
-      known &&
-      levelPaywalled(level, entitlement, { mockTriesUsed: mockTries }),
+      known && levelPaywalled(level, entitlement, { mockTriesUsed: mockTries }),
   };
 }

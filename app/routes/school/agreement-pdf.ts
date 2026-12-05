@@ -42,7 +42,7 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
     deal,
     minSchoolShareKes: terms.minSchoolShareKes,
     priceKes: info?.price_kes ?? null,
-    pageUrl: `${appOrigin(request)}/school/${school.id}/agreement`,
+    pageUrl: `${appOrigin()}/school/${school.id}/agreement`,
   });
   headers.set("Content-Type", "application/pdf");
   headers.set(

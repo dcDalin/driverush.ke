@@ -35,7 +35,6 @@ import { signInHref, signUpHref } from "~/lib/auth/hrefs";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { freeLabel } from "~/lib/board/free-copy";
 import { posterSchool } from "~/lib/board/poster";
-import { paywallOn } from "~/lib/board/use-paywall";
 import { HOME_DEMO } from "~/lib/lesson/home-demo";
 import { SIGN_COUNT } from "~/lib/road-signs";
 import { ROUND_SIZE } from "~/lib/trainer-rounds";
@@ -58,7 +57,7 @@ export function HomeLanding() {
       <HowItWorks />
       <Signs />
       <Theory />
-      {paywallOn() ? <Price /> : null}
+      <Price />
       <Closing href={href} onStart={() => start("closing")} />
       <StickyStart href={href} onStart={() => start("sticky")} />
     </>

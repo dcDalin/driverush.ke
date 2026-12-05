@@ -16,7 +16,7 @@ import type { SignedIn } from "~/lib/auth/require.server";
 import { formFields } from "~/lib/forms/form-intent";
 import { dataWithError, dataWithSuccess } from "~/lib/forms/toast.server";
 import { validateForm } from "~/lib/forms/validate-form.server";
-import { getPaystackEnv, paymentsEnabled } from "~/lib/payments/env.server";
+import { getPaystackEnv } from "~/lib/payments/env.server";
 import { createRefund, PaystackError } from "~/lib/payments/paystack.server";
 import {
   AdjustmentSchema,
@@ -99,8 +99,6 @@ export async function ledgerAction(
       "",
     );
   }
-  if (!paymentsEnabled())
-    return reply(fail("Payments are off on this server."), "");
   try {
     await createRefund(getPaystackEnv().secretKey, payment.provider_ref);
   } catch (error) {

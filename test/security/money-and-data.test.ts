@@ -16,7 +16,7 @@ import { crc32, deflateSync } from "node:zlib";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { forgetPaystackEnv } from "~/lib/payments/env.server";
+import { forgetServerEnv } from "~/lib/env/env.server";
 import { action as webhook } from "~/routes/api/webhooks.paystack";
 import { action as passAction } from "~/routes/pass";
 import { loader as doneLoader } from "~/routes/pass-done";
@@ -119,15 +119,16 @@ describe("Paystack's webhook and the return page", () => {
       data: { reference },
     });
     expect((await hook(signed(body, "sk_test_wrong"))).status).toBe(401);
+    const before = process.env.PAYSTACK_WEBHOOK_SECRET;
     process.env.PAYSTACK_WEBHOOK_SECRET = "whsec_sec";
     // Read again: the checkout above already read the settings.
-    forgetPaystackEnv();
+    forgetServerEnv();
     try {
       const old = Math.floor(Date.now() / 1000) - 3600;
       expect((await hook(timestamped(body, old))).status).toBe(401);
     } finally {
-      delete process.env.PAYSTACK_WEBHOOK_SECRET;
-      forgetPaystackEnv();
+      process.env.PAYSTACK_WEBHOOK_SECRET = before;
+      forgetServerEnv();
     }
     expect(await paymentStatus(reference)).toBe("pending");
   });

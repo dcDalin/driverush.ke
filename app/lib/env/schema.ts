@@ -1,0 +1,191 @@
+/**
+ * Every setting DriveRush runs on, in one place (gonasi's `env.server.ts`,
+ * owner 2026-12-05): local, CI, staging and production run the same code
+ * with different values, and none of them is optional. There are no
+ * switches: a missing or malformed value stops the app before it serves
+ * anything (`initEnv`), from `npm run dev`, `npm run build`
+ * (`vite.config.ts`) and the server's start (`entry.server.tsx`).
+ *
+ * What differs between environments follows `APP_ENV`, never a flag:
+ *   - Paystack: `sk_live_` keys in production only, `sk_test_` elsewhere;
+ *   - email: Resend on staging and production, the local stack's Mailpit in
+ *     development and test;
+ *   - analytics: never sent from test (CI and the end-to-end servers).
+ *
+ * The browser gets only `CLIENT_KEYS` (`getClientEnv`), all public by
+ * design. Every key is documented in `.env.example`; a test keeps the two
+ * in step (`schema.test.ts`). No server code here: `vite.config.ts` and the
+ * scripts import it too.
+ */
+import { z } from "zod";
+
+export const APP_ENVS = [
+  "development",
+  "test",
+  "staging",
+  "production",
+] as const;
+export type AppEnv = (typeof APP_ENVS)[number];
+
+const required = (name: string) =>
+  z
+    .string({ error: `${name} is required` })
+    .trim()
+    .min(1, `${name} is required`);
+
+const secret = (name: string, min = 32) =>
+  required(name).min(min, `${name} must be at least ${min} characters`);
+
+const origin = (name: string) =>
+  z
+    .url({ error: `${name} must be a URL, like https://driverush.ke` })
+    .transform((value) => new URL(value).origin);
+
+export const serverEnvSchema = z
+  .object({
+    /** Set by the runtime (Vite, react-router-serve, Vercel), never by hand. */
+    NODE_ENV: z
+      .enum(["development", "production", "test"], {
+        error: "NODE_ENV must be development, production or test",
+      })
+      .default("development"),
+    APP_ENV: z.enum(APP_ENVS, {
+      error: `APP_ENV must be one of ${APP_ENVS.join(", ")}`,
+    }),
+    /** The site's own address: links in emails, Paystack's return page. */
+    APP_ORIGIN: origin("APP_ORIGIN"),
+
+    // ── Supabase ──────────────────────────────────────────────────────
+    SUPABASE_URL: z.url({ error: "SUPABASE_URL must be a URL" }),
+    SUPABASE_PUBLISHABLE_KEY: required("SUPABASE_PUBLISHABLE_KEY"),
+    SUPABASE_SERVICE_ROLE_KEY: required("SUPABASE_SERVICE_ROLE_KEY"),
+
+    // ── Forms and cookies ─────────────────────────────────────────────
+    SESSION_SECRET: secret("SESSION_SECRET"),
+    HONEYPOT_SECRET: secret("HONEYPOT_SECRET"),
+
+    // ── Payments (Paystack) ───────────────────────────────────────────
+    PAYSTACK_SECRET_KEY: z
+      .string({ error: "PAYSTACK_SECRET_KEY is required" })
+      .regex(
+        /^sk_(test|live)_\w+$/,
+        "PAYSTACK_SECRET_KEY must be a Paystack secret key (sk_test_… or sk_live_…)",
+      ),
+    PAYSTACK_WEBHOOK_SECRET: z
+      .string({ error: "PAYSTACK_WEBHOOK_SECRET is required" })
+      .regex(
+        /^whsec_[A-Za-z0-9_+/=-]+$/,
+        "PAYSTACK_WEBHOOK_SECRET must be a whsec_ secret",
+      ),
+    /**
+     * Paystack's API. Only the end-to-end servers point it elsewhere (the
+     * stand-in on this computer, `e2e/support/fake-paystack.ts`).
+     */
+    PAYSTACK_API_BASE: origin("PAYSTACK_API_BASE").default(
+      "https://api.paystack.co",
+    ),
+
+    // ── Email ─────────────────────────────────────────────────────────
+    EMAIL_FROM: required("EMAIL_FROM"),
+    RESEND_API_KEY: z.string().trim().optional(),
+    MAILPIT_URL: z.string().trim().optional(),
+    /** Signs "Stop these emails" links; the Edge Function's own value. */
+    EMAIL_TOKEN_SECRET: secret("EMAIL_TOKEN_SECRET"),
+
+    // ── Jobs ──────────────────────────────────────────────────────────
+    /** Vercel Cron's bearer token for `/api/cron/nightly`. */
+    CRON_SECRET: secret("CRON_SECRET", 16),
+
+    // ── Analytics (sent to the browser) ───────────────────────────────
+    POSTHOG_PROJECT_TOKEN: required("POSTHOG_PROJECT_TOKEN"),
+    POSTHOG_HOST: z.url({ error: "POSTHOG_HOST must be a URL" }),
+    GA_MEASUREMENT_ID: z
+      .string({ error: "GA_MEASUREMENT_ID is required" })
+      .regex(/^G-[A-Z0-9]+$/, "GA_MEASUREMENT_ID must look like G-XXXXXXXXXX"),
+  })
+  .superRefine((env, ctx) => {
+    const live = env.PAYSTACK_SECRET_KEY.startsWith("sk_live_");
+    if (env.APP_ENV === "production" && !live)
+      ctx.addIssue({
+        code: "custom",
+        path: ["PAYSTACK_SECRET_KEY"],
+        message: "Production takes real money: use the sk_live_ key",
+      });
+    if (env.APP_ENV !== "production" && live)
+      ctx.addIssue({
+        code: "custom",
+        path: ["PAYSTACK_SECRET_KEY"],
+        message: `${env.APP_ENV} must never hold the sk_live_ key: use sk_test_`,
+      });
+    const hosted = env.APP_ENV === "staging" || env.APP_ENV === "production";
+    if (hosted && !env.RESEND_API_KEY?.startsWith("re_"))
+      ctx.addIssue({
+        code: "custom",
+        path: ["RESEND_API_KEY"],
+        message: `${env.APP_ENV} sends email through Resend: RESEND_API_KEY (re_…) is required`,
+      });
+    if (!hosted && !z.url().safeParse(env.MAILPIT_URL).success)
+      ctx.addIssue({
+        code: "custom",
+        path: ["MAILPIT_URL"],
+        message: `${env.APP_ENV} sends email to the local stack's Mailpit: MAILPIT_URL is required`,
+      });
+    if (!hosted && env.RESEND_API_KEY)
+      ctx.addIssue({
+        code: "custom",
+        path: ["RESEND_API_KEY"],
+        message: `${env.APP_ENV} must not send real email: leave RESEND_API_KEY out`,
+      });
+  });
+
+export type ServerEnv = z.infer<typeof serverEnvSchema>;
+
+/** What the browser is given: public values only. */
+export const CLIENT_KEYS = [
+  "APP_ENV",
+  "SUPABASE_URL",
+  "SUPABASE_PUBLISHABLE_KEY",
+  "POSTHOG_PROJECT_TOKEN",
+  "POSTHOG_HOST",
+  "GA_MEASUREMENT_ID",
+] as const satisfies readonly (keyof ServerEnv)[];
+
+export type ClientEnv = Pick<ServerEnv, (typeof CLIENT_KEYS)[number]>;
+
+export const clientEnvSchema = z.object({
+  APP_ENV: z.enum(APP_ENVS),
+  SUPABASE_URL: z.url(),
+  SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
+  POSTHOG_PROJECT_TOKEN: z.string().min(1),
+  POSTHOG_HOST: z.url(),
+  GA_MEASUREMENT_ID: z.string().min(1),
+});
+
+/** Every key the server reads, for `.env.example`'s parity test. */
+export const SERVER_KEYS = Object.keys(
+  serverEnvSchema.shape,
+) as (keyof ServerEnv)[];
+
+/**
+ * Parses `source`, or throws one error that lists every problem, by name, so
+ * a missing setting is fixed in one go.
+ */
+export function parseServerEnv(
+  source: Record<string, string | undefined>,
+): ServerEnv {
+  const result = serverEnvSchema.safeParse(source);
+  if (result.success) return result.data;
+  const lines = result.error.issues.map(
+    (issue) => `  - ${issue.path.join(".") || "env"}: ${issue.message}`,
+  );
+  throw new Error(
+    `DriveRush cannot start: its settings are not all here.\n${lines.join("\n")}\nEvery setting is described in .env.example.`,
+  );
+}
+
+/** The browser's part of a checked server env. */
+export function pickClientEnv(env: ServerEnv): ClientEnv {
+  return Object.fromEntries(
+    CLIENT_KEYS.map((key) => [key, env[key]]),
+  ) as ClientEnv;
+}

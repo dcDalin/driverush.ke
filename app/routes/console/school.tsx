@@ -95,7 +95,6 @@ export async function loader({
       inside,
       earnings: inside.earnings,
       banks: inside.banks,
-      paymentsOn: inside.paymentsOn,
     },
     { headers },
   );

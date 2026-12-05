@@ -6,12 +6,14 @@
  */
 import { Honeypot, SpamError } from "remix-utils/honeypot/server";
 
+import { getServerEnv } from "~/lib/env/env.server";
+
 const NAME_FIELD = "name__confirm";
 
 export const honeypot = new Honeypot({
   nameFieldName: NAME_FIELD,
   validFromFieldName: process.env.NODE_ENV === "test" ? null : undefined,
-  encryptionSeed: process.env.HONEYPOT_SECRET,
+  encryptionSeed: getServerEnv().HONEYPOT_SECRET,
 });
 
 /** `required`: refuse a submission that left the trap out entirely. */

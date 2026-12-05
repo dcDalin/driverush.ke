@@ -14,7 +14,6 @@ import { Button } from "~/components/ui/button";
 import { analytics } from "~/lib/analytics";
 import { useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
-import { paywallOn } from "~/lib/board/use-paywall";
 import { REWARD_LINE } from "~/lib/invites/code";
 import { claimInviteLine } from "~/lib/pass/offer";
 import { cn } from "~/lib/utils";
@@ -46,7 +45,7 @@ export function InviteLine({
     decided.current = true;
     if (
       claimInviteLine(sessionStore(), {
-        invitesOn: paywallOn(),
+        invitesOn: true,
         signedIn,
         full: Boolean(entitlement?.full_access),
         stars,

@@ -43,7 +43,7 @@ export default function PassBank() {
   });
   // Owner only, with payments on, and not while one is being checked.
   const waiting = Boolean(d.passInfo?.pending_bank_label);
-  if (!d.canManage || !d.paymentsOn || (waiting && !form.busy)) {
+  if (!d.canManage || (waiting && !form.busy)) {
     return <CloseTo to={closeTo} />;
   }
   const replacing = Boolean(d.passInfo?.ready);

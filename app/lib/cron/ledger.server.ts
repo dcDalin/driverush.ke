@@ -11,7 +11,7 @@
 import { getSupabaseServiceClient } from "~/database/supabase/service.server";
 import type { Json } from "~/database/types";
 import { today } from "~/lib/ledger/dates";
-import { getPaystackEnv, paymentsEnabled } from "~/lib/payments/env.server";
+import { getPaystackEnv } from "~/lib/payments/env.server";
 import {
   listSettlements,
   settlementReferences,
@@ -29,7 +29,6 @@ export async function recogniseRevenue(asOf = today()) {
 }
 
 export async function importPayouts(now = Date.now()) {
-  if (!paymentsEnabled()) return { imported: 0, skipped: "payments off" };
   const db = getSupabaseServiceClient();
   const { secretKey } = getPaystackEnv();
   const from = today(now - DAYS_BACK * 864e5);

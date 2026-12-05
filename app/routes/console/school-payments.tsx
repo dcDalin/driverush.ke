@@ -19,7 +19,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function SchoolPayments() {
-  const { school, inside, earnings, paymentsOn } = useConsoleSchool();
+  const { school, inside, earnings } = useConsoleSchool();
   return (
     <>
       <SchoolPaymentsBlock
@@ -27,7 +27,6 @@ export default function SchoolPayments() {
         payments={school.payments}
         deals={inside.deals}
         earnings={earnings}
-        paymentsOn={paymentsOn}
       />
       <Outlet />
     </>

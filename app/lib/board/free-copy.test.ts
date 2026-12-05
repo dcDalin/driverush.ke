@@ -3,12 +3,9 @@ import { describe, expect, it } from "vitest";
 import { freeLabel, freeLine } from "./free-copy";
 
 describe("what the site says about price", () => {
-  it("is plainly free in a build without accounts", () => {
-    expect(freeLabel(false)).toBe("Free");
-    expect(freeLine(false)).toBe("Free. A free account to start.");
-  });
-  it("names the free units where passes are on sale", () => {
-    expect(freeLabel(true)).toBe("First 2 units free");
-    expect(freeLine(true)).not.toMatch(/every level/i);
+  it("names the free units, and never promises every level", () => {
+    expect(freeLabel()).toBe("First 2 units free");
+    expect(freeLine()).toBe("First 2 units free. A free account to start.");
+    expect(freeLine()).not.toMatch(/every level/i);
   });
 });

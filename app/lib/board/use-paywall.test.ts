@@ -6,7 +6,6 @@ import {
   mightBeLocked,
   mockTriesUsed,
   passHref,
-  paywallOn,
 } from "./use-paywall";
 
 const level = (n: number) => COURSE_LEVELS.find((l) => l.n === n)!;
@@ -31,18 +30,6 @@ beforeEach(() => {
   vi.stubGlobal("window", { localStorage: memoryStorage() });
 });
 afterEach(() => vi.unstubAllGlobals());
-
-describe("the paywall", () => {
-  it("is on wherever accounts are, with no switch of its own", () => {
-    expect(paywallOn({})).toBe(false);
-    expect(
-      paywallOn({
-        VITE_SUPABASE_URL: "http://127.0.0.1:54721",
-        VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x",
-      }),
-    ).toBe(true);
-  });
-});
 
 describe("passHref", () => {
   it("comes back to the level, or to the board for the mock test", () => {

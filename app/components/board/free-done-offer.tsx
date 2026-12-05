@@ -29,7 +29,7 @@ import { cn } from "~/lib/utils";
 /** Whether the level after this one is locked for this learner, now. */
 export function useNextNeedsPass(next: Level | undefined): boolean {
   const paywall = usePaywall();
-  return Boolean(next && paywall.on && paywall.ready && paywall.walled(next));
+  return Boolean(next && paywall.ready && paywall.walled(next));
 }
 
 export function FreeDoneOffer({

@@ -5,7 +5,7 @@
  * effort: the database already points at the new one.
  */
 import { bankLabel, kenyanBanks } from "./banks.server";
-import { getPaystackEnv, paymentsEnabled } from "./env.server";
+import { getPaystackEnv } from "./env.server";
 import {
   createSubaccount,
   deactivateSubaccount,
@@ -20,9 +20,6 @@ export async function makeSubaccount(input: {
   bankCode: string;
   accountNumber: string;
 }): Promise<MadeSubaccount> {
-  if (!paymentsEnabled()) {
-    return { ok: false, message: "Payments are off on this server." };
-  }
   try {
     const made = await createSubaccount(getPaystackEnv().secretKey, {
       businessName: input.accountName,
@@ -51,7 +48,7 @@ export async function makeSubaccount(input: {
 
 /** Switches an old subaccount off on Paystack, if there is one. */
 export async function switchOffSubaccount(code: string | null | undefined) {
-  if (!code || !paymentsEnabled() || code.startsWith("ACCT_demo_")) return;
+  if (!code || code.startsWith("ACCT_demo_")) return;
   try {
     await deactivateSubaccount(getPaystackEnv().secretKey, code);
   } catch (error) {

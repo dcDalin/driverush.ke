@@ -10,7 +10,6 @@ import * as React from "react";
 
 import { hasFullAccess, useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
-import { paywallOn } from "~/lib/board/use-paywall";
 import type { RunScope } from "~/lib/trainer-rounds";
 
 import {
@@ -75,18 +74,17 @@ export function useSignRounds({
     session.status === "signed-out" ||
     (session.status === "signed-in" && entitlement !== null);
   const full = hasFullAccess(entitlement);
-  const on = paywallOn() && session.status !== "off" && known && !full;
+  const on = known && !full;
   const guest = session.status === "signed-out";
   // A pass that never comes (offline) opens the trainer after a few
   // seconds rather than keep a paying learner out, as the board does.
   const [waitedOut, setWaitedOut] = React.useState(false);
-  const off = !paywallOn() || session.status === "off";
   React.useEffect(() => {
-    if (off || known) return;
+    if (known) return;
     const timer = window.setTimeout(() => setWaitedOut(true), 4000);
     return () => window.clearTimeout(timer);
-  }, [off, known]);
-  const ready = off || known || waitedOut;
+  }, [known]);
+  const ready = known || waitedOut;
 
   // The phone's own count, read once mounted (the server has none). Bumped
   // with every round, so the page agrees with what was just written.

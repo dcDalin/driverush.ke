@@ -10,7 +10,6 @@
  * come before the browser has read the session: it waits as this visit's
  * and is claimed for the account once it is known (`claimGuestEvents`).
  */
-import { authConfigured } from "~/lib/auth/session";
 
 import { ACTIVE_TRACK_KEY, SYNCED_USER_KEY } from "../keys";
 
@@ -131,7 +130,7 @@ function schedule() {
 
 /** Records one event. Never throws, never waits. */
 export function emitEvent(kind: EventKind, fields: EventFields = {}) {
-  if (typeof window === "undefined" || !authConfigured()) return;
+  if (typeof window === "undefined") return;
   try {
     if (!listening) {
       listening = true;

@@ -13,6 +13,7 @@
  * give it its livery and hand it over; the dashboard belongs to the school.
  * Their read-only look inside is in the console (`school-inside.tsx`).
  */
+import { getServerEnv } from "~/lib/env/env.server";
 import { listSchoolDeals } from "~/database/billing/deals";
 import {
   type EarningRow,
@@ -28,7 +29,6 @@ import { getSchoolProfile } from "~/database/schools/queries";
 import type { RequestContext } from "~/lib/auth/require.server";
 import { mediaUrl } from "~/lib/board/school-catalog";
 import { kenyanBanks } from "~/lib/payments/banks.server";
-import { paymentsEnabled } from "~/lib/payments/env.server";
 
 type Settled<T> = { ok: true; value: T } | { ok: false; error: unknown };
 
@@ -52,7 +52,6 @@ export async function loadSchool(
   { asStaff = false }: { asStaff?: boolean } = {},
 ) {
   if (!caller.signedIn) return { state: "signed-out" as const };
-  const paymentsOn = paymentsEnabled();
   // All in one round trip: the school's pass set-up and profile are read
   // alongside the dashboard instead of after it, and earnings start with
   // them but are not waited for (streamed). Their errors are held until the
@@ -72,7 +71,7 @@ export async function loadSchool(
       settle(getSchoolPassInfo(supabase, schoolId)),
       // The school's deals with DriveRush (owner, 2026-12-03): a few rows.
       settle(listSchoolDeals(supabase, schoolId)),
-      paymentsOn ? kenyanBanks() : Promise.resolve([]),
+      kenyanBanks(),
     ]);
   if (!dashboard) return { state: "not-member" as const };
   const { role, ...school } = dashboard;
@@ -94,7 +93,7 @@ export async function loadSchool(
   const classOverview: Promise<ClassOverview> = classRead.then(unwrap);
   const banks = canManage ? bankList : [];
   // Logos are shown from Storage by their public URL.
-  const base = process.env.SUPABASE_URL ?? "";
+  const base = getServerEnv().SUPABASE_URL;
   const logoUrl = (ref: unknown) => {
     const path = (ref as { path?: unknown } | null)?.path;
     return typeof path === "string" ? mediaUrl(base, path) : null;
@@ -109,7 +108,6 @@ export async function loadSchool(
     deals,
     earnings,
     classOverview,
-    paymentsOn,
     banks,
     logos: {
       logo: logoUrl(profile?.logo),

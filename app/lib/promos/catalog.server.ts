@@ -24,12 +24,6 @@ const EMPTY: readonly Promo[] = [];
 let cached: { at: number; list: readonly Promo[] } | null = null;
 let pending: Promise<readonly Promo[]> | null = null;
 
-function accountsOn() {
-  return Boolean(
-    process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY,
-  );
-}
-
 async function read(): Promise<readonly Promo[]> {
   const env = getSupabaseServerEnv();
   const client = createClient<Database>(
@@ -54,7 +48,6 @@ async function read(): Promise<readonly Promo[]> {
 export async function loadActivePromos(
   now = Date.now(),
 ): Promise<readonly Promo[]> {
-  if (!accountsOn()) return EMPTY;
   if (cached && now - cached.at < PROMOS_TTL_MS) return cached.list;
   pending ??= read()
     .then((list) => {

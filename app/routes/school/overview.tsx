@@ -231,7 +231,7 @@ export default function SchoolOverview({ loaderData }: Route.ComponentProps) {
     ready.logo,
     ready.profile,
     ready.branch,
-    ...(d.paymentsOn ? [bankDone] : []),
+    bankDone,
     d.students.length > 0,
   ];
   const stepsDone = steps.filter(Boolean).length;
@@ -334,22 +334,20 @@ export default function SchoolOverview({ loaderData }: Route.ComponentProps) {
               action="Add branch"
               check={byUs.branches ? "Check them" : undefined}
             />
-            {d.paymentsOn ? (
-              <ReadyStep
-                done={bankDone}
-                label="Add your bank"
-                detail={
-                  d.passInfo?.ready
-                    ? `You are being paid. Your learners pay ${kes(d.passInfo.price_kes)} for 60 days.`
-                    : bankWaiting
-                      ? "Sent. DriveRush is checking it."
-                      : "So learners can pay through you and you earn from each pass."
-                }
-                to={d.passInfo?.ready ? to("passes/price") : to("passes/bank")}
-                action="Add bank"
-                check={d.passInfo?.ready ? "Check your price" : undefined}
-              />
-            ) : null}
+            <ReadyStep
+              done={bankDone}
+              label="Add your bank"
+              detail={
+                d.passInfo?.ready
+                  ? `You are being paid. Your learners pay ${kes(d.passInfo.price_kes)} for 60 days.`
+                  : bankWaiting
+                    ? "Sent. DriveRush is checking it."
+                    : "So learners can pay through you and you earn from each pass."
+              }
+              to={d.passInfo?.ready ? to("passes/price") : to("passes/bank")}
+              action="Add bank"
+              check={d.passInfo?.ready ? "Check your price" : undefined}
+            />
             <ReadyStep
               done={d.students.length > 0}
               label="Add your first students"

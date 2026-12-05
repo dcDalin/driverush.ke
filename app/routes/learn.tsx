@@ -58,7 +58,7 @@ export default function LearnPage() {
   const theory = useTheoryProgress({ server: true });
   const paywall = usePaywall();
   /** Locks show: passes are on sale and this learner has none. */
-  const walls = paywall.on && paywall.ready && !paywall.full;
+  const walls = paywall.ready && !paywall.full;
   const ready = saved !== null && theory.ready;
   const totals = mapTotals([
     ...COURSE_LEVELS.map((level) => ({

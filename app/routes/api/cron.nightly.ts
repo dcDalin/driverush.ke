@@ -12,6 +12,7 @@
  *   - progress: stale summaries refreshed, raw events past 180 days pruned,
  *     yesterday's platform numbers kept (`lib/cron/progress.server.ts`).
  */
+import { getServerEnv } from "~/lib/env/env.server";
 import { timingSafeEqual } from "node:crypto";
 
 import { importPayouts, recogniseRevenue } from "~/lib/cron/ledger.server";
@@ -21,8 +22,7 @@ import { reconcilePendingPayments } from "~/lib/cron/reconcile.server";
 import type { Route } from "./+types/cron.nightly";
 
 function authorised(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || secret.length < 16) return false;
+  const secret = getServerEnv().CRON_SECRET;
   const given = Buffer.from(request.headers.get("authorization") ?? "");
   const want = Buffer.from(`Bearer ${secret}`);
   return given.length === want.length && timingSafeEqual(given, want);

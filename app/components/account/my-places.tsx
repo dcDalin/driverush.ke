@@ -22,7 +22,6 @@ import {
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { useEntitlement } from "~/lib/auth/entitlement";
-import { paywallOn } from "~/lib/board/use-paywall";
 import type { loader } from "~/routes/api/me.places";
 
 export const PLACES_PATH = "/api/me/places";
@@ -83,7 +82,7 @@ export function MyPlaces({
   const staff = places.data?.staff ?? false;
   const staffSignInAgain = places.data?.staffSignInAgain ?? false;
   const pass = entitlement?.full_access ? entitlement.pass_ends_at : null;
-  const offerPass = !pass && paywallOn();
+  const offerPass = !pass;
 
   return (
     <nav
@@ -97,11 +96,9 @@ export function MyPlaces({
         Leaderboards
       </Place>
       {/* Learner invites (owner, 2026-12-03): a friend's pass earns days. */}
-      {paywallOn() ? (
-        <Place to="/account/invites" icon={PeopleIcon} onGo={onGo}>
-          Invite friends
-        </Place>
-      ) : null}
+      <Place to="/account/invites" icon={PeopleIcon} onGo={onGo}>
+        Invite friends
+      </Place>
       {pass ? (
         <p className="m-0 flex items-center gap-2.5 px-2.5 py-1 text-[13px] text-ink-2">
           <Icon icon={StarIcon} size={16} className="text-amber" />

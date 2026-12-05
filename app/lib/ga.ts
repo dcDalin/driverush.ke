@@ -13,10 +13,10 @@
  *  3. Events go through {@link gaEvent}, trimmed to GA4's limits.
  *
  * Which GA property gets the hits is set per environment, by
- * `VITE_PUBLIC_GA_MEASUREMENT_ID`: the production property on Vercel's
- * Production environment, the separate dev property on Preview, Development
- * and local `.env`. Unset, nothing loads at all. Dev and preview traffic so
- * never reaches the production numbers.
+ * GA_MEASUREMENT_ID (the page's `window.ENV`): the production property in
+ * production, the separate dev property everywhere else, so dev and staging
+ * traffic never reaches the production numbers. The test environment (CI,
+ * the end-to-end servers) loads nothing (`root.tsx`).
  *
  * Never measured on `/tools`, in a browser driven by a script (the promo
  * video recorder), or in one that says it is headless or a bot. Bots and
@@ -36,10 +36,6 @@
  * every advertising signal is denied, and Google signals are off.
  */
 import { KEEP_PARAMS, type PageMeta } from "./page-meta";
-
-/** This environment's GA property. `undefined` turns GA off. */
-export const GA_MEASUREMENT_ID: string | undefined =
-  import.meta.env.VITE_PUBLIC_GA_MEASUREMENT_ID || undefined;
 
 /** Development and `vite preview` builds: every hit goes to DebugView. */
 const ALWAYS_DEBUG = !import.meta.env.PROD;
@@ -63,10 +59,7 @@ export type GaLanding = PageMeta & {
  * so the script can be prerendered; its address, with only the query keys
  * worth reporting (`KEEP_PARAMS`), is read from `location`.
  */
-export function gaHeadScript(
-  page: PageMeta,
-  measurementId: string | undefined = GA_MEASUREMENT_ID,
-): string {
+export function gaHeadScript(page: PageMeta, measurementId: string): string {
   if (!measurementId) return "";
   // `<` escaped so a label can't close the script tag.
   const labels = JSON.stringify({

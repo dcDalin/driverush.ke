@@ -1,9 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
 import {
+  APP_SERVER_ENV,
   FAKE_PAYSTACK_PORT,
   PERSONAS_ENV,
   PERSONAS_PORT,
+  PORT,
 } from "./e2e/support/env";
 
 // End-to-end tests of the key flows in a real browser against the local
@@ -39,8 +41,6 @@ import {
 //                                 it, see every screen it passed through
 const CI = !!process.env.CI;
 const TEACHING = !!process.env.E2E_TEACH;
-// E2E_PORT moves the app when 5730 is taken by another checkout's server.
-const PORT = Number(process.env.E2E_PORT ?? 5730);
 
 export default defineConfig({
   testDir: "./e2e/specs",
@@ -110,6 +110,7 @@ export default defineConfig({
         : `npm run dev -- --port ${PORT} --strictPort`,
       url: `http://localhost:${PORT}`,
       reuseExistingServer: !CI,
+      env: APP_SERVER_ENV,
       timeout: 180_000,
     },
     {

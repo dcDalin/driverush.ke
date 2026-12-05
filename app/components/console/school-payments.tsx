@@ -60,13 +60,11 @@ export function SchoolPaymentsBlock({
   payments,
   deals,
   earnings,
-  paymentsOn,
 }: {
   schoolId: string;
   payments: SchoolPassInfo | null;
   deals: SchoolDeal[];
   earnings: Promise<EarningRow[]>;
-  paymentsOn: boolean;
 }) {
   const consoleSchoolPath = useConsoleSchoolPath();
   const su = useConsoleSu();
@@ -121,7 +119,7 @@ export function SchoolPaymentsBlock({
                 </Link>
               </Button>
             ) : null}
-            {paymentsOn && su ? (
+            {su ? (
               <Button asChild size="sm" variant="paper">
                 <Link to={to("payments/bank")} preventScrollReset>
                   {live ? "Change the bank yourself" : "Set the bank yourself"}
@@ -129,12 +127,6 @@ export function SchoolPaymentsBlock({
               </Button>
             ) : null}
           </div>
-          {!paymentsOn ? (
-            <p className="m-0 text-[13px] text-ink-3">
-              Payments are off on this server (no PAYSTACK_SECRET_KEY): banks
-              cannot be made or switched off here.
-            </p>
-          ) : null}
         </CardContent>
       </Card>
       <DealCard schoolId={schoolId} payments={payments} deals={deals} />

@@ -23,7 +23,6 @@ export function AccountButton() {
   const session = useSession();
   const signIn = useSignInHref();
 
-  if (session.status === "off") return null;
   if (session.status === "loading") return EMPTY_SLOT;
 
   if (session.status === "signed-out") {

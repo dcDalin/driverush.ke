@@ -13,7 +13,6 @@ import * as React from "react";
 import type { TheoryChapter, TheoryLesson } from "~/content/theory/course";
 import { hasFullAccess, useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
-import { paywallOn } from "~/lib/board/use-paywall";
 import type { Stop } from "~/lib/lesson/course-progress";
 
 /** The chapters anyone can play in full without a pass. */
@@ -49,12 +48,11 @@ export function lessonPaywalled(
 export function useLessonWall(free: boolean): boolean {
   const session = useSession();
   const entitlement = useEntitlement();
-  const on = paywallOn() && session.status !== "off";
   const known =
     session.status === "signed-out" ||
     (session.status === "signed-in" && entitlement !== null);
   return React.useMemo(
-    () => on && known && lessonPaywalled(free, entitlement),
-    [on, known, free, entitlement],
+    () => known && lessonPaywalled(free, entitlement),
+    [known, free, entitlement],
   );
 }

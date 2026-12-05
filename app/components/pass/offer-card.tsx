@@ -28,7 +28,6 @@ import { analytics } from "~/lib/analytics";
 import { useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
 import { doneCount } from "~/lib/board/curriculum";
-import { paywallOn } from "~/lib/board/use-paywall";
 import { REWARD_DAYS } from "~/lib/invites/code";
 import { stopFree } from "~/lib/lesson/theory-paywall";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
@@ -69,12 +68,7 @@ function useMoment(): { ready: boolean; card: SessionCard | null } {
   const known =
     session.status === "signed-out" ||
     (session.status === "signed-in" && entitlement !== null && synced);
-  const ready =
-    paywallOn() &&
-    session.status !== "off" &&
-    known &&
-    board !== null &&
-    theory.ready;
+  const ready = known && board !== null && theory.ready;
   const signedIn = session.status === "signed-in";
   const card = React.useMemo(() => {
     if (!ready) return null;
@@ -91,7 +85,7 @@ function useMoment(): { ready: boolean; card: SessionCard | null } {
       (streak?.days ?? 0) > 0;
     return pickCard({
       moment,
-      invitesOn: paywallOn(),
+      invitesOn: true,
       signedIn,
       full,
       practised,
