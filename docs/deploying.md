@@ -114,7 +114,16 @@ serves both environments:
 
 ### 3. Paystack (Kenya)
 
-One Paystack account. Test mode serves staging, live mode serves production.
+The DriveRush business (not Gonasi's, which shares the login). Test mode
+serves local development and staging, live mode serves production. Paystack
+signs webhooks with the secret key itself (`x-paystack-signature`): there is
+no separate webhook secret to set.
+
+Test mode has one webhook URL. It points at the local tunnel
+(`https://dev.driverush.ke/api/webhooks/paystack`, below) while DriveRush is
+built locally (owner, 2026-12-05); point it at staging's for a staging
+rehearsal. Either way a payment is also confirmed when the learner comes back
+(`/pass/done` asks Paystack), so the one without webhooks still works.
 
 | What        | Staging (test mode)                                  | Production (live mode)                       | Where it goes                           |
 | ----------- | ---------------------------------------------------- | -------------------------------------------- | --------------------------------------- |
@@ -212,6 +221,24 @@ Project settings:
 
 The team is on Vercel's Hobby plan, which is for non-commercial use. The
 owner chose to stay on it (2026-11-30); Pro is the change if Vercel asks.
+
+### 5b. The local tunnel (dev.driverush.ke)
+
+Paystack cannot reach localhost, so a Cloudflare tunnel carries its test
+webhooks to the dev server on 5731: `https://dev.driverush.ke`, a CNAME in
+the driverush.ke zone, tunnel `driverush-dev`. Only the webhook path is open
+(`cloudflared/dev.yml`); everything else is a 404 at Cloudflare's edge,
+because the demo accounts' password is public. Run it beside the dev server:
+
+```bash
+npm run tunnel
+```
+
+On another computer: `brew install cloudflared`, `cloudflared tunnel login`
+(authorize driverush.ke), then copy the tunnel's credentials file from
+`~/.cloudflared/` of the first one, or make a new tunnel with
+`cloudflared tunnel create driverush-dev` and
+`cloudflared tunnel route dns driverush-dev dev.driverush.ke`.
 
 ### 6. Cloudflare DNS
 

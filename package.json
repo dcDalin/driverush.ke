@@ -17,6 +17,7 @@
     "build": "react-router build && node scripts/upload-sourcemaps.mjs",
     "dev": "react-router dev",
     "env:check": "tsx scripts/check-env.ts",
+    "tunnel": "cloudflared tunnel --config cloudflared/dev.yml run driverush-dev",
     "paystack:subaccounts": "tsx scripts/paystack-subaccounts.ts",
     "start": "react-router-serve ./build/server/index.js",
     "typecheck": "react-router typegen && tsc",

@@ -1,0 +1,17 @@
+# The Cloudflare tunnel `driverush-dev`: https://dev.driverush.ke to the local
+# app on 5731, for Paystack's test webhooks (owner, 2026-12-05). Run it with
+# `npm run tunnel` beside the dev server.
+#
+# Only the webhook is open. Every demo account's password is in the repo, so
+# the local app itself must never be reachable from the internet: anything
+# but Paystack's webhook answers 404 at Cloudflare's edge.
+#
+# The tunnel's credentials are this computer's own (~/.cloudflared/, from
+# `cloudflared tunnel login` and `cloudflared tunnel create driverush-dev`),
+# never in the repo. Setting it up on another computer: docs/deploying.md.
+tunnel: driverush-dev
+ingress:
+  - hostname: dev.driverush.ke
+    path: ^/api/webhooks/paystack$
+    service: http://localhost:5731
+  - service: http_status:404
