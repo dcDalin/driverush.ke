@@ -16,8 +16,8 @@ import { action as passAction, loader as passLoader } from "~/routes/pass";
 import { loader as doneLoader } from "~/routes/pass-done";
 
 import { seededBranchId, serviceClient } from "../db/helpers";
+import { setTestEnv } from "../support/set-test-env";
 import { TEST_PAYSTACK } from "../support/test-env";
-import { useTestEnv } from "../support/use-test-env";
 import {
   getRequest,
   makeAccount,
@@ -29,7 +29,7 @@ import {
 } from "./harness";
 
 const SECRET = "sk_test_routes123";
-useTestEnv({ PAYSTACK_SECRET_KEY: SECRET });
+setTestEnv({ PAYSTACK_SECRET_KEY: SECRET });
 
 /** What the stub says when asked to verify a reference. */
 const verdicts = new Map<string, { status: string; amount: number }>();

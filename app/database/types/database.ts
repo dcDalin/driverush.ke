@@ -3476,6 +3476,10 @@ export type Database = {
           reversed: number;
         }[];
       };
+      admin_refund_reference: {
+        Args: { p_payment_id: string };
+        Returns: string;
+      };
       admin_reopen_period: {
         Args: { p_month: string; p_reason: string };
         Returns: undefined;

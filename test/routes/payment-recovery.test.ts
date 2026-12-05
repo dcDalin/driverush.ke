@@ -16,8 +16,8 @@ import { loader as doneLoader } from "~/routes/pass-done";
 
 import { serviceClient } from "../db/helpers";
 import { makeAccount, rawPost, SECRET, stubNetwork } from "../security/support";
+import { setTestEnv } from "../support/set-test-env";
 import { TEST_PAYSTACK } from "../support/test-env";
-import { useTestEnv } from "../support/use-test-env";
 import {
   getRequest,
   remixFields,
@@ -28,7 +28,7 @@ import {
 
 // Read once per test file (env.server caches it): set before any request.
 const CRON = "cron-secret-for-the-routes-suite";
-useTestEnv({ CRON_SECRET: CRON });
+setTestEnv({ CRON_SECRET: CRON });
 
 let net: ReturnType<typeof stubNetwork>;
 /** Paystack answers 502 to every verify while this is on. */

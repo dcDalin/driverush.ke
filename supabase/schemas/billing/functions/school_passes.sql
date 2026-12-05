@@ -204,7 +204,9 @@ $$;
 -- server to switch off on Paystack.
 --
 -- Access:  service_role
--- Guard:   none (the grant is the gate; the server checks the owner first)
+-- Guard:   owner (p_actor must own the school: the server checks the owner
+--          first, and the database again, so no caller of the service role
+--          records a bank for someone else's school)
 -- Callers: school dashboard bank form (server, service role)
 create or replace function private.school_request_bank(
   p_school_id uuid,
@@ -226,6 +228,11 @@ begin
    where s.id = p_school_id and s.status in ('setup', 'active');
   if v_slug is null then
     raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  if not exists (select 1 from public.school_members as m
+                  where m.school_id = p_school_id and m.user_id = p_actor
+                    and m.role = 'owner') then
+    raise exception 'forbidden' using errcode = '42501';
   end if;
   select ps.pending_subaccount_code into v_replaced
     from public.school_payment_settings as ps where ps.school_id = p_school_id for update;

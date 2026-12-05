@@ -7,10 +7,10 @@
 import {
   closePeriod,
   postAdjustment,
+  refundReference,
   reopenPeriod,
   reverseEntry,
 } from "~/database/ledger/mutations";
-import { getPaymentForRefund } from "~/database/ledger/queries";
 import { fail, type Result } from "~/database/result";
 import type { SignedIn } from "~/lib/auth/require.server";
 import { formFields } from "~/lib/forms/form-intent";
@@ -89,18 +89,17 @@ export async function ledgerAction(
   const parsed = RefundSchema.safeParse(formFields(formData));
   if (!parsed.success)
     return reply(fail("Something is missing. Reload and try again."), "");
-  const payment = await getPaymentForRefund(supabase, parsed.data.paymentId);
-  if (!payment || payment.status !== "succeeded" || !payment.provider_ref) {
-    return reply(fail("Only a settled payment can be refunded."), "");
-  }
-  if (payment.school_id) {
+  // The database says whether this is su's to refund, and gives Paystack's
+  // reference only then (su read live; DriveRush's own pass only).
+  const reference = await refundReference(supabase, parsed.data.paymentId);
+  if (reference.error !== null || !reference.data) {
     return reply(
-      fail("A pass bought through a school is not refunded by DriveRush."),
+      fail(reference.error ?? "Only a settled payment can be refunded."),
       "",
     );
   }
   try {
-    await createRefund(getPaystackEnv().secretKey, payment.provider_ref);
+    await createRefund(getPaystackEnv().secretKey, reference.data);
   } catch (error) {
     return reply(
       fail(

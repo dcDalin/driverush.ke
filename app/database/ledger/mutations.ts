@@ -56,6 +56,17 @@ export async function closePeriod(
   );
 }
 
+/**
+ * Paystack's reference for a refund, asked of the database
+ * (`admin_refund_reference`): su only (read live, not from the session),
+ * a settled payment of DriveRush's own pass only.
+ */
+export async function refundReference(supabase: Client, paymentId: string) {
+  return toResult(
+    await supabase.rpc("admin_refund_reference", { p_payment_id: paymentId }),
+  );
+}
+
 export async function reopenPeriod(
   supabase: Client,
   month: string,

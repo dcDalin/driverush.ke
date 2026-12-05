@@ -17,8 +17,8 @@ import {
   run,
   signInCookies,
 } from "../routes/harness";
+import { setTestEnv } from "../support/set-test-env";
 import { TEST_PAYSTACK } from "../support/test-env";
-import { useTestEnv } from "../support/use-test-env";
 
 export const SECRET = "sk_test_security123";
 
@@ -63,7 +63,7 @@ export type PaystackVerdict = {
  * goes through. Each test file calls this once in `beforeAll`.
  */
 export function stubNetwork() {
-  useTestEnv({
+  setTestEnv({
     PAYSTACK_SECRET_KEY: SECRET,
     MAILPIT_URL: "http://mailpit.stub",
   });
@@ -71,6 +71,8 @@ export function stubNetwork() {
   const initialized: Record<string, unknown>[] = [];
   const verdicts = new Map<string, PaystackVerdict>();
   const refunds = new Map<string, { status: string }>();
+  /** Every call made to Paystack, as `METHOD /path` (a refused action makes none). */
+  const paystackCalls: string[] = [];
   // Paystack's own numeric ids, one per reference (refunds are listed by it).
   const ids = new Map<string, number>();
   const idOf = (ref: string) => {
@@ -105,6 +107,9 @@ export function stubNetwork() {
         return realFetch(input, init);
       }
       const path = url.replace(TEST_PAYSTACK, "");
+      paystackCalls.push(
+        `${(init?.method ?? "GET").toUpperCase()} ${path.split("?")[0]}`,
+      );
       if (path === "/transaction/initialize") {
         const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
         initialized.push(body);
@@ -136,6 +141,13 @@ export function stubNetwork() {
             fees: 1500,
             channel: "mobile_money",
           },
+        });
+      }
+      if (path.startsWith("/refund") && init?.method === "POST") {
+        return json({
+          status: true,
+          message: "Refund has been queued for processing",
+          data: { status: "pending" },
         });
       }
       if (path.startsWith("/refund")) {
@@ -172,7 +184,7 @@ export function stubNetwork() {
       return json({ status: false, message: `Unstubbed ${path}` }, 404);
     },
   );
-  return { emails, initialized, verdicts, refunds };
+  return { emails, initialized, verdicts, refunds, paystackCalls };
 }
 
 export const postSchool = (

@@ -204,17 +204,17 @@ and is sent to sign in from every product page; a new account answers
 
 ### DriveRush staff (admin)
 
-| Journey                                                                                                                                                        | Spec                                                 | Phone |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----- |
-| Creates a school for an owner with no account; sets one up first, then hands it over                                                                           | `e2e/specs/console.spec.ts`                          |       |
-| Helps a school from the console, never from its dashboard                                                                                                      | `e2e/specs/console.spec.ts`                          |       |
-| Sets a school up: branches by size, team, profile                                                                                                              | `e2e/specs/console.spec.ts`                          |       |
-| Approves an owner's bank                                                                                                                                       | `e2e/specs/personas/owner-gets-ready.spec.ts`        |       |
-| Finds any learner, with each of their passes; reads Insights                                                                                                   | `e2e/specs/personas/school-follows-practice.spec.ts` | yes   |
-| On an emailed-code session, asked to sign in again                                                                                                             | `e2e/specs/console.spec.ts`                          |       |
-| Growth: the funnel, where offers work, how buyers came, the money by month, the schools ranked                                                                 | `e2e/specs/personas/school-dashboards.spec.ts`       |       |
-| Turns down an owner's bank, saying why                                                                                                                         | `e2e/specs/personas/owner-runs-the-school.spec.ts`   |       |
-| Sells an ad: an advertiser, a billboard ad refused until its picture is up, on (learners' apps get it), off, archived (never deleted); the advertiser archived | `e2e/specs/personas/staff-runs-promotions.spec.ts`   |       |
+| Journey                                                                                                                                                                               | Spec                                                 | Phone |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----- |
+| Creates a school for an owner with no account; sets one up first, then hands it over                                                                                                  | `e2e/specs/console.spec.ts`                          |       |
+| Helps a school from the console, never from its dashboard                                                                                                                             | `e2e/specs/console.spec.ts`                          |       |
+| Sets a school up: branches by size, team, profile                                                                                                                                     | `e2e/specs/console.spec.ts`                          |       |
+| Approves an owner's bank                                                                                                                                                              | `e2e/specs/personas/owner-gets-ready.spec.ts`        |       |
+| Finds any learner, with each of their passes; reads Insights                                                                                                                          | `e2e/specs/personas/school-follows-practice.spec.ts` | yes   |
+| Resets a password with an emailed code: signed in with the password itself, so the console opens (an emailed-code session carries no staff role: `security_permission_gaps.test.sql`) | `e2e/specs/console.spec.ts`                          |       |
+| Growth: the funnel, where offers work, how buyers came, the money by month, the schools ranked                                                                                        | `e2e/specs/personas/school-dashboards.spec.ts`       |       |
+| Turns down an owner's bank, saying why                                                                                                                                                | `e2e/specs/personas/owner-runs-the-school.spec.ts`   |       |
+| Sells an ad: an advertiser, a billboard ad refused until its picture is up, on (learners' apps get it), off, archived (never deleted); the advertiser archived                        | `e2e/specs/personas/staff-runs-promotions.spec.ts`   |       |
 
 ### DriveRush su
 
@@ -227,11 +227,13 @@ and is sent to sign in from every product page; a new account answers
 
 ### Someone trying to break in
 
-| Journey                                                            | Spec                                                |
-| ------------------------------------------------------------------ | --------------------------------------------------- |
-| A sign-in return to another site; framing; posts from another site | `e2e/specs/personas/attacks-in-the-browser.spec.ts` |
-| A person's page kept by a shared cache                             | `e2e/specs/personas/attacks-in-the-browser.spec.ts` |
-| Everything the browser cannot reach (the API, the database)        | `npm run test:security` (`test/security/`)          |
+| Journey                                                                                                                                                                                                                                            | Spec                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| A sign-in return to another site; framing; posts from another site                                                                                                                                                                                 | `e2e/specs/personas/attacks-in-the-browser.spec.ts`         |
+| A person's page kept by a shared cache                                                                                                                                                                                                             | `e2e/specs/personas/attacks-in-the-browser.spec.ts`         |
+| Everything the browser cannot reach (the API, the database)                                                                                                                                                                                        | `npm run test:security` (`test/security/`)                  |
+| The refusals one step below the allowed person: refunds (su only, read live; never a school's pass), the books, a school's bank (its owner only, in the app and the database), every school action outside staff's list, the owner-only Money page | `test/security/permission-gaps.test.ts`                     |
+| Who reads money and books (payments, subscriptions, a school's book, DriveRush's periods), who writes promotions, who handles a student's invite, staff roles on a code session                                                                    | `supabase/tests/database/security_permission_gaps.test.sql` |
 
 ### Not walked end to end, and where it is tested instead
 

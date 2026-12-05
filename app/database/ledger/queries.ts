@@ -290,14 +290,3 @@ export async function listPeriods(supabase: Client): Promise<Period[]> {
       .order("month", { ascending: false }),
   );
 }
-
-/** What a refund needs to know of a payment (staff read every payment). */
-export async function getPaymentForRefund(supabase: Client, paymentId: string) {
-  return orThrow(
-    await supabase
-      .from("payments")
-      .select("provider_ref, status, school_id")
-      .eq("id", paymentId)
-      .maybeSingle(),
-  );
-}

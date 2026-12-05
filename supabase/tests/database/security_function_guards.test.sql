@@ -41,7 +41,7 @@ insert into probed values
   ('school_resend_student_invite'), ('school_resend_member_invite'),
   ('my_school_invites'), ('learner_leave_school'), ('school_add_students'),
   ('my_tracks'), ('choose_track'), ('record_learner_events'), ('school_leave_as_admin'),
-  ('admin_post_adjustment'), ('admin_reverse_entry'), ('admin_close_period'), ('admin_reopen_period'),
+  ('admin_post_adjustment'), ('admin_reverse_entry'), ('admin_close_period'), ('admin_reopen_period'), ('admin_refund_reference'),
   ('school_student_history'), ('school_activity'),
   ('my_schools'), ('my_member_invites'), ('school_accept_member_invite'), ('school_decline_member_invite'),
   ('my_notifications'), ('my_unread_counts'), ('mark_notifications_read'), ('my_notification_settings'),

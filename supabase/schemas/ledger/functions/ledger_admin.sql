@@ -150,6 +150,52 @@ begin
 end;
 $$;
 
+-- What a refund needs from Paystack: the payment's reference, handed only to
+-- DriveRush su (read live from user_roles, so a revoked su is refused at
+-- once, whatever their session token says), and only for a settled payment
+-- of DriveRush's own pass: a pass bought through a school is never refunded
+-- by DriveRush (owner, 2026-11-30).
+--
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (private.is_su)
+-- Callers: DriveRush console's Refund (session), then Paystack
+create or replace function private.admin_refund_reference(p_payment_id uuid)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v public.payments;
+begin
+  if not private.is_su() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  select * into v from public.payments as p where p.id = p_payment_id;
+  if v.id is null or v.status <> 'succeeded' or v.provider_ref is null then
+    raise exception 'not_refundable' using errcode = 'P0001';
+  end if;
+  if v.school_id is not null then
+    raise exception 'school_pass_not_refunded' using errcode = 'P0001';
+  end if;
+  return v.provider_ref;
+end;
+$$;
+
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (the private body checks private.is_su)
+-- Callers: DriveRush console's Refund (session)
+create or replace function public.admin_refund_reference(p_payment_id uuid)
+returns text
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select private.admin_refund_reference(p_payment_id);
+$$;
+
 -- The trial balance of a book on a date: every account's debits, credits
 -- and balance (on its normal side). Rows the caller may not read are not
 -- counted (row level security), so another book comes back empty.
@@ -276,6 +322,8 @@ revoke all on function private.admin_post_adjustment(uuid, date, text, jsonb) fr
 revoke all on function private.admin_reverse_entry(uuid, text) from public;
 revoke all on function private.admin_close_period(date, text) from public;
 revoke all on function private.admin_reopen_period(date, text) from public;
+revoke all on function private.admin_refund_reference(uuid) from public;
+revoke all on function public.admin_refund_reference(uuid) from public;
 revoke all on function public.admin_post_adjustment(uuid, date, text, jsonb) from public;
 revoke all on function public.admin_reverse_entry(uuid, text) from public;
 revoke all on function public.admin_close_period(date, text) from public;
@@ -286,6 +334,8 @@ grant execute on function private.admin_post_adjustment(uuid, date, text, jsonb)
 grant execute on function private.admin_reverse_entry(uuid, text) to service_role;
 grant execute on function private.admin_close_period(date, text) to service_role;
 grant execute on function private.admin_reopen_period(date, text) to service_role;
+grant execute on function private.admin_refund_reference(uuid) to service_role;
+grant execute on function public.admin_refund_reference(uuid) to service_role;
 grant execute on function public.admin_post_adjustment(uuid, date, text, jsonb) to service_role;
 grant execute on function public.admin_reverse_entry(uuid, text) to service_role;
 grant execute on function public.admin_close_period(date, text) to service_role;
@@ -313,3 +363,8 @@ comment on function public.ledger_trial_balance(uuid, date) is
   'A book''s trial balance on a date (row level security picks the book).';
 comment on function public.ledger_monthly(uuid, date, date) is
   'A book''s debits and credits per account per month (row level security picks the book).';
+
+comment on function private.admin_refund_reference(uuid) is
+  'Paystack''s reference for refunding a settled payment of DriveRush''s own pass: su only (read live), never a school''s pass.';
+comment on function public.admin_refund_reference(uuid) is
+  'Paystack''s reference for refunding a settled payment of DriveRush''s own pass: su only (read live), never a school''s pass.';

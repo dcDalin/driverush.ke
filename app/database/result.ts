@@ -77,6 +77,9 @@ const REASONS: Record<string, string> = {
     "A reversal is not reversed: post a new entry instead.",
   month_not_over: "Only a month that is over can be closed.",
   not_closed: "That month is not closed.",
+  not_refundable: "Only a settled payment can be refunded.",
+  school_pass_not_refunded:
+    "A pass bought through a school is not refunded by DriveRush.",
   ledger_immutable: "Ledger entries are never changed. Reverse it instead.",
   invite_expired: "That invite has expired. Ask the school to send it again.",
   // Limits (_private/limits.sql, the pen test 2026-11-28).

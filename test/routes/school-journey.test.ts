@@ -26,8 +26,8 @@ import {
 } from "~/routes/layouts/school-layout";
 
 import { acceptInvite, serviceClient } from "../db/helpers";
+import { setTestEnv } from "../support/set-test-env";
 import { TEST_PAYSTACK } from "../support/test-env";
-import { useTestEnv } from "../support/use-test-env";
 import {
   consoleArgs,
   flashOf,
@@ -40,7 +40,7 @@ import {
   signInCookies,
 } from "./harness";
 
-useTestEnv({
+setTestEnv({
   PAYSTACK_SECRET_KEY: "sk_test_journey123",
   MAILPIT_URL: "http://mailpit.stub",
 });

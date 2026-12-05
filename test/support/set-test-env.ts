@@ -6,7 +6,7 @@
  */
 import { forgetServerEnv, initEnv } from "~/lib/env/env.server";
 
-export function useTestEnv(values: Record<string, string>) {
+export function setTestEnv(values: Record<string, string>) {
   Object.assign(process.env, values);
   forgetServerEnv();
   initEnv();
