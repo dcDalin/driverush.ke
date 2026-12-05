@@ -13,9 +13,8 @@ import { PageHeader, Section, StatTile } from "~/components/console/shell";
 import { FilterSelect } from "~/components/list/filter-select";
 import {
   Skeleton,
+  SkeletonGhost,
   SkeletonGroup,
-  SkeletonStat,
-  SkeletonTable,
 } from "~/components/ui/skeleton";
 import {
   Table,
@@ -29,11 +28,13 @@ import {
   getLearningMetrics,
   type LearningMetrics,
 } from "~/database/console/learners";
+import { countConsoleSchools } from "~/database/console/queries";
 import {
   getReferralStats,
   type ReferralStats,
 } from "~/database/referrals/referrals";
 import { getRequestClient } from "~/lib/auth/require.server";
+import { UNITS } from "~/lib/board/curriculum";
 import { consoleGateOf, GATED } from "~/lib/console/gate.server";
 import { InsightsPeriodSchema } from "~/schemas/console";
 
@@ -70,13 +71,24 @@ export async function loader({
   const { period } = InsightsPeriodSchema.parse(
     Object.fromEntries(url.searchParams),
   );
-  // Not awaited: the page draws, the numbers stream in.
+  // Not awaited: the page draws, the numbers stream in. Only how many
+  // schools are live is waited for (one quick count) so the waiting page
+  // holds their rows; the funnel's levels are the course's own, in code
+  // (owner, 2026-12-05: nothing moves when the numbers land).
+  const metrics = getLearningMetrics(supabase, Number(period));
+  // Learner invites (owner, 2026-12-03): how friends bring friends.
+  const referrals = getReferralStats(supabase, Number(period));
+  for (const read of [metrics, referrals]) read.catch(() => undefined);
+  const counts = await countConsoleSchools(supabase);
   return data(
     {
       period,
-      metrics: getLearningMetrics(supabase, Number(period)),
-      // Learner invites (owner, 2026-12-03): how friends bring friends.
-      referrals: getReferralStats(supabase, Number(period)),
+      metrics,
+      referrals,
+      liveSchools: counts.active,
+      funnelLevels: UNITS.flatMap((u) => u.levels).filter(
+        (l) => l.kind !== "mock",
+      ).length,
     },
     { headers },
   );
@@ -97,6 +109,82 @@ function trend(now: number, before: number) {
   return change === 0
     ? "same as the period before"
     : `${change > 0 ? "+" : ""}${change}% on the period before`;
+}
+
+/**
+ * Typical figures for the page drawn as a ghost while the real ones stream
+ * (`SkeletonGhost`): every level of the course's funnel, nine sign-up weeks
+ * (eight and this one), each live school and a day for each of the period.
+ */
+function standInMetrics(
+  days: number,
+  levels: number,
+  schools: number,
+): LearningMetrics {
+  return {
+    days,
+    activity: {
+      today: 40,
+      week: 200,
+      month: 600,
+      period: 600,
+      previous: 500,
+      minutes_per_active_week: 45,
+    },
+    growth: {
+      signups: 300,
+      previous: 250,
+      learners: 3000,
+      activated: 120,
+      activation_base: 300,
+      paid_30d: 30,
+      paying_now: 200,
+      paywall_seen: 150,
+      paywall_paid_7d: 20,
+    },
+    funnel: Array.from({ length: levels }, (_, i) => ({
+      level_id: String(i),
+      n: i + 1,
+      title: "A level of the course",
+      kind: "drive",
+      learners: Math.max(1, 300 - i * 5),
+    })),
+    outcomes: {
+      mocks: 80,
+      mock_passes: 50,
+      ntsa_passed: 20,
+      ntsa_failed: 5,
+      ready_now: 60,
+      median_days_to_ready: 12,
+    },
+    retention: Array.from({ length: 9 }, (_, i) => ({
+      week: new Date(Date.UTC(2026, 0, 5 + i * 7)).toISOString().slice(0, 10),
+      size: 40,
+      w1: 20,
+      w2: 15,
+      w3: 12,
+      w4: 10,
+    })),
+    schools: Array.from({ length: schools }, (_, i) => ({
+      school_id: String(i),
+      name: "Some Driving Academy",
+      slug: "",
+      enrolled: 40,
+      active_week: 20,
+      avg_readiness: 45,
+      ready: 8,
+      self_joined: 5,
+      invited: 35,
+      passes: 12,
+      revenue_kes: 14400,
+    })),
+    daily: Array.from({ length: days }, (_, i) => ({
+      day: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10),
+      active: 40,
+      signups: 10,
+      minutes: 600,
+    })),
+  };
 }
 
 function Body({ m }: { m: LearningMetrics }) {
@@ -343,14 +431,15 @@ export default function ConsoleInsights({ loaderData }: Route.ComponentProps) {
       />
       <React.Suspense
         fallback={
-          <SkeletonGroup label="Reading the numbers" className="grid gap-4">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {[0, 1, 2, 3].map((i) => (
-                <SkeletonStat key={i} />
-              ))}
-            </div>
-            <SkeletonTable rows={6} cols={4} />
-          </SkeletonGroup>
+          <SkeletonGhost label="Reading the numbers">
+            <Body
+              m={standInMetrics(
+                Number(loaderData.period),
+                loaderData.funnelLevels,
+                loaderData.liveSchools,
+              )}
+            />
+          </SkeletonGhost>
         }
       >
         <Await
@@ -364,7 +453,22 @@ export default function ConsoleInsights({ loaderData }: Route.ComponentProps) {
           {(m) => <Body m={m} />}
         </Await>
       </React.Suspense>
-      <React.Suspense fallback={null}>
+      <React.Suspense
+        fallback={
+          <SkeletonGhost label="Reading invites" className="mt-10 sm:mt-12">
+            <Referrals
+              r={{
+                joined: 4,
+                paid: 1,
+                daysGranted: 30,
+                reversed: 0,
+                inviters: 3,
+              }}
+              days={Number(loaderData.period)}
+            />
+          </SkeletonGhost>
+        }
+      >
         <Await resolve={loaderData.referrals} errorElement={null}>
           {(r) => (
             <div className="mt-10 sm:mt-12">
