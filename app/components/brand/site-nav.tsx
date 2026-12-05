@@ -4,7 +4,9 @@
  * tab bar at the bottom does the moving around (`tab-bar.tsx`). On a wide
  * screen it carries the same four places as links, and one button that starts
  * the board course or carries on with it (the course learners and schools
- * value most; owner, 2026-12-03).
+ * value most; owner, 2026-12-03). On a tablet (`md` to `lg`) the links are
+ * the tab bar's icons alone and the account button its picture alone, so
+ * the bar fits without crowding.
  */
 import { Link } from "react-router";
 
@@ -15,6 +17,7 @@ import { AppBar, AppBarLink } from "~/components/brand/app-bar";
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon } from "~/components/brand/icons";
 import { Logo } from "~/components/brand/logo";
+import { SITE_TAB_ICONS } from "~/components/brand/site-tab-icons";
 import { useActiveTab } from "~/components/brand/use-active-tab";
 import { useTheoryStart } from "~/components/lesson/use-theory-start";
 import { NotificationBell } from "~/components/notifications/notification-bell";
@@ -70,9 +73,19 @@ export function SiteNav() {
           {siteTabs()
             .filter((tab) => tab.id !== "home")
             .map((tab) => (
-              <AppBarLink key={tab.id} asChild active={tab.id === current}>
-                <Link prefetch={linkPrefetch()} to={tab.href}>
-                  {tab.label}
+              <AppBarLink
+                key={tab.id}
+                asChild
+                active={tab.id === current}
+                className="px-2.5 lg:px-3.5"
+              >
+                <Link prefetch={linkPrefetch()} to={tab.href} title={tab.label}>
+                  <Icon
+                    icon={SITE_TAB_ICONS[tab.id]}
+                    size={20}
+                    className="lg:hidden"
+                  />
+                  <span className="sr-only lg:not-sr-only">{tab.label}</span>
                 </Link>
               </AppBarLink>
             ))}

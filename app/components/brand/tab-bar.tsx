@@ -9,27 +9,12 @@
 import { Link, useLocation } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
-import {
-  BookIcon,
-  GridIcon,
-  HomeIcon,
-  type IconDef,
-  RoadIcon,
-  WarningIcon,
-} from "~/components/brand/icons";
+import { SITE_TAB_ICONS } from "~/components/brand/site-tab-icons";
 import { useActiveTab } from "~/components/brand/use-active-tab";
 import { analytics } from "~/lib/analytics";
-import { type SiteTabId, siteTabs } from "~/lib/nav";
+import { siteTabs } from "~/lib/nav";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { cn } from "~/lib/utils";
-
-const ICONS: Record<SiteTabId, IconDef> = {
-  home: HomeIcon,
-  theory: BookIcon,
-  board: RoadIcon,
-  signs: WarningIcon,
-  learn: GridIcon,
-};
 
 export function TabBar() {
   const { pathname } = useLocation();
@@ -74,7 +59,7 @@ export function TabBar() {
                       on ? "bg-rush-soft text-rush" : "group-hover:bg-paper-2",
                     )}
                   >
-                    <Icon icon={ICONS[tab.id]} size={22} />
+                    <Icon icon={SITE_TAB_ICONS[tab.id]} size={22} />
                   </span>
                   {tab.label}
                 </Link>

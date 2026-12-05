@@ -48,12 +48,15 @@ export default function AccountMenu({ session }: { session: SignedIn }) {
           type="button"
           variant="paper"
           size="sm"
-          className="h-10 gap-1.5 rounded-full py-0 pr-3 pl-1"
+          className="h-10 gap-1.5 rounded-full py-0 pr-3 pl-1 md:max-lg:pr-2"
           aria-label="Your account"
           title={user.email ?? "Your account"}
         >
           {face}
-          <span className="max-w-20 truncate sm:max-w-24">{firstName}</span>
+          {/* The name hides on a tablet, where the top bar's links are icons. */}
+          <span className="max-w-20 truncate sm:max-w-24 md:max-lg:hidden">
+            {firstName}
+          </span>
           <Icon icon={ChevronDownIcon} size={14} className="text-ink-3" />
         </Button>
       </PopoverTrigger>
