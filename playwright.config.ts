@@ -107,7 +107,7 @@ export default defineConfig({
     {
       command: CI
         ? `PORT=${PORT} npm run start`
-        : `npm run dev -- --port ${PORT} --strictPort`,
+        : `npx react-router dev --port ${PORT} --strictPort`,
       url: `http://localhost:${PORT}`,
       reuseExistingServer: !CI,
       env: APP_SERVER_ENV,
@@ -127,7 +127,7 @@ export default defineConfig({
     {
       command: CI
         ? `PORT=${PERSONAS_PORT} npm run start`
-        : `npm run dev -- --port ${PERSONAS_PORT} --strictPort`,
+        : `npx react-router dev --port ${PERSONAS_PORT} --strictPort`,
       url: `http://localhost:${PERSONAS_PORT}`,
       reuseExistingServer: false,
       env: PERSONAS_ENV,

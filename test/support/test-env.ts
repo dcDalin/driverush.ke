@@ -1,6 +1,6 @@
 /**
  * A complete set of settings for the tests (`app/lib/env/schema.ts`): the
- * test environment, Paystack's test-mode shape, the local stack's Mailpit
+ * test environment, the stand-in Paystack, the local stack's Mailpit
  * and its "Stop these emails" secret. Suites against the local stack keep
  * its real Supabase values (`test/routes/setup.ts`, `e2e/support/env.ts`);
  * the rest come from here.
@@ -14,7 +14,10 @@ export const TEST_ENV = {
   SUPABASE_SERVICE_ROLE_KEY: "sb_secret_test_only",
   SESSION_SECRET: "test-session-secret-0123456789abcdef",
   HONEYPOT_SECRET: "test-honeypot-secret-0123456789abcdef",
+  // Payments on the stand-in Paystack (e2e/support/fake-paystack.ts), as in
+  // development: the end-to-end servers start it on 5738.
   PAYSTACK_SECRET_KEY: "sk_test_e2e_fake",
+  PAYSTACK_API_BASE: "http://127.0.0.1:5738",
   EMAIL_FROM: "DriveRush <hello@driverush.ke>",
   MAILPIT_URL: "http://127.0.0.1:54724",
   // The local stack's own (`supabase/config.toml`, `[edge_runtime.secrets]`).

@@ -286,12 +286,12 @@ The school dashboard and the console update themselves
      `/api/cron/nightly` (`vercel.json`, 03:00 UTC = 06:00 in Nairobi).
 4. **No launch switch** (owner, 2026-12-03). The paywall is on wherever
    accounts are; locked levels and lessons send learners to `/pass`.
-   - Until then, `/pass` says passes are not on sale, and school dashboards
-     say the code starts working on launch day (no share buttons).
-5. **A test-mode rehearsal before going live.** Paystack has never been
-   called for real by these tests (they stub it).
-   - With `sk_test_` keys, a tunnel to the dev server for the webhook, and a
-     Paystack test bank account:
+5. **A test-mode rehearsal on staging before going live** (owner,
+   2026-12-05: payments are mocked locally and tested on staging). The tests
+   never call Paystack for real (they use the stand-in).
+   - On staging.driverush.ke, with the DriveRush business's `sk_test_` key
+     and its test webhook at `https://staging.driverush.ke/api/webhooks/paystack`,
+     and a Paystack test bank account:
      - an owner sends a bank;
      - staff approve it;
      - a learner pays through the code with a Paystack test card or test
@@ -306,6 +306,6 @@ The school dashboard and the console update themselves
 - `npm run db:seed` gives every demo school a made-up live bank
   (`ACCT_demo_…`; Paystack is never called for these).
 - Petanns also has a new bank waiting, so the review shows in the console.
-- The `dev-passes` launch config runs with passes on and a placeholder
-  Paystack key: pages work, Paystack calls fail.
-- Use real test keys to try checkout.
+- `npm run dev` pays on the stand-in Paystack (`e2e/support/fake-paystack.ts`,
+  started beside the app): a "Fake Paystack" page with Pay and Cancel, signed
+  webhooks at once, payouts on demand. Real checkout is tried on staging.

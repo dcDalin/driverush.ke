@@ -321,8 +321,10 @@ missing backticked path, a broken link or an em dash in the docs.
   `/api/webhooks/paystack` (signature-gated), the dashboard's Passes tab, the
   console's Payments page (every payment, month totals, banks to check). Env:
   `PAYSTACK_SECRET_KEY` (it also signs the webhooks; Paystack has no
-  webhook secret). Locally on Paystack test mode, webhooks through the
-  Cloudflare tunnel `dev.driverush.ke` (`npm run tunnel`).
+  webhook secret). Payments are mocked locally (owner, 2026-12-05):
+  `npm run dev` starts the stand-in Paystack (`e2e/support/fake-paystack.ts`)
+  beside the app; real Paystack test mode is tested on staging
+  (staging.driverush.ke), live mode is production.
 - Emails DriveRush sends itself (student and team invites, hand-overs,
   removals, bank decisions): `app/lib/email/`, Resend with `RESEND_API_KEY` and
   `EMAIL_FROM`, else the local Mailpit (`MAILPIT_URL`), through the shared
@@ -384,8 +386,8 @@ missing backticked path, a broken link or an em dash in the docs.
   never `import.meta.env`. No boolean switches and no `VITE_` settings
   (`app/lib/env/no-switches.test.ts`): what differs follows `APP_ENV`
   (`sk_live_` only in production, Resend on staging and production, Mailpit
-  in development and test, no analytics from test). Local runs Paystack test
-  mode with your own keys; the end-to-end servers use the stand-in. Tests
+  in development and test, no analytics from test, the stand-in Paystack in
+  development and test and Paystack itself on staging and production). Tests
   start from `test/support/test-env.ts`. Vercel's Git deploys are off for
   every branch; deploys go through `.github/workflows/deploy.yml` and its
   secrets per GitHub environment: `docs/deploying.md`.

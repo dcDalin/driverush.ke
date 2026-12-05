@@ -7,7 +7,10 @@
  * (`vite.config.ts`) and the server's start (`entry.server.tsx`).
  *
  * What differs between environments follows `APP_ENV`, never a flag:
- *   - Paystack: `sk_live_` keys in production only, `sk_test_` elsewhere;
+ *   - payments (owner, 2026-12-05): development and test pay on the local
+ *     stand-in Paystack (`e2e/support/fake-paystack.ts`, started by
+ *     `npm run dev` and the end-to-end servers); staging pays on Paystack's
+ *     real test mode, production on live mode (`sk_live_` there only);
  *   - email: Resend on staging and production, the local stack's Mailpit in
  *     development and test;
  *   - analytics: never sent from test (CI and the end-to-end servers).
@@ -18,6 +21,9 @@
  * scripts import it too.
  */
 import { z } from "zod";
+
+/** Paystack's own API: staging (test mode) and production (live mode). */
+export const PAYSTACK_API = "https://api.paystack.co";
 
 export const APP_ENVS = [
   "development",
@@ -72,12 +78,11 @@ export const serverEnvSchema = z
         "PAYSTACK_SECRET_KEY must be a Paystack secret key (sk_test_… or sk_live_…)",
       ),
     /**
-     * Paystack's API. Only the end-to-end servers point it elsewhere (the
-     * stand-in on this computer, `e2e/support/fake-paystack.ts`).
+     * Where payments go: Paystack itself on staging and production (left
+     * unset there), the local stand-in in development and test
+     * (`e2e/support/fake-paystack.ts`, on this computer).
      */
-    PAYSTACK_API_BASE: origin("PAYSTACK_API_BASE").default(
-      "https://api.paystack.co",
-    ),
+    PAYSTACK_API_BASE: origin("PAYSTACK_API_BASE").default(PAYSTACK_API),
 
     // ── Email ─────────────────────────────────────────────────────────
     EMAIL_FROM: required("EMAIL_FROM"),
@@ -112,6 +117,24 @@ export const serverEnvSchema = z
         message: `${env.APP_ENV} must never hold the sk_live_ key: use sk_test_`,
       });
     const hosted = env.APP_ENV === "staging" || env.APP_ENV === "production";
+    // Payments: mocked locally, real on staging and production (owner,
+    // 2026-12-05). The stand-in answers on this computer only.
+    const base = new URL(env.PAYSTACK_API_BASE);
+    const loopback =
+      base.protocol === "http:" &&
+      ["127.0.0.1", "localhost", "[::1]"].includes(base.hostname);
+    if (hosted && env.PAYSTACK_API_BASE !== PAYSTACK_API)
+      ctx.addIssue({
+        code: "custom",
+        path: ["PAYSTACK_API_BASE"],
+        message: `${env.APP_ENV} pays on Paystack itself: leave PAYSTACK_API_BASE out`,
+      });
+    if (!hosted && !loopback)
+      ctx.addIssue({
+        code: "custom",
+        path: ["PAYSTACK_API_BASE"],
+        message: `${env.APP_ENV} pays on the local stand-in Paystack: PAYSTACK_API_BASE=http://127.0.0.1:5751`,
+      });
     if (hosted && !env.RESEND_API_KEY?.startsWith("re_"))
       ctx.addIssue({
         code: "custom",

@@ -56,7 +56,12 @@ describe("the settings", () => {
   });
 
   it("take real money only in production, and nowhere else", () => {
-    const hosted = { ...ok, RESEND_API_KEY: "re_1", MAILPIT_URL: undefined };
+    const hosted = {
+      ...ok,
+      RESEND_API_KEY: "re_1",
+      MAILPIT_URL: undefined,
+      PAYSTACK_API_BASE: undefined,
+    };
     expect(() => parseServerEnv({ ...hosted, APP_ENV: "production" })).toThrow(
       /use the sk_live_ key/,
     );
@@ -75,6 +80,30 @@ describe("the settings", () => {
           PAYSTACK_SECRET_KEY: "sk_live_1",
         }),
       ).toThrow(/never hold the sk_live_ key/);
+  });
+
+  it("mock payments locally, and pay on Paystack itself on staging and production", () => {
+    expect(parseServerEnv(ok).PAYSTACK_API_BASE).toBe("http://127.0.0.1:5738");
+    expect(() =>
+      parseServerEnv({
+        ...ok,
+        APP_ENV: "development",
+        PAYSTACK_API_BASE: undefined,
+      }),
+    ).toThrow(/pays on the local stand-in/);
+    const staging = {
+      ...ok,
+      APP_ENV: "staging",
+      RESEND_API_KEY: "re_1",
+      MAILPIT_URL: undefined,
+    };
+    expect(() => parseServerEnv(staging)).toThrow(
+      /pays on Paystack itself: leave PAYSTACK_API_BASE out/,
+    );
+    expect(
+      parseServerEnv({ ...staging, PAYSTACK_API_BASE: undefined })
+        .PAYSTACK_API_BASE,
+    ).toBe("https://api.paystack.co");
   });
 
   it("send real email from staging and production only", () => {

@@ -15,7 +15,7 @@ projects' stacks.
 | Port                  | What                                                                                     |
 | --------------------- | ---------------------------------------------------------------------------------------- |
 | 5730                  | the dev server (`npm run dev`; pinned with `strictPort` in `vite.config.ts`)             |
-| 5731, 5732            | second dev servers (`dev-alt`, `dev-cars`, and `dev-passes` on 5731)                     |
+| 5731, 5732            | second dev servers (`dev-alt`, `dev-cars`)                                               |
 | 5738, 5739            | the persona e2e run: the fake Paystack and its own app server, started by Playwright     |
 | 5740 to 5742          | built previews (`built`, `built-alt`, `built-3`), serving `./build`                      |
 | 54721                 | Supabase API (the `SUPABASE_URL` locally)                                                |
@@ -131,15 +131,14 @@ hand-over (`emailHeldInvites` in `app/lib/school/action.server.ts`).
 
 ### 1.5 Passes locally
 
-The paywall is on wherever accounts are (no switch, owner 2026-12-03);
-passes are for sale once a `PAYSTACK_SECRET_KEY` is set.
+Payments are mocked locally and tested for real on staging (owner,
+2026-12-05). `npm run dev` starts the stand-in Paystack beside the app
+(`scripts/dev.ts`), on `PAYSTACK_API_BASE` (`http://127.0.0.1:5751` in
+`.env`), so passes are bought on its plain "Fake Paystack" page and its
+signed webhooks land at once. The seeds' made-up subaccount codes
+(`ACCT_demo_…`) work with it. Real test cards, test M-PESA and real
+subaccounts are for staging ([payments.md](payments.md#setting-it-up-for-real)).
 
-- **`dev-passes`** in `.claude/launch.json` runs the dev server on 5731 with
-  passes on and a placeholder key: the pages and the paywall work, every
-  Paystack call fails.
-- **Real test mode.** Put your own `sk_test_` key in `.env` and run a tunnel
-  to the dev server for the webhook. The rehearsal is in
-  [payments.md](payments.md#setting-it-up-for-real).
 - **The fake Paystack** (`e2e/support/fake-paystack.ts`) answers the few
   endpoints the app calls, with a checkout page that has Pay and Cancel, a
   signed webhook and payouts on demand. The app talks to it only through

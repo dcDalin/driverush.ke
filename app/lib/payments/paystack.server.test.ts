@@ -7,6 +7,7 @@ import {
   fromSubunits,
   initializeTransaction,
   listKenyanBanks,
+  paystackApi,
   PaystackError,
   toSubunits,
   verifySignature,
@@ -92,7 +93,7 @@ describe("initializeTransaction", () => {
     );
     expect(res.authorization_url).toBe("https://checkout.paystack.com/abc");
     const [url, init] = f.mock.calls[0]!;
-    expect(url).toBe("https://api.paystack.co/transaction/initialize");
+    expect(url).toBe(`${paystackApi()}/transaction/initialize`);
     expect(new Headers(init?.headers).get("authorization")).toBe(
       `Bearer ${SECRET}`,
     );
@@ -175,7 +176,7 @@ describe("verifyTransaction", () => {
       channel: "mobile_money",
     });
     expect(f.mock.calls[0]![0]).toBe(
-      "https://api.paystack.co/transaction/verify/dr_1",
+      `${paystackApi()}/transaction/verify/dr_1`,
     );
   });
 
@@ -223,7 +224,7 @@ describe("deactivateSubaccount", () => {
     const f = jsonFetch({ status: true, message: "Updated", data: {} });
     await deactivateSubaccount(SECRET, "ACCT_old", f);
     const [url, init] = f.mock.calls[0]!;
-    expect(url).toBe("https://api.paystack.co/subaccount/ACCT_old");
+    expect(url).toBe(`${paystackApi()}/subaccount/ACCT_old`);
     expect(init?.method).toBe("PUT");
     expect(JSON.parse(String(init?.body))).toEqual({ active: false });
   });
