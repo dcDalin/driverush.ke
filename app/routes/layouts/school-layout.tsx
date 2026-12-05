@@ -47,6 +47,7 @@ import { schoolAction } from "~/lib/school/action.server";
 import { rememberSchool } from "~/lib/school/last-school.server";
 import { loadSchool } from "~/lib/school/load.server";
 import { schoolNav, schoolPath } from "~/lib/school/nav";
+import { timed } from "~/lib/server/server-timing.server";
 import { frameShouldRevalidate } from "~/lib/ui/frame-revalidate";
 
 import type { Route } from "./+types/school-layout";
@@ -64,7 +65,9 @@ export const middleware: Route.MiddlewareFunction[] = [privatePage];
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const context = await getRequestClient(request);
-  const school = await loadSchool(context, params.schoolId);
+  const school = await timed(request, "school", () =>
+    loadSchool(context, params.schoolId),
+  );
   // Someone who runs several schools comes back to this one from `/school`.
   if (school.state === "ok" && school.role !== "staff") {
     context.headers.append("Set-Cookie", rememberSchool(params.schoolId));

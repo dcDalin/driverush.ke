@@ -15,6 +15,7 @@ import * as React from "react";
 
 import { TASK_NAMES, type TaskName } from "./board/task-names";
 import { BOARD_PLAY_PATH } from "./board-guides";
+import { PROGRESS_WRITTEN } from "./progress/snapshot";
 
 export const DAILY_KEY = "driverush:daily-drive";
 
@@ -125,7 +126,10 @@ function subscribe(onChange: () => void) {
   window.addEventListener("storage", onChange);
   window.addEventListener("focus", onChange);
   window.addEventListener(DAILY_EVENT, onChange);
+  // Sync wrote the phone's stores (a fresh phone's first sync).
+  window.addEventListener(PROGRESS_WRITTEN, onChange);
   return () => {
+    window.removeEventListener(PROGRESS_WRITTEN, onChange);
     window.removeEventListener("storage", onChange);
     window.removeEventListener("focus", onChange);
     window.removeEventListener(DAILY_EVENT, onChange);

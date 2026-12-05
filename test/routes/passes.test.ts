@@ -19,6 +19,7 @@ import { seededBranchId, serviceClient } from "../db/helpers";
 import { setTestEnv } from "../support/set-test-env";
 import { TEST_PAYSTACK } from "../support/test-env";
 import {
+  doneOf,
   getRequest,
   makeAccount,
   postRequest,
@@ -302,8 +303,9 @@ describe("paying, the webhook and the return page", () => {
         }),
       ),
     );
-    expect(out.data).toMatchObject({ state: "paid", back: "drive-straight" });
-    expect(out.data.passEndsAt).not.toBeNull();
+    const d = await doneOf(out.data);
+    expect(d).toMatchObject({ state: "paid", back: "drive-straight" });
+    expect(d.passEndsAt).not.toBeNull();
   });
 
   it("says a payment the learner gave up on did not go through", async () => {
@@ -320,7 +322,7 @@ describe("paying, the webhook and the return page", () => {
         }),
       ),
     );
-    expect(done.data.state).toBe("failed");
+    expect((await doneOf(done.data)).state).toBe("failed");
     expect((await payment(ownRef)).status).toBe("failed");
   });
 

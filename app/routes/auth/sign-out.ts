@@ -7,6 +7,7 @@
 import { redirect, redirectDocument } from "react-router";
 
 import { signOut } from "~/database/auth/sign-in";
+import { forgetMe } from "~/lib/auth/me-cookie.server";
 import { getRequestClient } from "~/lib/auth/require.server";
 
 import type { Route } from "./+types/sign-out";
@@ -18,5 +19,6 @@ export function loader() {
 export async function action({ request }: Route.ActionArgs) {
   const { supabase, headers } = await getRequestClient(request);
   await signOut(supabase);
+  forgetMe(headers);
   return redirectDocument("/", { headers });
 }

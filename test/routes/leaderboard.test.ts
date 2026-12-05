@@ -28,6 +28,7 @@ import {
   run,
   signedInArgs,
   signInCookies,
+  streamedOf,
 } from "./harness";
 
 const board = (path: string, cookie?: string) =>
@@ -121,11 +122,15 @@ describe("/leaderboard", () => {
     expect(out.status).toBe(200);
     expect(out.data.tab).toBe("everyone");
     expect(out.data.school).toBeNull();
-    expect(out.data.me).toMatchObject({ points: 1000, listed: true });
-    expect(out.data.me.rank).toBeGreaterThan(0);
+    const { me: mine, rows } = await streamedOf(
+      (out.data as Extract<Awaited<ReturnType<typeof boardLoader>>, object>)
+        .standings,
+    );
+    expect(mine).toMatchObject({ points: 1000, listed: true });
+    expect(mine.rank).toBeGreaterThan(0);
     expect(out.data.username).toBe(me.username);
     expect(out.data.isPrivate).toBe(false);
-    for (const row of out.data.rows)
+    for (const row of rows)
       expect(Object.keys(row).sort()).toEqual([
         "fullName",
         "isMe",
@@ -144,7 +149,7 @@ describe("/leaderboard", () => {
         }) as never,
       ),
     );
-    expect(rank.data.rank).toBe(out.data.me.rank);
+    expect(rank.data.rank).toBe(mine.rank);
     expect(rank.data.week).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });

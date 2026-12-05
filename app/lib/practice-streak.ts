@@ -11,6 +11,8 @@
  */
 import * as React from "react";
 
+import { useStoreString } from "./progress/snapshot";
+
 export const STREAK_KEY = "driverush:streak";
 
 export type PracticeStreak = {
@@ -164,29 +166,13 @@ export function readPracticeStreak(): PracticeStreak | null {
   return parseStreak(readRaw());
 }
 
-function subscribe(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  window.addEventListener("focus", onChange);
-  return () => {
-    window.removeEventListener("storage", onChange);
-    window.removeEventListener("focus", onChange);
-  };
-}
-
-// "" on the client when nothing is saved, so `null` only ever means "server".
-const getSnapshot = () => readRaw() ?? "";
-const getServerSnapshot = () => null;
-
 /**
  * The live streak for pages outside the trainers. `null` on the server and
  * during hydration, so a saved streak can't cause a mismatch.
  */
 export function usePracticeStreak(): ReturnType<typeof liveStreak> | null {
-  const raw = React.useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    getServerSnapshot,
-  );
+  // The account's copy on a learner page until the phone holds it.
+  const raw = useStoreString("streak");
   return React.useMemo(
     () => (raw === null ? null : liveStreak(parseStreak(raw || null))),
     [raw],

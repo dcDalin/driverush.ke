@@ -27,7 +27,6 @@ import {
   StarIcon,
   WalletIcon,
 } from "~/components/brand/icons";
-import { TrafficLoader } from "~/components/brand/traffic-loader";
 import { PageHeader, Section, StatTile } from "~/components/console/shell";
 import { TopOfClass } from "~/components/leaderboard/top-of-class";
 import { ClassThisWeek } from "~/components/school/class-overview";
@@ -51,7 +50,9 @@ import {
 } from "~/components/ui/alert-dialog";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Skeleton } from "~/components/ui/skeleton";
 import { type EarningRow, earningsTotals } from "~/database/billing/school";
+import { getLeaderboard } from "~/database/leaderboards/queries";
 import { schoolReadiness } from "~/database/schools/readiness";
 import {
   getEnrolmentWeeks,
@@ -63,6 +64,7 @@ import { schoolAction } from "~/lib/school/action.server";
 import { INVITE_DAYS } from "~/lib/school/invites";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
+import { stream } from "~/lib/stream";
 
 import type { Route } from "./+types/overview";
 
@@ -81,7 +83,17 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   // never draw the page (someone not in the school, the money for an
   // admin): a refused read must not go unhandled, which stops the server.
   for (const read of [weeks, revenue]) read.catch(() => undefined);
-  return data({ weeks, revenue }, { headers });
+  // The school's own board this week, its first five: streamed with the
+  // page instead of asked for once it has run.
+  const top = stream(
+    getLeaderboard(supabase, {
+      board: "all",
+      period: "week",
+      schoolId: params.schoolId,
+      limit: 5,
+    }),
+  );
+  return data({ weeks, revenue, top }, { headers });
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -175,7 +187,7 @@ function EarnedThisMonth({
   return (
     <React.Suspense
       fallback={tile(
-        <TrafficLoader size="sm" aria-label="Reading earnings" />,
+        <Skeleton className="h-7 w-24" />,
         "Reading what learners paid",
       )}
     >
@@ -457,7 +469,7 @@ export default function SchoolOverview({ loaderData }: Route.ComponentProps) {
             multiBranch={d.branches.length > 1}
           />
 
-          <TopOfClass schoolId={d.school.id} />
+          {loaderData ? <TopOfClass top={loaderData.top} /> : null}
 
           <Section
             title="Newest students"

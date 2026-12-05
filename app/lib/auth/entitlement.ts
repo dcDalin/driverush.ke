@@ -26,6 +26,7 @@ import * as React from "react";
 import { getMyEntitlement } from "~/database/entitlement/get-my-entitlement";
 import { listMyTracks } from "~/database/learner/tracks";
 import type { Entitlement, Track } from "~/database/types";
+import { useLearnerSnapshot } from "~/lib/progress/snapshot";
 
 import { loadClient, useSession } from "./session";
 
@@ -125,7 +126,16 @@ const NO_TRACKS: Track[] = [];
 
 function useCachedEntitlement() {
   const session = useSession();
-  const userId = session.status === "signed-in" ? session.user.id : null;
+  // A learner page's snapshot (`~/lib/progress/snapshot`) carries the pass
+  // from the server, so the page draws it before the browser's session is
+  // read; once the session says signed out, there is none.
+  const snap = useLearnerSnapshot();
+  const userId =
+    session.status === "signed-in"
+      ? session.user.id
+      : session.status === "loading"
+        ? (snap?.userId ?? null)
+        : null;
   const value = React.useSyncExternalStore(
     subscribe,
     () => cache,
@@ -134,6 +144,22 @@ function useCachedEntitlement() {
 
   React.useEffect(() => {
     if (!userId) return;
+    // The server's answer, read with this page: kept as fresh.
+    if (
+      snap?.from === "account" &&
+      snap.userId === userId &&
+      snap.entitlement &&
+      (!cache || cache.userId !== userId || cache.at === 0)
+    ) {
+      cache = {
+        userId,
+        value: snap.entitlement,
+        tracks: snap.tracks,
+        at: Date.now(),
+      };
+      keep(cache);
+      for (const fn of listeners) fn();
+    }
     // Start from what this phone kept, so an offline start has the pass.
     if (!cache || cache.userId !== userId) {
       const kept = keptEntitlement(userId);
@@ -157,13 +183,23 @@ function useCachedEntitlement() {
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("online", onFocus);
     };
-  }, [userId]);
+  }, [userId, snap]);
 
-  const current = React.useMemo(
-    () => (value ? { ...value, value: lapsed(value.value) } : null),
-    [value],
-  );
-  if (!userId || !current || current.userId !== userId) return null;
+  const current = React.useMemo(() => {
+    const held =
+      value && value.userId === userId
+        ? value
+        : snap?.entitlement && snap.userId === userId
+          ? {
+              userId: snap.userId,
+              value: snap.entitlement,
+              tracks: snap.tracks,
+              at: 0,
+            }
+          : null;
+    return held ? { ...held, value: lapsed(held.value) } : null;
+  }, [value, snap, userId]);
+  if (!userId || !current) return null;
   return current;
 }
 

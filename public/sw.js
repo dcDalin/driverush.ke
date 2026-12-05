@@ -27,7 +27,7 @@
  *
  * To throw every cache away after a bad release, bump VERSION.
  */
-const VERSION = "v4";
+const VERSION = "v5";
 const FILES = `dr-files-${VERSION}`;
 const PAGES = `dr-pages-${VERSION}`;
 const KEEP = [FILES, PAGES];
@@ -416,10 +416,20 @@ function otherSlash(address) {
   return url.href;
 }
 
-async function networkFirst(request, isPage) {
+/**
+ * The network first, the saved copy without a connection. The answer is
+ * handed to the page at once and saved behind it (`waitUntil`): saving
+ * reads the whole body, and waiting for that would hold back a page the
+ * server streams (its skeletons, then each part as it is ready) until the
+ * last part had arrived.
+ */
+async function networkFirst(event, isPage) {
+  const { request } = event;
   try {
     const response = await fetch(request);
-    await put(PAGES, request, response);
+    // Copied now, before the page starts reading the body.
+    const copy = response.clone();
+    event.waitUntil(put(PAGES, request, copy).catch(() => {}));
     return response;
   } catch (error) {
     // Pages vary only by compression (`Vary: Accept-Encoding`), and a page
@@ -519,7 +529,7 @@ self.addEventListener("fetch", (event) => {
   if (PRIVATE.test(url.pathname)) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(networkFirst(request, true));
+    event.respondWith(networkFirst(event, true));
     return;
   }
   if (HASHED.test(url.pathname)) {
@@ -534,7 +544,7 @@ self.addEventListener("fetch", (event) => {
   }
   // The data a page loads when it is moved to without a full load.
   if (url.pathname.endsWith(".data")) {
-    event.respondWith(networkFirst(request, false));
+    event.respondWith(networkFirst(event, false));
     return;
   }
   if (STATIC.test(url.pathname)) {

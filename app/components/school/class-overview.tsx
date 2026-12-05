@@ -8,9 +8,9 @@
 import * as React from "react";
 import { Await, Link } from "react-router";
 
-import { TrafficLoader } from "~/components/brand/traffic-loader";
 import { Section, StatTile } from "~/components/console/shell";
 import { Badge } from "~/components/ui/badge";
+import { SkeletonGroup, SkeletonStat } from "~/components/ui/skeleton";
 import type { ClassAlert, ClassOverview } from "~/database/schools/progress";
 import { faultName } from "~/lib/board/fault-names";
 import { plural, sinceDay } from "~/lib/progress/format";
@@ -283,9 +283,14 @@ export function ClassThisWeek({
     >
       <React.Suspense
         fallback={
-          <div className="flex justify-center rounded-3xl border border-line bg-surface py-10 shadow-[0_3px_0_0_var(--color-paper-lip)]">
-            <TrafficLoader size="sm" aria-label="Reading your class" />
-          </div>
+          <SkeletonGroup
+            label="Reading your class"
+            className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+          >
+            {[0, 1, 2, 3].map((i) => (
+              <SkeletonStat key={i} />
+            ))}
+          </SkeletonGroup>
         }
       >
         <Await

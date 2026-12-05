@@ -134,14 +134,68 @@ switch (readFormIntent(formData)) {
   update or another school does. It exports an `ErrorBoundary` drawing
   `FrameError`, so a lapsed session or a refused change stays inside it.
 - A slow, long read a frame's pages need only in places (a school's
-  earnings: up to 1,000 payments) is started but not awaited: the loader
-  returns its promise and the page draws it with `<Await>` inside
-  `React.Suspense`, the traffic-light loader as the fallback
-  (`StreamedEarnings`, the overview's "Earned this month"). Hold its error
-  until the caller is known to belong (`settle`, then `.then(unwrap)`), so a
-  stranger is told "not a member", never an error.
+  earnings: up to 1,000 payments) is started but not awaited; see
+  [Loading data fast](#loading-data-fast). Hold its error until the caller
+  is known to belong (`stream`, then `unwrap`), so a stranger is told "not a
+  member", never an error.
 - Every server form has `<HoneypotInputs />`; `validateForm` refuses a post
   without the trap field.
+
+## Loading data fast
+
+The owner's rule (2026-12-05): every page loads fast on a cheap phone, its
+frame first, then each part as it is ready.
+
+1. **Await only what draws the frame**: the title, the tabs, and whatever
+   decides a redirect or a 404. Start every other read, do not await it,
+   and return its promise. React Router streams the page: the frame and each
+   part's skeleton go out at once, each part follows in the same response.
+2. **Every streamed read goes through `stream()`** (`app/lib/stream.ts`): it
+   never rejects, so an early error can never be an unhandled rejection on
+   the server. The page draws it with `<Streamed resolve fallback>`
+   (`app/components/data/streamed.tsx`): the skeleton, then the part, or a
+   small "Couldn't load this" with Try again in the part's own place.
+3. **Moving between pages must not get slower.** A page whose data lives on
+   the phone answers a client move from the phone (`clientLoader`, no
+   `hydrate`); a dashboard frame keeps `frameShouldRevalidate`.
+4. **Fetchers are for interaction, not first paint.** What a page shows on
+   arrival comes from its loader. Fetchers stay for one-tap changes
+   (`useInlineAction`), typeahead, things opened on demand (the account
+   menu, the bell) and live refresh.
+
+```ts
+export async function loader({ request, context }: Route.LoaderArgs) {
+  const { supabase, profile } = signedInOf(context);
+  const school = await getSchool(supabase, id); // the frame
+  return { school, students: stream(listStudents(supabase, id)) };
+}
+// <Streamed resolve={loaderData.students} fallback={<SkeletonRows rows={6} />}>
+//   {(students) => <Roster students={students} />}
+// </Streamed>
+```
+
+**The learner's pages** (`/home`, `/learn`, `/theory`, the board's levels)
+stream the learner's snapshot (`app/lib/progress/snapshot.server.ts`: the
+pass, every store's saved progress, theory's lessons, a school invite) and
+wrap the part that needs it in `<WithSnapshot>`. The progress hooks read the
+snapshot until the phone holds this learner's progress, then the phone
+(`useStoreString` in `app/lib/progress/snapshot.tsx`); their client loader
+answers from the phone (`learnerClientLoader`), so moves stay instant and
+work offline, and a fresh phone's first sync needs no reload.
+
+**The wall** (`gate.server.ts`) keeps the profile it read for ten minutes in
+a signed cookie (`app/lib/auth/me-cookie.server.ts`), so a request behind it
+costs the session check only. `forgetMe(headers)` wherever the profile
+changes.
+
+**Measure** with the `Server-Timing` header every answer carries
+(`app/lib/server/server-timing.server.ts`): `gate`, `school`, and `app`
+(everything up to the first byte); mark a slow read with
+`timed(request, name, work)`.
+
+**The service worker** hands a page to the browser as it arrives and saves
+its copy behind it (`public/sw.js`, `networkFirst`); waiting for the copy
+would hold every streamed page back until its last part.
 
 ## Inline changes
 

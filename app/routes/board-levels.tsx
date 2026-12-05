@@ -7,8 +7,11 @@ import { Link } from "react-router";
 
 import { PassChip } from "~/components/account/my-passes";
 import { LevelPicker } from "~/components/board/level-picker";
+import { WithSnapshot } from "~/components/data/with-snapshot";
 import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
+import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
+import { signedInOf } from "~/lib/auth/gate.server";
 import { COURSE_LEVELS, doneCount, UNITS } from "~/lib/board/curriculum";
 import {
   BOARD_LEVELS_DESCRIPTION,
@@ -18,6 +21,8 @@ import {
   BOARD_PLAY_PATH,
 } from "~/lib/board-guides";
 import { ogCardAlt, ogCardPath } from "~/lib/og-cards";
+import { learnerSnapshot } from "~/lib/progress/snapshot.server";
+import { learnerClientLoader } from "~/lib/progress/snapshot-phone";
 import { BOARD_KEYWORDS, breadcrumbLd, graphLd, pageMeta } from "~/lib/site";
 import { useCourseProgress } from "~/lib/use-course-progress";
 
@@ -46,7 +51,61 @@ export function meta(_: Route.MetaArgs) {
   ];
 }
 
-export default function BoardLevelsPage() {
+/**
+ * The learner's progress streams in with the page (`~/lib/progress/snapshot`):
+ * the frame at once with a skeleton, the levels in the same response.
+ */
+export async function loader({ request, context }: Route.LoaderArgs) {
+  const signedIn = signedInOf(context);
+  return { snapshot: learnerSnapshot(request, signedIn) };
+}
+
+/** Moving here from another page: the phone's copy, at once and offline. */
+export function clientLoader({ serverLoader }: Route.ClientLoaderArgs) {
+  return learnerClientLoader(serverLoader);
+}
+
+export default function BoardLevelsPage({ loaderData }: Route.ComponentProps) {
+  return (
+    <WithSnapshot
+      snapshot={loaderData.snapshot}
+      fallback={<BoardLevelsSkeleton />}
+    >
+      <BoardLevelsBody />
+    </WithSnapshot>
+  );
+}
+
+function BoardLevelsSkeleton() {
+  return (
+    <main className="min-h-screen text-ink">
+      <SkeletonGroup label="Loading the levels">
+        <PageHero
+          size="md"
+          eyebrow="Model Town Board"
+          title={
+            <>
+              All <em>levels</em>
+            </>
+          }
+          lede={
+            <>
+              {TOTAL} levels in {UNIT_COUNT} units, in the order you learn them.
+              Tap a picture to play that level; you can skip ahead.
+            </>
+          }
+        />
+        <div className="mx-auto grid w-full max-w-5xl gap-3 px-5 pb-20 sm:grid-cols-2 sm:px-9 lg:grid-cols-3">
+          {Array.from({ length: 9 }, (_, i) => (
+            <Skeleton key={i} className="h-44 rounded-2xl" />
+          ))}
+        </div>
+      </SkeletonGroup>
+    </main>
+  );
+}
+
+function BoardLevelsBody() {
   const saved = useCourseProgress();
   const done = saved ? doneCount(saved) : 0;
 

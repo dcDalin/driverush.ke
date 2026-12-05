@@ -12,6 +12,7 @@
 import * as React from "react";
 
 import { dayKey } from "./practice-streak";
+import { useStoreString } from "./progress/snapshot";
 
 export const TEST_KEY = "driverush:test";
 
@@ -165,12 +166,18 @@ export function useTestRecord(): [
   TestRecord | null,
   (patch: Partial<TestRecord>) => TestRecord,
 ] {
-  const [record, setRecord] = React.useState<TestRecord | null>(null);
-  React.useEffect(() => setRecord(readTestRecord()), []);
+  // The account's copy on a learner page until the phone holds it
+  // (`snapshot.tsx`); elsewhere null on the server and during hydration.
+  const raw = useStoreString("test");
+  const [changed, setChanged] = React.useState<TestRecord | null>(null);
+  const record = React.useMemo(
+    () => changed ?? (raw === null ? null : parseTestRecord(raw || null)),
+    [changed, raw],
+  );
   const update = React.useCallback((patch: Partial<TestRecord>) => {
     const next = { ...readTestRecord(), ...patch };
     writeTestRecord(next);
-    setRecord(next);
+    setChanged(next);
     return next;
   }, []);
   return [record, update];

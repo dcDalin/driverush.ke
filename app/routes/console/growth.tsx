@@ -20,10 +20,10 @@ import * as React from "react";
 import { Await, data, Link } from "react-router";
 
 import { kes } from "~/components/account/pass-offers";
-import { TrafficLoader } from "~/components/brand/traffic-loader";
 import { type BarSeries, GroupedBars } from "~/components/charts/grouped-bars";
 import { PageHeader, Section, StatTile } from "~/components/console/shell";
 import { FilterSelect } from "~/components/list/filter-select";
+import { SkeletonGroup, SkeletonTable } from "~/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -114,9 +114,9 @@ const MONEY: BarSeries[] = [
 
 function Waiting({ label }: { label: string }) {
   return (
-    <div className="flex justify-center rounded-3xl border border-line bg-surface py-10 shadow-[0_3px_0_0_var(--color-paper-lip)]">
-      <TrafficLoader size="sm" aria-label={label} />
-    </div>
+    <SkeletonGroup label={label}>
+      <SkeletonTable rows={4} cols={4} />
+    </SkeletonGroup>
   );
 }
 

@@ -16,12 +16,14 @@ import { data, Link } from "react-router";
 import { ACCOUNT_CARD, AccountColumn } from "~/components/account/account-page";
 import { Icon } from "~/components/brand/icon";
 import { SettingsIcon, TrophyIcon } from "~/components/brand/icons";
+import { Streamed } from "~/components/data/streamed";
 import {
   LeaderboardList,
   RankBadge,
 } from "~/components/leaderboard/leaderboard-list";
 import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
+import { SkeletonGroup, SkeletonRows } from "~/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { isStaffRole } from "~/database/auth/roles";
@@ -41,6 +43,7 @@ import {
   POINTS_RULE,
   pointsWord,
 } from "~/lib/leaderboard/points";
+import { stream } from "~/lib/stream";
 import { useTabParam } from "~/lib/ui/use-tab-param";
 import { cn } from "~/lib/utils";
 
@@ -84,16 +87,19 @@ export async function loader({ context, url }: Route.LoaderArgs) {
     asked === "school" && !school ? "everyone" : asked;
   const board = LEADERBOARD_TABS.find((t) => t.value === tab)?.board ?? "all";
   const schoolId = tab === "school" ? (school?.id ?? null) : null;
-  const [rows, me] = await Promise.all([
-    getLeaderboard(supabase, { board, period, schoolId }),
-    getMyLeaderboardRank(supabase, { board, period, schoolId }),
-  ]);
+  // The tabs need only the school; the board and the learner's place stream
+  // in behind skeleton rows.
+  const standings = stream(
+    Promise.all([
+      getLeaderboard(supabase, { board, period, schoolId }),
+      getMyLeaderboardRank(supabase, { board, period, schoolId }),
+    ]).then(([rows, me]) => ({ rows, me })),
+  );
   return data(
     {
       tab,
       period,
-      rows,
-      me,
+      standings,
       school,
       staff: isStaffRole(caller.role),
       username: profile.username,
@@ -116,7 +122,7 @@ function MyPlace({
   username,
   isPrivate,
 }: {
-  me: Route.ComponentProps["loaderData"]["me"];
+  me: Awaited<ReturnType<typeof getMyLeaderboardRank>>;
   period: Period;
   staff: boolean;
   username: string | null;
@@ -189,7 +195,7 @@ function Empty({ period, school }: { period: Period; school: boolean }) {
 }
 
 export default function Leaderboard({ loaderData }: Route.ComponentProps) {
-  const { rows, me, school, staff, username, isPrivate } = loaderData;
+  const { standings, school, staff, username, isPrivate } = loaderData;
   const tabs = LEADERBOARD_TABS.filter((t) => t.value !== "school" || school);
   const [, setTab] = useTabParam(TAB_VALUES, "everyone", "tab");
   const [, setPeriod] = useTabParam(PERIODS, "week", "period");
@@ -248,15 +254,26 @@ export default function Leaderboard({ loaderData }: Route.ComponentProps) {
         </div>
 
         <div className={cn(ACCOUNT_CARD, "p-2")}>
-          {rows.length > 0 ? (
-            <LeaderboardList
-              rows={rows}
-              showSchool={tab !== "school"}
-              label={boardLabel}
-            />
-          ) : (
-            <Empty period={period} school={tab === "school"} />
-          )}
+          <Streamed
+            resolve={standings}
+            fallback={
+              <SkeletonGroup label="Loading the leaderboard">
+                <SkeletonRows rows={8} rowClassName="border-0 py-2.5" />
+              </SkeletonGroup>
+            }
+          >
+            {({ rows }) =>
+              rows.length > 0 ? (
+                <LeaderboardList
+                  rows={rows}
+                  showSchool={tab !== "school"}
+                  label={boardLabel}
+                />
+              ) : (
+                <Empty period={period} school={tab === "school"} />
+              )
+            }
+          </Streamed>
         </div>
 
         <p className="m-0 text-center text-[13px] leading-snug text-ink-3">
@@ -268,13 +285,17 @@ export default function Leaderboard({ loaderData }: Route.ComponentProps) {
           . Schools are never ranked against each other.
         </p>
 
-        <MyPlace
-          me={me}
-          period={period}
-          staff={staff}
-          username={username}
-          isPrivate={isPrivate}
-        />
+        <Streamed resolve={standings} fallback={null} error={null}>
+          {({ me }) => (
+            <MyPlace
+              me={me}
+              period={period}
+              staff={staff}
+              username={username}
+              isPrivate={isPrivate}
+            />
+          )}
+        </Streamed>
       </AccountColumn>
     </main>
   );

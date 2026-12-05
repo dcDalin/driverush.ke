@@ -3,7 +3,18 @@
 Every control is a shadcn component from `app/components/ui/`, in the house
 look: house icons (`~/components/brand/icon` + `icons.ts`, never an icon
 pack), house colour tokens (`bg-{voice}` with `text-{voice}-foreground`),
-raised buttons and tiles (see Depth), the traffic-light loader for a page or section that waits (a button that waits shows shadcn's spinner, `ui/spinner`), 44 px touch targets.
+raised buttons and tiles (see Depth), 44 px touch targets, and one
+placeholder rule (owner, 2026-12-05):
+
+- a part whose shape is known (a card, a list, a stat, a table, lines of
+  text) waits as a **skeleton** the size of what replaces it, so nothing
+  jumps: `Skeleton`, `SkeletonText`, `SkeletonCard`, `SkeletonRows`,
+  `SkeletonStat`, `SkeletonTable` inside a `SkeletonGroup` that says what is
+  loading (`app/components/ui/skeleton.tsx`), usually as `<Streamed>`'s
+  fallback (`docs/forms-and-data.md`, Loading data fast);
+- a full-screen wait (the 3D board, a lesson, a game, a map) shows the
+  **traffic-light loader** (`LoadingPanel`, `TrafficLoader`);
+- a button that waits shows shadcn's **spinner** (`Button isLoading`).
 
 A traffic light anywhere else (a lesson's scene, an answer, the light a
 learner sets) is the loader's own signal head, held still:
@@ -119,6 +130,7 @@ Swap its icons for house ones and its colours for house tokens.
 | Tabs                                | `Tabs`.                                                                                                                                                                                                                                                                                                                                           |
 | A confirm                           | `AlertDialog`.                                                                                                                                                                                                                                                                                                                                    |
 | A side panel                        | `Sheet`.                                                                                                                                                                                                                                                                                                                                          |
+| A part that streams in              | `<Streamed resolve fallback>` (`app/components/data/streamed.tsx`) with a skeleton from `app/components/ui/skeleton.tsx` as the fallback.                                                                                                                                                                                                         |
 | A message after an action           | `toast` (sonner); from an action, remix-toast's `dataWithSuccess` / `dataWithError`.                                                                                                                                                                                                                                                              |
 
 ## Kept custom on purpose

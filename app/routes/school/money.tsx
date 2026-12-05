@@ -72,14 +72,19 @@ type Row = {
 export async function loader({ request, params, url }: Route.LoaderArgs) {
   const { supabase, headers, caller } = await getRequestClient(request);
   const schoolId = params.schoolId;
-  const role = caller.signedIn
-    ? await getMySchoolRole(supabase, schoolId, caller.userId)
-    : null;
+  // The role and the book at once (one round trip, not two). The book is
+  // the owner's to read: anyone else's answer is dropped, never shown.
+  const [role, ownBook] = caller.signedIn
+    ? await Promise.all([
+        getMySchoolRole(supabase, schoolId, caller.userId),
+        getSchoolBook(supabase, schoolId).catch(() => null),
+      ])
+    : [null, null];
   if (role !== "owner")
     return data({ state: "owner-only" as const }, { headers });
   const month = monthParam(url.searchParams.get("month"));
   const { first, last } = monthRange(month);
-  const book = await getSchoolBook(supabase, schoolId);
+  const book = ownBook;
   if (!book) {
     return data({ state: "empty" as const, month }, { headers });
   }

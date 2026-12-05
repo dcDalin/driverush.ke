@@ -17,6 +17,24 @@ import { initEnv } from "~/lib/env/env.server";
 // a missing or malformed one stops it here, before it serves anything.
 initEnv();
 
+// Loaders stream their slower reads (`~/lib/stream`). Each goes through
+// `stream()`, which never rejects; this is the net under that rule. A
+// promise that rejects before React Router has taken it would otherwise be
+// unhandled, and Node stops the server for that (React Router's suspense
+// guide, "Handling early rejections"). Said once in the log, never fatal.
+const NET = Symbol.for("driverush.unhandled-rejection-net");
+const proc = process as NodeJS.Process & { [NET]?: true };
+if (!proc[NET]) {
+  proc[NET] = true;
+  process.on("unhandledRejection", (reason) => {
+    console.error(
+      "Unhandled rejection (a read not passed through stream()?)",
+      reason,
+    );
+  });
+}
+
+/** How long a streamed read may take before its part shows its error state. */
 export const streamTimeout = 5_000;
 
 export default function handleRequest(

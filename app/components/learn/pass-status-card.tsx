@@ -33,6 +33,8 @@ import {
 } from "~/lib/pass/pass-status";
 import { cn } from "~/lib/utils";
 
+import { PassStatusSkeleton } from "./learn-skeleton";
+
 const DATE = new Intl.DateTimeFormat("en-KE", {
   day: "numeric",
   month: "short",
@@ -81,14 +83,7 @@ const SHELL =
 
 export function PassStatusCard({ className }: { className?: string }) {
   const entitlement = useEntitlement();
-  if (!entitlement) {
-    return (
-      <div
-        aria-hidden
-        className={cn(SHELL, "min-h-[124px] border-line bg-surface", className)}
-      />
-    );
-  }
+  if (!entitlement) return <PassStatusSkeleton className={className} />;
   return (
     <PassStatusView status={passStatus(entitlement)} className={className} />
   );

@@ -48,6 +48,7 @@ import type { Promo } from "~/lib/promos/types";
 import { privateAnswers } from "~/lib/server/private-answers.server";
 import { sameOriginPosts } from "~/lib/server/same-origin.server";
 import { securityHeaders } from "~/lib/server/security-headers.server";
+import { serverTiming } from "~/lib/server/server-timing.server";
 import { absUrl, appMeta, SITE } from "~/lib/site";
 import {
   THEME_COLOR_SCRIPT,
@@ -111,6 +112,7 @@ export function headers() {
  * about a person kept by a shared cache (`lib/server/`).
  */
 export const middleware: Route.MiddlewareFunction[] = [
+  serverTiming,
   securityHeaders,
   privateAnswers,
   sameOriginPosts,

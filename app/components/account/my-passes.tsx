@@ -133,8 +133,16 @@ export function useSwitchTrack() {
 }
 
 /** The account menu's list of passes; hidden with only one. */
-export function MyPasses({ page = false }: { page?: boolean }) {
-  const tracks = useTracks();
+export function MyPasses({
+  page = false,
+  initial,
+}: {
+  page?: boolean;
+  /** Read with the page (its loader), until the browser's copy is in. */
+  initial?: Track[];
+}) {
+  const live = useTracks();
+  const tracks = live.length > 0 ? live : (initial ?? live);
   const { ask, busy, dialog } = useSwitchTrack();
   if (tracks.length < 2) return null;
   return (

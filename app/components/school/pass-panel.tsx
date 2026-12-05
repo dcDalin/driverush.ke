@@ -17,7 +17,6 @@ import { Await, Link } from "react-router";
 import { kes } from "~/components/account/pass-offers";
 import { Icon } from "~/components/brand/icon";
 import { CheckIcon, CopyIcon, WhatsappIcon } from "~/components/brand/icons";
-import { LoadingPanel } from "~/components/brand/traffic-loader";
 import {
   Alert,
   AlertBody,
@@ -33,6 +32,11 @@ import {
   CardHeader,
   CardTitle,
 } from "~/components/ui/card";
+import {
+  SkeletonGroup,
+  SkeletonStat,
+  SkeletonTable,
+} from "~/components/ui/skeleton";
 import {
   type EarningRow,
   earningsTotals,
@@ -250,7 +254,14 @@ export function StreamedEarnings({
       <h2 className="m-0 font-display text-[19px] font-semibold tracking-tight">
         Earnings
       </h2>
-      <LoadingPanel label="Reading earnings" size="sm" />
+      <SkeletonGroup label="Reading earnings" className="grid gap-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <SkeletonStat key={i} />
+          ))}
+        </div>
+        <SkeletonTable rows={5} cols={4} />
+      </SkeletonGroup>
     </section>
   ) : null;
   return (

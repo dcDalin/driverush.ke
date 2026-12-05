@@ -1,28 +1,8 @@
 import * as React from "react";
 
-import {
-  parsePersistedProgress,
-  type SignProgress,
-  TRAINER_STORAGE_KEYS,
-} from "./pelican-progress";
-
-function subscribe(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  window.addEventListener("focus", onChange);
-  return () => {
-    window.removeEventListener("storage", onChange);
-    window.removeEventListener("focus", onChange);
-  };
-}
-
-function getSnapshot(): string {
-  return [
-    window.localStorage.getItem(TRAINER_STORAGE_KEYS.pelican) ?? "",
-    window.localStorage.getItem(TRAINER_STORAGE_KEYS["3d"]) ?? "",
-  ].join("\n");
-}
-
-const getServerSnapshot = () => null;
+import type { TRAINER_STORAGE_KEYS } from "./pelican-progress";
+import { parsePersistedProgress, type SignProgress } from "./pelican-progress";
+import { useStoreString } from "./progress/snapshot";
 
 /**
  * Saved progress for both trainers, read-only, for pages outside the trainers
@@ -34,17 +14,13 @@ export function useSignProgress(): Record<
   keyof typeof TRAINER_STORAGE_KEYS,
   SignProgress
 > | null {
-  const raw = React.useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    getServerSnapshot,
-  );
+  const pelican = useStoreString("pelican");
+  const threeD = useStoreString("signs3d");
   return React.useMemo(() => {
-    if (raw == null) return null;
-    const [pelican, threeD] = raw.split("\n");
+    if (pelican == null || threeD == null) return null;
     return {
-      pelican: parsePersistedProgress(pelican ?? null),
-      "3d": parsePersistedProgress(threeD ?? null),
+      pelican: parsePersistedProgress(pelican || null),
+      "3d": parsePersistedProgress(threeD || null),
     };
-  }, [raw]);
+  }, [pelican, threeD]);
 }
