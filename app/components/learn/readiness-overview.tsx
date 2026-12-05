@@ -55,14 +55,15 @@ import { daysLeft, today, useTestRecord } from "~/lib/test-date";
 import { useSignProgress } from "~/lib/use-sign-progress";
 import { cn } from "~/lib/utils";
 
+import { PART_NAMES, READINESS_CARD, READINESS_EYEBROW } from "./learn-frames";
 import { ReadinessSkeleton } from "./learn-skeleton";
 
 const SKILL_IDS = THEORY_SKILLS.map((s) => s.id);
 
 const PART: Record<PartId, { name: string; icon: IconDef; anchor: string }> = {
-  board: { name: "Model Town Board", icon: RoadIcon, anchor: "#learn-board" },
-  signs: { name: "Road signs", icon: PelicanIcon, anchor: "#learn-signs" },
-  theory: { name: "Driving theory", icon: BookIcon, anchor: "#learn-theory" },
+  board: { name: PART_NAMES.board, icon: RoadIcon, anchor: "#learn-board" },
+  signs: { name: PART_NAMES.signs, icon: PelicanIcon, anchor: "#learn-signs" },
+  theory: { name: PART_NAMES.theory, icon: BookIcon, anchor: "#learn-theory" },
 };
 
 /** Signs known in either trainer. */
@@ -169,13 +170,13 @@ export function ReadinessOverview({
       aria-labelledby="readiness-title"
       data-readiness={result.stage}
       style={stagger(1)}
-      className={cn(CARD, "dr-rise", className)}
+      className={cn(READINESS_CARD, "dr-rise", className)}
     >
       <div className="flex items-center gap-4 sm:gap-5">
         <Ring percent={result.overall} ready={result.ready} />
         <div className="grid min-w-0 gap-1">
           <p className="m-0 text-[12.5px] font-semibold tracking-wider text-ink-3 uppercase">
-            Ready for your NTSA test?
+            {READINESS_EYEBROW}
           </p>
           <h2
             id="readiness-title"
@@ -262,9 +263,6 @@ export function ReadinessOverview({
     </section>
   );
 }
-
-const CARD =
-  "grid gap-5 rounded-3xl border border-line bg-surface p-5 text-left shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-6";
 
 const FOCUS_LINE: Record<PartId, string> = {
   board: "The board needs the most work.",

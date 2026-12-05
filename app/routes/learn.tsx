@@ -21,6 +21,11 @@ import { LevelPicker } from "~/components/board/level-picker";
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon } from "~/components/brand/icons";
 import { WithSnapshot } from "~/components/data/with-snapshot";
+import {
+  BOARD_SECTION,
+  LEARN_SECTION as SECTION,
+  SectionHead,
+} from "~/components/learn/learn-section";
 import { LearnSigns } from "~/components/learn/learn-signs";
 import { LearnSkeleton } from "~/components/learn/learn-skeleton";
 import { PassStatusCard } from "~/components/learn/pass-status-card";
@@ -36,7 +41,7 @@ import { THEORY_COURSE } from "~/content/theory/course";
 import { signedInOf } from "~/lib/auth/gate.server";
 import { useSession } from "~/lib/auth/session";
 import { COURSE_LEVELS, levelDone } from "~/lib/board/curriculum";
-import { COURSE_UNITS, levelFree } from "~/lib/board/paywall";
+import { levelFree } from "~/lib/board/paywall";
 import { usePaywall } from "~/lib/board/use-paywall";
 import { mapTotals, totalsLine } from "~/lib/learn/course-map";
 import { stopFree } from "~/lib/lesson/theory-paywall";
@@ -73,8 +78,6 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 export function clientLoader({ serverLoader }: Route.ClientLoaderArgs) {
   return learnerClientLoader(serverLoader);
 }
-
-const SECTION = "mx-auto w-full max-w-5xl scroll-mt-20 px-5 pt-12 sm:px-9";
 
 export default function LearnPage({ loaderData }: Route.ComponentProps) {
   return (
@@ -144,8 +147,8 @@ function LearnBody() {
       >
         <SectionHead
           id="learn-board-title"
-          title="The Model Town Board"
-          line={`${COURSE_LEVELS.length} levels in ${COURSE_UNITS.length} units, then the mock test.`}
+          title={BOARD_SECTION.title}
+          line={BOARD_SECTION.line}
         />
         <LevelPicker stripClassName="top-16" showFree />
       </section>
@@ -206,27 +209,5 @@ function LearnBody() {
         </section>
       ) : null}
     </>
-  );
-}
-
-function SectionHead({
-  id,
-  title,
-  line,
-}: {
-  id: string;
-  title: string;
-  line: string;
-}) {
-  return (
-    <header className="mb-6">
-      <h2
-        id={id}
-        className="m-0 font-headline text-[clamp(32px,4.4vw,44px)] leading-[1.08] font-normal tracking-tight text-ink"
-      >
-        {title}
-      </h2>
-      <p className="m-0 mt-1.5 text-[15.5px] text-ink-3">{line}</p>
-    </header>
   );
 }

@@ -33,6 +33,7 @@ import {
 } from "~/lib/pass/pass-status";
 import { cn } from "~/lib/utils";
 
+import { PASS_SHELL } from "./learn-frames";
 import { PassStatusSkeleton } from "./learn-skeleton";
 
 const DATE = new Intl.DateTimeFormat("en-KE", {
@@ -78,9 +79,6 @@ const TONE_LOOK: Record<PassTone, Look> = {
   urgent: "danger",
 };
 
-const SHELL =
-  "relative grid gap-3 rounded-3xl border p-4 text-left shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5";
-
 export function PassStatusCard({ className }: { className?: string }) {
   const entitlement = useEntitlement();
   if (!entitlement) return <PassStatusSkeleton className={className} />;
@@ -116,7 +114,7 @@ export function PassStatusView({
       data-pass={status.kind}
       data-tone={look}
       style={stagger(0)}
-      className={cn(SHELL, "dr-rise", l.card, className)}
+      className={cn(PASS_SHELL, "dr-rise", l.card, className)}
     >
       <div className="flex items-start gap-3">
         <span
