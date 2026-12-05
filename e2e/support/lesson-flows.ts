@@ -6,7 +6,7 @@
  * must be watched first. Not a fast way through: every step is the
  * learner's, so the lesson saves and scores it as it would theirs.
  */
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /** Buttons inside a step that are not answers: words to look up, replays. */
 const NOT_ANSWERS = /see what|Watch again|Slow motion|means/i;
@@ -16,6 +16,25 @@ async function enabled(page: Page, name: RegExp) {
   if ((await button.count()) === 0) return null;
   if (!(await button.isVisible()) || !(await button.isEnabled())) return null;
   return button;
+}
+
+/**
+ * The first visible button that is an answer. By its accessible name, not
+ * only its text: "Watch again" and "Slow motion" are icon buttons whose
+ * name is an `aria-label`.
+ */
+async function firstAnswer(buttons: Locator) {
+  const n = await buttons.count();
+  for (let i = 0; i < n; i += 1) {
+    const button = buttons.nth(i);
+    const name =
+      (await button.getAttribute("aria-label")) ??
+      (await button.textContent()) ??
+      "";
+    if (NOT_ANSWERS.test(name)) continue;
+    if (await button.isVisible()) return button;
+  }
+  return null;
 }
 
 /**
@@ -45,11 +64,10 @@ export async function playLesson(
     }
     // A question waiting for an answer: the first one it offers.
     const step = page.locator('[data-block][aria-current="step"]');
-    const answer = step
-      .getByRole("button", { disabled: false, pressed: false })
-      .filter({ hasNotText: NOT_ANSWERS })
-      .first();
-    if ((await answer.count()) > 0 && (await answer.isVisible())) {
+    const answer = await firstAnswer(
+      step.getByRole("button", { disabled: false, pressed: false }),
+    );
+    if (answer) {
       await answer.click();
       await page.waitForTimeout(150);
       continue;

@@ -25,7 +25,8 @@ import {
 //   phone, phone-personas
 //             the journeys DriveRush is built for, again on a phone's screen
 //             (a Pixel 7: touch, a narrow screen, a mobile browser): signing
-//             up, reading a level, progress, buying a pass, a school
+//             up, reading a level, progress, buying a pass, joining a
+//             school by its code, looking after the account, a school
 //             following practice, a branch admin's day, the paywall, the
 //             leaderboards, inviting a friend, a lesson's scene.
 //
@@ -95,7 +96,7 @@ export default defineConfig({
     {
       name: "phone-personas",
       testMatch:
-        /personas\/(learner-buys-a-pass|school-follows-practice|branch-admin-runs-students|paywall|leaderboards|learner-invites-a-friend|watch-first)\.spec\.ts$/,
+        /personas\/(learner-buys-a-pass|learner-subscribes|learner-account|school-follows-practice|branch-admin-runs-students|paywall|leaderboards|learner-invites-a-friend|watch-first)\.spec\.ts$/,
       use: {
         ...devices["Pixel 7"],
         baseURL: `http://localhost:${PERSONAS_PORT}`,
