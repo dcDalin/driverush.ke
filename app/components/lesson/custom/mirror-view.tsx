@@ -20,6 +20,7 @@ import { pickScore } from "~/lib/lesson/score";
 import { AnswerButton, type AnswerState, Prompt } from "../kit/parts";
 import { useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
+import { SceneBillboard } from "../world3d/brand-billboard";
 import type { Shot } from "../world3d/camera";
 import type { CastMember, StandingThing } from "../world3d/cast";
 import type { GroundSpec } from "../world3d/flat-ground";
@@ -264,11 +265,14 @@ export function MirrorView({
         cast={castFor(at, hazard)}
         standing={STANDING}
         playback={STILL}
-        extras={() => (
+        extras={(_clock, tier) => (
           <>
             <SeeCones />
             <RoadPaint strokes={PAINT_STROKES} metre={UNIT} />
             <Acacias x0={-40} x1={-6} z0={-60} z1={90} count={10} seed={21} />
+            {/* A billboard on your verge, past the dukas ahead, facing the
+                traffic coming up your side and turned in toward it. */}
+            <SceneBillboard x={3} z={-24} turn={0.6} scale={0.55} tier={tier} />
             <Acacias x0={47} x1={75} z0={-60} z1={90} count={8} seed={22} />
             {shown.map((m) => (
               <MirrorCone

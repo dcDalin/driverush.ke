@@ -35,6 +35,7 @@ import {
   FollowCamera,
   H,
   roadside,
+  RoadsideBillboards,
 } from "../world3d/overtake-world";
 import { SceneStage } from "../world3d/scene-stage";
 import type { TeachMoment } from "../world3d/teach";
@@ -157,7 +158,20 @@ export function KeepLeft({
         cue={null}
         done={active && watched}
         onReady={onReady}
-        extras={(clock) => <FollowCamera shot={SHOT} clock={clock} />}
+        extras={(clock, tier) => (
+          <>
+            <FollowCamera shot={SHOT} clock={clock} />
+            {/* One board a loop (three strips), between the round tree
+                and the small one, so the loop has no seam. */}
+            <RoadsideBillboards
+              every={3 * STRIP}
+              at={232}
+              from={-700}
+              to={2000}
+              tier={tier}
+            />
+          </>
+        )}
       />
     </div>
   );

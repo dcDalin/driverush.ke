@@ -16,6 +16,7 @@ import { CROSSING, CROSSING_WAITING } from "~/lib/lesson/crossing-physics";
 import { METRE } from "~/lib/lesson/sim/drive";
 import type { LiveRun } from "~/lib/lesson/sim/live-run";
 
+import { FACES_TRAFFIC, SceneBillboard } from "./brand-billboard";
 import type { Shot } from "./camera";
 import type { CastMember, StandingThing } from "./cast";
 import type { Paint } from "./flat-ground";
@@ -212,11 +213,21 @@ export function CrossingStage({
       run={run}
       playback={{ key: playKey, duration: shown.seconds, finished }}
       flagSlot={flagSlot}
-      extras={() => (
+      extras={(_clock, tier) => (
         <>
           {/* Power poles along the far pavement, acacias back in the grass. */}
           <PowerLine x0={-30} x1={75} z={(ROAD.top - 14) / METRE + 0.35} />
           <Acacias x0={-45} x1={85} z0={-38} z1={-12} count={10} />
+          {/* A billboard on the plot between the first duka and the
+              block, well before the crossing (never by it), facing the
+              traffic coming along your lane. */}
+          <SceneBillboard
+            x={88 / METRE}
+            z={BUILDING_Y / METRE - 4}
+            turn={FACES_TRAFFIC}
+            scale={0.42}
+            tier={tier}
+          />
         </>
       )}
     />

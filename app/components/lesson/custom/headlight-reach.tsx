@@ -230,6 +230,7 @@ export function HeadlightReach({
                 items={ROADSIDE}
                 tier={tier}
                 clock={clock}
+                night
               />
               <Headlamps
                 x={NOSE}

@@ -65,6 +65,7 @@ import { useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
 import type { Clock } from "../world3d/actors";
 import { useClockValue } from "../world3d/block-clock";
+import { FACES_TRAFFIC, SceneBillboard } from "../world3d/brand-billboard";
 import type { Shot } from "../world3d/camera";
 import type { CastMember, StandingThing } from "../world3d/cast";
 import {
@@ -538,6 +539,16 @@ function Road({
       flagSlot={(f) => <SceneFlag delay={f.delay}>{f.text}</SceneFlag>}
       extras={(clock, tier) => (
         <>
+          {/* A billboard on a plot behind the far shops, its panel over
+              their roofs, well before the stop line (never in the
+              junction), facing the traffic coming along your lane. */}
+          <SceneBillboard
+            x={m(135)}
+            z={m(-60)}
+            turn={FACES_TRAFFIC}
+            scale={0.55}
+            tier={tier}
+          />
           <SignalPost
             x={MINE.x}
             z={MINE.z}

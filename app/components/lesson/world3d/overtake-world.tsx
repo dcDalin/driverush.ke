@@ -15,10 +15,12 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import type * as THREE from "three";
 
+import type { BoardTier } from "~/lib/board/quality";
 import { BROKEN, ROAD_SPEED } from "~/lib/lesson/overtake";
 import { METRE } from "~/lib/lesson/sim/drive";
 
 import type { Clock } from "./actors";
+import { FACES_TRAFFIC, SceneBillboard } from "./brand-billboard";
 import { frame, isPerspective, type Shot } from "./camera";
 import type { CastMember, StandingThing } from "./cast";
 import { FlatGround, type GroundSpec, slabHeightAt } from "./flat-ground";
@@ -193,6 +195,48 @@ export function roadside(
     out.push(...stretch(k * period, period));
   }
   return out;
+}
+
+/**
+ * The billboards along a looping road (owner, 2026-12-05: "subtly push the
+ * brand"): one every `every` units, at the same spot (`at`) each time, so
+ * the loop has no seam. `every` must be a whole number of the roadside's
+ * strips and divide the loop's own distance: the overtaking road's strip
+ * (1200), the keep-left film's loop (three of its 312 strips). In the road
+ * reserve between two trees, facing the traffic coming along your lane
+ * (`FACES_TRAFFIC`). Never one a short strip: every 31 m would shout.
+ */
+export function RoadsideBillboards({
+  every,
+  at,
+  from,
+  to,
+  tier,
+}: {
+  every: number;
+  at: number;
+  from: number;
+  to: number;
+  tier: BoardTier;
+}) {
+  const spots: number[] = [];
+  for (let k = Math.floor(from / every); k * every < to; k += 1) {
+    spots.push(k * every + at);
+  }
+  return (
+    <>
+      {spots.map((x) => (
+        <SceneBillboard
+          key={x}
+          x={x / METRE}
+          z={-42 / METRE}
+          turn={FACES_TRAFFIC}
+          scale={0.7}
+          tier={tier}
+        />
+      ))}
+    </>
+  );
 }
 
 /** Boda bodas parked at the trading centres, their riders waiting for fares. */

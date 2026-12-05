@@ -48,6 +48,7 @@ import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
 import { whyWith } from "../why";
 import { type Clock, Vehicle } from "../world3d/actors";
+import { FACES_TRAFFIC, SceneBillboard } from "../world3d/brand-billboard";
 import type { Shot } from "../world3d/camera";
 import type { CastMember, StandingThing } from "../world3d/cast";
 import { StreetLight } from "../world3d/dukas";
@@ -304,6 +305,16 @@ function Crossroads3D({
       <StreetLight
         position={[m(RIGHT + 8), 0.15, m(BOTTOM + 60)]}
         rotation={-Math.PI / 2}
+        tier={tier}
+      />
+      {/* A billboard on a plot behind the far side's houses, well along
+          the road from the crossroads, facing the traffic leaving it
+          eastward on that side. */}
+      <SceneBillboard
+        x={m(392)}
+        z={m(-6)}
+        turn={FACES_TRAFFIC}
+        scale={0.5}
         tier={tier}
       />
       {children}

@@ -28,6 +28,11 @@ import type { BoardTier } from "~/lib/board/quality";
 import type { Track } from "~/lib/lesson/sim/track";
 
 import { Boda, type Clock, SceneMetre } from "./actors";
+import {
+  BrandBillboard,
+  FACES_TRAFFIC,
+  useBillboardAd,
+} from "./brand-billboard";
 import { frame, isPerspective, type Shot } from "./camera";
 import { type StandingThing, StandingView } from "./cast";
 import { type PropName, PROPS } from "./catalog";
@@ -170,7 +175,9 @@ export type RoadsideItem =
       z: number;
       heading?: number;
     }
-  | { kind: "boda"; x: number; z: number; heading: number };
+  | { kind: "boda"; x: number; z: number; heading: number }
+  /** A roadside billboard set back in the grass (`brand-billboard.tsx`). */
+  | { kind: "billboard"; x: number; brand: "school" | "driverush" };
 
 /**
  * A Kenyan roadside from `from` to `to` (m): in each town a row of dukas
@@ -277,6 +284,21 @@ export function kenyanRoadside(
       { kind: "acacias-near", x0: a, x1: b, seed: seed * 23 + i },
     ),
   );
+  // One billboard at most, where Kenyan highway boards stand (owner,
+  // 2026-12-05: "don't overdo it, realism is of utmost importance"): in
+  // the open stretch on the approach to the first trading centre, 30 to
+  // 50 m before its first duka, when that stretch is long enough.
+  const first = [...towns].sort((p, q) => p[0] - q[0])[0];
+  const approach = first
+    ? gaps.find(([a, b]) => b <= first[0] && b - a >= 45)
+    : undefined;
+  if (approach) {
+    items.push({
+      kind: "billboard",
+      x: approach[1] - 30 - noise(seed * 61) * 20,
+      brand: "school",
+    });
+  }
   items.push({ kind: "power", x0: from, x1: to });
   return items;
 }
@@ -293,27 +315,31 @@ export function Roadside({
   items,
   tier,
   clock,
+  night = false,
 }: {
   road: LabRoad;
   items: readonly RoadsideItem[];
   tier: BoardTier;
   clock: Clock;
+  /** Dark: a billboard's face is lit by its own floodlights. */
+  night?: boolean;
 }) {
   const metre = React.useContext(SceneMetre);
   const { far, near } = roadEdges(road);
   const flat = React.useCallback(() => 0, []);
-  // No hoarding on these roads: the visit's ad goes on a duka's board, when
-  // the road has one.
+  // Where the visit's ad can go: a duka's board, when the road has one,
+  // and its first billboard, when it has one.
   const adPlaces = React.useMemo(
     () =>
       placesForBuildings(
         items.flatMap((item) =>
           item.kind === "building" ? [item.building] : [],
         ),
-        false,
+        items.some((item) => item.kind === "billboard"),
       ),
     [items],
   );
+  const ad = useBillboardAd(adPlaces);
   return (
     <LessonAdPlaces value={adPlaces}>
       <group>
@@ -412,6 +438,22 @@ export function Roadside({
                   key={i}
                   track={still(item.x, item.z, item.heading, metre)}
                   clock={clock}
+                  tier={tier}
+                />
+              );
+            case "billboard":
+              return (
+                <BrandBillboard
+                  key={i}
+                  x={item.x}
+                  // In the road reserve, just past the shoulder and the
+                  // power line, a highway board's full height.
+                  z={far - SHOULDER - 3.5}
+                  turn={FACES_TRAFFIC}
+                  scale={0.75}
+                  brand={item.brand}
+                  ad={item.brand === "school" ? ad : null}
+                  lit={night}
                   tier={tier}
                 />
               );

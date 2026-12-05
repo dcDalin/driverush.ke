@@ -527,6 +527,33 @@ each vehicle's numbers.
   once the car has turned the way it signalled and straightened up. Hazard
   lights are both sides at once (the triangle lab's car). Never draw
   lamps of your own.
+- **Billboards** (owner, 2026-12-05: "subtly push the brand", then
+  "realistic billboard placement please, not just to push the liveries"
+  and "don't overdo it, realism is of utmost importance";
+  `world3d/brand-billboard.tsx`, the cabin's steel billboard model,
+  `BILLBOARD_FILE`). Where one stands, as on Kenyan roads:
+  - a street scene only on a main road through a trading centre (a duka or
+    a block in it), and about half of those (`streetHasBillboard`, by the
+    scene's own words: 23 of 56); never a street of houses;
+  - one by each junction, crossing and traffic-light scene, the overtaking
+    road one a strip and the keep-left film one a loop
+    (`RoadsideBillboards`, the same spot each time, so the loop has no
+    seam), the triangle lab past the trading centre ahead, the mirrors lab
+    up the road on your verge;
+  - a lab road at most one, 30 to 50 m before its first trading centre,
+    when the open approach is long enough; at night lit by its own
+    floodlights (`Roadside night`);
+  - none in a hotspot picture: a board there is a false thing to tap.
+
+  How it stands: in a town on a plot behind the shops, the panel over their
+  roofs; on open road in the road reserve past the shoulder; never squared
+  up to the camera, but faced to the traffic coming at it on its side and
+  turned about 35° in toward the road (`FACES_TRAFFIC`); at least 10 m from
+  a junction's mouth, a crossing or a stop line (`CLEAR_OF_JUNCTIONS`). A
+  board carries a free learner's paid ad when the visit's ad touch is the
+  billboard, else the visit's school (its banner, or its logo and name),
+  else DriveRush. Stills are taken with `?promos=off`, so theirs carry
+  DriveRush. Counted as `sponsorShown(…, "billboard")` or `promoShown`.
 - **Close shots** bring the camera's near plane in with them
   (`director.tsx`, `fitNear`): a wide framing's near plane, metres out,
   cut the car's body and the road away when the opening came down to it.

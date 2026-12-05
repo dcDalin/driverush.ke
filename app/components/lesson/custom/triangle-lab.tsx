@@ -35,6 +35,7 @@ import type { Key } from "~/lib/lesson/sim/track";
 import { Prompt } from "../kit/parts";
 import { useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
+import { FACES_TRAFFIC, SceneBillboard } from "../world3d/brand-billboard";
 import type { Shot } from "../world3d/camera";
 import type { CastMember, StandingThing } from "../world3d/cast";
 import type { GroundSpec, Pt } from "../world3d/flat-ground";
@@ -579,6 +580,15 @@ function Roadside({
       <Acacias x0={150} x1={300} z0={14} z1={30} count={9} seed={3} />
       <Acacias x0={40} x1={98} z0={40} z1={150} count={7} seed={5} />
       <Acacias x0={128} x1={160} z0={112} z1={160} count={4} seed={8} />
+      {/* A billboard on a plot past the trading centre ahead, facing the
+          traffic coming along your lane, well clear of the bend. */}
+      <SceneBillboard
+        x={440 / U}
+        z={40 / U}
+        turn={FACES_TRAFFIC}
+        scale={0.5}
+        tier={tier}
+      />
       <DraggableTriangle side="behind" metres={behind} drag={drag}>
         <WarningTriangle
           x={back.x / U}

@@ -60,6 +60,7 @@ import {
   passGround,
   ROAD,
   roadside,
+  RoadsideBillboards,
 } from "../world3d/overtake-world";
 import { SceneFlag } from "../world3d/scene-flag";
 import { SceneStage } from "../world3d/scene-stage";
@@ -659,6 +660,14 @@ function PassTask({
         extras={(clock, tier) => (
           <>
             <FollowCamera shot={SHOT} clock={clock} />
+            <RoadsideBillboards
+              every={LINE_STRIP}
+              // Between two trees past the trading centre (`stretch`).
+              at={752}
+              from={-600}
+              to={LINE_STRIP + VIEW + 900}
+              tier={tier}
+            />
             {phase === "waiting" && !over ? null : (
               <YourMove
                 track={yours}

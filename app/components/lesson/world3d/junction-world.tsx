@@ -36,6 +36,7 @@ import { KIND, METRE } from "~/lib/lesson/sim/drive";
 import type { Key, Track } from "~/lib/lesson/sim/track";
 
 import { Boda, type Clock, Vehicle } from "./actors";
+import { FACES_TRAFFIC, SceneBillboard } from "./brand-billboard";
 import type { Shot } from "./camera";
 import type { CastMember, GroundAt, StandingThing } from "./cast";
 import type { VehicleName } from "./catalog";
@@ -572,6 +573,16 @@ export function JunctionStage({
           {/* Power poles along the far pavement, acacias back in the grass. */}
           <PowerLine x0={-30} x1={70} z={56 / METRE + 0.35} />
           <Acacias x0={-45} x1={80} z0={-34} z1={-8} count={10} />
+          {/* A billboard on a plot behind the far dukas, its panel over
+              their roofs, well past the side road's mouth, facing the
+              traffic coming along the far lane. */}
+          <SceneBillboard
+            x={335 / METRE}
+            z={BUILDING_Y / METRE - 8}
+            turn={FACES_TRAFFIC}
+            scale={0.55}
+            tier={tier}
+          />
           {/* The sign: on your left, set back down the side road, so it
               never stands over the line or the turn. */}
           <RoadSign

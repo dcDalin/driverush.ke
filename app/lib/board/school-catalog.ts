@@ -83,6 +83,8 @@ export type SponsorPlace =
   | "credit"
   /** Named on screen during the opening turn round the car. */
   | "showcase"
+  /** A roadside billboard in a lesson scene (`world3d/brand-billboard.tsx`). */
+  | "billboard"
   /** The site footer's row of schools on the board. */
   | "footer"
   /** The About page's section on the schools. */

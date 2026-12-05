@@ -14,7 +14,12 @@ import {
   type StreetScene,
 } from "~/lib/lesson/street/street";
 
-import { Billboard, useBillboardAd } from "./billboard";
+import {
+  BrandBillboard,
+  CLEAR_OF_JUNCTIONS,
+  FACES_TRAFFIC,
+  useBillboardAd,
+} from "./brand-billboard";
 import type { Shot } from "./camera";
 import type { CastMember, StandingThing } from "./cast";
 import {
@@ -58,7 +63,25 @@ export type StreetPlay = {
   sightFrom?: number;
 };
 
-/** Where a hoarding stands (units): 3 m behind the far pavement's back edge. */
+/**
+ * Whether a street scene has a billboard: only a main road through a
+ * trading centre (a duka or a block stands in it), and about half of
+ * those, the same ones every time (by the scene's own words). A street of
+ * houses has none; nor does every town street in real life.
+ */
+export function streetHasBillboard(
+  label: string,
+  kinds: readonly string[],
+): boolean {
+  if (!kinds.some((k) => k !== "house")) return false;
+  let h = 0;
+  for (let i = 0; i < label.length; i += 1) {
+    h = (h * 31 + label.charCodeAt(i)) >>> 0;
+  }
+  return h % 2 === 0;
+}
+
+/** Where the billboard stands (units): 6 m behind the far pavement's back edge. */
 const HOARDING_Y = STREET.pavement.far - 3 * STREET.metre - 30;
 
 /** Where a far-side building's middle stands (units): its front 2 m behind the pavement. */
@@ -168,42 +191,55 @@ export function StreetStage({
         ),
     [scene.props],
   );
-  // A paid ad's hoarding, for a learner shown promotions: behind the far
-  // verge, where the scene's own things stand least.
-  // Where this street has room for the visit's ad: the hoarding always, a
-  // duka's board only when a duka or block stands in the scene.
-  const adPlaces = React.useMemo(
+  // A billboard stands where Kenyan ones do (owner, 2026-12-05: "don't
+  // overdo it, realism is of utmost importance"): on a main road through a
+  // trading centre (a duka or a block in the scene), and not on every one
+  // (`streetHasBillboard`). It carries a free learner's paid ad when the
+  // visit's ad touch is the billboard, else the visit's school, else
+  // DriveRush (`brand-billboard.tsx`). Where this street has room for the
+  // visit's ad: its billboard if it has one, a duka's board if it has one.
+  const kinds = React.useMemo(
     () =>
-      placesForBuildings(
-        standing.flatMap((p) =>
-          p.name in BUILDINGS ? [BUILDINGS[p.name as BuildingName]] : [],
-        ),
-        true,
+      standing.flatMap((p) =>
+        p.name in BUILDINGS ? [BUILDINGS[p.name as BuildingName]] : [],
       ),
     [standing],
   );
+  const hasBoard = streetHasBillboard(scene.label, kinds);
+  const adPlaces = React.useMemo(
+    () => placesForBuildings(kinds, hasBoard),
+    [kinds, hasBoard],
+  );
   const ad = useBillboardAd(adPlaces);
   const hoarding = React.useMemo(() => {
-    if (!ad) return null;
     const far = (scene.props ?? []).filter((p) => p.y < STREET.road.top);
+    // Clear of a side road's mouth (`CLEAR_OF_JUNCTIONS`).
+    const side = scene.layout?.sideRoad;
+    const clear = (x: number) =>
+      !side ||
+      Math.abs(x - side.x) > side.width / 2 + CLEAR_OF_JUNCTIONS * STREET.metre;
     let best = { x: 0, room: -1 };
-    for (const x of [70, 150, 230, 310, 380]) {
+    for (const x of [-10, 70, 150, 230, 310, 380].filter(clear)) {
       const room = Math.min(...far.map((p) => Math.abs(p.x - x)), 999);
       if (room > best.room) best = { x, room };
     }
     return { x: best.x / STREET.metre, z: HOARDING_Y / STREET.metre };
-  }, [ad, scene.props]);
+  }, [scene.props]);
   const { pathname } = useLocation();
   return (
     <LessonAdPlaces value={adPlaces}>
       <SceneStage
         extras={
-          ad && hoarding
-            ? () => (
-                <Billboard
+          hasBoard
+            ? (_clock, tier) => (
+                <BrandBillboard
                   ad={ad}
                   x={hoarding.x}
                   z={hoarding.z}
+                  // On a plot behind the far shops, facing the traffic
+                  // coming along your lane.
+                  turn={FACES_TRAFFIC}
+                  tier={tier}
                   lesson={pathname}
                 />
               )
