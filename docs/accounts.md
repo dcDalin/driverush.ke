@@ -69,17 +69,17 @@ request's client, so the session's cookies go back on the answer, and a
 finished sign-in loads the whole page again at `next` (`redirectDocument`) so
 the browser's Supabase client reads the new session.
 
-| Page               | Does                                                                                                  |
-| ------------------ | ----------------------------------------------------------------------------------------------------- |
-| `/sign-in`         | Google first (`VITE_AUTH_GOOGLE=on`), then email and password; an unconfirmed account gets a new code |
-| `/sign-up`         | Google, or email and password; the code goes to the email                                             |
-| `/sign-up/confirm` | The 6-digit code; "Send a new code"                                                                   |
-| `/forgot-password` | Emails a code; says the same whether or not the email has an account                                  |
-| `/reset-password`  | The code and the new password in one step, then a password sign-in (staff keep their roles)           |
-| `/auth/google`     | Starts Google's round trip on the server (PKCE)                                                       |
-| `/auth/callback`   | Swaps Google's code for a session on the server, then `next`                                          |
-| `/sign-out`        | Ends the session, then `/`; the phone's progress and saved pages are cleared                          |
-| `/welcome`         | Onboarding: name, username, public or private                                                         |
+| Page               | Does                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| `/sign-in`         | Google first, then email and password; an unconfirmed account gets a new code               |
+| `/sign-up`         | Google, or email and password; the code goes to the email                                   |
+| `/sign-up/confirm` | The 6-digit code; "Send a new code"                                                         |
+| `/forgot-password` | Emails a code; says the same whether or not the email has an account                        |
+| `/reset-password`  | The code and the new password in one step, then a password sign-in (staff keep their roles) |
+| `/auth/google`     | Starts Google's round trip on the server (PKCE)                                             |
+| `/auth/callback`   | Swaps Google's code for a session on the server, then `next`                                |
+| `/sign-out`        | Ends the session, then `/`; the phone's progress and saved pages are cleared                |
+| `/welcome`         | Onboarding: name, username, public or private                                               |
 
 The address a code went to rides between pages in a signed, httpOnly cookie
 (`dr_pending_email`, an hour; `app/lib/auth/auth-flow.server.ts`), never the

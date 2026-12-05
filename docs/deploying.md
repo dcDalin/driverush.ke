@@ -43,9 +43,9 @@ account, key and setting each environment needs, and where each one goes.
 5. The site: `vercel pull`, `vercel build`, `vercel deploy --prebuilt`, with
    that environment's Vercel settings. Staging is aliased to
    staging.driverush.ke. Vercel's own Git deploys are off for `staging` and
-   `main` (`vercel.json`), so the site never runs ahead of its database.
-   Other branches still get Vercel previews, with no Supabase settings
-   (accounts off).
+   `main`, and for every other branch (`vercel.json`): the site never runs
+   ahead of its database, and a build without every setting fails
+   (`app/lib/env/schema.ts`), so there are no settings-less previews.
 
 The production job waits for a reviewer you name in the `production`
 environment.
@@ -73,8 +73,8 @@ shared.
 | Project ref           | from the project's URL  | from the project's URL | GitHub variables `STAGING_PROJECT_REF`, `PRODUCTION_PROJECT_REF` (repository) and `SUPABASE_PROJECT_REF` (each environment) |
 | Database password     | Settings, Database      | Settings, Database     | GitHub secret `SUPABASE_DB_PASSWORD` (each environment)                                                                     |
 | Personal access token | one for both            | (shared)               | GitHub secret `SUPABASE_ACCESS_TOKEN` (repository); Account, Access Tokens                                                  |
-| Project URL           | Settings, API           | Settings, API          | Vercel `SUPABASE_URL`, `VITE_SUPABASE_URL`; staging also GitHub variable `STAGING_SUPABASE_URL`                             |
-| Publishable key       | Settings, API Keys      | Settings, API Keys     | Vercel `SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PUBLISHABLE_KEY`; staging also GitHub variable `STAGING_PUBLISHABLE_KEY`  |
+| Project URL           | Settings, API           | Settings, API          | Vercel `SUPABASE_URL`; staging also GitHub variable `STAGING_SUPABASE_URL`                                                  |
+| Publishable key       | Settings, API Keys      | Settings, API Keys     | Vercel `SUPABASE_PUBLISHABLE_KEY`; staging also GitHub variable `STAGING_PUBLISHABLE_KEY`                                   |
 | Secret (service) key  | Settings, API Keys      | Settings, API Keys     | Vercel `SUPABASE_SERVICE_ROLE_KEY`; staging also GitHub secret `STAGING_SERVICE_ROLE_KEY`                                   |
 | Connection string     | Connect, Session pooler | not needed             | staging GitHub secret `STAGING_DB_URL` (port 5432, the session pooler: the direct host is IPv6 only)                        |
 
@@ -158,29 +158,37 @@ so set it once.
 ### 5. Vercel (project `driverush-ke`)
 
 Environment variables. "Preview" means the Preview scope limited to the
-branch `staging`, so feature previews never reach the staging database.
-`VITE_` values are read at build time: a change needs a new deploy.
+branch `staging`, so nothing else reaches the staging database. Every one is
+required (`app/lib/env/schema.ts`, described in `.env.example`): the build
+and the server refuse to run without a complete, well-formed set, and say
+which are missing. Check a set before deploying with
+`npm run env:check -- --mode production` against a pulled `.env.production`.
+Nothing is a `VITE_` variable: the browser is handed its public values by
+the server, so a change needs a redeploy only to restart the functions.
 
-| Name                                                                                             | Staging (Preview, branch `staging`)    | Production                      |
-| ------------------------------------------------------------------------------------------------ | -------------------------------------- | ------------------------------- |
-| `SUPABASE_URL`, `VITE_SUPABASE_URL`                                                              | staging project URL                    | production project URL          |
-| `SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PUBLISHABLE_KEY`                                      | staging publishable key                | production publishable key      |
-| `SUPABASE_SERVICE_ROLE_KEY`                                                                      | staging secret key                     | production secret key           |
-| `SESSION_SECRET`, `HONEYPOT_SECRET`                                                              | 32+ random characters each             | different 32+ random characters |
-| `APP_ORIGIN`                                                                                     | `https://staging.driverush.ke`         | `https://driverush.ke`          |
-| `CRON_SECRET`                                                                                    | 16+ random characters                  | 16+ random characters           |
-| `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`                                                 | test keys                              | live keys                       |
-| `RESEND_API_KEY`, `EMAIL_FROM`                                                                   | as above                               | as above                        |
-| `EMAIL_TOKEN_SECRET`                                                                             | the staging GitHub secret's value      | the production one's value      |
-| `VITE_AUTH_GOOGLE`                                                                               | `on`                                   | `on`                            |
-| `VITE_APP_ENV`                                                                                   | `staging`                              | (not set)                       |
-| `VITE_PUBLIC_POSTHOG_PROJECT_TOKEN`, `VITE_PUBLIC_POSTHOG_HOST`, `VITE_PUBLIC_GA_MEASUREMENT_ID` | optional (events are labelled staging) | as today                        |
+| Name                                    | Staging (Preview, branch `staging`) | Production                        |
+| --------------------------------------- | ----------------------------------- | --------------------------------- |
+| `APP_ENV`                               | `staging`                           | `production`                      |
+| `APP_ORIGIN`                            | `https://staging.driverush.ke`      | `https://driverush.ke`            |
+| `SUPABASE_URL`                          | staging project URL                 | production project URL            |
+| `SUPABASE_PUBLISHABLE_KEY`              | staging publishable key             | production publishable key        |
+| `SUPABASE_SERVICE_ROLE_KEY`             | staging secret key                  | production secret key             |
+| `SESSION_SECRET`, `HONEYPOT_SECRET`     | 32+ random characters each          | different 32+ random characters   |
+| `PAYSTACK_SECRET_KEY`                   | `sk_test_…` (refused: `sk_live_`)   | `sk_live_…` (refused: `sk_test_`) |
+| `PAYSTACK_WEBHOOK_SECRET`               | test `whsec_…`                      | live `whsec_…`                    |
+| `EMAIL_FROM`, `RESEND_API_KEY`          | as above (`re_…`, required)         | as above (`re_…`, required)       |
+| `EMAIL_TOKEN_SECRET`                    | the staging GitHub secret's value   | the production one's value        |
+| `CRON_SECRET`                           | 16+ random characters               | 16+ random characters             |
+| `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST` | the DriveRush project's             | the DriveRush project's           |
+| `GA_MEASUREMENT_ID`                     | the DriveRush (dev) property        | the DriveRush property            |
 
-Never set `MAILPIT_URL` or `PAYSTACK_API_BASE` on Vercel.
+Never set `MAILPIT_URL` or `PAYSTACK_API_BASE` on Vercel: staging and
+production send email through Resend only, and `PAYSTACK_API_BASE` is for
+the end-to-end stand-in.
 
-A learner joins a school by paying it (owner, 2026-11-30). The paywall has
-no switch of its own (owner, 2026-12-03): it is on wherever accounts are,
-and passes are for sale wherever `PAYSTACK_SECRET_KEY` is set.
+A learner joins a school by paying it (owner, 2026-11-30). Nothing has a
+switch (owner, 2026-12-03 for the paywall, 2026-12-05 for the rest): passes,
+theory and Google sign-in are always on.
 
 Project settings:
 

@@ -8,9 +8,9 @@ they are built the way they are, and what to keep when changing them.
 (`/sign-up?next=<where they were going>`); nothing is playable signed out. A
 signed-in visitor is sent from `/` to `/home` ("What should we do today?")
 before it paints. The sections below keep their order and their words; only
-where the buttons lead changed. One page for every build: theory on (`VITE_THEORY=on`)
-adds a section and a tile; a build with accounts adds what is free and what
-the pass opens (the paywall has no switch of its own, owner 2026-12-03).
+where the buttons lead changed. One page for every build, with theory's
+section and tile and what is free and what the pass opens (nothing has a
+switch, owner 2026-12-03 and 2026-12-05).
 
 ## The order: board, signs, theory
 

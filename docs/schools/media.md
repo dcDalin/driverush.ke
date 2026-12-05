@@ -272,8 +272,7 @@ The board shows plain cars in production until these steps are done:
 
 1. Create the hosted project.
 2. Push the baseline.
-3. Set the Vercel env: `SUPABASE_*`, `VITE_SUPABASE_*` and
-   `SUPABASE_SERVICE_ROLE_KEY`. The logo upload needs the service role key.
+3. Set the Vercel env (every value in `.env.example`; [deploying](../deploying.md)).
 4. Create the six schools in the console.
 5. For each school, run `npm run livery:publish <slug> -- --hosted`, then
    **Publish**.

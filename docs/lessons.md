@@ -5,8 +5,7 @@ time, the way Brilliant and Duolingo teach (and Gonasi before them): a bar of
 segments on top, one thing to do per block, feedback on every answer, Continue
 to the next block. DriveRush writes every lesson; schools never edit them.
 
-The course is built behind `VITE_THEORY=on` (`.claude/launch.json` has
-`dev-theory`). Off, `/theory` is not found, but the preview below works.
+The course is part of every build (owner, 2026-12-05: no switch).
 
 ## Where things are
 

@@ -790,24 +790,32 @@ kick every minute, the daily notifications, the prune), described in
 
 ## 13. Environment
 
-From `.env.example` and the code that reads each value.
+One checked set (`app/lib/env/schema.ts`), every value required in every
+environment and described in `.env.example`. `npm run dev`, `npm run build`
+(`vite.config.ts`) and the server's start (`app/entry.server.tsx`) refuse
+to run without it; `npm run env:check` checks `.env` alone. Server code
+reads `getServerEnv()` (`app/lib/env/env.server.ts`); the browser reads its
+public part from the page's `window.ENV` (`clientEnv()`,
+`app/lib/env/client.ts`). There are no switches and no `VITE_` settings.
 
-| Variable                                                                       | Read by                                                             | Needed when                                                                                               |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`                                     | `app/database/env.server.ts`                                        | accounts are on (every server)                                                                            |
-| `SUPABASE_SERVICE_ROLE_KEY`                                                    | `app/database/supabase/service.server.ts`                           | the payment flow, a bank request, a logo upload, the nightly job                                          |
-| `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`                           | `app/database/env.client.ts`                                        | at build; without them the build has accounts off                                                         |
-| `VITE_AUTH_GOOGLE`                                                             | `app/lib/auth/sign-in.ts`                                           | `on` shows Google sign-in                                                                                 |
-| `PAYSTACK_SECRET_KEY`                                                          | `app/lib/payments/env.server.ts`                                    | passes on sale; without it `/pass` says they are not and nothing calls Paystack                           |
-| `PAYSTACK_WEBHOOK_SECRET`                                                      | same                                                                | the webhook's timestamped signature (else the older one signed with the secret key)                       |
-| `RESEND_API_KEY`, `EMAIL_FROM`                                                 | `app/lib/email/send.server.ts`                                      | real emails; `EMAIL_FROM` on a domain verified in Resend                                                  |
-| `MAILPIT_URL`                                                                  | same                                                                | locally, with no Resend key                                                                               |
-| `EMAIL_TOKEN_SECRET`                                                           | `app/lib/notifications/stop-token.server.ts`                        | the site checks "Stop these emails" links; the same value as the Edge Function's (at least 32 characters) |
-| `APP_ORIGIN`                                                                   | `app/lib/server/app-origin.server.ts`                               | production: links in emails and Paystack's return address (falls back to Vercel's names)                  |
-| `CRON_SECRET`                                                                  | `app/routes/api/cron.nightly.ts`                                    | the nightly job; at least 16 characters                                                                   |
-| `SESSION_SECRET`, `HONEYPOT_SECRET`                                            | `app/lib/forms/toast.server.ts`, `app/lib/forms/honeypot.server.ts` | every deployment with accounts on                                                                         |
-| `SEED_SU_EMAIL`, `SEED_SU_PASSWORD`                                            | `seed/seed.ts`                                                      | locally, in `.env.local`: your own su in the full demo                                                    |
-| `LIVERY_SUPABASE_URL`, `LIVERY_SUPABASE_PUBLISHABLE_KEY`, `LIVERY_STAFF_EMAIL` | `seed/livery-publish.ts`                                            | `livery:publish -- --hosted`, in `.env.local`                                                             |
+| Variable                                                     | Used by                                                                         | Browser |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------- |
+| `APP_ENV`                                                    | what the rest must look like; analytics' `app_env`; noindex off production      | yes     |
+| `APP_ORIGIN`                                                 | links in emails, Paystack's return (`app/lib/server/app-origin.server.ts`)      |         |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`                   | `app/database/env.server.ts`, `app/database/env.client.ts`                      | yes     |
+| `SUPABASE_SERVICE_ROLE_KEY`                                  | `app/database/supabase/service.server.ts`                                       |         |
+| `SESSION_SECRET`, `HONEYPOT_SECRET`                          | `app/lib/forms/toast.server.ts`, `app/lib/auth/auth-flow.server.ts`, honeypot   |         |
+| `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`             | `app/lib/payments/env.server.ts` (`sk_live_` in production only)                |         |
+| `PAYSTACK_API_BASE`                                          | the end-to-end stand-in only (`app/lib/payments/paystack.server.ts`, loopback)  |         |
+| `EMAIL_FROM`, `RESEND_API_KEY` / `MAILPIT_URL`               | `app/lib/email/send.server.ts` (Resend on staging and production, else Mailpit) |         |
+| `EMAIL_TOKEN_SECRET`                                         | `app/lib/notifications/stop-token.server.ts`                                    |         |
+| `CRON_SECRET`                                                | `app/routes/api/cron.nightly.ts`                                                |         |
+| `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST`, `GA_MEASUREMENT_ID` | `app/lib/posthog.ts`, `app/lib/ga.ts` (never sent from `test`)                  | yes     |
+
+Not read by the app: `SEED_SU_EMAIL`, `SEED_SU_PASSWORD` (`seed/seed.ts`),
+`LIVERY_SUPABASE_URL`, `LIVERY_SUPABASE_PUBLISHABLE_KEY`, `LIVERY_STAFF_EMAIL`
+(`seed/livery-publish.ts`), the staging seed's `STAGING_*`
+(`seed/staging.ts`), and the tools' and tests' own (`.env.example`).
 
 The Edge Function `notification-emails` has its own settings, checked with
 zod at start (`supabase/functions/_shared/deno/env.ts`):

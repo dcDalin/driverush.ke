@@ -79,8 +79,8 @@ restarted. Check that none is running before you build.
    npm run dev
    ```
 
-A build without the `VITE_SUPABASE_*` settings has accounts off: no sign-in,
-no dashboards, plain cars.
+Every setting is required (`.env.example`, `npm run env:check`): the app
+does not start without Supabase's.
 
 ### 1.3 Signing in as someone
 
@@ -106,8 +106,8 @@ code (a password reset) gets "Sign in again" in the console
 **Google locally.** Put the dev OAuth client's
 `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and
 `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` in supabase/.env (gitignored, read by
-`supabase/config.toml`), set `VITE_AUTH_GOOGLE=on` in `.env`, and restart the
-stack. Without them the sheet offers email and password alone.
+`supabase/config.toml`) and restart the stack. The sign-in pages always offer
+Google; without these keys its button fails locally.
 
 ### 1.4 Emails locally
 

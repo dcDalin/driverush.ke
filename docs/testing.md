@@ -95,8 +95,7 @@ after it (`e2e/support/global-teardown.ts`).
 The offline board specs need the service worker, which only runs in a
 build: they run in CI, or locally with `npm run build` and then
 `CI=1 npx playwright test e2e/specs/offline.spec.ts --project app` (the
-same for `offline-3d.spec.ts`, the board's table and a lesson's 3D scene,
-built with `VITE_THEORY=on`).
+same for `offline-3d.spec.ts`, the board's table and a lesson's 3D scene).
 
 ## The matrix
 
@@ -117,13 +116,13 @@ and is sent to sign in from every product page; a new account answers
 | The landing page leads with the board; its button makes the account first; theory is shown, not played                        | `e2e/specs/landing.spec.ts`                           | yes   |
 | A signed-in learner on `/` gets their own home, the board's Continue first                                                    | `e2e/specs/landing.spec.ts`                           | yes   |
 | The board's and the signs' pages each open on one picture and one Start button                                                | `e2e/specs/course-pages.spec.ts`                      | yes   |
-| The theory page opens on one Start button beside its lessons (theory on)                                                      | `e2e/specs/course-pages.spec.ts`                      | yes   |
+| The theory page opens on one Start button beside its lessons                                                                  | `e2e/specs/course-pages.spec.ts`                      | yes   |
 | A free learner's level 15 needs a pass                                                                                        | `e2e/specs/personas/guest-and-gates.spec.ts`          |       |
 | A school not ready (no profile, or being set up) is not public                                                                | `e2e/specs/personas/guest-and-gates.spec.ts`          |       |
 | A free learner sees every lock: the gold Pass chip on the course map and the levels list                                      | `e2e/specs/personas/paywall.spec.ts`                  | yes   |
 | A free learner plays the Pelican chart three times; the fourth round is tomorrow's (the limit card)                           | `e2e/specs/personas/paywall.spec.ts`                  | yes   |
 | A learner finds themselves by @username, goes private (a lock to others, not to their school)                                 | `e2e/specs/personas/leaderboards.spec.ts`             | yes   |
-| A prediction's answers wait, blurred, until its scene has played to its freeze (theory on)                                    | `e2e/specs/personas/watch-first.spec.ts`              | yes   |
+| A prediction's answers wait, blurred, until its scene has played to its freeze                                                | `e2e/specs/personas/watch-first.spec.ts`              | yes   |
 | Plays every board lesson on an iPhone SE: each question fits between the bars, every answer a thumb's target                  | `e2e/specs/board-lessons.spec.ts` (`iphone-se`)       | yes   |
 | Plans a route wrong: the car drives it, the reason says where it leads, Try again crosses it out; then right, on to the drive | `e2e/specs/board-lessons.spec.ts` (`iphone-se`)       | yes   |
 | Opens a friend's invite link and is welcomed                                                                                  | `e2e/specs/personas/learner-invites-a-friend.spec.ts` | yes   |
@@ -154,7 +153,7 @@ and is sent to sign in from every product page; a new account answers
 | A passed drive: its stars and best on the levels list, the level's cover (best, times done), Redo for a better score             | `e2e/specs/personas/board-scoring.spec.ts`            |       |
 | Finds themselves on the leaderboards (Everyone, My school, Theory; this week, all time) and their place; hides, then shows again | `e2e/specs/personas/leaderboards.spec.ts`             | yes   |
 | Invites a friend: the friend signs up from the link and buys a pass; 1 joined, 1 paid, 7 days earned, the full course open       | `e2e/specs/personas/learner-invites-a-friend.spec.ts` | yes   |
-| Finishes a lesson, opens its cover, revises it (nothing scored), redoes it: "New best" or "Your best stays" (theory on)          | `e2e/specs/personas/theory-revise-redo.spec.ts`       |       |
+| Finishes a lesson, opens its cover, revises it (nothing scored), redoes it: "New best" or "Your best stays"                      | `e2e/specs/personas/theory-revise-redo.spec.ts`       |       |
 | Free: an ad in a lesson's street (hoarding or duka) and on the board (roof boards or banner); with a pass, none                  | `e2e/specs/personas/ads.spec.ts`                      |       |
 | Pays a school's price; DriveRush keeps the school's deal; DriveRush's own pass is KES 1,200                                      | `e2e/specs/personas/school-deal.spec.ts`              |       |
 | Types their school's code on /pass (a wrong one first), pays its price; the school sees "Joined by themselves"                   | `e2e/specs/personas/learner-subscribes.spec.ts`       | yes   |
@@ -162,8 +161,8 @@ and is sent to sign in from every product page; a new account answers
 | Released while their school pass runs, invited back: rejoins free, no second payment                                             | `e2e/specs/personas/learner-subscribes.spec.ts`       | yes   |
 | Changes name and username (a taken one and one kept for DriveRush are refused); others see the new name on the profile           | `e2e/specs/personas/learner-account.spec.ts`          | yes   |
 | Changes the password (the wrong current one refused), signs out from settings and back in with it                                | `e2e/specs/personas/learner-account.spec.ts`          | yes   |
-| Theory: chapter 4's first lesson is free, its second and its road test show the wall; a pass opens them (theory on)              | `e2e/specs/personas/learner-studies-theory.spec.ts`   |       |
-| Theory: takes chapter 1's road test; the misses wait in Mistakes, and a Mistakes session puts them right (theory on)             | `e2e/specs/personas/learner-studies-theory.spec.ts`   |       |
+| Theory: chapter 4's first lesson is free, its second and its road test show the wall; a pass opens them                          | `e2e/specs/personas/learner-studies-theory.spec.ts`   |       |
+| Theory: takes chapter 1's road test; the misses wait in Mistakes, and a Mistakes session puts them right                         | `e2e/specs/personas/learner-studies-theory.spec.ts`   |       |
 
 ### School owner
 

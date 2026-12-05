@@ -95,8 +95,8 @@ missing backticked path, a broken link or an em dash in the docs.
   `gate-first.test.ts` keeps the map.
 - Account pages are server actions (`routes/auth/`: `/sign-in`, `/sign-up`,
   `/sign-up/confirm`, `/forgot-password`, `/reset-password`, `/auth/google`,
-  `/auth/callback`, `/sign-out`), no sheet: Google first
-  (`VITE_AUTH_GOOGLE=on`; dev keys in `supabase/.env`), then email and
+  `/auth/callback`, `/sign-out`), no sheet: Google first (always; dev
+  keys in `supabase/.env`), then email and
   password with a 6-digit code to confirm; a forgotten password is replaced
   with one; there is no code sign-in. The email a code went to rides in a
   signed cookie, never the URL. Staff roles count on a password or Google
@@ -155,8 +155,8 @@ missing backticked path, a broken link or an em dash in the docs.
   pass RLS `private.can_write_progress`: a school track only the board and
   only while its pass runs, so an ended pass is read-only (`trackEnded` in
   `paywall.ts`, `pass-wall.tsx`: "Renew it", "Use my own progress").
-- Theory lessons (owner, 2026-12-01; `docs/lessons.md`, behind
-  `VITE_THEORY=on`): MDX in `app/content/theory/`, played block by block
+- Theory lessons (owner, 2026-12-01; `docs/lessons.md`; always on since
+  2026-12-05): MDX in `app/content/theory/`, played block by block
   (`app/components/lesson/`), checked by `npm run lessons:check`. The second
   course in the catalog (lessons are levels of kind `lesson`, plus
   `catalog_blocks` and `catalog_skills`); the `theory` store and its events
@@ -374,7 +374,17 @@ missing backticked path, a broken link or an em dash in the docs.
   (`app/lib/board/school-catalog.ts`); files live in the public
   `school-media` bucket, named by content, cached a year. Never put a
   school's art back in `public/`.
-- Env: `SESSION_SECRET` (flash toasts), `HONEYPOT_SECRET` (form trap) and
-  `EMAIL_TOKEN_SECRET` (stop links, the same value as the Edge Function's)
-  are needed in Vercel once accounts are on. Deploy secrets per GitHub
-  environment: `docs/deploying.md`.
+- Env (owner, 2026-12-05, gonasi's way; local mimics production): one
+  checked set in `app/lib/env/schema.ts`, every value required everywhere,
+  each described in `.env.example` (a test keeps them in step). `npm run dev`,
+  `npm run build` and the server's start (`entry.server.tsx`) refuse to run
+  without it; `npm run env:check`. Server code reads `getServerEnv()`, never
+  `process.env`; the browser reads `clientEnv()` (the page's `window.ENV`),
+  never `import.meta.env`. No boolean switches and no `VITE_` settings
+  (`app/lib/env/no-switches.test.ts`): what differs follows `APP_ENV`
+  (`sk_live_` only in production, Resend on staging and production, Mailpit
+  in development and test, no analytics from test). Local runs Paystack test
+  mode with your own keys; the end-to-end servers use the stand-in. Tests
+  start from `test/support/test-env.ts`. Vercel's Git deploys are off for
+  every branch; deploys go through `.github/workflows/deploy.yml` and its
+  secrets per GitHub environment: `docs/deploying.md`.

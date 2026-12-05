@@ -45,8 +45,8 @@ learner state (see [Learner profile](#learner-profile)).
 Environment (`.env`, and whatever hosts production):
 
 ```
-VITE_PUBLIC_POSTHOG_PROJECT_TOKEN=phc_…
-VITE_PUBLIC_POSTHOG_HOST=https://us.i.posthog.com
+POSTHOG_PROJECT_TOKEN=phc_…
+POSTHOG_HOST=https://us.i.posthog.com
 ```
 
 Build-time only, on Vercel, for source maps (never in `.env`, never `VITE_`):
@@ -470,13 +470,13 @@ Both live in the GA account **driverush** (417049674).
 | `driverush.ke`    | 565305500   | `G-JH6E8C5H1J` | Production only: the real numbers      |
 | `DriveRush (dev)` | 565373649   | `G-6D0HL2RW9R` | Localhost, Vercel previews, dev builds |
 
-The code reads `VITE_PUBLIC_GA_MEASUREMENT_ID` at build time. Unset or empty,
-GA does not load at all.
+The page reads `GA_MEASUREMENT_ID` from its settings (`window.ENV`), required
+in every environment; the test environment (CI, end-to-end) loads no GA.
 
 ```
-.env (local)                VITE_PUBLIC_GA_MEASUREMENT_ID=G-6D0HL2RW9R
-Vercel: Production          VITE_PUBLIC_GA_MEASUREMENT_ID=G-JH6E8C5H1J
-Vercel: Preview, Development VITE_PUBLIC_GA_MEASUREMENT_ID=G-6D0HL2RW9R
+.env (local)                GA_MEASUREMENT_ID=G-6D0HL2RW9R
+Vercel: Production          GA_MEASUREMENT_ID=G-JH6E8C5H1J
+Vercel: Preview (staging)   GA_MEASUREMENT_ID=G-6D0HL2RW9R
 ```
 
 Outside a production build every hit is sent in debug mode, so local work
