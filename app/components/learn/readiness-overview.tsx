@@ -9,6 +9,8 @@
  * phone's stores once the page runs (the page has no loader), so until
  * then the card holds its place with the traffic-light loader.
  */
+import "./learn.css";
+
 import * as React from "react";
 import { Link } from "react-router";
 
@@ -25,6 +27,7 @@ import {
   TrophyIcon,
 } from "~/components/brand/icons";
 import { TrafficLoader } from "~/components/brand/traffic-loader";
+import { CountUp } from "~/components/motion/count-up";
 import { Button } from "~/components/ui/button";
 import { Progress } from "~/components/ui/progress";
 import { THEORY_SKILLS } from "~/content/theory/skills";
@@ -45,6 +48,7 @@ import {
 import type { Stop } from "~/lib/lesson/course-progress";
 import { READY_BOX, theoryReadiness } from "~/lib/lesson/theory-readiness";
 import { useTheoryStore } from "~/lib/lesson/theory-store";
+import { stagger } from "~/lib/motion";
 import { isMastered, type SignProgress } from "~/lib/pelican-progress";
 import { SIGN_COUNT, SIGN_GAMES, SIGN_IDS } from "~/lib/road-signs";
 import { daysLeft, today, useTestRecord } from "~/lib/test-date";
@@ -164,7 +168,8 @@ export function ReadinessOverview({
     <section
       aria-labelledby="readiness-title"
       data-readiness={result.stage}
-      className={cn(CARD, className)}
+      style={stagger(1)}
+      className={cn(CARD, "dr-rise", className)}
     >
       <div className="flex items-center gap-4 sm:gap-5">
         <Ring percent={result.overall} ready={result.ready} />
@@ -195,15 +200,20 @@ export function ReadinessOverview({
             <span className="min-w-0 truncate">
               {result.ready ? "Keep sharp" : "Next"}: {main.label}
             </span>
-            <Icon icon={ArrowRightIcon} size={16} className="shrink-0" />
+            <Icon
+              icon={ArrowRightIcon}
+              size={16}
+              className="dr-arrow shrink-0"
+            />
           </Link>
         </Button>
       ) : null}
 
       <ol className="m-0 grid list-none gap-2.5 p-0">
-        {result.parts.map((part) => (
-          <li key={part.id}>
+        {result.parts.map((part, i) => (
+          <li key={part.id} className="dr-rise" style={stagger(i + 2)}>
             <PartRow
+              index={i}
               id={part.id}
               percent={part.percent}
               ready={part.ready}
@@ -214,7 +224,7 @@ export function ReadinessOverview({
         ))}
       </ol>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="dr-rise flex flex-wrap gap-2" style={stagger(5)}>
         <Chip
           icon={TrophyIcon}
           tone={
@@ -256,10 +266,10 @@ export function ReadinessOverview({
 const CARD =
   "grid gap-5 rounded-3xl border border-line bg-surface p-5 text-left shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-6";
 
-const FOCUS_NAME: Record<PartId, string> = {
-  board: "The board",
-  signs: "The road signs",
-  theory: "Theory",
+const FOCUS_LINE: Record<PartId, string> = {
+  board: "The board needs the most work.",
+  signs: "The road signs need the most work.",
+  theory: "Theory needs the most work.",
 };
 
 function verdict(r: TestReadiness): string {
@@ -270,65 +280,69 @@ function verdict(r: TestReadiness): string {
   if (r.stage === "none")
     return "Three parts to get ready: the board, the road signs and theory. Start with the board.";
   const left = r.parts.filter((p) => !p.ready).length;
-  const focus = r.focus ? `${FOCUS_NAME[r.focus]} needs the most work.` : "";
+  const focus = r.focus ? FOCUS_LINE[r.focus] : "";
   return `${left} of 3 parts still to get to 80%. ${focus}`.trim();
 }
 
 function Ring({ percent, ready }: { percent: number; ready: boolean }) {
-  const r = 40;
-  const around = 2 * Math.PI * r;
-  const share = percent / 100;
+  const green = ready || percent >= 80;
   return (
-    <svg
-      viewBox="0 0 100 100"
-      className="size-[92px] shrink-0 -rotate-90 sm:size-[108px]"
+    <div
       role="img"
       aria-label={`${percent}% ready`}
+      className="relative grid size-[92px] shrink-0 place-items-center sm:size-[108px]"
     >
-      <circle
-        cx={50}
-        cy={50}
-        r={r}
-        fill="none"
-        strokeWidth={11}
-        className="stroke-state-todo"
-      />
-      {share > 0 ? (
+      {ready ? (
+        <span
+          aria-hidden
+          className="learn-ring-halo absolute inset-0 rounded-full border-[6px] border-kenya-green"
+        />
+      ) : null}
+      <svg viewBox="0 0 100 100" aria-hidden className="size-full -rotate-90">
         <circle
           cx={50}
           cy={50}
-          r={r}
+          r={40}
           fill="none"
           strokeWidth={11}
-          strokeLinecap="round"
-          strokeDasharray={`${(share * around).toFixed(1)} ${around.toFixed(1)}`}
-          className={cn(
-            "transition-[stroke-dasharray] duration-700 ease-out",
-            ready || percent >= 80 ? "stroke-kenya-green" : "stroke-rush",
-          )}
+          className="stroke-state-todo"
         />
-      ) : null}
-      <text
-        x={50}
-        y={50}
-        textAnchor="middle"
-        dominantBaseline="central"
-        transform="rotate(90 50 50)"
-        className="fill-ink font-display text-[24px] font-bold tabular-nums"
-      >
-        {percent}%
-      </text>
-    </svg>
+        {percent > 0 ? (
+          <circle
+            cx={50}
+            cy={50}
+            r={40}
+            fill="none"
+            strokeWidth={11}
+            strokeLinecap="round"
+            pathLength={100}
+            strokeDasharray="100 100"
+            strokeDashoffset={100 - percent}
+            className={cn(
+              "learn-ring-arc",
+              green ? "stroke-kenya-green" : "stroke-rush",
+            )}
+          />
+        ) : null}
+      </svg>
+      <CountUp
+        value={percent}
+        suffix="%"
+        className="absolute font-display text-[22px] font-bold text-ink sm:text-[25px]"
+      />
+    </div>
   );
 }
 
 function PartRow({
+  index,
   id,
   percent,
   ready,
   detail,
   focus,
 }: {
+  index: number;
   id: PartId;
   percent: number;
   ready: boolean;
@@ -341,9 +355,10 @@ function PartRow({
       href={part.anchor}
       data-part={id}
       data-ready={ready || undefined}
+      style={stagger(index)}
       className={cn(
         "group grid raised grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 rounded-2xl border bg-surface px-3.5 py-3 text-ink no-underline outline-none lip-tile hover:bg-paper-2 focus-visible:ring-2 focus-visible:ring-rush",
-        focus ? "border-rush" : "border-line",
+        focus ? "learn-sheen border-rush" : "border-line",
       )}
     >
       <span
@@ -354,7 +369,11 @@ function PartRow({
             : "bg-paper-2 text-ink",
         )}
       >
-        <Icon icon={ready ? CheckIcon : part.icon} size={20} />
+        <Icon
+          icon={ready ? CheckIcon : part.icon}
+          size={20}
+          className={ready ? "learn-tick" : undefined}
+        />
       </span>
       <span className="grid min-w-0 gap-0.5">
         <span className="flex items-baseline justify-between gap-2">
@@ -367,7 +386,12 @@ function PartRow({
               ready ? "text-success-strong" : "text-ink",
             )}
           >
-            {percent}%
+            <CountUp
+              value={percent}
+              suffix="%"
+              delay={300 + index * 110}
+              duration={900}
+            />
           </span>
         </span>
         <span className="text-[13px] leading-snug text-ink-3">{detail}</span>
@@ -382,7 +406,7 @@ function PartRow({
         value={percent}
         tone={ready ? "green" : "rush"}
         aria-label={`${part.name}: ${percent}% ready`}
-        className="col-span-3 h-2"
+        className="learn-bar col-span-3 h-2"
       />
     </a>
   );

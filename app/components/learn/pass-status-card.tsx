@@ -9,6 +9,8 @@
  * browser (`useEntitlement()`), so until it answers the card keeps its
  * place with an empty shell of the same height.
  */
+import "./learn.css";
+
 import { Link } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
@@ -17,10 +19,12 @@ import {
   StarIcon,
   WarningIcon,
 } from "~/components/brand/icons";
+import { CountUp } from "~/components/motion/count-up";
 import { Button } from "~/components/ui/button";
 import { Progress } from "~/components/ui/progress";
 import { analytics } from "~/lib/analytics";
 import { useEntitlement } from "~/lib/auth/entitlement";
+import { stagger } from "~/lib/motion";
 import {
   daysLeftLine,
   type PassStatus,
@@ -116,13 +120,15 @@ export function PassStatusView({
       aria-label="Your pass"
       data-pass={status.kind}
       data-tone={look}
-      className={cn(SHELL, l.card, className)}
+      style={stagger(0)}
+      className={cn(SHELL, "dr-rise", l.card, className)}
     >
       <div className="flex items-start gap-3">
         <span
           className={cn(
             "mt-0.5 grid size-10 shrink-0 place-items-center rounded-full",
             l.badge,
+            look === "danger" && "learn-ping",
           )}
         >
           <Icon icon={look === "danger" ? WarningIcon : StarIcon} size={19} />
@@ -139,7 +145,14 @@ export function PassStatusView({
                   l.figure,
                 )}
               >
-                {daysLeftLine(status)}
+                {status.lastDay ? (
+                  daysLeftLine(status)
+                ) : (
+                  <>
+                    <CountUp value={status.daysLeft} delay={250} />{" "}
+                    {status.daysLeft === 1 ? "day" : "days"} left
+                  </>
+                )}
               </p>
               <p className="m-0 mt-1 text-[14px] leading-snug text-ink-2">
                 {status.tone === "good"
@@ -183,7 +196,7 @@ export function PassStatusView({
           value={status.share * 100}
           showTicks={false}
           aria-label={`${daysLeftLine(status)} of your pass`}
-          className="h-2.5 bg-surface/80"
+          className="learn-pass-bar h-2.5 bg-surface/80"
           indicatorClassName={l.bar}
         />
       ) : null}
@@ -206,7 +219,7 @@ export function PassStatusView({
               }
             >
               {renew ? "Renew" : "See what a pass opens"}
-              <Icon icon={ArrowRightIcon} size={14} />
+              <Icon icon={ArrowRightIcon} size={14} className="dr-arrow" />
             </Link>
           </Button>
           {status.kind === "ended" && status.otherRunning ? (

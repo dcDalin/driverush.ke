@@ -25,6 +25,7 @@ import { PassStatusCard } from "~/components/learn/pass-status-card";
 import { ReadinessOverview } from "~/components/learn/readiness-overview";
 import { CourseTree } from "~/components/lesson/course-tree/course-tree";
 import { ShowFreeContext } from "~/components/lesson/course-tree/use-stop";
+import { BackToTop } from "~/components/page/back-to-top";
 import { PageHero } from "~/components/page/page-hero";
 import { PassCompare } from "~/components/pass/compare";
 import { OfferCard } from "~/components/pass/offer-card";
@@ -76,7 +77,8 @@ export default function LearnPage() {
   ]);
 
   return (
-    <main className="pb-16 text-ink">
+    <main className="relative pb-16 text-ink">
+      <BackToTop />
       <PageHero
         size="md"
         align="start"

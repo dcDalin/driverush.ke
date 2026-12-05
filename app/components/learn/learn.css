@@ -1,0 +1,134 @@
+/*
+ * The course map's opening cards in motion (owner, 2026-12-05: an
+ * exclusive feel). One short sequence on arrival, then still:
+ *
+ *   0 ms      the cards rise in (`.dr-rise`, staggered)
+ *   200 ms    the readiness ring draws while its number counts up
+ *   300 ms    each part's bar fills, one after another (`--i`)
+ *   ~1 s      a ready part's tick pops in; the part to work on next
+ *             catches the light once
+ *   600 ms    a pass near its end pings its badge three times
+ *
+ * Transform and opacity only, except the ring's one stroke (a single
+ * small SVG circle). Every piece stops when reduced motion is asked for.
+ */
+
+@keyframes learn-ring-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes learn-halo {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.28);
+  }
+}
+
+@keyframes learn-ping {
+  0% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes learn-sheen {
+  from {
+    transform: translate3d(-120%, 0, 0) skewX(-18deg);
+  }
+  to {
+    transform: translate3d(320%, 0, 0) skewX(-18deg);
+  }
+}
+
+/* The ring draws itself to the learner's number. */
+.learn-ring-arc {
+  animation: learn-ring-draw 1100ms var(--ease-out-quart) 200ms backwards;
+}
+
+/* Ready for the test: one soft ring of light once the ring has drawn. */
+.learn-ring-halo {
+  animation: learn-halo 900ms var(--ease-out-quart) 1250ms backwards;
+  opacity: 0;
+}
+
+/* Each part's bar fills after the one above it. */
+.learn-bar [data-slot="progress-indicator"] {
+  transform-origin: left;
+  animation: dr-grow-x 900ms var(--ease-out-quart) backwards;
+  animation-delay: calc(300ms + var(--i, 0) * 110ms);
+}
+
+/* A ready part's tick lands as its bar finishes. */
+.learn-tick {
+  animation: dr-pop 340ms var(--ease-snap) backwards;
+  animation-delay: calc(950ms + var(--i, 0) * 110ms);
+}
+
+/* The part to work on next catches the light once. */
+.learn-sheen {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.learn-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  width: 40%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--color-rush) 14%, transparent),
+    transparent
+  );
+  transform: translate3d(-120%, 0, 0) skewX(-18deg);
+  animation: learn-sheen 1100ms var(--ease-out-quart) 1300ms backwards;
+}
+
+/* A pass near its end: the badge pings, three times, then rests. */
+.learn-ping {
+  position: relative;
+}
+
+.learn-ping::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  opacity: 0;
+  pointer-events: none;
+  animation: learn-ping 1600ms var(--ease-out-quart) 600ms 3 backwards;
+}
+
+/* The pass's bar fills from empty as the days count up. */
+.learn-pass-bar [data-slot="progress-indicator"] {
+  transform-origin: left;
+  animation: dr-grow-x 1000ms var(--ease-out-quart) 250ms backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .learn-ring-arc,
+  .learn-ring-halo,
+  .learn-bar [data-slot="progress-indicator"],
+  .learn-tick,
+  .learn-sheen::after,
+  .learn-ping::after,
+  .learn-pass-bar [data-slot="progress-indicator"] {
+    animation: none;
+  }
+}

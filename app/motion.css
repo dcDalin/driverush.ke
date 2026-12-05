@@ -212,6 +212,36 @@
   animation: dr-grow-x 900ms var(--ease-out-quart) 180ms backwards;
 }
 
+/*
+ * A number that counts up to its value on arrival (`CountUp`): a registered
+ * integer the browser animates, shown through a CSS counter. No timer and
+ * no re-render; the real number is in the markup for screen readers, and
+ * without @property it simply lands on its value.
+ */
+@property --dr-count {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes dr-count {
+  from {
+    --dr-count: 0;
+  }
+}
+
+.dr-count {
+  --dr-count: var(--dr-to, 0);
+  counter-reset: dr-count var(--dr-count);
+  animation: dr-count var(--dr-count-ms, 1100ms) var(--ease-out-quart)
+    var(--dr-count-delay, 200ms) backwards;
+}
+
+.dr-count::after {
+  content: counter(dr-count) attr(data-suffix);
+  content: counter(dr-count) attr(data-suffix) / "";
+}
+
 /* The recall timer. Pure CSS, so nothing re-renders while it runs. */
 .dr-drain {
   transform-origin: left;
@@ -325,6 +355,7 @@ p {
   .dr-sway,
   .dr-reveal,
   .dr-flag::after,
+  .dr-count,
   .dr-fill-in [data-slot="progress-indicator"] {
     animation: none;
   }
