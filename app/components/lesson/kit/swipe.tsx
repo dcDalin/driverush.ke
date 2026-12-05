@@ -18,9 +18,12 @@
  *       </Item>
  *     </Swipe>
  */
+import "./swipe.css";
+
 import {
   animate,
   motion,
+  type MotionValue,
   type PanInfo,
   useMotionValue,
   useReducedMotion,
@@ -207,12 +210,10 @@ export function Swipe({
       {current !== undefined ? (
         <div className="flex flex-col gap-3">
           <Stack
-            key={current}
-            cards={waiting.slice(0, 3).map((i) => (
-              <Rich key={i}>
-                <Rich>{items[i]?.props.children}</Rich>
-              </Rich>
-            ))}
+            cards={waiting.slice(0, 3).map((i) => ({
+              key: i,
+              node: <Rich>{items[i]?.props.children}</Rich>,
+            }))}
             missKey={state.lastMiss === current ? state.mistakes : 0}
             left={left}
             right={right}
@@ -246,7 +247,26 @@ export function Swipe({
   );
 }
 
-/** The top card and the two under it, the buttons and the arrow keys. */
+/** Past this far (px) a card under the top one has risen into its place. */
+const PULL_PX = 170;
+
+/** Where a card sits in the deck, by its depth (0 the top, 3 not yet
+ * dealt): a little lower, smaller and turned each card down, so the deck
+ * reads as cards on a table. Between depths it is drawn between poses. */
+const DEPTHS = [0, 1, 2, 3];
+const POSE_Y = [0, 16, 30, 40];
+const POSE_SCALE = [1, 0.95, 0.9, 0.86];
+const POSE_ROTATE = [0, -3.2, 2.8, 0];
+const POSE_OPACITY = [1, 1, 1, 0];
+
+const SETTLE = { type: "spring", stiffness: 380, damping: 32 } as const;
+
+type Top = { x: MotionValue<number>; el: HTMLDivElement | null };
+
+/** The deck: the top card and the two under it, the buttons and the arrow
+ * keys. Each card keeps its element as it rises, so the one under the top
+ * card comes up as the top one is dragged away, and is already in place
+ * when it goes. */
 function Stack({
   cards,
   missKey,
@@ -258,8 +278,9 @@ function Stack({
   leaves,
   count,
 }: {
-  cards: React.ReactNode[];
-  /** Changes on each wrong swipe of this card: it shakes back. */
+  /** The cards still to swipe, the top one first (at most three). */
+  cards: { key: number; node: React.ReactNode }[];
+  /** Changes on each wrong swipe of the top card: it shakes back. */
   missKey: number;
   left: string;
   right: string;
@@ -271,60 +292,46 @@ function Stack({
   count: string;
 }) {
   const reduce = useReducedMotion() ?? false;
-  const x = useMotionValue(0);
-  const rotate = useTransform(x, [-160, 0, 160], [-18, 0, 18]);
-  const leftShow = useTransform(x, [-110, -20, 0], [1, 0, 0]);
-  const rightShow = useTransform(x, [0, 20, 110], [0, 0, 1]);
-  const card = React.useRef<HTMLDivElement>(null);
-  const [leaving, setLeaving] = React.useState(false);
+  const topKey = cards[0]?.key ?? -1;
+  // How far the top card is on its way out, 0 to 1: the cards under it
+  // rise with it.
+  const pull = useMotionValue(0);
+  const top = React.useRef<Top | null>(null);
+  const [leavingKey, setLeavingKey] = React.useState<number | null>(null);
+  const leaving = leavingKey === topKey;
 
-  // A wrong swipe: the card shakes back to the middle.
-  React.useEffect(() => {
-    if (missKey === 0) return;
-    if (reduce) {
-      x.set(0);
-      return;
-    }
-    const controls = animate(x, [x.get(), -14, 12, -8, 5, 0], {
-      duration: 0.42,
-      ease: "easeInOut",
-    });
-    return () => controls.stop();
-  }, [missKey, reduce, x]);
+  // A new top card: the cards under it have taken the pull into their
+  // own place (see `DeckCard`), so it starts again from nothing.
+  React.useLayoutEffect(() => {
+    pull.jump(0);
+  }, [pull, topKey]);
+
+  const onTop = React.useCallback((t: Top) => {
+    top.current = t;
+  }, []);
 
   const go = React.useCallback(
     (side: Side) => {
-      if (leaving || !active || side === ruled) return;
+      const card = top.current;
+      if (leaving || !active || side === ruled || !card) return;
       if (!leaves(side) || reduce) {
         decide(side);
         return;
       }
-      // The card flies off that way, then goes to its pile; the next one
-      // is already showing under it.
-      setLeaving(true);
-      const width = card.current?.offsetWidth ?? 320;
-      void animate(x, (side === "left" ? -1 : 1) * (width + 160), {
-        duration: 0.3,
-        ease: [0.4, 0, 0.2, 1],
+      // The card flies off that way, turning as it goes, while the next
+      // one rises into its place; then it goes to its pile.
+      setLeavingKey(topKey);
+      const width = card.el?.offsetWidth ?? 320;
+      const from = card.x.get();
+      const to = (side === "left" ? -1 : 1) * (width * 1.25 + 120);
+      void animate(card.x, to, {
+        // Quicker the further a drag already took it.
+        duration: 0.2 + 0.16 * (1 - Math.min(1, Math.abs(from) / width)),
+        ease: [0.4, 0, 1, 1],
       }).then(() => decide(side));
     },
-    [active, decide, leaves, leaving, reduce, ruled, x],
+    [active, decide, leaves, leaving, reduce, ruled, topKey],
   );
-
-  const back = () =>
-    animate(x, 0, { type: "spring", stiffness: 520, damping: 32 });
-
-  const onDragEnd = (_: unknown, info: PanInfo) => {
-    const far = Math.abs(info.offset.x) > SWIPE_PX;
-    const flung = Math.abs(info.velocity.x) > FLING;
-    const side: Side =
-      (far ? info.offset.x : info.velocity.x) < 0 ? "left" : "right";
-    if ((far || flung) && side !== ruled) {
-      go(side);
-      return;
-    }
-    void back();
-  };
 
   // Arrow keys: left and right, while this block is being played.
   React.useEffect(() => {
@@ -341,64 +348,32 @@ function Stack({
     return () => window.removeEventListener("keydown", onKey);
   }, [active, go]);
 
-  const top = cards[0];
   return (
     <>
       <div className="flex items-center justify-between gap-2">
         <span className="lt-small font-bold text-ink-2">{count}</span>
         <span className="lt-small text-ink-2">Swipe, or tap a side</span>
       </div>
-      <div className="relative grid h-52 place-items-center [@media(max-height:620px)]:h-44">
-        {/* The cards under it, a little smaller, showing at the foot. */}
+      <div className="swipe-deck relative h-[18rem] [@media(max-height:620px)]:h-[14rem]">
         {cards
-          .slice(1)
-          .reverse()
-          .map((_, i, under) => {
-            const depth = under.length - i;
-            return (
-              <div
-                key={depth}
-                aria-hidden
-                className="absolute inset-x-3 inset-y-0 rounded-soft border-2 border-line bg-tile lip-tile"
-                style={{
-                  transform: `translateY(${depth * 8}px) scale(${1 - depth * 0.05})`,
-                }}
-              />
-            );
-          })}
-        <motion.div
-          ref={card}
-          drag={active && !leaving ? "x" : false}
-          dragSnapToOrigin={false}
-          dragElastic={0.9}
-          dragMomentum={false}
-          onDragEnd={onDragEnd}
-          style={{ x, rotate, touchAction: "pan-y" }}
-          className={cn(
-            "absolute inset-x-3 inset-y-0 flex cursor-grab touch-pan-y flex-col items-center justify-center gap-2 overflow-hidden rounded-soft border-2 border-ink/15 bg-surface p-4 text-center shadow-[0_4px_0_0_var(--color-paper-lip)] select-none active:cursor-grabbing",
-            missKey > 0 && "border-danger-line",
-          )}
-        >
-          {/* Each side's name on the corner that stays in sight as the
-              card goes that way. */}
-          <motion.span
-            aria-hidden
-            style={{ opacity: leftShow }}
-            className="lt-small absolute top-3 right-3 rotate-6 rounded-sm border-2 border-state-now bg-state-now-soft px-2 py-0.5 font-bold text-ink uppercase"
-          >
-            {left}
-          </motion.span>
-          <motion.span
-            aria-hidden
-            style={{ opacity: rightShow }}
-            className="lt-small absolute top-3 left-3 -rotate-6 rounded-sm border-2 border-state-next bg-state-next-soft px-2 py-0.5 font-bold text-ink uppercase"
-          >
-            {right}
-          </motion.span>
-          <div className="lt-prompt flex flex-wrap items-center justify-center gap-x-3 gap-y-2 font-bold text-ink [&>svg]:shrink-0">
-            {top}
-          </div>
-        </motion.div>
+          .map((card, depth) => (
+            <DeckCard
+              key={card.key}
+              depth={depth}
+              pull={pull}
+              reduce={reduce}
+              onTop={onTop}
+              drag={depth === 0 && active && !leaving}
+              missKey={depth === 0 ? missKey : 0}
+              ruled={ruled}
+              go={go}
+              left={left}
+              right={right}
+            >
+              {card.node}
+            </DeckCard>
+          ))
+          .reverse()}
       </div>
       <div className="grid grid-cols-2 gap-3">
         {(["left", "right"] as const).map((side) => {
@@ -428,6 +403,193 @@ function Stack({
         })}
       </div>
     </>
+  );
+}
+
+/** One card of the deck. Its place is a depth that springs from where it
+ * was to where it is now: dealt in from below the deck, risen a step each
+ * time the card over it goes, and part of a step as that card is dragged
+ * away (`pull`). Only the top card is dragged. */
+function DeckCard({
+  depth,
+  pull,
+  reduce,
+  onTop,
+  drag,
+  missKey,
+  ruled,
+  go,
+  left,
+  right,
+  children,
+}: {
+  depth: number;
+  pull: MotionValue<number>;
+  reduce: boolean;
+  onTop: (top: Top) => void;
+  drag: boolean;
+  missKey: number;
+  ruled: Side | null;
+  go: (side: Side) => void;
+  left: string;
+  right: string;
+  children: React.ReactNode;
+}) {
+  const el = React.useRef<HTMLDivElement>(null);
+  const x = useMotionValue(0);
+  // Where it is in the deck; a new card is dealt in from one deeper.
+  const place = useMotionValue(reduce ? depth : depth + 1);
+  // 1 while a card is over it: it rises with that card's pull.
+  const under = useMotionValue(depth > 0 ? 1 : 0);
+  const at = useTransform<number, number>(
+    [place, under, pull],
+    ([p = 0, u = 0, q = 0]) => Math.max(0, p - u * q),
+  );
+  const y = useTransform(at, DEPTHS, POSE_Y);
+  const scale = useTransform(at, DEPTHS, POSE_SCALE);
+  const tilt = useTransform(at, DEPTHS, POSE_ROTATE);
+  const opacity = useTransform(at, DEPTHS, POSE_OPACITY);
+  // A card under the top one is a little in shadow, its face not yet
+  // showing.
+  const shade = useTransform(at, [0, 1, 2], [0, 0.04, 0.08]);
+  const face = useTransform(at, [0, 0.75], [1, 0]);
+
+  // Dragging: the card turns from its foot as it goes, lifts while held,
+  // and the side it is heading to shows on it.
+  const rotate = useTransform(x, [-220, 0, 220], [-16, 0, 16]);
+  const leftShow = useTransform(x, [-120, -24, 0], [1, 0, 0]);
+  const rightShow = useTransform(x, [0, 24, 120], [0, 0, 1]);
+  const leftStamp = useTransform(leftShow, [0, 1], [0.7, 1]);
+  const rightStamp = useTransform(rightShow, [0, 1], [0.7, 1]);
+  const [held, setHeld] = React.useState(false);
+
+  // A step up the deck: it starts from where it is drawn now (the pull it
+  // has risen by becomes its own; `at` holds the last drawn value) and
+  // settles in its new place.
+  // On its first run (or a run again at the same depth) it carries on
+  // from its own place.
+  const was = React.useRef<number | null>(null);
+  React.useLayoutEffect(() => {
+    const moved = was.current !== null && was.current !== depth;
+    const from = moved ? at.get() : place.get();
+    was.current = depth;
+    // `jump`, not `set`: a set would give it speed, and the spring would
+    // throw it past its place and back.
+    under.jump(depth > 0 ? 1 : 0);
+    place.jump(from);
+    if (reduce) {
+      place.jump(depth);
+      return;
+    }
+    const controls = animate(place, depth, SETTLE);
+    return () => controls.stop();
+  }, [at, depth, place, reduce, under]);
+
+  // On top: the deck moves it, and the cards under it rise as it goes.
+  React.useLayoutEffect(() => {
+    if (depth !== 0) return;
+    onTop({ x, el: el.current });
+    return x.on("change", (v) => pull.set(Math.min(1, Math.abs(v) / PULL_PX)));
+  }, [depth, onTop, pull, x]);
+
+  // A wrong swipe: the card shakes back to the middle.
+  React.useEffect(() => {
+    if (missKey === 0) return;
+    if (reduce) {
+      x.set(0);
+      return;
+    }
+    const controls = animate(x, [x.get(), -16, 13, -8, 4, 0], {
+      duration: 0.46,
+      ease: "easeInOut",
+    });
+    return () => controls.stop();
+  }, [missKey, reduce, x]);
+
+  const onDragEnd = (_: unknown, info: PanInfo) => {
+    setHeld(false);
+    const far = Math.abs(info.offset.x) > SWIPE_PX;
+    const flung = Math.abs(info.velocity.x) > FLING;
+    const side: Side =
+      (far ? info.offset.x : info.velocity.x) < 0 ? "left" : "right";
+    if ((far || flung) && side !== ruled) {
+      go(side);
+      return;
+    }
+    void animate(x, 0, { type: "spring", stiffness: 520, damping: 26 });
+  };
+
+  const isTop = depth === 0;
+  return (
+    <motion.div
+      aria-hidden={!isTop}
+      className="absolute inset-x-4 top-0 h-60 origin-bottom [@media(max-height:620px)]:h-44"
+      style={{ y, scale, rotate: tilt, opacity, zIndex: 10 - depth }}
+    >
+      <motion.div
+        ref={el}
+        drag={drag ? "x" : false}
+        dragSnapToOrigin={false}
+        dragElastic={0.9}
+        dragMomentum={false}
+        onDragStart={() => setHeld(true)}
+        onDragEnd={onDragEnd}
+        animate={{ scale: held ? 1.035 : 1 }}
+        transition={{ type: "spring", stiffness: 500, damping: 30 }}
+        style={{ x, rotate, touchAction: "pan-y" }}
+        data-held={held || undefined}
+        data-miss={missKey > 0 || undefined}
+        className={cn(
+          "swipe-card absolute inset-0 flex origin-[50%_85%] flex-col items-center justify-center overflow-hidden p-6 text-center select-none",
+          isTop
+            ? "cursor-grab touch-pan-y active:cursor-grabbing"
+            : "pointer-events-none",
+        )}
+      >
+        <span aria-hidden className="swipe-card-frame" />
+        <motion.span
+          aria-hidden
+          style={{ opacity: shade }}
+          className="pointer-events-none absolute inset-0 bg-black"
+        />
+        {isTop ? (
+          <>
+            {/* The side it is heading to: a wash of that side's colour
+                and its name stamped on the corner that stays in sight. */}
+            <motion.span
+              aria-hidden
+              style={{ opacity: leftShow }}
+              className="pointer-events-none absolute inset-0 bg-state-now-soft"
+            />
+            <motion.span
+              aria-hidden
+              style={{ opacity: rightShow }}
+              className="pointer-events-none absolute inset-0 bg-state-next-soft"
+            />
+            <motion.span
+              aria-hidden
+              style={{ opacity: leftShow, scale: leftStamp }}
+              className="swipe-stamp lt-small absolute top-5 right-5 rotate-8 border-state-now"
+            >
+              {left}
+            </motion.span>
+            <motion.span
+              aria-hidden
+              style={{ opacity: rightShow, scale: rightStamp }}
+              className="swipe-stamp lt-small absolute top-5 left-5 -rotate-8 border-state-next"
+            >
+              {right}
+            </motion.span>
+          </>
+        ) : null}
+        <motion.div
+          style={{ opacity: face }}
+          className="lt-prompt relative flex flex-wrap items-center justify-center gap-x-3 gap-y-2 font-bold text-balance text-ink [&>svg]:shrink-0"
+        >
+          {children}
+        </motion.div>
+      </motion.div>
+    </motion.div>
   );
 }
 
