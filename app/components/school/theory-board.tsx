@@ -12,9 +12,14 @@ import { Link, useSearchParams } from "react-router";
 import { Icon } from "~/components/brand/icon";
 import { ArrowLeftIcon } from "~/components/brand/icons";
 import { Section } from "~/components/console/shell";
+import { Streamed } from "~/components/data/streamed";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
-import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonRows,
+} from "~/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -25,9 +30,13 @@ import {
 } from "~/components/ui/table";
 import { THEORY_COURSE } from "~/content/theory/course";
 import type {
+  schoolTheoryLesson,
+  schoolTheoryOverview,
   TheoryLessonBlockRow,
   TheoryOverviewRow,
 } from "~/database/schools/theory";
+import type { Settled } from "~/lib/stream";
+import { Seen, useSeen } from "~/lib/ui/seen";
 import { cn } from "~/lib/utils";
 
 /** "amber-too-close" as words: "Amber too close". */
@@ -280,5 +289,64 @@ export function TheoryLessonSteps({
         )}
       </Section>
     </div>
+  );
+}
+
+/** A school's theory read: the course, and one lesson's steps when asked. */
+export type TheoryRead = {
+  overview: Awaited<ReturnType<typeof schoolTheoryOverview>>;
+  steps: Awaited<ReturnType<typeof schoolTheoryLesson>> | null;
+};
+
+/**
+ * The class's numbers streamed in behind the course's tables (owner,
+ * 2026-12-05), or this visit's last answer at the address (`seen`). The
+ * dashboard's Theory page and the console's tab. A refused read (null)
+ * shows nothing.
+ */
+export function StreamedTheory({
+  seen,
+  lesson,
+  read,
+}: {
+  /** Where this visit keeps its last answer (`useSeen`). */
+  seen: string;
+  /** The lesson asked for (`?lesson=`), if any. */
+  lesson: string | null;
+  read: Promise<Settled<TheoryRead | null>>;
+}) {
+  const known = useSeen<TheoryRead>(seen);
+  const body = ({ overview, steps }: TheoryRead) => {
+    const title = overview.find((r) => r.level_id === lesson)?.title;
+    return lesson && steps && title ? (
+      <TheoryLessonSteps title={title} rows={steps} />
+    ) : (
+      <TheoryOverview rows={overview} />
+    );
+  };
+  return (
+    <Streamed
+      resolve={read}
+      fallback={
+        known ? (
+          body(known)
+        ) : lesson ? (
+          <SkeletonGroup label="Loading the lesson">
+            <SkeletonRows rows={6} />
+          </SkeletonGroup>
+        ) : (
+          <TheoryOverviewSkeleton />
+        )
+      }
+    >
+      {(theory) =>
+        theory ? (
+          <>
+            <Seen name={seen} value={theory} />
+            {body(theory)}
+          </>
+        ) : null
+      }
+    </Streamed>
   );
 }

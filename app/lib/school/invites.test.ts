@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { expiryWords, INVITE_DAYS, sentWords, statusBadge } from "./invites";
+import {
+  expectedInvites,
+  expiryWords,
+  INVITE_DAYS,
+  sentWords,
+  statusBadge,
+} from "./invites";
 
 const NOW = Date.parse("2026-12-01T09:00:00Z");
 const inDays = (d: number) => new Date(NOW + d * 864e5).toISOString();
@@ -48,5 +54,28 @@ describe("an invite's words", () => {
     expect(statusBadge("accepted").variant).toBe("green");
     expect(statusBadge("declined").label).toBe("Declined");
     expect(statusBadge("withdrawn").label).toBe("Withdrawn");
+  });
+});
+
+describe("how many invites a page will count, ahead", () => {
+  const counts = { waiting: 3, accepted: 10, expired: 2 };
+  it("adds every status, or reads one", () => {
+    expect(
+      expectedInvites(counts, { status: "all", kind: "all", q: null }),
+    ).toBe(15);
+    expect(
+      expectedInvites(counts, { status: "waiting", kind: "all", q: null }),
+    ).toBe(3);
+    expect(
+      expectedInvites(counts, { status: "declined", kind: "all", q: null }),
+    ).toBe(0);
+  });
+  it("cannot tell for a kind or a search", () => {
+    expect(
+      expectedInvites(counts, { status: "all", kind: "admin", q: null }),
+    ).toBeNull();
+    expect(
+      expectedInvites(counts, { status: "all", kind: "all", q: "amina" }),
+    ).toBeNull();
   });
 });

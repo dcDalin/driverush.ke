@@ -9,6 +9,7 @@
 import type * as React from "react";
 import { useNavigation } from "react-router";
 
+import { Streamed } from "~/components/data/streamed";
 import { FilterBar } from "~/components/list/filter-bar";
 import { FilterSelect } from "~/components/list/filter-select";
 import { PaginationBar } from "~/components/list/pagination-bar";
@@ -24,7 +25,11 @@ import {
   ItemTitle,
 } from "~/components/ui/item";
 import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
-import { type InviteRow, INVITES_PAGE_SIZE } from "~/database/schools/invites";
+import {
+  type InviteRow,
+  INVITES_PAGE_SIZE,
+  type listSchoolInvites,
+} from "~/database/schools/invites";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
 import { plural } from "~/lib/progress/format";
 import {
@@ -38,56 +43,15 @@ import {
   statusBadge,
 } from "~/lib/school/invites";
 import { MAX_SENDS } from "~/lib/school/student-filters";
+import type { Settled } from "~/lib/stream";
+import { Seen, useSeen } from "~/lib/ui/seen";
 import { cn } from "~/lib/utils";
 
 export const INVITE_KEYS = ["vstatus", "vkind", "vq", "vpage"] as const;
 
 const KIND = { student: "Student", admin: "Admin", owner: "Owner" } as const;
 
-export function InviteList({
-  invites,
-  total,
-  page,
-  counts,
-  branches,
-  team,
-  canResend,
-  path,
-}: {
-  invites: InviteRow[];
-  total: number;
-  page: number;
-  /** How many in each status, for the filter's words. */
-  counts: Partial<Record<InviteStatus, number>>;
-  branches: { id: string; name: string }[];
-  /** The team's invites are listed too (the owner and staff). */
-  team: boolean;
-  /** Send again from here (the school's own people; never the console). */
-  canResend: { student: boolean; team: boolean };
-  /** The page's own path, to tell when its loader is busy. */
-  path: string;
-}) {
-  return (
-    <section className={INVITES_SECTION}>
-      <h2 className="sr-only">Invites</h2>
-      <InviteFilters
-        counts={counts}
-        team={team}
-        summary={plural(total, "invite")}
-      />
-      <InviteRows
-        invites={invites}
-        total={total}
-        page={page}
-        branches={branches}
-        canResend={canResend}
-        path={path}
-      />
-    </section>
-  );
-}
-
-/** The list's section: its filters, then its rows (`InviteList`). */
+/** The list's section: its filters, then its rows (`StreamedInvites`). */
 export const INVITES_SECTION = "flex flex-col gap-4";
 
 /**
@@ -368,5 +332,107 @@ function SendAgain({ invite }: { invite: InviteRow }) {
     >
       {expired ? "Send again" : "Email again"}
     </Button>
+  );
+}
+
+/** One page of a school's invites, as the page's loader streams it. */
+export type InvitesPage = Awaited<ReturnType<typeof listSchoolInvites>> & {
+  page: number;
+};
+
+/**
+ * The filters at once (the counts come with the page); the invites streamed
+ * behind as many rows as the counts say this page holds (owner,
+ * 2026-12-05), or this visit's last answer at the address (`seen`). The
+ * dashboard's Invites page and the console's tab.
+ */
+export function StreamedInvites({
+  seen,
+  counts,
+  list,
+  expected,
+  page,
+  branches,
+  team,
+  canResend,
+  path,
+}: {
+  /** Where this visit keeps its last answer (`useSeen`). */
+  seen: string;
+  counts: Partial<Record<string, number>>;
+  list: Promise<Settled<InvitesPage>>;
+  /** How many invites the counts say this view has (`expectedInvites`). */
+  expected: number | null;
+  page: number;
+  branches: { id: string; name: string }[];
+  /** The team's invites too (the owner, and staff). */
+  team: boolean;
+  canResend: { student: boolean; team: boolean };
+  path: string;
+}) {
+  const known = useSeen<InvitesPage>(seen);
+  // The rows this page will hold, when the counts say.
+  const rows =
+    expected === null
+      ? 5
+      : Math.max(
+          0,
+          Math.min(
+            INVITES_PAGE_SIZE,
+            expected - (page - 1) * INVITES_PAGE_SIZE,
+          ),
+        );
+  const drawn = (read: InvitesPage) => (
+    <InviteRows
+      invites={read.invites}
+      total={read.total}
+      page={read.page}
+      branches={branches}
+      canResend={canResend}
+      path={path}
+    />
+  );
+  return (
+    <section className={INVITES_SECTION}>
+      <h2 className="sr-only">Invites</h2>
+      <InviteFilters
+        counts={counts}
+        team={team}
+        summary={
+          <Streamed
+            resolve={list}
+            fallback={
+              expected !== null ? (
+                plural(expected, "invite")
+              ) : known ? (
+                plural(known.total, "invite")
+              ) : (
+                <Skeleton className="inline-block h-3 w-16 rounded-full align-middle" />
+              )
+            }
+            error={null}
+          >
+            {(read) => plural(read.total, "invite")}
+          </Streamed>
+        }
+      />
+      <Streamed
+        resolve={list}
+        fallback={
+          known ? (
+            drawn(known)
+          ) : (
+            <InviteRowsSkeleton rows={rows} total={expected} page={page} />
+          )
+        }
+      >
+        {(read) => (
+          <>
+            <Seen name={seen} value={read} />
+            {drawn(read)}
+          </>
+        )}
+      </Streamed>
+    </section>
   );
 }

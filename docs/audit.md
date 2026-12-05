@@ -85,7 +85,7 @@ query. The two functions apply the same rules and add names:
 In the app: `listSchoolActivity` and `getStudentHistory`
 (`app/database/schools/activity.ts`), the words for each row in
 `eventWords` and the filter's choices in `ACTIVITY_FILTERS`
-(`app/lib/school/activity.ts`), drawn by `ActivityList`
+(`app/lib/school/activity.ts`), drawn by `StreamedActivity`
 (`app/components/school/activity-list.tsx`). The filters live in the address
 (`awhat`, `abranch`, `awho`, `apage`; `activityParams` in
 `app/schemas/school.ts`).

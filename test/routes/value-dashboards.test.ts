@@ -238,7 +238,10 @@ describe("the console's growth", () => {
         ),
       ),
     );
-    expect(page.data.report.money).not.toBeNull();
+    const read = (await page.data.report) as
+      { ok: true; value: { money: unknown } } | { ok: false; error: unknown };
+    if (!read.ok) throw read.error;
+    expect(read.value.money).not.toBeNull();
   });
 
   it("is staff only", async () => {

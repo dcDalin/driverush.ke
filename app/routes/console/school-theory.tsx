@@ -5,16 +5,14 @@
  */
 import { data } from "react-router";
 
-import {
-  TheoryLessonSteps,
-  TheoryOverview,
-} from "~/components/school/theory-board";
+import { StreamedTheory } from "~/components/school/theory-board";
 import {
   schoolTheoryLesson,
   schoolTheoryOverview,
 } from "~/database/schools/theory";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { consoleGate, GATED } from "~/lib/console/gate.server";
+import { stream } from "~/lib/stream";
 
 import type { Route } from "./+types/school-theory";
 
@@ -24,24 +22,28 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
   const { supabase, headers } = context;
   if (!gate.ok) return data(GATED, { headers });
   const lesson = url.searchParams.get("lesson");
-  const [overview, steps] = await Promise.all([
-    schoolTheoryOverview(supabase, params.schoolId),
-    lesson
-      ? schoolTheoryLesson(supabase, params.schoolId, lesson)
-      : Promise.resolve(null),
-  ]);
-  return data({ overview, lesson, steps }, { headers });
+  // The class's numbers stream in behind the course's tables (owner,
+  // 2026-12-05).
+  const read = stream(
+    Promise.all([
+      schoolTheoryOverview(supabase, params.schoolId),
+      lesson
+        ? schoolTheoryLesson(supabase, params.schoolId, lesson)
+        : Promise.resolve(null),
+    ]).then(([overview, steps]) => ({ overview, steps })),
+  );
+  return data({ lesson, read }, { headers });
 }
 
 export default function ConsoleSchoolTheory({
   loaderData,
 }: Route.ComponentProps) {
   if ("gated" in loaderData) return null;
-  const { overview, lesson, steps } = loaderData;
-  const title = overview.find((r) => r.level_id === lesson)?.title;
-  return lesson && steps && title ? (
-    <TheoryLessonSteps title={title} rows={steps} />
-  ) : (
-    <TheoryOverview rows={overview} />
+  return (
+    <StreamedTheory
+      seen="console-school-theory"
+      lesson={loaderData.lesson}
+      read={loaderData.read}
+    />
   );
 }

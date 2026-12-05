@@ -8,14 +8,8 @@
 import { data } from "react-router";
 
 import { PageHeader } from "~/components/console/shell";
-import { Streamed } from "~/components/data/streamed";
 import { FrameError } from "~/components/school/frame-error";
-import {
-  TheoryLessonSteps,
-  TheoryOverview,
-  TheoryOverviewSkeleton,
-} from "~/components/school/theory-board";
-import { SkeletonGroup, SkeletonRows } from "~/components/ui/skeleton";
+import { StreamedTheory } from "~/components/school/theory-board";
 import {
   schoolTheoryLesson,
   schoolTheoryOverview,
@@ -23,7 +17,6 @@ import {
 import { getRequestClient } from "~/lib/auth/require.server";
 import { cachedClientLoader } from "~/lib/offline/client-cache";
 import { stream } from "~/lib/stream";
-import { Seen, useSeen } from "~/lib/ui/seen";
 
 import type { Route } from "./+types/theory";
 
@@ -66,51 +59,18 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 }
 
 export default function SchoolTheory({ loaderData }: Route.ComponentProps) {
-  const known = useSeen<Theory>("school-theory");
   if (!loaderData) return null;
-  const { lesson } = loaderData;
-  const body = ({ overview, steps }: Theory) => {
-    const title = overview.find((r) => r.level_id === lesson)?.title;
-    return lesson && steps && title ? (
-      <TheoryLessonSteps title={title} rows={steps} />
-    ) : (
-      <TheoryOverview rows={overview} />
-    );
-  };
   return (
     <>
       <PageHeader
         title="Theory"
         description="Your current students in the theory course. Learners can redo a lesson to beat their score: best is their top score, first go is how they did the first time."
       />
-      <Streamed
-        resolve={loaderData.read}
-        fallback={
-          known ? (
-            body(known)
-          ) : lesson ? (
-            <SkeletonGroup label="Loading the lesson">
-              <SkeletonRows rows={6} />
-            </SkeletonGroup>
-          ) : (
-            <TheoryOverviewSkeleton />
-          )
-        }
-      >
-        {(theory) =>
-          theory ? (
-            <>
-              <Seen name="school-theory" value={theory} />
-              {body(theory)}
-            </>
-          ) : null
-        }
-      </Streamed>
+      <StreamedTheory
+        seen="school-theory"
+        lesson={loaderData.lesson}
+        read={loaderData.read}
+      />
     </>
   );
 }
-
-type Theory = {
-  overview: Awaited<ReturnType<typeof schoolTheoryOverview>>;
-  steps: Awaited<ReturnType<typeof schoolTheoryLesson>> | null;
-};

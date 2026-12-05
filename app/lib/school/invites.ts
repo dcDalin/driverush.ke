@@ -83,3 +83,18 @@ export function sentWords(invite: {
     ? `Sent ${invite.sent_count} times, last on ${inviteDay(invite.last_sent_at)}`
     : `Sent ${inviteDay(invite.last_sent_at)}`;
 }
+
+/**
+ * How many invites a page of the Invites list will count, from the quick
+ * counts (owner, 2026-12-05: the waiting list holds that many rows): known
+ * for every invite or one status; a kind or a search is not counted ahead.
+ */
+export function expectedInvites(
+  counts: Partial<Record<string, number>>,
+  p: { status: string; kind: string; q: string | null },
+): number | null {
+  if (p.kind !== "all" || p.q) return null;
+  if (p.status === "all")
+    return Object.values(counts).reduce<number>((sum, n) => sum + (n ?? 0), 0);
+  return counts[p.status] ?? 0;
+}

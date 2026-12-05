@@ -5,32 +5,18 @@
  * the school; the team's for the owner too. A waiting or expired invite is
  * sent again from here (the same intents as the Students and Team pages).
  */
-import * as React from "react";
-import {
-  data,
-  type ShouldRevalidateFunctionArgs,
-  useLocation,
-} from "react-router";
+import { data, type ShouldRevalidateFunctionArgs } from "react-router";
 
 import { PageHeader } from "~/components/console/shell";
-import { Streamed } from "~/components/data/streamed";
+import { INVITE_KEYS, StreamedInvites } from "~/components/school/invite-list";
 import {
-  INVITE_KEYS,
-  InviteFilters,
-  InviteRows,
-  InviteRowsSkeleton,
-  INVITES_SECTION,
-} from "~/components/school/invite-list";
-import { Skeleton } from "~/components/ui/skeleton";
-import {
-  INVITES_PAGE_SIZE,
   listSchoolInvites,
   schoolInviteCounts,
 } from "~/database/schools/invites";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
 import { cachedClientLoader } from "~/lib/offline/client-cache";
-import { plural } from "~/lib/progress/format";
 import { schoolAction } from "~/lib/school/action.server";
+import { expectedInvites } from "~/lib/school/invites";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
 import { stream } from "~/lib/stream";
@@ -62,7 +48,7 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
     }).then((read) => ({ ...read, page: Math.min(p.page, read.pages) })),
   );
   return data(
-    { counts, list, expected: expectedTotal(counts, p), page: p.page },
+    { counts, list, expected: expectedInvites(counts, p), page: p.page },
     { headers },
   );
 }
@@ -77,33 +63,6 @@ const refused = (error: unknown) => {
  * How many invites match, when the counts say: every status (the plain
  * view) or one; with a search or "who" filter, only the list knows.
  */
-function expectedTotal(
-  counts: Partial<Record<string, number>>,
-  p: ReturnType<typeof inviteParams>,
-): number | null {
-  if (p.kind !== "all" || p.q) return null;
-  if (p.status === "all")
-    return Object.values(counts).reduce<number>((sum, n) => sum + (n ?? 0), 0);
-  return counts[p.status] ?? 0;
-}
-
-type List = Awaited<ReturnType<typeof listSchoolInvites>> & { page: number };
-
-/**
- * The lists read this visit, by address: a tab or a filter come back to
- * draws its last answer at once while the fresh one streams. In memory
- * only (students' emails never go to the phone's storage), and only in
- * the browser.
- */
-const seen = new Map<string, List>();
-
-function Remember({ at, list }: { at: string; list: List }) {
-  React.useEffect(() => {
-    seen.set(at, list);
-  }, [at, list]);
-  return null;
-}
-
 export async function action({ request, params }: Route.ActionArgs) {
   const context = await requireUser(request);
   return schoolAction(context, params.schoolId, request);
@@ -139,88 +98,19 @@ export default function SchoolInvites({ loaderData }: Route.ComponentProps) {
             : "Every invite the school sent to students, and where each stands."
         }
       />
-      {loaderData ? <InvitesBody d={d} loaderData={loaderData} /> : null}
+      {loaderData ? (
+        <StreamedInvites
+          seen="school-invites"
+          counts={loaderData.counts}
+          list={loaderData.list}
+          expected={loaderData.expected}
+          page={loaderData.page}
+          branches={d.branches}
+          team={d.canManage}
+          canResend={{ student: true, team: d.canManage }}
+          path={schoolPath(d.school.id, "invites")}
+        />
+      ) : null}
     </>
-  );
-}
-
-function InvitesBody({
-  d,
-  loaderData,
-}: {
-  d: ReturnType<typeof useSchool>;
-  loaderData: NonNullable<Route.ComponentProps["loaderData"]>;
-}) {
-  const { pathname, search } = useLocation();
-  const at = pathname + search;
-  const path = schoolPath(d.school.id, "invites");
-  const canResend = { student: true, team: d.canManage };
-  const { expected, page } = loaderData;
-  // The rows this page will hold, when the counts say.
-  const rows =
-    expected === null
-      ? 5
-      : Math.max(
-          0,
-          Math.min(
-            INVITES_PAGE_SIZE,
-            expected - (page - 1) * INVITES_PAGE_SIZE,
-          ),
-        );
-  const known = seen.get(at);
-  return (
-    <section className={INVITES_SECTION}>
-      <h2 className="sr-only">Invites</h2>
-      <InviteFilters
-        counts={loaderData.counts}
-        team={d.canManage}
-        summary={
-          <Streamed
-            resolve={loaderData.list}
-            fallback={
-              expected !== null ? (
-                plural(expected, "invite")
-              ) : (
-                <Skeleton className="inline-block h-3 w-16 rounded-full align-middle" />
-              )
-            }
-            error={null}
-          >
-            {(list) => plural(list.total, "invite")}
-          </Streamed>
-        }
-      />
-      <Streamed
-        resolve={loaderData.list}
-        fallback={
-          known ? (
-            <InviteRows
-              invites={known.invites}
-              total={known.total}
-              page={known.page}
-              branches={d.branches}
-              canResend={canResend}
-              path={path}
-            />
-          ) : (
-            <InviteRowsSkeleton rows={rows} total={expected} page={page} />
-          )
-        }
-      >
-        {(list) => (
-          <>
-            <Remember at={at} list={list} />
-            <InviteRows
-              invites={list.invites}
-              total={list.total}
-              page={list.page}
-              branches={d.branches}
-              canResend={canResend}
-              path={path}
-            />
-          </>
-        )}
-      </Streamed>
-    </section>
   );
 }

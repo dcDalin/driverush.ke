@@ -183,3 +183,29 @@ export function joinedWords(
   const by = addedBy ? ` by ${addedBy}` : "";
   return source === "bulk" ? `Invited with a class${by}` : `Invited${by}`;
 }
+
+/**
+ * How many events the first page of a school's whole trail will hold, at
+ * least (owner, 2026-12-05: the waiting list holds that many rows): every
+ * student was invited (one event) and, once they paid, joined (another);
+ * one who joined by themselves has only the join. At most a page (25).
+ * Null when it cannot be told: a filter, a later page, or an admin's own
+ * trail.
+ */
+export function expectedActivity(
+  students: { status: string; selfJoined: boolean }[],
+  p: {
+    what: string | null;
+    branch: string | null;
+    who: string | null;
+    page: number;
+  },
+  pageSize: number,
+): number | null {
+  if (p.what || p.branch || p.who || p.page > 1) return null;
+  const floor = students.reduce(
+    (n, s) => n + (s.status === "pending" || s.selfJoined ? 1 : 2),
+    0,
+  );
+  return Math.min(pageSize, floor);
+}

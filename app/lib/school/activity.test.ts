@@ -5,6 +5,7 @@ import {
   actorWords,
   type EventForWords,
   eventWords,
+  expectedActivity,
   joinedWords,
 } from "./activity";
 
@@ -159,5 +160,27 @@ describe("joinedWords", () => {
     expect(joinedWords("invite", "Jane")).toBe("Invited by Jane");
     expect(joinedWords("bulk", "Jane")).toBe("Invited with a class by Jane");
     expect(joinedWords("invite", null)).toBe("Invited");
+  });
+});
+
+describe("how many events the trail's first page holds, at least", () => {
+  const p = { what: null, branch: null, who: null, page: 1 };
+  const students = [
+    { status: "pending", selfJoined: false },
+    { status: "active", selfJoined: false },
+    { status: "ended", selfJoined: true },
+  ];
+  it("counts an invite and a join for each student", () => {
+    expect(expectedActivity(students, p, 25)).toBe(4);
+  });
+  it("stops at a page", () => {
+    const many = Array.from({ length: 30 }, () => students[1]!);
+    expect(expectedActivity(many, p, 25)).toBe(25);
+  });
+  it("cannot tell for a filter or a later page", () => {
+    expect(
+      expectedActivity(students, { ...p, what: "student_moved" }, 25),
+    ).toBeNull();
+    expect(expectedActivity(students, { ...p, page: 2 }, 25)).toBeNull();
   });
 });

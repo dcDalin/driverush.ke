@@ -2,31 +2,30 @@
  * `/school/:schoolId/activity` (owner, 2026-11-30): who did what in the
  * school, newest first. The owner sees everything, with a filter for who;
  * an admin sees what they did themselves (a student's whole history is on
- * their page). Filters and the page live in the address (`ActivityList`).
+ * their page). Filters and the page live in the address (`StreamedActivity`).
  */
-import { data, type ShouldRevalidateFunctionArgs } from "react-router";
+import {
+  data,
+  type ShouldRevalidateFunctionArgs,
+  useSearchParams,
+} from "react-router";
 
 import { PageHeader } from "~/components/console/shell";
-import { Streamed } from "~/components/data/streamed";
 import {
   ACTIVITY_KEYS,
-  ACTIVITY_SECTION,
-  ActivityFilters,
-  ActivityRows,
-  ActivityRowsSkeleton,
+  StreamedActivity,
 } from "~/components/school/activity-list";
-import { Skeleton } from "~/components/ui/skeleton";
 import {
+  ACTIVITY_PAGE_SIZE,
   type AuditAction,
   listSchoolActivity,
 } from "~/database/schools/activity";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { cachedClientLoader } from "~/lib/offline/client-cache";
-import { plural } from "~/lib/progress/format";
+import { expectedActivity } from "~/lib/school/activity";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
-import { type Settled, stream } from "~/lib/stream";
-import { Seen, useSeen } from "~/lib/ui/seen";
+import { stream } from "~/lib/stream";
 import { activityParams } from "~/schemas/school";
 
 import type { Route } from "./+types/activity";
@@ -76,6 +75,8 @@ export function shouldRevalidate({
 
 export default function SchoolActivity({ loaderData }: Route.ComponentProps) {
   const d = useSchool();
+  const [search] = useSearchParams();
+  const p = activityParams(search);
   const everything = d.canManage;
   const people = everything
     ? d.team.map((m) => ({
@@ -94,7 +95,14 @@ export default function SchoolActivity({ loaderData }: Route.ComponentProps) {
         }
       />
       {loaderData ? (
-        <ActivityBody
+        <StreamedActivity
+          seen="school-activity"
+          // An admin's own trail cannot be counted ahead.
+          expected={
+            everything
+              ? expectedActivity(d.students, p, ACTIVITY_PAGE_SIZE)
+              : null
+          }
           list={loaderData.list}
           branches={d.branches}
           people={people}
@@ -107,73 +115,5 @@ export default function SchoolActivity({ loaderData }: Route.ComponentProps) {
         />
       ) : null}
     </>
-  );
-}
-
-type List = NonNullable<
-  Awaited<ReturnType<typeof listSchoolActivity>> & { page: number }
->;
-
-/** The filters at once; the events streamed behind their rows. */
-function ActivityBody({
-  list,
-  branches,
-  people,
-  path,
-  empty,
-}: {
-  list: Promise<Settled<List | null>>;
-  branches: { id: string; name: string }[];
-  people?: { id: string; name: string }[];
-  path: string;
-  empty: string;
-}) {
-  const known = useSeen<List>("school-activity");
-  const rows = (read: List) => (
-    <ActivityRows
-      events={read.events}
-      total={read.total}
-      page={read.page}
-      branches={branches}
-      path={path}
-      empty={empty}
-    />
-  );
-  return (
-    <section className={ACTIVITY_SECTION}>
-      <h2 className="sr-only">Activity</h2>
-      <ActivityFilters
-        branches={branches}
-        people={people}
-        summary={
-          <Streamed
-            resolve={list}
-            fallback={
-              known ? (
-                plural(known.total, "event")
-              ) : (
-                <Skeleton className="inline-block h-3 w-16 rounded-full align-middle" />
-              )
-            }
-            error={null}
-          >
-            {(read) => (read ? plural(read.total, "event") : null)}
-          </Streamed>
-        }
-      />
-      <Streamed
-        resolve={list}
-        fallback={known ? rows(known) : <ActivityRowsSkeleton rows={8} />}
-      >
-        {(read) =>
-          read ? (
-            <>
-              <Seen name="school-activity" value={read} />
-              {rows(read)}
-            </>
-          ) : null
-        }
-      </Streamed>
-    </section>
   );
 }

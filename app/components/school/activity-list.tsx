@@ -7,6 +7,7 @@
  */
 import { useNavigation } from "react-router";
 
+import { Streamed } from "~/components/data/streamed";
 import { FilterBar } from "~/components/list/filter-bar";
 import { FilterSelect } from "~/components/list/filter-select";
 import { PaginationBar } from "~/components/list/pagination-bar";
@@ -19,6 +20,7 @@ import {
   ItemTitle,
 } from "~/components/ui/item";
 import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
+import type { listSchoolActivity } from "~/database/schools/activity";
 import {
   ACTIVITY_PAGE_SIZE,
   type ActivityRow,
@@ -29,6 +31,8 @@ import {
   actorWords,
   eventWords,
 } from "~/lib/school/activity";
+import type { Settled } from "~/lib/stream";
+import { Seen, useSeen } from "~/lib/ui/seen";
 import { cn } from "~/lib/utils";
 
 const WHEN = new Intl.DateTimeFormat("en-KE", {
@@ -41,46 +45,88 @@ const WHEN = new Intl.DateTimeFormat("en-KE", {
 
 export const ACTIVITY_KEYS = ["awhat", "abranch", "awho", "apage"] as const;
 
-export function ActivityList({
-  events,
-  total,
-  page,
+/** One page of a school's events, as the page's loader streams it. */
+export type ActivityPage = NonNullable<
+  Awaited<ReturnType<typeof listSchoolActivity>> & { page: number }
+>;
+
+/**
+ * The filters at once; the events streamed behind their rows (owner,
+ * 2026-12-05), or this visit's last answer at the address (`seen`). The
+ * dashboard's Activity page and the console's tab.
+ */
+export function StreamedActivity({
+  seen,
+  expected = null,
+  list,
   branches,
   people,
   path,
   empty,
 }: {
-  events: ActivityRow[];
-  total: number;
-  page: number;
+  /** Where this visit keeps its last answer (`useSeen`). */
+  seen: string;
+  list: Promise<Settled<ActivityPage | null>>;
+  /** The rows to hold while it streams, when known (`expectedActivity`). */
+  expected?: number | null;
   branches: { id: string; name: string }[];
-  /** Who did it, as a filter: the owner and staff see everyone's. */
   people?: { id: string; name: string }[];
-  /** The page's own path, to tell when its loader is busy. */
   path: string;
   empty: string;
 }) {
+  const known = useSeen<ActivityPage>(seen);
+  const rows = (read: ActivityPage) => (
+    <ActivityRows
+      events={read.events}
+      total={read.total}
+      page={read.page}
+      branches={branches}
+      path={path}
+      empty={empty}
+    />
+  );
   return (
     <section className={ACTIVITY_SECTION}>
       <h2 className="sr-only">Activity</h2>
       <ActivityFilters
         branches={branches}
         people={people}
-        summary={plural(total, "event")}
+        summary={
+          <Streamed
+            resolve={list}
+            fallback={
+              known ? (
+                plural(known.total, "event")
+              ) : (
+                <Skeleton className="inline-block h-3 w-16 rounded-full align-middle" />
+              )
+            }
+            error={null}
+          >
+            {(read) => (read ? plural(read.total, "event") : null)}
+          </Streamed>
+        }
       />
-      <ActivityRows
-        events={events}
-        total={total}
-        page={page}
-        branches={branches}
-        path={path}
-        empty={empty}
-      />
+      <Streamed
+        resolve={list}
+        fallback={
+          known ? rows(known) : <ActivityRowsSkeleton rows={expected || 8} />
+        }
+      >
+        {(read) =>
+          read ? (
+            <>
+              <Seen name={seen} value={read} />
+              {rows(read)}
+            </>
+          ) : null
+        }
+      </Streamed>
     </section>
   );
 }
 
-/** The list's section: its filters, then its rows (`ActivityList`). */
+/** The list's section: its filters, then its rows (`StreamedActivity`). */
 export const ACTIVITY_SECTION = "flex flex-col gap-4";
 
 /** The filters: what, which branch, who; and how many match (`summary`). */
@@ -212,6 +258,9 @@ export function ActivityRows({
  * The events before they are read (owner, 2026-12-05): rows in an
  * event's frame at its most common size (who did what, one line; when).
  */
+const BAR =
+  "dr-skeleton rounded-full bg-line box-decoration-clone text-transparent";
+
 export function ActivityRowsSkeleton({ rows }: { rows: number }) {
   return (
     <SkeletonGroup label="Loading activity">
@@ -223,13 +272,17 @@ export function ActivityRowsSkeleton({ rows }: { rows: number }) {
               i > 0 ? "rounded-none border-t border-line-soft" : "rounded-none"
             }
           >
+            {/* A typical event in the row's own type, unseen, so it
+                wraps as the real ones do on a phone. */}
             <ItemContent className="gap-1">
-              <span className="flex h-[18.56px] items-center">
-                <Skeleton className="h-3 w-3/5 rounded-full bg-line" />
-              </span>
-              <span className="flex h-[16.5px] items-center">
-                <Skeleton className="h-2.5 w-28 rounded-full bg-line" />
-              </span>
+              <ItemTitle className="flex flex-wrap items-center gap-2 font-normal">
+                <span className={BAR}>
+                  The school's owner added a student to Nairobi CBD
+                </span>
+              </ItemTitle>
+              <ItemDescription>
+                <span className={BAR}>5 Dec, 17:25</span>
+              </ItemDescription>
             </ItemContent>
           </Item>
         ))}
