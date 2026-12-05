@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { BranchCompareRow } from "~/database/schools/reports";
 
-import { sortBranches } from "./branch-sort";
+import { comparedBranches, sortBranches } from "./branch-sort";
 
 const row = (
   name: string,
@@ -61,5 +61,21 @@ describe("branches side by side", () => {
   it("leaves the rows it was given alone", () => {
     sortBranches(rows, "students");
     expect(rows[0]!.name).toBe("Westlands");
+  });
+});
+
+describe("the rows the waiting table draws", () => {
+  it("lists open branches and closed ones with students, by name", () => {
+    const branches = [
+      { id: "w", name: "Westlands", is_active: true },
+      { id: "c", name: "CBD", is_active: false },
+      { id: "u", name: "Umoja", is_active: false },
+      { id: "d", name: "Donholm", is_active: true },
+    ];
+    expect(comparedBranches(branches, ["c", null]).map((b) => b.name)).toEqual([
+      "CBD",
+      "Donholm",
+      "Westlands",
+    ]);
   });
 });

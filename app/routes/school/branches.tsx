@@ -6,7 +6,9 @@
  * (`branches/add`). An admin reads it, with nothing to change (owner,
  * 2026-11-30). Above the list, the branches side by side (owner,
  * 2026-12-03; `BranchCompare`, sorted by `?bsort=`): learning for everyone
- * who runs the school, money for the owner.
+ * who runs the school, money for the owner. The figures stream in behind
+ * a table of the same rows (owner, 2026-12-05): the branch list is the
+ * frame's and draws at once.
  */
 import {
   data,
@@ -18,15 +20,25 @@ import {
 import { Icon } from "~/components/brand/icon";
 import { PlusIcon } from "~/components/brand/icons";
 import { PageHeader } from "~/components/console/shell";
-import { BranchCompare } from "~/components/school/branch-compare";
+import { Streamed } from "~/components/data/streamed";
+import {
+  BranchCompare,
+  BranchCompareSkeleton,
+} from "~/components/school/branch-compare";
 import { BranchList } from "~/components/school/branch-list";
 import { FrameError } from "~/components/school/frame-error";
 import { Button } from "~/components/ui/button";
-import { getBranchCompare } from "~/database/schools/reports";
+import {
+  type BranchCompareRow,
+  getBranchCompare,
+} from "~/database/schools/reports";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
 import { schoolAction } from "~/lib/school/action.server";
+import { comparedBranches } from "~/lib/school/branch-sort";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
+import { stream } from "~/lib/stream";
+import { Seen, useSeen } from "~/lib/ui/seen";
 
 import type { Route } from "./+types/branches";
 
@@ -34,17 +46,14 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const { supabase, caller, headers } = await getRequestClient(request);
   // The frame draws "sign in" and "not a member"; this page has nothing.
   if (!caller.signedIn) return data(null, { headers });
-  try {
-    return data(
-      { compare: await getBranchCompare(supabase, params.schoolId) },
-      { headers },
-    );
-  } catch (error) {
-    if ((error as { code?: string }).code === "42501") {
-      return data(null, { headers });
-    }
-    throw error;
-  }
+  // Refused (not this school's): the page shows no table, as before.
+  const compare = stream(
+    getBranchCompare(supabase, params.schoolId).catch((error: unknown) => {
+      if ((error as { code?: string }).code === "42501") return null;
+      throw error;
+    }),
+  );
+  return data({ compare }, { headers });
 }
 
 /** Sorting the table changes only `?bsort=`: nothing to read again. */
@@ -69,6 +78,11 @@ export async function action({ request, params }: Route.ActionArgs) {
 
 export default function SchoolBranches({ loaderData }: Route.ComponentProps) {
   const d = useSchool();
+  const known = useSeen<BranchCompareRow[]>("branch-compare");
+  const expected = comparedBranches(
+    d.branches,
+    d.students.map((s) => s.branchId),
+  );
   return (
     <>
       <PageHeader
@@ -88,13 +102,32 @@ export default function SchoolBranches({ loaderData }: Route.ComponentProps) {
           ) : null
         }
       />
-      {loaderData && loaderData.compare.length > 0 ? (
-        <BranchCompare rows={loaderData.compare} />
+      {loaderData ? (
+        <Streamed
+          resolve={loaderData.compare}
+          fallback={
+            known ? (
+              <BranchCompare rows={known} />
+            ) : expected.length > 0 ? (
+              <BranchCompareSkeleton branches={expected} money={d.canManage} />
+            ) : null
+          }
+        >
+          {(rows) =>
+            rows && rows.length > 0 ? (
+              <>
+                <Seen name="branch-compare" value={rows} />
+                <BranchCompare rows={rows} />
+              </>
+            ) : null
+          }
+        </Streamed>
       ) : null}
       <section className="flex flex-col gap-4">
+        {/* Said when the table is above it; known from the frame. */}
         <h2
           className={
-            loaderData?.compare.length
+            expected.length > 0
               ? "m-0 font-display text-[19px] leading-tight font-semibold tracking-tight text-ink"
               : "sr-only"
           }

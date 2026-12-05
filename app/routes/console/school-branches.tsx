@@ -3,7 +3,8 @@
  * counts (`BranchList`, the same list the owner sees). Staff help a school
  * set up: "Add branch" and each row's "Edit" open the owner's own modals
  * over this list. Above it, the branches side by side with their money
- * (`BranchCompare`, owner 2026-12-03), as the owner sees them.
+ * (`BranchCompare`, owner 2026-12-03), as the owner sees them; its figures
+ * stream in behind a table of the same rows (owner, 2026-12-05).
  */
 import {
   data,
@@ -15,13 +16,23 @@ import {
 import { Icon } from "~/components/brand/icon";
 import { PlusIcon } from "~/components/brand/icons";
 import { Section } from "~/components/console/shell";
-import { BranchCompare } from "~/components/school/branch-compare";
+import { Streamed } from "~/components/data/streamed";
+import {
+  BranchCompare,
+  BranchCompareSkeleton,
+} from "~/components/school/branch-compare";
 import { BranchList } from "~/components/school/branch-list";
 import { Button } from "~/components/ui/button";
-import { getBranchCompare } from "~/database/schools/reports";
+import {
+  type BranchCompareRow,
+  getBranchCompare,
+} from "~/database/schools/reports";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { consoleGate, GATED } from "~/lib/console/gate.server";
+import { comparedBranches } from "~/lib/school/branch-sort";
 import { useSchool, useSchoolPath } from "~/lib/school/use-school";
+import { stream } from "~/lib/stream";
+import { Seen, useSeen } from "~/lib/ui/seen";
 
 import type { Route } from "./+types/school-branches";
 
@@ -31,7 +42,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const { supabase, headers } = context;
   if (!gate.ok) return data(GATED, { headers });
   return data(
-    { compare: await getBranchCompare(supabase, params.schoolId) },
+    { compare: stream(getBranchCompare(supabase, params.schoolId)) },
     { headers },
   );
 }
@@ -48,13 +59,37 @@ export function shouldRevalidate({
 }
 
 export default function SchoolBranches({ loaderData }: Route.ComponentProps) {
-  const { branches } = useSchool();
+  const { branches, students } = useSchool();
   const path = useSchoolPath();
+  const known = useSeen<BranchCompareRow[]>("console-branch-compare");
   const none = branches.length === 0;
-  const compare = "gated" in loaderData ? [] : loaderData.compare;
+  const expected = comparedBranches(
+    branches,
+    students.map((s) => s.branchId),
+  );
   return (
     <>
-      {compare.length > 0 ? <BranchCompare rows={compare} /> : null}
+      {"gated" in loaderData ? null : (
+        <Streamed
+          resolve={loaderData.compare}
+          fallback={
+            known ? (
+              <BranchCompare rows={known} />
+            ) : expected.length > 0 ? (
+              <BranchCompareSkeleton branches={expected} money />
+            ) : null
+          }
+        >
+          {(rows) =>
+            rows.length > 0 ? (
+              <>
+                <Seen name="console-branch-compare" value={rows} />
+                <BranchCompare rows={rows} />
+              </>
+            ) : null
+          }
+        </Streamed>
+      )}
       <Section
         title="Branches"
         description={

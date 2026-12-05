@@ -28,3 +28,18 @@ export function sortBranches(
     (a, b) => (b[by] ?? -1) - (a[by] ?? -1) || byName(a, b),
   );
 }
+
+/**
+ * The branches the read will list (open ones, and a closed one with students
+ * still on it), from the dashboard's frame: what `school_branch_compare`
+ * keeps, so the waiting table has the loaded one's rows.
+ */
+export function comparedBranches(
+  branches: { id: string; name: string; is_active: boolean }[],
+  studentBranchIds: (string | null)[],
+) {
+  const peopled = new Set(studentBranchIds);
+  return branches
+    .filter((b) => b.is_active || peopled.has(b.id))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}

@@ -85,13 +85,22 @@ const COLUMNS: Column[] = [
   },
 ];
 
-export function BranchCompare({ rows }: { rows: BranchCompareRow[] }) {
+/** The columns this read carries: money only for the owner and staff. */
+const columnsFor = (money: boolean) => COLUMNS.filter((c) => money || !c.money);
+
+/** The table's frame, the same loaded or waiting: title, sortable heads, meanings. */
+function CompareFrame({
+  money,
+  many,
+  children,
+}: {
+  money: boolean;
+  /** More than one branch: the green "best" line is said. */
+  many: boolean;
+  children: React.ReactNode;
+}) {
   const [sort, setSort] = useTabParam(BRANCH_SORTS, "name", "bsort");
-  const money = rows.some((r) => r.earned_kes !== null);
-  const columns = COLUMNS.filter((c) => money || !c.money);
-  const sorted = sortBranches(rows, sort);
-  const best = (c: Column) =>
-    Math.max(...rows.map((r) => Number(r[c.key] ?? -1)));
+  const columns = columnsFor(money);
 
   const head = (key: BranchSort, label: string, right = true) => (
     <TableHead
@@ -137,43 +146,7 @@ export function BranchCompare({ rows }: { rows: BranchCompareRow[] }) {
             ))}
           </TableRow>
         </TableHeader>
-        <TableBody>
-          {sorted.map((r) => (
-            <TableRow
-              key={r.branch_id}
-              // Nobody there yet: quieter, so the busy branches stand out.
-              className={
-                r.students === 0 && r.passes === 0 ? "text-ink-3" : undefined
-              }
-            >
-              <TableCell className="font-semibold whitespace-nowrap">
-                {r.name}
-                {r.is_active ? null : (
-                  <Badge variant="outline" className="ml-2">
-                    closed
-                  </Badge>
-                )}
-              </TableCell>
-              {columns.map((c) => {
-                const top =
-                  rows.length > 1 &&
-                  Number(r[c.key] ?? -1) > 0 &&
-                  Number(r[c.key] ?? -1) === best(c);
-                return (
-                  <TableCell
-                    key={c.key}
-                    className={cn(
-                      "text-right whitespace-nowrap tabular-nums",
-                      top ? "font-semibold text-kenya-green" : undefined,
-                    )}
-                  >
-                    {c.show(r)}
-                  </TableCell>
-                );
-              })}
-            </TableRow>
-          ))}
-        </TableBody>
+        <TableBody>{children}</TableBody>
       </Table>
       <dl className="m-0 grid gap-x-6 gap-y-1 text-[13px] text-ink-3 sm:grid-cols-2">
         {columns.map((c) => (
@@ -182,7 +155,7 @@ export function BranchCompare({ rows }: { rows: BranchCompareRow[] }) {
             <dd className="m-0">{c.meaning}</dd>
           </div>
         ))}
-        {rows.length > 1 ? (
+        {many ? (
           <div className="flex gap-1.5">
             <dt className="font-semibold text-kenya-green">Green:</dt>
             <dd className="m-0">the best branch on that figure</dd>
@@ -190,5 +163,96 @@ export function BranchCompare({ rows }: { rows: BranchCompareRow[] }) {
         ) : null}
       </dl>
     </Section>
+  );
+}
+
+const NAME_CELL = "font-semibold whitespace-nowrap";
+const FIGURE_CELL = "text-right whitespace-nowrap tabular-nums";
+
+function Closed({ open }: { open: boolean }) {
+  return open ? null : (
+    <Badge variant="outline" className="ml-2">
+      closed
+    </Badge>
+  );
+}
+
+export function BranchCompare({ rows }: { rows: BranchCompareRow[] }) {
+  const [sort] = useTabParam(BRANCH_SORTS, "name", "bsort");
+  const money = rows.some((r) => r.earned_kes !== null);
+  const columns = columnsFor(money);
+  const sorted = sortBranches(rows, sort);
+  const best = (c: Column) =>
+    Math.max(...rows.map((r) => Number(r[c.key] ?? -1)));
+
+  return (
+    <CompareFrame money={money} many={rows.length > 1}>
+      {sorted.map((r) => (
+        <TableRow
+          key={r.branch_id}
+          // Nobody there yet: quieter, so the busy branches stand out.
+          className={
+            r.students === 0 && r.passes === 0 ? "text-ink-3" : undefined
+          }
+        >
+          <TableCell className={NAME_CELL}>
+            {r.name}
+            <Closed open={r.is_active} />
+          </TableCell>
+          {columns.map((c) => {
+            const top =
+              rows.length > 1 &&
+              Number(r[c.key] ?? -1) > 0 &&
+              Number(r[c.key] ?? -1) === best(c);
+            return (
+              <TableCell
+                key={c.key}
+                className={cn(
+                  FIGURE_CELL,
+                  top ? "font-semibold text-kenya-green" : undefined,
+                )}
+              >
+                {c.show(r)}
+              </TableCell>
+            );
+          })}
+        </TableRow>
+      ))}
+    </CompareFrame>
+  );
+}
+
+/**
+ * The table while its figures stream: the same frame and rows, each figure
+ * a bar. The names are drawn when the table is sorted by name (that order is
+ * known); sorted by a figure, they are bars too.
+ */
+export function BranchCompareSkeleton({
+  branches,
+  money,
+}: {
+  branches: { id: string; name: string; is_active: boolean }[];
+  money: boolean;
+}) {
+  const [sort] = useTabParam(BRANCH_SORTS, "name", "bsort");
+  const columns = columnsFor(money);
+  const bar =
+    "dr-skeleton rounded-full bg-line box-decoration-clone text-transparent";
+  return (
+    <CompareFrame money={money} many={branches.length > 1}>
+      {branches.map((b) => (
+        <TableRow key={b.id} aria-hidden>
+          <TableCell className={NAME_CELL}>
+            {sort === "name" ? b.name : <span className={bar}>{b.name}</span>}
+            <Closed open={b.is_active} />
+          </TableCell>
+          {columns.map((c) => (
+            <TableCell key={c.key} className={FIGURE_CELL}>
+              <span className={bar}>{c.money ? "KES 0,000" : "00"}</span>
+            </TableCell>
+          ))}
+        </TableRow>
+      ))}
+    </CompareFrame>
   );
 }

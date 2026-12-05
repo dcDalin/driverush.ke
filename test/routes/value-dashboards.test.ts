@@ -33,6 +33,18 @@ async function asOf(
   return { request: getRequest(path, await signInCookies(email)), params };
 }
 
+/** The branch table the page streams (owner, 2026-12-05); null when refused. */
+const compareOf = async (res: { data: { compare: Promise<unknown> } }) => {
+  const read = (await res.data.compare) as
+    | {
+        ok: true;
+        value: { name: string; students: number; earned_kes: unknown }[] | null;
+      }
+    | { ok: false; error: unknown };
+  if (!read.ok) throw read.error;
+  return read.value;
+};
+
 describe("a school's value pages", () => {
   it("streams the overview's new students, and money only for the owner", async () => {
     const heltz = await schoolIdBySlug("heltz");
@@ -72,11 +84,12 @@ describe("a school's value pages", () => {
         routeArgs(await asOf("owner@heltz.test", path, { schoolId: heltz })),
       ),
     );
-    const cbd = owner.data.compare.find(
+    const ownerRows = await compareOf(owner);
+    const cbd = ownerRows!.find(
       (b: { name: string }) => b.name === "Nairobi CBD",
     );
-    expect(cbd.students).toBeGreaterThanOrEqual(1);
-    expect(cbd.earned_kes).not.toBeNull();
+    expect(cbd?.students).toBeGreaterThanOrEqual(1);
+    expect(cbd?.earned_kes).not.toBeNull();
 
     const admin = await run(async () =>
       branchesLoader(
@@ -85,11 +98,10 @@ describe("a school's value pages", () => {
         ),
       ),
     );
-    expect(admin.data.compare.length).toBe(owner.data.compare.length);
+    const adminRows = await compareOf(admin);
+    expect(adminRows!.length).toBe(ownerRows!.length);
     expect(
-      admin.data.compare.every(
-        (b: { earned_kes: unknown }) => b.earned_kes === null,
-      ),
+      adminRows!.every((b: { earned_kes: unknown }) => b.earned_kes === null),
     ).toBe(true);
 
     const stranger = await run(async () =>
@@ -97,7 +109,7 @@ describe("a school's value pages", () => {
         routeArgs(await asOf("owner@topgear.test", path, { schoolId: heltz })),
       ),
     );
-    expect(stranger.data).toBeNull();
+    expect(await compareOf(stranger)).toBeNull();
   });
 
   /** The report the page streams (owner, 2026-12-05); null when refused. */
