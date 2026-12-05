@@ -46,10 +46,11 @@ export function meta() {
   ];
 }
 
-export async function loader({ context }: Route.LoaderArgs) {
-  const { supabase, headers, profile } = signedInOf(context);
-  const { data: user } = await supabase.auth.getUser();
-  const providers = (user.user?.identities ?? []).map((i) => i.provider);
+export function loader({ context }: Route.LoaderArgs) {
+  const { headers, profile, caller } = signedInOf(context);
+  // How they sign in, from the token the wall already checked (owner,
+  // 2026-12-05: nothing on the page waits): no second trip to Auth.
+  const providers = caller.providers ?? [];
   return data(
     {
       profile: {

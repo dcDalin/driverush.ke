@@ -25,7 +25,27 @@ describe("getCaller", () => {
       signedIn: true,
       userId: "u-1",
       role: "driverush_admin",
+      providers: [],
     });
+  });
+
+  it("says how the account signs in, from the token's app_metadata", async () => {
+    const providers = async (app_metadata: unknown) => {
+      const caller = await getCaller(
+        clientReturning({
+          data: { claims: { sub: "u-1", app_metadata } },
+          error: null,
+        }),
+      );
+      return caller.signedIn ? caller.providers : null;
+    };
+    expect(await providers({ providers: ["email", "google"] })).toEqual([
+      "email",
+      "google",
+    ]);
+    expect(await providers({ providers: ["google", 7] })).toEqual(["google"]);
+    expect(await providers({ provider: "email" })).toEqual([]);
+    expect(await providers(undefined)).toEqual([]);
   });
 
   it("is a plain user when the role claim is missing or unknown", async () => {
