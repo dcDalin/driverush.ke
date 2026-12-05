@@ -6,7 +6,8 @@
  *
  * drei's `CameraControls` is the camera's one writer:
  *  - the drive's own view (the "rig" below, owner-tuned numbers kept as they
- *    were), the opening turn round the car (`showcase.ts`), a lesson's shot
+ *    were), the opening turn round the car (`showcase.ts`), the idle reel
+ *    of shots of it when the board is left alone (`idle-reel.ts`), a lesson's shot
  *    (`director.ts`) and a promo film's (`__filmCam`) are worked out each
  *    frame and handed to it with `setLookAt`, a per-frame pose set whole;
  *  - the learner's own look round is the controls' own: one finger slides,
@@ -50,10 +51,14 @@ import { type BoardChallenge } from "~/lib/board/challenges";
 import { directorFrame } from "~/lib/board/director";
 import { BOUNDS } from "~/lib/board/full-board";
 import { dirOf } from "~/lib/board/geometry";
+import { planReel, type ReelPose, reelPose } from "~/lib/board/idle-reel";
 import { type Seat, STICK_DEADZONE } from "~/lib/board/joystick";
 import type { Pose } from "~/lib/board/network";
 import { car, hasMoved, shown, stick, view } from "~/lib/board/runtime";
 import {
+  IDLE_AFTER,
+  IDLE_EXIT,
+  nearing,
   SHOW_TOTAL,
   showcaseCamera,
   showcasePose,
@@ -183,6 +188,16 @@ type Rig = {
   intro: number;
   /** Seconds left of the opening close-up round the car (showcase.ts). */
   show: number;
+  /** Seconds the board has been left alone (the idle loop waits for it). */
+  quiet: number;
+  /** Seconds into the idle loop, or -1 when it is off. */
+  idle: number;
+  /** Seconds left of the glide back to the seat when the learner acts. */
+  idleExit: number;
+  /** The idle reel's shots, drawn when the board is left alone. */
+  reel: ReturnType<typeof planReel> | null;
+  /** Where the idle reel had the camera last frame (and when the learner acted). */
+  idleFrom: ReelPose | null;
 };
 
 /** What the frame shares with the rest of the table, each frame. */
@@ -271,6 +286,11 @@ export function BoardView(props: BoardViewProps) {
     near: 0,
     intro: 0,
     show: 0,
+    quiet: 0,
+    idle: -1,
+    idleExit: 0,
+    reel: null,
+    idleFrom: null,
   });
   /** Where a lesson shot has the camera, damped toward it. */
   const lens = React.useRef({ on: false });
@@ -285,7 +305,22 @@ export function BoardView(props: BoardViewProps) {
     wasFree: false,
     /** A shot or the turn round the car held the camera last frame. */
     lastSpecial: false,
+    /** A finger, the mouse or a key anywhere since the last frame. */
+    poked: false,
   });
+  // Anything the learner does on the page wakes the board from its idle loop.
+  React.useEffect(() => {
+    const poke = () => {
+      hands.current.poked = true;
+    };
+    const events = ["pointerdown", "keydown", "wheel"] as const;
+    for (const e of events)
+      window.addEventListener(e, poke, { capture: true, passive: true });
+    return () => {
+      for (const e of events)
+        window.removeEventListener(e, poke, { capture: true });
+    };
+  }, []);
   /** The diorama's own clock: gliding out, then held. */
   const swap = React.useRef<{
     want: boolean;
@@ -719,6 +754,86 @@ export function BoardView(props: BoardViewProps) {
       aimX = lerp(aimX, turn.target.x, closeUp);
       aimY = lerp(aimY, turn.target.y, closeUp);
       aimZ = lerp(aimZ, turn.target.z, closeUp);
+      special = true;
+    }
+    // The idle reel (`idle-reel.ts`, owner 2026-12-05): the board left
+    // alone, the camera films the school's car from angle after angle and
+    // the wall's banner behind it, blended over the seat's view as the
+    // opening turn is; any touch glides it back.
+    const alone =
+      driving &&
+      carThere &&
+      !calm &&
+      !busy &&
+      !focus &&
+      !free &&
+      !diorama &&
+      !cam.diorama &&
+      !asked &&
+      !h.gesture &&
+      !h.poked &&
+      r.show <= 0 &&
+      r.intro <= 0 &&
+      !p.frame.showing &&
+      !fresh;
+    h.poked = false;
+    r.quiet = alone ? r.quiet + dt : 0;
+    const reelScene = {
+      car,
+      seatAngle: angle,
+      aspect,
+      frame: SHOWCASE_FRAME,
+      cars: (view.others.length
+        ? view.others
+        : (challenge?.otherCars ?? [])
+      ).map((other, i) => ({ ...other, ...p.otherSizes[i] })),
+    };
+    let reel: ReelPose | null = null;
+    if (r.quiet >= IDLE_AFTER && r.show <= 0) {
+      if (r.idle < 0 || !r.reel) {
+        // A new draw of shots each time the board is left alone.
+        r.idle = 0;
+        r.reel = planReel(reelScene, Math.random() * 1000);
+      } else {
+        r.idle += dt;
+      }
+      r.idleExit = 0;
+      reel = reelPose(r.idle, reelScene, r.reel);
+      r.idleFrom = reel;
+    } else {
+      if (r.idle >= 0 && r.idleFrom && r.idleFrom.weight > 0) {
+        // Acted mid-shot: glide back to the seat from where it was.
+        r.idleExit = IDLE_EXIT;
+      }
+      r.idle = -1;
+      r.reel = null;
+      if (r.idleExit > 0 && r.idleFrom && !fresh) {
+        r.idleExit = Math.max(0, r.idleExit - dt);
+        reel = {
+          ...r.idleFrom,
+          weight: r.idleFrom.weight * ease(r.idleExit / IDLE_EXIT),
+        };
+      } else {
+        r.idleExit = 0;
+        r.idleFrom = null;
+      }
+    }
+    if (reel && reel.weight > 0) {
+      closeUp = Math.max(closeUp, reel.weight);
+      // Nearer and nearer the car geometrically (`nearing`), never a dash at
+      // the end; the aim keeps step, so the car stays in the picture.
+      const w = nearing(
+        reel.weight,
+        Math.hypot(camX - car.x, camY, camZ - car.z),
+        Math.hypot(reel.at.x - car.x, reel.at.y, reel.at.z - car.z),
+      );
+      camX = lerp(camX, reel.at.x, w);
+      camY = lerp(camY, reel.at.y, w);
+      camZ = lerp(camZ, reel.at.z, w);
+      aimX = lerp(aimX, reel.aim.x, w);
+      aimY = lerp(aimY, reel.aim.y, w);
+      aimZ = lerp(aimZ, reel.aim.z, w);
+      fov = lerp(fov, reel.fov, w);
       special = true;
     }
     // A lesson's camera (`director.ts`, owner 2026-12-04): its shot, glided

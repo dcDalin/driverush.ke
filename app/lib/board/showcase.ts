@@ -105,6 +105,45 @@ export function showcasePose({
         : 1;
   const round = clamp((t - SHOW_IN) / SHOW_SPIN, 0, 1);
   const spun = easeInOut(round);
+  return roundTheCar({
+    weight,
+    angle: seatAngle + spun * 2 * Math.PI,
+    tilt: TILT + RISE * Math.sin(Math.PI * round),
+    car,
+    aspect,
+    halfV,
+    frame,
+    cars,
+    size,
+  });
+}
+
+/**
+ * The camera round the car at `angle` and `tilt`, far enough for the car to
+ * fill the screen, risen over the cars standing by and the table's frame:
+ * the opening turn's and the idle loop's one framing of the car.
+ */
+function roundTheCar({
+  weight,
+  angle,
+  tilt: wanted,
+  car,
+  aspect,
+  halfV,
+  frame,
+  cars,
+  size,
+}: {
+  weight: number;
+  angle: number;
+  tilt: number;
+  car: { x: number; z: number };
+  aspect: number;
+  halfV: number;
+  frame?: { x0: number; x1: number; z0: number; z1: number; top: number };
+  cars?: readonly Standing[];
+  size?: { length: number; height: number };
+}): ShowcasePose {
   // Far enough that the car fits both ways: a tall phone screen is narrow, so
   // there the width decides.
   const tanV = Math.tan(halfV);
@@ -115,8 +154,7 @@ export function showcasePose({
   const deep =
     FRAME_DEEP + Math.max(0, (size?.height ?? CAR_HEIGHT) - CAR_HEIGHT);
   let dist = Math.max(deep / (2 * tanV), across / (2 * tanH));
-  const angle = seatAngle + spun * 2 * Math.PI;
-  let tilt = TILT + RISE * Math.sin(Math.PI * round);
+  let tilt = wanted;
   if (cars?.length) tilt = Math.max(tilt, overCars(car, angle, dist, cars));
   if (frame) {
     const lift = overFrame(car, angle, dist * Math.cos(tilt), frame);
@@ -134,6 +172,14 @@ export function showcasePose({
     target: { x: car.x, y: TARGET_Y, z: car.z },
   };
 }
+
+/**
+ * The board left alone this long (the car standing, no stick, no finger,
+ * no key) and the idle reel starts (`idle-reel.ts`); any touch glides it
+ * back to the seat in `IDLE_EXIT`. Seconds.
+ */
+export const IDLE_AFTER = 12;
+export const IDLE_EXIT = 0.6;
 
 /**
  * A vehicle standing on the table: where its middle is, which way it points
@@ -239,6 +285,20 @@ export function overFrame(
   // over toEdge metres, and in step all the way out to the camera.
   const rise = frame.top + OVER - TARGET_Y;
   return (rise * across) / Math.max(toEdge, 0.5);
+}
+
+/**
+ * How far along the way from the seat's view to the close-up the idle loop's
+ * camera is, at `weight` (0 to 1), `seat` and `close` metres from the car:
+ * the distance closes geometrically, so most of the long way is covered
+ * while it is far (where it changes little on screen) and the last metres
+ * slowly (a straight blend covers them in a blink, beside the car).
+ */
+export function nearing(weight: number, seat: number, close: number): number {
+  const w = clamp(weight, 0, 1);
+  if (!(seat > close + 0.01) || close <= 0) return w;
+  const dist = Math.pow(seat, 1 - w) * Math.pow(close, w);
+  return clamp(1 - (dist - close) / (seat - close), 0, 1);
 }
 
 /** Cutting the close-up short: glide straight out, never a jump, never longer. */

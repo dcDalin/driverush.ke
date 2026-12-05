@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  nearing,
   overCars,
   overFrame,
   SHOW_OUT,
@@ -129,6 +130,23 @@ describe("the opening close-up", () => {
       const now = overCars(car, a, 11, beside);
       expect(Math.abs(now - last)).toBeLessThan(0.05);
       last = now;
+    }
+  });
+});
+
+describe("closing in on the car", () => {
+  it("covers the long way early and the last metres slowly", () => {
+    expect(nearing(0, 75, 7.5)).toBe(0);
+    expect(nearing(1, 75, 7.5)).toBe(1);
+    // Halfway through, most of the way is covered.
+    expect(nearing(0.5, 75, 7.5)).toBeGreaterThan(0.7);
+    // Steady on screen: the distance to the car never changes by more
+    // than a few percent for a small step of the weight.
+    let last = 75;
+    for (let w = 0.01; w <= 1; w += 0.01) {
+      const d = 75 + (7.5 - 75) * nearing(w, 75, 7.5);
+      expect(Math.abs(d / last - 1)).toBeLessThan(0.04);
+      last = d;
     }
   });
 });
