@@ -24,6 +24,7 @@ import {
 import { analytics } from "~/lib/analytics";
 import { afterSignIn } from "~/lib/auth/auth-flow.server";
 import { readSignedIn } from "~/lib/auth/gate.server";
+import { forgetMe } from "~/lib/auth/me-cookie.server";
 import { privatePage } from "~/lib/auth/private-page.server";
 import { safeNext } from "~/lib/auth/safe-next";
 import { useServerForm } from "~/lib/forms/use-server-form";
@@ -78,6 +79,7 @@ export async function action({ request, url }: Route.ActionArgs) {
     );
   }
   await syncSessionName(supabase, values);
+  forgetMe(headers);
   // The whole page loads again, so the browser's session has the new name.
   throw redirectDocument(afterSignIn(values.next), { headers });
 }

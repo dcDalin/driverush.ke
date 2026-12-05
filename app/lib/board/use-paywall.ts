@@ -76,9 +76,13 @@ export function usePaywall(): Paywall {
   const session = useSession();
   const entitlement = useEntitlement();
   const [waitedOut, setWaitedOut] = React.useState(false);
-  const known =
-    session.status === "signed-out" ||
-    (session.status === "signed-in" && entitlement !== null);
+  // The free mock try is counted on the phone: read once the page runs, so
+  // the server's page and the first render agree.
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+  // On a learner page the pass comes with the page (`useEntitlement` reads
+  // its snapshot), so the locks are known before the browser's session is.
+  const known = session.status === "signed-out" || entitlement !== null;
 
   React.useEffect(() => {
     if (known) return;
@@ -90,7 +94,7 @@ export function usePaywall(): Paywall {
   return {
     ready,
     full: Boolean(entitlement?.full_access),
-    walled: (level, mockTries = mockTriesUsed()) =>
+    walled: (level, mockTries = mounted ? mockTriesUsed() : 0) =>
       known && levelPaywalled(level, entitlement, { mockTriesUsed: mockTries }),
   };
 }

@@ -9,9 +9,14 @@
 import * as React from "react";
 import { Await, data } from "react-router";
 
-import { TrafficLoader } from "~/components/brand/traffic-loader";
 import { PageHeader, Section, StatTile } from "~/components/console/shell";
 import { FilterSelect } from "~/components/list/filter-select";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonStat,
+  SkeletonTable,
+} from "~/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -113,9 +118,9 @@ function Body({ m }: { m: LearningMetrics }) {
         <div className="rounded-3xl border border-line bg-surface p-4 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5">
           <React.Suspense
             fallback={
-              <div className="flex h-56 items-center justify-center">
-                <TrafficLoader size="sm" aria-label="Drawing the chart" />
-              </div>
+              <SkeletonGroup label="Drawing the chart">
+                <Skeleton className="h-56 rounded-2xl" />
+              </SkeletonGroup>
             }
           >
             <DailyChart points={m.daily} />
@@ -338,9 +343,14 @@ export default function ConsoleInsights({ loaderData }: Route.ComponentProps) {
       />
       <React.Suspense
         fallback={
-          <div className="flex justify-center rounded-3xl border border-line bg-surface py-16 shadow-[0_3px_0_0_var(--color-paper-lip)]">
-            <TrafficLoader aria-label="Reading the numbers" />
-          </div>
+          <SkeletonGroup label="Reading the numbers" className="grid gap-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {[0, 1, 2, 3].map((i) => (
+                <SkeletonStat key={i} />
+              ))}
+            </div>
+            <SkeletonTable rows={6} cols={4} />
+          </SkeletonGroup>
         }
       >
         <Await

@@ -14,6 +14,7 @@ import { ChevronRightIcon, StarIcon } from "~/components/brand/icons";
 import { analytics } from "~/lib/analytics";
 import { useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
+import { useMe } from "~/lib/auth/use-me";
 
 const DATE = new Intl.DateTimeFormat("en-KE", {
   day: "numeric",
@@ -27,7 +28,9 @@ export function HomeAccount() {
   const session = useSession();
   const entitlement = useEntitlement();
 
-  if (session.status !== "signed-in" || !entitlement) return null;
+  // Signed in, or (before the browser's session is read) behind the wall.
+  const me = useMe();
+  if (session.status === "signed-out" || !me || !entitlement) return null;
 
   if (entitlement.full_access && entitlement.pass_ends_at) {
     return (

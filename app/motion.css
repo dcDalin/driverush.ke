@@ -242,6 +242,21 @@
   content: counter(dr-count) attr(data-suffix) / "";
 }
 
+/*
+ * A skeleton breathing while its part streams in (`ui/skeleton`): opacity
+ * only, slow, and still under reduced motion. It starts a beat late, so a
+ * part that arrives quickly never flickers.
+ */
+@keyframes dr-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.dr-skeleton {
+  animation: dr-pulse 1600ms ease-in-out 300ms infinite;
+}
+
 /* The recall timer. Pure CSS, so nothing re-renders while it runs. */
 .dr-drain {
   transform-origin: left;
@@ -356,6 +371,7 @@ p {
   .dr-reveal,
   .dr-flag::after,
   .dr-count,
+  .dr-skeleton,
   .dr-fill-in [data-slot="progress-indicator"] {
     animation: none;
   }

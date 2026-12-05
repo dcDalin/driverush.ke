@@ -17,7 +17,6 @@ import {
   StarIcon,
   WalletIcon,
 } from "~/components/brand/icons";
-import { TrafficLoader } from "~/components/brand/traffic-loader";
 import {
   BankRequests,
   PaymentTotalsGrid,
@@ -31,6 +30,7 @@ import {
   AlertTitle,
 } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
+import { SkeletonGroup, SkeletonStat } from "~/components/ui/skeleton";
 import { getPaymentTotals, listBankRequests } from "~/database/billing/school";
 import { getConversion } from "~/database/console/growth";
 import { getLearningMetrics } from "~/database/console/learners";
@@ -204,9 +204,14 @@ export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
       >
         <React.Suspense
           fallback={
-            <div className="flex justify-center rounded-3xl border border-line bg-surface py-8 shadow-[0_3px_0_0_var(--color-paper-lip)]">
-              <TrafficLoader size="sm" aria-label="Reading learners" />
-            </div>
+            <SkeletonGroup
+              label="Reading learners"
+              className="grid grid-cols-2 gap-3 lg:grid-cols-3"
+            >
+              {[0, 1, 2].map((i) => (
+                <SkeletonStat key={i} />
+              ))}
+            </SkeletonGroup>
           }
         >
           <Await
@@ -253,9 +258,14 @@ export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
       >
         <React.Suspense
           fallback={
-            <div className="flex justify-center rounded-3xl border border-line bg-surface py-8 shadow-[0_3px_0_0_var(--color-paper-lip)]">
-              <TrafficLoader size="sm" aria-label="Reading conversion" />
-            </div>
+            <SkeletonGroup
+              label="Reading conversion"
+              className="grid grid-cols-2 gap-3 lg:grid-cols-3"
+            >
+              {[0, 1, 2].map((i) => (
+                <SkeletonStat key={i} />
+              ))}
+            </SkeletonGroup>
           }
         >
           <Await

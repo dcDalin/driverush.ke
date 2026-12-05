@@ -14,9 +14,9 @@ import * as React from "react";
 import { Await, Link } from "react-router";
 
 import { kes } from "~/components/account/pass-offers";
-import { TrafficLoader } from "~/components/brand/traffic-loader";
 import { type BarSeries, GroupedBars } from "~/components/charts/grouped-bars";
 import { Section } from "~/components/console/shell";
+import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import type { EnrolmentWeek, RevenueMonth } from "~/database/schools/reports";
 import { plural } from "~/lib/progress/format";
 import {
@@ -47,9 +47,9 @@ const MONEY: BarSeries[] = [
 
 function Waiting({ label }: { label: string }) {
   return (
-    <div className="flex h-52 items-center justify-center rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]">
-      <TrafficLoader size="sm" aria-label={label} />
-    </div>
+    <SkeletonGroup label={label}>
+      <Skeleton className="h-52 rounded-3xl" />
+    </SkeletonGroup>
   );
 }
 

@@ -10,6 +10,7 @@ import { inject } from "vitest";
 
 import { signedInMiddleware } from "~/lib/auth/gate.server";
 import { consoleGateMiddleware } from "~/lib/console/gate.server";
+import { type Settled, unwrap } from "~/lib/stream";
 
 import { onboard, SEED_PASSWORD, serviceClient } from "../db/helpers";
 
@@ -176,4 +177,20 @@ export async function signedInArgs(args: {
   const built = routeArgs(args);
   await signedInMiddleware(built, async () => new Response());
   return built;
+}
+
+/** A loader's streamed read (`~/lib/stream`), awaited and unwrapped. */
+export async function streamedOf<T>(
+  read: Promise<Settled<T>> | Settled<T>,
+): Promise<T> {
+  return unwrap(await read);
+}
+
+/** `/pass/done`'s answer with its streamed outcome in (Paystack asked). */
+export async function doneOf<
+  D extends { state: string } & { outcome?: Promise<Settled<object>> },
+>(d: D): Promise<D & Record<string, unknown>> {
+  return d.state === "checking" && d.outcome
+    ? { ...d, ...unwrap(await d.outcome) }
+    : d;
 }

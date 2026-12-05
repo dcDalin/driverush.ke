@@ -20,7 +20,9 @@ import { Link } from "react-router";
 import { LevelPicker } from "~/components/board/level-picker";
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon } from "~/components/brand/icons";
+import { WithSnapshot } from "~/components/data/with-snapshot";
 import { LearnSigns } from "~/components/learn/learn-signs";
+import { LearnSkeleton } from "~/components/learn/learn-skeleton";
 import { PassStatusCard } from "~/components/learn/pass-status-card";
 import { ReadinessOverview } from "~/components/learn/readiness-overview";
 import { CourseTree } from "~/components/lesson/course-tree/course-tree";
@@ -31,6 +33,7 @@ import { PassCompare } from "~/components/pass/compare";
 import { OfferCard } from "~/components/pass/offer-card";
 import { Button } from "~/components/ui/button";
 import { THEORY_COURSE } from "~/content/theory/course";
+import { signedInOf } from "~/lib/auth/gate.server";
 import { useSession } from "~/lib/auth/session";
 import { COURSE_LEVELS, levelDone } from "~/lib/board/curriculum";
 import { COURSE_UNITS, levelFree } from "~/lib/board/paywall";
@@ -38,6 +41,8 @@ import { usePaywall } from "~/lib/board/use-paywall";
 import { mapTotals, totalsLine } from "~/lib/learn/course-map";
 import { stopFree } from "~/lib/lesson/theory-paywall";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
+import { learnerSnapshot } from "~/lib/progress/snapshot.server";
+import { learnerClientLoader } from "~/lib/progress/snapshot-phone";
 import { useCourseProgress } from "~/lib/use-course-progress";
 import { cn } from "~/lib/utils";
 
@@ -55,9 +60,46 @@ export function meta(_: Route.MetaArgs) {
   ];
 }
 
+/**
+ * The learner's data, streamed: the page's frame goes out at once with a
+ * skeleton, the cards follow in the same response (`~/lib/progress/snapshot`).
+ */
+export async function loader({ request, context }: Route.LoaderArgs) {
+  const signedIn = signedInOf(context);
+  return { snapshot: learnerSnapshot(request, signedIn) };
+}
+
+/** Moving here from another page: the phone's copy, at once and offline. */
+export function clientLoader({ serverLoader }: Route.ClientLoaderArgs) {
+  return learnerClientLoader(serverLoader);
+}
+
 const SECTION = "mx-auto w-full max-w-5xl scroll-mt-20 px-5 pt-12 sm:px-9";
 
-export default function LearnPage() {
+export default function LearnPage({ loaderData }: Route.ComponentProps) {
+  return (
+    <main className="relative pb-16 text-ink">
+      <BackToTop />
+      <PageHero
+        size="md"
+        align="start"
+        eyebrow="Your course"
+        title={
+          <>
+            Your road to the <em>NTSA test</em>
+          </>
+        }
+        lede="The Model Town Board, the road signs and driving theory: where you stand, and what to do next."
+        className="pb-6 sm:pb-8"
+      />
+      <WithSnapshot snapshot={loaderData.snapshot} fallback={<LearnSkeleton />}>
+        <LearnBody />
+      </WithSnapshot>
+    </main>
+  );
+}
+
+function LearnBody() {
   const session = useSession();
   const saved = useCourseProgress();
   const theory = useTheoryProgress({ server: true });
@@ -77,21 +119,7 @@ export default function LearnPage() {
   ]);
 
   return (
-    <main className="relative pb-16 text-ink">
-      <BackToTop />
-      <PageHero
-        size="md"
-        align="start"
-        eyebrow="Your course"
-        title={
-          <>
-            Your road to the <em>NTSA test</em>
-          </>
-        }
-        lede="The Model Town Board, the road signs and driving theory: where you stand, and what to do next."
-        className="pb-6 sm:pb-8"
-      />
-
+    <>
       <div className="mx-auto grid w-full max-w-5xl items-start gap-4 px-5 sm:px-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:gap-6">
         <div className="grid gap-4 lg:sticky lg:top-20 lg:order-2">
           <PassStatusCard />
@@ -104,6 +132,7 @@ export default function LearnPage() {
           lessonsDone={theory.done}
           lessonsTotal={theory.total}
           theoryReady={theory.ready}
+          skills={theory.skills}
           totals={ready ? totalsLine(totals, walls) : null}
         />
       </div>
@@ -176,7 +205,7 @@ export default function LearnPage() {
           </div>
         </section>
       ) : null}
-    </main>
+    </>
   );
 }
 

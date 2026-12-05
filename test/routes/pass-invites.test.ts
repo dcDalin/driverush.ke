@@ -28,6 +28,7 @@ import {
   stubNetwork,
 } from "../security/support";
 import {
+  doneOf,
   flashOf,
   getRequest,
   remixFields,
@@ -351,7 +352,7 @@ describe("paying by code after a release", () => {
         }) as never,
       ),
     );
-    expect(done.data.state).toBe("paid");
+    expect((await doneOf(done.data)).state).toBe("paid");
 
     expect(await tracksOf(me.id)).toEqual(before);
     const links = await linksOf(heltz, me.id);

@@ -26,10 +26,10 @@ import {
   RoadIcon,
   TrophyIcon,
 } from "~/components/brand/icons";
-import { TrafficLoader } from "~/components/brand/traffic-loader";
 import { CountUp } from "~/components/motion/count-up";
 import { Button } from "~/components/ui/button";
 import { Progress } from "~/components/ui/progress";
+import { SkeletonGroup } from "~/components/ui/skeleton";
 import { THEORY_SKILLS } from "~/content/theory/skills";
 import {
   COURSE_LEVELS,
@@ -47,13 +47,15 @@ import {
 } from "~/lib/learn/readiness";
 import type { Stop } from "~/lib/lesson/course-progress";
 import { READY_BOX, theoryReadiness } from "~/lib/lesson/theory-readiness";
-import { useTheoryStore } from "~/lib/lesson/theory-store";
+import type { SkillBoxes } from "~/lib/lesson/theory-store";
 import { stagger } from "~/lib/motion";
 import { isMastered, type SignProgress } from "~/lib/pelican-progress";
 import { SIGN_COUNT, SIGN_GAMES, SIGN_IDS } from "~/lib/road-signs";
 import { daysLeft, today, useTestRecord } from "~/lib/test-date";
 import { useSignProgress } from "~/lib/use-sign-progress";
 import { cn } from "~/lib/utils";
+
+import { ReadinessSkeleton } from "./learn-skeleton";
 
 const SKILL_IDS = THEORY_SKILLS.map((s) => s.id);
 
@@ -87,6 +89,7 @@ export function ReadinessOverview({
   lessonsDone,
   lessonsTotal,
   theoryReady,
+  skills,
   totals,
   className,
 }: {
@@ -95,12 +98,13 @@ export function ReadinessOverview({
   lessonsDone: number;
   lessonsTotal: number;
   theoryReady: boolean;
+  /** Each theory skill's review box (`useTheoryProgress().skills`). */
+  skills: SkillBoxes;
   /** The course map's totals line ("You've done 14 · 52 to go"). */
   totals: string | null;
   className?: string;
 }) {
   const signs = useSignProgress();
-  const skills = useTheoryStore((s) => s.skills);
   const [record] = useTestRecord();
 
   const ready = board !== null && signs !== null && theoryReady;
@@ -122,13 +126,9 @@ export function ReadinessOverview({
 
   if (!result || !board) {
     return (
-      <section
-        aria-label="How ready you are"
-        aria-busy
-        className={cn(CARD, "min-h-[420px] place-items-center", className)}
-      >
-        <TrafficLoader size="sm" aria-label="Reading your progress" />
-      </section>
+      <SkeletonGroup label="Reading your progress" className={className}>
+        <ReadinessSkeleton />
+      </SkeletonGroup>
     );
   }
 

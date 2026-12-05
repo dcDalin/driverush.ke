@@ -29,21 +29,7 @@ import type { RequestContext } from "~/lib/auth/require.server";
 import { mediaUrl } from "~/lib/board/school-catalog";
 import { getServerEnv } from "~/lib/env/env.server";
 import { kenyanBanks } from "~/lib/payments/banks.server";
-
-type Settled<T> = { ok: true; value: T } | { ok: false; error: unknown };
-
-/** A read whose error is held, to be raised only if its answer is used. */
-function settle<T>(read: Promise<T>): Promise<Settled<T>> {
-  return read.then(
-    (value) => ({ ok: true as const, value }),
-    (error: unknown) => ({ ok: false as const, error }),
-  );
-}
-
-function unwrap<T>(read: Settled<T>): T {
-  if (!read.ok) throw read.error;
-  return read.value;
-}
+import { stream, unwrap } from "~/lib/stream";
 
 export async function loadSchool(
   { supabase, caller }: RequestContext,
@@ -58,8 +44,8 @@ export async function loadSchool(
   // caller is known to belong (a stranger gets "not a member", not an
   // error), and the profile and bank list are dropped for anyone who does
   // not manage the school.
-  const earningsRead = settle(listSchoolEarnings(supabase, schoolId));
-  const classRead = settle(getClassOverview(supabase, schoolId));
+  const earningsRead = stream(listSchoolEarnings(supabase, schoolId));
+  const classRead = stream(getClassOverview(supabase, schoolId));
   const [dashboard, profileRead, passInfoRead, dealsRead, bankList] =
     await Promise.all([
       getSchoolDashboard(supabase, {
@@ -67,10 +53,10 @@ export async function loadSchool(
         userId: caller.userId,
         role: caller.role,
       }),
-      settle(getSchoolProfile(supabase, schoolId)),
-      settle(getSchoolPassInfo(supabase, schoolId)),
+      stream(getSchoolProfile(supabase, schoolId)),
+      stream(getSchoolPassInfo(supabase, schoolId)),
       // The school's deals with DriveRush (owner, 2026-12-03): a few rows.
-      settle(listSchoolDeals(supabase, schoolId)),
+      stream(listSchoolDeals(supabase, schoolId)),
       kenyanBanks(),
     ]);
   if (!dashboard) return { state: "not-member" as const };

@@ -25,8 +25,10 @@ import {
 
 import { signOut } from "~/database/auth/sign-in";
 import { getMyProfile, type MyProfile } from "~/database/profiles/profile";
+import { keepProfile, keptProfile } from "~/lib/auth/me-cookie.server";
 import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient, type SignedIn } from "~/lib/auth/require.server";
+import { timed } from "~/lib/server/server-timing.server";
 
 import { signInHref, welcomeHref } from "./hrefs";
 import { safeNext } from "./safe-next";
@@ -54,7 +56,12 @@ export async function readSignedIn(
   if (!context.caller.signedIn) {
     throw redirect(signInHref(nextFrom(url)), { headers: context.headers });
   }
-  const profile = await getMyProfile(context.supabase);
+  // Kept from a request a few minutes ago (`me-cookie.server.ts`), or read.
+  let profile = keptProfile(request, context.caller.userId);
+  if (!profile) {
+    profile = await getMyProfile(context.supabase);
+    if (profile) keepProfile(context.headers, profile);
+  }
   if (!profile) {
     // An account the database has no profile for (deleted, or a local
     // reseed): start again. Its token still checks out (`getClaims` reads
@@ -79,7 +86,10 @@ export const signedInMiddleware: MiddlewareFunction<Response> = async (
   const url = new URL(request.url);
   // A data request's address ends in `.data`; the page is the one before.
   url.pathname = url.pathname.replace(/\.data$/, "").replace(/\/_root$/, "/");
-  context.set(signedInContext, await readSignedIn(request, url));
+  context.set(
+    signedInContext,
+    await timed(request, "gate", () => readSignedIn(request, url)),
+  );
   return privatePage(args, next);
 };
 

@@ -37,8 +37,11 @@ export function MySchool({
   userId,
   page = false,
   onGo,
+  initial,
 }: {
   userId: string;
+  /** Read with the page (its loader): shown at once, not asked again. */
+  initial?: SchoolsAnswer;
   /** On its own page: say so when there is nothing, instead of hiding. */
   page?: boolean;
   /** Called when a link leaves the menu (to close it). */
@@ -49,17 +52,21 @@ export function MySchool({
   const list = useFetcher<typeof loader>({ key: `school-invites:${userId}` });
 
   React.useEffect(() => {
-    if (list.state === "idle" && !list.data) list.load(SCHOOL_INVITES_PATH);
-  }, [list]);
+    // Never offline: a fetcher's failed load would take the page down.
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    if (!initial && list.state === "idle" && !list.data)
+      list.load(SCHOOL_INVITES_PATH);
+  }, [initial, list]);
 
-  const invites = list.data?.invites ?? [];
-  const enrolments = list.data?.enrolments ?? [];
+  const answer = list.data ?? initial;
+  const invites = answer?.invites ?? [];
+  const enrolments = answer?.enrolments ?? [];
   const reload = () => {
     list.load(SCHOOL_INVITES_PATH);
     void refreshEntitlement(userId);
   };
   if (enrolments.length === 0 && invites.length === 0) {
-    return page && list.data ? (
+    return page && answer ? (
       <p
         className={cn(
           ACCOUNT_CARD,
@@ -99,6 +106,11 @@ export function MySchool({
     </div>
   );
 }
+
+type SchoolsAnswer = Pick<
+  NonNullable<ReturnType<typeof useFetcher<typeof loader>>["data"]>,
+  "invites" | "enrolments"
+>;
 
 /** One fetcher per row; its answer becomes a toast. */
 function useAnswer(key: string, onDone: () => void) {

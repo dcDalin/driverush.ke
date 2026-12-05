@@ -13,8 +13,10 @@ import * as React from "react";
 import { data, Link } from "react-router";
 
 import { AccountPage, AccountSignIn } from "~/components/account/account-page";
+import { Streamed } from "~/components/data/streamed";
 import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
+import { SkeletonCard, SkeletonGroup } from "~/components/ui/skeleton";
 import { getMyPayment } from "~/database/billing/checkout";
 import { getMyEntitlement } from "~/database/entitlement/get-my-entitlement";
 import { refreshEntitlement } from "~/lib/auth/entitlement";
@@ -24,6 +26,7 @@ import { levelById } from "~/lib/board/curriculum";
 import { BOARD_PATH, levelHref } from "~/lib/board-guides";
 import { confirmPayment } from "~/lib/payments/pass-flow.server";
 import { SITE } from "~/lib/site";
+import { stream } from "~/lib/stream";
 
 import type { Route } from "./+types/pass-done";
 
@@ -50,25 +53,30 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   const payment = await getMyPayment(supabase, reference);
   if (!payment) return data({ state: "missing" as const, back }, { headers });
 
-  let state: "paid" | "waiting" | "failed" | "problem" | "refunded";
-  if (payment.status === "succeeded") state = "paid";
-  else if (payment.status === "refunded") state = "refunded";
-  else {
-    const confirmed = await confirmPayment(reference);
-    state = confirmed.outcome;
-  }
-  const entitlement =
-    state === "paid" ? await getMyEntitlement(supabase) : null;
+  // Paystack is asked only when our side has not heard yet: that call is
+  // the slow part, so it streams in behind "Confirming your payment".
+  const retry = `/pass${back ? `?level=${back}` : ""}`;
+  const outcome = stream(
+    (async (): Promise<Outcome> => {
+      let state: Outcome["state"];
+      if (payment.status === "succeeded") state = "paid";
+      else if (payment.status === "refunded") state = "refunded";
+      else state = (await confirmPayment(reference)).outcome;
+      const entitlement =
+        state === "paid" ? await getMyEntitlement(supabase) : null;
+      return { state, passEndsAt: entitlement?.pass_ends_at ?? null };
+    })(),
+  );
   return data(
-    {
-      state,
-      back,
-      passEndsAt: entitlement?.pass_ends_at ?? null,
-      retry: `/pass${back ? `?level=${back}` : ""}`,
-    },
+    { state: "checking" as const, back, retry, outcome },
     { headers },
   );
 }
+
+type Outcome = {
+  state: "paid" | "waiting" | "failed" | "problem" | "refunded";
+  passEndsAt: string | null;
+};
 
 const dateSaid = (iso: string) =>
   new Intl.DateTimeFormat("en-KE", {
@@ -80,6 +88,50 @@ const dateSaid = (iso: string) =>
 
 export default function PassDone({ loaderData }: Route.ComponentProps) {
   const d = loaderData;
+  if (d.state !== "checking") return <PassDoneView d={d} />;
+  return (
+    <Streamed
+      resolve={d.outcome}
+      fallback={<Confirming />}
+      error={<PassDoneView d={{ state: "problem", back: d.back }} />}
+    >
+      {(o) => <PassDoneView d={{ ...o, back: d.back, retry: d.retry }} />}
+    </Streamed>
+  );
+}
+
+/** While Paystack is asked: the page's frame, and the card's place. */
+function Confirming() {
+  return (
+    <AccountPage>
+      <PageHero
+        size="md"
+        title={
+          <>
+            Confirming your <em>payment</em>
+          </>
+        }
+        lede="One moment while we check with Paystack."
+      />
+      <SkeletonGroup
+        label="Confirming your payment"
+        className="mx-auto w-full max-w-xl px-5"
+      >
+        <SkeletonCard />
+      </SkeletonGroup>
+    </AccountPage>
+  );
+}
+
+type View =
+  | { state: "signed-out" | "missing"; back: string | null }
+  | (Partial<Outcome> & {
+      state: Outcome["state"];
+      back: string | null;
+      retry?: string;
+    });
+
+function PassDoneView({ d }: { d: View }) {
   const session = useSession();
   const userId = session.status === "signed-in" ? session.user.id : null;
   // The browser's copy of what the learner gets, so the board opens at once.
@@ -153,7 +205,7 @@ export default function PassDone({ loaderData }: Route.ComponentProps) {
           lede="Nothing was taken. You can try again, by M-Pesa or card."
           actions={
             <Button asChild variant="rush" size="lg" className={pill}>
-              <Link to={"retry" in d ? d.retry : "/pass"}>Try again</Link>
+              <Link to={("retry" in d && d.retry) || "/pass"}>Try again</Link>
             </Button>
           }
         />

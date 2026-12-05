@@ -26,6 +26,7 @@ import { OfferCard } from "~/components/pass/offer-card";
 import { Button } from "~/components/ui/button";
 import { MISTAKES_PATH, REVIEW_PATH } from "~/content/theory/course";
 import { useSession } from "~/lib/auth/session";
+import { useMe } from "~/lib/auth/use-me";
 import { whoIs } from "~/lib/auth/who-is";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { useDailyDrive } from "~/lib/daily-drive";
@@ -57,8 +58,12 @@ function theoryLeads(theoryStarted: boolean, levelsDone: number) {
 
 export function HomeToday() {
   const session = useSession();
+  // The wall's profile (`useMe`) names them before the browser's session is read.
+  const me = useMe();
   const name =
-    session.status === "signed-in" ? whoIs(session.user).firstName : null;
+    session.status === "signed-in"
+      ? whoIs(session.user).firstName
+      : (me?.fullName?.trim().split(/\s+/)[0] ?? null);
   const theory = useTheoryStart();
   const board = useCourseStart();
   const known = useSignsKnown();

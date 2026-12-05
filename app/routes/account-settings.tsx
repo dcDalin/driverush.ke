@@ -27,6 +27,7 @@ import {
 import { setPassword, signInWithPassword } from "~/database/auth/sign-in";
 import { syncSessionName, updateMyProfile } from "~/database/profiles/profile";
 import { signedInOf } from "~/lib/auth/gate.server";
+import { forgetMe } from "~/lib/auth/me-cookie.server";
 import { PASSWORD_RULE } from "~/lib/auth/sign-in";
 import { readFormIntent } from "~/lib/forms/form-intent";
 import { dataWithError, dataWithSuccess } from "~/lib/forms/toast.server";
@@ -92,6 +93,8 @@ export async function action({ request, context }: Route.ActionArgs) {
         );
       }
       await syncSessionName(supabase, values);
+      // The wall's kept profile has the old name: read it again next time.
+      forgetMe(headers);
       return dataWithSuccess({ ok: true as const }, "Your profile is saved.", {
         headers,
       });

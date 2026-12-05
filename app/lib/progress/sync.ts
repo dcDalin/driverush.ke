@@ -34,6 +34,7 @@ import {
   SYNCED_USER_KEY,
 } from "./keys";
 import { mergeStore } from "./merge";
+import { noteProgressWritten, snapshotPageOpen } from "./snapshot";
 import {
   fromRow,
   keepBoardSettings,
@@ -308,12 +309,23 @@ export function startProgressSync(
     const downloaded = PROGRESS_STORES.filter(
       (s) => plan.actions[s] === "download",
     ).length;
+    // A learner page drew the account's data from its snapshot: what came
+    // down is what it shows, so the stores re-read it in place, no reload
+    // (a changed track still reloads: its board settings and livery).
+    if (reloading && !trackChanged && snapshotPageOpen()) {
+      onFirstSync({ reloading: false, downloaded, uploaded });
+      refreshStores(PROGRESS_STORES.filter((s) => phoneBefore[s] !== local[s]));
+      noteProgressWritten();
+      markFirstSync(userId);
+      return;
+    }
     onFirstSync({ reloading, downloaded, uploaded });
     if (reloading) {
       window.sessionStorage.setItem(RELOADED_KEY, "1");
       window.location.reload();
       return;
     }
+    noteProgressWritten();
     markFirstSync(userId);
   }
 
@@ -363,7 +375,10 @@ export function startProgressSync(
         if (sameValue(merged, cloud)) pushed.set(store, merged);
         else toUpload.push(store);
       }
-      if (changed.length > 0) refreshStores(changed);
+      if (changed.length > 0) {
+        refreshStores(changed);
+        noteProgressWritten();
+      }
       await upload(toUpload, readLocal());
     } catch {
       // Offline: the next save pulls first.

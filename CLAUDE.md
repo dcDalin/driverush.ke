@@ -130,6 +130,18 @@ missing backticked path, a broken link or an em dash in the docs.
   `.data`). Static text rides in loaders, not bundles: a sign's write-up
   (`road-sign-guide.ts`), one MDX body per page (`mdx-bodies.tsx`), the
   blog list (`blog.ts`, server only).
+- Loading fast (owner, 2026-12-05; `docs/forms-and-data.md`, Loading data
+  fast): a loader awaits only the page's frame and streams the rest through
+  `stream()` (`lib/stream.ts`), drawn with `<Streamed>` and a skeleton
+  (`components/ui/skeleton.tsx`; the traffic light only for full-screen
+  waits, `docs/ui.md`). The learner's pages (`/home`, `/learn`, `/theory`,
+  the board's levels) stream the learner's snapshot
+  (`lib/progress/snapshot.server.ts`, `<WithSnapshot>`): the progress hooks
+  read it until the phone holds the learner's progress, then the phone, and
+  a client move answers from the phone (`learnerClientLoader`). The wall
+  keeps the profile ten minutes in a signed cookie (`dr_me`,
+  `lib/auth/me-cookie.server.ts`; `forgetMe` where it changes). Fetchers are
+  for interaction, not first paint. `Server-Timing` on every answer.
 - Signed in: progress stores sync to `learner_progress` (`app/lib/progress/`),
   one row per track and store, merged across phones (`merge.ts`); every
   moment of practice is also an event (`app/lib/progress/events/`: emit, an

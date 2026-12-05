@@ -19,6 +19,7 @@ import { makeAccount, rawPost, SECRET, stubNetwork } from "../security/support";
 import { setTestEnv } from "../support/set-test-env";
 import { TEST_PAYSTACK } from "../support/test-env";
 import {
+  doneOf,
   getRequest,
   remixFields,
   routeArgs,
@@ -165,9 +166,9 @@ describe("the webhook when something is off", () => {
           }) as never,
         ),
       );
-    expect((await done()).data.state).toBe("paid");
+    expect((await doneOf((await done()).data)).state).toBe("paid");
     expect((await hook(legacySigned(charged(reference)))).status).toBe(200);
-    expect((await done()).data.state).toBe("paid");
+    expect((await doneOf((await done()).data)).state).toBe("paid");
     expect(await passCount(learner.id)).toBe(1);
   });
 });
