@@ -37,8 +37,9 @@ beforeAll(async () => {
     .eq("email", lapsed);
 });
 
-const load = async (who: string, schoolId: string, search = "") =>
-  run(() =>
+/** The page, with its streamed list merged in (as drawn). */
+const load = async (who: string, schoolId: string, search = "") => {
+  const res = await run(() =>
     loader(
       routeArgs({
         request: getRequest(`/school/${schoolId}/invites${search}`, who),
@@ -46,6 +47,12 @@ const load = async (who: string, schoolId: string, search = "") =>
       }),
     ),
   );
+  if (!res.data) return res;
+  const read = await res.data.list;
+  if (!read.ok) throw read.error;
+  const { list: _streamed, ...frame } = res.data;
+  return { ...res, data: { ...frame, ...read.value } };
+};
 
 const find = (rows: InviteRow[], email: string) =>
   rows.find((r) => r.email === email);
