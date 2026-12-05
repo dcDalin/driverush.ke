@@ -16,14 +16,43 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "~/components/ui/popover";
-import { Skeleton } from "~/components/ui/skeleton";
-import { Spinner } from "~/components/ui/spinner";
+import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import { useSession } from "~/lib/auth/session";
 import { useMe } from "~/lib/auth/use-me";
 import { notificationWords } from "~/lib/notifications/kinds";
 import { useNotifications } from "~/lib/notifications/use-notifications";
 import { sinceDay } from "~/lib/progress/format";
 import { cn } from "~/lib/utils";
+
+/**
+ * The list before its first answer on this phone (later openings draw the
+ * kept one): rows the height of a notification's on a phone, a title, two
+ * lines of body and the school and day under it.
+ */
+function ListSkeleton() {
+  return (
+    <SkeletonGroup label="Loading notifications">
+      {Array.from({ length: 3 }, (_, i) => (
+        <div
+          key={i}
+          aria-hidden
+          className="flex flex-col gap-0.5 border-b border-line px-5 py-3 last:border-b-0"
+        >
+          <span className="flex h-[21px] items-center">
+            <Skeleton className="h-3.5 w-3/5 rounded-full bg-line" />
+          </span>
+          <span className="grid h-[39px] content-center gap-2">
+            <Skeleton className="h-3 w-full rounded-full bg-line" />
+            <Skeleton className="h-3 w-3/5 rounded-full bg-line" />
+          </span>
+          <span className="flex h-[18px] items-center">
+            <Skeleton className="h-2.5 w-1/3 rounded-full bg-line" />
+          </span>
+        </div>
+      ))}
+    </SkeletonGroup>
+  );
+}
 
 export function NotificationBell({
   schoolId = null,
@@ -116,9 +145,7 @@ export function NotificationBell({
           </div>
         </div>
         {n.loading ? (
-          <div className="flex items-center justify-center gap-2 px-5 py-8 text-[13px] text-ink-3">
-            <Spinner aria-hidden /> Loading
-          </div>
+          <ListSkeleton />
         ) : n.items.length === 0 ? (
           <p className="m-0 px-5 py-10 text-center text-[14px] text-ink-3">
             Nothing yet. What happens shows here.

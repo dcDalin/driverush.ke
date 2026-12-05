@@ -1,30 +1,45 @@
 /**
- * The account menu's last answers, kept on this phone per person (owner,
- * 2026-12-05: nothing in the menu may shift as it loads). The menu draws
- * them at once and its fetchers bring the fresh ones (`account-menu.tsx`),
+ * The top bar's last answers, kept on this phone per person (owner,
+ * 2026-12-05: nothing in the account menu or the bell's list may shift as
+ * it loads). Each draws them at once while the fresh ones load (the menu's
+ * fetchers, `account-menu.tsx`; the bell's reads, `use-notifications.ts`),
  * so only the very first opening on a phone waits, on skeletons sized from
- * what is known (`MySchool`, `MyPlaces`). Like the kept pass
- * (`entitlement.ts`), keyed by the person; sign-out forgets them
- * (`clearAccountProgress`).
+ * what is known. Like the kept pass (`entitlement.ts`), keyed by the
+ * person; sign-out forgets them (`clearAccountProgress`).
  */
 const PREFIX = "driverush:account-menu:";
 
-/** The two reads the menu makes: `/api/me/places`, `/api/me/school-invites`. */
-export type MenuPart = "places" | "schools";
+/**
+ * The reads kept: the menu's `/api/me/places` and `/api/me/school-invites`,
+ * and the bell's `/api/me/notifications` (one per school it is for).
+ */
+export type MenuPart = "places" | "schools" | "bell";
 
-export function keptMenu<T>(userId: string, part: MenuPart): T | null {
+const keyOf = (userId: string, part: MenuPart, scope?: string) =>
+  `${PREFIX}${part}:${userId}${scope ? `:${scope}` : ""}`;
+
+export function keptMenu<T>(
+  userId: string,
+  part: MenuPart,
+  scope?: string,
+): T | null {
   try {
-    const raw = window.localStorage.getItem(`${PREFIX}${part}:${userId}`);
+    const raw = window.localStorage.getItem(keyOf(userId, part, scope));
     return raw ? (JSON.parse(raw) as T) : null;
   } catch {
     return null;
   }
 }
 
-export function keepMenu(userId: string, part: MenuPart, value: unknown) {
+export function keepMenu(
+  userId: string,
+  part: MenuPart,
+  value: unknown,
+  scope?: string,
+) {
   try {
     window.localStorage.setItem(
-      `${PREFIX}${part}:${userId}`,
+      keyOf(userId, part, scope),
       JSON.stringify(value),
     );
   } catch {

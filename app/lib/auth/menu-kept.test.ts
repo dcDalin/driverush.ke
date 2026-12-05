@@ -36,6 +36,19 @@ describe("the account menu's kept answers", () => {
     expect(keptMenu("u2", "places")).toBeNull();
   });
 
+  it("keeps the bell's list per school it is for", () => {
+    keepMenu("u1", "bell", { items: [1] }, "/api/me/notifications");
+    keepMenu("u1", "bell", { items: [2] }, "/api/me/notifications?school=s");
+    expect(keptMenu("u1", "bell", "/api/me/notifications")).toEqual({
+      items: [1],
+    });
+    expect(keptMenu("u1", "bell", "/api/me/notifications?school=s")).toEqual({
+      items: [2],
+    });
+    forgetMenus();
+    expect(keptMenu("u1", "bell", "/api/me/notifications")).toBeNull();
+  });
+
   it("forgets every person's menu at sign-out, and nothing else", () => {
     keepMenu("u1", "places", { staff: true });
     keepMenu("u2", "schools", { invites: [] });

@@ -5,7 +5,9 @@
  * own topic says a notification came (`user-topic.ts`), when the topic
  * (re)connects, when the window comes back into focus, and when the phone
  * is back online. Marking read shows at once (optimistic) and is sent in
- * the background.
+ * the background. Every answer is kept on the phone
+ * (`~/lib/auth/menu-kept`): the bell starts from the last one, so its count
+ * and list are there at once and nothing shifts when the fresh one lands.
  *
  * Plain `fetch`, not a router fetcher, on purpose: the bell sits on every
  * page, offline phones included, and a fetcher's failed read is thrown to
@@ -15,6 +17,7 @@
 import * as React from "react";
 
 import type { NotificationRow } from "~/database/notifications";
+import { keepMenu, keptMenu } from "~/lib/auth/menu-kept";
 import { useSession } from "~/lib/auth/session";
 import { onUserEvent } from "~/lib/realtime/user-topic";
 
@@ -73,6 +76,7 @@ export function useNotifications(schoolId: string | null) {
     const got = await read(href);
     setLoading(false);
     if (!got) return;
+    keepMenu(userId, "bell", got, href);
     setAllRead(false);
     setReadNow(new Set());
     setAnswer({ key: `${userId}:${href}`, data: got });
@@ -80,6 +84,13 @@ export function useNotifications(schoolId: string | null) {
 
   React.useEffect(() => {
     if (!userId) return;
+    // The last answer this phone had, shown while the fresh one loads.
+    const kept = keptMenu<Answer>(userId, "bell", href);
+    const keptKey = `${userId}:${href}`;
+    if (kept)
+      setAnswer((now) =>
+        now?.key === keptKey ? now : { key: keptKey, data: kept },
+      );
     void load();
     // A burst (a class added at once) reads once.
     let timer = 0;
@@ -98,7 +109,7 @@ export function useNotifications(schoolId: string | null) {
       window.removeEventListener("focus", soon);
       window.removeEventListener("online", soon);
     };
-  }, [userId, load]);
+  }, [userId, href, load]);
 
   const items = (data?.items ?? []).map((n) =>
     allRead || readNow.has(n.id)
