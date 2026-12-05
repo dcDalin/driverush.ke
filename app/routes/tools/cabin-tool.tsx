@@ -3,7 +3,8 @@
  * (`npm run build:cockpit`), seen from the driver's seat, to look over
  * before it goes into the lessons and to photograph for the owner.
  *
- * `?tier=low` shows the low tier's file, `?view=` one of `VIEWS`. Drag to
+ * `?tier=low` shows the low tier's file, `?view=` one of `VIEWS`, `?box=`
+ * the gearbox, `?school=` / `?promo=` the near hoarding outside. Drag to
  * look about. `window.cabinReady` turns true once the cabin is drawn.
  *
  * Internal: noindex, outside the tools layout.
@@ -18,8 +19,11 @@ import {
   type Gearbox,
   ManualParts,
 } from "~/components/lesson/cabin/made-parts";
+import { CabinOutside } from "~/components/lesson/cabin/outside";
 import { SKY_FILES } from "~/components/lesson/world3d/world-assets.gen";
+import { useCatalog } from "~/lib/board/school-catalog";
 import { CABIN_FILES } from "~/lib/lesson/cabin/cabin-files.gen";
+import { usePromos } from "~/lib/promos/store";
 import { useAnyModel } from "~/lib/three/use-model";
 
 import type { Route } from "./+types/cabin-tool";
@@ -57,6 +61,19 @@ export default function CabinTool() {
   const tint = params.get("tint") ?? undefined;
   const gearbox: Gearbox =
     params.get("box") === "automatic" ? "automatic" : "manual";
+  // The near hoarding: `?promo=<slug>` a promotion's billboard, else
+  // `?school=<id>` (default the first sponsoring school); `?school=none`
+  // for neither.
+  const schools = useCatalog();
+  const promos = usePromos();
+  const schoolId = params.get("school");
+  const school =
+    schoolId === "none"
+      ? null
+      : (schools.find((s) => s.id === schoolId) ??
+        schools.find((s) => s.live) ??
+        null);
+  const ad = promos.find((p) => p.slug === params.get("promo")) ?? null;
   const set = (key: string, value: string) =>
     setParams((p) => {
       p.set(key, value);
@@ -65,7 +82,7 @@ export default function CabinTool() {
   return (
     <main className="fixed inset-0 bg-black">
       <Canvas
-        key={`${tier}-${view}-${params.get("from")}-${params.get("at")}-${tint}-${gearbox}`}
+        key={`${tier}-${view}-${params.get("from")}-${params.get("at")}-${tint}-${gearbox}-${school?.id}-${ad?.slug}`}
         camera={{ fov: VIEWS[view]!.fov, near: 0.02, far: 200 }}
         dpr={[1, 2]}
         gl={{ preserveDrawingBuffer: true }}
@@ -73,6 +90,9 @@ export default function CabinTool() {
         <hemisphereLight args={["#dfe9f5", "#5a5040", 1.1]} />
         <React.Suspense fallback={null}>
           <Environment files={SKY_FILES.day.src} background />
+        </React.Suspense>
+        <React.Suspense fallback={null}>
+          <CabinOutside school={school} ad={ad} />
         </React.Suspense>
         <React.Suspense fallback={null}>
           <Cabin

@@ -2,11 +2,9 @@
  * The triangle lab's own 3D things: the red reflecting warning triangle
  * (the Traffic Act's s. 53(3) kind, about 45 cm a side, built here from
  * some 50 triangles: a reflective ring, a fluorescent middle, a foot and a
- * prop), and a stopped car's hazard lights, blinking even while the scene
- * stands still.
+ * prop). The stopped car's hazard lights are its own indicators, both
+ * sides at once (`indicators.tsx`).
  */
-import { useFrame, useThree } from "@react-three/fiber";
-import * as React from "react";
 import * as THREE from "three";
 
 const SIDE = 0.45;
@@ -111,66 +109,6 @@ export function WarningTriangle({
         position={[0, h * 0.33, -h * 0.3]}
         rotation={[-0.95, 0, 0]}
       />
-    </group>
-  );
-}
-
-/**
- * A car's four hazard lamps, blinking about 1.4 times a second. The scene
- * draws only on change when nothing moves, so this asks for a frame at
- * each blink.
- */
-export function HazardLights({
-  x,
-  z,
-  heading,
-  length = 4.5,
-  width = 1.76,
-  height = 0.72,
-}: {
-  /** The car's middle (m) and heading (radians on the flat). */
-  x: number;
-  z: number;
-  heading: number;
-  length?: number;
-  width?: number;
-  height?: number;
-}) {
-  const invalidate = useThree((s) => s.invalidate);
-  const lamp = React.useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: "#ffb224",
-        emissive: "#ff9a00",
-        emissiveIntensity: 3,
-        toneMapped: false,
-      }),
-    [],
-  );
-  const group = React.useRef<THREE.Group>(null);
-  React.useEffect(() => {
-    const id = window.setInterval(invalidate, 350);
-    return () => window.clearInterval(id);
-  }, [invalidate]);
-  useFrame(() => {
-    const on = Math.floor(performance.now() / 350) % 2 === 0;
-    if (group.current) group.current.visible = on;
-  });
-  const corners: [number, number][] = [
-    [length / 2 - 0.05, width / 2 - 0.12],
-    [length / 2 - 0.05, -width / 2 + 0.12],
-    [-length / 2 + 0.05, width / 2 - 0.12],
-    [-length / 2 + 0.05, -width / 2 + 0.12],
-  ];
-  return (
-    <group position={[x, 0, z]} rotation={[0, -heading, 0]}>
-      <group ref={group}>
-        {corners.map(([a, b]) => (
-          <mesh key={`${a}${b}`} position={[a, height, b]} material={lamp}>
-            <sphereGeometry args={[0.09, 8, 6]} />
-          </mesh>
-        ))}
-      </group>
     </group>
   );
 }

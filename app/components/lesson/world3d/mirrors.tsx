@@ -10,8 +10,10 @@
  * Cheap on purpose: a small picture a mirror (a camera drawing into its
  * own render target just before the picture draws), made only for the
  * mirrors being looked in, and only when the scene draws (it stands still,
- * so that is on a change). drei's render-prop camera left the glass black
- * (owner, 2026-12-05: "some labs are incomplete").
+ * so that is on a change). The glass had shown black (owner, 2026-12-05:
+ * "some labs are incomplete"): its material kept the empty glass's grey,
+ * and the sky, painted by the page behind the canvas, was not in the
+ * picture; each mirror now paints its own sky.
  *
  * `MirrorCone` lays a mirror's view on the road as a pale fan (seen by
  * the main camera only: it is on layer 1, the mirrors look at layer 0).
@@ -48,6 +50,10 @@ export const MAIN_ONLY = 1;
 const aspectOf = (rig: MirrorRig) =>
   Math.tan(rig.half * DEG) / Math.tan((rig.tall / 2) * DEG);
 
+/** The sky a mirror shows (the page's own is painted behind the canvas). */
+const MIRROR_SKY = new THREE.Color("#a8c6e4");
+const clearWas = new THREE.Color();
+
 /** The pixels a mirror's picture is drawn at (square; shown stretched to the glass). */
 const MIRROR_PIXELS = 192;
 
@@ -66,8 +72,7 @@ function MirrorEye({
 }) {
   const camera = React.useRef<THREE.PerspectiveCamera>(null!);
   // Made in the effect that frees it, so React's second run in
-  // development (mount, unmount, mount) never leaves the glass showing a
-  // freed picture, which draws black.
+  // development (mount, unmount, mount) never frees the one in use.
   const [target, setTarget] = React.useState<THREE.WebGLRenderTarget | null>(
     null,
   );
@@ -104,15 +109,18 @@ function MirrorEye({
     const auto = gl.shadowMap.autoUpdate;
     gl.shadowMap.autoUpdate = false;
     const was = gl.getRenderTarget();
+    // The page paints the sky behind the canvas: a mirror paints its own.
+    gl.getClearColor(clearWas);
+    const alphaWas = gl.getClearAlpha();
+    gl.setClearColor(MIRROR_SKY, 1);
     gl.setRenderTarget(target);
     gl.clear();
     gl.render(scene, camera.current);
     gl.setRenderTarget(was);
+    gl.setClearColor(clearWas, alphaWas);
     gl.shadowMap.autoUpdate = auto;
   }, -0.5);
   return (
-    <>
-    {target ? <mesh position={[rig.x * 1.6 - 7, 1.5, rig.z + 9]} rotation-x={-1.0}><planeGeometry args={[3, 3]} /><meshBasicMaterial dispose={null} map={target.texture} toneMapped={false} /></mesh> : null}
     <PerspectiveCamera
       ref={camera}
       manual
@@ -121,7 +129,6 @@ function MirrorEye({
       near={rig.near}
       far={400}
     />
-    </>
   );
 }
 
@@ -282,14 +289,18 @@ function MirrorFrame({
       <mesh geometry={glass} position={[0, 0, 0.5]}>
         {texture ? (
           <meshBasicMaterial
+            // A material of its own (keyed), never the grey one's with a
+            // picture added: that kept its grey and drew the glass black.
+            key="picture"
+            color="#ffffff"
             // The picture is its mirror's render target's: never freed
-            // with this material (freed, the glass went black).
+            // with this material.
             dispose={null}
             map={texture}
             toneMapped={false}
           />
         ) : (
-          <meshBasicMaterial color="#3a414b" toneMapped={false} />
+          <meshBasicMaterial key="empty" color="#3a414b" toneMapped={false} />
         )}
       </mesh>
     </group>

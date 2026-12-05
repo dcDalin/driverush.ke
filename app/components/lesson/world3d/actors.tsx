@@ -243,7 +243,8 @@ export function Vehicle({
 
   return (
     <>
-      <group ref={holder}>
+      {/* Out of sight until its first frame has put it on its track. */}
+      <group ref={holder} visible={false}>
         <group ref={body} scale={made.fit}>
           {name === "you" ? (
             // The learner's car wears the visit's livery (the scene has

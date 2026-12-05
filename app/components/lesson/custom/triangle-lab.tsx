@@ -23,7 +23,7 @@
  * screen reader.
  */
 import { DragControls, Html } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 
@@ -43,7 +43,7 @@ import { type PaintStroke, RoadPaint } from "../world3d/road-paint";
 import { Acacias } from "../world3d/roadside";
 import { SceneFlag } from "../world3d/scene-flag";
 import { SceneStage } from "../world3d/scene-stage";
-import { HazardLights, WarningTriangle } from "../world3d/warning-triangle";
+import { WarningTriangle } from "../world3d/warning-triangle";
 
 /** The law's distance (m): at least this, ahead and behind. */
 export const TRIANGLE_METRES = 50;
@@ -226,7 +226,7 @@ const PAINT_STROKES: PaintStroke[] = [
   },
 ];
 
-/** Your car stands with its back at `CAR_X`. */
+/** Your car stands with its back at `CAR_X`, its hazard lights on. */
 const YOUR_CAR: CastMember = {
   id: "you",
   look: { vehicle: "you" },
@@ -234,6 +234,11 @@ const YOUR_CAR: CastMember = {
   track: [
     { t: 0, x: CAR_X + (CAR_M / 2) * U, y: LANE_Y, r: 0 },
     { t: 1, x: CAR_X + (CAR_M / 2) * U, y: LANE_Y, r: 0 },
+  ],
+  // Both sides at once, on its own lamps (`world3d/indicators.tsx`).
+  signals: [
+    { side: "left", from: 0, to: Infinity },
+    { side: "right", from: 0, to: Infinity },
   ],
 };
 
@@ -561,6 +566,8 @@ function Roadside({
   const backFacing = Math.atan2(toward.y - back.y, toward.x - back.x);
   const front = triangleAt("ahead", ahead);
   const shadows = tier === "high";
+  const cam = useThree((st) => st.camera);
+  useFrame(({ clock: w }) => { if (Math.random() < 0.05) console.log("TRICAM", w.elapsedTime.toFixed(1), cam.position.toArray().map((v) => v.toFixed(1)).join(","), (cam as THREE.PerspectiveCamera).fov, (cam as THREE.PerspectiveCamera).near); });
   return (
     <>
       <FogReach near={160} far={520} />
@@ -574,12 +581,6 @@ function Roadside({
       <Acacias x0={150} x1={300} z0={14} z1={30} count={9} seed={3} />
       <Acacias x0={40} x1={98} z0={40} z1={150} count={7} seed={5} />
       <Acacias x0={128} x1={160} z0={112} z1={160} count={4} seed={8} />
-      <HazardLights
-        x={(CAR_X + (CAR_M / 2) * U) / U}
-        z={LANE_Y / U}
-        heading={0}
-        length={CAR_M - 0.1}
-      />
       <DraggableTriangle side="behind" metres={behind} drag={drag}>
         <WarningTriangle
           x={back.x / U}
