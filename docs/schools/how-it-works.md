@@ -412,7 +412,8 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    `SchoolPicker`, or the school's own link `/pass?code=UPENDODRIV` from its
    Passes page), and 30 more days on their own pass once it has had one.
    The search is a shadcn Command in a Popover
-   (`app/components/ui/async-searchable-dropdown.tsx`): a keyed fetcher
+   (`app/components/ui/async-searchable-dropdown.tsx`): it opens with the
+   first paying schools by name (nothing typed), then a keyed fetcher
    loads `/api/pass-schools?q=` (`app/routes/api/pass-schools.ts`,
    `pass_school_search`) 250 ms after the last key, React Router cancels an
    older load, and picking a school puts its code in the address, so the

@@ -7,7 +7,9 @@
  * - The trigger is drawn like the house Select (`ui/select`), as tall as
  *   its form's buttons (`ControlSize`).
  * - Each keystroke waits `debounceMs`, then `fetcher.load`s the resource
- *   route at `href` with `?q=`. A newer load interrupts the one in flight
+ *   route at `href` with `?q=`. With `minLength={0}` the list loads as the
+ *   dropdown opens (`?q=` empty, at once), so there is something to pick
+ *   before anything is typed. A newer load interrupts the one in flight
  *   (React Router cancels it), so an older answer never lands on a newer
  *   query. The fetcher is keyed, so it never touches the page's own loader.
  * - The server filters (`shouldFilter={false}`); the route answers
@@ -101,11 +103,15 @@ export function AsyncSearchableDropdown({
 
   React.useEffect(() => {
     if (!open || term.length < minLength) return;
-    const timer = window.setTimeout(() => {
-      const url = new URL(href, window.location.origin);
-      url.searchParams.set("q", term);
-      void load(`${url.pathname}${url.search}`);
-    }, debounceMs);
+    const timer = window.setTimeout(
+      () => {
+        const url = new URL(href, window.location.origin);
+        url.searchParams.set("q", term);
+        void load(`${url.pathname}${url.search}`);
+      },
+      // Nothing typed: the first list at once; a keystroke waits its turn.
+      term === "" ? 0 : debounceMs,
+    );
     return () => window.clearTimeout(timer);
   }, [open, term, minLength, debounceMs, href, load]);
 

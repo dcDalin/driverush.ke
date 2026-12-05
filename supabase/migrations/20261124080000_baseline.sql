@@ -9224,6 +9224,8 @@ $$;
 -- The schools a learner can join on /pass, found by name or code as they
 -- type: only schools that are public and take payments, at most 8, the
 -- exact code first, then names that start with the words, then the rest.
+-- Nothing typed yet lists the first of them by name (owner, 2026-12-05:
+-- the dropdown shows schools as it opens), and one letter already searches.
 -- No price (it shows once they pick one, fee included).
 --
 -- Access:  authenticated (any signed-in learner)
@@ -9246,7 +9248,7 @@ declare
   v_q text := btrim(coalesce(p_query, ''));
   v_like text;
 begin
-  if char_length(v_q) < 2 or char_length(v_q) > 60 then
+  if char_length(v_q) > 60 then
     return;
   end if;
   v_like := replace(replace(replace(v_q, '\', '\\'), '%', '\%'), '_', '\_');

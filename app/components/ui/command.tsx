@@ -86,7 +86,9 @@ function CommandLoading({
     <CommandPrimitive.Loading
       data-slot="command-loading"
       className={cn(
-        "flex items-center justify-center gap-2 px-3 py-6 text-sm text-ink-2",
+        // cmdk wraps the children in a div of their own: that div is the row
+        // (the spinner and its words side by side).
+        "flex items-center justify-center px-3 py-6 text-sm text-ink-2 *:flex *:items-center *:gap-2",
         className,
       )}
       {...props}

@@ -63,10 +63,25 @@ describe("the school search", () => {
     );
   });
 
-  it("finds nothing for one letter, a wildcard, or no school", async () => {
+  it("lists paying schools before anything is typed, and searches from one letter", async () => {
+    const { email } = await makeAccount("search-open");
+    const cookie = await signInCookies(email);
+    const open = await search("", cookie);
+    expect(open.status).toBe(200);
+    expect(open.data.items.length).toBeGreaterThan(0);
+    expect(open.data.items.length).toBeLessThanOrEqual(8);
+    const names = open.data.items.map((i: { label: string }) => i.label);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+    const one = await search("h", cookie);
+    expect(one.data.items.map((i: { value: string }) => i.value)).toContain(
+      "HELTZ",
+    );
+  });
+
+  it("finds nothing for a wildcard or no school", async () => {
     const { email } = await makeAccount("search-none");
     const cookie = await signInCookies(email);
-    for (const q of ["h", "%%", "__", "no such school anywhere"]) {
+    for (const q of ["%%", "__", "no such school anywhere"]) {
       const out = await search(q, cookie);
       expect(out.status).toBe(200);
       expect(out.data.items).toEqual([]);

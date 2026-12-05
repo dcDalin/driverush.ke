@@ -26,9 +26,9 @@ export function SchoolPicker({
       label="Your driving school"
       selected={selected}
       size="xl"
-      selectPlaceholder="Search your driving school"
+      selectPlaceholder="Choose your driving school"
       searchPlaceholder="School name or code, like HELTZ"
-      hintPlaceholder="Type 2 letters of its name or code."
+      minLength={0}
       notFoundPlaceholder="No school takes payments by that name or code yet."
       onSelect={(school) =>
         setSearchParams(

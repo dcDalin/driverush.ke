@@ -12,7 +12,7 @@
 -- ===================================================
 begin;
 
-select plan(51);
+select plan(52);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -58,8 +58,10 @@ select is(tests.run_as(pg_temp.w('learner_free'), $$select towns::text from publ
   '{Thika}', 'with the towns of its open branches');
 select ok(tests.run_as(pg_temp.w('learner_free'), $$select logo from public.pass_school_search('selfa')$$)
           like '%/logo/%', 'and its logo');
-select is(tests.run_as(pg_temp.w('learner_free'), $$select count(*) from public.pass_school_search('s')$$),
-  '0', 'one letter finds nothing');
+select ok(tests.run_as(pg_temp.w('learner_free'), $$select count(*) from public.pass_school_search('')$$)::int
+          between 1 and 8, 'nothing typed lists paying schools, at most 8');
+select ok(tests.run_as(pg_temp.w('learner_free'), $$select bool_or(code = 'SELFA') from public.pass_school_search('s')$$)::boolean,
+  'one letter already searches');
 select is(tests.run_as(pg_temp.w('learner_free'), $$select count(*) from public.pass_school_search('%%')$$),
   '0', 'a wildcard is only itself');
 select is(tests.run_as(pg_temp.w('learner_free'), $$select count(*) from public.pass_school_search('test school b')$$),
