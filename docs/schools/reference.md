@@ -798,19 +798,19 @@ reads `getServerEnv()` (`app/lib/env/env.server.ts`); the browser reads its
 public part from the page's `window.ENV` (`clientEnv()`,
 `app/lib/env/client.ts`). There are no switches and no `VITE_` settings.
 
-| Variable                                                     | Used by                                                                         | Browser |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------- |
-| `APP_ENV`                                                    | what the rest must look like; analytics' `app_env`; noindex off production      | yes     |
-| `APP_ORIGIN`                                                 | links in emails, Paystack's return (`app/lib/server/app-origin.server.ts`)      |         |
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`                   | `app/database/env.server.ts`, `app/database/env.client.ts`                      | yes     |
-| `SUPABASE_SERVICE_ROLE_KEY`                                  | `app/database/supabase/service.server.ts`                                       |         |
-| `SESSION_SECRET`, `HONEYPOT_SECRET`                          | `app/lib/forms/toast.server.ts`, `app/lib/auth/auth-flow.server.ts`, honeypot   |         |
-| `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`             | `app/lib/payments/env.server.ts` (`sk_live_` in production only)                |         |
-| `PAYSTACK_API_BASE`                                          | the end-to-end stand-in only (`app/lib/payments/paystack.server.ts`, loopback)  |         |
-| `EMAIL_FROM`, `RESEND_API_KEY` / `MAILPIT_URL`               | `app/lib/email/send.server.ts` (Resend on staging and production, else Mailpit) |         |
-| `EMAIL_TOKEN_SECRET`                                         | `app/lib/notifications/stop-token.server.ts`                                    |         |
-| `CRON_SECRET`                                                | `app/routes/api/cron.nightly.ts`                                                |         |
-| `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST`, `GA_MEASUREMENT_ID` | `app/lib/posthog.ts`, `app/lib/ga.ts` (never sent from `test`)                  | yes     |
+| Variable                                                     | Used by                                                                          | Browser |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------- | ------- |
+| `APP_ENV`                                                    | what the rest must look like; analytics' `app_env`; noindex off production       | yes     |
+| `APP_ORIGIN`                                                 | links in emails, Paystack's return (`app/lib/server/app-origin.server.ts`)       |         |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`                   | `app/database/env.server.ts`, `app/database/env.client.ts`                       | yes     |
+| `SUPABASE_SERVICE_ROLE_KEY`                                  | `app/database/supabase/service.server.ts`                                        |         |
+| `SESSION_SECRET`, `HONEYPOT_SECRET`                          | `app/lib/forms/toast.server.ts`, `app/lib/auth/auth-flow.server.ts`, honeypot    |         |
+| `PAYSTACK_SECRET_KEY`                                        | `app/lib/payments/env.server.ts` (`sk_live_` in production only; signs webhooks) |         |
+| `PAYSTACK_API_BASE`                                          | the end-to-end stand-in only (`app/lib/payments/paystack.server.ts`, loopback)   |         |
+| `EMAIL_FROM`, `RESEND_API_KEY` / `MAILPIT_URL`               | `app/lib/email/send.server.ts` (Resend on staging and production, else Mailpit)  |         |
+| `EMAIL_TOKEN_SECRET`                                         | `app/lib/notifications/stop-token.server.ts`                                     |         |
+| `CRON_SECRET`                                                | `app/routes/api/cron.nightly.ts`                                                 |         |
+| `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST`, `GA_MEASUREMENT_ID` | `app/lib/posthog.ts`, `app/lib/ga.ts` (never sent from `test`)                   | yes     |
 
 Not read by the app: `SEED_SU_EMAIL`, `SEED_SU_PASSWORD` (`seed/seed.ts`),
 `LIVERY_SUPABASE_URL`, `LIVERY_SUPABASE_PUBLISHABLE_KEY`, `LIVERY_STAFF_EMAIL`

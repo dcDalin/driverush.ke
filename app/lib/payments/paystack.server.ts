@@ -45,9 +45,6 @@ export function paystackApi(
   return API;
 }
 
-/** Signatures older than this are refused (Paystack's own advice). */
-export const SIGNATURE_MAX_AGE_S = 300;
-
 type Fetch = typeof fetch;
 
 export class PaystackError extends Error {
@@ -299,50 +296,25 @@ function hmac512(key: string, payload: string): string {
 }
 
 export type SignatureCheck =
-  | { ok: true; scheme: "v1" | "legacy" }
-  | { ok: false; reason: "missing" | "stale" | "mismatch" };
+  { ok: true } | { ok: false; reason: "missing" | "mismatch" };
 
 /**
  * Check a webhook really came from Paystack, over the RAW body (read it with
- * `request.text()` before any JSON parsing).
- *
- * - `Paystack-Signature: t=<unix>,v1=<key id>:<hex>[,v1=…]`: HMAC-SHA512 of
- *   `<t>.<raw body>` keyed with the whsec_ secret, at most 5 minutes old.
- * - `x-paystack-signature: <hex>`: HMAC-SHA512 of the raw body keyed with the
- *   secret key (Paystack's older scheme, no timestamp).
+ * `request.text()` before any JSON parsing): `x-paystack-signature` is the
+ * HMAC-SHA512 of the raw body keyed with the secret key, the one way
+ * Paystack signs (its dashboard offers no separate webhook secret). A
+ * replayed event changes nothing: every event is checked against Paystack's
+ * own record of the payment before anything is written.
  */
 export function verifySignature(
   rawBody: string,
   headers: Headers,
-  keys: { secretKey: string; webhookSecret: string | null },
-  nowS: number = Math.floor(Date.now() / 1000),
+  secretKey: string,
 ): SignatureCheck {
-  const timestamped = headers.get("paystack-signature");
-  if (timestamped && keys.webhookSecret) {
-    let t: number | null = null;
-    const sigs: string[] = [];
-    for (const part of timestamped.split(",")) {
-      const [k, ...rest] = part.trim().split("=");
-      const value = rest.join("=");
-      if (k === "t") t = Number(value);
-      if (k === "v1") sigs.push(value.slice(value.lastIndexOf(":") + 1));
-    }
-    if (t === null || !Number.isFinite(t) || sigs.length === 0) {
-      return { ok: false, reason: "missing" };
-    }
-    if (Math.abs(nowS - t) > SIGNATURE_MAX_AGE_S) {
-      return { ok: false, reason: "stale" };
-    }
-    const expected = hmac512(keys.webhookSecret, `${t}.${rawBody}`);
-    return sigs.some((s) => sameHex(expected, s))
-      ? { ok: true, scheme: "v1" }
-      : { ok: false, reason: "mismatch" };
-  }
-
-  const legacy = headers.get("x-paystack-signature");
-  if (!legacy) return { ok: false, reason: "missing" };
-  return sameHex(hmac512(keys.secretKey, rawBody), legacy)
-    ? { ok: true, scheme: "legacy" }
+  const given = headers.get("x-paystack-signature");
+  if (!given) return { ok: false, reason: "missing" };
+  return sameHex(hmac512(secretKey, rawBody), given)
+    ? { ok: true }
     : { ok: false, reason: "mismatch" };
 }
 

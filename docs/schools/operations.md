@@ -412,10 +412,8 @@ their answer.
 - **Locally:** Mailpit at http://127.0.0.1:54724, and `MAILPIT_URL` in `.env`.
 
 **Paystack's webhook answers 401 or 503.**
-503: the server has no `PAYSTACK_SECRET_KEY`, so payments are off. 401: the
-signature did not match. With `PAYSTACK_WEBHOOK_SECRET` set, the timestamped
-`Paystack-Signature` header is checked against it and must be recent; without
-it, `x-paystack-signature` is checked against the secret key. A test key on a
+401: the signature did not match. `x-paystack-signature` is checked against
+the secret key (Paystack has no separate webhook secret). A test key on a
 live webhook, or the reverse, fails every time
 (`verifySignature` in `app/lib/payments/paystack.server.ts`). A missed
 webhook is not lost: `/pass/done` asks Paystack too, and settling is

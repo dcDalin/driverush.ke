@@ -116,11 +116,10 @@ serves both environments:
 
 One Paystack account. Test mode serves staging, live mode serves production.
 
-| What           | Staging (test mode)                                  | Production (live mode)                       | Where it goes                           |
-| -------------- | ---------------------------------------------------- | -------------------------------------------- | --------------------------------------- |
-| Secret key     | `sk_test_…`                                          | `sk_live_…`                                  | Vercel `PAYSTACK_SECRET_KEY`            |
-| Webhook secret | `whsec_…` (test)                                     | `whsec_…` (live)                             | Vercel `PAYSTACK_WEBHOOK_SECRET`        |
-| Webhook URL    | `https://staging.driverush.ke/api/webhooks/paystack` | `https://driverush.ke/api/webhooks/paystack` | Paystack, Settings, API Keys & Webhooks |
+| What        | Staging (test mode)                                  | Production (live mode)                       | Where it goes                           |
+| ----------- | ---------------------------------------------------- | -------------------------------------------- | --------------------------------------- |
+| Secret key  | `sk_test_…`                                          | `sk_live_…`                                  | Vercel `PAYSTACK_SECRET_KEY`            |
+| Webhook URL | `https://staging.driverush.ke/api/webhooks/paystack` | `https://driverush.ke/api/webhooks/paystack` | Paystack, Settings, API Keys & Webhooks |
 
 - Channels: M-PESA and card.
 - Split payments with subaccounts must be on for the account (each school's
@@ -175,7 +174,6 @@ the server, so a change needs a redeploy only to restart the functions.
 | `SUPABASE_SERVICE_ROLE_KEY`             | staging secret key                  | production secret key             |
 | `SESSION_SECRET`, `HONEYPOT_SECRET`     | 32+ random characters each          | different 32+ random characters   |
 | `PAYSTACK_SECRET_KEY`                   | `sk_test_…` (refused: `sk_live_`)   | `sk_live_…` (refused: `sk_test_`) |
-| `PAYSTACK_WEBHOOK_SECRET`               | test `whsec_…`                      | live `whsec_…`                    |
 | `EMAIL_FROM`, `RESEND_API_KEY`          | as above (`re_…`, required)         | as above (`re_…`, required)       |
 | `EMAIL_TOKEN_SECRET`                    | the staging GitHub secret's value   | the production one's value        |
 | `CRON_SECRET`                           | 16+ random characters               | 16+ random characters             |

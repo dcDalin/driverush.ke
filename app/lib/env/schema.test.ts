@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { TEST_ENV } from "../../../test/support/test-env";
-
 import {
   CLIENT_KEYS,
   parseServerEnv,
@@ -36,7 +35,6 @@ describe("the settings", () => {
       "SESSION_SECRET",
       "HONEYPOT_SECRET",
       "PAYSTACK_SECRET_KEY",
-      "PAYSTACK_WEBHOOK_SECRET",
       "EMAIL_TOKEN_SECRET",
       "CRON_SECRET",
       "POSTHOG_PROJECT_TOKEN",

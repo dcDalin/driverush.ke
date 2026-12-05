@@ -15,7 +15,6 @@ export const TEST_ENV = {
   SESSION_SECRET: "test-session-secret-0123456789abcdef",
   HONEYPOT_SECRET: "test-honeypot-secret-0123456789abcdef",
   PAYSTACK_SECRET_KEY: "sk_test_e2e_fake",
-  PAYSTACK_WEBHOOK_SECRET: "whsec_e2e_fake_0123456789",
   EMAIL_FROM: "DriveRush <hello@driverush.ke>",
   MAILPIT_URL: "http://127.0.0.1:54724",
   // The local stack's own (`supabase/config.toml`, `[edge_runtime.secrets]`).

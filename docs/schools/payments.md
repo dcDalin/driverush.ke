@@ -269,9 +269,8 @@ The school dashboard and the console update themselves
 ## Setting it up for real
 
 1. **Paystack (Kenya).**
-   - Live keys in Vercel Production: `PAYSTACK_SECRET_KEY` (`sk_live_…`) and
-     `PAYSTACK_WEBHOOK_SECRET` (`whsec_…`). Test keys (`sk_test_…`) in
-     Preview.
+   - Live key in Vercel Production: `PAYSTACK_SECRET_KEY` (`sk_live_…`); it
+     also signs the webhooks. The test key (`sk_test_…`) in Preview.
    - Webhook URL: `https://driverush.ke/api/webhooks/paystack`.
    - Channels: M-PESA and card.
 2. **Resend.**

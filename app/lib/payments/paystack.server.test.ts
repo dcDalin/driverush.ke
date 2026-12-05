@@ -14,12 +14,10 @@ import {
 } from "./paystack.server";
 
 const SECRET = "sk_test_abc123";
-const WHSEC = "whsec_xyz789";
 const BODY = JSON.stringify({
   event: "charge.success",
   data: { reference: "dr_1" },
 });
-const NOW = 1_800_000_000;
 
 const sign = (key: string, payload: string) =>
   createHmac("sha512", key).update(payload).digest("hex");
@@ -43,54 +41,28 @@ describe("amounts", () => {
 });
 
 describe("verifySignature", () => {
-  const keys = { secretKey: SECRET, webhookSecret: WHSEC };
-
-  it("accepts the legacy body signature", () => {
+  it("accepts Paystack's signature: the body keyed with the secret key", () => {
     const headers = new Headers({ "x-paystack-signature": sign(SECRET, BODY) });
-    expect(verifySignature(BODY, headers, keys, NOW)).toEqual({
-      ok: true,
-      scheme: "legacy",
-    });
-  });
-
-  it("accepts a timestamped signature among several", () => {
-    const good = sign(WHSEC, `${NOW}.${BODY}`);
-    const headers = new Headers({
-      "paystack-signature": `t=${NOW},v1=whk_old:${"ab".repeat(64)},v1=whk_new:${good}`,
-    });
-    expect(verifySignature(BODY, headers, keys, NOW + 10)).toEqual({
-      ok: true,
-      scheme: "v1",
-    });
+    expect(verifySignature(BODY, headers, SECRET)).toEqual({ ok: true });
   });
 
   it("refuses a tampered body", () => {
     const headers = new Headers({ "x-paystack-signature": sign(SECRET, BODY) });
-    expect(verifySignature(`${BODY} `, headers, keys, NOW)).toEqual({
+    expect(verifySignature(`${BODY} `, headers, SECRET)).toEqual({
       ok: false,
       reason: "mismatch",
     });
   });
 
-  it("refuses an old timestamped signature", () => {
-    const headers = new Headers({
-      "paystack-signature": `t=${NOW},v1=whk_1:${sign(WHSEC, `${NOW}.${BODY}`)}`,
-    });
-    expect(verifySignature(BODY, headers, keys, NOW + 301)).toEqual({
-      ok: false,
-      reason: "stale",
-    });
-  });
-
   it("refuses no signature and a signature from the wrong key", () => {
-    expect(verifySignature(BODY, new Headers(), keys, NOW)).toEqual({
+    expect(verifySignature(BODY, new Headers(), SECRET)).toEqual({
       ok: false,
       reason: "missing",
     });
     const headers = new Headers({
       "x-paystack-signature": sign("sk_test_other", BODY),
     });
-    expect(verifySignature(BODY, headers, keys, NOW).ok).toBe(false);
+    expect(verifySignature(BODY, headers, SECRET).ok).toBe(false);
   });
 });
 

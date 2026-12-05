@@ -320,8 +320,9 @@ missing backticked path, a broken link or an em dash in the docs.
   renewals, `rejoin`), `/pass/done`,
   `/api/webhooks/paystack` (signature-gated), the dashboard's Passes tab, the
   console's Payments page (every payment, month totals, banks to check). Env:
-  `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`.
-  `.claude/launch.json` `dev-passes` runs it locally with passes on.
+  `PAYSTACK_SECRET_KEY` (it also signs the webhooks; Paystack has no
+  webhook secret). Locally on Paystack test mode, webhooks through the
+  Cloudflare tunnel `dev.driverush.ke` (`npm run tunnel`).
 - Emails DriveRush sends itself (student and team invites, hand-overs,
   removals, bank decisions): `app/lib/email/`, Resend with `RESEND_API_KEY` and
   `EMAIL_FROM`, else the local Mailpit (`MAILPIT_URL`), through the shared

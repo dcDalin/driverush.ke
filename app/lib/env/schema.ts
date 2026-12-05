@@ -71,12 +71,6 @@ export const serverEnvSchema = z
         /^sk_(test|live)_\w+$/,
         "PAYSTACK_SECRET_KEY must be a Paystack secret key (sk_test_… or sk_live_…)",
       ),
-    PAYSTACK_WEBHOOK_SECRET: z
-      .string({ error: "PAYSTACK_WEBHOOK_SECRET is required" })
-      .regex(
-        /^whsec_[A-Za-z0-9_+/=-]+$/,
-        "PAYSTACK_WEBHOOK_SECRET must be a whsec_ secret",
-      ),
     /**
      * Paystack's API. Only the end-to-end servers point it elsewhere (the
      * stand-in on this computer, `e2e/support/fake-paystack.ts`).

@@ -19,7 +19,11 @@ export async function readSignedPaystackEvent(
   request: Request,
 ): Promise<SignedEvent> {
   const raw = await request.text();
-  const check = verifySignature(raw, request.headers, getPaystackEnv());
+  const check = verifySignature(
+    raw,
+    request.headers,
+    getPaystackEnv().secretKey,
+  );
   if (!check.ok) return { ok: false, status: 401 };
   try {
     const body = JSON.parse(raw) as Partial<PaystackEvent>;

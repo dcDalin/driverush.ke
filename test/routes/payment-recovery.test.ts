@@ -2,8 +2,7 @@
  * When a payment's news goes wrong: Paystack down when the webhook asks it
  * (500, so Paystack sends the event again), a reference that is not in our
  * books, an amount that does not match, the webhook and the return page
- * both settling, the timestamped `Paystack-Signature` with the webhook
- * secret set, and the nightly job settling a payment whose webhook never
+ * both settling, and the nightly job settling a payment whose webhook never
  * came. Paystack and Mailpit are stubbed; fresh accounts only.
  */
 import { createHmac } from "node:crypto";
@@ -26,9 +25,7 @@ import {
 } from "./harness";
 
 // Read once per test file (env.server caches it): set before any request.
-const WHSEC = "whsec_routesRecovery+/=";
 const CRON = "cron-secret-for-the-routes-suite";
-process.env.PAYSTACK_WEBHOOK_SECRET = WHSEC;
 process.env.CRON_SECRET = CRON;
 
 let net: ReturnType<typeof stubNetwork>;
@@ -55,7 +52,6 @@ beforeAll(() => {
 
 afterAll(() => {
   vi.unstubAllGlobals();
-  delete process.env.PAYSTACK_WEBHOOK_SECRET;
   delete process.env.CRON_SECRET;
 });
 
@@ -68,18 +64,6 @@ const legacySigned = (body: string) =>
       "x-paystack-signature": createHmac("sha512", SECRET)
         .update(body)
         .digest("hex"),
-    },
-  });
-
-const timestamped = (body: string, t = Math.floor(Date.now() / 1000)) =>
-  new Request("http://localhost/api/webhooks/paystack", {
-    method: "POST",
-    body,
-    headers: {
-      "Content-Type": "application/json",
-      "Paystack-Signature": `t=${t},v1=whk_1:${createHmac("sha512", WHSEC)
-        .update(`${t}.${body}`)
-        .digest("hex")}`,
     },
   });
 
@@ -181,30 +165,6 @@ describe("the webhook when something is off", () => {
     expect((await hook(legacySigned(charged(reference)))).status).toBe(200);
     expect((await done()).data.state).toBe("paid");
     expect(await passCount(learner.id)).toBe(1);
-  });
-});
-
-describe("the timestamped signature, with the webhook secret set", () => {
-  it("accepts a fresh Paystack-Signature", async () => {
-    const { reference } = await startCheckout("rec-v1");
-    net.verdicts.set(reference, { status: "success", amount: 120_000 });
-    expect((await hook(timestamped(charged(reference)))).status).toBe(200);
-    expect(await paymentStatus(reference)).toBe("succeeded");
-  });
-
-  it("refuses a stale one with 401, even beside a good legacy signature", async () => {
-    const { reference } = await startCheckout("rec-stale");
-    net.verdicts.set(reference, { status: "success", amount: 120_000 });
-    const body = charged(reference);
-    const old = Math.floor(Date.now() / 1000) - 3600;
-    expect((await hook(timestamped(body, old))).status).toBe(401);
-    const both = timestamped(body, old);
-    both.headers.set(
-      "x-paystack-signature",
-      legacySigned(body).headers.get("x-paystack-signature")!,
-    );
-    expect((await hook(both)).status).toBe(401);
-    expect(await paymentStatus(reference)).toBe("pending");
   });
 });
 

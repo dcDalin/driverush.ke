@@ -16,7 +16,6 @@ import { crc32, deflateSync } from "node:zlib";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { forgetServerEnv } from "~/lib/env/env.server";
 import { action as webhook } from "~/routes/api/webhooks.paystack";
 import { action as passAction } from "~/routes/pass";
 import { loader as doneLoader } from "~/routes/pass-done";
@@ -62,18 +61,6 @@ const signed = (body: string, key = SECRET) =>
     },
   });
 
-const timestamped = (body: string, t: number) =>
-  new Request("http://localhost/api/webhooks/paystack", {
-    method: "POST",
-    body,
-    headers: {
-      "Content-Type": "application/json",
-      "Paystack-Signature": `t=${t},v1=k1:${createHmac("sha512", "whsec_sec")
-        .update(`${t}.${body}`)
-        .digest("hex")}`,
-    },
-  });
-
 const hook = (request: Request) =>
   run(() => webhook(routeArgs({ request, params: {} }) as never));
 
@@ -111,7 +98,7 @@ async function startCheckout(label: string) {
 }
 
 describe("Paystack's webhook and the return page", () => {
-  it("refuses a forged or stale signature", async () => {
+  it("refuses a forged or missing signature", async () => {
     const { reference } = await startCheckout("sec-forged");
     net.verdicts.set(reference, { status: "success", amount: 120_000 });
     const body = JSON.stringify({
@@ -119,17 +106,10 @@ describe("Paystack's webhook and the return page", () => {
       data: { reference },
     });
     expect((await hook(signed(body, "sk_test_wrong"))).status).toBe(401);
-    const before = process.env.PAYSTACK_WEBHOOK_SECRET;
-    process.env.PAYSTACK_WEBHOOK_SECRET = "whsec_sec";
-    // Read again: the checkout above already read the settings.
-    forgetServerEnv();
-    try {
-      const old = Math.floor(Date.now() / 1000) - 3600;
-      expect((await hook(timestamped(body, old))).status).toBe(401);
-    } finally {
-      process.env.PAYSTACK_WEBHOOK_SECRET = before;
-      forgetServerEnv();
-    }
+    // Unsigned: refused too.
+    const unsigned = signed(body);
+    unsigned.headers.delete("x-paystack-signature");
+    expect((await hook(unsigned)).status).toBe(401);
     expect(await paymentStatus(reference)).toBe("pending");
   });
 
