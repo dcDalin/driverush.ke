@@ -27,3 +27,12 @@ create type public.enrolment_source as enum ('invite', 'bulk', 'school_code');
 
 comment on type public.enrolment_source is
   'How a learner came to a school: invite (added by an owner or admin), bulk (a class at once), school_code (on their own).';
+
+-- How a learner who joined by themselves got their branch (owner,
+-- 2026-12-05: the branch is optional on /pass): picked (they chose it) or
+-- assigned (they left it, so they were put in the school's first open
+-- branch). The school sees which, and moves them if it is wrong.
+create type public.branch_choice as enum ('picked', 'assigned');
+
+comment on type public.branch_choice is
+  'A self-joined learner''s branch: picked by them, or assigned (the school''s first open branch).';

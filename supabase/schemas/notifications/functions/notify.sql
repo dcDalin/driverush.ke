@@ -292,7 +292,9 @@ begin
     'school', v_school, 'student', v_student, 'branch', v_branch, 'actor', v_actor,
     'admin', v_subject, 'ends', new.detail ->> 'ends_at',
     'price', (new.detail ->> 'price_kes')::integer, 'role', new.detail ->> 'role',
-    'fee', nullif((new.detail ->> 'self_enrol_fee_kes')::integer, 0)));
+    'fee', nullif((new.detail ->> 'self_enrol_fee_kes')::integer, 0),
+    -- A self-joined learner who left the branch: given the school's first.
+    'assigned', nullif(new.detail ->> 'branch_choice' = 'assigned', false)));
   v_learner_params := v_params - 'actor';
 
   case new.action

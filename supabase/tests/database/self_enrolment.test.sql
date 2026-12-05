@@ -12,7 +12,7 @@
 -- ===================================================
 begin;
 
-select plan(52);
+select plan(72);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -89,6 +89,16 @@ create temp table link as
   select * from public.school_student_links
    where school_id = pg_temp.w('school_a')::uuid and user_id = pg_temp.w('learner_free')::uuid;
 select is((select source::text from link), 'school_code', 'they joined by themselves');
+select is((pg_temp.pay(pg_temp.r('join'))).branch_picked, true, 'the payment says they picked their branch');
+select is((select branch_id::text || '/' || branch_choice::text from link), pg_temp.w('a1') || '/picked',
+  'the link keeps the branch they picked, and that they picked it');
+select is((select detail ->> 'branch_choice' from public.school_audit_events
+            where student_link_id = (select id from link) and action = 'learner_joined'),
+  'picked', 'the audit trail records that they picked it');
+select is((select params ? 'assigned' from public.notifications
+            where recipient_id = pg_temp.w('owner_a')::uuid and kind = 'learner_self_joined'
+              and student_link_id = (select id from link)),
+  false, 'the owner is not told to move a learner who picked');
 select is((select (detail ->> 'self_enrol_fee_kes')::int from public.school_audit_events
             where student_link_id = (select id from link) and action = 'learner_joined'),
   200, 'the audit trail records the fee');
@@ -173,6 +183,66 @@ select is(pg_temp.fee_by_code(pg_temp.w('learner_a2')), 200, 'a released learner
 update public.school_payment_settings set price_kes = 350 where school_id = pg_temp.w('school_a')::uuid;
 insert into refs values ('floor', pg_temp.checkout(pg_temp.w('learner_a2'), 'SELFA', pg_temp.w('a1')));
 select is((pg_temp.pay(pg_temp.r('floor'))).amount_kes, 550, 'a price at the floor sells, the fee on top');
+
+-- ── No branch picked (owner, 2026-12-05: the branch is optional) ────────
+-- School A has two open branches, made in the same moment: the first is
+-- the oldest, then by name (Branch A1).
+create temp table nopick as select tests.make_persona('nopick') as id;
+insert into refs values ('nopick', pg_temp.checkout((select id::text from nopick), 'SELFA'));
+select is((pg_temp.pay(pg_temp.r('nopick'))).branch_id::text, pg_temp.w('a1'),
+  'a learner who leaves the branch is put in the school''s first open branch');
+select is((pg_temp.pay(pg_temp.r('nopick'))).branch_picked, false, 'and the payment says they did not pick it');
+select is((pg_temp.pay(pg_temp.r('nopick'))).self_enrol_fee_kes, 200, 'the fee is the same either way');
+-- Paystack's page for that try, as the server keeps it.
+update public.payments set checkout_url = 'https://checkout.paystack.com/nopick'
+ where provider_ref = pg_temp.r('nopick');
+select isnt(pg_temp.checkout((select id::text from nopick), 'SELFA', pg_temp.w('a1')), pg_temp.r('nopick'),
+  'picking that branch afterwards is a new try, not the unpicked one');
+select is(pg_temp.checkout((select id::text from nopick), 'SELFA'), pg_temp.r('nopick'),
+  'leaving it again answers the unpicked try');
+update public.school_branches set is_active = false where id = pg_temp.w('a1')::uuid;
+select is((pg_temp.pay(pg_temp.checkout((select id::text from nopick), 'SELFA'))).branch_id::text, pg_temp.w('a2'),
+  'a closed branch is never the first: the next open one is');
+update public.school_branches set is_active = true where id = pg_temp.w('a1')::uuid;
+
+select isnt(pg_temp.settle(pg_temp.r('nopick'), 6), null, 'it settles');
+create temp table nolink as
+  select * from public.school_student_links
+   where school_id = pg_temp.w('school_a')::uuid and user_id = (select id from nopick);
+select is((select branch_id::text || '/' || source::text || '/' || branch_choice::text from nolink),
+  pg_temp.w('a1') || '/school_code/assigned', 'they join the first branch, assigned, not picked');
+select is((select detail ->> 'branch_choice' from public.school_audit_events
+            where student_link_id = (select id from nolink) and action = 'learner_joined'),
+  'assigned', 'the audit trail records it');
+select is((select (params ->> 'assigned')::boolean from public.notifications
+            where recipient_id = pg_temp.w('owner_a')::uuid and kind = 'learner_self_joined'
+              and student_link_id = (select id from nolink)),
+  true, 'the owner hears they did not pick a branch');
+select is(tests.run_as(pg_temp.w('admin_a1'), format(
+  $$select branch_choice::text from public.school_roster(%L, p_filter => 'self_joined') where link_id = %L$$,
+  pg_temp.w('school_a'), (select id from nolink))),
+  'assigned', 'an admin''s roster shows it');
+select is(tests.run_as(pg_temp.w('admin_a1'), format(
+  $$select public.school_student_detail(%L, %L) -> 'student' ->> 'branch_choice'$$,
+  pg_temp.w('school_a'), (select id from nolink))),
+  'assigned', 'and so does the student''s page');
+select is(tests.run_as(pg_temp.w('admin_a1'), format(
+  $$select branch_choice::text from public.school_student_links where id = %L$$, (select id from nolink))),
+  'assigned', 'the dashboard reads it from the link');
+
+-- The school moves them: the school chose, so no pick is shown any more.
+select tests.run_as(pg_temp.w('owner_a'), format('select public.school_move_student_branch(%L, %L)',
+  (select id from nolink), pg_temp.w('a2')));
+select is((select branch_id::text || '/' || coalesce(branch_choice::text, 'none')
+             from public.school_student_links where id = (select id from nolink)),
+  pg_temp.w('a2') || '/none', 'moving them clears the choice: the school placed them');
+select is((select source::text from public.school_student_links where id = (select id from nolink)),
+  'school_code', 'how they came is kept');
+
+-- Only a self-joined link has a choice.
+select throws_ok(format($$update public.school_student_links set branch_choice = 'picked' where id = %L$$,
+                        pg_temp.w('link_a1')),
+  '23514', null, 'a learner the school brought never has a branch choice');
 
 -- ── A dispute takes the fee back off ────────────────────────────────────
 select tests.run_as('service', format($$select private.refund_payment(%L, '{}')$$, pg_temp.r('join')));

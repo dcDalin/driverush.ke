@@ -30,6 +30,11 @@ create table public.school_student_links (
   -- source keeps how they came.
   school_enrolled_at timestamptz,
   school_enrolled_by uuid references auth.users (id) on delete set null,
+  -- A learner who joined by themselves (owner, 2026-12-05): whether they
+  -- picked branch_id on /pass or were assigned the school's first open
+  -- branch. Null once the school moves them (the school chose), and for
+  -- everyone the school brought.
+  branch_choice public.branch_choice,
   starts_at timestamptz,
   ended_at timestamptz,
   -- While active: when the learner's latest pass with the school ends
@@ -52,6 +57,8 @@ create table public.school_student_links (
   -- Only a learner who joined by themselves is enrolled by the school later.
   check (school_enrolled_at is null or source = 'school_code'),
   check (school_enrolled_by is null or school_enrolled_at is not null),
+  -- Only a learner who joined by themselves picked (or left) their branch.
+  check (branch_choice is null or source = 'school_code'),
   -- The dates each status carries.
   check (
     case status

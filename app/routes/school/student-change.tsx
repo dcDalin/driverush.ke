@@ -2,7 +2,9 @@
  * `/school/:schoolId/students/:linkId/:verb`: one change to one student, in
  * a modal over the students list (its filters kept):
  *
- *   move      to another open branch the person works in
+ *   move      to another open branch the person works in (searched by
+ *             name or town; says when a self-joined learner did not pick
+ *             theirs, owner 2026-12-05)
  *   release   end their enrolment with the school now (they keep their pass)
  *   withdraw  take back an invite they have not taken up
  *   enrol     take a learner who joined by themselves on as the school's
@@ -24,13 +26,7 @@ import {
 } from "~/components/console/route-modal";
 import { Button } from "~/components/ui/button";
 import { Label } from "~/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "~/components/ui/select";
+import { SearchableDropdown } from "~/components/ui/searchable-dropdown";
 import { requireUser } from "~/lib/auth/require.server";
 import { schoolAction } from "~/lib/school/action.server";
 import { branchChoices } from "~/lib/school/branches";
@@ -67,6 +63,12 @@ export default function StudentChange() {
         who={who}
         linkId={linkId}
         branches={elsewhere}
+        notPicked={
+          student.branchChoice === "assigned"
+            ? (d.branches.find((b) => b.id === student.branchId)?.name ??
+              "your first branch")
+            : null
+        }
       />
     );
   }
@@ -123,12 +125,15 @@ function MoveModal({
   who,
   linkId,
   branches,
+  notPicked,
 }: {
   here: string;
   closeTo: string;
   who: string;
   linkId: string;
-  branches: { id: string; name: string }[];
+  branches: { id: string; name: string; town: string | null }[];
+  /** They joined by themselves and left the branch: where they were put. */
+  notPicked: string | null;
 }) {
   const fetcher = useFetcher({ key: `move-student:${linkId}` });
   const busy = fetcher.state !== "idle";
@@ -138,22 +143,29 @@ function MoveModal({
     <RouteModal closeTo={closeTo} label="Students">
       <RouteModalHeader
         title={`Move ${who}`}
-        description="Their pass and progress carry over. Only the branch changes."
+        description={
+          notPicked
+            ? `They did not pick a branch when they paid, so they started at ${notPicked}. Their pass and progress carry over. Only the branch changes.`
+            : "Their pass and progress carry over. Only the branch changes."
+        }
       />
       <RouteModalBody className="flex flex-col gap-2 pt-4">
-        <Label id="move-to-label">To branch</Label>
-        <Select value={target} onValueChange={setTarget} disabled={busy}>
-          <SelectTrigger aria-labelledby="move-to-label">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {branches.map((b) => (
-              <SelectItem key={b.id} value={b.id}>
-                {b.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Label htmlFor="move-to">To branch</Label>
+        <SearchableDropdown
+          id="move-to"
+          plain
+          items={branches.map((b) => ({
+            value: b.id,
+            label: b.name,
+            description: b.town ?? undefined,
+          }))}
+          value={target}
+          onSelect={(item) => item && setTarget(item.value)}
+          selectPlaceholder="Pick a branch"
+          searchPlaceholder="Branch or town"
+          notFoundPlaceholder="No branch by that name or town."
+          disabled={busy}
+        />
       </RouteModalBody>
       <RouteModalFooter closeTo={closeTo} busy={busy}>
         <Button

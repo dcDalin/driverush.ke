@@ -84,7 +84,7 @@ select is(tests.sqlstate_as(pg_temp.w('learner_a2'), format($$select * from publ
 select is(tests.sqlstate_as(pg_temp.w('learner_b'), $$select * from public.start_pass_checkout('school_pass')$$),
   'P0001', 'a school pass names its school: an invite or a code (bad_code)');
 select is(tests.sqlstate_as(pg_temp.w('learner_b'), $$select * from public.start_pass_checkout('school_pass', 'PASSA')$$),
-  'P0001', 'a school with two branches asks which one (branch_required)');
+  'ok', 'a school with two branches takes a learner who did not pick one (the branch is optional; self_enrolment.test.sql)');
 select is(tests.sqlstate_as(pg_temp.w('learner_free'), $$select * from public.start_pass_checkout('school_pass', 'NOPE')$$),
   'P0001', 'a wrong code is refused (bad_code)');
 select is(tests.sqlstate_as(pg_temp.w('learner_free'), $$select * from public.start_pass_checkout('school_pass', 'PASSB')$$),

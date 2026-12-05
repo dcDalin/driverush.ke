@@ -32,6 +32,11 @@ export type NotificationParams = {
    * (owner, 2026-12-05); absent when the school brought them.
    */
   fee?: number;
+  /**
+   * A learner who joined by themselves left the branch on /pass, so they
+   * were given the school's first open branch (owner, 2026-12-05).
+   */
+  assigned?: boolean;
 };
 
 export type KindDef = {
@@ -100,9 +105,12 @@ export const KINDS: readonly KindDef[] = [
     description: "Someone found the school on DriveRush and paid its pass.",
     title: (p) => `${who(p)} joined on their own`,
     body: (p) =>
-      p.fee
+      (p.fee
         ? `Found you on DriveRush and paid${at(p)}. DriveRush charged them a ${kes(p.fee)} self-enrolment fee; your share is unchanged. Enrol them as your student and their next pass is at your price.`
-        : `Found you on DriveRush and paid${at(p)}.`,
+        : `Found you on DriveRush and paid${at(p)}.`) +
+      (p.assigned
+        ? " They did not pick a branch, so they start at your first one: move them if they train elsewhere."
+        : ""),
   },
   {
     key: "pass_renewed",

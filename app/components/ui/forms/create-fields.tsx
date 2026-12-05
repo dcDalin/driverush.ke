@@ -23,6 +23,7 @@ import {
   InputOTPSlot,
 } from "~/components/ui/input-otp";
 import { Label } from "~/components/ui/label";
+import { SearchableDropdown } from "~/components/ui/searchable-dropdown";
 import {
   Select,
   SelectContent,
@@ -69,6 +70,20 @@ export type SelectFieldProps = BaseFieldProps & {
   options: SelectOption[];
   placeholder?: string;
   triggerClassName?: string;
+};
+
+export type SearchableSelectOption = SelectOption & {
+  /** A second line, searched too (a branch's town). */
+  description?: string;
+};
+
+export type SearchableSelectFieldProps = BaseFieldProps & {
+  options: SearchableSelectOption[];
+  placeholder?: string;
+  searchPlaceholder?: string;
+  notFoundPlaceholder?: string;
+  /** Makes the field optional: the list's first row, which empties it. */
+  clearLabel?: string;
 };
 
 export type CheckboxGroupFieldProps = BaseFieldProps & {
@@ -241,6 +256,60 @@ export function createFormFields(useFormCtx: FormContextHook, prefix: string) {
     );
   }
   SelectField.displayName = `${prefix}SelectField`;
+
+  /**
+   * A select whose list is searched as they type (`ui/searchable-dropdown`),
+   * for a long list or one searched by a second line. The value posts in a
+   * hidden input, as the house Select's does.
+   */
+  function SearchableSelectField({
+    name,
+    label,
+    description,
+    className,
+    disabled,
+    options,
+    placeholder,
+    searchPlaceholder,
+    notFoundPlaceholder,
+    clearLabel,
+  }: SearchableSelectFieldProps) {
+    const { control, error, id, footerId } = useFieldState(name);
+    return (
+      <Controller
+        name={name}
+        control={control}
+        render={({ field }) => (
+          <div className={cn("flex flex-col gap-1.5", className)}>
+            <Label htmlFor={id}>{label}</Label>
+            <input type="hidden" name={name} value={field.value ?? ""} />
+            <SearchableDropdown
+              ref={field.ref}
+              id={id}
+              plain
+              items={options}
+              value={field.value ?? ""}
+              onSelect={(item) => field.onChange(item?.value ?? "")}
+              onBlur={field.onBlur}
+              clearLabel={clearLabel}
+              selectPlaceholder={placeholder}
+              searchPlaceholder={searchPlaceholder}
+              notFoundPlaceholder={notFoundPlaceholder}
+              disabled={disabled}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={described(error, description, footerId)}
+            />
+            <FieldFooter
+              error={error}
+              description={description}
+              id={footerId}
+            />
+          </div>
+        )}
+      />
+    );
+  }
+  SearchableSelectField.displayName = `${prefix}SearchableSelectField`;
 
   /** A yes/no as a checkbox, with the label beside it. */
   function CheckboxField({
@@ -451,6 +520,7 @@ export function createFormFields(useFormCtx: FormContextHook, prefix: string) {
     InputField,
     TextareaField,
     SelectField,
+    SearchableSelectField,
     CheckboxField,
     CheckboxGroupField,
     SwitchField,

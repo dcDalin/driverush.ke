@@ -283,7 +283,7 @@ Every row is enforced by the database or the server, and tested
 | Paying a lapsed or withdrawn invite                         | Refused, `bad_invite`                                                                                                        |
 | A school pass with neither invite nor code                  | Refused, `bad_code`                                                                                                          |
 | A school that is not public, or whose payments are off      | Sells nothing; its code finds nothing                                                                                        |
-| A school with two branches, paid by code                    | The learner picks the branch (`branch_required` otherwise)                                                                   |
+| A school with two branches, paid by code                    | The branch is optional: picked, or the first open one, and the school sees which (`self_enrolment.test.sql`)                 |
 | Joining a school by yourself (search or code, no invite)    | KES 200 self-enrolment fee on every pass, until the school enrols you (`self_enrolment.test.sql`)                            |
 | A lapsed invite, then paying by the code                    | No fee: the school brought them, and paying takes the invite up                                                              |
 | An invite sent between checkout and payment                 | The invite is taken up; the fee already paid stays paid                                                                      |

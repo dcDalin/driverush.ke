@@ -131,8 +131,10 @@ $$;
 -- Starts a payment for the caller: a pending row with the amount and both
 -- shares worked out here, never by the client. A school pass goes to the
 -- school of the learner's invite or enrolment p_link_id, or of p_school_code;
--- its branch is p_branch_id, else the link's branch, else the school's only
--- branch. The school must be public and take payments. A learner the school
+-- its branch is p_branch_id (the learner picked it; optional, owner
+-- 2026-12-05), else the link's branch, else the school's first open branch
+-- (oldest, then by name), which the school sees was assigned and can move
+-- them from. The school must be public and take payments. A learner the school
 -- did not bring pays the self-enrolment fee on top (self_enrolment.sql). A call that matches a try of the last 30 minutes still
 -- waiting (same pass, school, branch and amount) answers that try again,
 -- with its checkout page; otherwise it is a new try with a new reference, at
@@ -168,6 +170,7 @@ declare
   v_settings public.school_payment_settings;
   v_school public.schools;
   v_branch_id uuid;
+  v_branch_picked boolean := false;
   v_link public.school_student_links;
   v_amount integer;
   v_share integer;
@@ -237,6 +240,7 @@ begin
       if v_branch_id is null then
         raise exception 'branch_inactive' using errcode = 'P0001';
       end if;
+      v_branch_picked := true;
     else
       select l.branch_id into v_branch_id
         from public.school_student_links as l
@@ -244,11 +248,13 @@ begin
        where l.school_id = v_school.id and l.email = v_email and l.status in ('active', 'pending')
        order by l.id = v_link.id desc nulls last, l.status = 'active' desc
        limit 1;
-      if v_branch_id is null
-         and (select count(*) from public.school_branches as b
-               where b.school_id = v_school.id and b.is_active) = 1 then
+      -- No pick and no link (owner, 2026-12-05: the branch is optional):
+      -- the school's first open branch. A public school has one.
+      if v_branch_id is null then
         select b.id into v_branch_id from public.school_branches as b
-         where b.school_id = v_school.id and b.is_active;
+         where b.school_id = v_school.id and b.is_active
+         order by b.created_at, b.name
+         limit 1;
       end if;
       if v_branch_id is null then
         raise exception 'branch_required' using errcode = 'P0001';
@@ -283,6 +289,7 @@ begin
      and p.plan_id = v_plan.id and p.amount_kes = v_amount
      and p.school_id is not distinct from v_school.id
      and p.branch_id is not distinct from v_branch_id
+     and p.branch_picked = v_branch_picked
      and p.checkout_url is not null
      and p.created_at > now() - interval '30 minutes'
    order by p.created_at desc
@@ -302,10 +309,10 @@ begin
   insert into public.payments (
     payer_user_id, school_id, branch_id, plan_id, amount_kes,
     driverush_share_kes, school_share_kes, self_enrol_fee_kes, self_enrol_cover_kes,
-    provider, provider_ref
+    branch_picked, provider, provider_ref
   ) values (
     v_uid, v_school.id, v_branch_id, v_plan.id, v_amount,
-    v_share, v_amount - v_share, v_fee, v_cover, 'paystack', v_ref
+    v_share, v_amount - v_share, v_fee, v_cover, v_branch_picked, 'paystack', v_ref
   )
   returning id into v_payment_id;
 
@@ -437,8 +444,12 @@ begin
         -- No invite: they found the school and paid on their own (its code),
         -- with the self-enrolment fee checkout added. (An invite sent
         -- between checkout and now is taken up above: they paid the fee.)
-        insert into public.school_student_links (school_id, branch_id, email, user_id, status, starts_at, source)
-        values (v_pay.school_id, v_pay.branch_id, v_email, v_pay.payer_user_id, 'active', now(), 'school_code')
+        -- The school sees whether they picked their branch or were given
+        -- its first one (owner, 2026-12-05).
+        insert into public.school_student_links (school_id, branch_id, email, user_id, status, starts_at,
+                                                 source, branch_choice)
+        values (v_pay.school_id, v_pay.branch_id, v_email, v_pay.payer_user_id, 'active', now(),
+                'school_code', case when v_pay.branch_picked then 'picked' else 'assigned' end::public.branch_choice)
         returning id into v_link_id;
       end if;
       perform private.audit(v_pay.school_id, 'learner_joined',
@@ -446,6 +457,7 @@ begin
         p_subject_user_id => v_pay.payer_user_id,
         p_detail => jsonb_build_object('payment_id', v_pay.id, 'ends_at', v_end,
                       'source', (select source from public.school_student_links where id = v_link_id),
+                      'branch_choice', (select branch_choice from public.school_student_links where id = v_link_id),
                       'price_kes', v_pay.amount_kes - v_pay.self_enrol_fee_kes,
                       'self_enrol_fee_kes', v_pay.self_enrol_fee_kes),
         p_actor => v_pay.payer_user_id, p_actor_role => 'learner');

@@ -336,7 +336,11 @@ missing backticked path, a broken link or an em dash in the docs.
   fee on every pass (`self_enrol_fee_kes` of the `school_pass` plan; KES 6 of
   it left with the school for Paystack's fee, so its share is untouched;
   ledger 4030, earned at the sale) until the school enrols them as its own
-  (`school_enrol_self_joined`, "Enrol as your student"). `/pass` (offers, "you already have a pass",
+  (`school_enrol_self_joined`, "Enrol as your student"). Their branch is
+  optional, a searchable dropdown (`SearchableSelectField`); left empty
+  it is the school's first open branch, and the school sees which
+  (`school_student_links.branch_choice`: `picked`/`assigned`, cleared by a
+  move). `/pass` (offers, "you already have a pass",
   renewals, `rejoin`), `/pass/done`,
   `/api/webhooks/paystack` (signature-gated), the dashboard's Passes tab, the
   console's Payments page (every payment, month totals, banks to check). Env:

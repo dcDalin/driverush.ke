@@ -23,7 +23,10 @@ import {
   CardTitle,
 } from "~/components/ui/card";
 import { ControlSize } from "~/components/ui/control-size";
-import { SelectField, ServerFormProvider } from "~/components/ui/forms/server";
+import {
+  SearchableSelectField,
+  ServerFormProvider,
+} from "~/components/ui/forms/server";
 import { signInHref } from "~/lib/auth/hrefs";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { useServerForm } from "~/lib/forms/use-server-form";
@@ -34,6 +37,8 @@ import { BuyPassSchema } from "~/schemas/billing";
  * Paystack's fee), never "KES 1,947.5". */
 export const kes = (n: number) =>
   `KES ${n.toLocaleString("en-KE", Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+type Branch = { id: string; name: string; town?: string | null };
 
 function PayForm({
   formKey,
@@ -53,8 +58,13 @@ function PayForm({
         level?: string;
       };
   label: string;
-  /** A school with more than one branch: the learner picks theirs. */
-  branches?: { id: string; name: string }[];
+  /**
+   * A school with more than one branch: the learner may pick theirs,
+   * searched by name or town (owner, 2026-12-05: optional; left empty they
+   * start at the school's first branch, and the school sees they did not
+   * pick).
+   */
+  branches?: Branch[];
   /** The page's main offer: its pill is rush. */
   lead?: boolean;
 }) {
@@ -76,13 +86,20 @@ function PayForm({
         >
           <HoneypotInputs />
           {branches && branches.length > 1 && (
-            <SelectField
+            <SearchableSelectField
               name="branchId"
-              label="Your branch"
-              placeholder="Pick your branch"
+              label="Your branch (optional)"
+              placeholder="Not sure yet"
+              searchPlaceholder="Branch or town"
+              notFoundPlaceholder="No branch by that name or town."
+              clearLabel="Not sure yet"
+              description="Not sure? Leave it. The school sees you did not pick and puts you in the right branch."
               disabled={busy}
-              triggerClassName="w-full"
-              options={branches.map((b) => ({ label: b.name, value: b.id }))}
+              options={branches.map((b) => ({
+                label: b.name,
+                value: b.id,
+                description: b.town ?? undefined,
+              }))}
             />
           )}
           <Button
@@ -206,7 +223,7 @@ export function SchoolPass({
   linkId?: string;
   branchId?: string;
   branchName?: string;
-  branches?: { id: string; name: string }[];
+  branches?: Branch[];
   level?: string;
   /** Their pass with this school runs: the new one starts when it ends. */
   renewFrom?: string;
@@ -214,7 +231,6 @@ export function SchoolPass({
   featured?: boolean;
   lead?: boolean;
 }) {
-  const only = branches?.length === 1 ? branches[0]?.id : undefined;
   const total = price + selfEnrolFee;
   return (
     <OfferCard
@@ -246,7 +262,9 @@ export function SchoolPass({
           plan: "school_pass",
           linkId: linkId ?? "",
           schoolCode: linkId ? "" : code,
-          branchId: branchId ?? only ?? "",
+          // Empty unless they pick: one branch, or none picked, is the
+          // school's first (the school sees it was not their pick).
+          branchId: branchId ?? "",
           level,
         }}
       />

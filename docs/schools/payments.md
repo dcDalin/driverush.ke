@@ -113,6 +113,18 @@ KES 1,200 own pass, and the school did not bring them. So:
   student's page explains it, and the Passes and Money pages mark the
   payment ("not from your share"). The agreement (`deal-words.ts`) has the
   clause.
+- **The branch is optional.** With more than one open branch, the pass
+  card has "Your branch (optional)", a searchable dropdown
+  (`SearchableSelectField`, `app/components/ui/searchable-dropdown.tsx`)
+  searched by name or town, starting at "Not sure yet". Left empty, the
+  learner starts at the school's first open branch (oldest, then by name).
+  The payment keeps whether they picked (`payments.branch_picked`), and the
+  link keeps `branch_choice`: `picked` or `assigned`. The school sees it:
+  "Branch not picked" on the roster, "(their pick)" or "(not their pick)"
+  by the branch on the student's page with a "Move branch" prompt, the
+  notification asks them to move the learner, and the CSV says "branch not
+  picked". The owner or any admin moves them (a searchable dropdown too);
+  a move clears `branch_choice`, since the school chose.
 - **Enrol as your student.** On a self-joined student's page, the owner or
   an admin can take them on as the school's own
   (`school_enrol_self_joined`, once, never staff): their next pass is the

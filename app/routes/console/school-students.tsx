@@ -124,6 +124,9 @@ export default function SchoolStudents() {
                       {s.enrolledBySchool
                         ? "Joined by themselves, now enrolled by the school"
                         : "Joined by themselves (self-enrolment fee)"}
+                      {s.branchChoice === "assigned"
+                        ? ", branch not picked"
+                        : ""}
                     </span>
                   ) : null}
                   {/* On a phone the branch, where they are and their pass

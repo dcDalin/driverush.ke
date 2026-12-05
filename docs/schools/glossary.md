@@ -106,6 +106,10 @@ how much) are left out on purpose: they live in
   (`school_student_links.source`): `invite`, `bulk` (with a class) or
   `school_code` (they found the school and paid on their own; the roster
   says "Joined by themselves"). `added_by` is who invited them.
+- **Branch choice:** How a learner who joined by themselves got their
+  branch (`school_student_links.branch_choice`): `picked` on `/pass`, or
+  `assigned` (they left it, so the school's first open branch). The school
+  sees which; moving them clears it.
 - **Enrolled by the school:** A learner who joined by themselves whom the
   school has since taken on as its own ("Enrol as your student",
   `school_enrol_self_joined`; `school_enrolled_at`, `school_enrolled_by`).

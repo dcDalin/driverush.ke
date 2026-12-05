@@ -185,6 +185,15 @@ them as its own (`school_enrol_self_joined`: `school_enrolled_at`,
 you", the CSV "on their own, then enrolled", and `source` keeps how they
 came.
 
+**A self-joined learner's branch** (`public.branch_choice`, on
+`school_student_links.branch_choice`; owner, 2026-12-05): `picked` (they
+chose it on `/pass`) or `assigned` (they left it, so they start at the
+school's first open branch). Null for everyone the school brought, and once
+the school moves them (`school_move_student_branch`). The roster shows
+"Branch not picked", the student's page "(their pick)" or "(not their
+pick)", the CSV "branch not picked"; `school_roster`,
+`school_student_detail` and the `learner_joined` audit row carry it.
+
 The students list shows Waiting for them, Invite expired, Paid until a date,
 or Pass ended (view only) (`app/components/school/students-panel.tsx`). Its
 filters (`STUDENT_STATUSES` in `app/lib/school/student-filters.ts`):

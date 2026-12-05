@@ -84,6 +84,18 @@ describe("notification kinds", () => {
     );
   });
 
+  it("tell the school when a self-joined learner did not pick a branch", () => {
+    const params = { student: "Amina", branch: "Nairobi CBD", fee: 200 };
+    const picked = notificationWords("learner_self_joined", params).body;
+    expect(picked).not.toMatch(/did not pick/);
+    const assigned = notificationWords("learner_self_joined", {
+      ...params,
+      assigned: true,
+    }).body;
+    expect(assigned).toContain("paid at Nairobi CBD");
+    expect(assigned).toMatch(/did not pick a branch.*move them/);
+  });
+
   it("reads an unknown (retired) kind plainly", () => {
     expect(notificationWords("gone_kind", {}).title).toBe("Something changed");
   });

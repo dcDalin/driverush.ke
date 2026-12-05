@@ -186,7 +186,7 @@ export async function listCurrentStudentLinks(
     await supabase
       .from("school_student_links")
       .select(
-        "id, email, status, branch_id, starts_at, added_at, expires_at, sent_count, last_sent_at, pass_ends_at, source, school_enrolled_at",
+        "id, email, status, branch_id, starts_at, added_at, expires_at, sent_count, last_sent_at, pass_ends_at, source, school_enrolled_at, branch_choice",
       )
       .eq("school_id", schoolId)
       .or(

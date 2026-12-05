@@ -24,6 +24,7 @@ const student = (
   lastPractisedAt: null,
   selfJoined: false,
   enrolledBySchool: false,
+  branchChoice: null,
   ...more,
 });
 

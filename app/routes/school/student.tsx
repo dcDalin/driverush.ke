@@ -79,6 +79,9 @@ export default function SchoolStudent({ loaderData }: Route.ComponentProps) {
   const otherBranch = d.branches.some(
     (b) => b.is_active && b.id !== student.branch_id,
   );
+  // A learner who joined by themselves picked their branch, or left it and
+  // was given the first (owner, 2026-12-05); it only matters with several.
+  const choice = d.branches.length > 1 ? student.branch_choice : null;
   return (
     <>
       <Button
@@ -96,7 +99,11 @@ export default function SchoolStudent({ loaderData }: Route.ComponentProps) {
         title={student.full_name ?? student.email}
         description={[
           student.full_name ? student.email : null,
-          student.branch_name,
+          choice === "picked"
+            ? `${student.branch_name} (their pick)`
+            : choice === "assigned"
+              ? `${student.branch_name} (not their pick)`
+              : student.branch_name,
           student.joined_at
             ? `joined ${DATE.format(new Date(student.joined_at))}`
             : null,
@@ -143,6 +150,25 @@ export default function SchoolStudent({ loaderData }: Route.ComponentProps) {
           </Badge>
         )}
       </PageHeader>
+      {choice === "assigned" ? (
+        <Alert variant="warn">
+          <AlertTitle>They did not pick a branch</AlertTitle>
+          <AlertDescription className="flex flex-col items-start gap-3">
+            <span>
+              They left the branch empty when they paid, so they start at{" "}
+              {student.branch_name}, your first branch. Move them if they train
+              elsewhere.
+            </span>
+            {student.pass_running && otherBranch ? (
+              <Button asChild variant="paper" size="sm">
+                <Link to={change("move")} preventScrollReset>
+                  Move branch
+                </Link>
+              </Button>
+            ) : null}
+          </AlertDescription>
+        </Alert>
+      ) : null}
       {student.source === "school_code" && !student.school_enrolled_at ? (
         <Alert variant="info">
           <AlertTitle>They joined by themselves</AlertTitle>

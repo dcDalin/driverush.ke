@@ -162,6 +162,16 @@ export function RosterList({
                     </Badge>
                   )
                 ) : null}
+                {/* They left the branch on /pass (owner, 2026-12-05): they
+                    start at the first branch until the school moves them. */}
+                {branchNames.size > 1 && row.branch_choice === "assigned" ? (
+                  <Badge
+                    variant="amber"
+                    title="They did not pick a branch when they paid, so they start at your first branch. Move them if they train elsewhere."
+                  >
+                    Branch not picked
+                  </Badge>
+                ) : null}
               </ItemTitle>
               <ReadinessBar
                 value={row.readiness}

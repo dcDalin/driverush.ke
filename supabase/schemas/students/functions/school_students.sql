@@ -164,8 +164,10 @@ begin
                   where id = p_branch_id and school_id = v_link.school_id and is_active) then
     raise exception 'invalid_branches' using errcode = 'P0001';
   end if;
+  -- The school chose the branch now: a self-joined learner's pick (or the
+  -- branch they were assigned) is no longer what the school sees.
   update public.school_student_links
-     set branch_id = p_branch_id
+     set branch_id = p_branch_id, branch_choice = null
    where id = p_link_id and status in ('pending', 'active');
   if not found then
     raise exception 'not_open' using errcode = 'P0001';

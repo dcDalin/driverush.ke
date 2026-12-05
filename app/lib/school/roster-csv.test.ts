@@ -30,6 +30,7 @@ const row: RosterRow = {
   source: "invite",
   added_by_name: "Jane Admin",
   school_enrolled_at: null,
+  branch_choice: null,
 };
 
 describe("csvCell", () => {
@@ -74,12 +75,30 @@ describe("rosterCsv", () => {
           added_by_name: null,
           school_enrolled_at: "2026-12-05T08:00:00Z",
         },
+        {
+          ...row,
+          source: "school_code",
+          added_by_name: null,
+          branch_choice: "assigned",
+        },
+        {
+          ...row,
+          source: "school_code",
+          added_by_name: null,
+          branch_choice: "picked",
+        },
       ],
       new Map([["b1", "CBD"]]),
     );
-    const [, own, bulk, enrolled] = csv.slice(1).trim().split("\r\n");
+    const [, own, bulk, enrolled, assigned, picked] = csv
+      .slice(1)
+      .trim()
+      .split("\r\n");
     expect(own).toContain(",on their own,,");
     expect(enrolled).toContain(',"on their own, then enrolled",,');
+    // They left the branch on /pass: the school is told (owner, 2026-12-05).
+    expect(assigned).toContain(',"on their own, branch not picked",,');
+    expect(picked).toContain(",on their own,,");
     expect(bulk).toContain(",invited with a class,'=cmd(),");
   });
 });

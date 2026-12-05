@@ -37,7 +37,8 @@ type MaybeEmpty =
   | "test_date"
   | "test_result"
   | "added_by_name"
-  | "school_enrolled_at";
+  | "school_enrolled_at"
+  | "branch_choice";
 
 type RosterColumns = Omit<
   FunctionReturns<"school_roster">[number],
@@ -211,6 +212,12 @@ export type StudentDetail = TrackDetail & {
      */
     school_enrolled_at: string | null;
     school_enrolled_by_name: string | null;
+    /**
+     * A learner who joined by themselves (owner, 2026-12-05): picked their
+     * branch on /pass, or left it and was assigned the school's first.
+     * Null once the school moved them, and for everyone it brought.
+     */
+    branch_choice: "picked" | "assigned" | null;
   };
   summary: ProgressFigures;
 };

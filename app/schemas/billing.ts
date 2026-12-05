@@ -51,7 +51,10 @@ export const BuyPassSchema = z.discriminatedUnion("plan", [
     /** The learner's invite or enrolment (its school); or a typed code. */
     linkId: z.union([z.literal(""), IdSchema]).default(""),
     schoolCode: z.union([z.literal(""), SchoolCodeSchema]).default(""),
-    /** Empty: the branch the school added them to, or its only branch. */
+    /**
+     * Optional (owner, 2026-12-05). Empty: the branch the school added them
+     * to, else the school's first branch (the school sees it was assigned).
+     */
     branchId: z.union([z.literal(""), IdSchema]).default(""),
     level: ReturnLevelSchema,
   }),

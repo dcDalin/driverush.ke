@@ -65,6 +65,12 @@ export type StudentRow = {
    */
   selfJoined: boolean;
   enrolledBySchool: boolean;
+  /**
+   * A self-joined learner's branch (owner, 2026-12-05): picked on /pass, or
+   * assigned (they left it: the school's first). Null once the school moves
+   * them, and for everyone the school brought.
+   */
+  branchChoice: "picked" | "assigned" | null;
 };
 
 export type DashboardRole = SchoolRole | "staff";
@@ -154,6 +160,7 @@ export async function getSchoolDashboard(
       lastPractisedAt: row?.last_active_at ?? null,
       selfJoined: link.source === "school_code",
       enrolledBySchool: link.school_enrolled_at !== null,
+      branchChoice: link.branch_choice,
     };
   });
 

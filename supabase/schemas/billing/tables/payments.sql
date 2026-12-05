@@ -35,6 +35,11 @@ create table public.payments (
   -- on it (billing/functions/self_enrolment.sql). 0 otherwise.
   self_enrol_fee_kes integer not null default 0 check (self_enrol_fee_kes >= 0),
   self_enrol_cover_kes integer not null default 0,
+  -- The learner picked branch_id on /pass (owner, 2026-12-05: optional);
+  -- false when it came from their invite or enrolment, or was the school's
+  -- first open branch because they left it. A self-joined learner's link
+  -- keeps which (school_student_links.branch_choice).
+  branch_picked boolean not null default false,
   provider text not null check (char_length(provider) between 2 and 40),
   provider_ref text,
   status public.payment_status not null default 'pending',

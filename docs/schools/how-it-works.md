@@ -431,7 +431,11 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    (`supabase/schemas/billing/functions/passes.sql`): a school pass needs the
    learner's own invite or enrolment (`p_link_id`; `bad_invite` otherwise)
    or the school's code (`bad_code`), and the school must be public and take
-   payments. A learner the school did not bring pays the **self-enrolment
+   payments. The branch is `p_branch_id` when the learner picked one (it is
+   optional, owner 2026-12-05), else their invite's or enrolment's, else
+   the school's first open branch (oldest, then by name);
+   `payments.branch_picked` says whether they picked it. A learner the
+   school did not bring pays the **self-enrolment
    fee** on top (owner, 2026-12-05; `private.self_enrol_fee_for`,
    `supabase/schemas/billing/functions/self_enrolment.sql`): KES 200 on
    every pass, unless they have an invite from the school (pending, even
@@ -463,8 +467,10 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    pass ends; passes on other tracks are not touched. A school pass enrols
    the learner: their pending invite turns `active` (and a private "no
    thanks" on it is removed), or, paid by code with no invite, a new
-   `active` link on the chosen branch with `source` `school_code` and no
-   `added_by` ("Joined by themselves"; the payment carried the fee, and an
+   `active` link on the payment's branch with `source` `school_code`, no
+   `added_by` and `branch_choice` `picked` or `assigned` (the school sees
+   which, and moving them clears it) ("Joined by themselves"; the payment
+   carried the fee, and an
    invite sent between checkout and payment is still taken up, fee paid).
    The new pass's track becomes the
    chosen one. The link's `pass_ends_at` follows the pass (a trigger), and

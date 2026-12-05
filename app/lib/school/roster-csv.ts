@@ -57,9 +57,11 @@ export function rosterCsv(
         branchNames.get(r.branch_id) ?? "",
         day(r.joined_at),
         r.source === "school_code"
-          ? r.school_enrolled_at
-            ? "on their own, then enrolled"
-            : "on their own"
+          ? (r.school_enrolled_at
+              ? "on their own, then enrolled"
+              : "on their own") +
+            // They left the branch on /pass (owner, 2026-12-05).
+            (r.branch_choice === "assigned" ? ", branch not picked" : "")
           : r.source === "bulk"
             ? "invited with a class"
             : "invited",

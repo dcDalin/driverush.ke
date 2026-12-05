@@ -5,6 +5,11 @@
  *   - a learner types their school's code on /pass (a wrong one first), pays
  *     its price and is with the school; the owner sees them on the roster as
  *     "Joined by themselves";
+ *   - joining a school with several branches by themselves, the branch is
+ *     optional and searched by name or town (owner, 2026-12-05): one learner
+ *     picks theirs and the owner sees it was their pick; another leaves it,
+ *     starts at the school's first branch, and a branch admin is told and
+ *     moves them;
  *   - a learner cancels on Paystack's page: nothing is taken, no pass, and
  *     "Try again" pays;
  *   - a school releases a learner whose pass still runs, then invites them
@@ -24,12 +29,28 @@ import { say } from "../../support/teach";
 
 test.describe.configure({ mode: "serial" });
 
-/** A school with more than one branch asks which is theirs: the first. */
-async function pickBranchIfAsked(page: Page) {
-  const branch = page.getByLabel("Your branch");
-  if ((await branch.count()) === 0) return;
-  await branch.click();
-  await page.getByRole("option").first().click();
+/**
+ * "Find my school" on /pass: searches by name and picks the school. The
+ * dropdown opens once the page has hydrated: click until it does.
+ */
+async function findSchool(page: Page, query: string, name: RegExp) {
+  const search = page.getByPlaceholder("School name or code, like HELTZ");
+  await expect(async () => {
+    await page.getByRole("combobox", { name: "Your driving school" }).click();
+    await expect(search).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await search.fill(query);
+  await page.getByRole("option", { name }).click();
+}
+
+/** The learner's link with a school, as the database has it. */
+async function linkOf(db: ReturnType<typeof serviceDb>, email: string) {
+  const { data } = await db
+    .from("school_student_links")
+    .select("id, status, source, branch_choice, branch:school_branches(name)")
+    .eq("email", email)
+    .single();
+  return data;
 }
 
 /** The learner's payments, newest first, as the database has them. */
@@ -71,18 +92,7 @@ test("a learner finds a school by searching, pays the self-enrolment fee, and th
     "Learner",
     "Searches for Top Gear by name and picks it from the list",
   );
-  // The dropdown opens once the page has hydrated: click until it does.
-  const search = learner.getByPlaceholder("School name or code, like HELTZ");
-  await expect(async () => {
-    await learner
-      .getByRole("combobox", { name: "Your driving school" })
-      .click();
-    await expect(search).toBeVisible({ timeout: 1000 });
-  }).toPass();
-  await search.fill("top g");
-  await learner
-    .getByRole("option", { name: /Top Gear Driving School/ })
-    .click();
+  await findSchool(learner, "top g", /Top Gear Driving School/);
   await expect(learner).toHaveURL(/[?&]code=TOPGEAR/);
   await expect(
     learner.getByText("Through Top Gear Driving School", { exact: true }),
@@ -95,7 +105,7 @@ test("a learner finds a school by searching, pays the self-enrolment fee, and th
   );
   await expect(learner.getByText("Self-enrolment fee")).toBeVisible();
   await expect(learner.getByText("What your school sees")).toBeVisible();
-  await pickBranchIfAsked(learner);
+  // The branch is optional: they leave it (the next journeys pick one).
   await learner.getByRole("button", { name: "Pay KES 800" }).click();
   await payOnPaystack(learner);
 
@@ -146,6 +156,176 @@ test("a learner finds a school by searching, pays the self-enrolment fee, and th
     learner.getByRole("button", { name: "Pay KES 600" }),
   ).toBeVisible();
   await expect(learner.getByText("Self-enrolment fee")).toHaveCount(0);
+});
+
+test("joining a school with several branches, a learner searches for theirs by town, and the owner sees it was their pick", async ({
+  as,
+  person,
+  db,
+}) => {
+  const learner = await person();
+  await learner.goto("/guides");
+  const email = await newLearner(learner, "picks-branch");
+
+  await say(learner, "Learner", "Finds Heltz, which has two branches");
+  await open(learner, "/pass");
+  await findSchool(learner, "heltz", /Heltz Driving Academy/);
+  await expect(learner).toHaveURL(/[?&]code=HELTZ/);
+  await expect(
+    learner.getByText("Through Heltz Driving Academy", { exact: true }),
+  ).toBeVisible();
+
+  await say(
+    learner,
+    "Learner",
+    "The branch is optional; searches it by town and picks Westlands",
+  );
+  const branch = learner.getByRole("combobox", {
+    name: "Your branch (optional)",
+  });
+  await expect(branch).toContainText("Not sure yet");
+  await branch.click();
+  const branchSearch = learner.getByPlaceholder("Branch or town");
+  await branchSearch.fill("nowhere");
+  await expect(
+    learner.getByText("No branch by that name or town."),
+  ).toBeVisible();
+  // Both are in Nairobi: the town finds them both, the name one.
+  await branchSearch.fill("nairobi");
+  await expect(
+    learner.getByRole("option", { name: /Westlands/ }),
+  ).toBeVisible();
+  await expect(
+    learner.getByRole("option", { name: /Nairobi CBD/ }),
+  ).toBeVisible();
+  await branchSearch.fill("westl");
+  await expect(
+    learner.getByRole("option", { name: /Nairobi CBD/ }),
+  ).toHaveCount(0);
+  await learner.getByRole("option", { name: /Westlands/ }).click();
+  await expect(branch).toContainText("Westlands");
+
+  await say(learner, "Learner", "Pays Heltz's KES 700 and the KES 200 fee");
+  await learner.getByRole("button", { name: "Pay KES 900" }).click();
+  await payOnPaystack(learner);
+  await open(learner, "/account/schools");
+  await expect(learner.getByText(/With Heltz Driving Academy/)).toBeVisible();
+  const link = await linkOf(db, email);
+  expect(link).toMatchObject({
+    status: "active",
+    source: "school_code",
+    branch_choice: "picked",
+    branch: { name: "Westlands" },
+  });
+
+  const owner = await as("owner@heltz.test");
+  await say(
+    owner,
+    "Owner",
+    "Sees they joined by themselves at Westlands, their own pick",
+  );
+  const heltz = await schoolId("heltz");
+  await owner.goto(`/school/${heltz}/students/${link?.id ?? ""}`);
+  await expect(owner.getByText("They joined by themselves")).toBeVisible();
+  await expect(owner.getByText(/Westlands \(their pick\)/)).toBeVisible();
+  await expect(owner.getByText("They did not pick a branch")).toHaveCount(0);
+});
+
+test("a learner who leaves the branch starts at the school's first; a branch admin is told and moves them", async ({
+  as,
+  person,
+  db,
+}) => {
+  const learner = await person();
+  await learner.goto("/guides");
+  const email = await newLearner(learner, "no-branch");
+
+  await say(
+    learner,
+    "Learner",
+    "Finds Heltz and pays without picking a branch: not sure yet",
+  );
+  await open(learner, "/pass");
+  await findSchool(learner, "heltz", /Heltz Driving Academy/);
+  await expect(
+    learner.getByRole("combobox", { name: "Your branch (optional)" }),
+  ).toContainText("Not sure yet");
+  await learner.getByRole("button", { name: "Pay KES 900" }).click();
+  await payOnPaystack(learner);
+  await open(learner, "/account/schools");
+  await expect(learner.getByText(/With Heltz Driving Academy/)).toBeVisible();
+
+  // The school's first open branch: both were opened together, so by name.
+  const link = await linkOf(db, email);
+  expect(link).toMatchObject({
+    status: "active",
+    source: "school_code",
+    branch_choice: "assigned",
+    branch: { name: "Nairobi CBD" },
+  });
+  const { data: told } = await db
+    .from("notifications")
+    .select("params")
+    .eq("kind", "learner_self_joined")
+    .eq("student_link_id", link?.id ?? "");
+  expect(told?.length).toBeGreaterThan(0);
+  expect(
+    told?.every((n) => (n.params as { assigned?: boolean }).assigned),
+  ).toBe(true);
+
+  const admin = await as("cbd.admin@heltz.test");
+  await say(
+    admin,
+    "Branch admin",
+    "Finds them on the roster: joined by themselves, branch not picked",
+  );
+  const heltz = await schoolId("heltz");
+  await admin.goto(
+    `/school/${heltz}/students?show=self_joined&q=${encodeURIComponent(email)}`,
+  );
+  await expect(admin.getByText("1 student", { exact: true })).toBeVisible();
+  const row = admin.getByRole("link", { name: /^E2E Learner/ });
+  await expect(row.getByText("Joined by themselves")).toBeVisible();
+  await expect(row.getByText("Branch not picked")).toBeVisible();
+
+  await say(
+    admin,
+    "Branch admin",
+    "Opens them: they did not pick, so they start at Nairobi CBD",
+  );
+  await row.click();
+  await expect(admin.getByText("They did not pick a branch")).toBeVisible();
+  await expect(admin.getByText(/Nairobi CBD \(not their pick\)/)).toBeVisible();
+
+  await say(
+    admin,
+    "Branch admin",
+    "They train at Westlands: searches the branch and moves them",
+  );
+  await admin.getByRole("link", { name: "Move branch" }).first().click();
+  const move = admin.getByRole("dialog");
+  await expect(
+    move.getByText(/did not pick a branch when they paid/),
+  ).toBeVisible();
+  await move.getByRole("combobox").click();
+  await admin.getByPlaceholder("Branch or town").fill("west");
+  await admin.getByRole("option", { name: /Westlands/ }).click();
+  await move.getByRole("button", { name: "Move" }).click();
+  await expect(admin.getByText("Moved.")).toBeVisible();
+
+  await say(
+    admin,
+    "Branch admin",
+    'The school placed them now: no more "not picked"',
+  );
+  await admin.goto(`/school/${heltz}/students/${link?.id ?? ""}`);
+  await expect(admin.getByText("They joined by themselves")).toBeVisible();
+  await expect(admin.getByText("They did not pick a branch")).toHaveCount(0);
+  await expect(admin.getByText(/not their pick/)).toHaveCount(0);
+  expect(await linkOf(db, email)).toMatchObject({
+    branch_choice: null,
+    branch: { name: "Westlands" },
+  });
 });
 
 test("a payment cancelled on Paystack takes nothing, and Try again pays", async ({

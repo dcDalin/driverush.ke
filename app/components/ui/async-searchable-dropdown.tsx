@@ -134,13 +134,7 @@ export function AsyncSearchableDropdown({
           disabled={disabled}
           data-size={size}
           className={cn(
-            "flex w-full min-w-0 items-center justify-between gap-2 rounded-soft border-2 border-input bg-surface text-left font-medium text-ink",
-            FIELD_SIZE[size],
-            selected?.description && "h-auto min-h-14 py-2",
-            "shadow-xs transition-[border-color,box-shadow] duration-150 ease-snap outline-none",
-            "focus-visible:border-rush focus-visible:ring-4 focus-visible:ring-rush/15",
-            "data-[state=open]:border-rush data-[state=open]:ring-4 data-[state=open]:ring-rush/15",
-            "disabled:pointer-events-none disabled:opacity-50",
+            dropdownTriggerClass(size, Boolean(selected?.description)),
             className,
           )}
         >
@@ -222,22 +216,51 @@ export function AsyncSearchableDropdown({
   );
 }
 
-/** An item's picture (or initials), name and line. */
-function ItemFace({ item }: { item: SearchableItem }) {
+/**
+ * The trigger drawn like the house Select (`ui/select`), as tall as its
+ * form's buttons; taller when the chosen item has a second line.
+ */
+export function dropdownTriggerClass(
+  size: ControlSizeName,
+  twoLines: boolean,
+): string {
+  return cn(
+    "flex w-full min-w-0 items-center justify-between gap-2 rounded-soft border-2 border-input bg-surface text-left font-medium text-ink",
+    FIELD_SIZE[size],
+    twoLines && "h-auto min-h-14 py-2",
+    "shadow-xs transition-[border-color,box-shadow] duration-150 ease-snap outline-none",
+    "focus-visible:border-rush focus-visible:ring-4 focus-visible:ring-rush/15",
+    "data-[state=open]:border-rush data-[state=open]:ring-4 data-[state=open]:ring-rush/15",
+    "aria-invalid:border-rush aria-invalid:bg-[color-mix(in_oklab,var(--rush)_6%,var(--surface))] aria-invalid:ring-4 aria-invalid:ring-rush/15",
+    "disabled:pointer-events-none disabled:opacity-50",
+  );
+}
+
+/** An item's picture (or initials), name and line; `plain` leaves the
+ * picture out (a branch has none). */
+export function ItemFace({
+  item,
+  plain,
+}: {
+  item: SearchableItem;
+  plain?: boolean;
+}) {
   return (
     <span className="flex min-w-0 items-center gap-3">
-      <Avatar className="size-9 border border-line bg-surface">
-        {item.imageUrl ? (
-          <AvatarImage
-            src={item.imageUrl}
-            alt=""
-            className="object-contain p-0.5"
-          />
-        ) : null}
-        <AvatarFallback className="text-[12px]">
-          {initials(item.label)}
-        </AvatarFallback>
-      </Avatar>
+      {plain ? null : (
+        <Avatar className="size-9 border border-line bg-surface">
+          {item.imageUrl ? (
+            <AvatarImage
+              src={item.imageUrl}
+              alt=""
+              className="object-contain p-0.5"
+            />
+          ) : null}
+          <AvatarFallback className="text-[12px]">
+            {initials(item.label)}
+          </AvatarFallback>
+        </Avatar>
+      )}
       <span className="flex min-w-0 flex-col">
         <span className="truncate">{item.label}</span>
         {item.description ? (

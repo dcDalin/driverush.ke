@@ -2063,6 +2063,7 @@ export type Database = {
         Row: {
           amount_kes: number;
           branch_id: string | null;
+          branch_picked: boolean;
           checkout_url: string | null;
           created_at: string;
           driverush_share_kes: number;
@@ -2084,6 +2085,7 @@ export type Database = {
         Insert: {
           amount_kes: number;
           branch_id?: string | null;
+          branch_picked?: boolean;
           checkout_url?: string | null;
           created_at?: string;
           driverush_share_kes: number;
@@ -2104,6 +2106,7 @@ export type Database = {
         Update: {
           amount_kes?: number;
           branch_id?: string | null;
+          branch_picked?: boolean;
           checkout_url?: string | null;
           created_at?: string;
           driverush_share_kes?: number;
@@ -3143,6 +3146,7 @@ export type Database = {
         Row: {
           added_at: string;
           added_by: string | null;
+          branch_choice: Database["public"]["Enums"]["branch_choice"] | null;
           branch_id: string;
           email: string;
           end_reason: Database["public"]["Enums"]["link_end_reason"] | null;
@@ -3164,6 +3168,7 @@ export type Database = {
         Insert: {
           added_at?: string;
           added_by?: string | null;
+          branch_choice?: Database["public"]["Enums"]["branch_choice"] | null;
           branch_id: string;
           email: string;
           end_reason?: Database["public"]["Enums"]["link_end_reason"] | null;
@@ -3184,6 +3189,7 @@ export type Database = {
         Update: {
           added_at?: string;
           added_by?: string | null;
+          branch_choice?: Database["public"]["Enums"]["branch_choice"] | null;
           branch_id?: string;
           email?: string;
           end_reason?: Database["public"]["Enums"]["link_end_reason"] | null;
@@ -4160,6 +4166,7 @@ export type Database = {
         };
         Returns: {
           added_by_name: string;
+          branch_choice: Database["public"]["Enums"]["branch_choice"];
           branch_id: string;
           email: string;
           full_name: string;
@@ -4371,6 +4378,7 @@ export type Database = {
       advertiser_kind: "school" | "company";
       app_role: "driverush_su" | "driverush_admin" | "user";
       audit_actor_role: "owner" | "admin" | "staff" | "learner" | "system";
+      branch_choice: "picked" | "assigned";
       enrolment_source: "invite" | "bulk" | "school_code";
       invite_status: "pending" | "accepted" | "cancelled" | "declined";
       journal_kind:
@@ -4594,6 +4602,7 @@ export const Constants = {
       advertiser_kind: ["school", "company"],
       app_role: ["driverush_su", "driverush_admin", "user"],
       audit_actor_role: ["owner", "admin", "staff", "learner", "system"],
+      branch_choice: ["picked", "assigned"],
       enrolment_source: ["invite", "bulk", "school_code"],
       invite_status: ["pending", "accepted", "cancelled", "declined"],
       journal_kind: [
