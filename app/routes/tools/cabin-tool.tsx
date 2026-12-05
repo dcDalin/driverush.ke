@@ -17,6 +17,7 @@ import * as THREE from "three";
 import { MeshBasicMaterial } from "three";
 
 import { CabinControlsView } from "~/components/lesson/cabin/cabin-controls";
+import { CabinLivery } from "~/components/lesson/cabin/car-livery";
 import { CabinControlsPanel } from "~/components/lesson/cabin/controls-panel";
 import { LiveMirrors } from "~/components/lesson/cabin/live-mirrors";
 import {
@@ -24,6 +25,7 @@ import {
   ManualParts,
 } from "~/components/lesson/cabin/made-parts";
 import { CabinOutside } from "~/components/lesson/cabin/outside";
+import type { BoardTier } from "~/lib/board/quality";
 import { useCatalog } from "~/lib/board/school-catalog";
 import { CABIN_FILES } from "~/lib/lesson/cabin/cabin-files.gen";
 import { playCabin } from "~/lib/lesson/cabin/cabin-sounds";
@@ -36,6 +38,7 @@ import {
   REFUSALS,
   startingControls,
 } from "~/lib/lesson/cabin/controls";
+import { type CabinLook, cabinLook } from "~/lib/lesson/cabin/livery";
 import { aimMirrors } from "~/lib/lesson/cabin/mirrors";
 import { usePromos } from "~/lib/promos/store";
 import { useAnyModel } from "~/lib/three/use-model";
@@ -92,6 +95,10 @@ export default function CabinTool() {
         schools.find((s) => s.live) ??
         null);
   const ad = promos.find((p) => p.slug === params.get("promo")) ?? null;
+  const look = React.useMemo(
+    () => cabinLook({ school, ad, tier }),
+    [school, ad, tier],
+  );
   // The labs: the controls, worked from the panel or by tapping the parts.
   const dusk = params.get("dusk") === "1";
   const [controls, setControls] = React.useState(() =>
@@ -145,6 +152,8 @@ export default function CabinTool() {
             liveMirrors={tier === "high"}
             controls={controls}
             dusk={dusk}
+            look={look}
+            tier={tier}
             onPart={(part, up) => work(...partMoves(part, up, controls))}
           />
         </React.Suspense>
@@ -223,6 +232,8 @@ function Cabin({
   liveMirrors,
   controls,
   dusk,
+  look,
+  tier,
   onPart,
 }: {
   src: string;
@@ -234,6 +245,9 @@ function Cabin({
   liveMirrors: boolean;
   controls: Controls;
   dusk: boolean;
+  /** The school's (or an exclusive promotion's) livery, or none. */
+  look: CabinLook | null;
+  tier: BoardTier;
   /** A part of the cabin tapped, and whether high on it (a stalk's up). */
   onPart: (part: string, up: boolean) => void;
 }) {
@@ -292,6 +306,7 @@ function Cabin({
           onPart(o.name, e.point.y > pivot.y);
         }}
       />
+      <CabinLivery scene={scene} look={look} tier={tier} />
       <CabinControlsView
         scene={scene}
         controls={controls}

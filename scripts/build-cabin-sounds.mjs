@@ -133,4 +133,6 @@ writeFileSync(
 export const CABIN_SOUND_FILES = ${JSON.stringify(files, null, 2)} as const;
 `,
 );
+// Written as the repository's Prettier would (`npm run format:check`).
+execFileSync("npx", ["prettier", "--write", GEN], { stdio: "ignore" });
 console.log(`Wrote ${path.relative(ROOT, GEN)}`);

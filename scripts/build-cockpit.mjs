@@ -52,11 +52,13 @@
  * Run:   node scripts/build-cockpit.mjs            build both tiers
  *        node scripts/build-cockpit.mjs --inspect  list the source's parts
  */
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -205,6 +207,8 @@ const RULES = [
   [/^corolla_e180_body_Material\.005_/, "lamp_tail"],
   [/^corolla_e180_body_Material\.003_/, "lamp_reverse"],
   [/^corolla_e180_body_klosz_/, "lamp_repeater"],
+  // The bodywork's paint, which takes a school's livery (the board's wrap).
+  [/^corolla_e180_body_main_paint\.001_/, "paint"],
   // The footrest left of the clutch in a left-hand-drive car, which
   // turning over would leave by the door; a right-hand-drive car's clutch
   // is on the left instead.
@@ -1152,6 +1156,132 @@ function bakeShade(parts) {
   );
 }
 
+/** Lamps lit one side at a time. */
+const SIDED = new Set([
+  "lamp_indicator",
+  "lamp_rear_indicator",
+  "lamp_repeater",
+]);
+
+/**
+ * Each lamp piece by what it does, from where it is (its box in the
+ * car's frame, |x| from the middle) and what it is made of. Front, each
+ * side: the outer lens, the black housing, the dipped beam's projector
+ * (its bowl and small lens), the main beam's bowl and lens, the LED
+ * running lights (four bowls and lenses), the indicator (its amber and
+ * its lens, at the lamp's foot). Rear: the tail and brake lamps (red), the
+ * bumper's red reflectors (never lit), the reversing lamps on the boot
+ * lid, the indicators on the body. Below each door mirror its indicator's
+ * lens; the front fog lamps' lenses are not lit.
+ */
+function lampRoles(parts) {
+  const out = new Map();
+  const add = (role, part, starts) => {
+    const list = out.get(role) ?? [];
+    list.push(pick(part, starts));
+    out.set(role, list);
+  };
+  for (const part of parts) {
+    const material = part.material?.getName() ?? "";
+    for (const { starts, box } of boxedPieces(part)) {
+      const across = Math.abs(box.mid[0]);
+      const n = starts.length;
+      const [, y] = box.mid;
+      let role;
+      if (/^corolla_e180_frontlights_/.test(part.name)) {
+        if (material === "plastic1") role = "lamp_housing";
+        else if (material === "Material.014") role = "lamp_indicator";
+        else if (material === "klosz") {
+          if (n >= 50) role = "lamp_lens";
+          else if (across > 0.6 && across < 0.7) role = "lamp_high";
+          else if (across > 0.48 && across < 0.57 && y > 0.64)
+            role = "lamp_low";
+          else if (y < 0.675) role = "lamp_indicator";
+          else role = "lamp_drl";
+        } else if (n >= 150) role = "lamp_high";
+        else if (n >= 90) role = "lamp_low";
+        else role = "lamp_drl";
+      } else if (material === "Material.005") {
+        role = y < 0.45 ? "unlit" : "lamp_tail";
+      } else if (material === "Material.003") {
+        role = across < 0.6 ? "lamp_reverse" : "lamp_rear_indicator";
+      } else if (material === "klosz") {
+        role = y > 0.9 ? "lamp_repeater" : "unlit";
+      } else {
+        role = "unlit";
+      }
+      add(role, part, starts);
+    }
+  }
+  return out;
+}
+
+/**
+ * Gives the paint the board's wrap layout (scripts/build-car-wrap.mjs,
+ * public/assets/board/sponsors/saloon-wrap.json): each triangle laid on
+ * the view it faces most, at the template's scale, after this car's paint
+ * is fitted to the board saloon's (the same Corolla, at the board's size).
+ * Returns where the board's roof board stands, in this car's frame.
+ */
+function wrapUvs(paint) {
+  const wrap = JSON.parse(
+    readFileSync(
+      path.join(ROOT, "public/assets/board/sponsors/saloon-wrap.json"),
+      "utf8",
+    ),
+  );
+  const ours = boxOf(paint.flatMap((p) => p.positions));
+  const theirs = wrap.box;
+  const size = [0, 1, 2].map((k) => theirs.max[k] - theirs.min[k]);
+  const toBoard = (q) =>
+    [0, 1, 2].map(
+      (k) => theirs.min[k] + ((q[k] - ours.min[k]) / ours.size[k]) * size[k],
+    );
+  const fromBoard = (k, v) =>
+    ours.min[k] + ((v - theirs.min[k]) / size[k]) * ours.size[k];
+  const [xmin, , zmin] = theirs.min;
+  const [xmax, ymax, zmax] = theirs.max;
+  const place = (view, [x, y, z]) => {
+    const v = wrap.views[view];
+    const k = v.scale;
+    switch (view) {
+      case "left":
+        return [v.x + (z - zmin) * k, v.y + (ymax - y) * k];
+      case "right":
+        return [v.x + (zmax - z) * k, v.y + (ymax - y) * k];
+      case "top":
+        return [v.x + (zmax - z) * k, v.y + (x - xmin) * k];
+      case "bottom":
+        return [v.x + (zmax - z) * k, v.y + (xmax - x) * k];
+      case "front":
+        return [v.x + (xmax - x) * k, v.y + (ymax - y) * k];
+      default:
+        return [v.x + (x - xmin) * k, v.y + (ymax - y) * k];
+    }
+  };
+  const viewOf = ([a, b, c]) => {
+    const n = cross(sub(b, a), sub(c, a));
+    const [ax, ay, az] = n.map(Math.abs);
+    if (ay >= ax && ay >= az) return n[1] > 0 ? "top" : "bottom";
+    if (ax >= az) return n[0] > 0 ? "right" : "left";
+    return n[2] > 0 ? "back" : "front";
+  };
+  for (const part of paint) {
+    const uvs = [];
+    for (let i = 0; i < part.positions.length; i += 3) {
+      const tri = part.positions.slice(i, i + 3).map(toBoard);
+      const view = viewOf(tri);
+      for (const q of tri) {
+        const [u, v] = place(view, q);
+        uvs.push([u / wrap.atlas.width, v / wrap.atlas.height]);
+      }
+    }
+    part.uvs = uvs;
+  }
+  const board = wrap.landmarks.roof.board;
+  return { y: fromBoard(1, board.y), z: fromBoard(2, board.z) };
+}
+
 async function build(tierName, tier, source) {
   const { parts, inked } = source;
   const scratch = new Document();
@@ -1360,7 +1490,7 @@ async function build(tierName, tier, source) {
 
   const accessor = (type, array) =>
     doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
-  function primitive(positions, uvs, normals, material, shade) {
+  function primitive(positions, uvs, normals, material, shade, keepUvs) {
     const prim = doc.createPrimitive().setMaterial(material);
     const flat = (list, size) => {
       const out = new Float32Array(list.length * size);
@@ -1375,7 +1505,7 @@ async function build(tierName, tier, source) {
       material.getNormalTexture() ||
       material.getMetallicRoughnessTexture() ||
       material.getEmissiveTexture();
-    if (uvs && textured)
+    if (uvs && (textured || keepUvs))
       prim.setAttribute("TEXCOORD_0", accessor("VEC2", flat(uvs, 2)));
     if (normals)
       prim.setAttribute("NORMAL", accessor("VEC3", flat(normals, 3)));
@@ -1391,7 +1521,7 @@ async function build(tierName, tier, source) {
     return prim;
   }
   /** A mesh of parts, one primitive a material, lightened part by part. */
-  async function meshOf(name, list, frame, { keep, glass } = {}) {
+  async function meshOf(name, list, frame, { keep, glass, keepUvs } = {}) {
     const byMaterial = new Map();
     for (const raw of list) {
       const part = lighten(
@@ -1422,6 +1552,7 @@ async function build(tierName, tier, source) {
           frame && normals ? normals.map((n) => frame.turned(n)) : normals,
           glass ? tint : await ownMaterial(source),
           shade,
+          keepUvs,
         ),
       );
     }
@@ -1636,24 +1767,45 @@ async function build(tierName, tier, source) {
     }
   }
 
-  // Outside: the wheels, and the lamps the app lights (`lamp_*`; the
-  // indicators and their repeaters one node a side).
+  // Outside: the wheels, and each lamp by what it does (`lampRoles`): the
+  // app lights them as the car's own switches would.
   await still("wheels", of("wheels"));
-  for (const lamp of ["lamp_head", "lamp_tail", "lamp_reverse"]) {
-    if (of(lamp).length) await still(lamp, of(lamp), { keep: 1 });
+  const roles = lampRoles([
+    ...of("lamp_head"),
+    ...of("lamp_indicator"),
+    ...of("lamp_tail"),
+    ...of("lamp_reverse"),
+    ...of("lamp_repeater"),
+  ]);
+  for (const [role, list] of roles) {
+    if (role === "unlit") continue;
+    const options = { keep: 1 };
+    if (SIDED.has(role)) {
+      const [left, right] = sideBySide(list);
+      await still(`${role}_left`, left, options);
+      await still(`${role}_right`, right, options);
+    } else {
+      await still(role, list, options);
+    }
   }
-  for (const lamp of ["lamp_indicator", "lamp_repeater"]) {
-    if (!of(lamp).length) continue;
-    const [left, right] = sideBySide(of(lamp));
-    await still(`${lamp}_left`, left, { keep: 1 });
-    await still(`${lamp}_right`, right, { keep: 1 });
-  }
+  stillCabin.push(...(roles.get("unlit") ?? []));
+
+  // The paint, laid out on the board's wrap template so every school's
+  // saloon livery fits it (`wrapUvs`), and where its roof board stands.
+  const paint = of("paint");
+  const roofBoard = wrapUvs(paint);
+  await still("paint", paint, { keepUvs: true });
 
   await still("glass", of("glass"), { glass: true, keep: 1 });
   await still("cabin", stillCabin);
 
   const eye = source.eye;
-  root.setExtras({ eye: round(eye), gate: gateSize, ...DIALS });
+  root.setExtras({
+    eye: round(eye),
+    gate: gateSize,
+    roof: { y: round([roofBoard.y])[0], z: round([roofBoard.z])[0] },
+    ...DIALS,
+  });
   for (const [name, at] of Object.entries({
     clutch: report.clutch,
     gate: report.gate,
@@ -1981,5 +2133,7 @@ export const YARD_FILES = ${JSON.stringify(yard, null, 2)} as const;
 export const BILLBOARD_FILE = ${JSON.stringify(billboard)};
 `,
 );
+// Written as the repository's Prettier would (`npm run format:check`).
+execFileSync("npx", ["prettier", "--write", GEN], { stdio: "ignore" });
 console.log(`Wrote ${path.relative(ROOT, GEN)}`);
 if (overBudget.length) throw new Error(overBudget.join("\n"));

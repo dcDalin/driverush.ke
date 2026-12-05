@@ -205,21 +205,133 @@ export function CabinControlsView({
 
 const AMBER = new THREE.Color("#ff8a10");
 const WARM_WHITE = new THREE.Color("#fff1d6");
-const TAIL_RED = new THREE.Color("#ff1408");
+const LED_WHITE = new THREE.Color("#eef4ff");
+// Pure enough that a bright lamp stays red through tone mapping, not
+// salmon.
+const TAIL_RED = new THREE.Color("#ff0200");
 
-/** A lamp's own copies of its materials, so it lights alone. */
-type Lamp = {
-  materials: THREE.MeshStandardMaterial[];
-  /** Where its glow sits: each lens's middle. */
-  spots: THREE.Vector3[];
+/**
+ * The lamps the cabin file names by what they do (`lampRoles` in
+ * scripts/build-cockpit.mjs). The lens over each headlamp and its housing
+ * are dressed but never lit.
+ */
+const LIT_LAMPS = [
+  "lamp_low",
+  "lamp_high",
+  "lamp_drl",
+  "lamp_tail",
+  "lamp_reverse",
+  "lamp_indicator_left",
+  "lamp_indicator_right",
+  "lamp_rear_indicator_left",
+  "lamp_rear_indicator_right",
+  "lamp_repeater_left",
+  "lamp_repeater_right",
+] as const;
+type LampName = (typeof LIT_LAMPS)[number];
+
+/** How big each lamp's glow is at dusk (metres across). */
+const GLOW_SIZE: Record<LampName, number> = {
+  lamp_low: 0.6,
+  lamp_high: 0.6,
+  lamp_drl: 0.3,
+  lamp_tail: 0.4,
+  lamp_reverse: 0.3,
+  lamp_indicator_left: 0.3,
+  lamp_indicator_right: 0.3,
+  lamp_rear_indicator_left: 0.3,
+  lamp_rear_indicator_right: 0.3,
+  lamp_repeater_left: 0.16,
+  lamp_repeater_right: 0.16,
 };
 
 /**
- * The lamps on the car's outside (`lamp_*` in the cabin file), lit from
- * the controls: side lights and tail lights, dipped and full beam, the
- * brake lights with the foot brake, the reversing lamp in R, and the
- * indicators with their repeaters on the door mirrors, flashing on the
- * flasher's beat. At dusk a soft glow stands over each lit lamp.
+ * How a lamp's part looks unlit, by its source material, and how much of
+ * the lamp's light it takes when lit (the bulb or LED and its own lens all
+ * of it, the chrome bowl round it some). The source draws every lens as
+ * opaque near-black and the housings pure black, which is why its lamps
+ * read as black holes.
+ */
+function dress(m: THREE.MeshStandardMaterial, node: string): { share: number } {
+  const set = (look: Partial<THREE.MeshStandardMaterial>) =>
+    Object.assign(m, look);
+  if (m.name === "plastic1") {
+    // The housing: dark grey plastic, seen through the clear lens.
+    set({ roughness: 0.55, metalness: 0.2 });
+    m.color.set("#2c3036");
+    return { share: 0 };
+  }
+  if (m.name === "main_paint") {
+    // A reflector's bowl: polished chrome, bright round a lit bulb.
+    set({ roughness: 0.07, metalness: 1 });
+    m.color.set("#eceff2");
+    return { share: 0.35 };
+  }
+  if (m.name === "Material.014") {
+    // The front indicator's bulb behind clear glass: amber-tinted chrome
+    // unlit.
+    set({ roughness: 0.15, metalness: 0.6 });
+    m.color.set("#a5743f");
+    return { share: 1 };
+  }
+  if (m.name === "Material.005") {
+    // The tail lamp's lens: deep red moulded plastic, glossy on top, no
+    // metal in it (the source's half-metal made it look chrome).
+    set({ roughness: 0.22, metalness: 0, envMapIntensity: 0.7 });
+    m.color.set("#4a0205");
+    if (m instanceof THREE.MeshPhysicalMaterial) {
+      m.clearcoat = 1;
+      m.clearcoatRoughness = 0.03;
+      m.specularIntensity = 0.5;
+    }
+    return { share: 1 };
+  }
+  if (m.name === "Material.003") {
+    // The reversing lamp and the rear indicator: clear glass over chrome.
+    set({ roughness: 0.05, metalness: 0.85 });
+    m.color.set("#d6d8da");
+    return { share: 1 };
+  }
+  if (/^lamp_(repeater|indicator)_/.test(node)) {
+    // An indicator's lens (the mirror's, the headlamp's corner): smoked
+    // clear glass, dark enough that lit it shows amber, not a pale peach.
+    set({ roughness: 0.08, metalness: 0.5 });
+    m.color.set("#4e4944");
+    return { share: 1 };
+  }
+  // A small lens inside the headlamp (the projector's, the main beam's,
+  // the running lights' LEDs, the indicator's): clear, catching the light.
+  set({ roughness: 0.05, metalness: 0.45 });
+  m.color.set("#d9dfe4");
+  return { share: 1 };
+}
+
+/** The outer lens over each headlamp: clear glass, its shine kept. */
+function dressLens(m: THREE.MeshStandardMaterial) {
+  m.color.set("#ffffff");
+  m.roughness = 0.02;
+  m.metalness = 0;
+  m.transparent = true;
+  m.opacity = 0.16;
+  m.depthWrite = false;
+  m.envMapIntensity = 2.5;
+}
+
+/** Where a lamp glows. */
+type Lamp = {
+  /** Where its glows sit (each side's lamp for a pair), and which way each faces. */
+  spots: { at: THREE.Vector3; facing: THREE.Vector3 }[];
+};
+
+/**
+ * The lamps on the car's outside, dressed as a real car's (clear lenses,
+ * chrome reflectors, grey housings) and lit from the controls as the
+ * car's own switches light them: the side lights light the running LEDs
+ * and the tail lamps; dipped beam the projectors; full beam (or a flash)
+ * the main beams too; the foot brake the tail lamps bright; R the
+ * reversing lamps; an indicator its side's front, rear and mirror lamps,
+ * on the flasher's beat. At dusk a soft glow stands over each lit lamp,
+ * fading as it turns away from the eye.
  */
 function CarLamps({
   scene,
@@ -230,57 +342,128 @@ function CarLamps({
   controls: Controls;
   dusk: boolean;
 }) {
+  // Where each lamp's glows stand: worked out once, without touching the
+  // scene.
   const found = React.useMemo(() => {
     scene.updateWorldMatrix(true, true);
-    const out = new Map<string, Lamp>();
-    for (const name of [
-      "lamp_head",
-      "lamp_tail",
-      "lamp_reverse",
-      "lamp_indicator_left",
-      "lamp_indicator_right",
-      "lamp_repeater_left",
-      "lamp_repeater_right",
-    ]) {
+    const out = new Map<LampName, Lamp>();
+    for (const name of LIT_LAMPS) {
       const node = scene.getObjectByName(name);
       if (!node) continue;
-      const materials: THREE.MeshStandardMaterial[] = [];
+      const points: THREE.Vector3[] = [];
       node.traverse((o) => {
         if (!(o instanceof THREE.Mesh)) return;
-        const own = (Array.isArray(o.material) ? o.material : [o.material]).map(
-          (m) => {
-            // The housings stay dark; the lenses and reflectors light.
-            if (
-              !(m instanceof THREE.MeshStandardMaterial) ||
-              m.name === "plastic1"
-            )
-              return m;
-            const copy = m.clone();
-            copy.emissive = new THREE.Color(0, 0, 0);
-            materials.push(copy);
-            return copy;
-          },
-        );
-        o.material = Array.isArray(o.material) ? own : own[0]!;
+        const position = o.geometry.getAttribute("position");
+        for (let i = 0; i < position.count; i += 3) {
+          points.push(
+            new THREE.Vector3()
+              .fromBufferAttribute(position, i)
+              .applyMatrix4(o.matrixWorld),
+          );
+        }
       });
-      const box = new THREE.Box3().setFromObject(node);
-      const mid = box.getCenter(new THREE.Vector3());
-      // A pair (head, tail, reverse) glows at each end; one side's lamp
-      // at its middle.
-      const pair = box.max.x - box.min.x > 0.8;
-      const spots = pair
-        ? [-1, 1].map(
-            (side) =>
-              new THREE.Vector3(
-                side * (box.max.x - 0.22),
-                mid.y,
-                mid.z < 0 ? box.min.z + 0.05 : box.max.z - 0.05,
-              ),
-          )
-        : [mid];
-      out.set(name, { materials, spots });
+      // A pair (both sides' lamps in one node) glows at each side.
+      const groups =
+        name.endsWith("_left") || name.endsWith("_right")
+          ? [points]
+          : [points.filter((p) => p.x < 0), points.filter((p) => p.x >= 0)];
+      const spots = groups
+        .filter((g) => g.length > 0)
+        .map((g) => {
+          const at = new THREE.Box3()
+            .setFromPoints(g)
+            .getCenter(new THREE.Vector3());
+          // Front lamps face down -z, rear ones +z, a mirror's to its side.
+          const facing = name.startsWith("lamp_repeater")
+            ? new THREE.Vector3(Math.sign(at.x), 0, -0.2).normalize()
+            : new THREE.Vector3(0, 0, at.z < 0 ? -1 : 1);
+          // Stood just proud of the outer lens.
+          at.addScaledVector(
+            facing,
+            name.startsWith("lamp_repeater") ? 0.03 : 0.15,
+          );
+          return { at, facing };
+        });
+      out.set(name, { spots });
     }
     return out;
+  }, [scene]);
+
+  // Each lamp's own dressed materials, put on in an effect (and the
+  // source's put back after), so a render run twice never leaves the car
+  // wearing copies the frame loop does not light.
+  const dressed = React.useRef(
+    new Map<
+      LampName,
+      { material: THREE.MeshStandardMaterial; share: number }[]
+    >(),
+  );
+  React.useLayoutEffect(() => {
+    const undo: (() => void)[] = [];
+    const own = (
+      o: THREE.Mesh,
+      change: (m: THREE.MeshStandardMaterial) => void,
+    ) => {
+      const before = o.material;
+      const copies: THREE.Material[] = [];
+      const list = (Array.isArray(before) ? before : [before]).map((m) => {
+        if (!(m instanceof THREE.MeshStandardMaterial)) return m;
+        const copy = m.clone();
+        change(copy);
+        copies.push(copy);
+        return copy;
+      });
+      o.material = Array.isArray(before) ? list : list[0]!;
+      undo.push(() => {
+        o.material = before;
+        for (const c of copies) c.dispose();
+      });
+    };
+    for (const name of ["lamp_lens", "lamp_housing"]) {
+      scene.getObjectByName(name)?.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        // The clear lens draws after what it covers.
+        if (name === "lamp_lens") o.renderOrder = 2;
+        own(o, (m) => (name === "lamp_lens" ? dressLens(m) : dress(m, name)));
+      });
+    }
+    const map = new Map<
+      LampName,
+      { material: THREE.MeshStandardMaterial; share: number }[]
+    >();
+    const optics = opticsTexture();
+    for (const name of LIT_LAMPS) {
+      const list: { material: THREE.MeshStandardMaterial; share: number }[] =
+        [];
+      scene.getObjectByName(name)?.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        const moulded = OPTICS.test(name);
+        if (moulded) opticsUvs(o, undo);
+        own(o, (m) => {
+          const { share } = dress(m, name);
+          m.emissive.setRGB(0, 0, 0);
+          if (share > 0) list.push({ material: m, share });
+          // A lamp's own light is not tone mapped: a lit lamp is full
+          // white or a true red or amber (tone mapping greys a white one
+          // and turns a bright red orange).
+          if (share === 1) m.toneMapped = false;
+          // The rear lenses' moulded optics: little cushions that catch
+          // the light unlit and break the glow up lit.
+          if (moulded) {
+            m.bumpMap = optics;
+            m.bumpScale = 1.2;
+            m.emissiveMap = optics;
+          }
+        });
+      });
+      map.set(name, list);
+    }
+    dressed.current = map;
+    return () => {
+      for (const f of undo) f();
+      optics.dispose();
+      dressed.current = new Map();
+    };
   }, [scene]);
 
   const lit = lamps(controls);
@@ -289,8 +472,9 @@ function CarLamps({
   const glow = React.useMemo(() => glowSprite(), []);
   React.useEffect(() => () => glow.dispose(), [glow]);
   const sprites = React.useRef<Map<string, THREE.Sprite[]>>(new Map());
+  const toEye = React.useMemo(() => new THREE.Vector3(), []);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     if (flashing && started.current === null)
       started.current = clock.elapsedTime;
     if (!flashing) started.current = null;
@@ -298,36 +482,45 @@ function CarLamps({
       started.current === null
         ? 0
         : flasher(clock.elapsedTime - started.current);
-    const set = (name: string, colour: THREE.Color, strength: number) => {
+    const set = (name: LampName, colour: THREE.Color, strength: number) => {
       const lamp = found.get(name);
       if (!lamp) return;
-      for (const m of lamp.materials) {
-        m.emissive.copy(colour);
-        m.emissiveIntensity = strength;
+      for (const { material, share } of dressed.current.get(name) ?? []) {
+        material.emissive.copy(colour);
+        material.emissiveIntensity = strength * share;
       }
-      for (const sprite of sprites.current.get(name) ?? []) {
-        sprite.visible = dusk && strength > 0.05;
-        sprite.material.opacity = Math.min(0.75, strength / 6);
-      }
+      (sprites.current.get(name) ?? []).forEach((sprite, i) => {
+        const spot = lamp.spots[i];
+        if (!spot) return;
+        // A lamp seen from behind its lens shows no glow.
+        const facing = toEye
+          .copy(camera.position)
+          .sub(spot.at)
+          .normalize()
+          .dot(spot.facing);
+        const fade = THREE.MathUtils.smoothstep(facing, -0.05, 0.55);
+        sprite.visible = dusk && strength > 0.05 && fade > 0.01;
+        sprite.material.opacity = Math.min(0.85, strength / 1.4) * fade;
+      });
     };
-    set(
-      "lamp_head",
-      WARM_WHITE,
-      lit.beam === "full" ? 6 : lit.beam === "dipped" ? 4 : lit.side ? 0.8 : 0,
-    );
-    set("lamp_tail", TAIL_RED, lit.brake ? 4 : lit.side ? 1.2 : 0);
-    set("lamp_reverse", WARM_WHITE, lit.reversing ? 3 : 0);
-    for (const side of ["left", "right"] as const) {
-      const on = lit[side] ? blink * 5 : 0;
-      set(`lamp_indicator_${side}`, AMBER, on);
-      set(`lamp_repeater_${side}`, AMBER, on);
+    const side = lit.side || lit.beam !== "off";
+    set("lamp_drl", LED_WHITE, side ? 1.4 : 0);
+    set("lamp_low", WARM_WHITE, lit.beam !== "off" ? 1.6 : 0);
+    set("lamp_high", WARM_WHITE, lit.beam === "full" ? 1.8 : 0);
+    set("lamp_tail", TAIL_RED, lit.brake ? 1.1 : side ? 0.32 : 0);
+    set("lamp_reverse", WARM_WHITE, lit.reversing ? 1.3 : 0);
+    for (const s of ["left", "right"] as const) {
+      const on = lit[s] ? blink * 1.4 : 0;
+      set(`lamp_indicator_${s}`, AMBER, on);
+      set(`lamp_rear_indicator_${s}`, AMBER, on);
+      set(`lamp_repeater_${s}`, AMBER, on);
     }
   });
 
   return (
     <>
       {[...found.entries()].flatMap(([name, lamp]) =>
-        lamp.spots.map((at, i) => (
+        lamp.spots.map(({ at }, i) => (
           <sprite
             key={`${name}-${i}`}
             ref={(sprite) => {
@@ -337,13 +530,13 @@ function CarLamps({
               sprites.current.set(name, list);
             }}
             position={at}
-            scale={name === "lamp_head" ? 0.45 : 0.25}
+            scale={GLOW_SIZE[name]}
             visible={false}
           >
             <spriteMaterial
               map={glow}
               color={
-                name.startsWith("lamp_tail")
+                name === "lamp_tail"
                   ? TAIL_RED
                   : name.includes("indicator") || name.includes("repeater")
                     ? AMBER
@@ -361,12 +554,76 @@ function CarLamps({
   );
 }
 
+/** The rear lamps, whose lenses carry moulded optics. */
+const OPTICS = /^lamp_(tail|reverse|rear_indicator_(left|right))$/;
+
+/**
+ * Lays a rear lamp's lens out flat as seen from behind (its x and y, 6
+ * repeats a metre) for the optics, on its own copy of the geometry (the
+ * source's put back after).
+ */
+function opticsUvs(o: THREE.Mesh, undo: (() => void)[]) {
+  const before = o.geometry;
+  const own = before.clone();
+  const position = own.getAttribute("position");
+  const uv = new Float32Array(position.count * 2);
+  const p = new THREE.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    p.fromBufferAttribute(position, i).applyMatrix4(o.matrix);
+    uv[i * 2] = p.x * 6;
+    uv[i * 2 + 1] = p.y * 6;
+  }
+  own.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  o.geometry = own;
+  undo.push(() => {
+    o.geometry = before;
+    own.dispose();
+  });
+}
+
+/**
+ * A rear lens's moulded optics, one repeat (the cabin file lays them 6 to
+ * a metre: cushions about a centimetre across), grey: bright on each
+ * cushion's crown, dark in the grooves. Used as the lens's bumps and as
+ * its glow, so a lit lamp shows its pattern as a real one does.
+ */
+function opticsTexture() {
+  const size = 128;
+  const cells = 16;
+  const t = canvasTexture(size, size, (g) => {
+    const image = g.createImageData(size, size);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const u = ((x + 0.5) / size) * cells * Math.PI;
+        const v = ((y + 0.5) / size) * cells * Math.PI;
+        // Each cushion: a rounded crown, the rows offset like brickwork.
+        const row = Math.floor(((y + 0.5) / size) * cells);
+        const crown =
+          Math.abs(Math.sin(u + (row % 2) * (Math.PI / 2))) *
+          Math.abs(Math.sin(v));
+        const level = Math.round(255 * (0.55 + 0.45 * Math.sqrt(crown)));
+        const i = (y * size + x) * 4;
+        image.data[i] = level;
+        image.data[i + 1] = level;
+        image.data[i + 2] = level;
+        image.data[i + 3] = 255;
+      }
+    }
+    g.putImageData(image, 0, 0);
+  });
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 /** A soft round glow, white, for a lit lamp at dusk. */
 function glowSprite() {
   const t = canvasTexture(64, 64, (g) => {
     const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     r.addColorStop(0, "rgba(255,255,255,1)");
-    r.addColorStop(0.2, "rgba(255,255,255,0.55)");
+    r.addColorStop(0.15, "rgba(255,255,255,0.6)");
+    r.addColorStop(0.45, "rgba(255,255,255,0.12)");
     r.addColorStop(1, "rgba(255,255,255,0)");
     g.fillStyle = r;
     g.fillRect(0, 0, 64, 64);
