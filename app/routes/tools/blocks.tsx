@@ -5,7 +5,7 @@
  * For looking at a block on a phone before a lesson uses it, and for
  * photographing it. Development only: a build answers 404.
  *
- *   ?only=<Tag>   just that block (Swipe, Sort, TypeIn, Match, FocusQuiz,
+ *   ?only=<Tag>   just that block (Swipe, Sort, Order, TypeIn, Match, FocusQuiz,
  *                 Estimate, LaneRoutes, KeepLeft)
  *   &answered=1   the block shown answered (as the authoring preview does)
  */
@@ -44,6 +44,8 @@ const {
   LessonBlock,
   Swipe,
   Sort,
+  Order,
+  Step,
   Item,
   TypeIn,
   Match,
@@ -134,6 +136,28 @@ const SAMPLES: Sample[] = [
           />
         </Item>
       </Sort>
+    ),
+  },
+  {
+    tag: "Order",
+    id: "order",
+    body: (
+      <Order
+        id="order"
+        why="We drive on the left, so the nearest traffic comes from your right. Look there first, and again last (handbook, p. 12)."
+      >
+        You have stopped at the STOP line. Put what you do next in order.
+        <Step because="Look right first: the nearest traffic comes from your right.">
+          Look right
+        </Step>
+        <Step because="After right, look left.">Look left</Step>
+        <Step because="Look right once more: things change while you looked left.">
+          Look right again
+        </Step>
+        <Step because="Go only once it is clear both ways.">
+          Go when it is clear
+        </Step>
+      </Order>
     ),
   },
   {

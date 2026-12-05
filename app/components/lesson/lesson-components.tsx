@@ -12,13 +12,13 @@ import { Estimate } from "./kit/estimate";
 import { ExaminerAsks } from "./kit/examiner-asks";
 import { Blank, Chip, FillBlank } from "./kit/fill-blank";
 import { KeepLeft } from "./kit/keep-left";
-import { Order, Step } from "./kit/order";
 import { Pair, Region } from "./kit/pair";
 import { Read } from "./kit/read";
 import { Card, Reveal } from "./kit/reveal";
 import { Btn, Mark, No, Num, Plain, Stress } from "./kit/rich";
 import { Item, Sort } from "./kit/sort";
 import { Spot } from "./kit/spot";
+import { Step } from "./kit/step";
 import { Key, Teach } from "./kit/teach";
 import { Peek, Term } from "./kit/term";
 import { TrueFalse } from "./kit/true-false";
@@ -38,7 +38,7 @@ export const BLOCK_COMPONENTS = {
   TrueFalse,
   FillBlank,
   Sort,
-  Order,
+  Order: LAZY_PIECES.Order,
   ExaminerAsks,
   TypeIn,
   Estimate,

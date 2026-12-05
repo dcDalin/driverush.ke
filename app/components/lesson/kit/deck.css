@@ -214,6 +214,12 @@
   --deck-drop: 0 18px 36px -10px rgb(11 13 18 / 0.35), var(--elev-4);
 }
 
+/* `<Order>`'s card in hand leans a little as it rides with the finger. */
+.deck-ghost-tilt {
+  rotate: -2deg;
+  scale: 1.03;
+}
+
 .deck-dealt {
   animation: deck-deal-sm 460ms var(--ease-out-quart) backwards;
   animation-delay: calc(var(--deck-i, 0) * 45ms);

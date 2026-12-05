@@ -59,6 +59,8 @@ const LOADERS = {
   RouteWatch: () => import("./board/route-watch").then((m) => m.RouteWatch),
   // A card stack dragged with framer-motion.
   Swipe: () => import("./kit/swipe").then((m) => m.Swipe),
+  // Cards dragged into order (dnd-kit, shared with Match).
+  Order: () => import("./kit/order").then((m) => m.Order),
   // Its left cards may be signs, which bring the sign chart.
   Match: () => import("./kit/match").then((m) => m.Match),
   FocusQuiz: () => import("./kit/focus-quiz").then((m) => m.FocusQuiz),

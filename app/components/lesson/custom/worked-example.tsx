@@ -24,9 +24,9 @@ import { cn } from "~/lib/utils";
 
 import { feel } from "../feel";
 import { useRevealRef } from "../glide";
-import { Step } from "../kit/order";
 import { partsOf, Prompt, promptOf } from "../kit/parts";
 import { Rich } from "../kit/rich";
+import { Step } from "../kit/step";
 import { useBlock } from "../lesson-runtime";
 import { useLiveRun } from "../world3d/use-run";
 import { StreetStage } from "./street-scene";
