@@ -34,6 +34,7 @@ import {
 import { BILLBOARD_FILE, YARD_FILES } from "~/lib/lesson/cabin/cabin-files.gen";
 import type { Promo } from "~/lib/promos/types";
 import { useAnyModel } from "~/lib/three/use-model";
+import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
 
 import { adPictureOrNone } from "../world3d/scene-ad";
 
@@ -63,12 +64,31 @@ export function CabinOutside({
 }) {
   return (
     <>
-      <Environment files={YARD_FILES[tier]} background ground={YARD_GROUND} />
+      <React.Suspense fallback={null}>
+        <Yard tier={tier} />
+      </React.Suspense>
       <React.Suspense fallback={null}>
         <Billboards school={school} ad={ad} />
       </React.Suspense>
     </>
   );
+}
+
+/**
+ * The yard photo round the car. drei reads a .webp panorama as an HDR gain
+ * map, so this one is loaded as a plain picture and handed over as `map`.
+ */
+function Yard({ tier }: { tier: BoardTier }) {
+  const photo = useSturdyTexture(YARD_FILES[tier]);
+  const yard = React.useMemo(() => {
+    const t = photo.clone();
+    t.mapping = THREE.EquirectangularReflectionMapping;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    return t;
+  }, [photo]);
+  React.useEffect(() => () => yard.dispose(), [yard]);
+  return <Environment map={yard} background ground={YARD_GROUND} />;
 }
 
 function Billboards({
