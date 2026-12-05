@@ -28,16 +28,6 @@
   --tf-lean-r: 2.5deg;
 }
 
-/* The card under it, fanned the other way. */
-.deck-card.tf-under {
-  translate: 0 10px;
-  scale: 0.95;
-  rotate: 2deg;
-  transform-origin: 50% 100%;
-  --deck-drop: var(--elev-1);
-  opacity: 0.9;
-}
-
 /* The side's colour washes over the card as it heads that way; once
    picked, a little of it stays. */
 .tf-wash {

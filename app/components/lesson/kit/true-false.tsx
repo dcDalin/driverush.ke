@@ -2,9 +2,9 @@
  * `<TrueFalse answer="false" why="...">A statement</TrueFalse>`: True or
  * False. `because` is the line shown with the answer, right or wrong.
  *
- * The statement is a lesson card (`deck.css`) on a card under it. Tap True
- * or False, press the arrow keys, or swipe the card towards the answer
- * below it (left True, right False): it leans that way as it is dragged,
+ * The statement is a lesson card (`deck.css`), one on its own. Tap True or
+ * False, press the arrow keys, or swipe the card towards the answer below
+ * it (left True, right False): it leans that way as it is dragged,
  * takes that side's colour and name, and stays leaning to the side picked
  * until Check. Its own pointer handling and CSS, no library: TrueFalse is
  * in most lessons.
@@ -159,8 +159,6 @@ export function TrueFalse({
   return (
     <div className="flex flex-col gap-4">
       <div className="tf-table deck-dealt relative">
-        {/* The card under it: the statement is a card on a table. */}
-        <span aria-hidden className="deck-card tf-under absolute inset-0" />
         <div
           ref={card}
           data-held={held || undefined}
@@ -194,7 +192,7 @@ export function TrueFalse({
           </div>
         </div>
       </div>
-      <div className="mt-2 flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <span className="lt-small text-ink-2">
           {q.locked ? " " : "Swipe the card, or tap"}
         </span>
