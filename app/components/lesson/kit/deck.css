@@ -1,0 +1,155 @@
+/* The lesson decks (`<Swipe>`, `<Sort>`). Each card is a card, not a box: a rounded face on
+   the tile colour, a thin frame set in from its edge as on a playing card,
+   the tile's lip under it and a soft shadow on the table, deeper while it
+   is held. */
+.deck-card {
+  --deck-edge: color-mix(in oklab, var(--ink) 10%, transparent);
+  --deck-sheen: rgb(255 255 255 / 0.7);
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 80% at 0% 0%, var(--deck-sheen), transparent 55%),
+    var(--tile);
+  box-shadow:
+    0 0 0 1px var(--deck-edge),
+    0 4px 0 0 var(--tile-lip),
+    var(--elev-3);
+  transition: box-shadow 180ms var(--ease-snap);
+}
+.dark .deck-card {
+  --deck-edge: rgb(255 255 255 / 0.07);
+  --deck-sheen: rgb(255 255 255 / 0.05);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 0 0 1px var(--deck-edge),
+    0 4px 0 0 var(--tile-lip),
+    var(--elev-3);
+}
+
+/* Held: it lifts off the deck. */
+.deck-card[data-held] {
+  box-shadow:
+    0 0 0 1px var(--deck-edge),
+    0 4px 0 0 var(--tile-lip),
+    var(--elev-4);
+}
+.dark .deck-card[data-held] {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 0 0 1px var(--deck-edge),
+    0 4px 0 0 var(--tile-lip),
+    var(--elev-4);
+}
+
+/* Swiped the wrong way: its edge turns red until it goes. */
+.deck-card[data-miss] {
+  --deck-edge: var(--danger-line);
+}
+
+/* The frame set in from the edge. */
+.deck-card-frame {
+  position: absolute;
+  inset: 8px;
+  border-radius: 15px;
+  border: 1px solid var(--deck-edge);
+  pointer-events: none;
+}
+
+/* The side's name, stamped on the card as it heads that way. */
+.deck-stamp {
+  pointer-events: none;
+  border-width: 2.5px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 2px 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* `<Sort>`'s deck, CSS only (Sort loads with every lesson, so no motion
+   library): each card sits in a slot posed by its depth, `data-depth` 0 the
+   top. A card moving up the deck slides into its new pose; one dealt in
+   comes from below the deck; the top card flies into its bin's pile. */
+.deck-slot {
+  transform-origin: 50% 100%;
+  transition:
+    translate 420ms var(--deck-spring),
+    scale 420ms var(--deck-spring),
+    rotate 420ms var(--deck-spring);
+  --deck-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+.deck-slot[data-depth="1"] {
+  translate: 0 11px;
+  scale: 0.95;
+  rotate: -2.4deg;
+}
+.deck-slot[data-depth="2"] {
+  translate: 0 21px;
+  scale: 0.9;
+  rotate: 2deg;
+}
+.deck-slot[data-dealt] {
+  animation: deck-deal 420ms var(--ease-out-quart) backwards;
+  animation-delay: calc(var(--deck-i, 0) * 70ms);
+}
+@keyframes deck-deal {
+  from {
+    opacity: 0;
+    translate: 0 34px;
+    scale: 0.85;
+  }
+}
+
+/* Under the top card: a little in shadow, its face not yet showing. */
+.deck-slot .deck-face {
+  transition: opacity 260ms var(--ease-snap);
+}
+.deck-slot:not([data-depth="0"]) .deck-face {
+  opacity: 0;
+}
+.deck-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgb(0 0 0);
+  opacity: 0;
+  transition: opacity 260ms var(--ease-snap);
+}
+.deck-slot[data-depth="1"] .deck-shade {
+  opacity: 0.04;
+}
+.deck-slot[data-depth="2"] .deck-shade {
+  opacity: 0.08;
+}
+
+/* Into its bin: it drops toward the pile (`--fly-x`, `--fly-y` from the
+   card's middle to the pile's), turning and shrinking as it goes in. */
+.deck-card[data-flying] {
+  animation: deck-fly 360ms cubic-bezier(0.5, 0, 0.75, 0.35) forwards;
+}
+@keyframes deck-fly {
+  25% {
+    transform: translateY(-8px) scale(1.03) rotate(calc(var(--fly-r) * -0.3));
+  }
+  to {
+    transform: translate(var(--fly-x), var(--fly-y)) scale(0.3)
+      rotate(var(--fly-r));
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-card {
+    transition: none;
+  }
+  .deck-slot,
+  .deck-slot .deck-face,
+  .deck-shade {
+    transition: none;
+  }
+  .deck-slot[data-dealt],
+  .deck-card[data-flying] {
+    animation: none;
+  }
+}

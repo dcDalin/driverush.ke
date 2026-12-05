@@ -5,7 +5,7 @@
  * For looking at a block on a phone before a lesson uses it, and for
  * photographing it. Development only: a build answers 404.
  *
- *   ?only=<Tag>   just that block (Swipe, TypeIn, Match, FocusQuiz,
+ *   ?only=<Tag>   just that block (Swipe, Sort, TypeIn, Match, FocusQuiz,
  *                 Estimate, LaneRoutes, KeepLeft)
  *   &answered=1   the block shown answered (as the authoring preview does)
  */
@@ -43,6 +43,7 @@ export function meta(_: Route.MetaArgs) {
 const {
   LessonBlock,
   Swipe,
+  Sort,
   Item,
   TypeIn,
   Match,
@@ -96,6 +97,43 @@ const SAMPLES: Sample[] = [
           Driving in the left lane on a two-way road
         </Item>
       </Swipe>
+    ),
+  },
+  {
+    tag: "Sort",
+    id: "sort",
+    body: (
+      <Sort
+        id="sort"
+        bins={["Warns", "Orders", "Informs"]}
+        why="Triangle: warning. Circle: giving an order. Rectangle: informing (handbook, p. 8)."
+      >
+        What does the shape tell you? Sort each one.
+        <Item bin="Warns" because="A triangle, point up, is a warning.">
+          <SignArt
+            slug="bend-right"
+            label="Triangle, a bend to the right"
+            size="sm"
+          />
+        </Item>
+        <Item bin="Orders" because="A circle gives an order.">
+          <SignArt
+            slug="speed-limit"
+            label="Red ring with a number"
+            size="sm"
+          />
+        </Item>
+        <Item bin="Informs" because="A rectangle informs.">
+          A rectangle with town names and arrows
+        </Item>
+        <Item bin="Warns" because="Point up, red rim: a warning.">
+          <SignArt
+            slug="cattle-crossing-ahead"
+            label="Triangle with a cow"
+            size="sm"
+          />
+        </Item>
+      </Sort>
     ),
   },
   {

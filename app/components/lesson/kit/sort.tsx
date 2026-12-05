@@ -3,6 +3,10 @@
  * wrong bin shakes, says why (the item's `because`) and the item stays to be
  * sorted again; the block is done when every item is in its bin.
  *
+ * The things to sort are a deck of cards (`deck.css`, CSS only): the top
+ * one and the two under it, fanned. A card put in its bin flies into that
+ * bin's pile while the one under it rises into its place.
+ *
  * In a road test it is one go, as every block there: an item goes where it
  * is put, with no sound, reason or second try; at the end each shows right
  * or wrong (the wrong ones say their bin), and the reasons wait for the
@@ -13,6 +17,8 @@
  *       <Item bin="STOP" because="...">Wheels must stop</Item>
  *     </Sort>
  */
+import "./deck.css";
+
 import * as React from "react";
 
 import { Icon } from "~/components/brand/icon";
@@ -88,9 +94,8 @@ export function Sort({
     [id, items.length, state.seed],
   );
   const settled = block.settled;
-  const current = settled
-    ? undefined
-    : order.find((i) => !state.placed.includes(i));
+  const waiting = settled ? [] : order.filter((i) => !state.placed.includes(i));
+  const current = waiting[0];
   const { active, result, complete, setFooter, save, sound } = block;
 
   React.useEffect(() => {
@@ -185,6 +190,53 @@ export function Sort({
     save(next);
   };
 
+  // The card on its way to its bin: the deck has moved up under it, and
+  // it goes in once it lands.
+  const [flying, setFlying] = React.useState<{
+    item: number;
+    bin: string;
+    x: number;
+    y: number;
+  } | null>(null);
+  const deck = React.useRef<HTMLDivElement>(null);
+  const piles = React.useRef<HTMLDivElement>(null);
+  const placeRef = React.useRef(place);
+  placeRef.current = place;
+  React.useEffect(() => {
+    if (!flying) return;
+    const t = window.setTimeout(() => {
+      setFlying(null);
+      placeRef.current(flying.bin);
+    }, 330);
+    return () => window.clearTimeout(t);
+  }, [flying]);
+
+  /** A bin chosen: a card that goes in flies to its pile first. */
+  const choose = (bin: string) => {
+    if (current === undefined || flying) return;
+    const goes = block.test || items[current]?.props.bin === bin;
+    const card = deck.current?.querySelector<HTMLElement>(
+      '[data-depth="0"] .deck-card',
+    );
+    const pile = piles.current?.querySelector<HTMLElement>(
+      `[data-bin="${CSS.escape(bin)}"]`,
+    );
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!goes || !card || !pile || still) {
+      place(bin);
+      return;
+    }
+    const a = card.getBoundingClientRect();
+    const b = pile.getBoundingClientRect();
+    setFlying({
+      item: current,
+      bin,
+      x: b.left + b.width / 2 - (a.left + a.width / 2),
+      // Toward the top of the pile, where its newest card shows.
+      y: b.top + Math.min(b.height / 2, 40) - (a.top + a.height / 2),
+    });
+  };
+
   const missed = state.lastMiss !== null ? items[state.lastMiss] : undefined;
   // Why that bin was wrong: in view under the buttons.
   const missedRef = useRevealRef<HTMLParagraphElement>(
@@ -214,18 +266,65 @@ export function Sort({
       <Prompt>{prompt}</Prompt>
       {current !== undefined ? (
         <div className="flex flex-col gap-3">
-          <div
-            key={`${current}-${state.mistakes}`}
-            className={cn(
-              // Room for two lines always: a card that wraps does not push
-              // the buttons under it.
-              "lt-text-lg flex min-h-[5.5rem] flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-soft border-2 border-ink/15 bg-surface p-4 text-center font-bold text-ink shadow-[0_3px_0_0_var(--color-paper-lip)]",
-              state.lastMiss === current
-                ? "dr-shake border-danger-line"
-                : "dr-pop",
-            )}
-          >
-            <Rich>{items[current]?.props.children}</Rich>
+          {/* The deck: room under the top card for the two under it. */}
+          <div ref={deck} className="relative pb-6">
+            {waiting.slice(0, flying ? 4 : 3).map((i, k) => {
+              const away = flying?.item === i;
+              // While the top card flies, the rest have moved up one.
+              const depth = flying && !away ? k - 1 : k;
+              const top = depth === 0 && !away;
+              const miss = top && state.lastMiss === i;
+              return (
+                <div
+                  key={i}
+                  aria-hidden={!top}
+                  data-depth={depth}
+                  data-dealt=""
+                  style={
+                    {
+                      "--deck-i": depth,
+                      zIndex: away ? 20 : 10 - depth,
+                    } as React.CSSProperties
+                  }
+                  className={cn(
+                    "deck-slot",
+                    top
+                      ? "relative"
+                      : away
+                        ? "absolute inset-x-0 top-0"
+                        : "pointer-events-none absolute inset-x-0 top-0 bottom-6",
+                  )}
+                >
+                  <div
+                    // A new key on each miss, so the shake plays again.
+                    key={miss ? state.mistakes : 0}
+                    data-miss={miss || undefined}
+                    data-flying={away || undefined}
+                    style={
+                      away
+                        ? ({
+                            "--fly-x": `${flying.x}px`,
+                            "--fly-y": `${flying.y}px`,
+                            "--fly-r": flying.x < 0 ? "-9deg" : "9deg",
+                          } as React.CSSProperties)
+                        : undefined
+                    }
+                    className={cn(
+                      // Room for three lines always: a card that wraps does
+                      // not push the buttons under it.
+                      "deck-card relative flex h-full min-h-[8.5rem] items-center justify-center overflow-hidden px-6 py-6",
+                      miss && "dr-shake",
+                    )}
+                  >
+                    <span aria-hidden className="deck-card-frame" />
+                    <span aria-hidden className="deck-shade" />
+                    <div className="deck-face lt-text-lg relative flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-center font-bold text-balance text-ink">
+                      <Rich>{items[i]?.props.children}</Rich>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
           <div
             ref={binsRow}
@@ -244,8 +343,8 @@ export function Sort({
                   type="button"
                   variant={ruled ? "paper" : "ink"}
                   size="lg"
-                  disabled={!active || ruled}
-                  onClick={() => place(bin)}
+                  disabled={!active || ruled || flying !== null}
+                  onClick={() => choose(bin)}
                   data-nudge-target=""
                   className={cn(
                     "lesson-press h-auto min-h-13 px-3 py-3 whitespace-normal select-none",
@@ -272,6 +371,7 @@ export function Sort({
         </div>
       ) : null}
       <div
+        ref={piles}
         className={cn(
           "grid gap-3",
           bins.length === 3 ? "sm:grid-cols-3" : "grid-cols-2",
@@ -288,6 +388,7 @@ export function Sort({
           return (
             <div
               key={bin}
+              data-bin={bin}
               className="flex min-h-20 flex-col gap-1.5 rounded-soft border border-dashed border-line p-2.5"
             >
               <span className="text-[12px] font-bold tracking-wide text-ink-2 uppercase">

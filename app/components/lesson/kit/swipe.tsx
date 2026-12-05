@@ -18,7 +18,7 @@
  *       </Item>
  *     </Swipe>
  */
-import "./swipe.css";
+import "./deck.css";
 
 import {
   animate,
@@ -540,13 +540,13 @@ function DeckCard({
         data-held={held || undefined}
         data-miss={missKey > 0 || undefined}
         className={cn(
-          "swipe-card absolute inset-0 flex origin-[50%_85%] flex-col items-center justify-center overflow-hidden p-6 text-center select-none",
+          "deck-card absolute inset-0 flex origin-[50%_85%] flex-col items-center justify-center overflow-hidden p-6 text-center select-none",
           isTop
             ? "cursor-grab touch-pan-y active:cursor-grabbing"
             : "pointer-events-none",
         )}
       >
-        <span aria-hidden className="swipe-card-frame" />
+        <span aria-hidden className="deck-card-frame" />
         <motion.span
           aria-hidden
           style={{ opacity: shade }}
@@ -569,14 +569,14 @@ function DeckCard({
             <motion.span
               aria-hidden
               style={{ opacity: leftShow, scale: leftStamp }}
-              className="swipe-stamp lt-small absolute top-5 right-5 rotate-8 border-state-now"
+              className="deck-stamp lt-small absolute top-5 right-5 rotate-8 border-state-now"
             >
               {left}
             </motion.span>
             <motion.span
               aria-hidden
               style={{ opacity: rightShow, scale: rightStamp }}
-              className="swipe-stamp lt-small absolute top-5 left-5 -rotate-8 border-state-next"
+              className="deck-stamp lt-small absolute top-5 left-5 -rotate-8 border-state-next"
             >
               {right}
             </motion.span>
