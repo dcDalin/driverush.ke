@@ -4,6 +4,7 @@
  * payment, searched and filtered in the address of `/console/payments`
  * (`?pq=&pstatus=&ppage=`). The overview reuses the banks and the totals.
  */
+import type * as React from "react";
 import { Link } from "react-router";
 
 import { kes } from "~/components/account/pass-offers";
@@ -169,7 +170,39 @@ const PLAN_LABEL: Record<string, string> = {
   learner_extension: "30 more days",
 };
 
-export function PaymentList({
+/**
+ * The payments' search and status filter, with how many match (`summary`,
+ * which a streaming page fills in when it knows).
+ */
+export function PaymentFilters({ summary }: { summary: React.ReactNode }) {
+  return (
+    <FilterBar
+      params={["pq", "pstatus"]}
+      pageKey="ppage"
+      search={
+        <SearchInput
+          param="pq"
+          pageKey="ppage"
+          placeholder="Search by email, school or reference"
+        />
+      }
+      summary={summary}
+    >
+      <FilterSelect
+        param="pstatus"
+        pageKey="ppage"
+        label="Payment status"
+        options={STATUS_OPTIONS}
+      />
+    </FilterBar>
+  );
+}
+
+/** The list's section: its filters, then its rows (`PaymentRows`). */
+export const PAYMENTS_SECTION = "flex flex-col gap-3";
+
+/** One page of payments and the pages. */
+export function PaymentRows({
   rows,
   total,
   page,
@@ -181,75 +214,53 @@ export function PaymentList({
   /** su: where "Refund" opens for one of DriveRush's own passes. */
   refundTo?: (row: PaymentRow) => string;
 }) {
+  if (rows.length === 0) {
+    return (
+      <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-10 text-center text-[14px] text-ink-3">
+        No payment matches.
+      </p>
+    );
+  }
   return (
-    <div className="flex flex-col gap-3">
-      <FilterBar
-        params={["pq", "pstatus"]}
+    <>
+      <ItemGroup className="overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]">
+        {rows.map((r, i) => (
+          <Item
+            key={r.id}
+            asChild={Boolean(r.school_id)}
+            className={
+              i > 0 ? "rounded-none border-t border-line-soft" : "rounded-none"
+            }
+          >
+            {r.school_id ? (
+              <Link to={`/console/schools/${r.school_id}/payments`}>
+                <PaymentRowContent row={r} />
+              </Link>
+            ) : (
+              <div>
+                <PaymentRowContent row={r} />
+                {refundTo && r.status === "succeeded" ? (
+                  <ItemActions>
+                    <Button asChild size="sm" variant="ghost">
+                      <Link to={refundTo(r)} preventScrollReset>
+                        Refund
+                      </Link>
+                    </Button>
+                  </ItemActions>
+                ) : null}
+              </div>
+            )}
+          </Item>
+        ))}
+      </ItemGroup>
+      <PaginationBar
+        page={page}
+        pageSize={PAYMENTS_PAGE_SIZE}
+        totalCount={total}
         pageKey="ppage"
-        search={
-          <SearchInput
-            param="pq"
-            pageKey="ppage"
-            placeholder="Search by email, school or reference"
-          />
-        }
-        summary={`${total} ${total === 1 ? "payment" : "payments"}`}
-      >
-        <FilterSelect
-          param="pstatus"
-          pageKey="ppage"
-          label="Payment status"
-          options={STATUS_OPTIONS}
-        />
-      </FilterBar>
-      {rows.length === 0 ? (
-        <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-10 text-center text-[14px] text-ink-3">
-          No payment matches.
-        </p>
-      ) : (
-        <>
-          <ItemGroup className="overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]">
-            {rows.map((r, i) => (
-              <Item
-                key={r.id}
-                asChild={Boolean(r.school_id)}
-                className={
-                  i > 0
-                    ? "rounded-none border-t border-line-soft"
-                    : "rounded-none"
-                }
-              >
-                {r.school_id ? (
-                  <Link to={`/console/schools/${r.school_id}/payments`}>
-                    <PaymentRowContent row={r} />
-                  </Link>
-                ) : (
-                  <div>
-                    <PaymentRowContent row={r} />
-                    {refundTo && r.status === "succeeded" ? (
-                      <ItemActions>
-                        <Button asChild size="sm" variant="ghost">
-                          <Link to={refundTo(r)} preventScrollReset>
-                            Refund
-                          </Link>
-                        </Button>
-                      </ItemActions>
-                    ) : null}
-                  </div>
-                )}
-              </Item>
-            ))}
-          </ItemGroup>
-          <PaginationBar
-            page={page}
-            pageSize={PAYMENTS_PAGE_SIZE}
-            totalCount={total}
-            pageKey="ppage"
-            noun={["payment", "payments"]}
-          />
-        </>
-      )}
-    </div>
+        noun={["payment", "payments"]}
+      />
+    </>
   );
 }
 
