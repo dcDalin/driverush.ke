@@ -32,11 +32,7 @@ import {
   CardHeader,
   CardTitle,
 } from "~/components/ui/card";
-import {
-  SkeletonGroup,
-  SkeletonStat,
-  SkeletonTable,
-} from "~/components/ui/skeleton";
+import { SkeletonGroup } from "~/components/ui/skeleton";
 import {
   type EarningRow,
   earningsTotals,
@@ -243,36 +239,31 @@ export function StreamedEarnings({
   rows,
   ready,
   staff = false,
+  expected = 5,
 }: {
   rows: Promise<EarningRow[]>;
   ready: boolean;
   /** Staff read it in the console: it speaks of the school, not "you". */
   staff?: boolean;
+  /**
+   * How many payments to hold while they stream: the learners who paid,
+   * from the frame (at most 50, as the list shows).
+   */
+  expected?: number;
 }) {
-  const waiting = ready ? (
-    <section className="flex flex-col gap-4">
-      <h2 className="m-0 font-display text-[19px] font-semibold tracking-tight">
-        Earnings
-      </h2>
-      <SkeletonGroup label="Reading earnings" className="grid gap-4">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <SkeletonStat key={i} />
-          ))}
-        </div>
-        <SkeletonTable rows={5} cols={4} />
-      </SkeletonGroup>
-    </section>
-  ) : null;
   return (
-    <React.Suspense fallback={waiting}>
+    <React.Suspense
+      fallback={
+        ready ? (
+          <EarningsSkeleton rows={Math.min(50, expected)} staff={staff} />
+        ) : null
+      }
+    >
       <Await
         resolve={rows}
         errorElement={
           <section className="flex flex-col gap-2">
-            <h2 className="m-0 font-display text-[19px] font-semibold tracking-tight">
-              Earnings
-            </h2>
+            <h2 className={EARNINGS_HEADING}>Earnings</h2>
             <p className="m-0 text-[14px] text-ink-3">
               {staff ? "The" : "Your"} earnings did not load. Reload the page to
               try again.
@@ -285,6 +276,79 @@ export function StreamedEarnings({
         )}
       </Await>
     </React.Suspense>
+  );
+}
+
+const EARNINGS_HEADING =
+  "m-0 font-display text-[19px] font-semibold tracking-tight";
+const TOTAL_CARD =
+  "flex flex-col gap-1.5 rounded-3xl border border-line bg-surface p-4 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5";
+const TOTAL_VALUE =
+  "font-display text-[22px] leading-tight font-semibold tracking-tight tabular-nums sm:text-[26px]";
+const EARNINGS_LIST =
+  "flex flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]";
+const PAYS_LINE = (staff: boolean) =>
+  staff
+    ? "Paystack pays the school's share, less its fee, to its bank two working days after each payment."
+    : "Paystack pays your share, less its fee, to your bank two working days after each payment.";
+const NOBODY_PAID = (staff: boolean) =>
+  staff
+    ? "No learner has paid through the school yet."
+    : "No learner has paid through you yet. Share your link with this week's class.";
+
+/** Typical text, unseen, so a waiting line wraps as the real one will. */
+const bar = (text: string) => (
+  <span className="dr-skeleton rounded-full bg-line box-decoration-clone text-transparent">
+    {text}
+  </span>
+);
+
+/**
+ * Earnings before they are read (owner, 2026-12-05): the heading, the two
+ * months' cards, the line about Paystack and as many payments as expected,
+ * each figure a bar, so the page does not change shape when they land.
+ */
+function EarningsSkeleton({ rows, staff }: { rows: number; staff: boolean }) {
+  return (
+    <SkeletonGroup label="Reading earnings" className="flex flex-col gap-4">
+      <h2 className={EARNINGS_HEADING}>Earnings</h2>
+      <div aria-hidden className="grid grid-cols-2 gap-3">
+        {["This month", "Last month"].map((label) => (
+          <div key={label} className={TOTAL_CARD}>
+            <span className="text-[13px] text-ink-3">{label}</span>
+            <span className={TOTAL_VALUE}>{bar("KES 0,000")}</span>
+            <span className="text-[13px] text-ink-3">{bar("0 learners")}</span>
+          </div>
+        ))}
+      </div>
+      <p className="m-0 text-[13px] text-ink-3">{PAYS_LINE(staff)}</p>
+      {rows === 0 ? (
+        <p aria-hidden className="m-0 text-[14px] text-ink-3">
+          {NOBODY_PAID(staff)}
+        </p>
+      ) : (
+        <ul aria-hidden className={EARNINGS_LIST}>
+          {Array.from({ length: rows }, (_, i) => (
+            <li
+              key={i}
+              className="flex items-center gap-3 px-5 py-3.5 text-[14px]"
+            >
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate">
+                  {bar("learner.name@gmail.com")}
+                </span>
+                <span className="text-[13px] text-ink-3">
+                  {bar("2 Dec · Nairobi CBD")}
+                </span>
+              </span>
+              <span className="shrink-0 text-right font-semibold">
+                {bar("KES 389")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SkeletonGroup>
   );
 }
 
@@ -301,9 +365,7 @@ export function EarningsPanel({
   const totals = earningsTotals(rows);
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="m-0 font-display text-[19px] font-semibold tracking-tight">
-        Earnings
-      </h2>
+      <h2 className={EARNINGS_HEADING}>Earnings</h2>
       <div className="grid grid-cols-2 gap-3">
         <Total
           label="This month"
@@ -316,19 +378,11 @@ export function EarningsPanel({
           learners={totals.lastMonth.learners}
         />
       </div>
-      <p className="m-0 text-[13px] text-ink-3">
-        {staff
-          ? "Paystack pays the school's share, less its fee, to its bank two working days after each payment."
-          : "Paystack pays your share, less its fee, to your bank two working days after each payment."}
-      </p>
+      <p className="m-0 text-[13px] text-ink-3">{PAYS_LINE(staff)}</p>
       {rows.length === 0 ? (
-        <p className="m-0 text-[14px] text-ink-3">
-          {staff
-            ? "No learner has paid through the school yet."
-            : "No learner has paid through you yet. Share your link with this week's class."}
-        </p>
+        <p className="m-0 text-[14px] text-ink-3">{NOBODY_PAID(staff)}</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]">
+        <ul className={EARNINGS_LIST}>
           {rows.slice(0, 50).map((r) => (
             <li
               key={r.payment_id}
@@ -377,11 +431,9 @@ function Total({
   learners: number;
 }) {
   return (
-    <div className="flex flex-col gap-1.5 rounded-3xl border border-line bg-surface p-4 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5">
+    <div className={TOTAL_CARD}>
       <span className="text-[13px] text-ink-3">{label}</span>
-      <span className="font-display text-[22px] leading-tight font-semibold tracking-tight tabular-nums sm:text-[26px]">
-        {kes(kesEarned)}
-      </span>
+      <span className={TOTAL_VALUE}>{kes(kesEarned)}</span>
       <span className="text-[13px] text-ink-3">
         {learners} {learners === 1 ? "learner" : "learners"}
       </span>

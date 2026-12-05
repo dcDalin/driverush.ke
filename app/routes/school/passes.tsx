@@ -62,6 +62,8 @@ export default function SchoolPasses() {
         <StreamedEarnings
           rows={d.earnings}
           ready={d.passInfo?.ready ?? false}
+          // A payment for each learner who paid (renewals add more).
+          expected={d.students.filter((s) => s.status !== "pending").length}
         />
       </div>
       <Outlet />

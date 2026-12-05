@@ -10,6 +10,7 @@ import { SchoolPaymentsBlock } from "~/components/console/school-payments";
 import { requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
 import { useConsoleSchool } from "~/lib/console/use-console-school";
+import { useSchool } from "~/lib/school/use-school";
 
 import type { Route } from "./+types/school-payments";
 
@@ -20,6 +21,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function SchoolPayments() {
   const { school, inside, earnings } = useConsoleSchool();
+  const { students } = useSchool();
   return (
     <>
       <SchoolPaymentsBlock
@@ -27,6 +29,7 @@ export default function SchoolPayments() {
         payments={school.payments}
         deals={inside.deals}
         earnings={earnings}
+        expectedPayments={students.filter((s) => s.status !== "pending").length}
       />
       <Outlet />
     </>

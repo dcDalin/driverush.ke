@@ -60,11 +60,14 @@ export function SchoolPaymentsBlock({
   payments,
   deals,
   earnings,
+  expectedPayments,
 }: {
   schoolId: string;
   payments: SchoolPassInfo | null;
   deals: SchoolDeal[];
   earnings: Promise<EarningRow[]>;
+  /** The learners who paid, so the waiting list holds their rows. */
+  expectedPayments: number;
 }) {
   const consoleSchoolPath = useConsoleSchoolPath();
   const su = useConsoleSu();
@@ -130,7 +133,12 @@ export function SchoolPaymentsBlock({
         </CardContent>
       </Card>
       <DealCard schoolId={schoolId} payments={payments} deals={deals} />
-      <StreamedEarnings rows={earnings} ready={live} staff />
+      <StreamedEarnings
+        rows={earnings}
+        ready={live}
+        staff
+        expected={expectedPayments}
+      />
     </div>
   );
 }
