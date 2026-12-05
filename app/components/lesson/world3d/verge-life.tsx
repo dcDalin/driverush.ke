@@ -29,6 +29,9 @@ import { ANIMAL_FILES, TEXTURES } from "./world-assets.gen";
 
 export type AnimalName = "goat" | "chicken" | "donkey";
 
+/** A coat for an animal whose file has no colour picture of its own. */
+const COATS: Partial<Record<AnimalName, string>> = { donkey: "#857c72" };
+
 /** An animal standing at a spot (m), its head toward `heading` (radians). */
 export function Livestock({
   name,
@@ -47,8 +50,27 @@ export function Livestock({
 }) {
   const spec = ANIMAL_FILES[name];
   const gltf = useAnyModel(spec.src);
-  // A skinned model's copy needs its own skeleton.
-  const model = React.useMemo(() => cloneSkinned(gltf.scene), [gltf]);
+  // A skinned model's copy needs its own skeleton. A coat its file lacks
+  // (the donkey's colour picture was lost in its build: plain yellow, half
+  // see-through) is painted in its own colour.
+  const model = React.useMemo(() => {
+    const copy = cloneSkinned(gltf.scene);
+    const coat = COATS[name];
+    if (coat) {
+      copy.traverse((n) => {
+        const mesh = n as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const old = mesh.material as THREE.MeshStandardMaterial;
+        if (old.map) return;
+        const own = old.clone();
+        own.color.set(coat);
+        own.transparent = false;
+        own.opacity = 1;
+        mesh.material = own;
+      });
+    }
+    return copy;
+  }, [gltf, name]);
   const fit = React.useMemo(
     () => fitOf(model, { length: spec.length }),
     [model, spec.length],
