@@ -18,6 +18,7 @@ import { action as agreementAction } from "~/routes/school/agreement";
 import { loader as pdfLoader } from "~/routes/school/agreement-pdf";
 
 import { acceptInvite, serviceClient } from "../db/helpers";
+import { useTestEnv } from "../support/use-test-env";
 import {
   flashOf,
   getRequest,
@@ -30,8 +31,7 @@ import {
 } from "./harness";
 
 const MAILPIT = "http://127.0.0.1:54724";
-process.env.MAILPIT_URL = MAILPIT;
-delete process.env.RESEND_API_KEY;
+useTestEnv({ MAILPIT_URL: MAILPIT });
 
 type MailpitSummary = { ID: string; Subject: string; Attachments: number };
 type MailpitMessage = {

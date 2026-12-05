@@ -156,7 +156,8 @@ describe("/account/invites", () => {
     expect(out.data).toMatchObject({
       signedIn: true,
       code,
-      link: `http://localhost/i/${code}`,
+      // The configured site (APP_ORIGIN), never the request's host.
+      link: `${process.env.APP_ORIGIN}/i/${code}`,
       joined: 1,
       paid: 1,
       daysEarned: 7,

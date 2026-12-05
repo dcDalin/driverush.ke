@@ -17,6 +17,8 @@ import {
   run,
   signInCookies,
 } from "../routes/harness";
+import { TEST_PAYSTACK } from "../support/test-env";
+import { useTestEnv } from "../support/use-test-env";
 
 export const SECRET = "sk_test_security123";
 
@@ -61,8 +63,10 @@ export type PaystackVerdict = {
  * goes through. Each test file calls this once in `beforeAll`.
  */
 export function stubNetwork() {
-  process.env.PAYSTACK_SECRET_KEY = SECRET;
-  process.env.MAILPIT_URL = "http://mailpit.stub";
+  useTestEnv({
+    PAYSTACK_SECRET_KEY: SECRET,
+    MAILPIT_URL: "http://mailpit.stub",
+  });
   const emails: SentEmail[] = [];
   const initialized: Record<string, unknown>[] = [];
   const verdicts = new Map<string, PaystackVerdict>();
@@ -97,10 +101,10 @@ export function stubNetwork() {
         });
         return json({ ID: "stub" });
       }
-      if (!url.startsWith("https://api.paystack.co")) {
+      if (!url.startsWith(TEST_PAYSTACK)) {
         return realFetch(input, init);
       }
-      const path = url.replace("https://api.paystack.co", "");
+      const path = url.replace(TEST_PAYSTACK, "");
       if (path === "/transaction/initialize") {
         const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
         initialized.push(body);

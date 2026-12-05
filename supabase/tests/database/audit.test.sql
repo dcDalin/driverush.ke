@@ -72,8 +72,10 @@ select is(pg_temp.added(), 0, 'a refused change writes nothing');
 select pg_temp.mark();
 select tests.run_as(pg_temp.w('admin_a1'), format($$select count(*) from public.school_add_students(%L, array['b1@x.test', 'b2@x.test'])$$, pg_temp.w('a1')));
 select is(pg_temp.added(), 2, 'a class of two writes two rows');
-select is((select count(distinct detail ->> 'bulk')::int from public.school_audit_events
-            where action = 'student_invited' and detail ? 'bulk'), 1, '...sharing one batch');
+select is((select count(distinct e.detail ->> 'bulk')::int from public.school_audit_events as e
+            join public.school_student_links as l on l.id = e.student_link_id
+            where e.action = 'student_invited' and e.detail ? 'bulk'
+              and l.email in ('b1@x.test', 'b2@x.test')), 1, '...sharing one batch');
 select is((select string_agg(distinct source::text, ',') from public.school_student_links where email in ('b1@x.test', 'b2@x.test')),
   'bulk', '...and their source is bulk');
 select tests.run_as(pg_temp.w('admin_a1'), format($$select public.school_add_student(%L, 'after@x.test')$$, pg_temp.w('a1')));

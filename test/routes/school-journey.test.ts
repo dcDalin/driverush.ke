@@ -26,6 +26,8 @@ import {
 } from "~/routes/layouts/school-layout";
 
 import { acceptInvite, serviceClient } from "../db/helpers";
+import { TEST_PAYSTACK } from "../support/test-env";
+import { useTestEnv } from "../support/use-test-env";
 import {
   consoleArgs,
   flashOf,
@@ -38,9 +40,10 @@ import {
   signInCookies,
 } from "./harness";
 
-process.env.PAYSTACK_SECRET_KEY = "sk_test_journey123";
-process.env.MAILPIT_URL = "http://mailpit.stub";
-delete process.env.RESEND_API_KEY;
+useTestEnv({
+  PAYSTACK_SECRET_KEY: "sk_test_journey123",
+  MAILPIT_URL: "http://mailpit.stub",
+});
 
 const realFetch = globalThis.fetch;
 const emails: { to: string; subject: string; text: string }[] = [];
@@ -72,7 +75,7 @@ beforeAll(() => {
         });
         return json({ ID: "x" });
       }
-      if (!url.startsWith("https://api.paystack.co")) {
+      if (!url.startsWith(TEST_PAYSTACK)) {
         return realFetch(input, init);
       }
       if (url.includes("/bank?")) {

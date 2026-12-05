@@ -27,3 +27,6 @@ export const TEST_ENV = {
   POSTHOG_HOST: "https://us.i.posthog.com",
   GA_MEASUREMENT_ID: "G-TEST000000",
 } as const;
+
+/** Where the tests' Paystack answers (the stand-in's address, stubbed). */
+export const TEST_PAYSTACK = TEST_ENV.PAYSTACK_API_BASE;

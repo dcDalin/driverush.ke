@@ -16,6 +16,8 @@ import { action as passAction, loader as passLoader } from "~/routes/pass";
 import { loader as doneLoader } from "~/routes/pass-done";
 
 import { seededBranchId, serviceClient } from "../db/helpers";
+import { TEST_PAYSTACK } from "../support/test-env";
+import { useTestEnv } from "../support/use-test-env";
 import {
   getRequest,
   makeAccount,
@@ -27,7 +29,7 @@ import {
 } from "./harness";
 
 const SECRET = "sk_test_routes123";
-process.env.PAYSTACK_SECRET_KEY = SECRET;
+useTestEnv({ PAYSTACK_SECRET_KEY: SECRET });
 
 /** What the stub says when asked to verify a reference. */
 const verdicts = new Map<string, { status: string; amount: number }>();
@@ -53,7 +55,7 @@ beforeAll(() => {
     "fetch",
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input instanceof Request ? input.url : input);
-      if (!url.startsWith("https://api.paystack.co")) {
+      if (!url.startsWith(TEST_PAYSTACK)) {
         return realFetch(input, init);
       }
       if (url.endsWith("/transaction/initialize")) {

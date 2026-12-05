@@ -16,6 +16,8 @@ import { loader as doneLoader } from "~/routes/pass-done";
 
 import { serviceClient } from "../db/helpers";
 import { makeAccount, rawPost, SECRET, stubNetwork } from "../security/support";
+import { TEST_PAYSTACK } from "../support/test-env";
+import { useTestEnv } from "../support/use-test-env";
 import {
   getRequest,
   remixFields,
@@ -26,7 +28,7 @@ import {
 
 // Read once per test file (env.server caches it): set before any request.
 const CRON = "cron-secret-for-the-routes-suite";
-process.env.CRON_SECRET = CRON;
+useTestEnv({ CRON_SECRET: CRON });
 
 let net: ReturnType<typeof stubNetwork>;
 /** Paystack answers 502 to every verify while this is on. */
@@ -39,10 +41,13 @@ beforeAll(() => {
     "fetch",
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input instanceof Request ? input.url : input);
-      if (paystackDown && url.includes("api.paystack.co/transaction/verify/")) {
+      if (
+        paystackDown &&
+        url.startsWith(`${TEST_PAYSTACK}/transaction/verify/`)
+      ) {
         return new Response("Bad gateway", { status: 502 });
       }
-      if (url.startsWith("https://api.paystack.co/settlement")) {
+      if (url.startsWith(`${TEST_PAYSTACK}/settlement`)) {
         return Response.json({ status: true, message: "ok", data: [] });
       }
       return stubbed(input, init);
@@ -52,7 +57,6 @@ beforeAll(() => {
 
 afterAll(() => {
   vi.unstubAllGlobals();
-  delete process.env.CRON_SECRET;
 });
 
 const legacySigned = (body: string) =>
