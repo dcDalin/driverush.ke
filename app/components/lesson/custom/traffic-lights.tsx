@@ -274,6 +274,11 @@ const STANDING: readonly StandingThing[] = [
   { name: "bush", x: 60, y: 128 },
   { name: "bush", x: 180, y: 130 },
   { name: "bush", x: 390, y: 128 },
+  // The roadside's life (`verge-life.tsx`): a water tank behind the first
+  // duka, goats on your verge well before the junction.
+  { name: "water-tank", x: 42, y: -38 },
+  { name: "goat", x: 92, y: 140, heading: 60 },
+  { name: "goat", x: 104, y: 146, heading: 240 },
 ];
 
 /** A boda boda at the dukas, its rider waiting for a fare. */

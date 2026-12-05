@@ -2,138 +2,71 @@
 
 /** A scene block's opening still, by page path and block id. */
 export const BLOCK_STILLS: Readonly<Record<string, string>> = {
-  "/theory/at-a-crash/make-it-safe#hook":
-    "/assets/lesson/posters/blocks/1fbba970c90c.webp",
-  "/theory/at-a-crash/make-it-safe#place-triangles":
-    "/assets/lesson/posters/blocks/9e790afa6df9.webp",
-  "/theory/bad-conditions/night-driving#beam-lab":
-    "/assets/lesson/posters/blocks/cab4034d914d.webp",
-  "/theory/bad-conditions/night-driving#dipped-speed":
-    "/assets/lesson/posters/blocks/0e6ce2c46ae1.webp",
-  "/theory/bad-conditions/night-driving#hook":
-    "/assets/lesson/posters/blocks/fd7fca1b2347.webp",
-  "/theory/bad-conditions/night-driving#watch-glare":
-    "/assets/lesson/posters/blocks/829b39cfb5f3.webp",
-  "/theory/bad-conditions/rain-and-aquaplaning#hook":
-    "/assets/lesson/posters/blocks/8daf45ce21e9.webp",
-  "/theory/bad-conditions/rain-and-aquaplaning#rain-gap":
-    "/assets/lesson/posters/blocks/2fae0b28bfe1.webp",
-  "/theory/junctions-and-overtaking/overtaking#hook":
-    "/assets/lesson/posters/blocks/cef5c362d7ea.webp",
-  "/theory/junctions-and-overtaking/overtaking#overtaken":
-    "/assets/lesson/posters/blocks/9eff9ef4816f.webp",
-  "/theory/junctions-and-overtaking/overtaking#pass":
-    "/assets/lesson/posters/blocks/0e8a4444a63d.webp",
-  "/theory/junctions-and-overtaking/overtaking#watch-keep-left":
-    "/assets/lesson/posters/blocks/286dfa2df959.webp",
-  "/theory/licence-and-test/test-day#road-part":
-    "/assets/lesson/posters/blocks/86dc21a4bc5f.webp",
-  "/theory/reading-the-road/crossings-and-kerbs#child":
-    "/assets/lesson/posters/blocks/a17a500b5000.webp",
-  "/theory/reading-the-road/crossings-and-kerbs#hook":
-    "/assets/lesson/posters/blocks/b389cb8b3d60.webp",
-  "/theory/reading-the-road/crossings-and-kerbs#not-here":
-    "/assets/lesson/posters/blocks/ba726ef3ebf8.webp",
-  "/theory/reading-the-road/crossings-and-kerbs#queue":
-    "/assets/lesson/posters/blocks/bfd27dcbfac7.webp",
-  "/theory/reading-the-road/crossings-and-kerbs#watch-crossing":
-    "/assets/lesson/posters/blocks/698c78e3d422.webp",
-  "/theory/reading-the-road/keep-left-and-lines#hook":
-    "/assets/lesson/posters/blocks/47870224ffc1.webp",
-  "/theory/reading-the-road/keep-left-and-lines#pass":
-    "/assets/lesson/posters/blocks/ebb45960b36d.webp",
-  "/theory/reading-the-road/keep-left-and-lines#watch-keep-left":
-    "/assets/lesson/posters/blocks/17be857a68ff.webp",
-  "/theory/reading-the-road/keep-left-and-lines#which-side":
-    "/assets/lesson/posters/blocks/c619faf47e97.webp",
-  "/theory/reading-the-road/lights-are-dead#go":
-    "/assets/lesson/posters/blocks/9350bce3f3d8.webp",
-  "/theory/reading-the-road/lights-are-dead#hook":
-    "/assets/lesson/posters/blocks/d58ad9a8af9a.webp",
-  "/theory/reading-the-road/lights-are-dead#looks-empty":
-    "/assets/lesson/posters/blocks/6fdc104eb274.webp",
-  "/theory/reading-the-road/red-amber-green#amber-far":
-    "/assets/lesson/posters/blocks/106915534bc6.webp",
-  "/theory/reading-the-road/red-amber-green#amber-too-close":
-    "/assets/lesson/posters/blocks/47afbcd20e22.webp",
-  "/theory/reading-the-road/red-amber-green#cycle":
-    "/assets/lesson/posters/blocks/4ebb174b9b4e.webp",
-  "/theory/reading-the-road/red-amber-green#hook":
-    "/assets/lesson/posters/blocks/3bcd8cda9808.webp",
-  "/theory/reading-the-road/stop-or-give-way#gap":
-    "/assets/lesson/posters/blocks/f4b17cc5d13b.webp",
-  "/theory/reading-the-road/stop-or-give-way#give-way":
-    "/assets/lesson/posters/blocks/34808e07003a.webp",
-  "/theory/reading-the-road/stop-or-give-way#hook":
-    "/assets/lesson/posters/blocks/e9f121e388d5.webp",
-  "/theory/speed-and-space/coasting#faster":
-    "/assets/lesson/posters/blocks/a301ba117e35.webp",
-  "/theory/speed-and-space/four-second-rule#count":
-    "/assets/lesson/posters/blocks/aab85c0bc981.webp",
-  "/theory/speed-and-space/four-second-rule#rain":
-    "/assets/lesson/posters/blocks/a5cb24641fbd.webp",
-  "/theory/speed-and-space/space-around-you#keep-left-watch":
-    "/assets/lesson/posters/blocks/13526c6ae8a5.webp",
-  "/theory/speed-and-space/space-around-you#matatu-stops":
-    "/assets/lesson/posters/blocks/499f0ce27471.webp",
-  "/theory/speed-and-space/space-around-you#tap-door":
-    "/assets/lesson/posters/blocks/42a63f1276da.webp",
-  "/theory/speed-and-space/space-around-you#watch-cut-in":
-    "/assets/lesson/posters/blocks/431f44f12b11.webp",
-  "/theory/speed-and-space/stopping-distance#challenge":
-    "/assets/lesson/posters/blocks/af65671b1350.webp",
-  "/theory/speed-and-space/stopping-distance#conditions":
-    "/assets/lesson/posters/blocks/2e36c0c7f5f3.webp",
-  "/theory/speed-and-space/stopping-distance#explore":
-    "/assets/lesson/posters/blocks/ec3cd91fdef1.webp",
-  "/theory/speed-and-space/thirty-or-fifty#explore":
-    "/assets/lesson/posters/blocks/4f88f5c77dd6.webp",
-  "/theory/speed-and-space/thirty-or-fifty#stage":
-    "/assets/lesson/posters/blocks/f82ef125359a.webp",
-  "/theory/speed-and-space/thirty-or-fifty#tap-ball":
-    "/assets/lesson/posters/blocks/7e6bddf0c4cd.webp",
-  "/theory/speed-and-space/thirty-or-fifty#watch-school":
-    "/assets/lesson/posters/blocks/567c5e1c19c3.webp",
-  "/theory/speed-and-space/thirty-or-fifty#wet-15":
-    "/assets/lesson/posters/blocks/4071997c432f.webp",
-  "/theory/talking-to-the-road/mirror-signal-manoeuvre#hook":
-    "/assets/lesson/posters/blocks/c64f41607348.webp",
-  "/theory/talking-to-the-road/mirror-signal-manoeuvre#msm-overtake":
-    "/assets/lesson/posters/blocks/d1bfb9fdd555.webp",
-  "/theory/talking-to-the-road/mirror-signal-manoeuvre#turn-msm":
-    "/assets/lesson/posters/blocks/4fb9c158c051.webp",
-  "/theory/talking-to-the-road/mirror-signal-manoeuvre#watch-msm":
-    "/assets/lesson/posters/blocks/e63e7a32e3cd.webp",
-  "/theory/talking-to-the-road/mirrors-and-blind-spots#boda-beside":
-    "/assets/lesson/posters/blocks/ab71a30ef115.webp",
-  "/theory/talking-to-the-road/mirrors-and-blind-spots#tap-kerb":
-    "/assets/lesson/posters/blocks/150d0008ea0f.webp",
-  "/theory/talking-to-the-road/mirrors-and-blind-spots#turn-left":
-    "/assets/lesson/posters/blocks/51fd77eaec5b.webp",
-  "/theory/talking-to-the-road/mirrors-and-blind-spots#which-shows-car":
-    "/assets/lesson/posters/blocks/60829b6a0ceb.webp",
-  "/theory/talking-to-the-road/who-you-give-way-to#zebra":
-    "/assets/lesson/posters/blocks/ea79c51b7300.webp",
-  "/theory/what-happens-next/boda-in-the-gap#boda-on-the-left":
-    "/assets/lesson/posters/blocks/f5e807d5f986.webp",
-  "/theory/what-happens-next/boda-in-the-gap#hook":
-    "/assets/lesson/posters/blocks/04dd9409a020.webp",
-  "/theory/what-happens-next/boda-in-the-gap#right-turn":
-    "/assets/lesson/posters/blocks/977530802d9a.webp",
-  "/theory/what-happens-next/boda-in-the-gap#tap-boda":
-    "/assets/lesson/posters/blocks/ab8bb45c28f7.webp",
-  "/theory/what-happens-next/boda-in-the-gap#watch-left-turn":
-    "/assets/lesson/posters/blocks/9ad9f05c83d0.webp",
-  "/theory/you-the-driver/alcohol-and-drugs#drinks-lab":
-    "/assets/lesson/posters/blocks/0b3c3a579801.webp",
-  "/theory/you-the-driver/the-phone#eyes-up":
-    "/assets/lesson/posters/blocks/84f6cdcb489c.webp",
-  "/theory/you-the-driver/the-phone#glance":
-    "/assets/lesson/posters/blocks/c250346d5aae.webp",
-  "/theory/you-the-driver/the-phone#phone-lab":
-    "/assets/lesson/posters/blocks/5faf211339ee.webp",
-  "/theory/you-the-driver/tired-eyes#hook":
-    "/assets/lesson/posters/blocks/68c1c3c8bc84.webp",
-  "/theory/you-the-driver/tired-eyes#tired-lab":
-    "/assets/lesson/posters/blocks/8ad06860c7f8.webp",
+  "/theory/at-a-crash/make-it-safe#hook": "/assets/lesson/posters/blocks/90bd1f90ab2a.webp",
+  "/theory/at-a-crash/make-it-safe#place-triangles": "/assets/lesson/posters/blocks/d8454308b671.webp",
+  "/theory/bad-conditions/night-driving#beam-lab": "/assets/lesson/posters/blocks/a77d6318bdb9.webp",
+  "/theory/bad-conditions/night-driving#dipped-speed": "/assets/lesson/posters/blocks/ebda92d577f9.webp",
+  "/theory/bad-conditions/night-driving#hook": "/assets/lesson/posters/blocks/e57fad12ab2a.webp",
+  "/theory/bad-conditions/night-driving#watch-glare": "/assets/lesson/posters/blocks/8627f2a5a629.webp",
+  "/theory/bad-conditions/rain-and-aquaplaning#hook": "/assets/lesson/posters/blocks/0b6812823adc.webp",
+  "/theory/bad-conditions/rain-and-aquaplaning#rain-gap": "/assets/lesson/posters/blocks/9bab9fad4dd0.webp",
+  "/theory/junctions-and-overtaking/overtaking#hook": "/assets/lesson/posters/blocks/555ca9f9339f.webp",
+  "/theory/junctions-and-overtaking/overtaking#overtaken": "/assets/lesson/posters/blocks/87cdac112481.webp",
+  "/theory/junctions-and-overtaking/overtaking#pass": "/assets/lesson/posters/blocks/06d2a2ee8f95.webp",
+  "/theory/junctions-and-overtaking/overtaking#watch-keep-left": "/assets/lesson/posters/blocks/cc6b75fe65c0.webp",
+  "/theory/licence-and-test/test-day#road-part": "/assets/lesson/posters/blocks/0db0f99110ae.webp",
+  "/theory/reading-the-road/crossings-and-kerbs#child": "/assets/lesson/posters/blocks/cc5cc4789805.webp",
+  "/theory/reading-the-road/crossings-and-kerbs#hook": "/assets/lesson/posters/blocks/69a856308234.webp",
+  "/theory/reading-the-road/crossings-and-kerbs#not-here": "/assets/lesson/posters/blocks/cb5bf06ba314.webp",
+  "/theory/reading-the-road/crossings-and-kerbs#queue": "/assets/lesson/posters/blocks/01cd617a0a4f.webp",
+  "/theory/reading-the-road/crossings-and-kerbs#watch-crossing": "/assets/lesson/posters/blocks/8f767bf93e18.webp",
+  "/theory/reading-the-road/keep-left-and-lines#hook": "/assets/lesson/posters/blocks/c19f08b3ff65.webp",
+  "/theory/reading-the-road/keep-left-and-lines#pass": "/assets/lesson/posters/blocks/16022229326f.webp",
+  "/theory/reading-the-road/keep-left-and-lines#watch-keep-left": "/assets/lesson/posters/blocks/faf7806d9d54.webp",
+  "/theory/reading-the-road/keep-left-and-lines#which-side": "/assets/lesson/posters/blocks/4e4403b69370.webp",
+  "/theory/reading-the-road/lights-are-dead#go": "/assets/lesson/posters/blocks/d29a006d6b73.webp",
+  "/theory/reading-the-road/lights-are-dead#hook": "/assets/lesson/posters/blocks/1ccd42c3501d.webp",
+  "/theory/reading-the-road/lights-are-dead#looks-empty": "/assets/lesson/posters/blocks/6f7af95e78d3.webp",
+  "/theory/reading-the-road/red-amber-green#amber-far": "/assets/lesson/posters/blocks/9dedfce21f5e.webp",
+  "/theory/reading-the-road/red-amber-green#amber-too-close": "/assets/lesson/posters/blocks/939645991d8f.webp",
+  "/theory/reading-the-road/red-amber-green#cycle": "/assets/lesson/posters/blocks/3da2c2495b93.webp",
+  "/theory/reading-the-road/red-amber-green#hook": "/assets/lesson/posters/blocks/b531fab5eee0.webp",
+  "/theory/reading-the-road/stop-or-give-way#gap": "/assets/lesson/posters/blocks/8ec3c28bc121.webp",
+  "/theory/reading-the-road/stop-or-give-way#give-way": "/assets/lesson/posters/blocks/bf681b778b48.webp",
+  "/theory/reading-the-road/stop-or-give-way#hook": "/assets/lesson/posters/blocks/78613a6946c5.webp",
+  "/theory/speed-and-space/coasting#faster": "/assets/lesson/posters/blocks/8de022934c28.webp",
+  "/theory/speed-and-space/four-second-rule#count": "/assets/lesson/posters/blocks/e9cb5d28b698.webp",
+  "/theory/speed-and-space/four-second-rule#rain": "/assets/lesson/posters/blocks/12da23366212.webp",
+  "/theory/speed-and-space/space-around-you#keep-left-watch": "/assets/lesson/posters/blocks/f0582f18e9bb.webp",
+  "/theory/speed-and-space/space-around-you#matatu-stops": "/assets/lesson/posters/blocks/35c153bd4060.webp",
+  "/theory/speed-and-space/space-around-you#tap-door": "/assets/lesson/posters/blocks/636ca99d18b7.webp",
+  "/theory/speed-and-space/space-around-you#watch-cut-in": "/assets/lesson/posters/blocks/405d64b56fd9.webp",
+  "/theory/speed-and-space/stopping-distance#challenge": "/assets/lesson/posters/blocks/77d219e5b31a.webp",
+  "/theory/speed-and-space/stopping-distance#conditions": "/assets/lesson/posters/blocks/4631307dba0b.webp",
+  "/theory/speed-and-space/stopping-distance#explore": "/assets/lesson/posters/blocks/92c92ca07a58.webp",
+  "/theory/speed-and-space/thirty-or-fifty#explore": "/assets/lesson/posters/blocks/61b935e5d324.webp",
+  "/theory/speed-and-space/thirty-or-fifty#stage": "/assets/lesson/posters/blocks/92a3b3246695.webp",
+  "/theory/speed-and-space/thirty-or-fifty#tap-ball": "/assets/lesson/posters/blocks/dd2d61a3f010.webp",
+  "/theory/speed-and-space/thirty-or-fifty#watch-school": "/assets/lesson/posters/blocks/1fbf7bf378cf.webp",
+  "/theory/speed-and-space/thirty-or-fifty#wet-15": "/assets/lesson/posters/blocks/3298103e04c2.webp",
+  "/theory/talking-to-the-road/mirror-signal-manoeuvre#hook": "/assets/lesson/posters/blocks/d3a1e4d2f8b0.webp",
+  "/theory/talking-to-the-road/mirror-signal-manoeuvre#msm-overtake": "/assets/lesson/posters/blocks/3141408d03a6.webp",
+  "/theory/talking-to-the-road/mirror-signal-manoeuvre#turn-msm": "/assets/lesson/posters/blocks/61f3033fbbf0.webp",
+  "/theory/talking-to-the-road/mirror-signal-manoeuvre#watch-msm": "/assets/lesson/posters/blocks/6f07bd9527eb.webp",
+  "/theory/talking-to-the-road/mirrors-and-blind-spots#boda-beside": "/assets/lesson/posters/blocks/7ce9ea0f7063.webp",
+  "/theory/talking-to-the-road/mirrors-and-blind-spots#tap-kerb": "/assets/lesson/posters/blocks/5a843b3fc4d0.webp",
+  "/theory/talking-to-the-road/mirrors-and-blind-spots#turn-left": "/assets/lesson/posters/blocks/25787fd7487b.webp",
+  "/theory/talking-to-the-road/mirrors-and-blind-spots#which-shows-car": "/assets/lesson/posters/blocks/b1bf26051437.webp",
+  "/theory/talking-to-the-road/who-you-give-way-to#zebra": "/assets/lesson/posters/blocks/7c66b871cb28.webp",
+  "/theory/what-happens-next/boda-in-the-gap#boda-on-the-left": "/assets/lesson/posters/blocks/c9c27e1bc0d8.webp",
+  "/theory/what-happens-next/boda-in-the-gap#hook": "/assets/lesson/posters/blocks/d99917c1caeb.webp",
+  "/theory/what-happens-next/boda-in-the-gap#right-turn": "/assets/lesson/posters/blocks/42ac78d85139.webp",
+  "/theory/what-happens-next/boda-in-the-gap#tap-boda": "/assets/lesson/posters/blocks/247396161121.webp",
+  "/theory/what-happens-next/boda-in-the-gap#watch-left-turn": "/assets/lesson/posters/blocks/466baf9ecf27.webp",
+  "/theory/you-the-driver/alcohol-and-drugs#drinks-lab": "/assets/lesson/posters/blocks/91e0a250b5cf.webp",
+  "/theory/you-the-driver/the-phone#eyes-up": "/assets/lesson/posters/blocks/5f2af9e975bc.webp",
+  "/theory/you-the-driver/the-phone#glance": "/assets/lesson/posters/blocks/5b77ba6446fe.webp",
+  "/theory/you-the-driver/the-phone#phone-lab": "/assets/lesson/posters/blocks/ec4de8f774d9.webp",
+  "/theory/you-the-driver/tired-eyes#hook": "/assets/lesson/posters/blocks/5daa0e02c1ae.webp",
+  "/theory/you-the-driver/tired-eyes#tired-lab": "/assets/lesson/posters/blocks/11efd29ae677.webp"
 };

@@ -28,6 +28,7 @@ import {
   STANDING_HEIGHT,
   type ThingName,
 } from "./catalog";
+import { hashOf } from "./road-wear";
 import { LessonAdPlaces, placesForBuildings } from "./scene-ad";
 import type { SceneAsk } from "./scene-cue";
 import { SceneStage } from "./scene-stage";
@@ -62,6 +63,76 @@ export type StreetPlay = {
   /** Look for the hidden ones from this moment on (a clip's lead-in). */
   sightFrom?: number;
 };
+
+/**
+ * A street's own life (owner, 2026-12-05: "better environment realism to
+ * mimic kenyan roads"), the same every time: behind a duka its water tank
+ * on a stand and two hens in its forecourt; a pair of goats grazing on the
+ * near verge. Never in a hazard scene (a goat would be a false thing to
+ * tap), never within 6 m of anyone's path off the road or of a side road's
+ * mouth, and a few at most.
+ */
+export function vergeLife(scene: StreetScene): StandingThing[] {
+  if (scene.hazard) return [];
+  /** A near-side verge spot: past the near pavement, in the grass. */
+  const VERGE_Y = STREET.pavement.near + 3.2 * STREET.metre;
+  /** A duka's forecourt: between the far pavement and its front. */
+  const FORECOURT_Y = STREET.pavement.far - 1.2 * STREET.metre;
+  /** Behind a far-side building: its back, then 2 m of yard. */
+  const YARD_Y = BUILDING_Y - 5 * STREET.metre;
+  const props = scene.props ?? [];
+  const off = scene.actors.flatMap((a) =>
+    a.path.filter((p) => p.y < STREET.road.top || p.y > STREET.road.bottom),
+  );
+  const side = scene.layout?.sideRoad;
+  const clear = (x: number, y: number) =>
+    off.every((p) => Math.hypot(p.x - x, p.y - y) > 6 * STREET.metre) &&
+    (!side || Math.abs(x - side.x) > side.width / 2 + 6 * STREET.metre) &&
+    props.every(
+      (p) =>
+        // Buildings stand back from where the scene wrote them.
+        p.name in BUILDINGS ||
+        Math.abs(p.x - x) > 3 * STREET.metre ||
+        Math.abs(p.y - y) > 3 * STREET.metre,
+    );
+  const seed = hashOf(scene.label);
+  const out: StandingThing[] = [];
+  const duka = props.find(
+    (p) =>
+      p.y < STREET.road.top &&
+      p.name in BUILDINGS &&
+      BUILDINGS[p.name as BuildingName] !== "house",
+  );
+  if (duka) {
+    out.push({ name: "water-tank", x: duka.x + 22, y: YARD_Y });
+    const hen = duka.x - 18 + (seed % 20);
+    if (clear(hen, FORECOURT_Y)) {
+      out.push(
+        { name: "chicken", x: hen, y: FORECOURT_Y, heading: seed % 360 },
+        {
+          name: "chicken",
+          x: hen + 9,
+          y: FORECOURT_Y + 3,
+          heading: (seed >> 3) % 360,
+        },
+      );
+    }
+  }
+  const spots = [40, 110, 190, 270, 350];
+  const at = spots[seed % spots.length]!;
+  if (clear(at, VERGE_Y) && clear(at + 14, VERGE_Y + 6)) {
+    out.push(
+      { name: "goat", x: at, y: VERGE_Y, heading: 20 + (seed % 140) },
+      {
+        name: "goat",
+        x: at + 14,
+        y: VERGE_Y + 6,
+        heading: 200 + ((seed >> 4) % 140),
+      },
+    );
+  }
+  return out;
+}
 
 /**
  * Whether a street scene has a billboard: only a main road through a
@@ -188,8 +259,9 @@ export function StreetStage({
           p.name in BUILDINGS && p.y < STREET.road.top
             ? { ...p, y: BUILDING_Y, heading: 90 }
             : p,
-        ),
-    [scene.props],
+        )
+        .concat(vergeLife(scene)),
+    [scene],
   );
   // A billboard stands where Kenyan ones do (owner, 2026-12-05: "don't
   // overdo it, realism is of utmost importance"): on a main road through a

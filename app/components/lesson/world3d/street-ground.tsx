@@ -17,8 +17,10 @@ import * as THREE from "three";
 import { STREET, type StreetLayout } from "~/lib/lesson/street/street";
 
 import { Tree } from "./models";
+import { along, hashOf, wearPaint, weatherTar } from "./road-wear";
 import { Acacias, PowerLine } from "./roadside";
 import { toMetres } from "./sample";
+import { GroundPatches } from "./verge-life";
 import { type TextureName, TEXTURES } from "./world-assets.gen";
 
 /** How far the street runs past the scene's ends (m), so no edge shows. */
@@ -125,6 +127,36 @@ function useMarkings(layout: StreetLayout) {
       ctx.fillRect(px(x0), pz(edge) - 0.1 * k, (x1 - x0) * k, 0.2 * k);
       ctx.globalCompositeOperation = "source-over";
     }
+    // No tar here is fresh: the paint worn, patches, oil down each lane,
+    // dust from the verges along the kerbs (`road-wear.ts`).
+    const seed = hashOf(JSON.stringify(layout));
+    wearPaint(ctx, seed);
+    const step = 2 * k;
+    const lane = (units: number) =>
+      along(
+        { x: 0, y: pz(toMetres(units)) },
+        { x: canvas.width, y: pz(toMetres(units)) },
+        step,
+      );
+    weatherTar(ctx, {
+      perMetre: k,
+      lanes: [lane(STREET.lane.yours), lane(STREET.lane.oncoming)],
+      edges: [
+        {
+          points: along({ x: 0, y: 0 }, { x: canvas.width, y: 0 }, step),
+          out: { x: 0, y: -1 },
+        },
+        {
+          points: along(
+            { x: 0, y: canvas.height },
+            { x: canvas.width, y: canvas.height },
+            step,
+          ),
+          out: { x: 0, y: 1 },
+        },
+      ],
+      seed,
+    });
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
@@ -268,6 +300,14 @@ export function StreetGround({ layout }: { layout: StreetLayout }) {
           color="#d6cf9a"
         />
       </Flat>
+      {/* Patches of bare murram, dry grass and scrub; footpaths. */}
+      <GroundPatches
+        x0={X0 - 80}
+        x1={X1 + 80}
+        z0={-130}
+        z1={130}
+        seed={hashOf(JSON.stringify(layout))}
+      />
       {/* Murram verges beside each pavement. */}
       {[
         [farEdge - 2.5, farEdge],

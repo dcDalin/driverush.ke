@@ -34,6 +34,12 @@ import { Building, Cone, StreetLight } from "./dukas";
 import { Tree, type TreeName, Zebu } from "./models";
 import { Prop } from "./props";
 import { emptyPose, poseAt } from "./sample";
+import {
+  type AnimalName,
+  Livestock,
+  MabatiFence,
+  WaterTank,
+} from "./verge-life";
 import { MODEL_FILES } from "./world-assets.gen";
 
 export type CastMember = {
@@ -54,7 +60,12 @@ export type StandingThing = {
     | "man-stand"
     | "woman-stand"
     | "woman2-stand"
-    | "child-stand";
+    | "child-stand"
+    // The roadside's life (`verge-life.tsx`).
+    | AnimalName
+    | "water-tank"
+    | "mabati"
+    | "mabati-rust";
   /** Scene units. */
   x: number;
   y: number;
@@ -163,6 +174,37 @@ export function StandingView({
         tier={tier}
         ground={ground}
         standing
+      />
+    );
+  }
+  if (
+    thing.name === "goat" ||
+    thing.name === "chicken" ||
+    thing.name === "donkey"
+  ) {
+    return (
+      <Livestock
+        name={thing.name}
+        x={x}
+        z={z}
+        y={ground(x, z)}
+        heading={((90 - (thing.heading ?? 90)) * Math.PI) / 180}
+        tier={tier}
+      />
+    );
+  }
+  if (thing.name === "water-tank") {
+    return <WaterTank x={x} z={z} y={ground(x, z)} tier={tier} />;
+  }
+  if (thing.name === "mabati" || thing.name === "mabati-rust") {
+    return (
+      <MabatiFence
+        x={x}
+        z={z}
+        length={8}
+        turn={((90 - (thing.heading ?? 90)) * Math.PI) / 180}
+        rust={thing.name === "mabati-rust"}
+        tier={tier}
       />
     );
   }

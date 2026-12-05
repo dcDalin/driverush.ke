@@ -449,6 +449,29 @@ since 2026-12-03). A block hands `SceneStage` plain data and it does the rest:
   and houses with mabati roofs and painted name boards, the Kenyan
   streetlight and cones are built in the page (`dukas.tsx`); trees and
   shrubs come from one shared file (`catalog.ts`).
+- **A Kenyan roadside, not a clean one** (owner, 2026-12-05: "better
+  environment realism to mimic kenyan roads"):
+  - no tar is fresh (`road-wear.ts`, drawn on the same canvas as the paint,
+    so it costs no download): the paint chipped and faded, filled-pothole
+    patches and cracks, an oil band down each lane's middle
+    (`GroundSpec.lanes`, a street's own lanes), red murram dust soft along
+    the tar's edge (only where tar meets verge, never across a junction's
+    box), pale sun-greyed blotches. Every soft thing is a gradient, never
+    the canvas's blur filter per shape (hundreds of blurs on a road-sized
+    canvas took seconds and a scene missed its 20 s loading limit);
+  - acacias are the real acacia model, every grove instanced
+    (`roadside.tsx`, two draws however many trees);
+  - the open ground beyond the verges is patched: bare murram, straw-dry
+    grass, scrub and a worn footpath or two (`GroundPatches`);
+  - life by name (`verge-life.tsx`, `StandingThing`): `goat`, `chicken`,
+    `donkey` (Rocketbox's animals, standing), `water-tank` on its stand,
+    `mabati` / `mabati-rust` fence. A street gets them from `vergeLife`
+    (a tank behind a duka, hens in its forecourt, two goats on the near
+    verge), a lab road from `kenyanRoadside`, the overtaking road from its
+    strip, the junction, crossing and traffic-light scenes from their own
+    lists. Never in a hazard scene (a goat would be a false thing to tap),
+    never within 6 m of anyone's path off the road or a side road's mouth,
+    and never on a short repeating strip (every 31 m would look staged).
 - **Assets** are built by `npm run build:lesson-world`
   (`scripts/build-lesson-world.mjs`, sources outside git in
   `~/Downloads/lesson-assets/world/`), named by content, each under a size

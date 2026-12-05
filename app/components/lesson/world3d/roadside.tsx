@@ -9,7 +9,11 @@ import { Instance, Instances } from "@react-three/drei";
 import * as React from "react";
 import * as THREE from "three";
 
+import { useAnyModel } from "~/lib/three/use-model";
+
+import { fitOf } from "./fit";
 import { Still } from "./still";
+import { MODEL_FILES } from "./world-assets.gen";
 
 /** A whole-number hash in [0, 1): the same trees on the server and the phone. */
 function unit(seed: number) {
@@ -89,8 +93,129 @@ export function PowerLine({
   );
 }
 
-/** Flat-topped acacias scattered in a band of ground. */
-export function Acacias({
+/**
+ * Flat-topped acacias scattered in a band of ground: the real acacia model
+ * (`MODEL_FILES.acacia`, CC BY 4.0), every tree one instance of its bark
+ * and of its branches, so a whole grove is two draws (owner, 2026-12-05:
+ * "better environment realism"; the umbrella discs read as a cartoon). A
+ * scene without the model draws the discs.
+ */
+export function Acacias(props: React.ComponentProps<typeof DiscAcacias>) {
+  if (!MODEL_FILES.acacia) return <DiscAcacias {...props} />;
+  return <ModelAcacias {...props} src={MODEL_FILES.acacia.src} />;
+}
+
+type Grove = {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+  count: number;
+  seed?: number;
+  /** All the same height (m), instead of 4 to 7. */
+  height?: number;
+};
+
+/** Where each tree of a grove stands, how tall, wide and turned. */
+function groveOf({ x0, x1, z0, z1, count, seed = 1, height }: Grove) {
+  return Array.from({ length: count }, (_, i) => {
+    const s = seed * 1000 + i;
+    return {
+      x: x0 + (x1 - x0) * unit(s),
+      z: z0 + (z1 - z0) * unit(s + 7),
+      h: height ?? 4 + 3 * unit(s + 13),
+      w: 4.5 + 3.5 * unit(s + 19),
+      r: unit(s + 23) * Math.PI * 2,
+    };
+  });
+}
+
+const PLACE = new THREE.Matrix4();
+const TURN = new THREE.Matrix4();
+const SIZE_M = new THREE.Matrix4();
+
+function ModelAcacias({ src, ...grove }: Grove & { src: string }) {
+  const gltf = useAnyModel(src);
+  const trees = React.useMemo(
+    () => groveOf(grove),
+    // The grove is its numbers.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      grove.x0,
+      grove.x1,
+      grove.z0,
+      grove.z1,
+      grove.count,
+      grove.seed,
+      grove.height,
+    ],
+  );
+  // The model at one metre tall, its foot at the origin: each part's own
+  // place in it, ready to be placed per tree.
+  const parts = React.useMemo(() => {
+    const fit = fitOf(gltf.scene, { height: 1 });
+    const base = new THREE.Matrix4()
+      .makeScale(fit.scale, fit.scale, fit.scale)
+      .multiply(
+        new THREE.Matrix4().makeTranslation(
+          fit.offset[0],
+          fit.offset[1],
+          fit.offset[2],
+        ),
+      );
+    const out: {
+      geometry: THREE.BufferGeometry;
+      material: THREE.Material;
+      local: THREE.Matrix4;
+    }[] = [];
+    gltf.scene.updateMatrixWorld(true);
+    gltf.scene.traverse((n) => {
+      const mesh = n as THREE.Mesh;
+      if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+      out.push({
+        geometry: mesh.geometry,
+        material: mesh.material,
+        local: base.clone().multiply(mesh.matrixWorld),
+      });
+    });
+    return out;
+  }, [gltf]);
+  return (
+    <group>
+      {parts.map((part, p) => (
+        <instancedMesh
+          key={p}
+          args={[part.geometry, part.material, trees.length]}
+          castShadow
+          dispose={null}
+          ref={(mesh) => {
+            if (!mesh) return;
+            trees.forEach((t, i) => {
+              PLACE.makeTranslation(t.x, 0, t.z);
+              TURN.makeRotationY(t.r);
+              SIZE_M.makeScale(t.h, t.h, t.h);
+              mesh.setMatrixAt(
+                i,
+                PLACE.clone()
+                  .multiply(TURN)
+                  .multiply(SIZE_M)
+                  .multiply(part.local),
+              );
+            });
+            mesh.instanceMatrix.needsUpdate = true;
+            mesh.computeBoundingSphere();
+          }}
+        />
+      ))}
+      {trees.map((t, i) => (
+        <Still key={i} name="acacia" x={t.x} z={t.z} r={0.22} />
+      ))}
+    </group>
+  );
+}
+
+/** The umbrella discs: for a scene without the acacia model. */
+function DiscAcacias({
   x0,
   x1,
   z0,
@@ -109,17 +234,7 @@ export function Acacias({
   height?: number;
 }) {
   const trees = React.useMemo(
-    () =>
-      Array.from({ length: count }, (_, i) => {
-        const s = seed * 1000 + i;
-        return {
-          x: x0 + (x1 - x0) * unit(s),
-          z: z0 + (z1 - z0) * unit(s + 7),
-          h: height ?? 4 + 3 * unit(s + 13),
-          w: 4.5 + 3.5 * unit(s + 19),
-          r: unit(s + 23) * Math.PI * 2,
-        };
-      }),
+    () => groveOf({ x0, x1, z0, z1, count, seed, height }),
     [x0, x1, z0, z1, count, seed, height],
   );
   const canopy = React.useMemo(() => {

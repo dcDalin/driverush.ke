@@ -122,6 +122,11 @@ export function labGround(road: LabRoad, towns: readonly Town[]): GroundSpec {
     metre: 1,
     width: road.length,
     height: near + 4,
+    // Each lane's middle, where the oil band runs (`road-wear.ts`).
+    lanes: [road.lane, road.lane + LANE_WIDTH].map((z) => [
+      { x: 0, y: z },
+      { x: road.length, y: z },
+    ]),
     surfaces,
     paint: [
       // Edge lines a hand's width in from the tar's edges.
@@ -176,6 +181,14 @@ export type RoadsideItem =
       heading?: number;
     }
   | { kind: "boda"; x: number; z: number; heading: number }
+  /** A goat, hen, donkey, water tank or mabati fence (`verge-life.tsx`). */
+  | {
+      kind: "thing";
+      name: "goat" | "chicken" | "donkey" | "water-tank" | "mabati-rust";
+      x: number;
+      z: number;
+      heading?: number;
+    }
   /** A roadside billboard set back in the grass (`brand-billboard.tsx`). */
   | { kind: "billboard"; x: number; brand: "school" | "driverush" };
 
@@ -245,6 +258,37 @@ export function kenyanRoadside(
       },
       { kind: "boda", x: b - 6, z: far - 1.3, heading: 65 },
       { kind: "boda", x: b - 4.6, z: far - 1.5, heading: 75 },
+      // A trading centre's own life (`verge-life.tsx`): a water tank on
+      // its stand behind the second duka, hens in the forecourt, a donkey
+      // tethered past the boda stage, a rusted mabati fence round a plot
+      // behind the near row.
+      {
+        kind: "thing",
+        name: "water-tank",
+        x: a + 19,
+        z: far - SET_BACK - 9,
+      },
+      {
+        kind: "thing",
+        name: "chicken",
+        x: a + 15,
+        z: front + 0.6,
+        heading: 30,
+      },
+      {
+        kind: "thing",
+        name: "chicken",
+        x: a + 15.8,
+        z: front + 1.1,
+        heading: 160,
+      },
+      { kind: "thing", name: "donkey", x: b + 3, z: front - 0.4, heading: 100 },
+      {
+        kind: "thing",
+        name: "mabati-rust",
+        x: b - 12,
+        z: near + SET_BACK + 8,
+      },
     );
   });
   for (let x = from, i = 0; x < to; i += 1) {
@@ -284,6 +328,27 @@ export function kenyanRoadside(
       { kind: "acacias-near", x0: a, x1: b, seed: seed * 23 + i },
     ),
   );
+  // A pair of goats grazing on the near verge between the towns.
+  const open = gaps.find(([a, b]) => b - a >= 30);
+  if (open) {
+    const gx = open[0] + (open[1] - open[0]) * 0.4;
+    items.push(
+      {
+        kind: "thing",
+        name: "goat",
+        x: gx,
+        z: near + SHOULDER + 2.5,
+        heading: 40,
+      },
+      {
+        kind: "thing",
+        name: "goat",
+        x: gx + 1.8,
+        z: near + SHOULDER + 3.4,
+        heading: 210,
+      },
+    );
+  }
   // One billboard at most, where Kenyan highway boards stand (owner,
   // 2026-12-05: "don't overdo it, realism is of utmost importance"): in
   // the open stretch on the approach to the first trading centre, 30 to
@@ -439,6 +504,21 @@ export function Roadside({
                   track={still(item.x, item.z, item.heading, metre)}
                   clock={clock}
                   tier={tier}
+                />
+              );
+            case "thing":
+              return (
+                <StandingView
+                  key={i}
+                  thing={{
+                    name: item.name,
+                    x: item.x * metre,
+                    y: item.z * metre,
+                    heading: item.heading,
+                  }}
+                  tier={tier}
+                  clock={clock}
+                  ground={flat}
                 />
               );
             case "billboard":

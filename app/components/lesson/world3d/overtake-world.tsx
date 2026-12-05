@@ -169,6 +169,16 @@ function stretch(x: number, period: number): StandingThing[] {
     { name: "man-stand", x: x + 470, y: 24, heading: 110 },
     { name: "woman-stand", x: x + 506, y: 26, heading: 80 },
     { name: "woman2-stand", x: x + 590, y: 23, heading: 120 },
+    // The trading centre's own life (`verge-life.tsx`): a water tank behind
+    // the first duka, hens in front of the second, a rusted fence round the
+    // house's plot, a donkey tethered past it, goats on the near verge.
+    { name: "water-tank", x: x + 455, y: -70 },
+    { name: "chicken", x: x + 517, y: 12, heading: 40 },
+    { name: "chicken", x: x + 525, y: 15, heading: 170 },
+    { name: "mabati-rust", x: x + 626, y: -62, heading: 90 },
+    { name: "donkey", x: x + 690, y: 6, heading: 80 },
+    { name: "goat", x: x + 262, y: 158, heading: 60 },
+    { name: "goat", x: x + 278, y: 164, heading: 230 },
   ];
   const trees = ["tree-large", "bush", "tree-round", "tree-small"] as const;
   for (let i = 0, at = 40; at < period; i += 1, at += 75) {

@@ -217,43 +217,22 @@ export function Indicators({
   const camera = useThree((s) => s.camera);
   const invalidate = useThree((s) => s.invalidate);
   // Each lamp's own materials: its brightness is its own.
+  // Each lamp's own materials (its brightness is its own), declared as
+  // JSX so React Three Fiber frees them when the lamp goes: freed by hand
+  // in an effect, React's second run in development freed them while the
+  // scene's shaders were still compiling, and the scene never came up.
   const lamps = React.useMemo(
     () =>
-      spots.map((spot) => {
-        const lens = new THREE.MeshBasicMaterial({
-          color: AMBER,
-          toneMapped: false,
-          transparent: true,
-          opacity: 0,
-          polygonOffset: true,
-          polygonOffsetFactor: -4,
-          polygonOffsetUnits: -4,
-        });
-        const flare = new THREE.SpriteMaterial({
-          map: parts.flare,
-          color: "#ffb347",
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          toneMapped: false,
-          transparent: true,
-          opacity: 0,
-        });
-        const turn = new THREE.Quaternion().setFromUnitVectors(
+      spots.map((spot) => ({
+        spot,
+        turn: new THREE.Quaternion().setFromUnitVectors(
           FORWARD,
           spot.normal.clone().normalize(),
-        );
-        return { spot, lens, flare, turn };
-      }),
-    [spots, parts],
-  );
-  React.useEffect(
-    () => () => {
-      for (const l of lamps) {
-        l.lens.dispose();
-        l.flare.dispose();
-      }
-    },
-    [lamps],
+        ),
+        lens: null as THREE.MeshBasicMaterial | null,
+        flare: null as THREE.SpriteMaterial | null,
+      })),
+    [spots],
   );
   const groups = React.useRef<(THREE.Group | null)[]>([]);
   const state = React.useRef({
@@ -311,9 +290,11 @@ export function Indicators({
         1,
         Math.max(0, normal.dot(toCamera) * 2.2 + 0.15),
       );
-      lamp.lens.opacity = Math.min(1, 0.25 + lit);
-      lamp.lens.color.set(AMBER).multiplyScalar(0.6 + lit * 1.6);
-      lamp.flare.opacity = lit * facing;
+      if (lamp.lens) {
+        lamp.lens.opacity = Math.min(1, 0.25 + lit);
+        lamp.lens.color.set(AMBER).multiplyScalar(0.6 + lit * 1.6);
+      }
+      if (lamp.flare) lamp.flare.opacity = lit * facing;
     });
   });
 
@@ -333,18 +314,41 @@ export function Indicators({
           >
             <mesh
               geometry={parts.lens}
-              material={lamp.lens}
               position-z={0.008}
               scale={[size.w, size.h, 1]}
               renderOrder={2}
-              dispose={null}
-            />
+            >
+              <meshBasicMaterial
+                ref={(m) => {
+                  lamp.lens = m;
+                }}
+                color={AMBER}
+                toneMapped={false}
+                transparent
+                opacity={0}
+                polygonOffset
+                polygonOffsetFactor={-4}
+                polygonOffsetUnits={-4}
+              />
+            </mesh>
             <sprite
-              material={lamp.flare}
               position-z={0.06}
               scale={[size.flare, size.flare, 1]}
               renderOrder={3}
-            />
+            >
+              <spriteMaterial
+                ref={(m) => {
+                  lamp.flare = m;
+                }}
+                map={parts.flare}
+                color="#ffb347"
+                blending={THREE.AdditiveBlending}
+                depthWrite={false}
+                toneMapped={false}
+                transparent
+                opacity={0}
+              />
+            </sprite>
           </group>
         );
       })}

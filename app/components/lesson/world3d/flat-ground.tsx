@@ -18,6 +18,8 @@ import { useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 
+import { along, hashOf, wearPaint, weatherTar } from "./road-wear";
+import { GroundPatches } from "./verge-life";
 import { TEXTURES } from "./world-assets.gen";
 
 export type Pt = { x: number; y: number };
@@ -56,6 +58,11 @@ export type GroundSpec = {
   surfaces: readonly Surface[];
   slabs?: readonly Slab[];
   paint?: readonly Paint[];
+  /**
+   * Each lane's middle line (units), where the tar's oil band runs
+   * (`road-wear.ts`). Left out: the tar wears without bands.
+   */
+  lanes?: readonly (readonly Pt[])[];
 };
 
 const COLOURS = { white: "#ecebe4", yellow: "#e2ad1f", red: "#c8231c" };
@@ -150,7 +157,8 @@ function useMaterials(maps: ReturnType<typeof useSurfaceMaps>) {
 function usePaint(spec: GroundSpec) {
   const gl = useThree((s) => s.gl);
   return React.useMemo(() => {
-    if (!spec.paint?.length) return null;
+    const tars = spec.surfaces.filter((s) => s.kind === "tar");
+    if (!spec.paint?.length && !tars.length) return null;
     const wM = spec.width / spec.metre;
     const hM = spec.height / spec.metre;
     const perMetre = Math.min(48, 8192 / Math.max(wM, hM));
@@ -160,7 +168,7 @@ function usePaint(spec: GroundSpec) {
     const k = perMetre / spec.metre; // canvas pixels per scene unit
     const ctx = canvas.getContext("2d")!;
     ctx.globalAlpha = 0.92;
-    for (const p of spec.paint) {
+    for (const p of spec.paint ?? []) {
       if (p.kind === "line") {
         ctx.strokeStyle = COLOURS[p.colour ?? "white"];
         ctx.lineWidth = (p.width ?? 0.12) * perMetre;
@@ -205,6 +213,43 @@ function usePaint(spec: GroundSpec) {
         ctx.closePath();
         ctx.fill();
       }
+    }
+    // No tar here is fresh: the paint worn, patches and cracks, oil down
+    // each lane, murram dust along the tar's edges (`road-wear.ts`).
+    const seed = hashOf(`${spec.width}x${spec.height}:${tars.length}`);
+    wearPaint(ctx, seed);
+    if (tars.length) {
+      const tar = new Path2D();
+      for (const s of tars) {
+        const pts: Pt[] = isRect(s)
+          ? [
+              { x: s.x, y: s.y },
+              { x: s.x + s.w, y: s.y },
+              { x: s.x + s.w, y: s.y + s.h },
+              { x: s.x, y: s.y + s.h },
+            ]
+          : [...s.points];
+        pts.forEach((p, i) =>
+          i ? tar.lineTo(p.x * k, p.y * k) : tar.moveTo(p.x * k, p.y * k),
+        );
+        tar.closePath();
+      }
+      weatherTar(ctx, {
+        perMetre,
+        tar,
+        lanes: (spec.lanes ?? []).map((line) =>
+          line.flatMap((p, i) =>
+            i
+              ? along(
+                  { x: line[i - 1]!.x * k, y: line[i - 1]!.y * k },
+                  { x: p.x * k, y: p.y * k },
+                  perMetre * 2,
+                ).slice(1)
+              : [{ x: p.x * k, y: p.y * k }],
+          ),
+        ),
+        seed,
+      });
     }
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -254,6 +299,14 @@ export function FlatGround({ spec }: { spec: GroundSpec }) {
       >
         <planeGeometry args={[300, 300]} />
       </mesh>
+      {/* Patches of bare murram, dry grass and scrub; footpaths. */}
+      <GroundPatches
+        x0={cx - 150}
+        x1={cx + 150}
+        z0={cz - 150}
+        z1={cz + 150}
+        seed={hashOf(`${spec.width}x${spec.height}`)}
+      />
       {surfaces.map((s, i) => (
         <mesh
           key={i}
