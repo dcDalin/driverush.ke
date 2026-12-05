@@ -1,0 +1,15 @@
+// Written by `npm run build:og` from the stills in public/og/. Do not edit.
+
+/** public/og/board-3d.webp's ThumbHash, base64. */
+export const BOARD_STILL_THUMBHASH = "mQgWFIJ3iHefeId8eHkkegCCNQ==";
+
+/** That hash drawn as a 16×9 PNG: the still's placeholder. */
+export const BOARD_STILL_BLUR =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAPoAAAD6AG1e1JrAAABxElEQVQY0wG5AUb+AN3z+eX5++78/PH8+fD37/Hz5vb15Pv35Pr03/Xr2PDm1fPq3Pny6fz48vv39fn18wC6zc3B0tDI19LK1MvIzb7JybbPy7TWz7XWzbHQxKrJvabJvarNw7PPxrrMxLrHwLgAg5KHipaKkJmKj5WBi4xzjIhrlIxrn5RwopRwnY1pk4Nijn9hjH9lin5ohHllf3ViAFFbSVdgTF1iSlpcP1VSMVdPKWNXLXNjN3ppPHZjN2pYL2FPKVtLKFVHJ05AJEk8IQAxOCU4PSg9PyY6ORs0Lw03LgZHOg5cTB5pVyhoVSZcSR1PPRVGNhFAMRA6LQ42KQwAISgbKC4eLjEeKywUJiIGKyIBPTEMVkggaFcvaFcwXEwnTj4dRTgaQTUbPzQcPTMcABchIB8oJSYsJSQnHB8eDiQfCjgvFlNILWZaPmhbQFxQNk5CLEY8KkU+L0dBNUlEOQAPHSgXJC4fKS8eJCYYGxgcGxMwKyBMRTdfV0hgWElTSz9EPjQ+OjRBPzxIRkdMS00ACRktEiEzGic1GSIsExgdFhgYKScjRUA6V1JKV1FLSURAOzc2NjQ2OjtBQ0VOSUtV8ESptkE9V2wAAAAASUVORK5CYII=";
+
+/** public/og/signs-3d.webp's ThumbHash, base64. */
+export const SIGNS_STILL_THUMBHASH = "ZecJVIZ3mHl4iHiAeIt3gIgGCA==";
+
+/** That hash drawn as a 16×9 PNG: the still's placeholder. */
+export const SIGNS_STILL_BLUR =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAPoAAAD6AG1e1JrAAABxElEQVQY0wG5AUb+AEeP40GI3Dh+0DF1xjJ0wzp7yUaG0UuL1kiJ0z+BzDh8xzd+yjmD0TyI1zqJ2TiI2ABQiNxKgdVBd8k7br88br1GdsNSgcxZiNJWhtBOf8lHe8VGfchJg89KhtNIhtRFhdQAaIXVYn7OWXTCU225Vm24YXa/boPKdorQdInObYPIZ3/FZoHHaYbOaYrRZYjQYoXOAI6Q1oiKz39/w3p5un56uoqEwZiRzKCZ05+Y0ZeSypKPx5KSypSWz5OY0Y6UzoiQygC1p9evoc+nlsOjkLunk7u0ncPCqs3JsdHHr86/qMe5pcS6qMa8rMu6rcyzqMito8MAyLfGwrC/uqezt6KsvKWsyrC017u928C/17y5z7SwyrGsy7Wwzrq1zLq2xLSwva6qALuznbWtlq6ki6yghLKkhb+vjcu5lM68lMi1i7+tgbqqfbyvgsC2iL+2ibewg7CqfQCXnmeTmGGMkFaLjVCSklKfnVqqp2Csp16koFSalkiWlESamkqfolKfpFSYnk6RmEgAe4tCdoY7cX4xcHwseIEuhYw2kJU7kJU4iIwtfoMheoEdf4gkhZEthpQwf48reIklApH77cbpO9gAAAAASUVORK5CYII=";

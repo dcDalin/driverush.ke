@@ -393,13 +393,13 @@ missing backticked path, a broken link or an em dash in the docs.
   roof board is optional (owner, 2026-12-04: ride-hailing partners such as
   Faras and Yego, and some schools, have none); a partner's exclusive
   livery is a promotion (`docs/schools/promotions.md`). The site's
-  pictures (the board's still, every social card) are fixed files in
+  pictures (the board's and the signs' 3D stills, every social card) are fixed files in
   `public/og/`, the same on every environment and for every school (owner,
   2026-12-05: no picture that changes with the day or the school; plain
   cars), drawn at 2x from `/tools/og` by `npm run build:og`
-  (`app/lib/og-cards.ts`, `app/lib/board/poster.ts`); a redraw bumps their
-  `?v=`; the still's blur is a build-time ThumbHash PNG
-  (`app/lib/board/poster.gen.ts`). Liveries have no stills of their own.
+  (`app/lib/og-cards.ts`, `app/lib/stills.ts`); a redraw bumps their
+  `?v=`; a still's blur is a build-time ThumbHash PNG
+  (`app/lib/stills.gen.ts`). Liveries have no stills of their own.
   The app reads `board_schools()` once per few minutes
   (`app/lib/board/school-catalog.ts`); files live in the public
   `school-media` bucket, named by content, cached a year. Never put a

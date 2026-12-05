@@ -226,11 +226,13 @@ console, a `stills` column); both were removed.
 
 `npm run build:og` (dev server running) draws it at 2400 x 1260 from
 `/tools/og?card=board-3d` (`board-cover-scene.tsx`, `holdPlain()`), saves a
-1200 and a 2400 WebP, and writes its blur (`app/lib/board/poster.gen.ts`): a
+1200 and a 2400 WebP, and writes its blur (`app/lib/stills.gen.ts`): a
 ThumbHash, drawn at build time as a 16 x 9 PNG that the `<img>` shows as its
 background until the still arrives, from the first server-drawn paint and
 with no script. ThumbHash rather than BlurHash: BlurHash turned the dark
-tarmac purple. After a redraw, bump the `?v=` in `app/lib/board/poster.ts`.
+tarmac purple. The signs course has a still the same way (`signs-3d`: the
+trainer's 3D models on a drawn roadside). After a redraw, bump the still's
+`?v=` in `app/lib/stills.ts`.
 
 ## A school leaves
 

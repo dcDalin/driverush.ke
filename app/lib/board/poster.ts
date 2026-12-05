@@ -8,31 +8,20 @@
  *
  * `board-thumb.tsx` and `course-cover.tsx` offer both sizes with srcset;
  * the board's social card (`/og/board.jpg`) and the share picture are made
- * from it. Taken from `/tools/og?card=board-3d` by
- * `scripts/build-og-images.mjs` (`npm run build:og`).
+ * from it. The files and its blur: `lib/stills.ts`.
  */
 import type { CSSProperties } from "react";
 
-import { BOARD_STILL_BLUR } from "./poster.gen";
+import { stillBlur, STILLS } from "../stills";
 
 /** The still, 1200 x 630. */
-export const BOARD_STILL = "/og/board-3d.webp?v=2";
+export const BOARD_STILL = STILLS.board.src;
 /** The same at 2400 x 1260, for sharp screens. */
-export const BOARD_STILL_2X = "/og/board-3d-2400.webp?v=2";
-
+export const BOARD_STILL_2X = STILLS.board.src2x;
 /** Both, for an `<img srcSet>`. */
-export const BOARD_STILL_SRCSET = `${BOARD_STILL} 1200w, ${BOARD_STILL_2X} 2400w`;
+export const BOARD_STILL_SRCSET = STILLS.board.srcSet;
 
-/**
- * The still's blur under it while it loads (`poster.gen.ts`, a ThumbHash
- * drawn at build time): the `<img>`'s own background, placed as its
- * `object-position` places the picture, so the blur and the still line up.
- * No script: it is there from the first paint.
- */
+/** The still's blur under it while it loads (`stillBlur`). */
 export function boardStillBlur(position: string): CSSProperties {
-  return {
-    backgroundImage: `url("${BOARD_STILL_BLUR}")`,
-    backgroundSize: "cover",
-    backgroundPosition: position,
-  };
+  return stillBlur(STILLS.board, position);
 }

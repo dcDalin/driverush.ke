@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Capture the site's pictures from `/tools/og` into `public/og/`: the
- * social cards and the board's still. They are committed with the code, so
+ * social cards and the courses' 3D stills. They are committed with the code, so
  * development, staging and production show the same ones (owner,
  * 2026-12-05).
  *
@@ -14,6 +14,8 @@
  *   board-3d   public/og/board-3d.webp (1200×630) and board-3d-2400.webp
  *              (2400×1260): the board's picture in the app, and the art of
  *              the board's card. Taken first, since that card shows it.
+ *   signs-3d   public/og/signs-3d.webp and signs-3d-2400.webp: the signs
+ *              course's picture, the 3D models on the roadside.
  *   the cards  public/og/<id>.jpg, 1200×630, the size every site wants,
  *              under WhatsApp's limit (it drops a preview picture over
  *              about 300 kB).
@@ -25,7 +27,7 @@
  *   DEV_URL=http://localhost:5731 npm run build:og
  *
  * After a redraw, bump `OG_VERSION` in `app/lib/og-cards.ts` (and the `?v=`
- * in `app/lib/board/poster.ts` for the still): WhatsApp and Facebook keep a
+ * in `app/lib/stills.ts` for a still): WhatsApp and Facebook keep a
  * link's picture by its address.
  *
  * Requires Google Chrome. `--enable-unsafe-swiftshader` is what lets the 3D
@@ -61,6 +63,7 @@ const SCALE = 2;
  */
 const CARDS = [
   { id: "board-3d", settleMs: 25000, minBytes: 400_000, still: true },
+  { id: "signs-3d", settleMs: 20000, minBytes: 400_000, still: true },
   // Three 3D sign models through SwiftShader, like signs3d.
   { id: "default", settleMs: 20000, minBytes: 150_000 },
   { id: "board", settleMs: 4000, minBytes: 400_000 },
@@ -141,11 +144,14 @@ async function capture(chrome, card, out, attempt) {
   return (await stat(out)).size;
 }
 
-/** The board's still, at both sizes the app offers. */
-async function saveStill(raw) {
+/** The stills, by their id here: the name of their files and blur. */
+const STILLS = { "board-3d": "BOARD_STILL", "signs-3d": "SIGNS_STILL" };
+
+/** A still, at both sizes the app offers. */
+async function saveStill(id, raw) {
   const files = [
-    { name: "board-3d-2400.webp", width: 2400, quality: 84 },
-    { name: "board-3d.webp", width: 1200, quality: 82 },
+    { name: `${id}-2400.webp`, width: 2400, quality: 84 },
+    { name: `${id}.webp`, width: 1200, quality: 82 },
   ];
   const sizes = [];
   for (const file of files) {
@@ -160,18 +166,18 @@ async function saveStill(raw) {
 }
 
 /**
- * The still's blur, for while it loads (`app/lib/board/poster.gen.ts`): a
- * ThumbHash, and that hash drawn as a tiny PNG at build time, so the page
- * shows it from its first, server-drawn paint with no script or canvas on
- * the phone. ThumbHash, not BlurHash: BlurHash turned the board's dark
+ * The stills' blurs, for while they load (`app/lib/stills.gen.ts`): a
+ * ThumbHash each, and that hash drawn as a tiny PNG at build time, so the
+ * page shows it from its first, server-drawn paint with no script or canvas
+ * on the phone. ThumbHash, not BlurHash: BlurHash turned the board's dark
  * tarmac purple; ThumbHash keeps the colours and the picture's shape.
  * Written after every capture, never during one: a file changing under the
  * dev server reloads the page being photographed.
  */
-const BLUR_FILE = path.join(ROOT, "app", "lib", "board", "poster.gen.ts");
+const BLUR_FILE = path.join(ROOT, "app", "lib", "stills.gen.ts");
 
-async function writeBlur() {
-  const still = path.join(OUT_DIR, "board-3d.webp");
+async function blurOf(id) {
+  const still = path.join(OUT_DIR, `${id}.webp`);
   // ThumbHash takes at most 100 pixels a side.
   const { data, info } = await sharp(still)
     .resize(100, Math.round((100 * HEIGHT) / WIDTH), { fit: "fill" })
@@ -188,17 +194,28 @@ async function writeBlur() {
     .resize(16, 9, { kernel: "cubic" })
     .png({ compressionLevel: 9 })
     .toBuffer();
-  const text = Buffer.from(hash).toString("base64");
-  const dataUrl = `data:image/png;base64,${png.toString("base64")}`;
-  await writeFile(
-    BLUR_FILE,
-    `// Written by \`npm run build:og\` from public/og/board-3d.webp. Do not edit.\n\n` +
-      `/** The board still's ThumbHash, base64. */\n` +
-      `export const BOARD_STILL_THUMBHASH = ${JSON.stringify(text)};\n\n` +
+  return {
+    hash: Buffer.from(hash).toString("base64"),
+    dataUrl: `data:image/png;base64,${png.toString("base64")}`,
+    bytes: png.length,
+  };
+}
+
+async function writeBlur() {
+  let text =
+    "// Written by `npm run build:og` from the stills in public/og/. Do not edit.\n";
+  const said = [];
+  for (const [id, name] of Object.entries(STILLS)) {
+    const blur = await blurOf(id);
+    text +=
+      `\n/** public/og/${id}.webp's ThumbHash, base64. */\n` +
+      `export const ${name}_THUMBHASH = ${JSON.stringify(blur.hash)};\n\n` +
       `/** That hash drawn as a 16×9 PNG: the still's placeholder. */\n` +
-      `export const BOARD_STILL_BLUR =\n  ${JSON.stringify(dataUrl)};\n`,
-  );
-  return `${text} (${png.length} B placeholder)`;
+      `export const ${name}_BLUR =\n  ${JSON.stringify(blur.dataUrl)};\n`;
+    said.push(`${id} ${blur.bytes} B`);
+  }
+  await writeFile(BLUR_FILE, text);
+  return said.join(", ");
 }
 
 /** A social card, shrunk to 1200×630. */
@@ -254,7 +271,9 @@ async function main() {
       console.log("blank");
       continue;
     }
-    const saved = card.still ? await saveStill(raw) : await saveCard(card, raw);
+    const saved = card.still
+      ? await saveStill(card.id, raw)
+      : await saveCard(card, raw);
     await rm(raw);
     console.log(`→  public/og/: ${saved}`);
   }

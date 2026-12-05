@@ -573,6 +573,42 @@ function Board3D() {
 }
 
 /**
+ * Not a social card: the signs course's picture (`course-cover.tsx`), as
+ * the board has its still (owner, 2026-12-05: "the 3d signs here as a
+ * thumbnail"). The trainer's own models of stop, give way and a speed
+ * limit, on the roadside, the outer two turned so they read as real signs
+ * on posts. Saved as `public/og/signs-3d*.webp` with its blur.
+ */
+function Signs3D() {
+  return (
+    <div
+      style={{ width: OG_WIDTH, height: OG_HEIGHT }}
+      className="relative overflow-hidden"
+    >
+      <Roadside width={OG_WIDTH} height={OG_HEIGHT} />
+      {DEFAULT_SIGNS.map((m, i) => (
+        <div
+          key={m}
+          className="absolute top-0"
+          style={{ left: 90 + i * 340, width: 340, height: OG_HEIGHT }}
+        >
+          <Sign3DViewer
+            modelSrc={`/assets/road-signs/models/${m}.glb`}
+            yaw={i === 1 ? 0 : i === 0 ? -24 : 24}
+            pitch={-3}
+            zoom={0.92}
+            autoRotate={false}
+            interactive={false}
+            backdrop={false}
+            className="relative size-full"
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
  * The road signs chart as a page to print. The chart is our own artwork; the
  * Pelican Signs logo is used with their permission, credited the agreed way
  * (`lib/sign-credits.ts`), never as a partner and never as the chart's author.
@@ -612,8 +648,12 @@ function PrintableChart() {
   );
 }
 
-const RENDERERS: Record<OgCardId | "board-3d", () => React.JSX.Element> = {
+const RENDERERS: Record<
+  OgCardId | "board-3d" | "signs-3d",
+  () => React.JSX.Element
+> = {
   "board-3d": Board3D,
+  "signs-3d": Signs3D,
   default: DefaultCard,
   board: BoardCard,
   pelican: PelicanCard,

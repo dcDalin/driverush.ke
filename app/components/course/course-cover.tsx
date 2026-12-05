@@ -7,18 +7,17 @@
  * read as parts of one thing and each shows what you do in it:
  *
  * - `theory`: a decision on a real road (a crossing, someone on it);
- * - `board`: the game's own 3D table, a still (`lib/board/poster.ts`);
- * - `signs`: the signs themselves.
+ * - `board`: the game's own 3D table, a still (`lib/stills.ts`);
+ * - `signs`: the trainer's 3D signs on a roadside, a still too.
  *
  * `view` is how it is framed: `tile` for a card's picture, `banner` for a
  * wide strip across the top of one (`course-start.tsx`).
  *
- * Theory and signs are drawings, not files: nothing to keep in step with a
- * script, and sharp at any size.
+ * Theory is a drawing, not a file: nothing to keep in step with a script,
+ * and sharp at any size.
  */
 import {
   GRASS,
-  GroundDefs,
   KERB,
   PAVEMENT,
   TAR,
@@ -32,12 +31,8 @@ import {
   Thing,
   Vehicle,
 } from "~/components/course/cover/stage";
-import {
-  BOARD_STILL,
-  BOARD_STILL_SRCSET,
-  boardStillBlur,
-} from "~/lib/board/poster";
 import { camera } from "~/lib/lesson/iso";
+import { stillBlur, STILLS } from "~/lib/stills";
 import { cn } from "~/lib/utils";
 
 export type CourseId = "theory" | "board" | "signs";
@@ -66,10 +61,10 @@ function cropOf(view: CoverView) {
   return { x: x - w / 2, y: y - h / 2 - 10, w, h };
 }
 
-/** The signs are not a stage: they face you, as on a chart. */
-const SIGNS_VIEW: Record<CoverView, string> = {
-  tile: `0 0 ${W} ${H}`,
-  banner: "0 12 360 180",
+/** Where a still is held in its frame (`object-position`). */
+const FOCUS: Record<"board" | "signs", Record<CoverView, string>> = {
+  board: { banner: "50% 75%", tile: "50% 65%" },
+  signs: { banner: "50% 40%", tile: "50% 35%" },
 };
 
 const LABEL: Record<CourseId, string> = {
@@ -77,7 +72,7 @@ const LABEL: Record<CourseId, string> = {
     "A car waits at a pedestrian crossing while someone walks across, on a little model street.",
   board:
     "A car on the Model Town Board's roundabout, the green island behind it.",
-  signs: "Three road signs beside a road: STOP, GIVE WAY and a 50 limit.",
+  signs: "Three road signs in 3D on a roadside: STOP, give way and a 50 limit.",
 };
 
 export function CourseCover({
@@ -89,42 +84,27 @@ export function CourseCover({
   view?: CoverView;
   className?: string;
 }) {
-  // The board is the real 3D table (owner, 2026-12-04: the drawing "doesn't
-  // make users want to play"), one still for everyone (`poster.ts`).
-  if (course === "board") {
+  // The board and the signs are real 3D stills, one for everyone
+  // (`lib/stills.ts`): the board's table (owner, 2026-12-04: the drawing
+  // "doesn't make users want to play") and the signs trainer's own models
+  // (owner, 2026-12-05: "the 3d signs here as a thumbnail").
+  if (course === "board" || course === "signs") {
+    const still = STILLS[course];
+    // The car sits low in the middle; the signs' faces high.
+    const at = FOCUS[course][view];
     return (
       <img
-        src={BOARD_STILL}
-        srcSet={BOARD_STILL_SRCSET}
+        src={still.src}
+        srcSet={still.srcSet}
         sizes="(min-width: 40rem) 36rem, 100vw"
-        alt={LABEL.board}
+        alt={LABEL[course]}
         width={1200}
         height={630}
         decoding="async"
         // its blur until it arrives, placed as the picture is
-        style={boardStillBlur(view === "banner" ? "50% 75%" : "50% 65%")}
-        className={cn(
-          "block h-full w-full object-cover",
-          // The car sits low in the middle: a banner keeps it.
-          view === "banner" ? "object-[50%_75%]" : "object-[50%_65%]",
-          className,
-        )}
+        style={{ ...stillBlur(still, at), objectPosition: at }}
+        className={cn("block h-full w-full object-cover", className)}
       />
-    );
-  }
-  if (course === "signs") {
-    return (
-      <svg
-        viewBox={SIGNS_VIEW[view]}
-        preserveAspectRatio="xMidYMid slice"
-        role="img"
-        aria-label={LABEL.signs}
-        className={cn("block h-full w-full", className)}
-      >
-        <GroundDefs />
-        <rect width={W} height={H} fill={GRASS} />
-        <Signs />
-      </svg>
     );
   }
   return (
@@ -257,102 +237,6 @@ function Crossing() {
       <Thing name="tree-palm" x={74} y={200} />
       <Thing name="bush" x={150} y={186} />
       <Thing name="tree-oak" x={300} y={196} />
-    </>
-  );
-}
-
-// ---- signs: the signs themselves -----------------------------------------------
-
-function Signs() {
-  const kerb = 150;
-  const xs = [78, 180, 282];
-  return (
-    <>
-      <rect y={kerb} width={W} height={14} fill={PAVEMENT} />
-      <rect y={kerb + 14} width={W} height={H - kerb - 14} fill={TAR} />
-      <line
-        x1="0"
-        y1={kerb + 44}
-        x2={W}
-        y2={kerb + 44}
-        stroke={WHITE}
-        strokeWidth="2"
-        strokeDasharray="14 10"
-      />
-      {xs.map((x) => (
-        <g key={x}>
-          <ellipse
-            cx={x + 5}
-            cy={kerb + 7}
-            rx="15"
-            ry="4.5"
-            fill="#050608"
-            opacity="0.3"
-          />
-          <rect
-            x={x - 2.5}
-            y="96"
-            width="5"
-            height={kerb + 8 - 96}
-            rx="1"
-            fill="#cfd3d6"
-          />
-        </g>
-      ))}
-      {/* STOP */}
-      <g transform={`translate(${xs[0]} 66)`}>
-        <polygon
-          points="-17,-41 17,-41 41,-17 41,17 17,41 -17,41 -41,17 -41,-17"
-          fill="#fff"
-        />
-        <polygon
-          points="-15.4,-37 15.4,-37 37,-15.4 37,15.4 15.4,37 -15.4,37 -37,15.4 -37,-15.4"
-          fill="#c8102e"
-        />
-        <text
-          y="8"
-          textAnchor="middle"
-          fontSize="23"
-          fontWeight="800"
-          fill="#fff"
-          fontFamily="system-ui, sans-serif"
-          letterSpacing="0.5"
-        >
-          STOP
-        </text>
-      </g>
-      {/* GIVE WAY */}
-      <g transform={`translate(${xs[1]} 62)`}>
-        <polygon
-          points="-44,-36 44,-36 0,42"
-          fill="#c8102e"
-          stroke="#c8102e"
-          strokeWidth="6"
-          strokeLinejoin="round"
-        />
-        <polygon
-          points="-27,-25 27,-25 0,23"
-          fill="#fff"
-          stroke="#fff"
-          strokeWidth="3"
-          strokeLinejoin="round"
-        />
-      </g>
-      {/* 50 */}
-      <g transform={`translate(${xs[2]} 66)`}>
-        <circle r="41" fill="#c8102e" />
-        <circle r="30" fill="#fff" />
-        <text
-          y="11"
-          textAnchor="middle"
-          fontSize="31"
-          fontWeight="800"
-          fill="#111317"
-          fontFamily="system-ui, sans-serif"
-        >
-          50
-        </text>
-      </g>
     </>
   );
 }

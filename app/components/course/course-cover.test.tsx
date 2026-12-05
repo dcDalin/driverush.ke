@@ -1,13 +1,13 @@
 /**
  * The board's course picture: the 3D still of the table, one for everyone
  * and the same on every environment (owner, 2026-12-05), at both sizes.
- * The other courses keep their drawings.
+ * The signs are a 3D still too; theory keeps its drawing.
  */
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { BOARD_STILL, BOARD_STILL_2X } from "~/lib/board/poster";
-import { BOARD_STILL_BLUR } from "~/lib/board/poster.gen";
+import { STILLS } from "~/lib/stills";
 
 import { CourseCover } from "./course-cover";
 
@@ -27,12 +27,20 @@ describe("the courses' pictures", () => {
   it("shows the still's blur from the first paint, small enough to inline", () => {
     const html = renderToString(<CourseCover course="board" />);
     expect(html).toContain("background-image:url(&quot;data:image/png;base64,");
-    expect(BOARD_STILL_BLUR.length).toBeLessThan(1200);
+    for (const still of Object.values(STILLS)) {
+      expect(still.blur.length).toBeLessThan(1200);
+    }
   });
 
-  it("keeps theory and the signs as drawings", () => {
-    for (const course of ["theory", "signs"] as const) {
-      expect(renderToString(<CourseCover course={course} />)).toMatch(/<svg/);
-    }
+  it("shows the signs as the trainer's 3D signs, with their blur", () => {
+    const html = renderToString(<CourseCover course="signs" />);
+    expect(html).toContain(`src="${attr(STILLS.signs.src)}"`);
+    expect(html).toContain(`${attr(STILLS.signs.src2x)} 2400w`);
+    expect(html).toContain("data:image/png;base64,");
+    expect(html).not.toContain("<svg");
+  });
+
+  it("keeps theory a drawing", () => {
+    expect(renderToString(<CourseCover course="theory" />)).toMatch(/<svg/);
   });
 });
