@@ -30,7 +30,7 @@ import {
   AlertTitle,
 } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
-import { SkeletonGroup, SkeletonStat } from "~/components/ui/skeleton";
+import { SkeletonGroup } from "~/components/ui/skeleton";
 import { getPaymentTotals, listBankRequests } from "~/database/billing/school";
 import { getConversion } from "~/database/console/growth";
 import { getLearningMetrics } from "~/database/console/learners";
@@ -204,13 +204,8 @@ export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
       >
         <React.Suspense
           fallback={
-            <SkeletonGroup
-              label="Reading learners"
-              className="grid grid-cols-2 gap-3 lg:grid-cols-3"
-            >
-              {[0, 1, 2].map((i) => (
-                <SkeletonStat key={i} />
-              ))}
+            <SkeletonGroup label="Reading learners">
+              <LearnerTiles active={HELD} signups={HELD} ready={HELD} />
             </SkeletonGroup>
           }
         >
@@ -223,29 +218,11 @@ export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
             }
           >
             {(m) => (
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-                <StatTile
-                  label="Active learners"
-                  icon={LearnerIcon}
-                  value={m.activity.week}
-                  note="practised in the last 7 days"
-                  to="/console/learners?activity=active"
-                />
-                <StatTile
-                  label="Sign-ups"
-                  icon={LearnerIcon}
-                  value={m.growth.signups}
-                  note="in the last 7 days"
-                  to="/console/learners?sort=joined"
-                />
-                <StatTile
-                  label="Ready for the test"
-                  icon={StarIcon}
-                  value={m.outcomes.ready_now}
-                  note="80% readiness or more"
-                  to="/console/insights"
-                />
-              </div>
+              <LearnerTiles
+                active={m.activity.week}
+                signups={m.growth.signups}
+                ready={m.outcomes.ready_now}
+              />
             )}
           </Await>
         </React.Suspense>
@@ -258,13 +235,8 @@ export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
       >
         <React.Suspense
           fallback={
-            <SkeletonGroup
-              label="Reading conversion"
-              className="grid grid-cols-2 gap-3 lg:grid-cols-3"
-            >
-              {[0, 1, 2].map((i) => (
-                <SkeletonStat key={i} />
-              ))}
+            <SkeletonGroup label="Reading conversion">
+              <ConvertingTiles signups={HELD} paid={HELD} converted={HELD} />
             </SkeletonGroup>
           }
         >
@@ -277,29 +249,11 @@ export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
             }
           >
             {(c) => (
-              <div className="grid grid-cols-2 gap-3 *:last:odd:col-span-2 sm:gap-4 lg:grid-cols-3 lg:*:last:odd:col-span-1">
-                <StatTile
-                  label="New learners"
-                  icon={LearnerIcon}
-                  value={c.funnel.signups}
-                  note="made an account"
-                  to="/console/growth"
-                />
-                <StatTile
-                  label="Paid"
-                  icon={WalletIcon}
-                  value={c.funnel.paid}
-                  note="of them bought a pass"
-                  to="/console/growth"
-                />
-                <StatTile
-                  label="Converted"
-                  icon={StarIcon}
-                  value={sayPercent(c.funnel.paid, c.funnel.signups)}
-                  note="new learners who paid"
-                  to="/console/growth"
-                />
-              </div>
+              <ConvertingTiles
+                signups={c.funnel.signups}
+                paid={c.funnel.paid}
+                converted={sayPercent(c.funnel.paid, c.funnel.signups)}
+              />
             )}
           </Await>
         </React.Suspense>
@@ -336,5 +290,84 @@ function MoreLink({ to, children }: { to: string; children: React.ReactNode }) {
         <Icon icon={ArrowRightIcon} size={14} />
       </Link>
     </Button>
+  );
+}
+
+/** A figure's place while it streams: its own height (1em of the tile's type). */
+const HELD = (
+  <span className="dr-skeleton block h-[1em] w-16 rounded-lg bg-line" />
+);
+
+/** "Learners this week": the same tiles waiting (`HELD`) and loaded. */
+function LearnerTiles({
+  active,
+  signups,
+  ready,
+}: {
+  active: React.ReactNode;
+  signups: React.ReactNode;
+  ready: React.ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+      <StatTile
+        label="Active learners"
+        icon={LearnerIcon}
+        value={active}
+        note="practised in the last 7 days"
+        to="/console/learners?activity=active"
+      />
+      <StatTile
+        label="Sign-ups"
+        icon={LearnerIcon}
+        value={signups}
+        note="in the last 7 days"
+        to="/console/learners?sort=joined"
+      />
+      <StatTile
+        label="Ready for the test"
+        icon={StarIcon}
+        value={ready}
+        note="80% readiness or more"
+        to="/console/insights"
+      />
+    </div>
+  );
+}
+
+/** "Converting": the same tiles waiting (`HELD`) and loaded. */
+function ConvertingTiles({
+  signups,
+  paid,
+  converted,
+}: {
+  signups: React.ReactNode;
+  paid: React.ReactNode;
+  converted: React.ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-3 *:last:odd:col-span-2 sm:gap-4 lg:grid-cols-3 lg:*:last:odd:col-span-1">
+      <StatTile
+        label="New learners"
+        icon={LearnerIcon}
+        value={signups}
+        note="made an account"
+        to="/console/growth"
+      />
+      <StatTile
+        label="Paid"
+        icon={WalletIcon}
+        value={paid}
+        note="of them bought a pass"
+        to="/console/growth"
+      />
+      <StatTile
+        label="Converted"
+        icon={StarIcon}
+        value={converted}
+        note="new learners who paid"
+        to="/console/growth"
+      />
+    </div>
   );
 }

@@ -257,6 +257,35 @@
   animation: dr-pulse 1600ms ease-in-out 300ms infinite;
 }
 
+/* A part drawn for real from stand-in figures while its own stream in
+   (SkeletonGhost): its layout is the real one, so nothing moves when the
+   figures land. Every run of text is a bar its own width, pictures and
+   icons are hidden, colours go grey and bars drawn from figures go faint. */
+.dr-ghost {
+  animation: dr-pulse 1600ms ease-in-out 300ms infinite;
+  filter: grayscale(1);
+  pointer-events: none;
+  user-select: none;
+}
+
+.dr-ghost * {
+  color: transparent !important;
+  text-decoration-line: line-through !important;
+  text-decoration-color: var(--color-line) !important;
+  text-decoration-thickness: 0.8em !important;
+  text-decoration-skip-ink: none !important;
+}
+
+.dr-ghost svg,
+.dr-ghost img {
+  visibility: hidden;
+}
+
+.dr-ghost [style*="width"],
+.dr-ghost [style*="height"] {
+  opacity: 0.3;
+}
+
 /* The recall timer. Pure CSS, so nothing re-renders while it runs. */
 .dr-drain {
   transform-origin: left;
@@ -372,6 +401,7 @@ p {
   .dr-flag::after,
   .dr-count,
   .dr-skeleton,
+  .dr-ghost,
   .dr-fill-in [data-slot="progress-indicator"] {
     animation: none;
   }

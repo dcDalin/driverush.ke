@@ -50,6 +50,34 @@ function SkeletonGroup({
   );
 }
 
+/**
+ * A part drawn for real from typical stand-in figures while its own stream
+ * in (owner, 2026-12-05): for a page of tables, charts and tiles whose
+ * shape is fixed but too rich to draw twice. Its layout is the real one,
+ * so nothing moves when the figures land; `.dr-ghost` (`app/motion.css`)
+ * turns each run of text into a bar its own width and greys the rest. It
+ * cannot be clicked or focused (`inert`), and says once what is loading.
+ */
+function SkeletonGhost({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    // The ghost's look needs a box of its own (`contents` would drop its
+    // filter and pulse); the stand-in itself is hidden from screen readers.
+    <SkeletonGroup label={label} className={cn("dr-ghost", className)}>
+      <div aria-hidden inert className="contents">
+        {children}
+      </div>
+    </SkeletonGroup>
+  );
+}
+
 /** Lines of text; the last one shorter, as a paragraph ends. */
 function SkeletonText({
   lines = 3,
@@ -196,6 +224,7 @@ function SkeletonTable({
 export {
   Skeleton,
   SkeletonCard,
+  SkeletonGhost,
   SkeletonGroup,
   SkeletonRows,
   SkeletonStat,

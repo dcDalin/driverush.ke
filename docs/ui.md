@@ -11,7 +11,12 @@ placeholder rule (owner, 2026-12-05):
   jumps: `Skeleton`, `SkeletonText`, `SkeletonCard`, `SkeletonRows`,
   `SkeletonStat`, `SkeletonTable` inside a `SkeletonGroup` that says what is
   loading (`app/components/ui/skeleton.tsx`), usually as `<Streamed>`'s
-  fallback (`docs/forms-and-data.md`, Loading data fast);
+  fallback (`docs/forms-and-data.md`, Loading data fast). Draw what the
+  page already knows for real (titles, labels, names from the frame) and
+  hold as many rows as the answer will have when a count says; a part of
+  fixed shape too rich to draw twice (a console page of charts and tables)
+  waits as `SkeletonGhost`: the real part drawn from typical stand-in
+  figures, every run of text a bar (`.dr-ghost` in `app/motion.css`);
 - a full-screen wait (the 3D board, a lesson, a game, a map) shows the
   **traffic-light loader** (`LoadingPanel`, `TrafficLoader`);
 - a button that waits shows shadcn's **spinner** (`Button isLoading`).

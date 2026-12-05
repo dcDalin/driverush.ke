@@ -23,7 +23,7 @@ import { kes } from "~/components/account/pass-offers";
 import { type BarSeries, GroupedBars } from "~/components/charts/grouped-bars";
 import { PageHeader, Section, StatTile } from "~/components/console/shell";
 import { FilterSelect } from "~/components/list/filter-select";
-import { SkeletonGroup, SkeletonTable } from "~/components/ui/skeleton";
+import { SkeletonGhost } from "~/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -33,11 +33,14 @@ import {
   TableRow,
 } from "~/components/ui/table";
 import {
+  type BuyerChannel,
   type Conversion,
   getConversion,
   getRevenueMonthsAll,
+  type OfferSurfaceName,
   type RevenueMonthAll,
 } from "~/database/console/growth";
+import { countConsoleSchools } from "~/database/console/queries";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { consoleGate, GATED } from "~/lib/console/gate.server";
 import {
@@ -78,12 +81,19 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   const { period } = InsightsPeriodSchema.parse(
     Object.fromEntries(url.searchParams),
   );
-  // Not awaited: the page draws, the numbers stream in.
+  // Not awaited: the page draws, the numbers stream in. Only the count of
+  // schools past set-up is waited for (one quick count): the waiting
+  // Schools table holds that many rows (owner, 2026-12-05).
+  const conversion = getConversion(supabase, Number(period));
+  const months = getRevenueMonthsAll(supabase, 6);
+  for (const read of [conversion, months]) read.catch(() => undefined);
+  const counts = await countConsoleSchools(supabase);
   return data(
     {
       period,
-      conversion: getConversion(supabase, Number(period)),
-      months: getRevenueMonthsAll(supabase, 6),
+      conversion,
+      months,
+      liveSchools: counts.total - counts.setup,
     },
     { headers },
   );
@@ -112,12 +122,60 @@ const MONEY: BarSeries[] = [
   },
 ];
 
-function Waiting({ label }: { label: string }) {
-  return (
-    <SkeletonGroup label={label}>
-      <SkeletonTable rows={4} cols={4} />
-    </SkeletonGroup>
-  );
+/**
+ * Typical figures for the parts drawn as ghosts while the real ones stream
+ * (`SkeletonGhost`): the same steps, offers, ways in, months and as many
+ * schools as are live, so each part waits in its real shape.
+ */
+function standInConversion(days: number, schools: number): Conversion {
+  return {
+    days,
+    funnel: {
+      signups: 1200,
+      started: 900,
+      offered: 600,
+      checkout: 120,
+      paid: 90,
+      median_days_to_pay: 3,
+    },
+    surfaces: (Object.keys(SURFACE_LABELS) as OfferSurfaceName[]).map(
+      (surface) => ({ surface, shown: 300, bought_7d: 20 }),
+    ),
+    channels: (Object.keys(CHANNEL_LABELS) as BuyerChannel[]).map(
+      (channel) => ({ channel, buyers: 20, passes: 24, revenue_kes: 28800 }),
+    ),
+    checkouts: { started: 120, paid: 90, waiting: 10, failed: 20 },
+    schools: Array.from({ length: schools }, (_, i) => ({
+      school_id: String(i),
+      name: "A driving school",
+      slug: "",
+      status: "active",
+      students: 40,
+      passes: 12,
+      revenue_kes: 14400,
+      driverush_kes: 3600,
+      deal_kes: 300,
+      last_active_at: null,
+    })),
+  };
+}
+
+function standInMonths(): RevenueMonthAll[] {
+  const now = new Date();
+  return Array.from({ length: 6 }, (_, i) => {
+    const day = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5 + i, 1),
+    );
+    return {
+      month: day.toISOString().slice(0, 10),
+      own_passes: 40,
+      school_passes: 60,
+      revenue_kes: 120000,
+      driverush_kes: 60000,
+      schools_kes: 50000,
+      avg_school_cut: 300,
+    };
+  });
 }
 
 const failed = (
@@ -414,9 +472,51 @@ function Schools({ c }: { c: Conversion }) {
   );
 }
 
+const CONVERSION = "flex flex-col gap-10 sm:gap-12";
+
+/** Converting, then where offers work beside how buyers came. */
+function ConversionSections({ c }: { c: Conversion }) {
+  return (
+    <>
+      <Section
+        title="Converting"
+        description={`Learners who signed up in the last ${c.days} days, and how far each got.`}
+      >
+        <FunnelBody c={c} />
+      </Section>
+      <div className="grid gap-x-8 gap-y-10 *:min-w-0 sm:gap-y-12 xl:grid-cols-2">
+        <Section
+          title="Where offers work"
+          description={`Learners shown each offer in ${c.days} days, and who bought a pass within 7 days of first seeing it.`}
+        >
+          <Surfaces c={c} />
+        </Section>
+        <Section
+          title="How buyers came"
+          description={`Passes paid in ${c.days} days, by how the buyer came to DriveRush.`}
+        >
+          <Channels c={c} />
+        </Section>
+      </div>
+    </>
+  );
+}
+
+function SchoolsSection({ c }: { c: Conversion }) {
+  return (
+    <Section
+      title="Schools"
+      description={`Live schools, best sellers in the last ${c.days} days first: current students, passes, money, DriveRush's cut and the deal in force.`}
+    >
+      <Schools c={c} />
+    </Section>
+  );
+}
+
 export default function ConsoleGrowth({ loaderData }: Route.ComponentProps) {
   if ("gated" in loaderData) return null;
-  const { conversion, months, period } = loaderData;
+  const { conversion, months, period, liveSchools } = loaderData;
+  const standIn = standInConversion(Number(period), liveSchools);
   return (
     <>
       <PageHeader
@@ -433,31 +533,16 @@ export default function ConsoleGrowth({ loaderData }: Route.ComponentProps) {
       />
       <React.Suspense
         key={period}
-        fallback={<Waiting label="Reading the funnel" />}
+        fallback={
+          <SkeletonGhost label="Reading the funnel" className={CONVERSION}>
+            <ConversionSections c={standIn} />
+          </SkeletonGhost>
+        }
       >
         <Await resolve={conversion} errorElement={failed}>
           {(c) => (
-            <div className="flex flex-col gap-10 sm:gap-12">
-              <Section
-                title="Converting"
-                description={`Learners who signed up in the last ${c.days} days, and how far each got.`}
-              >
-                <FunnelBody c={c} />
-              </Section>
-              <div className="grid gap-x-8 gap-y-10 *:min-w-0 sm:gap-y-12 xl:grid-cols-2">
-                <Section
-                  title="Where offers work"
-                  description={`Learners shown each offer in ${c.days} days, and who bought a pass within 7 days of first seeing it.`}
-                >
-                  <Surfaces c={c} />
-                </Section>
-                <Section
-                  title="How buyers came"
-                  description={`Passes paid in ${c.days} days, by how the buyer came to DriveRush.`}
-                >
-                  <Channels c={c} />
-                </Section>
-              </div>
+            <div className={CONVERSION}>
+              <ConversionSections c={c} />
             </div>
           )}
         </Await>
@@ -467,7 +552,13 @@ export default function ConsoleGrowth({ loaderData }: Route.ComponentProps) {
         title="Money by month"
         description="The last 6 months: every pass paid, what DriveRush kept and what schools earned."
       >
-        <React.Suspense fallback={<Waiting label="Reading the money" />}>
+        <React.Suspense
+          fallback={
+            <SkeletonGhost label="Reading the money">
+              <MoneyBody months={standInMonths()} />
+            </SkeletonGhost>
+          }
+        >
           <Await resolve={months} errorElement={failed}>
             {(m) => <MoneyBody months={m} />}
           </Await>
@@ -476,17 +567,14 @@ export default function ConsoleGrowth({ loaderData }: Route.ComponentProps) {
 
       <React.Suspense
         key={`schools-${period}`}
-        fallback={<Waiting label="Reading the schools" />}
+        fallback={
+          <SkeletonGhost label="Reading the schools">
+            <SchoolsSection c={standIn} />
+          </SkeletonGhost>
+        }
       >
         <Await resolve={conversion} errorElement={failed}>
-          {(c) => (
-            <Section
-              title="Schools"
-              description={`Live schools, best sellers in the last ${c.days} days first: current students, passes, money, DriveRush's cut and the deal in force.`}
-            >
-              <Schools c={c} />
-            </Section>
-          )}
+          {(c) => <SchoolsSection c={c} />}
         </Await>
       </React.Suspense>
 
