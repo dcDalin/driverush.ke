@@ -1,0 +1,89 @@
+/* `<Match>`: the links drawn between paired cards, and the cards' moves.
+   Each link is an SVG path with `pathLength="1"`, so one dash draws it. */
+
+/* A pair locks in: its link draws from the left card to the right one,
+   then its arrowhead lands. */
+.match-link {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: match-draw 460ms var(--ease-out-quart) forwards;
+}
+.match-head {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: match-head 260ms var(--ease-snap) 360ms forwards;
+}
+
+/* A wrong pairing: a red line snaps across and fades. */
+.match-miss {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation:
+    match-draw 200ms var(--ease-out-quart) forwards,
+    match-fade 420ms ease-in 320ms forwards;
+}
+
+/* The card just matched gives a small bump as it locks. */
+.match-lock {
+  animation: match-lock 380ms var(--ease-snap);
+}
+
+/* The dot on the card in hand pulses: the link starts here. */
+.match-port-live::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  animation: match-ping 1.2s var(--ease-out-quart) infinite;
+}
+
+@keyframes match-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes match-head {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes match-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes match-lock {
+  40% {
+    transform: scale(1.035);
+  }
+}
+@keyframes match-ping {
+  from {
+    opacity: 0.7;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .match-link,
+  .match-head {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  .match-lock,
+  .match-port-live::after {
+    animation: none;
+  }
+}
