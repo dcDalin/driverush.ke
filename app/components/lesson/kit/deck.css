@@ -1,46 +1,43 @@
-/* The lesson decks (`<Swipe>`, `<Sort>`). Each card is a card, not a box: a rounded face on
-   the tile colour, a thin frame set in from its edge as on a playing card,
-   the tile's lip under it and a soft shadow on the table, deeper while it
-   is held. */
+/* The lesson cards (`<Swipe>`, `<Sort>`, `<Match>`). Each card is a card,
+   not a box: a rounded face on the tile colour, a thin frame set in from
+   its edge as on a playing card, the tile's lip under it and a soft shadow
+   on the table, deeper while it is held. Its parts are variables, so a
+   state changes one of them: `--deck-edge` (and `--deck-ring`, its
+   width), `--deck-tint` over the face, `--deck-lip`, `--deck-drop`. */
 .deck-card {
   --deck-edge: color-mix(in oklab, var(--ink) 10%, transparent);
+  --deck-ring: 1px;
+  --deck-tint: transparent;
   --deck-sheen: rgb(255 255 255 / 0.7);
+  --deck-inset: 0 0 0 0 transparent;
+  --deck-lip: var(--tile-lip);
+  --deck-lip-h: 4px;
+  --deck-drop: var(--elev-3);
   border-radius: 22px;
   background:
     radial-gradient(120% 80% at 0% 0%, var(--deck-sheen), transparent 55%),
-    var(--tile);
+    linear-gradient(var(--deck-tint), var(--deck-tint)), var(--tile);
   box-shadow:
-    0 0 0 1px var(--deck-edge),
-    0 4px 0 0 var(--tile-lip),
-    var(--elev-3);
-  transition: box-shadow 180ms var(--ease-snap);
+    var(--deck-inset),
+    0 0 0 var(--deck-ring) var(--deck-edge),
+    0 var(--deck-lip-h) 0 0 var(--deck-lip),
+    var(--deck-drop);
+  transition:
+    box-shadow 180ms var(--ease-snap),
+    background-color 180ms var(--ease-snap);
 }
 .dark .deck-card {
   --deck-edge: rgb(255 255 255 / 0.07);
   --deck-sheen: rgb(255 255 255 / 0.05);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 0 0 1px var(--deck-edge),
-    0 4px 0 0 var(--tile-lip),
-    var(--elev-3);
+  --deck-inset: inset 0 1px 0 rgb(255 255 255 / 0.06);
 }
 
 /* Held: it lifts off the deck. */
 .deck-card[data-held] {
-  box-shadow:
-    0 0 0 1px var(--deck-edge),
-    0 4px 0 0 var(--tile-lip),
-    var(--elev-4);
-}
-.dark .deck-card[data-held] {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 0 0 1px var(--deck-edge),
-    0 4px 0 0 var(--tile-lip),
-    var(--elev-4);
+  --deck-drop: var(--elev-4);
 }
 
-/* Swiped the wrong way: its edge turns red until it goes. */
+/* Swiped or sorted the wrong way: its edge turns red until it goes. */
 .deck-card[data-miss] {
   --deck-edge: var(--danger-line);
 }
@@ -139,6 +136,97 @@
   }
 }
 
+/* `<Match>`'s cards: smaller, laid out in two columns. Dealt onto the
+   table one by one; the card in hand lifts and leans towards the other
+   column; a matched pair settles flat in its colour (`--deck-hue`, set on
+   the card); a pairing tried and found wrong is an empty outline. */
+.deck-card.deck-card-sm {
+  --deck-lip-h: 3px;
+  --deck-drop: var(--elev-2);
+  border-radius: 16px;
+  transition:
+    box-shadow 180ms var(--ease-snap),
+    translate 260ms var(--deck-spring),
+    rotate 260ms var(--deck-spring),
+    scale 260ms var(--deck-spring);
+  --deck-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+.deck-card-sm .deck-card-frame {
+  inset: 5px;
+  border-radius: 11px;
+}
+@media (hover: hover) {
+  .deck-card-sm:not(:disabled, [data-matched], [aria-pressed="true"]):hover {
+    translate: 0 -2px;
+    --deck-drop: var(--elev-3);
+  }
+}
+.deck-card-sm[aria-pressed="true"],
+.deck-card-sm[data-over] {
+  --deck-edge: var(--info);
+  --deck-ring: 2px;
+  --deck-tint: color-mix(in oklab, var(--info) 14%, transparent);
+  --deck-lip: var(--tile-picked-lip);
+  --deck-drop: var(--elev-4);
+  translate: 0 -5px;
+  scale: 1.03;
+  rotate: var(--deck-lean, -1.5deg);
+}
+.deck-card-sm[data-over] {
+  scale: 1.06;
+}
+.deck-card-sm[data-matched] {
+  --deck-edge: var(--deck-hue);
+  --deck-ring: 2px;
+  --deck-tint: color-mix(in oklab, var(--deck-hue) 14%, transparent);
+  --deck-lip: color-mix(in oklab, var(--deck-hue) 45%, var(--tile-lip));
+  --deck-lip-h: 2px;
+  --deck-drop: var(--elev-1);
+}
+.deck-card-sm[data-ruled] {
+  --deck-edge: transparent;
+  --deck-lip-h: 0px;
+  --deck-drop: 0 0 0 0 transparent;
+  --deck-inset: 0 0 0 0 transparent;
+  background: transparent;
+  outline: 2px dashed var(--line);
+  outline-offset: -2px;
+}
+.deck-card-sm[data-ruled] .deck-card-frame {
+  display: none;
+}
+.deck-card-sm[data-wrong] {
+  --deck-edge: var(--danger-line);
+  --deck-ring: 2px;
+  --deck-tint: var(--danger-soft);
+}
+/* Being dragged: what stays behind is its place, faded. */
+.deck-card-sm[data-lifted] {
+  opacity: 0.45;
+  --deck-drop: 0 0 0 0 transparent;
+}
+/* The copy that rides above the finger. */
+.deck-card-sm.deck-ghost {
+  --deck-edge: var(--info);
+  --deck-ring: 2px;
+  --deck-tint: color-mix(in oklab, var(--info) 14%, transparent);
+  --deck-lip: var(--tile-picked-lip);
+  --deck-drop: 0 18px 36px -10px rgb(11 13 18 / 0.35), var(--elev-4);
+}
+
+.deck-dealt {
+  animation: deck-deal-sm 460ms var(--ease-out-quart) backwards;
+  animation-delay: calc(var(--deck-i, 0) * 45ms);
+}
+@keyframes deck-deal-sm {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+    rotate: var(--deck-deal-r, -4deg);
+    scale: 0.92;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .deck-card {
     transition: none;
@@ -150,6 +238,12 @@
   }
   .deck-slot[data-dealt],
   .deck-card[data-flying] {
+    animation: none;
+  }
+  .deck-card.deck-card-sm {
+    transition: none;
+  }
+  .deck-dealt {
     animation: none;
   }
 }

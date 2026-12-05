@@ -14,6 +14,7 @@
  *       <Pair left="Red circle" right="An order you must obey" />
  *     </Match>
  */
+import "./deck.css";
 import "./match.css";
 
 import {
@@ -48,38 +49,38 @@ import { cue } from "./use-question";
 
 /**
  * Each matched pair's colour, from the house voices (Gonasi gave each pair
- * one too): the cards, their dots, the link between them and the pip in
- * the count. No red (a wrong pair), and blue last (the card in hand is
+ * one too): the cards (`--deck-hue`, `deck.css`), their dots, the link
+ * between them and the pip in the count. No red (a wrong pair), and blue last (the card in hand is
  * blue). Written out whole so the classes are built.
  */
 const PAIR_COLOURS = [
   {
-    card: "border-magenta bg-magenta/12",
+    hue: "var(--magenta)",
     port: "border-magenta bg-magenta",
     line: "text-magenta",
   },
   {
-    card: "border-amber bg-amber/15",
+    hue: "var(--amber)",
     port: "border-amber bg-amber",
     line: "text-amber",
   },
   {
-    card: "border-route-cyan bg-route-cyan/12",
+    hue: "var(--route-cyan)",
     port: "border-route-cyan bg-route-cyan",
     line: "text-route-cyan",
   },
   {
-    card: "border-kenya-green bg-kenya-green/12",
+    hue: "var(--kenya-green)",
     port: "border-kenya-green bg-kenya-green",
     line: "text-kenya-green",
   },
   {
-    card: "border-olive bg-olive/15",
+    hue: "var(--olive)",
     port: "border-olive bg-olive",
     line: "text-olive",
   },
   {
-    card: "border-plate-blue bg-plate-blue/12",
+    hue: "var(--plate-blue)",
     port: "border-plate-blue bg-plate-blue",
     line: "text-plate-blue",
   },
@@ -351,7 +352,7 @@ export function Match({
     );
   };
 
-  const card = (side: Side, pair: number) => {
+  const card = (side: Side, pair: number, row: number) => {
     if (!pairs[pair]) return null;
     const colour = colourOf(pair);
     const picked = pick?.side === side && pick.pair === pair;
@@ -363,27 +364,42 @@ export function Match({
       shake !== null &&
       (side === "left" ? shake.left : shake.right) === pair;
     return (
-      <MatchCard
-        key={`${side}-${pair}-${shaking ? shake.n : 0}`}
-        id={cardId(side, pair)}
-        side={side}
-        cardRef={(el) => {
+      // Dealt onto the table one by one, row by row (`deck.css`); the card
+      // in it is new on each shake, its place on the table is not.
+      <div
+        key={`${side}-${pair}`}
+        // Measured for the links: the card fills it, and the card's own
+        // moves (dealt in, lifted, shaken) do not move it.
+        ref={(el) => {
           if (el) cardRefs.current.set(`${side}-${pair}`, el);
           else cardRefs.current.delete(`${side}-${pair}`);
         }}
-        label={labelOf(cardId(side, pair))}
-        colour={colour}
-        picked={picked}
-        ruled={ruled}
-        open={open}
-        shaking={shaking}
-        disabled={!active || Boolean(colour) || ruled}
-        // Only the other side's open cards take a drop.
-        droppable={open && dragging !== null}
-        onTap={() => tap(side, pair)}
+        className="deck-dealt grid"
+        style={
+          {
+            "--deck-i": row * 2 + (side === "right" ? 1 : 0),
+            "--deck-deal-r": side === "left" ? "-4deg" : "4deg",
+          } as React.CSSProperties
+        }
       >
-        {labelNode(side, pair)}
-      </MatchCard>
+        <MatchCard
+          key={`${side}-${pair}-${shaking ? shake.n : 0}`}
+          id={cardId(side, pair)}
+          side={side}
+          label={labelOf(cardId(side, pair))}
+          colour={colour}
+          picked={picked}
+          ruled={ruled}
+          open={open}
+          shaking={shaking}
+          disabled={!active || Boolean(colour) || ruled}
+          // Only the other side's open cards take a drop.
+          droppable={open && dragging !== null}
+          onTap={() => tap(side, pair)}
+        >
+          {labelNode(side, pair)}
+        </MatchCard>
+      </div>
     );
   };
 
@@ -498,16 +514,19 @@ export function Match({
           </svg>
           {lefts.map((l, row) => (
             <React.Fragment key={row}>
-              {card("left", l)}
-              {card("right", rights[row] ?? row)}
+              {card("left", l, row)}
+              {card("right", rights[row] ?? row, row)}
             </React.Fragment>
           ))}
           <DragCable boardRef={boardRef} boxes={boxes} />
         </div>
         <DragOverlay dropAnimation={null} modifiers={[aboveTheFinger]}>
           {dragging ? (
-            <div className="lt-tile match-ghost flex size-full min-h-14 items-center justify-center rounded-soft border-2 border-state-now bg-tile-picked px-3 py-2.5 text-center leading-snug font-semibold text-ink shadow-stamp-md">
-              {labelNode(dragging.side, dragging.pair)}
+            <div className="lt-tile deck-card deck-card-sm deck-ghost match-ghost relative flex size-full min-h-16 items-center justify-center px-3 py-2.5 text-center leading-snug font-semibold text-ink">
+              <span aria-hidden className="deck-card-frame" />
+              <span className="relative">
+                {labelNode(dragging.side, dragging.pair)}
+              </span>
             </div>
           ) : null}
         </DragOverlay>
@@ -523,7 +542,6 @@ export function Match({
 function MatchCard({
   id,
   side,
-  cardRef,
   label,
   colour,
   picked,
@@ -537,7 +555,6 @@ function MatchCard({
 }: {
   id: string;
   side: Side;
-  cardRef: (el: HTMLButtonElement | null) => void;
   label: string;
   colour: (typeof PAIR_COLOURS)[number] | undefined;
   picked: boolean;
@@ -557,7 +574,6 @@ function MatchCard({
       ref={(el) => {
         drag.setNodeRef(el);
         drop.setNodeRef(el);
-        cardRef(el);
       }}
       {...drag.listeners}
       type="button"
@@ -567,20 +583,31 @@ function MatchCard({
       disabled={disabled}
       onClick={onTap}
       data-nudge-target={picked || colour ? undefined : ""}
+      data-matched={colour ? "" : undefined}
+      data-ruled={ruled || undefined}
+      data-wrong={shaking || undefined}
+      data-over={over || undefined}
+      data-lifted={drag.isDragging || undefined}
+      style={
+        {
+          "--deck-hue": colour?.hue,
+          // The card in hand leans towards the other column.
+          "--deck-lean": side === "left" ? "-1.5deg" : "1.5deg",
+        } as React.CSSProperties
+      }
       className={cn(
-        // `touch-none`: on a phone a finger on a card drags it, not the page.
-        "lt-tile relative h-auto min-h-14 w-full touch-none justify-center gap-2 border-2 bg-tile px-3 py-2.5 text-center leading-snug font-semibold whitespace-normal select-none lip-tile hover:bg-tile-hover focus-visible:outline-state-now disabled:opacity-100 [&_img]:pointer-events-none",
-        picked &&
-          "-translate-y-0.5 border-state-now bg-tile-picked lip-tile-picked hover:bg-tile-picked",
-        drag.isDragging && "opacity-60",
-        over && "scale-[1.04] border-state-now bg-tile-picked lip-tile-picked",
-        colour && cn(colour.card, "match-lock text-ink shadow-none"),
-        ruled &&
-          "border-dashed border-line bg-transparent text-ink-3 shadow-none disabled:opacity-60",
-        shaking && "dr-shake border-danger-line bg-tile-wrong",
+        // `touch-none`: on a phone a finger on a card drags it, not the
+        // page. The card's look and its states are `deck.css`'s.
+        "lt-tile deck-card deck-card-sm relative h-auto min-h-16 w-full touch-none justify-center gap-2 border-0 px-3 py-2.5 text-center leading-snug font-semibold whitespace-normal text-ink select-none focus-visible:outline-state-now disabled:opacity-100 [&_img]:pointer-events-none",
+        colour && "match-lock",
+        ruled && "text-ink-3 disabled:opacity-60",
+        shaking && "dr-shake",
       )}
     >
-      {children}
+      <span aria-hidden className="deck-card-frame" />
+      <span className="relative flex min-w-0 items-center justify-center gap-2">
+        {children}
+      </span>
       <span
         aria-hidden
         className={cn(
