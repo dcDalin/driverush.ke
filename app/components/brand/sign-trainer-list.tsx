@@ -3,6 +3,8 @@
  * and one way in each. Home shows them as plain rows under the board. The
  * Signs page gives each a Start button, the first of them the main one.
  */
+import "./sign-progress.css";
+
 import { Link } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
@@ -58,7 +60,13 @@ export function SignTrainerList({
                 <span className="block font-display text-[17px] leading-tight font-semibold tracking-tight">
                   {game.title}
                 </span>
-                <span className="mt-1 block text-[14px] leading-snug text-ink-3">
+                {/* Held as one skeleton line for a returning learner
+                    until the progress is read (`sign-progress.css`). */}
+                <span
+                  data-signs-line={game.slug}
+                  data-ready={progress ? "" : undefined}
+                  className="mt-1 block text-[14px] leading-snug text-ink-3"
+                >
                   {started
                     ? `${counts.known} known · ${counts.learning} learning${counts.due > 0 ? ` · ${counts.due} due` : ""}`
                     : game.blurb}
@@ -106,6 +114,18 @@ export function SignTrainerList({
           );
         })}
       </ul>
+      {/* Before the streak is read (a public page, drawn for a first
+          visit): its line's place, shown only when the head script saw a
+          live streak on this phone (`sign-progress.css`). */}
+      {streak === null ? (
+        <p
+          aria-hidden
+          data-streak-hold
+          className="m-0 mt-3 h-[19.5px] items-center justify-center"
+        >
+          <span className="dr-skeleton block h-3 w-40 rounded-full bg-line" />
+        </p>
+      ) : null}
       {/* Only for returning learners, so a first visit stays all action. */}
       {streak && streak.days > 0 && (
         <p className="m-0 mt-3 text-center text-[13px] font-semibold text-ink-2">

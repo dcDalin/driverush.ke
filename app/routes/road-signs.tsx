@@ -1,3 +1,5 @@
+import "~/components/brand/sign-progress.css";
+
 import { Link } from "react-router";
 
 import { Callout } from "~/components/brand/callout";
@@ -146,20 +148,29 @@ function SignsStart() {
       )
     : 0;
   const started = progress ? Object.keys(progress.pelican).length > 0 : false;
+  // Until the phone's progress is read (`progress` is null on the server
+  // and while the page wakes), a returning learner sees this card's words
+  // and numbers as skeletons, not a first visit's (`sign-progress.css`).
   return (
-    <CourseStart
-      course="signs"
-      href={trainerHref(SIGN_GAMES[0]?.to ?? "/road-signs/pelican", {
-        go: true,
-      })}
-      label={started ? "Continue the signs" : `Start ${ROUND_SIZE} signs`}
-      progress={{
-        next: started ? "Signs you know" : `Your first ${ROUND_SIZE} signs`,
-        done: known,
-        total: SIGN_COUNT,
-        unit: "Signs",
-      }}
-    />
+    <div data-signs-start data-ready={progress ? "" : undefined}>
+      <CourseStart
+        course="signs"
+        href={trainerHref(SIGN_GAMES[0]?.to ?? "/road-signs/pelican", {
+          go: true,
+        })}
+        label={
+          <span data-signs-label>
+            {started ? "Continue the signs" : `Start ${ROUND_SIZE} signs`}
+          </span>
+        }
+        progress={{
+          next: started ? "Signs you know" : `Your first ${ROUND_SIZE} signs`,
+          done: known,
+          total: SIGN_COUNT,
+          unit: "Signs",
+        }}
+      />
+    </div>
   );
 }
 

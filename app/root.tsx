@@ -49,6 +49,7 @@ import { privateAnswers } from "~/lib/server/private-answers.server";
 import { sameOriginPosts } from "~/lib/server/same-origin.server";
 import { securityHeaders } from "~/lib/server/security-headers.server";
 import { serverTiming } from "~/lib/server/server-timing.server";
+import { SIGNS_INIT_SCRIPT } from "~/lib/signs-hint";
 import { absUrl, appMeta, SITE } from "~/lib/site";
 import {
   THEME_COLOR_SCRIPT,
@@ -263,6 +264,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* A learner who has started the board course: marked before first
             paint, so the page opens as theirs (`course-label.css`). */}
         <script dangerouslySetInnerHTML={{ __html: BOARD_INIT_SCRIPT }} />
+        {/* The same for the road signs (`~/lib/signs-hint.ts`). */}
+        <script dangerouslySetInnerHTML={{ __html: SIGNS_INIT_SCRIPT }} />
         <Meta />
         {/* After <Meta />, so the landing page view has the page's title. */}
         {env.APP_ENV !== "test" && (

@@ -1,0 +1,54 @@
+/*
+ * The road signs for a learner whose phone has sign progress (the head
+ * script marks <html data-signs="pelican 3d">, `~/lib/signs-hint.ts`). The
+ * signs page is drawn for a first visit, so until it has read their
+ * progress (`data-ready`), what would flip shows as a skeleton instead
+ * (owner, 2026-12-05).
+ */
+
+/* The course card (`road-signs.tsx`): its words, the count and the bar. */
+html[data-signs] [data-signs-start]:not([data-ready]) [data-course-progress],
+/*
+ * A trainer's line (`sign-trainer-list.tsx`): a first visit's blurb, but
+ * one line of counts ("12 known · 3 learning") once that trainer is begun.
+ * Only the trainers the hint names; the others keep their blurb.
+ */
+html[data-signs~="pelican"] [data-signs-line="pelican"]:not([data-ready]),
+html[data-signs~="3d"] [data-signs-line="3d"]:not([data-ready]) {
+  border-radius: 9999px;
+  background-color: var(--color-line);
+  color: transparent;
+  animation: dr-pulse 1600ms ease-in-out 300ms infinite;
+}
+
+html[data-signs] [data-signs-start]:not([data-ready]) [data-course-progress] *,
+html[data-signs] [data-signs-start]:not([data-ready]) [data-signs-label] {
+  visibility: hidden;
+}
+
+/* A trainer's line held at one 14px line, snug. */
+html[data-signs~="pelican"] [data-signs-line="pelican"]:not([data-ready]),
+html[data-signs~="3d"] [data-signs-line="3d"]:not([data-ready]) {
+  height: 19.25px;
+  width: 60%;
+  overflow: hidden;
+}
+
+/*
+ * The streak's line under the trainers ("7 days in a row"), held for a
+ * streak the head script saw alive (`<html data-streak>`); otherwise none.
+ */
+[data-streak-hold] {
+  display: none;
+}
+html[data-streak] [data-streak-hold] {
+  display: flex;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-signs] [data-signs-start]:not([data-ready]) [data-course-progress],
+  html[data-signs~="pelican"] [data-signs-line="pelican"]:not([data-ready]),
+  html[data-signs~="3d"] [data-signs-line="3d"]:not([data-ready]) {
+    animation: none;
+  }
+}
