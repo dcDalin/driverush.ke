@@ -5,7 +5,7 @@
  * For looking at a block on a phone before a lesson uses it, and for
  * photographing it. Development only: a build answers 404.
  *
- *   ?only=<Tag>   just that block (Swipe, Sort, Order, FillBlank, TypeIn, Match, FocusQuiz,
+ *   ?only=<Tag>   just that block (Swipe, Sort, Order, FillBlank, TrueFalse, TypeIn, Match, FocusQuiz,
  *                 Estimate, LaneRoutes, KeepLeft)
  *   &answered=1   the block shown answered (as the authoring preview does)
  */
@@ -49,6 +49,7 @@ const {
   FillBlank,
   Blank,
   Chip,
+  TrueFalse,
   Item,
   TypeIn,
   Match,
@@ -180,6 +181,21 @@ const SAMPLES: Sample[] = [
           overtaking
         </Chip>
       </FillBlank>
+    ),
+  },
+  {
+    tag: "TrueFalse",
+    id: "true-false",
+    body: (
+      <TrueFalse
+        id="true-false"
+        answer="false"
+        because="You go round the island, never over it, even with the roundabout empty."
+        why="The traffic island controls how vehicles move round the roundabout: keep left and go round it clockwise (handbook, p. 11)."
+      >
+        The roundabout is empty, so you may cut across the island to reach your
+        exit sooner.
+      </TrueFalse>
     ),
   },
   {
