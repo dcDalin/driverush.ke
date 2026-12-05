@@ -181,6 +181,8 @@ async function main() {
     gen,
     `// Written by \`npm run scenes:posters\`. Do not edit.\n\nexport const POSTERS: Readonly<Record<string, Readonly<Record<string, string>>>> = ${JSON.stringify(sorted, null, 2)};\n`,
   );
+  // As Prettier would write it, so `npm run check` stays clean.
+  execFileSync("npx", ["prettier", "--write", gen], { stdio: "ignore" });
 }
 
 await main();

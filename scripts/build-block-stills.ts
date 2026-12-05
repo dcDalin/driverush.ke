@@ -163,3 +163,5 @@ writeFileSync(
   gen,
   `// Written by \`npm run scenes:stills\`. Do not edit.\n\n/** A scene block's opening still, by page path and block id. */\nexport const BLOCK_STILLS: Readonly<Record<string, string>> = ${JSON.stringify(sorted, null, 2)};\n`,
 );
+// As Prettier would write it, so `npm run check` stays clean.
+execFileSync("npx", ["prettier", "--write", gen], { stdio: "ignore" });

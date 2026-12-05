@@ -580,6 +580,7 @@ each vehicle's numbers.
   billboard, else the visit's school (its banner, or its logo and name),
   else DriveRush. Stills are taken with `?promos=off`, so theirs carry
   DriveRush. Counted as `sponsorShown(…, "billboard")` or `promoShown`.
+
 - **Close shots** bring the camera's near plane in with them
   (`director.tsx`, `fitNear`): a wide framing's near plane, metres out,
   cut the car's body and the road away when the opening came down to it.

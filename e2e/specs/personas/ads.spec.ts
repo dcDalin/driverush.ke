@@ -17,7 +17,9 @@ import { open } from "../../support/flows";
 import { expect, test } from "../../support/personas";
 import { say } from "../../support/teach";
 
-const LESSON = "/theory/what-happens-next/read-the-road-ahead";
+// A free lesson whose first street is a trading centre: a street of houses
+// has no billboard and no duka board, so no ad (`placesForBuildings`).
+const LESSON = "/theory/signs-and-signals/warning-signs";
 const FREE_DRIVE = "/model-town-board/play?free=1";
 const STREET_AD = /\/promo-media\/[^/]+\/(billboard|shop_board)\//;
 const BOARD_AD = /\/promo-media\/[^/]+\/(top_board|banner)\//;
