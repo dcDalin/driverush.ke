@@ -93,6 +93,11 @@ function Scene({ name, scene }: { name: string; scene: StreetScene }) {
       scene={shown}
       play={{
         run,
+        // An outcome's own signals (`signalsFor`) show with it.
+        outcome:
+          which === "story" || which === "led" || which === "tap"
+            ? null
+            : which,
         key: `${name}:${which}:${key}`,
         startAt: at && !end ? Number(at) : 0,
         paused: at !== null && !end,

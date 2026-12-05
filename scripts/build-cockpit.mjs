@@ -4,15 +4,17 @@
  * learner sees and works from the driver's seat, out of a downloaded model
  * (who made it, and its licence: docs/asset-rights.md).
  *
- * The source is the "Volvo S90 Recharge" by lazercar (CC BY 4.0), a
- * left-hand-drive automatic. Kenya drives on the left, so the cabin is
- * turned over across the car into a right-hand-drive one. What must not be
- * turned over is slid across instead: the pedals (brake left of the
- * accelerator in every car) and the steering wheel (its buttons and badge
- * read as made). Lettering on what was turned over is put right in the
- * pictures themselves (`unmirrorLabels`). The stalks are turned over with
- * the rest, which leaves the indicators on the right, as on the Japanese
- * cars most Kenyans drive.
+ * The source is the "2014 Toyota Corolla E180 EU (with interior)" by Armored
+ * Wave (CC BY 4.0), a left-hand-drive CVT automatic, the board's saloon.
+ * Kenya drives on the left, so the cabin is turned over across the car into
+ * a right-hand-drive one. What must not be turned over is slid across
+ * instead: the pedals (brake left of the accelerator in every car), the
+ * steering wheel and the dials (their numbers and badge read as made).
+ * Lettering on what was turned over is put right in the pictures
+ * themselves (`unmirrorLabels`). The stalks are turned over with the rest,
+ * which leaves the indicators on the right, as on the Japanese cars most
+ * Kenyans drive. A manual's lever and clutch are not in the source: the
+ * app draws them (`app/components/lesson/cabin/made-parts.tsx`).
  *
  * Written to public/assets/lesson/cabin/ as cabin.<hash>.glb (high tier)
  * and cabin-low.<hash>.glb (low tier), and their names to
@@ -29,20 +31,23 @@
  *                   toward the driver
  *   pedal_brake, pedal_accel   node at the pedal's hinge, x across the car
  *   stalk_indicator, stalk_wiper   node where the stalk meets the column
- *   selector        the automatic's gear selector, node at its foot
- *   seat            the driver's seat, node at the middle of its runners
+ *   selector        the CVT's gear selector, node at its foot
+ *   handbrake       the handbrake lever, node at the back of it
+ *   seat            the driver's seat, node at the middle of its runners;
+ *                   seat_back under it (node at the recline), headrest
+ *                   under that
  *   belt            the driver's belt as it hangs on the pillar
- *   mirror_rear     the rear-view mirror, node where it hangs
- *   mirror_left, mirror_right   the door mirrors' glass, node mid-glass,
- *                   z the way the glass faces
- *   cluster, screen the instrument screen and the centre screen (the app
- *                   draws on them)
- *   anchor_clutch, anchor_shifter, anchor_handbrake   bare nodes where the
- *                   parts made in code go (made-parts.tsx)
- * and `extras.eye` on the root: the driver's eyes.
+ *   needle, revs    the speedometer's and rev counter's needles, node on
+ *                   the pin, z out of the dial
+ *   cluster         the dials' faces and the screen between them
+ *   mirror_rear, mirror_left, mirror_right   the mirrors' glass, node
+ *                   mid-glass, z the way the glass faces
+ *   anchor_clutch, anchor_gate   bare nodes where the parts made in code go
+ * and on the root's `extras`: `eye` (the driver's eyes), `gate` (the gate
+ * plate's width and depth), `dial` and `revs` (how the needles read).
  *
  * The download is not in the repository:
- *   ~/Downloads/cabin/volvo-s90/<file>.glb   (or CABIN_ASSETS=<dir>)
+ *   ~/Downloads/cabin/corolla-e180/scene.gltf   (or CABIN_ASSETS=<dir>)
  *
  * Run:   node scripts/build-cockpit.mjs            build both tiers
  *        node scripts/build-cockpit.mjs --inspect  list the source's parts
@@ -112,29 +117,87 @@ const RULES = [
   // turning over would leave by the door; a right-hand-drive car's clutch
   // is on the left instead.
   [/^corolla_e180_interior1_plastic1_/, "drop"],
-  // What the learner works. The maker's badge on the hub comes off with
-  // the rest of Toyota's marks (the author asks it).
-  [/^corolla_e180_steering_wheel_plastic1_/, "drop"],
+  // What the learner works. The maker's badge on the hub stays, as on the
+  // board's cabin (owner, 2026-11-27: "car logos and everything").
   [/^corolla_e180_steering_wheel_/, "wheel"],
   [/^corolla_e180_dashboard_(plastic1|speaker)_/, "pedals"],
+  // The CVT's selector, standing in front of its gate.
+  [
+    /^corolla_e180_dashboard_(dark_plastic_grainy|main_paint)_/,
+    "selector",
+    ([x, y, z]) =>
+      x > -0.035 && x < 0.025 && y > 0.555 && y < 0.66 && z > 0.57 && z < 0.64,
+  ],
+  // The handbrake lying down beside the console, and its base, which
+  // `build` tells apart by height.
+  [
+    /^corolla_e180_interior_front_dark_plastic_grainy_/,
+    "handbrake_zone",
+    ([x, y, z]) =>
+      x > 0.025 && x < 0.095 && y > 0.48 && y < 0.58 && z > 0.11 && z < 0.47,
+  ],
+  // The stalks either side of the column.
+  [
+    /^corolla_e180_(dashboard\.001_M_dashboard|dashboard_dark_plastic_grainy)_/,
+    "stalks",
+    ([x, y, z]) =>
+      ((x > 0.15 && x < 0.305) || (x > 0.415 && x < 0.565)) &&
+      y > 0.81 &&
+      y < 0.885 &&
+      z > 0.6 &&
+      z < 0.67,
+  ],
   // The dials: the rev counter's needle (at rest a little over 1), the
   // speedometer's (at rest on 0), and their faces with the fuel and heat
   // needles, which stay put.
   [/^corolla_e180_dashboard\.002_Material\.016_/, "revs"],
-  [/^corolla_e180_dashboard_Material\.016_/, "needle", ([x, y]) => x > 0.266 && y > 0.86],
+  [
+    /^corolla_e180_dashboard_Material\.016_/,
+    "needle",
+    ([x, y]) => x > 0.266 && y > 0.86,
+  ],
   [/^corolla_e180_dashboard(\.002)?_Material\.016_/, "face"],
   [/^corolla_e180_dashboard\.002_/, "face"],
-  [/^corolla_e180_dashboard_(M_dashboard\.001|smal_screen)_/, "face"],
+  [
+    /^corolla_e180_dashboard_M_dashboard\.001_/,
+    "dial_speedo",
+    ([x]) => x < 0.33,
+  ],
+  [/^corolla_e180_dashboard_M_dashboard\.001_/, "dial_revs"],
+  [/^corolla_e180_dashboard_smal_screen_/, "face"],
   // The mirrors' glass.
   [/^corolla_e180_interior1_miror_/, "mirror_rear"],
   [/^corolla_e180_body_miror_/, "mirror_glass"],
   // The driver's seat and belt.
-  [/^corolla_e180_furniture_(seat_fabric|dark_plastic_grainy|leather)_/, "seat", ([x, , z]) => x > 0.1 && z > -0.55],
-  [/^corolla_e180_interior1_belts_/, "belt", ([x, , z]) => x > 0.35 && z > -0.55],
+  [
+    /^corolla_e180_furniture_(seat_fabric|dark_plastic_grainy|leather)_/,
+    "seat",
+    ([x, , z]) => x > 0.1 && z > -0.55,
+  ],
+  [
+    /^corolla_e180_interior1_belts_/,
+    "belt",
+    ([x, , z]) => x > 0.35 && z > -0.55,
+  ],
+  // `CABIN_PROBE=1`: every piece about the console its own node, to find
+  // the gear lever and handbrake by eye on /tools/cabin (`?tint=probe_3`).
+  ...(process.env.CABIN_PROBE
+    ? [
+        [
+          /^corolla_e180_(interior_front|furniture|dashboard\.001)_/,
+          "probe",
+          ([x, y, z]) =>
+            Math.abs(x) < 0.2 && y > 0.35 && y < 0.85 && z > -0.45 && z < 0.65,
+        ],
+      ]
+    : []),
   // The windows.
   [/^corolla_e180_windows_/, "glass"],
   // Everything else inside, and the bonnet and pillars through the glass.
-  [/^corolla_e180_(interior1|interior_front|furniture|dashboard|body)/, "cabin"],
+  [
+    /^corolla_e180_(interior1|interior_front|furniture|dashboard|body)/,
+    "cabin",
+  ],
   [/./, "drop"],
 ];
 
@@ -175,7 +238,9 @@ function sourceFile() {
     throw new Error(`Missing ${FROM}: download the model first`);
   const found = readdirSync(FROM).filter((n) => /\.(glb|gltf)$/.test(n));
   if (found.length !== 1)
-    throw new Error(`${FROM}: expected one .glb or .gltf, found ${found.length}`);
+    throw new Error(
+      `${FROM}: expected one .glb or .gltf, found ${found.length}`,
+    );
   return path.join(FROM, found[0]);
 }
 
@@ -452,9 +517,9 @@ async function unmirrorLabels(imageBytes, inked) {
   const H = info.height;
   const before = Buffer.from(data);
   // Lettering is bright, printed on dark trim: a patch is ink where it is
-  // bright and something beside it is dark. (The Volvo's light leather is
-  // bright too, but has no dark beside it but at its edges, and an edge
-  // makes a long patch, passed over below.)
+  // bright and something beside it is dark. (Light leather is bright too,
+  // but has no dark beside it but at its edges, and an edge makes a long
+  // patch, passed over below.)
   const CELL = 8;
   const cw = Math.ceil(W / CELL);
   const ch = Math.ceil(H / CELL);
@@ -668,8 +733,27 @@ if (INSPECT) {
 
 // ---- the build ---------------------------------------------------------------
 
-/** Which of the source's parts slide across instead of being turned over. */
-const SLID = new Set(["wheel", "pedals"]);
+/** What slides across instead of being turned over: the pedals keep their
+ * order, the wheel and the dials read as made. */
+const SLID = new Set([
+  "wheel",
+  "pedals",
+  "face",
+  "dial_speedo",
+  "dial_revs",
+  "needle",
+  "revs",
+]);
+/** Where the ground is: the tyres' bottom. */
+const TYRES = /^corolla_e180_wheels_tyre_side/;
+/** The driver's eyes, in the source's own frame. */
+const EYE = [0.36, 1.13, -0.03];
+/** How the dials read (car-cabin.ts turns the needles by these). */
+const DEG = Math.PI / 180;
+const DIALS = {
+  dial: { from: -128 * DEG, to: 128 * DEG, top: 240 },
+  revs: { rest: 1.2, per1000: 32 * DEG },
+};
 
 const triangleMids = (positions) => {
   const out = [];
@@ -694,17 +778,49 @@ function divide(part, test) {
   return [pick(part, yes), pick(part, no)];
 }
 
-/** Splits a part into its pieces, each sorted by a test on its box. */
-function sortPieces(part, sorter) {
-  const out = new Map();
-  for (const starts of pieces(part.positions)) {
-    const box = boxOf(starts.flatMap((i) => part.positions.slice(i, i + 3)));
-    const as = sorter(box);
-    const list = out.get(as) ?? [];
-    list.push(...starts);
-    out.set(as, list);
+/** A part's pieces, each with its box. */
+function boxedPieces(part) {
+  return pieces(part.positions).map((starts) => ({
+    starts,
+    box: boxOf(starts.flatMap((i) => part.positions.slice(i, i + 3))),
+  }));
+}
+
+/** Splits parts into their pieces, each named by a test on its box. */
+function sortPieces(list, sorter) {
+  return list.flatMap((part) => {
+    const out = new Map();
+    for (const { starts, box } of boxedPieces(part)) {
+      const as = sorter(box);
+      const l = out.get(as) ?? [];
+      l.push(...starts);
+      out.set(as, l);
+    }
+    return [...out.entries()].map(([as, starts]) => pick(part, starts, as));
+  });
+}
+
+/** Two groups of pieces side by side across the car, split at the widest
+ * gap between them: [the left one, the right one]. */
+function sideBySide(list) {
+  const mids = list
+    .flatMap((part) => boxedPieces(part).map(({ box }) => box.mid[0]))
+    .sort((a, b) => a - b);
+  let cut = mids[0];
+  let widest = -1;
+  for (let i = 1; i < mids.length; i++) {
+    if (mids[i] - mids[i - 1] > widest) {
+      widest = mids[i] - mids[i - 1];
+      cut = (mids[i] + mids[i - 1]) / 2;
+    }
   }
-  return [...out.entries()].map(([as, starts]) => pick(part, starts, as));
+  const split = sortPieces(list, (box) =>
+    box.mid[0] < cut ? "left" : "right",
+  );
+  return [
+    split.filter((p) => p.as === "left"),
+    split.filter((p) => p.as === "right"),
+  ];
 }
 
 /** Fewer triangles for a part: welded, then simplified to `ratio`. */
@@ -717,7 +833,7 @@ function lighten(scratch, part, ratio) {
     });
     return out;
   };
-  const buffer = scratch.getRoot().listBuffers()[0] ?? scratch.createBuffer();
+  const buffer = scratch.getRoot().listBuffers()[0];
   const acc = (type, array) =>
     scratch.createAccessor().setType(type).setArray(array).setBuffer(buffer);
   const prim = scratch.createPrimitive();
@@ -756,42 +872,73 @@ function lighten(scratch, part, ratio) {
 
 const keepOf = (name) => KEEP.find(([pattern]) => pattern.test(name))[1];
 
+/**
+ * The source read and cut up by the rules, and placed as the app has it:
+ * turned to face down -z, turned over to right-hand drive (or slid,
+ * `SLID`), the ground at y = 0, the car's middle at z = 0.
+ */
 async function read() {
   const file = sourceFile();
   const { parts: all } = await readParts(file);
   const ground = all
-    .filter((p) => /^Tire/.test(p.name))
+    .filter((p) => TYRES.test(p.name))
     .reduce(
       (m, p) => p.positions.reduce((n, q) => Math.min(n, q[1]), m),
       Infinity,
     );
+  if (!Number.isFinite(ground)) throw new Error("no tyres to stand on");
+  const carZ = boxOf(all.flatMap((p) => p.positions)).mid[2];
   const parts = all.flatMap(splitPart).filter((p) => p.as !== "drop");
-  const of = (as) => parts.filter((p) => p.as === as);
-  for (const as of ["cabin", "wheel", "stalks", "pedals", "seat", "belt"]) {
-    if (!of(as).length) throw new Error(`no ${as} parts: check the rules`);
+  // A part the source's author made out of proportion is put right, in the
+  // source's own frame: shrunk about the middle of its box and moved.
+  for (const fix of ADJUST) {
+    const mid = fix.box[0].map((v, k) => (v + fix.box[1][k]) / 2);
+    let moved = 0;
+    for (const part of parts) {
+      if (!fix.part.test(part.name)) continue;
+      triangleMids(part.positions).forEach((at, t) => {
+        if (at.some((v, k) => v < fix.box[0][k] || v > fix.box[1][k])) return;
+        for (let o = 0; o < 3; o++) {
+          const i = t * 3 + o;
+          part.positions[i] = part.positions[i].map(
+            (v, k) => mid[k] + (v - mid[k]) * fix.scale + fix.move[k],
+          );
+        }
+        moved += 1;
+      });
+    }
+    console.log(`  adjust: ${fix.what}, ${moved} triangles`);
+  }
+  for (const as of [
+    "cabin",
+    "wheel",
+    "pedals",
+    "seat",
+    "belt",
+    "dial_speedo",
+    "dial_revs",
+    "needle",
+    "revs",
+    "selector",
+    "handbrake_zone",
+    "stalks",
+  ]) {
+    if (!parts.some((p) => p.as === as))
+      throw new Error(`no ${as} parts: check the rules`);
   }
   // The steering column's middle, across the car: what slides is moved
-  // from one side of it to the other.
-  const columnX = boxOf(of("wheel").flatMap((p) => p.positions)).mid[0];
-  const carZ = boxOf(all.flatMap((p) => p.positions)).mid[2];
-  return { file, parts, ground, columnX, carZ };
-}
-
-/**
- * The cabin as the app has it, from the source's parts: turned to face
- * down -z, turned over to right-hand drive (or slid, `SLID`), the ground
- * at y = 0.
- */
-function place({ parts, ground, columnX, carZ }) {
+  // from one side of it to the other, and stays where it was.
+  const columnX = boxOf(
+    parts.filter((p) => p.as === "wheel").flatMap((p) => p.positions),
+  ).mid[0];
   const slide = 2 * columnX;
+  const turnedOver = ([x, y, z]) => [x, y - ground, carZ - z];
+  const slidAcross = ([x, y, z]) => [slide - x, y - ground, carZ - z];
+
   const inked = new Map();
-  const out = parts.map((part) => {
+  const placed = parts.map((part) => {
     const slid = SLID.has(part.as);
-    // Turned half round about y (nose to -z), then, unless it slides,
-    // turned over across the car: x stays, z changes sign.
-    const at = slid
-      ? ([x, y, z]) => [slide - x, y - ground, carZ - z]
-      : ([x, y, z]) => [x, y - ground, carZ - z];
+    const at = slid ? slidAcross : turnedOver;
     const way = slid ? ([x, y, z]) => [-x, y, -z] : ([x, y, z]) => [x, y, -z];
     if (!slid && part.uvs && LETTERED.has(part.material?.getName())) {
       const list = inked.get(part.material) ?? [];
@@ -821,7 +968,13 @@ function place({ parts, ground, columnX, carZ }) {
     }
     return { ...part, positions, uvs, normals };
   });
-  return { parts: out, inked };
+  return {
+    file,
+    parts: placed,
+    inked,
+    eye: turnedOver(EYE),
+    columnX,
+  };
 }
 
 async function build(tierName, tier, source) {
@@ -829,29 +982,7 @@ async function build(tierName, tier, source) {
   const scratch = new Document();
   scratch.createBuffer();
   const of = (as) => parts.filter((p) => p.as === as);
-
-  // ---- what moves ----
-  const pedals = of("pedals").flatMap((p) =>
-    // The accelerator is the narrow one on the right (+x).
-    sortPieces(p, (box) =>
-      box.mid[0] > columnX(parts) ? "pedal_accel" : "pedal_brake",
-    ),
-  );
-  const stalks = of("stalks").flatMap((p) =>
-    // The indicators are on the right of the column (+x), as in Japan.
-    sortPieces(p, (box) =>
-      box.mid[0] > columnX(parts) ? "stalk_indicator" : "stalk_wiper",
-    ),
-  );
-  const seatParts = of("seat").flatMap((p) =>
-    sortPieces(p, (box) =>
-      box.min[1] > 0.95
-        ? "headrest"
-        : box.max[1] > 0.75 && box.mid[2] > -0.05
-          ? "seat_back"
-          : "seat",
-    ),
-  );
+  const points = (list) => list.flatMap((p) => p.positions);
 
   // ---- the document ----
   const doc = new Document();
@@ -882,13 +1013,12 @@ async function build(tierName, tier, source) {
   };
   const tint = doc
     .createMaterial("glass")
-    .setBaseColorFactor([0.06, 0.08, 0.09, 0.16])
+    .setBaseColorFactor([0.06, 0.08, 0.09, 0.18])
     .setAlphaMode("BLEND")
     .setMetallicFactor(0)
     .setRoughnessFactor(0.05);
   const materials = new Map();
   const ownMaterial = async (source) => {
-    if (source?.getName() === "Glass") return tint;
     const key = source ?? "none";
     if (!materials.has(key)) {
       const name = source?.getName() ?? "plain";
@@ -901,13 +1031,13 @@ async function build(tierName, tier, source) {
           .setAlphaMode(source.getAlphaMode())
           .setAlphaCutoff(source.getAlphaCutoff())
           .setDoubleSided(source.getDoubleSided());
-        const lettered = inked.get(source);
+        const sharp2 = SHARP[name] ?? 0.5;
         const colour = await textureCopy(
           source.getBaseColorTexture(),
           `${name}-colour`,
-          tier.texture,
+          tier.texture * sharp2,
           84,
-          lettered,
+          inked.get(source),
         );
         if (colour) m.setBaseColorTexture(colour);
         if (tierName === "high") {
@@ -923,14 +1053,14 @@ async function build(tierName, tier, source) {
         const shine = await textureCopy(
           source.getMetallicRoughnessTexture(),
           `${name}-shine`,
-          tier.texture / 2,
+          tier.texture / 4,
           84,
         );
         if (shine) m.setMetallicRoughnessTexture(shine);
         const glow = await textureCopy(
           source.getEmissiveTexture(),
           `${name}-glow`,
-          tier.texture / 2,
+          tier.texture * sharp2,
           84,
         );
         if (glow) m.setEmissiveTexture(glow);
@@ -965,7 +1095,7 @@ async function build(tierName, tier, source) {
     return prim;
   }
   /** A mesh of parts, one primitive a material, lightened part by part. */
-  async function meshOf(name, list, frame, keep) {
+  async function meshOf(name, list, frame, { keep, glass } = {}) {
     const byMaterial = new Map();
     for (const raw of list) {
       const part = lighten(
@@ -990,7 +1120,7 @@ async function build(tierName, tier, source) {
           frame ? positions.map((p) => frame.local(p)) : positions,
           uvs,
           frame && normals ? normals.map((n) => frame.turned(n)) : normals,
-          await ownMaterial(source),
+          glass ? tint : await ownMaterial(source),
         ),
       );
     }
@@ -1002,105 +1132,129 @@ async function build(tierName, tier, source) {
     local: (p) => sub(p, origin),
     turned: (n) => n,
   });
+  const facingFrame = (origin, axis) => {
+    const f = facing(axis);
+    return {
+      origin,
+      q: f.q,
+      local: (p) => f.local(p, origin),
+      turned: f.turned,
+    };
+  };
   /**
    * A part that moves: a bare node where it pivots, facing the way it
    * moves about, and its shape in a node under that. `parent` is a pivot
-   * it rides on (a headrest on the seat's back, the back on the seat).
+   * it rides on (the headrest on the seat's back, the back on the seat).
    */
+  const origins = new Map();
   async function pivot(name, list, frame, { parent, keep } = {}) {
-    const mesh = await meshOf(name, list, frame, keep);
+    const mesh = await meshOf(name, list, frame, { keep });
     const at = doc.createNode(name).setRotation(frame.q);
-    const over = parent?.getExtras().origin ?? [0, 0, 0];
-    at.setTranslation(sub(frame.origin, over)).setExtras({
-      origin: frame.origin,
-    });
+    const over = parent ? origins.get(parent) : [0, 0, 0];
+    at.setTranslation(sub(frame.origin, over));
+    origins.set(at, frame.origin);
     at.addChild(doc.createNode(`${name}_shape`).setMesh(mesh));
     (parent ?? root).addChild(at);
     return at;
   }
-  const points = (list) => list.flatMap((p) => p.positions);
-  const named = (list, as) => list.filter((p) => p.as === as);
-  const anchors = {};
+  /** A part that stays still but the app finds by name. */
+  async function still(name, list, options) {
+    const node = doc
+      .createNode(name)
+      .setMesh(await meshOf(name, list, null, options));
+    root.addChild(node);
+    return node;
+  }
+  const report = {};
+  /** The gate plate's width and depth (`extras.gate`). */
+  let gateSize = [0, 0];
+  const toDriver = (normal) => (normal[2] < 0 ? normal.map((v) => -v) : normal);
 
   // The steering wheel turns about its column: the flat its rim lies in.
-  const toDriver = (normal) => (normal[2] < 0 ? normal.map((v) => -v) : normal);
   const wheelPoints = points(of("wheel"));
   const rim = planeOf(wheelPoints);
   const rimBox = boxOf(wheelPoints);
   const column = toDriver(rim.normal);
-  const hubOff = dot(sub(rimBox.mid, rim.mid), column);
-  const hub = sub(rimBox.mid, scale(column, hubOff));
-  const wheelTurn = facing(column);
-  await pivot(
-    "wheel",
-    of("wheel"),
-    {
-      origin: hub,
-      q: wheelTurn.q,
-      local: (p) => wheelTurn.local(p, hub),
-      turned: wheelTurn.turned,
-    },
-    { keep: KEEP.find(([p]) => p.test("SteeringWheel"))[1] },
+  const hub = sub(
+    rimBox.mid,
+    scale(column, dot(sub(rimBox.mid, rim.mid), column)),
   );
+  await pivot("wheel", of("wheel"), facingFrame(hub, column));
+  report.hub = hub;
 
-  // The pedals: the brake hangs from a hinge at the top of its arm, the
-  // accelerator stands on one at the floor. Both turn about x.
-  for (const name of ["pedal_brake", "pedal_accel"]) {
-    const list = named(pedals, name);
+  // The pedals: the brake left, the accelerator right, each hanging from a
+  // hinge at the top of its arm and turning about x.
+  const [brake, accel] = sideBySide(of("pedals"));
+  for (const [name, list] of [
+    ["pedal_brake", brake],
+    ["pedal_accel", accel],
+  ]) {
     const box = boxOf(points(list));
-    const hinge = name === "pedal_brake" ? box.max[1] : box.min[1];
-    const near = points(list).filter((p) => Math.abs(p[1] - hinge) < 0.02);
+    const near = points(list).filter((p) => p[1] > box.max[1] - 0.02);
     const z = near.reduce((s, p) => s + p[2], 0) / near.length;
-    await pivot(name, list, straight([box.mid[0], hinge, z]), { keep: 0.3 });
-    if (name === "pedal_brake") anchors.clutch = [box.mid[0] - 0.13, hinge, z];
+    const hinge = [box.mid[0], box.max[1], z];
+    await pivot(name, list, straight(hinge));
+    report[name] = hinge;
+  }
+  // The clutch hangs left of the brake, as far from it as the brake is
+  // from the accelerator.
+  {
+    const b = boxOf(points(brake));
+    const a = boxOf(points(accel));
+    report.clutch = [
+      b.mid[0] - (a.mid[0] - b.mid[0]),
+      report.pedal_brake[1],
+      report.pedal_brake[2],
+    ];
   }
 
-  // The stalks turn where they meet the column.
-  for (const name of ["stalk_indicator", "stalk_wiper"]) {
-    const list = named(stalks, name);
-    const box = boxOf(points(list));
-    const inner = name === "stalk_indicator" ? box.min[0] : box.max[0];
-    await pivot(name, list, straight([inner, box.mid[1], box.mid[2]]));
+  // The needles turn about a pin through the middle of their dial's face.
+  for (const [name, dial] of [
+    ["needle", "dial_speedo"],
+    ["revs", "dial_revs"],
+  ]) {
+    const face = points(of(dial));
+    const pin = boxOf(face).mid;
+    await pivot(
+      name,
+      of(name),
+      facingFrame(pin, toDriver(planeOf(face).normal)),
+      { keep: 1 },
+    );
   }
-
-  // The automatic's selector stands on the console.
-  const selector = of("selector");
-  if (selector.length) {
-    const box = boxOf(points(selector));
-    const foot = [box.mid[0], box.min[1], box.mid[2]];
-    await pivot("selector", selector, straight(foot), { keep: 0.3 });
-    anchors.shifter = foot;
-    // The handbrake goes on the console behind the selector, where the
-    // console's top is.
-    const behind = foot[2] + 0.24;
-    const top = points(of("cabin").filter((p) => /^CenterConsole/.test(p.name)))
-      .filter(
-        (p) =>
-          Math.abs(p[0] - foot[0]) < 0.04 && Math.abs(p[2] - behind) < 0.04,
-      )
-      .reduce((m, p) => Math.max(m, p[1]), foot[1]);
-    anchors.handbrake = [foot[0], top, behind];
-  }
+  await still(
+    "cluster",
+    [...of("dial_speedo"), ...of("dial_revs"), ...of("face")],
+    { keep: 1 },
+  );
 
   // The driver's seat slides on its runners; its back leans about the
   // bottom of the back; the headrest rides up and down on the back.
-  const seatBox = boxOf(points(named(seatParts, "seat")));
+  const seatParts = sortPieces(of("seat"), (box) =>
+    box.min[1] > 0.99 - 0
+      ? "headrest"
+      : box.max[1] > 0.9
+        ? "seat_back"
+        : "seat",
+  );
+  const named = (as) => seatParts.filter((p) => p.as === as);
+  const seatBox = boxOf(points(named("seat")));
   const seat = await pivot(
     "seat",
-    named(seatParts, "seat"),
+    named("seat"),
     straight([seatBox.mid[0], seatBox.min[1], seatBox.mid[2]]),
   );
-  const backBox = boxOf(points(named(seatParts, "seat_back")));
+  const backBox = boxOf(points(named("seat_back")));
   const back = await pivot(
     "seat_back",
-    named(seatParts, "seat_back"),
-    straight([backBox.mid[0], backBox.min[1] + 0.06, backBox.max[2] - 0.05]),
+    named("seat_back"),
+    straight([backBox.mid[0], backBox.min[1] + 0.05, backBox.min[2] + 0.06]),
     { parent: seat },
   );
-  const headBox = boxOf(points(named(seatParts, "headrest")));
+  const headBox = boxOf(points(named("headrest")));
   await pivot(
     "headrest",
-    named(seatParts, "headrest"),
+    named("headrest"),
     straight([headBox.mid[0], headBox.min[1], headBox.mid[2]]),
     { parent: back },
   );
@@ -1111,74 +1265,89 @@ async function build(tierName, tier, source) {
     "belt",
     of("belt"),
     straight([beltBox.mid[0], beltBox.max[1], beltBox.mid[2]]),
-    { keep: 0.3 },
   );
 
-  // The rear-view mirror hangs from the screen's top.
-  const rearBox = boxOf(points(of("mirror_rear")));
-  await pivot(
-    "mirror_rear",
-    of("mirror_rear"),
-    straight([rearBox.mid[0], rearBox.max[1], rearBox.mid[2]]),
-    { keep: 0.3 },
-  );
-
-  // The door mirrors' glass, each facing the way it looks.
-  for (const [name, test] of [
-    ["mirror_left", (x) => x < 0],
-    ["mirror_right", (x) => x > 0],
-  ]) {
-    const list = of("mirror_glass").flatMap(
-      (p) => divide(p, ([x]) => test(x))[0],
-    );
+  // The mirrors' glass, each facing the way it looks.
+  const mirrorGlass = async (name, list) => {
     const glass = points(list);
-    if (!glass.length) continue;
-    const mid = boxOf(glass).mid;
-    const face = facing(toDriver(planeOf(glass).normal));
+    if (!glass.length) return;
     await pivot(
       name,
       list,
-      {
-        origin: mid,
-        q: face.q,
-        local: (p) => face.local(p, mid),
-        turned: face.turned,
-      },
+      facingFrame(boxOf(glass).mid, toDriver(planeOf(glass).normal)),
       { keep: 1 },
     );
+  };
+  await mirrorGlass("mirror_rear", of("mirror_rear"));
+  const [leftGlass, rightGlass] = sideBySide(of("mirror_glass"));
+  await mirrorGlass("mirror_left", leftGlass);
+  await mirrorGlass("mirror_right", rightGlass);
+
+  // The stalks turn where they meet the column; the indicators are on the
+  // right, as on the Japanese cars most Kenyans drive.
+  const [wiper, indicator] = sideBySide(of("stalks"));
+  for (const [name, list, inner] of [
+    ["stalk_wiper", wiper, (b) => b.max[0]],
+    ["stalk_indicator", indicator, (b) => b.min[0]],
+  ]) {
+    const box = boxOf(points(list));
+    await pivot(name, list, straight([inner(box), box.mid[1], box.mid[2]]));
   }
 
-  // The screens the app draws on, as they are.
-  for (const name of ["cluster", "screen"]) {
-    const list = of(name);
-    if (!list.length) continue;
-    const node = doc
-      .createNode(name)
-      .setMesh(await meshOf(name, list, null, 1));
-    root.addChild(node);
+  // The CVT's selector, at its foot.
+  const selBox = boxOf(points(of("selector")));
+  report.shifter = [selBox.mid[0], selBox.min[1], selBox.mid[2]];
+  await pivot("selector", of("selector"), straight(report.shifter));
+  // The flat plate of its gate, lettered P R N D, which a manual's boot
+  // (made in code) covers: its middle, on top, and how big it is.
+  const plate = of("cabin")
+    .filter((p) => /^corolla_e180_dashboard\.001_M_dashboard/.test(p.name))
+    .flatMap(
+      (p) =>
+        divide(
+          p,
+          ([x, y, z]) =>
+            Math.abs(x) < 0.07 && y > 0.48 && y < 0.53 && z > -0.66 && z < -0.4,
+        )[0].positions,
+    );
+  const plateBox = boxOf(plate);
+  report.gate = [plateBox.mid[0], plateBox.max[1], plateBox.mid[2]];
+  gateSize = round([plateBox.size[0], plateBox.size[2]]);
+
+  // The handbrake lifts about the back of its lever.
+  const brakeZone = sortPieces(of("handbrake_zone"), (box) =>
+    box.min[1] > 0.505 ? "handbrake" : "cabin",
+  );
+  const lever = brakeZone.filter((p) => p.as === "handbrake");
+  const leverBox = boxOf(points(lever));
+  report.handbrake = [leverBox.mid[0], leverBox.min[1], leverBox.max[2]];
+  await pivot("handbrake", lever, straight(report.handbrake));
+  const stillCabin = [
+    ...of("cabin"),
+    ...brakeZone.filter((p) => p.as === "cabin"),
+  ];
+
+  // Pieces to look at by eye (CABIN_PROBE=1).
+  let n = 0;
+  for (const part of of("probe")) {
+    for (const { starts } of boxedPieces(part)) {
+      await still(`probe_${n++}`, [pick(part, starts)], { keep: 1 });
+    }
   }
 
-  // Where the parts made in code go.
-  for (const [name, at] of Object.entries(anchors)) {
+  await still("glass", of("glass"), { glass: true, keep: 1 });
+  await still("cabin", stillCabin);
+
+  const eye = source.eye;
+  root.setExtras({ eye: round(eye), gate: gateSize, ...DIALS });
+  for (const [name, at] of Object.entries({
+    clutch: report.clutch,
+    gate: report.gate,
+  })) {
     root.addChild(
       doc.createNode(`anchor_${name}`).setTranslation(round(at, 4)),
     );
   }
-
-  root.addChild(
-    doc
-      .createNode("glass")
-      .setMesh(await meshOf("glass", of("glass"), null, 1)),
-  );
-  root.addChild(
-    doc
-      .createNode("cabin")
-      .setMesh(await meshOf("cabin", [...of("cabin"), ...of("back")])),
-  );
-
-  // The driver's eyes: in front of the headrest, at its middle's height.
-  const eye = [headBox.mid[0], headBox.mid[1] - 0.06, headBox.min[2] - 0.08];
-  root.setExtras({ eye: round(eye) });
 
   // ---- packed ----
   const tris = () =>
@@ -1195,12 +1364,8 @@ async function build(tierName, tier, source) {
         0,
       );
   const triangles = Math.round(tris());
-  for (const node of doc.getRoot().listNodes()) {
-    const { origin, ...rest } = node.getExtras();
-    if (origin) node.setExtras(rest);
-  }
   await doc.transform(
-    prune(),
+    prune({ keepLeaves: true }),
     quantize({
       quantizePosition: 14,
       quantizeNormal: 10,
@@ -1218,9 +1383,9 @@ async function build(tierName, tier, source) {
     kb: Math.round(kb),
     triangles,
     textures: doc.getRoot().listTextures().length,
-    eye: root.getExtras().eye,
-    anchors: Object.fromEntries(
-      Object.entries(anchors).map(([k, v]) => [k, round(v)]),
+    eye: round(eye),
+    ...Object.fromEntries(
+      Object.entries(report).map(([k, v]) => [k, round(v)]),
     ),
   });
   if (kb > tier.budgetKb)
@@ -1230,17 +1395,11 @@ async function build(tierName, tier, source) {
   return name;
 }
 
-/** The steering column's middle, across the car, once placed. */
-function columnX(parts) {
-  return boxOf(
-    parts.filter((p) => p.as === "wheel").flatMap((p) => p.positions),
-  ).mid[0];
-}
-
 /** Tiers that came out too heavy: said after both are written. */
 const overBudget = [];
+await MeshoptSimplifier.ready;
+await MeshoptEncoder.ready;
 const source = await read();
-const placed = place(source);
 mkdirSync(OUT, { recursive: true });
 for (const old of readdirSync(OUT)) {
   if (/^cabin(-low)?\.[0-9a-f]+\.glb$/.test(old)) rmSync(path.join(OUT, old));
@@ -1248,7 +1407,7 @@ for (const old of readdirSync(OUT)) {
 const files = {};
 for (const [tierName, tier] of Object.entries(TIERS)) {
   files[tierName] =
-    `/assets/lesson/cabin/${await build(tierName, tier, placed)}`;
+    `/assets/lesson/cabin/${await build(tierName, tier, source)}`;
 }
 writeFileSync(
   GEN,

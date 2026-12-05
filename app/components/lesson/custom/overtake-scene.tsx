@@ -167,14 +167,16 @@ function pass(t0: number): Key[] {
     { t: t0 + 0.3, x: CAR_X + 18, y: ROAD.middle, r: 26 },
     { t: t0 + 0.6, x: CAR_X + 42, y: THEIRS, r: 0 },
     { t: t0 + PASS_SECONDS - 0.3, x: LORRY.front + 24, y: THEIRS, r: 0 },
-    { t: t0 + PASS_SECONDS, x: LORRY.front + 44, y: ROAD.middle, r: -26 },
+    // Back in, settling to the lorry's pace ahead of it (a stretch's ease
+    // is its first key's).
     {
-      t: t0 + PASS_SECONDS + 0.3,
-      x: LORRY.front + 64,
-      y: MINE,
-      r: 0,
+      t: t0 + PASS_SECONDS,
+      x: LORRY.front + 44,
+      y: ROAD.middle,
+      r: -26,
       ease: "ease-out",
     },
+    { t: t0 + PASS_SECONDS + 0.3, x: LORRY.front + 64, y: MINE, r: 0 },
   ];
 }
 
@@ -292,10 +294,16 @@ const GOOD = goodMoment();
 
 const PASS_TRACK: Track = pass(0);
 const PASS_LENGTH = PASS_SECONDS + 0.3;
+/**
+ * A wrong press, with the road held still to show it: the car noses out
+ * toward the line as a car can (forward as it swings, never sideways),
+ * and the brakes stop it there.
+ */
 const LURCH: Track = [
-  { ...here, ease: "ease-out" },
-  { t: 0.25, x: CAR_X + 12, y: MINE + 16, r: 22 },
-  { t: PASS_LENGTH, x: CAR_X + 12, y: MINE + 16, r: 22 },
+  { ...here, ease: "ease-in" },
+  { t: 0.22, x: CAR_X + 10, y: MINE + 1.5, r: 9, ease: "ease-out" },
+  { t: 0.55, x: CAR_X + 22, y: MINE + 7, r: 24 },
+  { t: PASS_LENGTH, x: CAR_X + 22, y: MINE + 7, r: 24 },
 ];
 const STILL: Track = [here, hold(here, PASS_LENGTH)];
 
@@ -361,6 +369,9 @@ const PASS_CAST: readonly CastMember[] = [
   ...ONCOMING_CAST,
 ];
 
+/** Your pass is drawn going along with the lorry: it turns as it truly goes. */
+const CARRIED = { x: ROAD_SPEED, y: 0 } as const;
+
 /**
  * Your car on its own clock (a lurch, a pass), drawn in the picture's
  * terms where the loop's clock has stopped the road: it moves on from
@@ -371,11 +382,14 @@ function YourMove({
   clock,
   loop,
   tier,
+  carried,
 }: {
   track: Track;
   clock: Clock;
   loop: Clock;
   tier: BoardTier;
+  /** The road is going by (not held on a wrong press). */
+  carried: boolean;
 }) {
   const ref = React.useRef<THREE.Group>(null);
   useFrame(() => {
@@ -385,7 +399,14 @@ function YourMove({
   });
   return (
     <group ref={ref}>
-      <Vehicle name="you" kind="car" track={track} clock={clock} tier={tier} />
+      <Vehicle
+        name="you"
+        kind="car"
+        track={track}
+        clock={clock}
+        tier={tier}
+        carried={carried ? CARRIED : undefined}
+      />
     </group>
   );
 }
@@ -639,7 +660,13 @@ function PassTask({
           <>
             <FollowCamera shot={SHOT} clock={clock} />
             {phase === "waiting" && !over ? null : (
-              <YourMove track={yours} clock={you} loop={clock} tier={tier} />
+              <YourMove
+                track={yours}
+                clock={you}
+                loop={clock}
+                tier={tier}
+                carried={phase !== "wrong"}
+              />
             )}
             {/* Your own move's clock, ticked by the canvas's frames. */}
             <ClockDriver clock={you} />

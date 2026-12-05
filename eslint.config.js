@@ -21,6 +21,7 @@ function threeRules() {
     "app/components/board/**",
     "app/components/lesson/world3d/**",
     "app/components/lesson/custom/**",
+    "app/components/lesson/cabin/**",
     "app/components/brand/sign-3d*",
     "app/lib/three/**",
     "app/routes/tools/**",

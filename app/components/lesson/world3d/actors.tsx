@@ -6,7 +6,8 @@
  *  - A vehicle is the Model Town Board's own car (`<BoardCar>`): its
  *    wheels turn as the physics turned them (locked in a skid), the front
  *    pair steers by the physics' lock, the body rides on its springs
- *    (dives, squats, leans), its brake lamps light when it brakes.
+ *    (dives, squats, leans), its brake lamps light when it brakes, its
+ *    indicators flash on its own lamps (`indicators.tsx`).
  *  - A person plays a walk while they move, an idle while they stand
  *    (drei's `useAnimations` on a skinned copy).
  *  - A boda boda is a motorbike with a rider astride, leaning into a bend.
@@ -17,7 +18,7 @@
  * shadow's picture) is made once here and mounted with `dispose={null}`.
  */
 import { useAnimations } from "@react-three/drei";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
@@ -50,10 +51,11 @@ import {
   VEHICLES,
 } from "./catalog";
 import { fitOf, HAS_BODA_BIKE } from "./fit";
+import { type Indicator, Indicators, lampSpots } from "./indicators";
 import { useYouLivery, type YouLook } from "./livery";
 import { BodaBike } from "./models";
 import { watchBody, WATCHING } from "./overlap-watch";
-import { emptyPose, poseAt } from "./sample";
+import { type Carried, emptyPose, poseAt } from "./sample";
 
 export type Clock = { now: () => number };
 
@@ -115,52 +117,7 @@ export function BlobShadow({
   );
 }
 
-/** A vehicle's indicators on one side, blinking from `from` to `to` (s). */
-export type Indicator = { side: "left" | "right"; from: number; to: number };
-
-/** How fast indicators blink (s on, s off), and their amber. */
-const BLINK = 0.36;
-// Larger than life: a phone shows a car a few dozen pixels long.
-const LAMP = new THREE.SphereGeometry(0.17, 12, 8);
-const AMBER = new THREE.MeshBasicMaterial({
-  color: "#ffa21a",
-  toneMapped: false,
-});
-
-/**
- * The indicator lamps on one side of a vehicle (its front and back corners
- * and a side repeater by the front wheel), in metres from its middle in its
- * own frame (nose down −z, its left −x), at `high` above the ground.
- */
-const IndicatorSide = React.forwardRef<
-  THREE.Group,
-  {
-    side: "left" | "right";
-    halfLength: number;
-    halfWidth: number;
-    high: number;
-  }
->(function IndicatorSide({ side, halfLength, halfWidth, high }, ref) {
-  const out = side === "left" ? -1 : 1;
-  const spots: [number, number][] = [
-    [out * (halfWidth - 0.12), -halfLength + 0.1],
-    [out * (halfWidth - 0.12), halfLength - 0.1],
-    [out * (halfWidth + 0.02), -halfLength * 0.55],
-  ];
-  return (
-    <group ref={ref} visible={false}>
-      {spots.map(([x, z]) => (
-        <mesh
-          key={`${x}:${z}`}
-          geometry={LAMP}
-          material={AMBER}
-          position={[x, high, z]}
-          dispose={null}
-        />
-      ))}
-    </group>
-  );
-});
+export type { Indicator } from "./indicators";
 
 /** The board's cars point their nose down −z: a heading θ on the flat is this turn. */
 const yawOf = (heading: number) => -(heading + Math.PI / 2);
@@ -177,6 +134,7 @@ export function Vehicle({
   ground = () => 0,
   signals,
   who,
+  carried,
 }: {
   name: VehicleName;
   kind: ActorKind;
@@ -188,6 +146,8 @@ export function Vehicle({
   signals?: readonly Indicator[];
   /** Which of the scene's cast it is (its id), for the model it gets. */
   who?: string;
+  /** Its track is drawn in a frame moving this fast (`sample.ts`). */
+  carried?: Carried;
 }) {
   const spec = VEHICLES[name];
   // A different car scene to scene (owner, 2026-12-04), its paint kept;
@@ -207,7 +167,6 @@ export function Vehicle({
     gltf.scene.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(gltf.scene);
     const size = box.getSize(new THREE.Vector3());
-    const centre = box.getCenter(new THREE.Vector3());
     // Drawn exactly as long as the physics' body (`KIND`), so what touches
     // on screen is what collided, and nothing seems to pass into anything.
     const fit = KIND[kind].length / Math.max(size.z, 1e-3);
@@ -215,30 +174,17 @@ export function Vehicle({
       fit,
       length: size.z * fit,
       width: size.x * fit,
-      // Indicators at the drawn body's corners (the model's middle is not
-      // always its origin), riding with the body.
-      lamps: {
-        x: centre.x * fit,
-        z: centre.z * fit,
-        halfLength: (size.z * fit) / 2,
-        halfWidth: (size.x * fit) / 2,
-        high: (box.min.y + size.y * 0.42) * fit,
-      },
     };
   }, [gltf, kind]);
   // The board's own car: its wheels and lamps handed over in `parts`.
   const parts = React.useRef<CarParts | null>(null);
   const holder = React.useRef<THREE.Group>(null!);
   const body = React.useRef<THREE.Group>(null!);
-  const left = React.useRef<THREE.Group>(null!);
-  const right = React.useRef<THREE.Group>(null!);
-  // Blinking while the scene stands still (a freeze): ask for its frames.
-  const invalidate = useThree((s) => s.invalidate);
-  React.useEffect(() => {
-    if (!signals?.length) return;
-    const id = window.setInterval(invalidate, (BLINK * 1000) / 2);
-    return () => window.clearInterval(id);
-  }, [signals, invalidate]);
+  // Its indicators, on its own lamps (felt once per model).
+  const spots = React.useMemo(
+    () => (signals?.length ? lampSpots(gltf.scene) : null),
+    [signals, gltf],
+  );
   const scratch = React.useRef(emptyPose());
   const metre = React.useContext(SceneMetre);
   const last = React.useRef({
@@ -253,9 +199,9 @@ export function Vehicle({
     [made, kind, name],
   );
 
-  useFrame(({ clock: wall }) => {
+  useFrame(() => {
     const group = holder.current;
-    const p = poseAt(track, pose, clock.now(), scratch.current, metre);
+    const p = poseAt(track, pose, clock.now(), scratch.current, metre, carried);
     group.visible = p.opacity > 0.5;
     group.position.set(p.x, ground(p.x, p.z), p.z);
     group.rotation.y = yawOf(p.heading);
@@ -291,19 +237,9 @@ export function Vehicle({
       steerWheels(car, p.steer);
       if (car.tail) car.tail.emissiveIntensity = p.braking ? 2.6 : 0.5;
     }
-    if (signals?.length) {
-      const t = clock.now();
-      const lit = Math.floor(wall.elapsedTime / BLINK) % 2 === 0;
-      for (const [side, lamps] of [
-        ["left", left.current],
-        ["right", right.current],
-      ] as const) {
-        lamps.visible =
-          lit &&
-          signals.some((s) => s.side === side && t >= s.from && t <= s.to);
-      }
-    }
   });
+  const now = React.useCallback(() => clock.now(), [clock]);
+  const lock = React.useCallback(() => scratch.current.steer, []);
 
   return (
     <>
@@ -330,26 +266,18 @@ export function Vehicle({
               blob={false}
             />
           )}
+          {spots && signals ? (
+            <Indicators
+              spots={spots}
+              signals={signals}
+              now={now}
+              steer={lock}
+            />
+          ) : null}
         </group>
         {tier === "low" ? (
           <BlobShadow length={made.length} width={made.width} />
         ) : null}
-        <group position={[made.lamps.x, 0, made.lamps.z]}>
-          <IndicatorSide
-            ref={left}
-            side="left"
-            halfLength={made.lamps.halfLength}
-            halfWidth={made.lamps.halfWidth}
-            high={made.lamps.high}
-          />
-          <IndicatorSide
-            ref={right}
-            side="right"
-            halfLength={made.lamps.halfLength}
-            halfWidth={made.lamps.halfWidth}
-            high={made.lamps.high}
-          />
-        </group>
       </group>
     </>
   );

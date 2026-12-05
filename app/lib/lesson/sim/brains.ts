@@ -55,6 +55,12 @@ const SPRING = 30;
 const REST = 0.25;
 /** How far the springs sit compressed at rest. */
 const SAG = G / (4 * SPRING);
+/**
+ * How fast a driver turns the front wheels (rad/s at the road): a brisk
+ * hand over hand, about a turn and a half of the steering wheel a second.
+ * No driver snaps from straight to full lock in a frame.
+ */
+export const STEER_RATE = 1.1;
 /** Rays a driver looks along sit this high off the road (m). */
 const EYE = 0.55;
 
@@ -641,12 +647,15 @@ function drive(d: Driver, traffic: Traffic, t: number) {
   // ---- steering: pure pursuit to a point ahead on the path ----
   const lookAhead = Math.max(3.2, Math.abs(v) * 1.1) * M;
   const target = pathAt(d.path, d.s + lookAhead);
-  const steer = pursuit(
+  const aim = pursuit(
     flat,
     angle,
     { x: target.x / M, y: target.y / M },
     kind.wheelbase,
   );
+  // The wheel turned toward that at a hand's pace.
+  const most = STEER_RATE * STEP;
+  const steer = d.steer + Math.max(-most, Math.min(most, aim - d.steer));
   d.steer = steer;
   // The engine's steering turns the other way round (about +y).
   car.setWheelSteering(0, -steer);

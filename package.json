@@ -11,6 +11,7 @@
     "build:car-wrap": "node scripts/build-car-wrap.mjs",
     "build:car-thumbs": "node scripts/build-car-thumbs.mjs",
     "build:lesson-world": "node scripts/build-lesson-world.mjs",
+    "build:cockpit": "node --max-old-space-size=8192 scripts/build-cockpit.mjs",
     "build:celebrations": "node scripts/build-celebrations.mjs",
     "build:sponsors": "node scripts/build-sponsor-art.mjs",
     "render:sponsor": "node scripts/render-sponsor-car.mjs",

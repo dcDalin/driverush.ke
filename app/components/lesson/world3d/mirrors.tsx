@@ -7,16 +7,17 @@
  * What a mirror's camera holds is what its cone holds, so the picture and
  * the block's answer (`seenBy`) agree.
  *
- * Cheap on purpose: a small picture a mirror (drei's `<PerspectiveCamera>`
- * drawing into its own `useFBO` target), made only for the mirrors being
- * looked in, and only when the scene draws (it stands still, so that is on
- * a change).
+ * Cheap on purpose: a small picture a mirror (a camera drawing into its
+ * own render target just before the picture draws), made only for the
+ * mirrors being looked in, and only when the scene draws (it stands still,
+ * so that is on a change). drei's render-prop camera left the glass black
+ * (owner, 2026-12-05: "some labs are incomplete").
  *
  * `MirrorCone` lays a mirror's view on the road as a pale fan (seen by
  * the main camera only: it is on layer 1, the mirrors look at layer 0).
  */
 import { Hud, OrthographicCamera, PerspectiveCamera } from "@react-three/drei";
-import { type ThreeEvent, useThree } from "@react-three/fiber";
+import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 
@@ -51,9 +52,10 @@ const aspectOf = (rig: MirrorRig) =>
 const MIRROR_PIXELS = 192;
 
 /**
- * A mirror's eye: drei's camera at the glass, looking back along its aim,
- * drawing the scene (layer 0: not the cones) into its own target every
- * frame while it is looked in. Hands its picture up (`onPicture`).
+ * A mirror's eye: a camera at the glass, looking back along its aim,
+ * drawing the scene (layer 0: not the cones) into its own target before
+ * each frame of the picture, as the board's rear-view mirror does
+ * (`board/table/mirror.tsx`). Hands its picture up (`onPicture`).
  */
 function MirrorEye({
   rig,
@@ -63,9 +65,25 @@ function MirrorEye({
   onPicture: (id: string, picture: THREE.Texture | null) => void;
 }) {
   const camera = React.useRef<THREE.PerspectiveCamera>(null!);
+  // Made in the effect that frees it, so React's second run in
+  // development (mount, unmount, mount) never leaves the glass showing a
+  // freed picture, which draws black.
+  const [target, setTarget] = React.useState<THREE.WebGLRenderTarget | null>(
+    null,
+  );
+  React.useEffect(() => {
+    const made = new THREE.WebGLRenderTarget(MIRROR_PIXELS, MIRROR_PIXELS);
+    made.texture.colorSpace = THREE.SRGBColorSpace;
+    setTarget(made);
+    return () => {
+      setTarget(null);
+      made.dispose();
+    };
+  }, []);
   React.useLayoutEffect(() => {
     const cam = camera.current;
     cam.layers.set(0);
+    cam.position.set(rig.x, rig.height, rig.z);
     const dx = Math.sin(rig.aim * DEG);
     const dz = Math.cos(rig.aim * DEG);
     cam.lookAt(
@@ -75,7 +93,26 @@ function MirrorEye({
     );
     cam.updateMatrixWorld(true);
   }, [rig]);
+  React.useEffect(() => {
+    if (!target) return;
+    onPicture(rig.id, target.texture);
+    return () => onPicture(rig.id, null);
+  }, [rig.id, target, onPicture]);
+  useFrame(({ gl, scene }) => {
+    if (!target) return;
+    // The sun's shadow picture from this frame is good enough here.
+    const auto = gl.shadowMap.autoUpdate;
+    gl.shadowMap.autoUpdate = false;
+    const was = gl.getRenderTarget();
+    gl.setRenderTarget(target);
+    gl.clear();
+    gl.render(scene, camera.current);
+    gl.setRenderTarget(was);
+    gl.shadowMap.autoUpdate = auto;
+  }, -0.5);
   return (
+    <>
+    {target ? <mesh position={[rig.x * 1.6 - 7, 1.5, rig.z + 9]} rotation-x={-1.0}><planeGeometry args={[3, 3]} /><meshBasicMaterial dispose={null} map={target.texture} toneMapped={false} /></mesh> : null}
     <PerspectiveCamera
       ref={camera}
       manual
@@ -83,31 +120,9 @@ function MirrorEye({
       aspect={aspectOf(rig)}
       near={rig.near}
       far={400}
-      position={[rig.x, rig.height, rig.z]}
-      resolution={MIRROR_PIXELS}
-    >
-      {(picture: THREE.Texture) => (
-        <PictureOut id={rig.id} picture={picture} onPicture={onPicture} />
-      )}
-    </PerspectiveCamera>
+    />
+    </>
   );
-}
-
-/** Hands a mirror's picture up once (it is the same texture every frame). */
-function PictureOut({
-  id,
-  picture,
-  onPicture,
-}: {
-  id: string;
-  picture: THREE.Texture;
-  onPicture: (id: string, picture: THREE.Texture | null) => void;
-}) {
-  React.useEffect(() => {
-    onPicture(id, picture);
-    return () => onPicture(id, null);
-  }, [id, picture, onPicture]);
-  return null;
 }
 
 /** A rounded rectangle, its UVs across its box, flipped left to right. */
@@ -266,7 +281,13 @@ function MirrorFrame({
       </mesh>
       <mesh geometry={glass} position={[0, 0, 0.5]}>
         {texture ? (
-          <meshBasicMaterial map={texture} />
+          <meshBasicMaterial
+            // The picture is its mirror's render target's: never freed
+            // with this material (freed, the glass went black).
+            dispose={null}
+            map={texture}
+            toneMapped={false}
+          />
         ) : (
           <meshBasicMaterial color="#3a414b" toneMapped={false} />
         )}
