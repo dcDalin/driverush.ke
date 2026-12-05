@@ -22,6 +22,7 @@ import { useSearchParams } from "react-router";
 import { Icon } from "~/components/brand/icon";
 import { GridIcon, PlayIcon, RoadIcon } from "~/components/brand/icons";
 import { LottieMoment } from "~/components/lesson/lottie-moment";
+import { Skeleton } from "~/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import type { TheoryChapter } from "~/content/theory/course";
 import type { Stop } from "~/lib/lesson/course-progress";
@@ -38,7 +39,8 @@ import { useTabParam } from "~/lib/ui/use-tab-param";
 import { cn } from "~/lib/utils";
 
 import { LessonCard } from "./lesson-card";
-import { LessonNode } from "./lesson-node";
+import { LessonNode, NODE } from "./lesson-node";
+import { keepWhole } from "./use-stop";
 
 const VIEWS = ["path", "columns"] as const;
 
@@ -72,8 +74,8 @@ export function CourseTree({
   return (
     <div className={cn("course-tree", !compact && arrive && "pb-[40vh]")}>
       {compact ? null : (
-        <div className="mb-8 flex items-center justify-between gap-3">
-          <p className="m-0 text-[14px] font-semibold text-ink-3">
+        <div className={TREE.top}>
+          <p className={TREE.topLine}>
             {view === "path" ? "The course as a path" : "The course as cards"}
           </p>
           <ToggleGroup
@@ -113,7 +115,7 @@ export function CourseTree({
           key={group.chapter.id}
           id={`chapter-${group.chapter.id}`}
           aria-labelledby={`chapter-${group.chapter.id}-title`}
-          className="mb-14 scroll-mt-20 last:mb-0"
+          className={TREE.section}
         >
           <ChapterHeader
             group={group}
@@ -129,7 +131,7 @@ export function CourseTree({
               ))}
             </ol>
           ) : (
-            <ol className="m-0 mt-2 grid list-none justify-items-center gap-6 px-2 py-8">
+            <ol className={TREE.path}>
               {group.stops.map((stop, i) => (
                 <li
                   key={stopKey(stop)}
@@ -158,6 +160,21 @@ export function CourseTree({
   );
 }
 
+/** The tree's frames, shared with its skeleton (`CourseTreeSkeleton`). */
+const TREE = {
+  top: "mb-8 flex items-center justify-between gap-3",
+  topLine: "m-0 text-[14px] font-semibold text-ink-3",
+  section: "mb-14 scroll-mt-20 last:mb-0",
+  header: "z-10 py-3 text-center",
+  sticky:
+    "sticky top-[calc(4rem+env(safe-area-inset-top))] bg-paper/90 backdrop-blur-sm",
+  eyebrow:
+    "m-0 font-sans text-[12px] font-semibold tracking-wider text-ink-3 uppercase",
+  title:
+    "m-0 line-clamp-1 font-headline text-[clamp(28px,4.4vw,36px)] leading-[1.1] font-normal tracking-tight text-ink",
+  path: "m-0 mt-2 grid list-none justify-items-center gap-6 px-2 py-8",
+};
+
 function stopKey(stop: Stop): string {
   return stop.kind === "lesson" ? stop.lesson.id : `test-${stop.chapter.id}`;
 }
@@ -173,14 +190,8 @@ function ChapterHeader({
 }) {
   const { chapter, done, total, current, complete, percent } = group;
   return (
-    <header
-      className={cn(
-        "z-10 py-3 text-center",
-        sticky &&
-          "sticky top-[calc(4rem+env(safe-area-inset-top))] bg-paper/90 backdrop-blur-sm",
-      )}
-    >
-      <p className="m-0 font-sans text-[12px] font-semibold tracking-wider text-ink-3 uppercase">
+    <header className={cn(TREE.header, sticky && TREE.sticky)}>
+      <p className={TREE.eyebrow}>
         Chapter {chapter.n}
         <span aria-hidden> · </span>
         {complete
@@ -197,10 +208,7 @@ function ChapterHeader({
         ) : null}
         <h2
           id={`chapter-${chapter.id}-title`}
-          className={cn(
-            "m-0 line-clamp-1 font-headline text-[clamp(28px,4.4vw,36px)] leading-[1.1] font-normal tracking-tight text-ink",
-            nudge && "course-nudge",
-          )}
+          className={cn(TREE.title, nudge && "course-nudge")}
         >
           {chapter.title}
         </h2>
@@ -265,4 +273,72 @@ function useArrival(groups: readonly ChapterGroup[], ready: boolean) {
   }, [party]);
 
   return { nudged, party };
+}
+
+/**
+ * The tree before the learner's progress is in (owner, 2026-12-05: nothing
+ * may shift as it loads): the same frames, with what code knows drawn for
+ * real (each chapter's number and name, each stop's name, the path's
+ * zig-zag) and only what progress decides as a skeleton (how far each
+ * chapter is, the glyphs, the view switch). Stars under a done lesson and
+ * the pass badge on a locked one are left out: they come with progress.
+ */
+export function CourseTreeSkeleton({
+  chapters,
+}: {
+  chapters: readonly TheoryChapter[];
+}) {
+  return (
+    <div aria-hidden className="course-tree">
+      <div className={TREE.top}>
+        <p className={TREE.topLine}>The course as a path</p>
+        <Skeleton className="h-9 w-[186px] rounded-xl" />
+      </div>
+      {chapters.map((chapter) => (
+        <section key={chapter.id} className={TREE.section}>
+          <header className={cn(TREE.header, TREE.sticky)}>
+            {/* A div: the skeleton inside is a div, which a p cannot hold. */}
+            <div
+              className={cn(
+                TREE.eyebrow,
+                "flex h-[18px] items-center justify-center gap-1.5",
+              )}
+            >
+              Chapter {chapter.n}
+              <span> · </span>
+              <Skeleton className="h-2.5 w-16 rounded-full" />
+            </div>
+            <div className="mt-1 flex items-center justify-center gap-2">
+              <h2 className={TREE.title}>{chapter.title}</h2>
+            </div>
+          </header>
+          <ol className={TREE.path}>
+            {[...chapter.lessons.map((l) => l.title), null].map((title, i) => (
+              <li
+                key={title ?? "road-test"}
+                className="course-row"
+                style={
+                  { "--swing": String(pathOffset(i)) } as React.CSSProperties
+                }
+              >
+                <span className={NODE.frame}>
+                  <Skeleton
+                    className={cn(
+                      "h-16",
+                      title === null
+                        ? "w-24 rounded-[22px]"
+                        : "w-16 rounded-full",
+                    )}
+                  />
+                  <span className={cn(NODE.label, "text-ink-2")}>
+                    {title === null ? "Road test" : keepWhole(title)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+  );
 }

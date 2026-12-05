@@ -7,21 +7,22 @@
  */
 import * as React from "react";
 
-import { CourseStart } from "~/components/course/course-start";
+import {
+  COURSE_START_FRAME,
+  CourseStart,
+} from "~/components/course/course-start";
 import { WithSnapshot } from "~/components/data/with-snapshot";
-import { CourseTree } from "~/components/lesson/course-tree/course-tree";
+import {
+  CourseTree,
+  CourseTreeSkeleton,
+} from "~/components/lesson/course-tree/course-tree";
 import { warmLessonWhole } from "~/components/lesson/lazy-blocks";
 import { OfflineNote } from "~/components/lesson/offline-note";
 import { PracticeCards } from "~/components/lesson/practice-cards";
 import { ProgressRing } from "~/components/lesson/progress-ring";
 import { TheoryToday } from "~/components/lesson/theory-today";
 import { PageHero } from "~/components/page/page-hero";
-import {
-  Skeleton,
-  SkeletonCard,
-  SkeletonGroup,
-  SkeletonRows,
-} from "~/components/ui/skeleton";
+import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import { THEORY_COURSE } from "~/content/theory/course";
 import { signedInOf } from "~/lib/auth/gate.server";
 import { weightPercent } from "~/lib/lesson/course-progress";
@@ -85,17 +86,33 @@ function TheoryHero({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * The page while the learner's progress streams in (owner, 2026-12-05:
+ * nothing may shift as it loads): the hero's words, the course card the
+ * size of the real one (the ring row, then Continue), and the course tree
+ * from its own frames (`CourseTreeSkeleton`: every chapter and stop named
+ * for real). "Today" and the practice cards are not held: they wait for
+ * the browser either way (`TheoryToday`, `PracticeCards`).
+ */
 function TheorySkeleton() {
   return (
     <main className="pb-24 text-ink">
       <SkeletonGroup label="Loading your theory course">
         <TheoryHero>
-          <SkeletonCard className="min-h-[148px]" />
-          <Skeleton className="h-24 rounded-3xl" />
+          <div aria-hidden className={COURSE_START_FRAME}>
+            {/* The ring (60px) and how far: lessons, then plates. */}
+            <div className="flex items-center gap-3.5">
+              <Skeleton className="size-[60px] shrink-0 rounded-full bg-line" />
+              <div className="grid min-w-0 flex-1 gap-2">
+                <Skeleton className="h-3.5 w-36 rounded-full bg-line" />
+                <Skeleton className="h-3 w-52 max-w-full rounded-full bg-line" />
+              </div>
+            </div>
+            <Skeleton className="h-14 w-full rounded-full bg-line" />
+          </div>
         </TheoryHero>
-        <div className="mx-auto grid w-full max-w-3xl gap-3 px-5 pt-6 sm:px-9">
-          <Skeleton className="h-8 w-56" />
-          <SkeletonRows rows={5} />
+        <div className="mx-auto w-full max-w-3xl px-5 pt-6 sm:px-9">
+          <CourseTreeSkeleton chapters={THEORY_COURSE.chapters} />
         </div>
       </SkeletonGroup>
     </main>

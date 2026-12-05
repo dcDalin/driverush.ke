@@ -28,6 +28,13 @@ import { GlyphFace } from "./glyph-face";
 import { CornerBadge, Stars } from "./stop-parts";
 import { keepWhole, useStop } from "./use-stop";
 
+/** A node's column and its name, shared with the tree's skeleton. */
+export const NODE = {
+  frame: "flex w-36 flex-col items-center gap-2",
+  label:
+    "line-clamp-2 text-center text-[13.5px] leading-tight font-semibold text-balance transition-colors",
+};
+
 export function LessonNode({ stop, n }: { stop: Stop; n: number }) {
   const s = useStop(stop);
   const test = stop.kind === "road_test";
@@ -42,7 +49,10 @@ export function LessonNode({ stop, n }: { stop: Stop; n: number }) {
           aria-current={s.next ? "step" : undefined}
           data-state={s.done ? "done" : s.next ? "next" : "todo"}
           data-stop={test ? "road-test" : stop.lesson.id}
-          className="group flex w-36 flex-col items-center gap-2 rounded-soft outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+          className={cn(
+            NODE.frame,
+            "group rounded-soft outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink",
+          )}
           {...s.warmProps}
         >
           {stop.kind === "road_test" ? (
@@ -86,7 +96,7 @@ export function LessonNode({ stop, n }: { stop: Stop; n: number }) {
           )}
           <span
             className={cn(
-              "line-clamp-2 text-center text-[13.5px] leading-tight font-semibold text-balance transition-colors",
+              NODE.label,
               s.done || s.next ? "text-ink" : "text-ink-2 group-hover:text-ink",
             )}
           >
