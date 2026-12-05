@@ -1,19 +1,23 @@
 /**
- * The top bar's last answers, kept on this phone per person (owner,
- * 2026-12-05: nothing in the account menu or the bell's list may shift as
- * it loads). Each draws them at once while the fresh ones load (the menu's
- * fetchers, `account-menu.tsx`; the bell's reads, `use-notifications.ts`),
- * so only the very first opening on a phone waits, on skeletons sized from
- * what is known. Like the kept pass (`entitlement.ts`), keyed by the
- * person; sign-out forgets them (`clearAccountProgress`).
+ * Last answers kept on this phone per person (owner, 2026-12-05: nothing in
+ * the account menu, the bell's list or the leaderboards may shift as it
+ * loads). Each draws them at once while the fresh ones load (the menu's
+ * fetchers, `account-menu.tsx`; the bell's reads, `use-notifications.ts`;
+ * the leaderboard's streamed board, `routes/leaderboard.tsx`), so only the
+ * very first look on a phone waits, on skeletons sized from what is known.
+ * Like the kept pass (`entitlement.ts`), keyed by the person; sign-out
+ * forgets them (`clearAccountProgress`).
  */
+import * as React from "react";
+
 const PREFIX = "driverush:account-menu:";
 
 /**
  * The reads kept: the menu's `/api/me/places` and `/api/me/school-invites`,
- * and the bell's `/api/me/notifications` (one per school it is for).
+ * the bell's `/api/me/notifications` (one per school it is for) and each
+ * leaderboard (one per tab, period and school).
  */
-export type MenuPart = "places" | "schools" | "bell";
+export type MenuPart = "places" | "schools" | "bell" | "leaderboard";
 
 const keyOf = (userId: string, part: MenuPart, scope?: string) =>
   `${PREFIX}${part}:${userId}${scope ? `:${scope}` : ""}`;
@@ -57,4 +61,56 @@ export function forgetMenus() {
   } catch {
     // Blocked storage keeps nothing anyway.
   }
+}
+
+const noSubscribe = () => () => {};
+
+/**
+ * A kept answer for rendering: none on the server and while the page
+ * hydrates (so the HTML matches), then the phone's; at once on a move
+ * between pages.
+ */
+export function useKeptMenu<T>(
+  userId: string | null | undefined,
+  part: MenuPart,
+  scope?: string,
+): T | null {
+  const raw = React.useSyncExternalStore(
+    noSubscribe,
+    () => {
+      if (!userId) return null;
+      try {
+        return window.localStorage.getItem(keyOf(userId, part, scope));
+      } catch {
+        return null;
+      }
+    },
+    () => null,
+  );
+  return React.useMemo(() => {
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as T;
+    } catch {
+      return null;
+    }
+  }, [raw]);
+}
+
+/** Keeps an answer once it is drawn (an effect, never during render). */
+export function KeepMenu({
+  userId,
+  part,
+  scope,
+  value,
+}: {
+  userId: string | null | undefined;
+  part: MenuPart;
+  scope?: string;
+  value: unknown;
+}) {
+  React.useEffect(() => {
+    if (userId) keepMenu(userId, part, value, scope);
+  }, [userId, part, scope, value]);
+  return null;
 }

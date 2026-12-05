@@ -1,15 +1,18 @@
 /**
  * The school overview's "Top of the class this week" (owner, 2026-12-03):
  * the school's own board, its first five, streamed with the page (the
- * overview's loader; skeleton rows until it lands). Only the school's
+ * overview's loader; skeleton rows until it lands, two lines each: the
+ * school's people see full names). Only the school's
  * current students who show on the leaderboards are on it; schools are
  * never ranked against each other. A refused read (not the school's to
  * see) shows nothing.
  */
 import { Section } from "~/components/console/shell";
 import { Streamed } from "~/components/data/streamed";
-import { LeaderboardList } from "~/components/leaderboard/leaderboard-list";
-import { SkeletonGroup, SkeletonRows } from "~/components/ui/skeleton";
+import {
+  LeaderboardList,
+  LeaderboardSkeleton,
+} from "~/components/leaderboard/leaderboard-list";
 import type { LeaderboardRow } from "~/database/leaderboards/queries";
 import type { Settled } from "~/lib/stream";
 
@@ -24,9 +27,11 @@ export function TopOfClass({
       error={null}
       fallback={
         <Frame>
-          <SkeletonGroup label="Loading the top of the class">
-            <SkeletonRows rows={5} rowClassName="border-0 py-2.5" />
-          </SkeletonGroup>
+          <LeaderboardSkeleton
+            rows={5}
+            secondLine
+            label="Loading the top of the class"
+          />
         </Frame>
       }
     >

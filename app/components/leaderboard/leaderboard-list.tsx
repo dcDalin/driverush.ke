@@ -10,9 +10,14 @@ import { Link } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
 import { LockIcon } from "~/components/brand/icons";
+import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import type { LeaderboardRow } from "~/database/leaderboards/queries";
 import { formatPoints } from "~/lib/leaderboard/points";
 import { cn } from "~/lib/utils";
+
+/** One row's frame, shared by the list and its skeleton. */
+const ROW =
+  "flex min-h-14 items-center gap-3 border-t border-line px-3 py-2 first:border-t-0";
 
 const MEDALS: Record<number, { className: string; label: string }> = {
   1: {
@@ -61,7 +66,7 @@ export function LeaderboardList({
           key={`${row.rank}:${row.username}:${i}`}
           aria-current={row.isMe ? "true" : undefined}
           className={cn(
-            "flex min-h-14 items-center gap-3 border-t border-line px-3 py-2 first:border-t-0",
+            ROW,
             row.isMe && "rounded-2xl border-transparent bg-rush-soft",
           )}
         >
@@ -119,5 +124,51 @@ export function LeaderboardList({
         </li>
       ))}
     </ol>
+  );
+}
+
+/**
+ * The list before it lands: rows the height of the real ones (the rank's
+ * circle, the @username, a second line when there is one, the points), so
+ * nothing moves when it does.
+ */
+export function LeaderboardSkeleton({
+  rows,
+  secondLine = true,
+  label = "Loading the leaderboard",
+}: {
+  rows: number;
+  /** The school's name or a full name under the username. */
+  secondLine?: boolean;
+  label?: string;
+}) {
+  return (
+    <SkeletonGroup label={label}>
+      <ol aria-hidden className="m-0 list-none p-0">
+        {Array.from({ length: rows }, (_, i) => (
+          <li key={i} className={ROW}>
+            <Skeleton className="size-9 shrink-0 rounded-full bg-line" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              {/* The lines' own heights: 15px and 12.5px type. */}
+              <span className="flex h-[22.5px] items-center">
+                <Skeleton
+                  className="h-3.5 rounded-full bg-line"
+                  style={{ width: `${40 + ((i * 37) % 30)}%` }}
+                />
+              </span>
+              {secondLine ? (
+                <span className="flex h-[18.75px] items-center">
+                  <Skeleton
+                    className="h-2.5 rounded-full bg-line"
+                    style={{ width: `${25 + ((i * 23) % 25)}%` }}
+                  />
+                </span>
+              ) : null}
+            </span>
+            <Skeleton className="h-3.5 w-10 shrink-0 rounded-full bg-line" />
+          </li>
+        ))}
+      </ol>
+    </SkeletonGroup>
   );
 }

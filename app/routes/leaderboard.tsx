@@ -10,6 +10,11 @@
  * school's own people on its board. Points: every 1%
  * on a level or lesson is 10, a new best adds the difference
  * (docs/leaderboards.md).
+ *
+ * The board and the learner's place stream in (owner, 2026-12-05: nothing
+ * may shift as they load). Each board is kept on the phone
+ * (`~/lib/auth/menu-kept`) and drawn at once while the fresh one comes;
+ * a first look shows skeleton rows and a "Your place" card of their size.
  */
 import { data, Link } from "react-router";
 
@@ -19,11 +24,12 @@ import { SettingsIcon, TrophyIcon } from "~/components/brand/icons";
 import { Streamed } from "~/components/data/streamed";
 import {
   LeaderboardList,
+  LeaderboardSkeleton,
   RankBadge,
 } from "~/components/leaderboard/leaderboard-list";
 import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
-import { SkeletonGroup, SkeletonRows } from "~/components/ui/skeleton";
+import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { isStaffRole } from "~/database/auth/roles";
@@ -33,6 +39,8 @@ import {
   getMyLeaderboardSchool,
 } from "~/database/leaderboards/queries";
 import { signedInOf } from "~/lib/auth/gate.server";
+import { KeepMenu, useKeptMenu } from "~/lib/auth/menu-kept";
+import { useMe } from "~/lib/auth/use-me";
 import {
   formatPoints,
   LEADERBOARD_TABS,
@@ -114,6 +122,33 @@ const PERIOD_LABELS: Record<Period, string> = {
   all: "All time",
 };
 
+/** The "Your place" card's frame: pinned above the tab bar. */
+const MY_PLACE = cn(
+  ACCOUNT_CARD,
+  "sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] z-10 flex items-center gap-3 p-3 md:bottom-4",
+);
+
+/** "Your place" before it lands: the badge, its lines and the button. */
+function MyPlaceSkeleton() {
+  return (
+    <SkeletonGroup label="Loading your place" className={MY_PLACE}>
+      <Skeleton className="size-9 shrink-0 rounded-full bg-line" />
+      <span aria-hidden className="flex min-w-0 flex-1 flex-col">
+        {/* The sentence: two lines on a phone (a rank's usual length), one
+            from a tablet up (14px type, snug). */}
+        <span className="grid h-[38.5px] content-center gap-2 sm:h-[19.25px]">
+          <Skeleton className="h-3.5 w-full rounded-full bg-line sm:w-3/5" />
+          <Skeleton className="h-3.5 w-1/2 rounded-full bg-line sm:hidden" />
+        </span>
+        <span className="flex h-[17.2px] items-center">
+          <Skeleton className="h-2.5 w-2/5 rounded-full bg-line" />
+        </span>
+      </span>
+      <Skeleton className="size-11 shrink-0 rounded-full bg-line" />
+    </SkeletonGroup>
+  );
+}
+
 /** The learner's own place, pinned above the tab bar. */
 function MyPlace({
   me,
@@ -132,13 +167,7 @@ function MyPlace({
     ? "DriveRush staff are not on the leaderboards."
     : myRankLine(me, period);
   return (
-    <section
-      aria-label="Your place"
-      className={cn(
-        ACCOUNT_CARD,
-        "sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] z-10 flex items-center gap-3 p-3 md:bottom-4",
-      )}
-    >
+    <section aria-label="Your place" className={MY_PLACE}>
       {me.rank !== null ? (
         <RankBadge rank={me.rank} />
       ) : (
@@ -194,8 +223,14 @@ function Empty({ period, school }: { period: Period; school: boolean }) {
   );
 }
 
+type Standings = {
+  rows: Awaited<ReturnType<typeof getLeaderboard>>;
+  me: Awaited<ReturnType<typeof getMyLeaderboardRank>>;
+};
+
 export default function Leaderboard({ loaderData }: Route.ComponentProps) {
   const { standings, school, staff, username, isPrivate } = loaderData;
+  const userId = useMe()?.id;
   const tabs = LEADERBOARD_TABS.filter((t) => t.value !== "school" || school);
   const [, setTab] = useTabParam(TAB_VALUES, "everyone", "tab");
   const [, setPeriod] = useTabParam(PERIODS, "week", "period");
@@ -205,6 +240,28 @@ export default function Leaderboard({ loaderData }: Route.ComponentProps) {
     tab === "school" && school
       ? `${school.name}, ${PERIOD_LABELS[period].toLowerCase()}`
       : `${tabs.find((t) => t.value === tab)?.label ?? "Everyone"}, ${PERIOD_LABELS[period].toLowerCase()}`;
+  // This board as this phone last saw it, drawn while the fresh one comes.
+  const scope = `${tab}:${period}${tab === "school" && school ? `:${school.id}` : ""}`;
+  const kept = useKeptMenu<Standings>(userId, "leaderboard", scope);
+  const board = ({ rows }: Pick<Standings, "rows">) =>
+    rows.length > 0 ? (
+      <LeaderboardList
+        rows={rows}
+        showSchool={tab !== "school"}
+        label={boardLabel}
+      />
+    ) : (
+      <Empty period={period} school={tab === "school"} />
+    );
+  const myPlace = (me: Standings["me"]) => (
+    <MyPlace
+      me={me}
+      period={period}
+      staff={staff}
+      username={username}
+      isPrivate={isPrivate}
+    />
+  );
 
   // Private (the learner's own row) and without the footer: the account
   // layout's (`routes.ts`).
@@ -257,22 +314,27 @@ export default function Leaderboard({ loaderData }: Route.ComponentProps) {
           <Streamed
             resolve={standings}
             fallback={
-              <SkeletonGroup label="Loading the leaderboard">
-                <SkeletonRows rows={8} rowClassName="border-0 py-2.5" />
-              </SkeletonGroup>
-            }
-          >
-            {({ rows }) =>
-              rows.length > 0 ? (
-                <LeaderboardList
-                  rows={rows}
-                  showSchool={tab !== "school"}
-                  label={boardLabel}
-                />
+              kept ? (
+                <div aria-busy="true">{board(kept)}</div>
               ) : (
-                <Empty period={period} school={tab === "school"} />
+                <LeaderboardSkeleton
+                  rows={8}
+                  secondLine={tab !== "school" || staff}
+                />
               )
             }
+          >
+            {(fresh) => (
+              <>
+                <KeepMenu
+                  userId={userId}
+                  part="leaderboard"
+                  scope={scope}
+                  value={fresh}
+                />
+                {board(fresh)}
+              </>
+            )}
           </Streamed>
         </div>
 
@@ -285,16 +347,12 @@ export default function Leaderboard({ loaderData }: Route.ComponentProps) {
           . Schools are never ranked against each other.
         </p>
 
-        <Streamed resolve={standings} fallback={null} error={null}>
-          {({ me }) => (
-            <MyPlace
-              me={me}
-              period={period}
-              staff={staff}
-              username={username}
-              isPrivate={isPrivate}
-            />
-          )}
+        <Streamed
+          resolve={standings}
+          fallback={kept ? myPlace(kept.me) : <MyPlaceSkeleton />}
+          error={null}
+        >
+          {({ me }) => myPlace(me)}
         </Streamed>
       </AccountColumn>
     </main>
