@@ -1,5 +1,6 @@
 /**
- * Shared top bar. On a phone it is the logo and the
+ * Shared top bar. On a phone it is the brand (`NavBrand`: the DriveRush
+ * logo, the learner's school's logo, or their pass switcher) and the
  * account button (sign in, or the learner's initial): the
  * tab bar at the bottom does the moving around (`tab-bar.tsx`). On a wide
  * screen it carries the same four places as links, and one button that starts
@@ -16,14 +17,13 @@ import { useCourseStart } from "~/components/board/use-course-start";
 import { AppBar, AppBarLink } from "~/components/brand/app-bar";
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon } from "~/components/brand/icons";
-import { Logo } from "~/components/brand/logo";
+import { NavBrand } from "~/components/brand/nav-brand";
 import { SITE_TAB_ICONS } from "~/components/brand/site-tab-icons";
 import { useActiveTab } from "~/components/brand/use-active-tab";
-import { useSignedIn } from "~/components/brand/use-signed-in";
 import { useTheoryStart } from "~/components/lesson/use-theory-start";
 import { NotificationBell } from "~/components/notifications/notification-bell";
 import { Button } from "~/components/ui/button";
-import { homeHref, siteTabs } from "~/lib/nav";
+import { siteTabs } from "~/lib/nav";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
 /**
@@ -47,8 +47,6 @@ function boardWords(label: string): string {
 
 export function SiteNav() {
   const current = useActiveTab();
-  // The logo is Home: the learner's own once they are signed in.
-  const signedIn = useSignedIn();
   const board = useCourseStart();
   const theory = useTheoryStart();
   // The one button is the board (owner, 2026-12-03: the board first, then
@@ -61,16 +59,7 @@ export function SiteNav() {
   const started = lead ? lead.started : board.done > 0;
   return (
     <AppBar
-      brand={
-        <Link
-          prefetch={linkPrefetch()}
-          to={homeHref(signedIn)}
-          aria-label="DriveRush home"
-          className="outline-none"
-        >
-          <Logo variant="plain" height={30} tight themed priority />
-        </Link>
-      }
+      brand={<NavBrand />}
       nav={
         <>
           {siteTabs()

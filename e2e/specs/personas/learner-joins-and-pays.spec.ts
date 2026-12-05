@@ -9,9 +9,14 @@
  *   - two schools add someone: they say no to one, join the other, leave;
  *   - a learner with their own pass is told of it, pays a school too, and
  *     switches between the two passes;
+ *   - the top bar's brand follows the passes: DriveRush's logo with none or
+ *     only their own, the school's logo with one school pass, the pass
+ *     switcher with two;
  *   - DriveRush su refunds one of DriveRush's own passes: it ends, and the
  *     books post it. A pass bought through a school has no Refund.
  */
+import type { Page } from "@playwright/test";
+
 import { freshEmail, signUp } from "../../support/flows";
 import {
   expect,
@@ -23,6 +28,10 @@ import {
 import { addStudent, payOnPaystack } from "../../support/school-flows";
 import { say } from "../../support/teach";
 
+/** The top bar's brand slot: DriveRush's logo, a school's, or the switcher. */
+const topBarBrand = (page: Page) =>
+  page.getByRole("banner").locator("[data-nav-brand]");
+
 test.describe.configure({ mode: "serial" });
 
 test("an existing learner joins by paying the school's price, and the books follow", async ({
@@ -30,6 +39,8 @@ test("an existing learner joins by paying the school's price, and the books foll
   person,
   db,
 }) => {
+  // The longest journey here: the join, the top bar, the books and a payout.
+  test.setTimeout(150_000);
   const heltz = await schoolId("heltz");
   const base = `/school/${heltz}`;
   const email = freshEmail("existing");
@@ -47,6 +58,12 @@ test("an existing learner joins by paying the school's price, and the books foll
   await expect(
     learner.getByRole("heading", { name: "Level 15 needs a pass" }),
   ).toBeVisible();
+  // No pass yet: the top bar carries DriveRush's logo.
+  await learner.goto("/learn");
+  await expect(topBarBrand(learner)).toHaveAttribute(
+    "data-nav-brand",
+    "driverush",
+  );
 
   const owner = await as("owner@heltz.test");
   await say(
@@ -81,6 +98,32 @@ test("an existing learner joins by paying the school's price, and the books foll
   await payOnPaystack(learner);
   await learner.goto("/account/schools");
   await expect(learner.getByText(/With Heltz Driving Academy/)).toBeVisible();
+  // One pass, a school's: the top bar carries the school's logo, going home.
+  await say(
+    learner,
+    "Learner",
+    "The top bar now carries Heltz's logo instead of DriveRush's",
+  );
+  await learner.goto("/learn");
+  await expect(topBarBrand(learner)).toHaveAttribute(
+    "data-nav-brand",
+    "school",
+  );
+  await expect(
+    learner.getByRole("link", { name: "Heltz Driving Academy home" }),
+  ).toBeVisible();
+  await expect(
+    learner
+      .getByRole("banner")
+      .getByRole("img", { name: "Heltz Driving Academy" }),
+  ).toBeVisible();
+  await expect(
+    learner.getByRole("link", { name: "DriveRush home" }),
+  ).toHaveCount(0);
+  await learner
+    .getByRole("link", { name: "Heltz Driving Academy home" })
+    .click();
+  await expect(learner).toHaveURL(/\/home$/);
   await learner.goto("/model-town-board/play?level=drive-left");
   await expect(
     learner.getByRole("heading", { name: "Level 15 needs a pass" }),
@@ -239,6 +282,12 @@ test("a learner with their own pass is told of it, pays a school too, and switch
   await learner.goto("/pass");
   await learner.getByRole("button", { name: "Pay KES 1,200" }).click();
   await payOnPaystack(learner);
+  // Their own pass is not a school's: the top bar keeps DriveRush's logo.
+  await learner.goto("/learn");
+  await expect(topBarBrand(learner)).toHaveAttribute(
+    "data-nav-brand",
+    "driverush",
+  );
 
   await addStudent(
     await as("owner@heltz.test"),
@@ -274,6 +323,37 @@ test("a learner with their own pass is told of it, pays a school too, and switch
     .click();
   await expect(
     learner.getByRole("button", { name: /Playing on: My own progress/ }),
+  ).toBeVisible({ timeout: 15_000 });
+
+  // Two passes running: the top bar's brand is the pass switcher, showing
+  // the pass in use, and it switches too.
+  await say(
+    learner,
+    "Learner",
+    "The top bar's logo is now a menu of their two passes; switches back to Heltz there",
+  );
+  const switcher = learner.getByRole("button", {
+    name: "Your pass: My own progress. Choose a pass",
+  });
+  await expect(switcher).toBeVisible();
+  await expect(topBarBrand(learner)).toHaveAttribute(
+    "data-nav-brand",
+    "switcher",
+  );
+  await switcher.click();
+  const menu = learner.getByRole("menu");
+  await expect(
+    menu.getByRole("menuitem", { name: /My own progress/ }),
+  ).toBeDisabled();
+  await menu.getByRole("menuitem", { name: /Heltz Driving Academy/ }).click();
+  await learner
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Switch" })
+    .click();
+  await expect(
+    learner.getByRole("button", {
+      name: "Your pass: Heltz Driving Academy. Choose a pass",
+    }),
   ).toBeVisible({ timeout: 15_000 });
 });
 
