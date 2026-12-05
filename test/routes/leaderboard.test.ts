@@ -123,8 +123,7 @@ describe("/leaderboard", () => {
     expect(out.data.tab).toBe("everyone");
     expect(out.data.school).toBeNull();
     const { me: mine, rows } = await streamedOf(
-      (out.data as Extract<Awaited<ReturnType<typeof boardLoader>>, object>)
-        .standings,
+      (out.data as Awaited<ReturnType<typeof boardLoader>>["data"]).standings,
     );
     expect(mine).toMatchObject({ points: 1000, listed: true });
     expect(mine.rank).toBeGreaterThan(0);

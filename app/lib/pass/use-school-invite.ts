@@ -27,6 +27,8 @@ export function useSchoolInvite(): { id: string; school: string } | null {
   });
   const signedIn = session.status === "signed-in";
   React.useEffect(() => {
+    // Never offline: a fetcher's failed load would take the page down.
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
     if (fromSnap === null && signedIn && list.state === "idle" && !list.data)
       list.load(INVITES_PATH);
   }, [fromSnap, signedIn, list]);

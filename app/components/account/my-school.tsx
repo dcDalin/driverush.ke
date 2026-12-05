@@ -52,6 +52,8 @@ export function MySchool({
   const list = useFetcher<typeof loader>({ key: `school-invites:${userId}` });
 
   React.useEffect(() => {
+    // Never offline: a fetcher's failed load would take the page down.
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
     if (!initial && list.state === "idle" && !list.data)
       list.load(SCHOOL_INVITES_PATH);
   }, [initial, list]);
