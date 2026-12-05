@@ -12,6 +12,7 @@ import {
   AccountPage,
   AccountSignIn,
 } from "~/components/account/account-page";
+import { Streamed } from "~/components/data/streamed";
 import { FilterBar } from "~/components/list/filter-bar";
 import { FilterSelect } from "~/components/list/filter-select";
 import { PageHero } from "~/components/page/page-hero";
@@ -23,11 +24,17 @@ import {
   ItemGroup,
   ItemTitle,
 } from "~/components/ui/item";
-import { listMyNotifications } from "~/database/notifications";
+import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
+import {
+  listMyNotifications,
+  type NotificationRow,
+} from "~/database/notifications";
 import { listMySchools } from "~/database/schools/queries";
+import { KeepMenu, useKeptMenu } from "~/lib/auth/menu-kept";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { notificationWords } from "~/lib/notifications/kinds";
 import { sinceDay } from "~/lib/progress/format";
+import { stream } from "~/lib/stream";
 import { cn } from "~/lib/utils";
 
 import type { Route } from "./+types/account-notifications";
@@ -46,24 +53,163 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   const { supabase, headers, caller } = await getRequestClient(request);
   if (!caller.signedIn) return data({ signedIn: false as const }, { headers });
   const school = url.searchParams.get("school");
+  const show = url.searchParams.get("show") === "unread" ? "unread" : "all";
   const before = url.searchParams.get("before");
-  const [items, schools] = await Promise.all([
+  const schoolId = school && UUID.test(school) ? school : null;
+  const from = before && !Number.isNaN(Date.parse(before)) ? before : null;
+  // The page's frame: the schools (the filter), quick. The notifications
+  // stream in behind their place (owner, 2026-12-05): the list this phone
+  // kept for the same filters, the bell's for the plain view, else rows.
+  const schools = await listMySchools(supabase);
+  const list = stream(
     listMyNotifications(supabase, {
-      schoolId: school && UUID.test(school) ? school : null,
-      unreadOnly: url.searchParams.get("show") === "unread",
-      before: before && !Number.isNaN(Date.parse(before)) ? before : null,
+      schoolId,
+      unreadOnly: show === "unread",
+      before: from,
       limit: PAGE,
-    }),
-    listMySchools(supabase),
-  ]);
+    }).then((items) => ({
+      items,
+      more: items.length === PAGE ? items.at(-1)!.created_at : null,
+    })),
+  );
   return data(
     {
       signedIn: true as const,
-      items,
+      userId: caller.userId,
       schools: schools.map((s) => ({ id: s.id, name: s.name })),
-      more: items.length === PAGE ? items.at(-1)!.created_at : null,
+      list,
+      // Which list this is, for the one kept on the phone.
+      scope: `${schoolId ?? "all"}|${show}|${from ?? ""}`,
+      plain: schoolId === null && show === "all" && from === null,
     },
     { headers },
+  );
+}
+
+type List = { items: NotificationRow[]; more: string | null };
+
+/** The bell's kept answer (`use-notifications.ts`): its newest rows. */
+const BELL_PATH = "/api/me/notifications";
+
+/**
+ * The list's place while it streams: the one this phone kept for these
+ * filters (exact), else for the plain view the bell's newest (the same
+ * rows), else skeleton rows in a notification row's frame.
+ */
+function ListHeld({
+  userId,
+  scope,
+  plain,
+  older,
+}: {
+  userId: string;
+  scope: string;
+  plain: boolean;
+  older: (at: string) => string;
+}) {
+  const kept = useKeptMenu<List>(userId, "inbox", scope);
+  const bell = useKeptMenu<{ items: NotificationRow[] }>(
+    plain ? userId : null,
+    "bell",
+    BELL_PATH,
+  );
+  if (kept) return <NotificationList list={kept} older={older} />;
+  if (bell)
+    return (
+      <NotificationList
+        list={{ items: bell.items, more: null }}
+        older={older}
+      />
+    );
+  return (
+    <SkeletonGroup label="Loading your notifications">
+      <div aria-hidden className={cn(ACCOUNT_CARD, "overflow-hidden")}>
+        {Array.from({ length: 5 }, (_, i) => (
+          <div
+            key={i}
+            className={cn(
+              ROW,
+              "flex flex-col gap-1",
+              i > 0 && "border-t border-line",
+            )}
+          >
+            <span className="flex h-5 items-center">
+              <Skeleton className="h-3.5 w-3/5 rounded-full bg-line" />
+            </span>
+            <span className="flex h-[16.5px] items-center">
+              <Skeleton className="h-2.5 w-4/5 rounded-full bg-line" />
+            </span>
+          </div>
+        ))}
+      </div>
+    </SkeletonGroup>
+  );
+}
+
+/** A row's frame, shared with the skeleton. */
+const ROW = "rounded-none px-6 py-4";
+
+/** The notifications, or that there are none, and the way to older ones. */
+function NotificationList({
+  list,
+  older,
+}: {
+  list: List;
+  older: (at: string) => string;
+}) {
+  return (
+    <>
+      {list.items.length === 0 ? (
+        <p
+          className={cn(
+            ACCOUNT_CARD,
+            "m-0 px-6 py-12 text-center text-[15px] text-ink-3",
+          )}
+        >
+          Nothing here yet.
+        </p>
+      ) : (
+        <ItemGroup className={cn(ACCOUNT_CARD, "overflow-hidden")}>
+          {list.items.map((item, i) => {
+            const words = notificationWords(item.kind, item.params);
+            const inner = (
+              <ItemContent className="gap-1">
+                <ItemTitle
+                  className={
+                    item.read_at ? "font-normal text-ink-2" : undefined
+                  }
+                >
+                  {words.title}
+                </ItemTitle>
+                <ItemDescription>
+                  {[words.body, item.school_name, sinceDay(item.created_at)]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </ItemDescription>
+              </ItemContent>
+            );
+            return (
+              <Item
+                key={item.id}
+                asChild={Boolean(item.path)}
+                className={cn(ROW, i > 0 && "border-t border-line")}
+              >
+                {item.path ? <Link to={item.path}>{inner}</Link> : inner}
+              </Item>
+            );
+          })}
+        </ItemGroup>
+      )}
+      {list.more ? (
+        <Button
+          asChild
+          variant="paper"
+          className="self-center rounded-full px-6"
+        >
+          <Link to={older(list.more)}>Show older</Link>
+        </Button>
+      ) : null}
+    </>
   );
 }
 
@@ -124,59 +270,29 @@ export default function AccountNotifications({
             ]}
           />
         </FilterBar>
-        {loaderData.items.length === 0 ? (
-          <p
-            className={cn(
-              ACCOUNT_CARD,
-              "m-0 px-6 py-12 text-center text-[15px] text-ink-3",
-            )}
-          >
-            Nothing here yet.
-          </p>
-        ) : (
-          <ItemGroup className={cn(ACCOUNT_CARD, "overflow-hidden")}>
-            {loaderData.items.map((item, i) => {
-              const words = notificationWords(item.kind, item.params);
-              const inner = (
-                <ItemContent className="gap-1">
-                  <ItemTitle
-                    className={
-                      item.read_at ? "font-normal text-ink-2" : undefined
-                    }
-                  >
-                    {words.title}
-                  </ItemTitle>
-                  <ItemDescription>
-                    {[words.body, item.school_name, sinceDay(item.created_at)]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </ItemDescription>
-                </ItemContent>
-              );
-              return (
-                <Item
-                  key={item.id}
-                  asChild={Boolean(item.path)}
-                  className={cn(
-                    "rounded-none px-6 py-4",
-                    i > 0 && "border-t border-line",
-                  )}
-                >
-                  {item.path ? <Link to={item.path}>{inner}</Link> : inner}
-                </Item>
-              );
-            })}
-          </ItemGroup>
-        )}
-        {loaderData.more ? (
-          <Button
-            asChild
-            variant="paper"
-            className="self-center rounded-full px-6"
-          >
-            <Link to={older(loaderData.more)}>Show older</Link>
-          </Button>
-        ) : null}
+        <Streamed
+          resolve={loaderData.list}
+          fallback={
+            <ListHeld
+              userId={loaderData.userId}
+              scope={loaderData.scope}
+              plain={loaderData.plain}
+              older={older}
+            />
+          }
+        >
+          {(list) => (
+            <>
+              <KeepMenu
+                userId={loaderData.userId}
+                part="inbox"
+                scope={loaderData.scope}
+                value={list}
+              />
+              <NotificationList list={list} older={older} />
+            </>
+          )}
+        </Streamed>
       </AccountColumn>
     </AccountPage>
   );
