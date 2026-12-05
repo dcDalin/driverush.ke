@@ -23,7 +23,7 @@
  * screen reader.
  */
 import { DragControls, Html } from "@react-three/drei";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 
@@ -566,8 +566,6 @@ function Roadside({
   const backFacing = Math.atan2(toward.y - back.y, toward.x - back.x);
   const front = triangleAt("ahead", ahead);
   const shadows = tier === "high";
-  const cam = useThree((st) => st.camera);
-  useFrame(({ clock: w }) => { if (Math.random() < 0.05) console.log("TRICAM", w.elapsedTime.toFixed(1), cam.position.toArray().map((v) => v.toFixed(1)).join(","), (cam as THREE.PerspectiveCamera).fov, (cam as THREE.PerspectiveCamera).near); });
   return (
     <>
       <FogReach near={160} far={520} />

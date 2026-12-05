@@ -499,6 +499,38 @@ clock's moment, so a scene can stand at any moment it has played; Watch
 again starts a fresh world. On one phone a run comes out the same every
 time; across phones it may differ by a hair (the owner accepted that).
 
+Realism is the moat (owner, 2026-12-05: "the physics is off, cars are
+turning wrongly … the indicators are fake … front wheels should turn when
+turning like the real thing"), and `app/lib/lesson/sim/realism.test.ts`
+holds every run of every scene to it: a vehicle goes where its nose
+points (its rear axle never slides sideways), its front wheels turn the
+way it turns and no faster than a driver turns them (`STEER_RATE`, about
+a turn and a half of the steering wheel a second), they stay steady on a
+straight, and they roll the way it goes. Run it with `REALISM=1` to print
+each vehicle's numbers.
+
+- **Hand-made tracks** (a scene's loop traffic, the overtake's pass) are
+  driven as a car drives (`world3d/sample.ts`, `drivenAt`): each stretch
+  eased as its key says (`ease-in` pulls away, `ease-out` brakes to rest at
+  a steady rate), the nose the way it goes (backing up, the tail), the
+  front wheels turned by how fast it turns for its speed, and headings
+  read the short way round (a run's samples flip from 179° to -179° going
+  west). A track drawn relative to something moving (your car beside the
+  lorry) says so with `carried`, so it turns as it truly goes. Write keys a
+  car could drive: forward as it swings, never sideways.
+- **Indicators** are the car's own (`world3d/indicators.tsx`): each model
+  is felt once with rays for its front corners, its tail lamps' outer
+  edges and a repeater on each wing; an amber lens on that bodywork glows
+  and throws a flare seen only from the side it faces; 85 flashes a
+  minute with a bulb's warm-up and fade, the first flash the moment it is
+  switched on, still flashing while a scene is held; it cancels itself
+  once the car has turned the way it signalled and straightened up. Hazard
+  lights are both sides at once (the triangle lab's car). Never draw
+  lamps of your own.
+- **Close shots** bring the camera's near plane in with them
+  (`director.tsx`, `fitNear`): a wide framing's near plane, metres out,
+  cut the car's body and the road away when the opening came down to it.
+
 A scene's run comes from a plan, a pure, tested module beside its rules
 (the junction's is `app/lib/lesson/junction-physics.ts`): who drives how,
 and a judge that reads the run as it plays (`app/lib/lesson/sim/judge.ts`).

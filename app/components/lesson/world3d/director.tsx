@@ -62,6 +62,19 @@ const LATE = 0.6;
 /** How long the camera takes back to the framing when the end loop stops (s). */
 const LEAVE = 0.45;
 
+/**
+ * The near plane for where the director has put the camera: the framing's
+ * own (set for a wide shot, metres out), brought in with the camera as it
+ * comes down to a car, so a close shot never cuts away the car's body and
+ * the road under it.
+ */
+function fitNear(camera: THREE.PerspectiveCamera, framing: number) {
+  const near = Math.min(framing, Math.max(0.2, camera.position.y * 0.2));
+  if (Math.abs(camera.near - near) < 1e-4) return;
+  camera.near = near;
+  camera.updateProjectionMatrix();
+}
+
 export function Director({
   clock,
   tracks,
@@ -114,6 +127,8 @@ export function Director({
         quaternion: new THREE.Quaternion(),
       },
       moved: false,
+      /** The framing's own near plane. */
+      near: 0.3,
       firstTake: -1,
       /** When the opening began (the canvas's own seconds), or null. */
       openFrom: null as number | null,
@@ -182,6 +197,7 @@ export function Director({
     ) {
       s.base.position.copy(camera.position);
       s.base.quaternion.copy(camera.quaternion);
+      s.near = camera.near;
     }
     if (off || still) {
       s.moved = false;
@@ -203,6 +219,7 @@ export function Director({
       camera.position.copy(s.shot.position);
       camera.quaternion.copy(s.shot.quaternion);
       camera.updateMatrixWorld(true);
+      fitNear(camera, s.near);
       s.wrote.position.copy(camera.position);
       s.wrote.quaternion.copy(camera.quaternion);
       s.moved = true;
@@ -227,6 +244,7 @@ export function Director({
       camera.position.copy(s.shot.position);
       camera.quaternion.copy(s.shot.quaternion);
       camera.updateMatrixWorld(true);
+      fitNear(camera, s.near);
       s.wrote.position.copy(camera.position);
       s.wrote.quaternion.copy(camera.quaternion);
       s.moved = true;
@@ -334,6 +352,7 @@ export function Director({
     camera.position.copy(pose.position);
     camera.quaternion.copy(pose.quaternion);
     camera.updateMatrixWorld(true);
+    fitNear(camera, s.near);
     s.wrote.position.copy(camera.position);
     s.wrote.quaternion.copy(camera.quaternion);
     s.moved = moved;
