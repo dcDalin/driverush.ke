@@ -10,7 +10,7 @@ import { Careful, Rule, Tip } from "./kit/callouts";
 import { Choice, Option } from "./kit/choice";
 import { Estimate } from "./kit/estimate";
 import { ExaminerAsks } from "./kit/examiner-asks";
-import { Blank, Chip, FillBlank } from "./kit/fill-blank";
+import { Blank, Chip } from "./kit/fill-blank-parts";
 import { KeepLeft } from "./kit/keep-left";
 import { Pair, Region } from "./kit/pair";
 import { Read } from "./kit/read";
@@ -36,7 +36,7 @@ export const BLOCK_COMPONENTS = {
   Reveal,
   Choice,
   TrueFalse,
-  FillBlank,
+  FillBlank: LAZY_PIECES.FillBlank,
   Sort,
   Order: LAZY_PIECES.Order,
   ExaminerAsks,

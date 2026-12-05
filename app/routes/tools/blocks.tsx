@@ -5,7 +5,7 @@
  * For looking at a block on a phone before a lesson uses it, and for
  * photographing it. Development only: a build answers 404.
  *
- *   ?only=<Tag>   just that block (Swipe, Sort, Order, TypeIn, Match, FocusQuiz,
+ *   ?only=<Tag>   just that block (Swipe, Sort, Order, FillBlank, TypeIn, Match, FocusQuiz,
  *                 Estimate, LaneRoutes, KeepLeft)
  *   &answered=1   the block shown answered (as the authoring preview does)
  */
@@ -46,6 +46,9 @@ const {
   Sort,
   Order,
   Step,
+  FillBlank,
+  Blank,
+  Chip,
   Item,
   TypeIn,
   Match,
@@ -158,6 +161,25 @@ const SAMPLES: Sample[] = [
           Go when it is clear
         </Step>
       </Order>
+    ),
+  },
+  {
+    tag: "FillBlank",
+    id: "fill-blank",
+    body: (
+      <FillBlank
+        id="fill-blank"
+        why="Stopping distance is the distance you travel while you react, plus the distance the brakes take to stop you (handbook, p. 30)."
+      >
+        Stopping distance = thinking distance + <Blank /> distance.
+        <Chip correct>braking</Chip>
+        <Chip because="Following distance is the gap you keep, not part of stopping.">
+          following
+        </Chip>
+        <Chip because="Overtaking has nothing to do with how far you need to stop.">
+          overtaking
+        </Chip>
+      </FillBlank>
     ),
   },
   {

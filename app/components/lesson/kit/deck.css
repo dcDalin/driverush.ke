@@ -214,6 +214,27 @@
   --deck-drop: 0 18px 36px -10px rgb(11 13 18 / 0.35), var(--elev-4);
 }
 
+/* `<FillBlank>`'s chip in the gap, waiting for Check: picked, not lifted. */
+.deck-card-sm[data-placed] {
+  --deck-edge: var(--info);
+  --deck-ring: 2px;
+  --deck-tint: color-mix(in oklab, var(--info) 14%, transparent);
+  --deck-lip: var(--tile-picked-lip);
+  --deck-lip-h: 2px;
+  --deck-drop: var(--elev-1);
+}
+.deck-card-sm[data-placed] .deck-card-frame {
+  display: none;
+}
+
+/* A chip tried and found wrong: flat on the table, crossed out. */
+.deck-card-sm[data-crossed] {
+  --deck-lip-h: 0px;
+  --deck-drop: 0 0 0 0 transparent;
+  --deck-tint: transparent;
+  opacity: 0.7;
+}
+
 /* `<Order>`'s card in hand leans a little as it rides with the finger. */
 .deck-ghost-tilt {
   rotate: -2deg;
