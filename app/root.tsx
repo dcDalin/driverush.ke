@@ -36,10 +36,10 @@ import {
   useCatalogRefresh,
 } from "~/lib/board/school-catalog";
 import { loadBoardSchools } from "~/lib/board/school-catalog.server";
+import { clientEnv, clientEnvScript } from "~/lib/env/client";
 import { honeypot } from "~/lib/forms/honeypot.server";
 import { useFlashToasts } from "~/lib/forms/use-flash-toasts";
 import { useFreshBuild } from "~/lib/fresh-build";
-import { clientEnv, clientEnvScript } from "~/lib/env/client";
 import { gaHeadScript } from "~/lib/ga";
 import { PUBLIC_PAGE_CACHE } from "~/lib/http-cache";
 import { loadActivePromos } from "~/lib/promos/catalog.server";

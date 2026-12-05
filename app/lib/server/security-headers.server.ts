@@ -12,9 +12,10 @@
  *     previews), `X-Robots-Tag: noindex`, so search engines never list it.
  *     `vercel.json` says the same for staging's prerendered files.
  */
+import type { MiddlewareFunction } from "react-router";
+
 import { getServerEnv } from "~/lib/env/env.server";
 import type { AppEnv } from "~/lib/env/schema";
-import type { MiddlewareFunction } from "react-router";
 
 const CSP = [
   "default-src 'self'",

@@ -4,9 +4,10 @@
  * member's own session (`admin_livery_draft_get` refuses anyone else) and
  * held for the tab like `?sponsor=`. Supabase is loaded only when asked.
  */
-import { clientEnv } from "~/lib/env/client";
 import * as React from "react";
 import { useSearchParams } from "react-router";
+
+import { clientEnv } from "~/lib/env/client";
 
 import { type Sponsor, toSponsor } from "./school-catalog";
 import { holdPreview } from "./sponsor-visit";

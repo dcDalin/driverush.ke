@@ -6,9 +6,8 @@
  * The secret is required everywhere (`app/lib/env/schema.ts`); locally it
  * is the one in `supabase/config.toml` (`[edge_runtime.secrets]`).
  */
-import { readStopToken, type StopClaim } from "~shared/email-token.ts";
-
 import { getServerEnv } from "~/lib/env/env.server";
+import { readStopToken, type StopClaim } from "~shared/email-token.ts";
 
 import { KINDS } from "./kinds";
 

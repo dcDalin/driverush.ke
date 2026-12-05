@@ -13,7 +13,6 @@
  * give it its livery and hand it over; the dashboard belongs to the school.
  * Their read-only look inside is in the console (`school-inside.tsx`).
  */
-import { getServerEnv } from "~/lib/env/env.server";
 import { listSchoolDeals } from "~/database/billing/deals";
 import {
   type EarningRow,
@@ -28,6 +27,7 @@ import {
 import { getSchoolProfile } from "~/database/schools/queries";
 import type { RequestContext } from "~/lib/auth/require.server";
 import { mediaUrl } from "~/lib/board/school-catalog";
+import { getServerEnv } from "~/lib/env/env.server";
 import { kenyanBanks } from "~/lib/payments/banks.server";
 
 type Settled<T> = { ok: true; value: T } | { ok: false; error: unknown };

@@ -4,11 +4,11 @@
  * waiting on (a signed, short-lived cookie: never in the URL), and sending
  * someone who is already signed in on their way.
  */
-import { getServerEnv } from "~/lib/env/env.server";
 import { createCookie, redirect } from "react-router";
 
 import { getMyProfile } from "~/database/profiles/profile";
 import type { TypedSupabaseClient } from "~/database/types";
+import { getServerEnv } from "~/lib/env/env.server";
 
 import { welcomeHref } from "./hrefs";
 import { getRequestClient } from "./require.server";
