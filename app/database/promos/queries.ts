@@ -195,6 +195,28 @@ export async function listAdvertisers(
   };
 }
 
+/**
+ * How many advertisers match the filters: a count only, so the page can
+ * hold that many rows while the list is read.
+ */
+export async function countAdvertisers(
+  supabase: TypedSupabaseClient,
+  filters: AdvertiserFilters,
+): Promise<number> {
+  let query = supabase
+    .from("advertisers")
+    .select("id", { count: "exact", head: true });
+  if (filters.q) {
+    const term = likeTerm(filters.q);
+    query = query.or(`name.ilike.${term},contact_email.ilike.${term}`);
+  }
+  if (filters.show === "current") query = query.is("archived_at", null);
+  if (filters.show === "archived") query = query.not("archived_at", "is", null);
+  const { count, error } = await query;
+  if (error) throw error;
+  return count ?? 0;
+}
+
 /** One advertiser, or null. */
 export async function getAdvertiser(
   supabase: TypedSupabaseClient,
