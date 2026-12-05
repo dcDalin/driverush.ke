@@ -4,6 +4,7 @@
  * and reloaded, and the database does the searching (`admin_list_schools`).
  * Each row opens the school's own page.
  */
+import type * as React from "react";
 import { Link, useLocation, useNavigation } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
@@ -43,8 +44,11 @@ const SPONSORING_OPTIONS = [
   { value: "no", label: "Not sponsoring" },
 ] as const;
 
-/** Search box and filters; the count and "Clear filters" under them. */
-export function SchoolFilters({ total }: { total: number }) {
+/**
+ * Search box and filters; the count (`summary`, which a streaming page fills
+ * in when it knows) and "Clear filters" under them.
+ */
+export function SchoolFilters({ summary }: { summary: React.ReactNode }) {
   return (
     <FilterBar
       params={["q", "status", "livery", "sponsoring"]}
@@ -54,7 +58,7 @@ export function SchoolFilters({ total }: { total: number }) {
           placeholder="Search by name, short name or owner's email"
         />
       }
-      summary={`${total} ${total === 1 ? "school" : "schools"}`}
+      summary={summary}
     >
       <FilterSelect param="status" label="Status" options={STATUS_OPTIONS} />
       <FilterSelect param="livery" label="Livery" options={LIVERY_OPTIONS} />

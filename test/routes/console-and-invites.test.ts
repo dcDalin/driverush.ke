@@ -95,7 +95,12 @@ describe("console", () => {
         await gated(getRequest(`/console/schools?q=${slug}`, cookie)),
       ),
     );
-    const row = data.schools.find((s: { slug: string }) => s.slug === slug);
+    // The list streams in behind its rows (owner, 2026-12-05).
+    const read = await data.list;
+    if (!read.ok) throw read.error;
+    const row = read.value.schools.find(
+      (s: { slug: string }) => s.slug === slug,
+    );
     expect(row?.status).toBe("active");
     expect(row?.owner_email).toBeNull();
     expect(row?.invited_owner_email).toBe(`${slug}@routes.test`);
