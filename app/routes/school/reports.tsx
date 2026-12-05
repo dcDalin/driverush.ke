@@ -8,14 +8,21 @@
 import { data } from "react-router";
 
 import { PageHeader } from "~/components/console/shell";
+import { Streamed } from "~/components/data/streamed";
 import { FrameError } from "~/components/school/frame-error";
-import { ReportActions, ReportView } from "~/components/school/report-view";
-import { getSchoolReport } from "~/database/schools/reports";
+import {
+  ReportActions,
+  ReportSkeleton,
+  ReportView,
+} from "~/components/school/report-view";
+import { getSchoolReport, type SchoolReport } from "~/database/schools/reports";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { cachedClientLoader } from "~/lib/offline/client-cache";
 import { schoolPath } from "~/lib/school/nav";
 import { reportMonth, reportMonths } from "~/lib/school/report";
 import { useSchool } from "~/lib/school/use-school";
+import { stream } from "~/lib/stream";
+import { Seen, useSeen } from "~/lib/ui/seen";
 
 import type { Route } from "./+types/reports";
 
@@ -28,18 +35,20 @@ export function meta() {
 
 export async function loader({ request, params, url }: Route.LoaderArgs) {
   const { supabase, caller, headers } = await getRequestClient(request);
-  // The frame draws "sign in" and "not a member"; this page has nothing.
   if (!caller.signedIn) return data(null, { headers });
   const month = reportMonth(url.searchParams.get("month"));
-  try {
-    const report = await getSchoolReport(supabase, params.schoolId, month);
-    return data({ month, months: reportMonths(), report }, { headers });
-  } catch (error) {
-    if ((error as { code?: string }).code === "42501") {
-      return data(null, { headers });
-    }
-    throw error;
-  }
+  // The month and its choices come with the frame; the report streams in
+  // behind its place (owner, 2026-12-05). Refused (not this school's): the
+  // page shows nothing, as before.
+  const report = stream(
+    getSchoolReport(supabase, params.schoolId, month).catch(
+      (error: unknown) => {
+        if ((error as { code?: string }).code === "42501") return null;
+        throw error;
+      },
+    ),
+  );
+  return data({ month, months: reportMonths(), report }, { headers });
 }
 
 /** Offline, the last answer stays on screen (`cachedClientLoader`). */
@@ -52,9 +61,12 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 
 export default function SchoolReports({ loaderData }: Route.ComponentProps) {
   const d = useSchool();
+  const known = useSeen<SchoolReport>("school-report");
   if (!loaderData) return null;
   const { month, months, report } = loaderData;
   const branchNames = new Map(d.branches.map((b) => [b.id, b.name]));
+  const studentTo = (linkId: string) =>
+    schoolPath(d.school.id, `students/${linkId}`);
   return (
     <>
       <PageHeader
@@ -71,11 +83,38 @@ export default function SchoolReports({ loaderData }: Route.ComponentProps) {
           csvHref={`${schoolPath(d.school.id, "reports.csv")}?month=${month}`}
         />
       </PageHeader>
-      <ReportView
-        report={report}
-        branchNames={branchNames}
-        studentTo={(linkId) => schoolPath(d.school.id, `students/${linkId}`)}
-      />
+      <Streamed
+        resolve={report}
+        fallback={
+          known ? (
+            <ReportView
+              report={known}
+              branchNames={branchNames}
+              studentTo={studentTo}
+            />
+          ) : (
+            <ReportSkeleton
+              schoolName={d.school.name}
+              month={month}
+              thisMonth={month === months[0]?.value}
+              money={d.canManage}
+            />
+          )
+        }
+      >
+        {(read) =>
+          read ? (
+            <>
+              <Seen name="school-report" value={read} />
+              <ReportView
+                report={read}
+                branchNames={branchNames}
+                studentTo={studentTo}
+              />
+            </>
+          ) : null
+        }
+      </Streamed>
     </>
   );
 }

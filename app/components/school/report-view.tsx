@@ -19,6 +19,7 @@ import { Section, StatTile } from "~/components/console/shell";
 import { FilterSelect } from "~/components/list/filter-select";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -113,6 +114,117 @@ function List({
   );
 }
 
+/** The figures' labels and notes, shared with the skeleton. */
+const FIGURES = [
+  { label: "Students", note: "had a pass running in the month" },
+  { label: "New students", note: "joined by paying your pass" },
+  { label: "Practised", note: "practised at least once" },
+  { label: "Practice time", note: "all your students together" },
+  {
+    label: "Ready for the test",
+    note: "80% readiness or more by the month's end",
+  },
+  { label: "Theory lessons", note: "finished for the first time" },
+  { label: "Road tests passed", note: "each ends a theory chapter" },
+  { label: "Passes sold", note: "paid through your school" },
+] as const;
+
+const FIGURES_TITLE = "The month in figures";
+const FIGURES_LINE = "From your students' practice on DriveRush.";
+const MONEY_TITLE = "Money";
+const MONEY_LINE =
+  "What learners paid for your pass in the month, and what reached you.";
+const FIGURES_GRID = "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4";
+const MONEY_GRID =
+  "grid grid-cols-2 gap-3 *:last:odd:col-span-2 sm:gap-4 lg:grid-cols-3 lg:*:last:odd:col-span-1";
+const HEADING =
+  "m-0 flex flex-wrap items-center gap-2 font-display text-[22px] leading-tight font-semibold tracking-tight text-ink";
+
+/** A figure's place: the tile's own value line, at its type's height. */
+const held = (
+  <span className="dr-skeleton block h-[1em] w-16 rounded-lg bg-line" />
+);
+
+/** A note's place: its line at its type's height (13px, snug). */
+const heldNote = (
+  <span className="flex h-[1.375em] items-center">
+    <span className="dr-skeleton block h-[0.8em] w-20 rounded-full bg-line" />
+  </span>
+);
+
+/**
+ * The report before it is read (owner, 2026-12-05): what the address and
+ * the school already say drawn for real (the school and the month, every
+ * figure's label and note, the money for the owner), the numbers and the
+ * month's sentence as skeletons. The lists under them come with the
+ * report.
+ */
+export function ReportSkeleton({
+  schoolName,
+  month,
+  thisMonth,
+  money,
+}: {
+  schoolName: string;
+  month: string;
+  thisMonth: boolean;
+  /** The owner and staff see the money. */
+  money: boolean;
+}) {
+  return (
+    <SkeletonGroup
+      label="Loading the report"
+      className="flex flex-col gap-10 sm:gap-12"
+    >
+      <header className="flex flex-col gap-2">
+        <h2 className={HEADING}>
+          {schoolName}: {monthLabel(month)}
+          {thisMonth ? <Badge variant="amber">so far</Badge> : null}
+        </h2>
+        {/* The month's sentence (15px, relaxed): three lines on a phone,
+            two from a tablet up. */}
+        <span
+          aria-hidden
+          className="grid h-[73.13px] max-w-[65ch] content-center gap-3 sm:h-[48.75px]"
+        >
+          <Skeleton className="h-3 w-full rounded-full bg-line" />
+          <Skeleton className="h-3 w-full rounded-full bg-line sm:w-3/5" />
+          <Skeleton className="h-3 w-2/5 rounded-full bg-line sm:hidden" />
+        </span>
+      </header>
+      <Section title={FIGURES_TITLE} description={FIGURES_LINE}>
+        <div aria-hidden className={FIGURES_GRID}>
+          {FIGURES.map((f) => (
+            <StatTile
+              key={f.label}
+              label={f.label}
+              value={held}
+              note={f.note}
+            />
+          ))}
+        </div>
+      </Section>
+      {money ? (
+        <Section title={MONEY_TITLE} description={MONEY_LINE}>
+          <div aria-hidden className={MONEY_GRID}>
+            <StatTile label="Learners paid" value={held} note={heldNote} />
+            <StatTile
+              label="Paystack's fees"
+              value={held}
+              note="taken from your share"
+            />
+            <StatTile
+              label="You earned"
+              value={held}
+              note="your share less the fees, paid to your bank"
+            />
+          </div>
+        </Section>
+      ) : null}
+    </SkeletonGroup>
+  );
+}
+
 export function ReportView({
   report: r,
   branchNames,
@@ -129,7 +241,7 @@ export function ReportView({
   return (
     <article className="report-print flex flex-col gap-10 sm:gap-12">
       <header className="flex flex-col gap-2">
-        <h2 className="m-0 flex flex-wrap items-center gap-2 font-display text-[22px] leading-tight font-semibold tracking-tight text-ink">
+        <h2 className={HEADING}>
           {r.school_name}: {monthLabel(r.month)}
           {r.this_month ? <Badge variant="amber">so far</Badge> : null}
         </h2>
@@ -138,11 +250,8 @@ export function ReportView({
         </p>
       </header>
 
-      <Section
-        title="The month in figures"
-        description="From your students' practice on DriveRush."
-      >
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <Section title={FIGURES_TITLE} description={FIGURES_LINE}>
+        <div className={FIGURES_GRID}>
           <StatTile
             label="Students"
             value={r.enrolled}
@@ -188,11 +297,8 @@ export function ReportView({
       </Section>
 
       {r.money ? (
-        <Section
-          title="Money"
-          description="What learners paid for your pass in the month, and what reached you."
-        >
-          <div className="grid grid-cols-2 gap-3 *:last:odd:col-span-2 sm:gap-4 lg:grid-cols-3 lg:*:last:odd:col-span-1">
+        <Section title={MONEY_TITLE} description={MONEY_LINE}>
+          <div className={MONEY_GRID}>
             <StatTile
               label="Learners paid"
               value={kes(Math.round(r.money.paid_kes))}

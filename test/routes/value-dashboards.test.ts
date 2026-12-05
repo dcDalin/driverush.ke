@@ -100,6 +100,15 @@ describe("a school's value pages", () => {
     expect(stranger.data).toBeNull();
   });
 
+  /** The report the page streams (owner, 2026-12-05); null when refused. */
+  const reportOf = async (res: { data: { report: Promise<unknown> } }) => {
+    const read = (await res.data.report) as
+      | { ok: true; value: { month: string; money: unknown } | null }
+      | { ok: false; error: unknown };
+    if (!read.ok) throw read.error;
+    return read.value;
+  };
+
   it("opens a month's report, this month unless asked", async () => {
     const heltz = await schoolIdBySlug("heltz");
     const owner = await run(async () =>
@@ -113,7 +122,7 @@ describe("a school's value pages", () => {
     );
     expect(owner.data.month).toBe(kenyaMonth());
     expect(owner.data.months).toHaveLength(12);
-    expect(owner.data.report.money).not.toBeNull();
+    expect((await reportOf(owner))?.money).not.toBeNull();
 
     const last = previousMonth(kenyaMonth());
     const admin = await run(async () =>
@@ -128,8 +137,9 @@ describe("a school's value pages", () => {
       ),
     );
     expect(admin.data.month).toBe(last);
-    expect(admin.data.report.month).toBe(`${last}-01`);
-    expect(admin.data.report.money).toBeNull();
+    const adminReport = await reportOf(admin);
+    expect(adminReport?.month).toBe(`${last}-01`);
+    expect(adminReport?.money).toBeNull();
 
     const stranger = await run(async () =>
       reportsLoader(
@@ -140,7 +150,8 @@ describe("a school's value pages", () => {
         ),
       ),
     );
-    expect(stranger.data).toBeNull();
+    // Not this school's: the report is refused, the page shows nothing.
+    expect(await reportOf(stranger)).toBeNull();
   });
 
   it("downloads the report as a CSV: money for the owner, none for an admin, nothing for a stranger", async () => {
