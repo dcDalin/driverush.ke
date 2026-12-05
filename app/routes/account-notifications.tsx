@@ -94,7 +94,7 @@ const BELL_PATH = "/api/me/notifications";
 /**
  * The list's place while it streams: the one this phone kept for these
  * filters (exact), else for the plain view the bell's newest (the same
- * rows), else skeleton rows in a notification row's frame.
+ * rows), else three skeleton rows in a notification row's own frame.
  */
 function ListHeld({
   userId,
@@ -123,25 +123,21 @@ function ListHeld({
     );
   return (
     <SkeletonGroup label="Loading your notifications">
-      <div aria-hidden className={cn(ACCOUNT_CARD, "overflow-hidden")}>
-        {Array.from({ length: 5 }, (_, i) => (
-          <div
-            key={i}
-            className={cn(
-              ROW,
-              "flex flex-col gap-1",
-              i > 0 && "border-t border-line",
-            )}
-          >
-            <span className="flex h-5 items-center">
-              <Skeleton className="h-3.5 w-3/5 rounded-full bg-line" />
-            </span>
-            <span className="flex h-[16.5px] items-center">
-              <Skeleton className="h-2.5 w-4/5 rounded-full bg-line" />
-            </span>
-          </div>
+      <ItemGroup aria-hidden className={cn(ACCOUNT_CARD, "overflow-hidden")}>
+        {Array.from({ length: 3 }, (_, n) => (
+          <Item key={n} className={cn(ROW, n > 0 && "border-t border-line")}>
+            <ItemContent className="gap-1">
+              {/* The title (13.5px) and a line of what and when (12px). */}
+              <span className="flex h-[18.56px] items-center">
+                <Skeleton className="h-3 w-3/5 rounded-full bg-line" />
+              </span>
+              <span className="flex h-[16.5px] items-center">
+                <Skeleton className="h-2.5 w-4/5 rounded-full bg-line" />
+              </span>
+            </ItemContent>
+          </Item>
         ))}
-      </div>
+      </ItemGroup>
     </SkeletonGroup>
   );
 }
