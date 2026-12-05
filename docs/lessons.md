@@ -442,7 +442,10 @@ since 2026-12-03). A block hands `SceneStage` plain data and it does the rest:
   track and the physics' pose at the clock's moment (`sample.ts`). Cars are
   the Model Town Board's own `<BoardCar>` (`board-car.tsx`): wheels turn as the
   physics turned them (locked in a skid), the front pair steers, the body
-  rides on its springs, brake lamps light. People are Microsoft Rocketbox's
+  rides on its springs, brake lamps light. A matatu wears the PSV's
+  yellow band all round its body at the waist, just under the glass
+  (owner, 2026-12-05; `CarBand` in `board-car.tsx`, painted in the car's
+  own frame so it wraps any model). People are Microsoft Rocketbox's
   African avatars walking and standing; the boda is the Pulsar 135 with a
   rider seated on it (`rider-pose.ts`); cattle are the walking zebu.
 - **Standing things** by name (`StandingThing`): dukas, two-storey blocks

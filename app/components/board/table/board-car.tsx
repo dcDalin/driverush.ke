@@ -150,6 +150,10 @@ type ModelInfo = {
   flipLift: number;
   /** The model's own tail lamp, to copy for each car. */
   tail: THREE.MeshStandardMaterial | null;
+  /** The bodywork's place in the model (its paint mesh to the car's frame). */
+  paintToCar: THREE.Matrix4 | null;
+  /** The lowest edge of the glass (the car's frame): its waist line. */
+  beltY: number | null;
 };
 const infos = new WeakMap<THREE.Object3D, ModelInfo>();
 function infoOf(source: THREE.Object3D): ModelInfo {
@@ -161,6 +165,8 @@ function infoOf(source: THREE.Object3D): ModelInfo {
     wraps: false,
     flipLift: 0,
     tail: null,
+    paintToCar: null,
+    beltY: null,
   };
   source.traverse((node) => {
     if (node.userData.smooth === true) info.smooth = true;
@@ -195,6 +201,10 @@ function infoOf(source: THREE.Object3D): ModelInfo {
   source.updateMatrixWorld(true);
   const size = new THREE.Box3().setFromObject(source);
   info.flipLift = size.max.y + size.min.y;
+  const paint = source.getObjectByName("paint");
+  if (paint) info.paintToCar = paint.matrixWorld.clone();
+  const glass = source.getObjectByName("glass");
+  if (glass) info.beltY = new THREE.Box3().setFromObject(glass).min.y;
   infos.set(source, info);
   return info;
 }
@@ -317,6 +327,64 @@ type CarLook = {
   roof: { spec: TopBoardSpec; art: THREE.Texture } | null;
 };
 
+/**
+ * A band painted all round the bodywork at the waist, just under the
+ * windows, as every Kenyan matatu (a PSV) carries its yellow one (owner,
+ * 2026-12-05). The lesson scenes set it for their matatus; the board never
+ * does. Its colour, or null for none.
+ */
+export const CarBand = React.createContext<string | null>(null);
+
+/** The band: 150 mm wide, its middle this far under the glass (m). */
+const BAND_HALF = 0.075;
+const BAND_DROP = 0.13;
+
+/**
+ * Paints the band on a body's material in the car's own frame (so it goes
+ * all round whatever the model's picture layout, and rides with the body).
+ */
+function paintBand(
+  material: THREE.MeshStandardMaterial,
+  colour: string,
+  paintToCar: THREE.Matrix4,
+  beltY: number,
+) {
+  const uniforms = {
+    uPaintToCar: { value: paintToCar },
+    uBand: { value: new THREE.Color(colour) },
+    uBandY: { value: beltY - BAND_DROP },
+    uBandHalf: { value: BAND_HALF },
+  };
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        "#include <common>\nuniform mat4 uPaintToCar;\nvarying float vCarY;",
+      )
+      .replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nvCarY = (uPaintToCar * vec4(transformed, 1.0)).y;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        "#include <common>\nuniform vec3 uBand;\nuniform float uBandY;\nuniform float uBandHalf;\nvarying float vCarY;",
+      )
+      .replace(
+        "#include <map_fragment>",
+        [
+          "#include <map_fragment>",
+          "float bandEdge = fwidth(vCarY);",
+          "float inBand = 1.0 - smoothstep(uBandHalf - bandEdge, uBandHalf + bandEdge, abs(vCarY - uBandY));",
+          "diffuseColor.rgb = mix(diffuseColor.rgb, uBand, inBand);",
+        ].join("\n"),
+      );
+  };
+  material.customProgramCacheKey = () => "car-band";
+  material.needsUpdate = true;
+}
+
 /** A car made from a loaded model, in the look it is given. */
 function ModelCar({
   source,
@@ -332,6 +400,7 @@ function ModelCar({
   parts?: React.RefObject<CarParts | null>;
 }) {
   const info = infoOf(source);
+  const band = React.useContext(CarBand);
   // The car's own: its bodywork and its tail lamps. Its paint changes on
   // this same material, never a new one.
   const own = React.useMemo(() => {
@@ -359,8 +428,11 @@ function ModelCar({
           });
     tail.emissive.set(0x900000);
     tail.emissiveIntensity = 0.5;
+    if (band && info.paintToCar && info.beltY !== null) {
+      paintBand(paint, band, info.paintToCar, info.beltY);
+    }
     return { paint, tail };
-  }, [simple, info]);
+  }, [simple, info, band]);
   React.useEffect(
     () => () => {
       // Its own materials only: a school's paint is shared, and outlives it.

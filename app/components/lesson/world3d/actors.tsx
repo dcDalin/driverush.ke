@@ -23,7 +23,7 @@ import * as React from "react";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-import { BoardCar } from "~/components/board/table/board-car";
+import { BoardCar, CarBand } from "~/components/board/table/board-car";
 import {
   type CarParts,
   rollLimit,
@@ -118,6 +118,9 @@ export function BlobShadow({
 }
 
 export type { Indicator } from "./indicators";
+
+/** A PSV's band: the yellow every matatu wears round its body. */
+const PSV_YELLOW = "#f2b705";
 
 /** The board's cars point their nose down −z: a heading θ on the flat is this turn. */
 const yawOf = (heading: number) => -(heading + Math.PI / 2);
@@ -257,15 +260,20 @@ export function Vehicle({
               parts={parts}
             />
           ) : (
-            <BoardCar
-              model={car.src}
-              base={spec.paint}
-              plate="KCZ 718M"
-              simple={tier === "low"}
-              receiveShadow={false}
-              parts={parts}
-              blob={false}
-            />
+            // A matatu carries the PSV's yellow band all round (owner,
+            // 2026-12-05: "kenyan matatus generally have a yellow line
+            // all round").
+            <CarBand value={kind === "matatu" ? PSV_YELLOW : null}>
+              <BoardCar
+                model={car.src}
+                base={spec.paint}
+                plate="KCZ 718M"
+                simple={tier === "low"}
+                receiveShadow={false}
+                parts={parts}
+                blob={false}
+              />
+            </CarBand>
           )}
           {spots && signals ? (
             <Indicators
