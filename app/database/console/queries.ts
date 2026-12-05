@@ -227,22 +227,40 @@ export type StaffMember = {
 export async function listStaff(
   supabase: TypedSupabaseClient,
 ): Promise<StaffMember[]> {
+  const roles = await listStaffRoles(supabase);
+  const emailOf = await staffEmails(
+    supabase,
+    roles.map((r) => r.userId),
+  );
+  return roles.map((r) => ({ ...r, email: emailOf.get(r.userId) ?? null }));
+}
+
+/**
+ * The staff roles alone (who and which role), one quick read: the Staff
+ * page draws its rows from these while the emails stream in.
+ */
+export async function listStaffRoles(
+  supabase: TypedSupabaseClient,
+): Promise<Omit<StaffMember, "email">[]> {
   const roles = orThrow(
     await supabase
       .from("user_roles")
       .select("user_id, role")
       .neq("role", "user"),
   );
-  const ids = [...new Set(roles.map((r) => r.user_id))];
+  return roles.map((r) => ({ userId: r.user_id, role: r.role }));
+}
+
+/** The emails of these people, by id. */
+export async function staffEmails(
+  supabase: TypedSupabaseClient,
+  userIds: string[],
+): Promise<Map<string, string | null>> {
+  const ids = [...new Set(userIds)];
   const profiles = ids.length
     ? orThrow(await supabase.from("profiles").select("id, email").in("id", ids))
     : [];
-  const emailOf = new Map(profiles.map((p) => [p.id, p.email]));
-  return roles.map((r) => ({
-    userId: r.user_id,
-    role: r.role,
-    email: emailOf.get(r.user_id) ?? null,
-  }));
+  return new Map(profiles.map((p) => [p.id, p.email]));
 }
 
 /** The account with this email (staff read every profile), or null. */

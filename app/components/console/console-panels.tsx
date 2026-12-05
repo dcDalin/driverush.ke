@@ -115,7 +115,19 @@ export function Sponsorships({
 /** Today in Kenya, `YYYY-MM-DD`: a new sponsorship's first day. */
 export { kenyaToday };
 
-export function StaffList({ staff, me }: { staff: StaffMember[]; me: string }) {
+export function StaffList({
+  staff,
+  me,
+  waiting = false,
+}: {
+  staff: StaffMember[];
+  me: string;
+  /**
+   * The emails are still being read (owner, 2026-12-05): each row and its
+   * role are drawn for real, the email a bar and "Revoke" held still.
+   */
+  waiting?: boolean;
+}) {
   return (
     <ul className="m-0 flex list-none flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface p-0 shadow-[0_3px_0_0_var(--color-paper-lip)]">
       {staff.map((s) => (
@@ -123,13 +135,22 @@ export function StaffList({ staff, me }: { staff: StaffMember[]; me: string }) {
           key={`${s.userId}-${s.role}`}
           member={s}
           isMe={s.userId === me}
+          waiting={waiting}
         />
       ))}
     </ul>
   );
 }
 
-function StaffRow({ member, isMe }: { member: StaffMember; isMe: boolean }) {
+function StaffRow({
+  member,
+  isMe,
+  waiting,
+}: {
+  member: StaffMember;
+  isMe: boolean;
+  waiting: boolean;
+}) {
   const { busy, submit } = useInlineAction(
     `staff:${member.userId}:${member.role}`,
   );
@@ -137,29 +158,39 @@ function StaffRow({ member, isMe }: { member: StaffMember; isMe: boolean }) {
     <li className="flex items-center justify-between gap-3 px-5 py-3.5">
       {/* A long email wraps; "Revoke" keeps its place on a phone. */}
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="min-w-0 font-semibold break-all">{member.email}</span>
+        {waiting ? (
+          <span className="dr-skeleton min-w-0 rounded-full bg-line box-decoration-clone font-semibold break-all text-transparent">
+            staff.name@driverush.ke
+          </span>
+        ) : (
+          <span className="min-w-0 font-semibold break-all">
+            {member.email}
+          </span>
+        )}
         <Badge variant={member.role === "driverush_su" ? "ink" : "outline"}>
           {member.role === "driverush_su" ? "su" : "admin"}
         </Badge>
       </div>
-      {!(isMe && member.role === "driverush_su") && member.email && (
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className="shrink-0"
-          isLoading={busy}
-          onClick={() =>
-            submit({
-              intent: "revoke-role",
-              email: member.email!,
-              role: member.role,
-            })
-          }
-        >
-          Revoke
-        </Button>
-      )}
+      {!(isMe && member.role === "driverush_su") &&
+        (waiting || member.email) && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="shrink-0"
+            disabled={waiting}
+            isLoading={busy}
+            onClick={() =>
+              submit({
+                intent: "revoke-role",
+                email: member.email!,
+                role: member.role,
+              })
+            }
+          >
+            Revoke
+          </Button>
+        )}
     </li>
   );
 }

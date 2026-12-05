@@ -8,12 +8,15 @@ import { Icon } from "~/components/brand/icon";
 import { PlusIcon } from "~/components/brand/icons";
 import { StaffList } from "~/components/console/console-panels";
 import { PageHeader } from "~/components/console/shell";
+import { Streamed } from "~/components/data/streamed";
 import { NothingHere } from "~/components/school/signed-out";
 import { Button } from "~/components/ui/button";
-import { listStaff } from "~/database/console/queries";
+import { SkeletonGroup } from "~/components/ui/skeleton";
+import { listStaffRoles, staffEmails } from "~/database/console/queries";
 import { getRequestClient, requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
 import { consoleGateOf, GATED } from "~/lib/console/gate.server";
+import { stream } from "~/lib/stream";
 
 import type { Route } from "./+types/staff";
 
@@ -30,11 +33,22 @@ export async function loader({ request, context: router }: Route.LoaderArgs) {
   const { supabase, headers } = context;
   if (!gate.ok) return data(GATED, { headers });
   if (!gate.su) return data({ su: false as const }, { headers });
+  const roles = await listStaffRoles(supabase);
   return data(
     {
       su: true as const,
       me: gate.staff.caller.userId,
-      staff: await listStaff(supabase),
+      // Who holds which role holds the page (one quick read); their emails
+      // stream in behind those rows (owner, 2026-12-05).
+      roles,
+      staff: stream(
+        staffEmails(
+          supabase,
+          roles.map((r) => r.userId),
+        ).then((emailOf) =>
+          roles.map((r) => ({ ...r, email: emailOf.get(r.userId) ?? null })),
+        ),
+      ),
     },
     { headers },
   );
@@ -69,7 +83,22 @@ export default function ConsoleStaff({ loaderData }: Route.ComponentProps) {
           </Button>
         }
       />
-      <StaffList staff={loaderData.staff} me={loaderData.me} />
+      <Streamed
+        resolve={loaderData.staff}
+        fallback={
+          <SkeletonGroup label="Loading staff">
+            <div aria-hidden>
+              <StaffList
+                staff={loaderData.roles.map((r) => ({ ...r, email: null }))}
+                me={loaderData.me}
+                waiting
+              />
+            </div>
+          </SkeletonGroup>
+        }
+      >
+        {(staff) => <StaffList staff={staff} me={loaderData.me} />}
+      </Streamed>
       <Outlet />
     </>
   );
