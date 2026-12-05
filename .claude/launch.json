@@ -133,42 +133,6 @@
       "port": 5745
     },
     {
-      "name": "lms-worktree",
-      "runtimeExecutable": "bash",
-      "runtimeArgs": [
-        "-c",
-        "cd .claude/worktrees/lms-engine && VITE_THEORY=on npm run dev -- --port 5734 --strictPort"
-      ],
-      "port": 5734
-    },
-    {
-      "name": "theory-iso",
-      "runtimeExecutable": "bash",
-      "runtimeArgs": [
-        "-c",
-        "cd .claude/worktrees/theory-iso && VITE_THEORY=on npm run dev -- --port 5735 --strictPort"
-      ],
-      "port": 5735
-    },
-    {
-      "name": "theory-iso-2",
-      "runtimeExecutable": "bash",
-      "runtimeArgs": [
-        "-c",
-        "cd .claude/worktrees/theory-iso && VITE_THEORY=on npm run dev -- --port 5737 --strictPort"
-      ],
-      "port": 5737
-    },
-    {
-      "name": "theory-3d",
-      "runtimeExecutable": "bash",
-      "runtimeArgs": [
-        "-c",
-        "cd .claude/worktrees/theory-3d && VITE_THEORY=on npm run dev -- --port 5736 --strictPort"
-      ],
-      "port": 5736
-    },
-    {
       "name": "qa-chrome",
       "runtimeExecutable": "bash",
       "runtimeArgs": [
@@ -176,15 +140,6 @@
         "cd /private/tmp/claude-501/-Users-dc-dalin-Projects-DriveRush-ke/5ef96774-f440-4e19-a930-961a158ebdf7/scratchpad/qa && PORT=5742 npm run start"
       ],
       "port": 5742
-    },
-    {
-      "name": "r3f",
-      "runtimeExecutable": "bash",
-      "runtimeArgs": [
-        "-c",
-        "cd .claude/worktrees/r3f && VITE_THEORY=on DEV_PAYSTACK_PORT=5753 npm run dev -- --port 5733 --strictPort"
-      ],
-      "port": 5733
     }
   ]
 }
