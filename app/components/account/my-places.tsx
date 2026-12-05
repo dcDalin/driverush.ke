@@ -23,9 +23,12 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import { useEntitlement } from "~/lib/auth/entitlement";
+import { keptMenu } from "~/lib/auth/menu-kept";
 import type { loader } from "~/routes/api/me.places";
 
 export const PLACES_PATH = "/api/me/places";
+
+type Places = NonNullable<ReturnType<typeof useFetcher<typeof loader>>["data"]>;
 
 /** Keyed by the person, so another sign-in on the same page never shows
  * the last person's schools or console (the account menu warms it). */
@@ -86,6 +89,9 @@ export function MyPlaces({
 }) {
   const entitlement = useEntitlement();
   const places = useFetcher<typeof loader>({ key: placesKey(userId) });
+  // The last answer this phone had (the menu keeps each one), drawn at once.
+  const [kept] = React.useState(() => keptMenu<Places>(userId, "places"));
+  const answer = places.data ?? kept;
 
   React.useEffect(() => {
     // Never offline: a fetcher's failed load would take the page down.
@@ -93,14 +99,15 @@ export function MyPlaces({
     if (places.state === "idle" && !places.data) places.load(PLACES_PATH);
   }, [places]);
 
-  // Still on its way: a skeleton where its rows will be, not a menu that
-  // grows (or a "Get the full course" that turns into the pass) later.
-  const loading = !places.data && places.state === "loading";
+  // Never asked on this phone and still on its way (a first opening): a
+  // skeleton where its rows will be, not a "Get the full course" that
+  // turns into the pass later.
+  const loading = !answer && places.state === "loading";
 
-  const schools = places.data?.schools ?? [];
-  const invites = places.data?.invites ?? 0;
-  const staff = places.data?.staff ?? false;
-  const staffSignInAgain = places.data?.staffSignInAgain ?? false;
+  const schools = answer?.schools ?? [];
+  const invites = answer?.invites ?? 0;
+  const staff = answer?.staff ?? false;
+  const staffSignInAgain = answer?.staffSignInAgain ?? false;
   const pass = entitlement?.full_access ? entitlement.pass_ends_at : null;
   const offerPass = !pass;
 
@@ -120,7 +127,9 @@ export function MyPlaces({
         Invite friends
       </Place>
       {!entitlement && loading ? (
-        <PlaceSkeleton />
+        <SkeletonGroup label="Loading your pass">
+          <PlaceSkeleton />
+        </SkeletonGroup>
       ) : pass ? (
         <p className="m-0 flex items-center gap-2.5 px-2.5 py-1 text-[13px] text-ink-2">
           <Icon icon={StarIcon} size={16} className="text-amber" />
@@ -133,11 +142,9 @@ export function MyPlaces({
       ) : null}
       {/* The schools they run (owner, 2026-11-30: often more than one), and
           invitations waiting for their answer. */}
-      {loading ? (
-        <SkeletonGroup label="Loading your schools">
-          <PlaceSkeleton />
-        </SkeletonGroup>
-      ) : null}
+      {/* Never asked on this phone yet: no row held for schools or the
+          console, which nearly every learner has none of (a held row would
+          vanish); once answered, the kept answer draws them at once. */}
       {schools.map((school) => (
         <Place
           key={school.id}

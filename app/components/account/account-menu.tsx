@@ -9,8 +9,9 @@
  * Its two reads (`/api/me/places`, `/api/me/school-invites`) start on the
  * first sign of intent (a pointer over the pill, focus, a press) through
  * keyed fetchers held here, so the answer is often in before the menu
- * opens and stays for the next opening; the rows still on their way show
- * as skeletons (`MyPlaces`).
+ * opens and stays for the next opening. Each answer is also kept on the
+ * phone (`~/lib/auth/menu-kept`): the menu draws the last one at once, so
+ * nothing shifts; only a first opening on a phone shows skeletons.
  */
 import * as React from "react";
 import { useFetcher } from "react-router";
@@ -23,6 +24,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "~/components/ui/popover";
+import { keepMenu } from "~/lib/auth/menu-kept";
 import { signOut } from "~/lib/auth/session";
 import type { loader as placesLoader } from "~/routes/api/me.places";
 import type { loader as invitesLoader } from "~/routes/api/me.school-invites";
@@ -32,12 +34,21 @@ import { MyPasses } from "./my-passes";
 import { MyPlaces, PLACES_PATH, placesKey } from "./my-places";
 import { MySchool, SCHOOL_INVITES_PATH, schoolInvitesKey } from "./my-school";
 
-/** Starts the menu's reads once; the menu's rows share them by key. */
+/**
+ * Starts the menu's reads once; the menu's rows share them by key. Every
+ * answer is kept on the phone for the next opening.
+ */
 function useWarmMenu(userId: string) {
   const places = useFetcher<typeof placesLoader>({ key: placesKey(userId) });
   const invites = useFetcher<typeof invitesLoader>({
     key: schoolInvitesKey(userId),
   });
+  React.useEffect(() => {
+    if (places.data) keepMenu(userId, "places", places.data);
+  }, [userId, places.data]);
+  React.useEffect(() => {
+    if (invites.data) keepMenu(userId, "schools", invites.data);
+  }, [userId, invites.data]);
   return () => {
     // Never offline: a fetcher's failed load would take the page down.
     if (!navigator.onLine) return;

@@ -26,7 +26,9 @@ import {
   AlertDialogTrigger,
 } from "~/components/ui/alert-dialog";
 import { Button } from "~/components/ui/button";
-import { refreshEntitlement } from "~/lib/auth/entitlement";
+import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
+import { refreshEntitlement, useTracks } from "~/lib/auth/entitlement";
+import { keptMenu } from "~/lib/auth/menu-kept";
 import { inviteDay } from "~/lib/school/invites";
 import { cn } from "~/lib/utils";
 import type { action, loader } from "~/routes/api/me.school-invites";
@@ -52,6 +54,12 @@ export function MySchool({
   onGo?: () => void;
 }) {
   const list = useFetcher<typeof loader>({ key: schoolInvitesKey(userId) });
+  // In the menu: the last answer this phone had (the menu keeps each one),
+  // drawn at once so nothing below it shifts when the fresh one lands.
+  const [kept] = React.useState(() =>
+    page ? null : keptMenu<SchoolsAnswer>(userId, "schools"),
+  );
+  const tracks = useTracks();
 
   React.useEffect(() => {
     // Never offline: a fetcher's failed load would take the page down.
@@ -60,13 +68,19 @@ export function MySchool({
       list.load(SCHOOL_INVITES_PATH);
   }, [initial, list]);
 
-  const answer = list.data ?? initial;
+  const answer = list.data ?? initial ?? kept;
   const invites = answer?.invites ?? [];
   const enrolments = answer?.enrolments ?? [];
   const reload = () => {
     list.load(SCHOOL_INVITES_PATH);
     void refreshEntitlement(userId);
   };
+  if (!answer && !page && list.state === "loading") {
+    // A first opening on this phone: a row for each school they have a pass
+    // with (their enrolments, near enough), so the menu opens at its size.
+    const expected = tracks.filter((t) => t.school_id !== null).length;
+    return expected > 0 ? <SchoolRowsSkeleton rows={expected} /> : null;
+  }
   if (enrolments.length === 0 && invites.length === 0) {
     return page && answer ? (
       <p
@@ -106,6 +120,29 @@ export function MySchool({
         />
       ))}
     </div>
+  );
+}
+
+/**
+ * An enrolment's row before it is known, at the row's own height: two
+ * lines of words (13px, wrapped in the menu's width), then Leave.
+ */
+function SchoolRowsSkeleton({ rows }: { rows: number }) {
+  return (
+    <SkeletonGroup
+      label="Loading your schools"
+      className="mb-3 flex flex-col gap-2 border-b border-line pb-3"
+    >
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} aria-hidden className="flex flex-col gap-2">
+          <div className="grid h-[39px] content-center gap-2">
+            <Skeleton className="h-3 w-48 rounded-full bg-line" />
+            <Skeleton className="h-3 w-28 rounded-full bg-line" />
+          </div>
+          <Skeleton className="h-9 w-20 rounded-full bg-line" />
+        </div>
+      ))}
+    </SkeletonGroup>
   );
 }
 

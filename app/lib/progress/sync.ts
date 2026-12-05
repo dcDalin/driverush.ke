@@ -20,6 +20,7 @@
  * board comes down but is never uploaded.
  */
 import { listMyProgress, upsertMyProgress } from "~/database/progress/progress";
+import { forgetMenus } from "~/lib/auth/menu-kept";
 import { loadClient } from "~/lib/auth/session";
 import { onUserEvent } from "~/lib/realtime/user-topic";
 
@@ -440,4 +441,5 @@ export function clearAccountProgress() {
   window.localStorage.removeItem(SYNCED_USER_KEY);
   window.localStorage.removeItem(ACTIVE_TRACK_KEY);
   window.sessionStorage.removeItem(RELOADED_KEY);
+  forgetMenus();
 }
