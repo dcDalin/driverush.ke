@@ -15,6 +15,7 @@ import * as React from "react";
 import { useSearchParams } from "react-router";
 import { MeshBasicMaterial } from "three";
 
+import { LiveMirrors } from "~/components/lesson/cabin/live-mirrors";
 import {
   type Gearbox,
   ManualParts,
@@ -22,6 +23,7 @@ import {
 import { CabinOutside } from "~/components/lesson/cabin/outside";
 import { useCatalog } from "~/lib/board/school-catalog";
 import { CABIN_FILES } from "~/lib/lesson/cabin/cabin-files.gen";
+import { aimMirrors } from "~/lib/lesson/cabin/mirrors";
 import { usePromos } from "~/lib/promos/store";
 import { useAnyModel } from "~/lib/three/use-model";
 
@@ -81,8 +83,12 @@ export default function CabinTool() {
   return (
     <main className="fixed inset-0 bg-black">
       <Canvas
-        key={`${tier}-${view}-${params.get("from")}-${params.get("at")}-${tint}-${gearbox}-${school?.id}-${ad?.slug}`}
-        camera={{ fov: VIEWS[view]!.fov, near: 0.02, far: 200 }}
+        key={`${tier}-${view}-${params.get("from")}-${params.get("at")}-${tint}-${gearbox}-${school?.id}-${ad?.slug}-${params.get("fov")}`}
+        camera={{
+          fov: Number(params.get("fov")) || VIEWS[view]!.fov,
+          near: 0.02,
+          far: 200,
+        }}
         dpr={[1, 2]}
         shadows={tier === "high"}
         gl={{ preserveDrawingBuffer: true }}
@@ -97,6 +103,7 @@ export default function CabinTool() {
             custom={custom}
             tint={tint}
             gearbox={gearbox}
+            liveMirrors={tier === "high"}
           />
         </React.Suspense>
       </Canvas>
@@ -142,12 +149,15 @@ function Cabin({
   custom,
   tint,
   gearbox,
+  liveMirrors,
 }: {
   src: string;
   view: string;
   custom: { from?: Vec; at?: Vec };
   tint?: string;
   gearbox: Gearbox;
+  /** The mirrors live (high tier), else they hold the sky. */
+  liveMirrors: boolean;
 }) {
   const gltf = useAnyModel(src);
   const camera = useThree((s) => s.camera);
@@ -161,6 +171,11 @@ function Cabin({
       o.castShadow = true;
       o.receiveShadow = true;
     });
+    // The mirrors set as a driver sets them.
+    aimMirrors(
+      scene,
+      (scene.children[0]?.userData.eye ?? [0.36, 1.13, 0.03]) as Vec,
+    );
     const selector = scene.getObjectByName("selector");
     if (selector) selector.visible = gearbox === "automatic";
     if (tint) {
@@ -200,6 +215,7 @@ function Cabin({
       {gearbox === "manual" && (
         <ManualParts scene={scene} materials={gltf.materials} />
       )}
+      {liveMirrors && <LiveMirrors scene={scene} />}
       <OrbitControls target={target} enableZoom={false} rotateSpeed={-0.35} />
     </>
   );
