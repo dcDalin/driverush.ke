@@ -20,6 +20,20 @@ import { cn } from "~/lib/utils";
 
 import { CourseCover, type CourseId } from "../course/course-cover";
 
+/** The tile's parts, shared with home's skeleton (`home-skeleton.tsx`). */
+export const TILE = {
+  frame: cn(
+    "group flex gap-3 overflow-hidden rounded-soft border border-ink/20 bg-surface p-2.5 text-ink no-underline outline-none",
+    "md:flex-col md:gap-0 md:p-0",
+  ),
+  picture:
+    "block aspect-[4/3] w-[40%] shrink-0 self-center overflow-hidden rounded-[10px] md:aspect-[16/10] md:w-full md:self-auto md:rounded-none",
+  body: "flex min-w-0 flex-1 flex-col gap-1.5 py-1 pr-1 md:gap-2 md:p-4",
+  title:
+    "font-display text-[18px] leading-tight font-semibold tracking-tight md:text-[21px]",
+  line: "text-[14px] leading-snug text-ink-2 md:flex-1 md:text-[14.5px]",
+};
+
 export function CourseTile({
   course,
   title,
@@ -48,25 +62,20 @@ export function CourseTile({
       to={href}
       onClick={() => analytics.homeCourseClicked({ course, started, surface })}
       className={cn(
-        "group flex gap-3 overflow-hidden rounded-soft border border-ink/20 bg-surface p-2.5 text-ink no-underline outline-none",
+        TILE.frame,
         "raised lip-tile hover:border-ink/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rush",
-        "md:flex-col md:gap-0 md:p-0",
         className,
       )}
     >
-      <span className="block aspect-[4/3] w-[40%] shrink-0 self-center overflow-hidden rounded-[10px] md:aspect-[16/10] md:w-full md:self-auto md:rounded-none">
+      <span className={TILE.picture}>
         <CourseCover
           course={course}
           className="transition-transform duration-300 group-hover:scale-[1.03]"
         />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5 py-1 pr-1 md:gap-2 md:p-4">
-        <span className="font-display text-[18px] leading-tight font-semibold tracking-tight md:text-[21px]">
-          {title}
-        </span>
-        <span className="text-[14px] leading-snug text-ink-2 md:flex-1 md:text-[14.5px]">
-          {line}
-        </span>
+      <span className={TILE.body}>
+        <span className={TILE.title}>{title}</span>
+        <span className={TILE.line}>{line}</span>
         {progress ? (
           <span className="mt-0.5 grid gap-1">
             <Progress

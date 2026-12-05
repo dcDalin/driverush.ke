@@ -21,7 +21,8 @@ const DATE = new Intl.DateTimeFormat("en-KE", {
   month: "short",
 });
 
-const row =
+/** Its row's frame, shared with home's skeleton (`home-skeleton.tsx`). */
+export const ACCOUNT_ROW =
   "flex min-h-16 items-center gap-3 rounded-lg border border-ink/25 bg-surface px-4 py-3 text-ink";
 
 export function HomeAccount() {
@@ -34,7 +35,7 @@ export function HomeAccount() {
 
   if (entitlement.full_access && entitlement.pass_ends_at) {
     return (
-      <p className={`${row} m-0 text-[14px]`}>
+      <p className={`${ACCOUNT_ROW} m-0 text-[14px]`}>
         <Icon icon={StarIcon} size={18} className="shrink-0 text-amber" />
         <span>
           Full course until{" "}
@@ -50,7 +51,7 @@ export function HomeAccount() {
       onClick={() =>
         analytics.passOfferClicked({ surface: "home", signed_in: true })
       }
-      className={`${row} raised no-underline outline-none lip-tile hover:bg-paper-2 focus-visible:bg-paper-2`}
+      className={`${ACCOUNT_ROW} raised no-underline outline-none lip-tile hover:bg-paper-2 focus-visible:bg-paper-2`}
     >
       <Icon icon={StarIcon} size={18} className="shrink-0 text-amber" />
       <span className="min-w-0 flex-1 text-[14px]">

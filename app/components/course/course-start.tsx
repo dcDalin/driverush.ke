@@ -43,6 +43,10 @@ export function CoursePicture({
   );
 }
 
+/** The card's frame, shared with home's skeleton (`home-skeleton.tsx`). */
+export const COURSE_START_FRAME =
+  "mx-auto flex w-full max-w-xl flex-col gap-4 rounded-3xl border border-line bg-surface p-4 text-left shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5";
+
 export function CourseStart({
   course,
   href,
@@ -71,12 +75,7 @@ export function CourseStart({
   onStart?: () => void;
 }) {
   return (
-    <div
-      className={cn(
-        "mx-auto flex w-full max-w-xl flex-col gap-4 rounded-3xl border border-line bg-surface p-4 text-left shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5",
-        className,
-      )}
-    >
+    <div className={cn(COURSE_START_FRAME, className)}>
       {course ? (
         // The button is the link that is read out. This is the same way in
         // for anyone who taps the picture.

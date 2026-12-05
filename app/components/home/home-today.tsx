@@ -40,6 +40,22 @@ import { useSignProgress } from "~/lib/use-sign-progress";
 import { CourseTile } from "./course-tile";
 import { HomeAccount } from "./home-account";
 
+/** The other courses' words, shared with home's skeleton. */
+export const COURSE_WORDS = {
+  board: {
+    title: "Model Town Board",
+    line: "Drive the examiner's board: lanes, the roundabout, routes and parking.",
+  },
+  signs: {
+    title: "Road signs",
+    line: "Spin them in 3D, or name them on the Pelican chart.",
+  },
+  theory: {
+    title: "Driving theory",
+    line: "The rules of the road, as situations you decide in.",
+  },
+} as const;
+
 /** Signs known in either trainer: the better of the two. */
 function useSignsKnown(): number {
   const signs = useSignProgress();
@@ -104,8 +120,8 @@ export function HomeToday() {
         {theoryFirst ? (
           <CourseTile
             course="board"
-            title="Model Town Board"
-            line="Drive the examiner's board: lanes, the roundabout, routes and parking."
+            title={COURSE_WORDS.board.title}
+            line={COURSE_WORDS.board.line}
             action={board.label}
             href={board.href}
             progress={{
@@ -118,8 +134,8 @@ export function HomeToday() {
         ) : null}
         <CourseTile
           course="signs"
-          title="Road signs"
-          line="Spin them in 3D, or name them on the Pelican chart."
+          title={COURSE_WORDS.signs.title}
+          line={COURSE_WORDS.signs.line}
           action={known > 0 ? "Continue" : `Start ${ROUND_SIZE} signs`}
           href={
             known > 0
@@ -132,8 +148,8 @@ export function HomeToday() {
         {!theoryFirst ? (
           <CourseTile
             course="theory"
-            title="Driving theory"
-            line="The rules of the road, as situations you decide in."
+            title={COURSE_WORDS.theory.title}
+            line={COURSE_WORDS.theory.line}
             action={theory.started ? "Continue" : "Start lesson 1"}
             href={theory.href}
             progress={{

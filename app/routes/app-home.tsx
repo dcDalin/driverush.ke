@@ -8,12 +8,8 @@ import * as React from "react";
 
 import { WithSnapshot } from "~/components/data/with-snapshot";
 import { HomeSchools } from "~/components/home/home-schools";
+import { HomeSkeleton } from "~/components/home/home-skeleton";
 import { HomeToday } from "~/components/home/home-today";
-import {
-  Skeleton,
-  SkeletonCard,
-  SkeletonGroup,
-} from "~/components/ui/skeleton";
 import { signedInOf } from "~/lib/auth/gate.server";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 import { learnerSnapshot } from "~/lib/progress/snapshot.server";
@@ -68,24 +64,4 @@ function HomeBody() {
     [theoryStarted],
   );
   return <HomeToday />;
-}
-
-/** Home's place while the learner's progress streams in. */
-function HomeSkeleton() {
-  return (
-    <SkeletonGroup
-      label="Loading your home"
-      className="mx-auto w-full max-w-xl px-5 pt-8 pb-10 sm:pt-14"
-    >
-      <Skeleton className="mb-3 h-3.5 w-32" />
-      <h1 className="m-0 mb-6 font-headline text-[clamp(36px,7vw,52px)] leading-[1.05] font-normal tracking-tight text-ink [&_em]:text-rush [&_em]:italic">
-        What should we do <em>today?</em>
-      </h1>
-      <SkeletonCard className="min-h-[260px]" />
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <Skeleton className="h-28 rounded-2xl" />
-        <Skeleton className="h-28 rounded-2xl" />
-      </div>
-    </SkeletonGroup>
-  );
 }
