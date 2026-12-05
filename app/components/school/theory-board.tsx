@@ -14,6 +14,7 @@ import { ArrowLeftIcon } from "~/components/brand/icons";
 import { Section } from "~/components/console/shell";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -22,6 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/ui/table";
+import { THEORY_COURSE } from "~/content/theory/course";
 import type {
   TheoryLessonBlockRow,
   TheoryOverviewRow,
@@ -141,6 +143,61 @@ export function TheoryOverview({
         </Section>
       ))}
     </div>
+  );
+}
+
+/** The overview's columns, shared with its skeleton. */
+const COLUMNS = ["Begun", "Finished", "Best", "First go", "Goes"] as const;
+
+/**
+ * The overview before it is read (owner, 2026-12-05): every chapter's
+ * table with its lessons named for real (the course is code, and the
+ * overview lists every lesson), and only the class's numbers and hardest
+ * steps held.
+ */
+export function TheoryOverviewSkeleton() {
+  return (
+    <SkeletonGroup label="Loading theory" className="flex flex-col gap-8">
+      {THEORY_COURSE.chapters.map((chapter) => (
+        <Section key={chapter.id} title={chapter.title}>
+          <div
+            aria-hidden
+            className="overflow-x-auto rounded-soft border border-line"
+          >
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Lesson</TableHead>
+                  {COLUMNS.map((c) => (
+                    <TableHead key={c} className="text-right">
+                      {c}
+                    </TableHead>
+                  ))}
+                  <TableHead>Hardest steps</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {chapter.lessons.map((lesson) => (
+                  <TableRow key={lesson.id}>
+                    <TableCell className="min-w-44 font-semibold">
+                      {lesson.title}
+                    </TableCell>
+                    {COLUMNS.map((c) => (
+                      <TableCell key={c} className="text-right">
+                        <Skeleton className="ml-auto h-3 w-8 rounded-full bg-line" />
+                      </TableCell>
+                    ))}
+                    <TableCell className="min-w-48">
+                      <Skeleton className="h-5 w-28 rounded-full bg-line" />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </Section>
+      ))}
+    </SkeletonGroup>
   );
 }
 
