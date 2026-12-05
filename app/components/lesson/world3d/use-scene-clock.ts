@@ -45,6 +45,11 @@ export type SceneClockOptions = {
   slowAt?: readonly number[];
   /** Ticked by the page, not a canvas (a scene drawn as its still picture). */
   dom?: boolean;
+  /**
+   * Seconds a loop rests on its last frame before it starts again (left
+   * out, 1.4): a done story's livery beat is longer (`director.tsx`).
+   */
+  rest?: number;
 };
 
 export type SceneClock = {
@@ -94,7 +99,7 @@ const BEFORE = 0.5;
 const AFTER = 1.4;
 /** How long a moment learnt late takes to slow the play (s). */
 const EASE_IN = 0.35;
-/** How long a looping scene rests on its last frame (s). */
+/** How long a looping scene rests on its last frame, unless told (s). */
 const REST = 1.4;
 /** The dip at a loop's seam: out over the end of the rest, in after (s). */
 const DIP_OUT = 0.35;
@@ -136,8 +141,9 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
   slowRef.current = slow;
   const loopRef = React.useRef(loop);
   loopRef.current = loop;
-  const settings = React.useRef({ duration, seamless });
-  settings.current = { duration, seamless };
+  const rest = options.rest ?? REST;
+  const settings = React.useRef({ duration, seamless, rest });
+  settings.current = { duration, seamless, rest };
   const listeners = React.useRef(new Set<() => void>());
   const jump = React.useCallback(() => {
     for (const listener of listeners.current) listener();
@@ -186,7 +192,7 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
   const tick = React.useCallback((wallDt: number): boolean => {
     const s = state.current;
     if (!s.going) return false;
-    const { duration: end, seamless: wraps } = settings.current;
+    const { duration: end, seamless: wraps, rest: pause } = settings.current;
     const dt = Math.min(MAX_TICK, Math.max(0, wallDt)) * sceneSpeed();
     // Slower near a teaching moment: eased in and out, never a jolt. A
     // moment known ahead eases in before it; one learnt as it happened
@@ -229,7 +235,7 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
         s.wraps += 1;
       } else if (s.at >= end) {
         s.at = end;
-        if (loopRef.current) s.rest = REST;
+        if (loopRef.current) s.rest = pause;
         else {
           s.going = false;
           return false;

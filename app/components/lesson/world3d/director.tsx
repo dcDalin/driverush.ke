@@ -11,14 +11,22 @@
  *    paramount that we sell the driving schools"); one with no car of
  *    yours cranes down into its shot.
  *  - **Replays as cuts.** A scene that is done replays its lesson: its last
- *    frame holds while the camera eases in a touch, then it cuts (no fade,
- *    no cars jumping back in the same shot) to your car, and glides out
- *    again. A seamless loop (a road that repeats) never cuts.
+ *    frame holds for the livery beat (the camera goes in to your car and
+ *    starts round it, `liveryBeat`), then it cuts (no fade, no cars jumping
+ *    back in the same shot) to your car, and glides out again. A seamless
+ *    loop (a road that repeats) never cuts.
  *  - **The moment.** Around a crash, a near miss or a teaching moment the
  *    camera pushes in on who is involved while the clock slows down
  *    (`useSceneClock`'s `slowAt`), holds, and eases back; a crash shakes
  *    it. Only while the learner watches an answer, never while they decide
  *    (that would tell them).
+ *  - **The end** (owner, 2026-12-05: "we just don't want it to end
+ *    abruptly … keep subtly promoting the liveries"): a scene or lab the
+ *    learner is done with never stands still. Once its clock stops, the
+ *    camera goes round the end loop (`showroomShot`): in to your car, round
+ *    it, out, a sway over the scene, again and again. A touch sends it
+ *    back to the framing (`held`), and anything that plays again does too,
+ *    eased, never a snap.
  *
  * Nothing moves for anyone who asks for less motion, nor for the stills'
  * photographers. Every pose is worked out fresh each frame from the
@@ -35,13 +43,15 @@ import {
   aimOf,
   type Beat,
   beatWeight,
+  LIVERY_BEAT,
+  liveryBeat,
   lookFrom,
   onYourCar,
   openingShot,
   openingWeight,
+  type Pose,
   pushedIn,
-  REST,
-  REST_PUSH,
+  showroomShot,
   smooth,
 } from "./director-shots";
 import { emptyPose, poseAt } from "./sample";
@@ -49,6 +59,8 @@ import type { SceneClock } from "./use-scene-clock";
 
 /** How long the camera takes to push in on a moment learnt as it happened (s). */
 const LATE = 0.6;
+/** How long the camera takes back to the framing when the end loop stops (s). */
+const LEAVE = 0.45;
 
 export function Director({
   clock,
@@ -58,6 +70,8 @@ export function Director({
   beats,
   opening: openingNow,
   cut,
+  outro,
+  held,
   off,
 }: {
   clock: SceneClock;
@@ -70,15 +84,19 @@ export function Director({
   opening: boolean;
   /** Replays are cuts to your car (a done scene that loops with a rest). */
   cut: boolean;
+  /** The scene is done: once its clock stops, the end loop plays. */
+  outro: boolean;
+  /** The learner is touching the scene: the end loop waits. */
+  held: boolean;
   /** Nothing at all (a still is shot, the scene cannot be drawn). */
   off: boolean;
 }) {
-  // A frame as the opening starts and ends, even on a still scene: it
-  // lands on the framing exactly.
+  // A frame as the opening or the end loop starts and ends, even on a
+  // still scene: it lands on the framing exactly.
   const invalidate = useThree((t) => t.invalidate);
   React.useEffect(() => {
     invalidate();
-  }, [openingNow, invalidate]);
+  }, [openingNow, outro, held, invalidate]);
   const still = React.useMemo(
     () =>
       typeof window !== "undefined" &&
@@ -99,6 +117,14 @@ export function Director({
       firstTake: -1,
       /** When the opening began (the canvas's own seconds), or null. */
       openFrom: null as number | null,
+      /** When the end loop began (the canvas's own seconds), or null. */
+      endFrom: null as number | null,
+      /** When the end loop stopped, and where the camera was then. */
+      leftAt: -Infinity,
+      left: {
+        position: new THREE.Vector3(),
+        quaternion: new THREE.Quaternion(),
+      } as Pose,
       aim: new THREE.Vector3(),
       car: new THREE.Vector3(),
       scratch: {
@@ -184,6 +210,36 @@ export function Director({
     }
     s.openFrom = null;
 
+    // The end: a done scene whose clock has stopped goes round the end loop.
+    if (outro && !held && !clock.running() && clock.resting() === 0) {
+      s.endFrom ??= wall.elapsedTime;
+      const track = you ? tracks.get(you) : undefined;
+      const car = track?.length
+        ? poseAt(track, undefined, t, s.pose, metre)
+        : null;
+      showroomShot(
+        wall.elapsedTime - s.endFrom,
+        s.base,
+        car && car.opacity >= 0.5 ? car : null,
+        view,
+        s.shot,
+      );
+      camera.position.copy(s.shot.position);
+      camera.quaternion.copy(s.shot.quaternion);
+      camera.updateMatrixWorld(true);
+      s.wrote.position.copy(camera.position);
+      s.wrote.quaternion.copy(camera.quaternion);
+      s.moved = true;
+      return;
+    }
+    if (s.endFrom !== null) {
+      // Stopped: from wherever it was, back to the framing (eased below).
+      s.endFrom = null;
+      s.leftAt = wall.elapsedTime;
+      s.left.position.copy(s.wrote.position);
+      s.left.quaternion.copy(s.wrote.quaternion);
+    }
+
     const takes = clock.takes();
     if (s.firstTake < 0 && takes > 0) s.firstTake = takes;
     // A replay of a done scene is a cut to your car, once it plays.
@@ -220,12 +276,16 @@ export function Director({
       break;
     }
 
-    // A loop's last frame: a slow push in on your car before the cut.
+    // A loop's last frame: the livery beat, in to your car and round it,
+    // before the cut.
     const resting = clock.resting();
     if (cut && you && resting > 0) {
-      const focus = middleOf([you], t);
-      if (focus) {
-        pushedIn(pose, focus, REST_PUSH * smooth(1 - resting / REST), pose);
+      const track = tracks.get(you);
+      const car = track?.length
+        ? poseAt(track, undefined, t, s.pose, metre)
+        : null;
+      if (car && car.opacity >= 0.5) {
+        liveryBeat(1 - resting / LIVERY_BEAT, s.base, car, view, pose);
         moved = true;
       }
     }
@@ -256,6 +316,16 @@ export function Director({
       pose.position.x += Math.sin(t * 90) * jolt;
       pose.position.y += Math.sin(t * 71 + 1) * jolt * 0.6;
       pose.position.z += Math.sin(t * 83 + 2) * jolt;
+      moved = true;
+    }
+
+    // Just out of the end loop: eased from where it was to the shot.
+    const leaving = (wall.elapsedTime - s.leftAt) / LEAVE;
+    if (leaving < 1) {
+      const k = smooth(leaving);
+      pose.position.lerpVectors(s.left.position, pose.position, k);
+      s.scratch.quaternion.copy(s.left.quaternion).slerp(pose.quaternion, k);
+      pose.quaternion.copy(s.scratch.quaternion);
       moved = true;
     }
 

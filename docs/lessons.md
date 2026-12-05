@@ -531,9 +531,10 @@ and ends out of sight, and the roadside repeats in whole strips of the
 cycle's travel (the keep-left film, `app/lib/lesson/keep-left-film.ts`,
 tested in `keep-left-film.test.ts`; the overtaking road, before and after
 a pass). A scene that tells a story (a near miss, a stop) replays it once
-the learner is done: with your car in it, its last frame holds while the
-camera eases in, then it cuts to your car, as a film does
-(`director.tsx`); with none, it dips to the sky and back
+the learner is done: with your car in it, its last frame holds for the
+livery beat (about four and a half seconds: the camera goes in to your car
+in the school's paint and starts round it, `liveryBeat`), then it cuts to
+your car, as a film does (`director.tsx`); with none, it dips to the sky and back
 (`SceneClock.seam`, `SeamDip`). A block that becomes done keeps its
 picture going; only a new run starts it again. A loop off screen waits.
 
@@ -568,6 +569,22 @@ in the visit's livery, drifts round it and pulls out to the whole scene
 today"); with none, it cranes down into the shot. The scene's clock and its
 own labels wait; a tap anywhere skips it. Counted as seen once a lesson.
 Never with reduced motion or for the stills.
+
+**No scene ends on a still picture** (owner, 2026-12-05: "we just don't
+want it to end abruptly … a loop when it ends but also keep subtly
+promoting the liveries"; `showroomShot` in `director-shots.ts`, played by
+`director.tsx`, switched on by `SceneStage`). Once the block is done
+(answered, finished, or a preview) and its clock has stopped (a lab's last
+run, `finished`, a still scene), the camera goes round the end loop for as
+long as the scene is on screen: in to your car, a slow drift round it, back
+out to the scene's framing, a small sway over the whole scene, and again
+(about 16 seconds a round). With no car of yours it only sways. No words:
+the paint sells it. Never while a question is open, with reduced motion or
+for the stills. A touch or a key anywhere in the block (the picture, its
+sliders and buttons) sends the camera back to the framing, and the loop
+comes back after 8 seconds left alone. A block whose picture must stay put
+once done passes `outro={false}`. The frame says what it is doing in
+`data-outro` (`on`, `held`).
 
 ### Street scenes: `<PredictScene>` and `<HazardTap>`
 

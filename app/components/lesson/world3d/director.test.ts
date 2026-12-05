@@ -5,11 +5,16 @@ import {
   aimOf,
   beatWeight,
   CRANE_SECONDS,
+  LIVERY_BEAT,
+  liveryBeat,
   onYourCar,
   OPENING_SECONDS,
   openingShot,
   openingWeight,
   pushedIn,
+  SHOWROOM_SECONDS,
+  showroomShot,
+  SWAY_SECONDS,
 } from "./director-shots";
 
 const pose = () => ({
@@ -136,6 +141,86 @@ describe("the scenes' director", () => {
         expect(now.quaternion.angleTo(last.quaternion)).toBeLessThan(0.06);
         last = now;
       }
+    }
+  });
+
+  /** Whether `point` is inside a camera's picture (with a small margin). */
+  const inView = (
+    cam: { position: THREE.Vector3; quaternion: THREE.Quaternion },
+    point: THREE.Vector3,
+  ) => {
+    const v = point
+      .clone()
+      .sub(cam.position)
+      .applyQuaternion(cam.quaternion.clone().invert());
+    const tanV = Math.tan(view.halfV);
+    const tanH = tanV * view.aspect;
+    return (
+      v.z < 0 &&
+      Math.abs(v.x / -v.z) <= 0.95 * tanH &&
+      Math.abs(v.y / -v.z) <= 0.95 * tanV
+    );
+  };
+
+  it("ends a done scene on a loop that starts and ends every cycle on the framing", () => {
+    const base = framing();
+    for (const [period, who] of [
+      [SHOWROOM_SECONDS, car],
+      [SWAY_SECONDS, null],
+    ] as const) {
+      for (const at of [0, period, 2 * period, 3 * period]) {
+        const p = showroomShot(at, base, who, view, pose());
+        expect(p.position.distanceTo(base.position)).toBeLessThan(1e-6);
+        expect(p.quaternion.angleTo(base.quaternion)).toBeLessThan(1e-6);
+      }
+      // And it moves in between: never a still picture.
+      const mid = showroomShot(period / 2, base, who, view, pose());
+      expect(mid.position.distanceTo(base.position)).toBeGreaterThan(0.5);
+    }
+  });
+
+  it("goes round and round without a jump, car or none", () => {
+    const base = framing();
+    for (const who of [car, null]) {
+      let last = showroomShot(0, base, who, view, pose());
+      for (let t = 1 / 60; t <= 2.2 * SHOWROOM_SECONDS; t += 1 / 60) {
+        const now = showroomShot(t, base, who, view, pose());
+        expect(now.position.distanceTo(last.position)).toBeLessThan(0.5);
+        expect(now.quaternion.angleTo(last.quaternion)).toBeLessThan(0.04);
+        last = now;
+      }
+    }
+  });
+
+  it("keeps your car in the picture all the way in, round and out", () => {
+    const base = framing();
+    const target = new THREE.Vector3(car.x, 0.7, car.z);
+    // The car part of the cycle: in, round and out (the sway is the rest).
+    for (let t = 0; t <= 11.5; t += 0.1) {
+      const p = showroomShot(t, base, car, view, pose());
+      expect(inView(p, target)).toBe(true);
+    }
+    // Close on it in the middle of the drift.
+    const round = showroomShot(5.75, base, car, view, pose());
+    expect(round.position.distanceTo(target)).toBeLessThan(14);
+  });
+
+  it("holds a done story's last frame with a beat round your car before the cut", () => {
+    const base = framing();
+    const start = liveryBeat(0, base, car, view, pose());
+    expect(start.position.distanceTo(base.position)).toBeLessThan(1e-6);
+    expect(start.quaternion.angleTo(base.quaternion)).toBeLessThan(1e-6);
+    const target = new THREE.Vector3(car.x, 0.7, car.z);
+    const end = liveryBeat(1, base, car, view, pose());
+    expect(end.position.distanceTo(target)).toBeLessThan(14);
+    expect(inView(end, target)).toBe(true);
+    let last = start;
+    for (let k = 1 / (60 * LIVERY_BEAT); k <= 1; k += 1 / (60 * LIVERY_BEAT)) {
+      const now = liveryBeat(k, base, car, view, pose());
+      expect(now.position.distanceTo(last.position)).toBeLessThan(0.5);
+      expect(now.quaternion.angleTo(last.quaternion)).toBeLessThan(0.04);
+      expect(inView(now, target)).toBe(true);
+      last = now;
     }
   });
 });

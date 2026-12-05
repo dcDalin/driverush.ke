@@ -17,7 +17,10 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import { useLocation, useSearchParams } from "react-router";
 
-import { BlockContext } from "~/components/lesson/lesson-runtime";
+import {
+  BlockContext,
+  LessonContext,
+} from "~/components/lesson/lesson-runtime";
 import type { BoardTier } from "~/lib/board/quality";
 import type { Sponsor } from "~/lib/board/school-catalog";
 import { METRE } from "~/lib/lesson/sim/drive";
@@ -39,7 +42,7 @@ import {
   StandingView,
 } from "./cast";
 import { Director } from "./director";
-import type { Beat } from "./director-shots";
+import { type Beat, LIVERY_BEAT } from "./director-shots";
 import { FlatGround, type GroundSpec, slabHeightAt } from "./flat-ground";
 import { liveryDecided } from "./livery";
 import { IntroCredit, useLiveryIntro } from "./livery-intro";
@@ -144,6 +147,12 @@ export type SceneStageProps = {
    * better (never while a prediction is still being made).
    */
   teach?: boolean;
+  /**
+   * Once the block is done and its clock has stopped, the camera goes
+   * round the end loop on your car (`director.tsx`). Left out, it does; a
+   * block whose picture must stay put after it is done says false.
+   */
+  outro?: boolean;
   className?: string;
 };
 
@@ -152,6 +161,64 @@ function useStillKey(): string | null {
   const block = React.useContext(BlockContext);
   const { pathname } = useLocation();
   return block ? `${pathname}#${block.id}` : null;
+}
+
+/**
+ * Whether the learner is done with the block this scene is in: answered,
+ * finished, or shown as it ends (a preview). Outside a lesson, never.
+ */
+function useBlockComplete(): boolean {
+  const block = React.useContext(BlockContext);
+  const lesson = React.useContext(LessonContext);
+  if (!block || !lesson) return false;
+  if (block.status === "done") return true;
+  if (lesson.preview && block.status !== "active") return true;
+  const kept = lesson.saved?.blocks[block.id];
+  return Boolean(kept && kept.hash === lesson.blocks[block.index]?.hash);
+}
+
+/** How long a touch holds the end loop off (ms). */
+const HOLD_MS = 8000;
+
+/**
+ * Whether the learner is at the scene: a touch or a key inside its block
+ * (its picture, or its own sliders and buttons) holds the end loop off,
+ * until they have left it alone a while.
+ */
+function useTouchHold(
+  ref: React.RefObject<HTMLElement | null>,
+  watching: boolean,
+): boolean {
+  const [held, setHeld] = React.useState(false);
+  React.useEffect(() => {
+    const frame = ref.current;
+    if (!watching || !frame) return;
+    const area = frame.closest<HTMLElement>("[data-block]") ?? frame;
+    let id = 0;
+    const touched = () => {
+      setHeld(true);
+      window.clearTimeout(id);
+      id = window.setTimeout(() => setHeld(false), HOLD_MS);
+    };
+    const events = ["pointerdown", "keydown", "input"] as const;
+    for (const e of events) area.addEventListener(e, touched, true);
+    return () => {
+      for (const e of events) area.removeEventListener(e, touched, true);
+      window.clearTimeout(id);
+      setHeld(false);
+    };
+  }, [ref, watching]);
+  return held;
+}
+
+/** Whether the learner asks for less motion (read once). */
+function useLessMotion(): boolean {
+  return React.useMemo(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    [],
+  );
 }
 
 /** Whether an element is on screen (true until known, so nothing waits). */
@@ -213,6 +280,7 @@ export function SceneStage({
   guides = [],
   done: doneProp,
   teach,
+  outro: outroAllowed = true,
   className,
 }: SceneStageProps) {
   // The run's words: as it plays them (shown then), and as the last whole
@@ -319,6 +387,31 @@ export function SceneStage({
     car: hasYou,
     sponsor,
   });
+  // A done story's replays are cuts to your car, after the livery beat.
+  const youId = React.useMemo(
+    () =>
+      cast.find((m) => "vehicle" in m.look && m.look.vehicle === "you")?.id ??
+      null,
+    [cast],
+  );
+  const cutReplays = looping && Boolean(youId) && !playback.seamless;
+  const beingShot = beingShotNow;
+  // Done with it: once its clock stops, the camera goes round the end loop
+  // (never while a question is open, for a photographer, or for less motion).
+  const complete = useBlockComplete();
+  const lessMotion = useLessMotion();
+  const outro =
+    outroAllowed &&
+    (complete || done) &&
+    ready &&
+    visible &&
+    !failed &&
+    !holdStart &&
+    !beingShot &&
+    !intro.playing &&
+    !task &&
+    !lessMotion;
+  const held = useTouchHold(frame, outro);
   const clock = useSceneClock({
     duration: playback.duration,
     run: playback.key,
@@ -332,6 +425,7 @@ export function SceneStage({
       intro.playing,
     loop: (playback.loop ?? false) || looping,
     seamless: playback.seamless,
+    rest: cutReplays ? LIVERY_BEAT : undefined,
     ready,
     slowAt: teaching ? moments.map((m) => m.at) : undefined,
     dom: failed,
@@ -383,7 +477,7 @@ export function SceneStage({
   const live =
     ready &&
     visible &&
-    ((!playback.finished && !playback.paused) || intro.playing);
+    ((!playback.finished && !playback.paused) || intro.playing || outro);
   // While a scene plays, nothing is fetched ahead in the background.
   React.useEffect(() => (live ? holdWarm() : undefined), [live]);
   // A question under the scene waits for the run's moment to be shown: once
@@ -421,12 +515,6 @@ export function SceneStage({
   );
   // The director's moments (`director.tsx`): a crash or near miss, and the
   // lesson's teaching moments, only while the learner watches an answer.
-  const youId = React.useMemo(
-    () =>
-      cast.find((m) => "vehicle" in m.look && m.look.vehicle === "you")?.id ??
-      null,
-    [cast],
-  );
   const beats = React.useMemo<readonly Beat[]>(() => {
     if (!teaching) return [];
     const out: Beat[] = [];
@@ -454,10 +542,7 @@ export function SceneStage({
     }
     return out.filter((b) => b.focus.length > 0).sort((a, b) => a.at - b.at);
   }, [teaching, flag, given, marked, youId, cast, metre]);
-  // Replays of a done scene are cuts to your car, not a dip.
-  const cutReplays = looping && Boolean(youId) && !playback.seamless;
   // Watch again and slow motion, once there is an answer to watch.
-  const beingShot = beingShotNow;
   const controls =
     ready && !failed && !task && !holdStart && !beingShot && !intro.playing;
   return (
@@ -470,6 +555,7 @@ export function SceneStage({
       data-still-key={stillKey ?? undefined}
       data-waiting={ready && ask && !holdStart ? "" : undefined}
       data-still-ready={ready && !failed ? "" : undefined}
+      data-outro={outro ? (held ? "held" : "on") : undefined}
     >
       <WorldCanvas
         label={label}
@@ -575,6 +661,8 @@ export function SceneStage({
                 beats={beats}
                 opening={intro.playing}
                 cut={cutReplays}
+                outro={outro}
+                held={held}
                 off={holdStart || beingShot || failed}
               />
               <SeamDip clock={clock} dip={!cutReplays} />
