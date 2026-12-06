@@ -409,7 +409,8 @@ The school dashboard and the console update themselves
 3. **The site and the nightly job.**
    - `APP_ORIGIN=https://driverush.ke` in Vercel Production: every link in
      an email and Paystack's return address use it, never the request's
-     Host. Previews fall back to Vercel's own deployment name.
+     Host. It is required everywhere (`app/lib/env/schema.ts`): staging
+     sets `https://staging.driverush.ke`.
    - `CRON_SECRET` (16+ characters) in Vercel: Vercel Cron sends it to
      `/api/cron/nightly` (`vercel.json`, 03:00 UTC = 06:00 in Nairobi).
 4. **No launch switch** (owner, 2026-12-03). The paywall is on wherever

@@ -50,8 +50,9 @@ restarted. Check that none is running before you build.
 
 4. **Settings.** Copy `.env.example` to `.env`, then copy `API_URL`,
    `PUBLISHABLE_KEY` and `SERVICE_ROLE_KEY` from the stack into
-   `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and
-   their `VITE_` twins. Set `SESSION_SECRET` and `HONEYPOT_SECRET` to 32 or
+   `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SERVICE_ROLE_KEY`
+   (there are no `VITE_` settings: the browser is handed its public values
+   by the server). Set `SESSION_SECRET` and `HONEYPOT_SECRET` to 32 or
    more random characters each: flash toasts and every server form need them.
 
    ```bash
@@ -229,8 +230,9 @@ rule: from then on every schema change is a new migration
 ### 3.2 Vercel and the nightly job
 
 The settings per environment are in
-[deploying.md](../deploying.md#5-vercel-project-driverush-ke). `VITE_`
-settings are read at build time, so changing one needs a new deploy.
+[deploying.md](../deploying.md#5-vercel-project-driverush-ke). Nothing is
+read at build time, so a changed setting needs only a redeploy to restart
+the functions.
 
 **The nightly job.** `vercel.json` has Vercel Cron call `/api/cron/nightly`
 at 03:00 UTC (06:00 in Nairobi) with `Authorization: Bearer <CRON_SECRET>`,
@@ -301,6 +303,21 @@ text, and an open branch (`private.is_active_school`).
       `notify-daily` and `prune-notifications`.
 - [ ] The first live payout matches the bank statement (settlement units
       are read as subunits and are not yet confirmed).
+- [ ] You are su (the SQL in [deploying.md](../deploying.md#1-supabase-both-projects-exist)),
+      and the launch offer exists in `/console/pricing` (`learner_pass`,
+      KES 10, last day 31 December): `/pass` shows KES 10 with KES 1,200
+      struck out. Without it a learner pays the list price.
+- [ ] One real own pass paid in live mode with M-PESA at the offer price
+      (Paystack's smallest KES charge is checked here, not in code).
+- [ ] Paystack: business verified (KYC), split payments on, the live
+      webhook URL set.
+- [ ] Google's OAuth app is published, so anyone can sign in with Google.
+- [ ] Supabase: Realtime "Allow public access" off and leaked password
+      protection on, in both projects.
+- [ ] The `production` GitHub environment has a required reviewer.
+- [ ] Vercel holds the real Meta and TikTok pixel ids.
+- [ ] The course catalog loaded: `select count(*) from public.catalog_levels;`
+      matches `supabase/catalog/catalog.json`.
 
 ## 4. Watching it
 

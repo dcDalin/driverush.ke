@@ -241,8 +241,11 @@ owner chose to stay on it (2026-11-30); Pro is the change if Vercel asks.
 ### 7. GitHub
 
 Settings, Environments: make `staging` and `production`. Give `production`
-a required reviewer and limit it to the `main` branch; limit `staging` to
-the `staging` branch.
+a required reviewer. Leave both environments' deployment branches at "No
+restriction": a deploy starts from CI finishing (`workflow_run`), and GitHub
+runs that on the default branch (`staging`), so a rule limiting
+`production` to `main` would refuse every production deploy. The job picks
+the environment from the branch CI ran on, and the reviewer is the guard.
 
 | Name                                                                  | Kind     | Level       | Used by                                     |
 | --------------------------------------------------------------------- | -------- | ----------- | ------------------------------------------- |
@@ -274,9 +277,11 @@ address: personas become `you+staging-owner@…`, so their emails reach you.
 
 ## The first run
 
-1. GitHub environments, variables and secrets (section 7).
+1. GitHub environments, variables and secrets (section 7). The deploy's
+   first step names any that are empty.
 2. Vercel variables, the staging domain, protection off, the region
-   (section 5); Cloudflare's CNAME (section 6).
+   (section 5); Cloudflare's CNAME (section 6). Check
+   `dig +short staging.driverush.ke` answers before step 3's webhook.
 3. Google origins and redirect URIs (section 2), Paystack webhooks and keys
    (section 3), Resend keys (section 4), the notification secrets
    (section 4b).
@@ -284,7 +289,10 @@ address: personas become `you+staging-owner@…`, so their emails reach you.
    database, Auth, the Edge Function, the data and jobs, the site.
 5. The Supabase dashboard switches (section 1).
 6. Actions, Staging seed, "seed".
-7. Make yourself su on staging, then rehearse end to end: staff set up and
+7. Make yourself su on staging, then open `/console/pricing` and add the
+   launch offer (`learner_pass`, KES 10, last day 31 December): nothing
+   else creates it, and without it `/pass` charges KES 1,200. Then rehearse
+   end to end: staff set up and
    hand over a school, the owner sends a Paystack test bank, staff approve
    it, a learner pays through the school with a test card and with test
    M-PESA, and Paystack's dashboard shows the split

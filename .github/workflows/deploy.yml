@@ -65,6 +65,13 @@ jobs:
       EMAIL_TOKEN_SECRET: ${{ secrets.EMAIL_TOKEN_SECRET }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+      # Auth's emails (Resend's SMTP) and Google sign-in, for config push.
+      RESEND_SMTP_PASSWORD: ${{ secrets.RESEND_SMTP_PASSWORD }}
+      AUTH_EMAIL_FROM: ${{ vars.AUTH_EMAIL_FROM }}
+      GOOGLE_OAUTH_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_CLIENT_ID }}
+      GOOGLE_OAUTH_SECRET: ${{ secrets.GOOGLE_OAUTH_SECRET }}
+      STAGING_PROJECT_REF: ${{ vars.STAGING_PROJECT_REF }}
+      PRODUCTION_PROJECT_REF: ${{ vars.PRODUCTION_PROJECT_REF }}
       SITE_URL: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'main' && 'https://driverush.ke' || 'https://staging.driverush.ke' }}
     steps:
       - uses: actions/checkout@v4
@@ -83,7 +90,10 @@ jobs:
           for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF \
                       SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY \
                       VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID \
-                      NOTIFICATION_EMAILS_SECRET EMAIL_TOKEN_SECRET RESEND_API_KEY; do
+                      NOTIFICATION_EMAILS_SECRET EMAIL_TOKEN_SECRET RESEND_API_KEY \
+                      RESEND_SMTP_PASSWORD AUTH_EMAIL_FROM \
+                      GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_SECRET \
+                      STAGING_PROJECT_REF PRODUCTION_PROJECT_REF; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
@@ -99,9 +109,6 @@ jobs:
 
       # ── 2. Auth, the API and storage ─────────────────────────────────
       - name: Add the hosted overrides
-        env:
-          STAGING_PROJECT_REF: ${{ vars.STAGING_PROJECT_REF }}
-          PRODUCTION_PROJECT_REF: ${{ vars.PRODUCTION_PROJECT_REF }}
         run: |
           [ -n "$STAGING_PROJECT_REF" ] && [ -n "$PRODUCTION_PROJECT_REF" ] || {
             echo "::error::Set the repository variables STAGING_PROJECT_REF and PRODUCTION_PROJECT_REF"
@@ -111,11 +118,6 @@ jobs:
           envsubst '${STAGING_PROJECT_REF} ${PRODUCTION_PROJECT_REF}' \
             < supabase/remotes.toml >> supabase/config.toml
       - name: Push Auth settings
-        env:
-          RESEND_SMTP_PASSWORD: ${{ secrets.RESEND_SMTP_PASSWORD }}
-          AUTH_EMAIL_FROM: ${{ vars.AUTH_EMAIL_FROM }}
-          GOOGLE_OAUTH_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_CLIENT_ID }}
-          GOOGLE_OAUTH_SECRET: ${{ secrets.GOOGLE_OAUTH_SECRET }}
         run: npx supabase config push --yes
 
       # ── 2b. The notification emails' Edge Function ───────────────────
