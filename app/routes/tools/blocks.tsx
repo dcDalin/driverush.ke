@@ -3,7 +3,7 @@
  * played in the lesson's own runtime (its frame, its buttons and feedback
  * under it), one small lesson per block so each can be played at once.
  * For looking at a block on a phone before a lesson uses it, and for
- * photographing it. Development only: a build answers 404.
+ * photographing it. Open wherever the tools are (not in production).
  *
  *   ?only=<Tag>   just that block (Swipe, Sort, Order, FillBlank, TrueFalse, TypeIn, Match, FocusQuiz,
  *                 Estimate, LaneRoutes, KeepLeft)
@@ -12,7 +12,7 @@
 import "~/components/lesson/lesson-type.css";
 
 import * as React from "react";
-import { data, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 
 import { LESSON_COMPONENTS } from "~/components/lesson/lesson-components";
 import {
@@ -27,11 +27,6 @@ import { BLOCK_TYPES, type BlockName } from "~/lib/lesson/block-types";
 import type { SavedLesson } from "~/lib/lesson/theory-store";
 
 import type { Route } from "./+types/blocks";
-
-export function loader() {
-  if (!import.meta.env.DEV) throw data(null, { status: 404 });
-  return null;
-}
 
 export function meta(_: Route.MetaArgs) {
   return [

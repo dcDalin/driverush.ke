@@ -400,33 +400,36 @@ export default [
   // A Markdown map of the site for AI assistants (https://llmstxt.org).
   route("llms.txt", "routes/llms-txt.ts"),
 
-  // Internal authoring tools — own dashboard layout (sidebar + mobile sheet).
+  // Internal authoring tools: open in development, test and on staging, a
+  // 404 in production (the gate layout, `lib/tools-gate.server.ts`).
   ...prefix("tools", [
-    layout("routes/layouts/tools-layout.tsx", [
-      index("routes/tools/index.tsx"),
-      route("image-coords", "routes/tools/image-coords.tsx"),
-      route("sign-3d", "routes/tools/sign-3d.tsx"),
-      route("share", "routes/tools/share.tsx"),
-      route("board-network", "routes/tools/board-network.tsx"),
-      route("lessons", "routes/tools/lessons.tsx"),
-      route("celebrations", "routes/tools/celebrations.tsx"),
-      route("lesson-icons", "routes/tools/lesson-icons.tsx"),
-      route("sponsor", "routes/tools/sponsor.tsx"),
-      route("shots", "routes/tools/shots.tsx"),
+    layout("routes/layouts/tools-gate.tsx", [
+      layout("routes/layouts/tools-layout.tsx", [
+        index("routes/tools/index.tsx"),
+        route("image-coords", "routes/tools/image-coords.tsx"),
+        route("sign-3d", "routes/tools/sign-3d.tsx"),
+        route("share", "routes/tools/share.tsx"),
+        route("board-network", "routes/tools/board-network.tsx"),
+        route("lessons", "routes/tools/lessons.tsx"),
+        route("celebrations", "routes/tools/celebrations.tsx"),
+        route("lesson-icons", "routes/tools/lesson-icons.tsx"),
+        route("sponsor", "routes/tools/sponsor.tsx"),
+        route("shots", "routes/tools/shots.tsx"),
+      ]),
+      // Outside the dashboard layout on purpose: `?card=<id>` must render the
+      // card alone so a 1200×630 screenshot contains nothing else.
+      route("og", "routes/tools/og.tsx"),
+      // The same, for the small car pictures in the board's car menu.
+      route("car-thumb", "routes/tools/car-thumb.tsx"),
+      // And the 3D board on one painted part, for the board words' popups.
+      route("board-still", "routes/tools/board-still.tsx"),
+      // And a theory scene in 3D, alone, to check and to photograph.
+      route("world", "routes/tools/world.tsx"),
+      route("world-assets", "routes/tools/world-assets.tsx"),
+      // The car's cabin for theory chapter 5, to look over and to photograph.
+      route("cabin", "routes/tools/cabin-tool.tsx"),
+      // Every newer lesson block with sample content.
+      route("blocks", "routes/tools/blocks.tsx"),
     ]),
-    // Outside the dashboard layout on purpose: `?card=<id>` must render the
-    // card alone so a 1200×630 screenshot contains nothing else.
-    route("og", "routes/tools/og.tsx"),
-    // The same, for the small car pictures in the board's car menu.
-    route("car-thumb", "routes/tools/car-thumb.tsx"),
-    // And the 3D board on one painted part, for the board words' popups.
-    route("board-still", "routes/tools/board-still.tsx"),
-    // And a theory scene in 3D, alone, to check and to photograph.
-    route("world", "routes/tools/world.tsx"),
-    route("world-assets", "routes/tools/world-assets.tsx"),
-    // The car's cabin for theory chapter 5, to look over and to photograph.
-    route("cabin", "routes/tools/cabin-tool.tsx"),
-    // Every newer lesson block with sample content (development only).
-    route("blocks", "routes/tools/blocks.tsx"),
   ]),
 ] satisfies RouteConfig;

@@ -194,6 +194,11 @@ Never set `MAILPIT_URL` or `PAYSTACK_API_BASE` on Vercel: staging and
 production send email through Resend only, and `PAYSTACK_API_BASE` is for
 the end-to-end stand-in.
 
+The authoring tools (`/tools/*`, owner 2026-12-06) follow `APP_ENV` too:
+open in development, test and on staging (staging.driverush.ke/tools), a
+404 in production. One gate layout around every tool route asks it
+(`app/routes/layouts/tools-gate.tsx`, `app/lib/tools-gate.server.ts`).
+
 A learner joins a school by paying it (owner, 2026-11-30). Nothing has a
 switch (owner, 2026-12-03 for the paywall, 2026-12-05 for the rest): passes,
 theory and Google sign-in are always on.

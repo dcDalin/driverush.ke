@@ -83,3 +83,13 @@ describe("which pages get the site's chrome (top bar, footer, tab bar)", () => {
     expect(under("/guides")).not.toContain(ACCOUNT);
   });
 });
+
+describe("the authoring tools", () => {
+  it("sit under the gate that closes them in production", () => {
+    const tools = [...tree].filter(([path]) => /^\/tools(\/|$)/.test(path));
+    expect(tools.length).toBeGreaterThan(10);
+    for (const [path, above] of tools) {
+      expect([path, above[0]]).toEqual([path, "routes/layouts/tools-gate.tsx"]);
+    }
+  });
+});
