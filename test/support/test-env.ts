@@ -26,6 +26,8 @@ export const TEST_ENV = {
   POSTHOG_PROJECT_TOKEN: "phc_test_only",
   POSTHOG_HOST: "https://us.i.posthog.com",
   GA_MEASUREMENT_ID: "G-TEST000000",
+  META_PIXEL_ID: "1000000000000000",
+  TIKTOK_PIXEL_ID: "TESTPIXEL000000000",
 } as const;
 
 /** Where the tests' Paystack answers (the stand-in's address, stubbed). */

@@ -26,6 +26,8 @@ const GATED =
  */
 const PUBLIC = new Set([
   "api/board-schools.ts",
+  // Today's public pass prices (owner, 2026-12-06), the same for everyone.
+  "api/pass-offer.ts",
   "api/promos.ts",
   "api/visit.ts",
   "api/flash.ts",

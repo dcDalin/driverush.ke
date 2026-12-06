@@ -57,7 +57,7 @@ export function HomeAccount() {
       <span className="min-w-0 flex-1 text-[14px]">
         <strong className="block">Get the full course</strong>
         <span className="text-ink-2">
-          Every level, every mock test and every lesson, for 60 days.
+          Every level, every mock test and every lesson, a month at a time.
         </span>
       </span>
       <Icon icon={ChevronRightIcon} size={18} className="shrink-0" />

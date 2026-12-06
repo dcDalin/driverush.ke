@@ -7,18 +7,18 @@ purchase, so it cannot be gamed.
 
 ## The rules
 
-| Rule              | What it means                                                                                                                                                       |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Every account     | Has an invite code (`profiles.invite_code`): 8 characters from `23456789ABCDEFGHJKMNPQRSTUVWXYZ` (no 0, O, 1, I or L), unique, made at sign-up, never changed       |
-| The link          | `driverush.ke/i/<code>`. Any case works                                                                                                                             |
-| Who counts        | A new account: the friend opens the link and makes an account within 24 hours of it being made. An older account clicking a link is not recorded                    |
-| Recorded once     | `profiles.referred_by`, set once by `claim_referral`, never the learner themselves nor someone they invited, never changed (a trigger), never written by a client   |
-| The reward        | When that friend's payment settles (any pass: their own, 30 more days, or a school's), the inviter gets 7 days of the full course. Once per friend, ever            |
-| Where the days go | A pass on the inviter's own track (`learner_subscriptions`, source `referral`, plan `referral_days`): it starts when the passes running there end, or now           |
-| The track chosen  | If the inviter's chosen track has no pass running, their own one is chosen, as a new pass is                                                                        |
-| A refund          | The friend's payment refunded: the reward is marked reversed (`reversed_at`, `reason`), days not started are cancelled, days running end now                        |
-| Told              | The inviter gets `referral_rewarded` on the bell and by email: "Otieno got a pass: you earned 7 free days"                                                          |
-| Privacy           | A friend is shown as the leaderboards name them ("Mark K.", or the name they wrote). Never an email or an id. The friend sees the inviter's name the same way, once |
+| Rule              | What it means                                                                                                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every account     | Has an invite code (`profiles.invite_code`): 8 characters from `23456789ABCDEFGHJKMNPQRSTUVWXYZ` (no 0, O, 1, I or L), unique, made at sign-up, never changed                                                 |
+| The link          | `driverush.ke/i/<code>`. Any case works                                                                                                                                                                       |
+| Who counts        | A new account: the friend opens the link and makes an account within 24 hours of it being made. An older account clicking a link is not recorded                                                              |
+| Recorded once     | `profiles.referred_by`, set once by `claim_referral`, never the learner themselves nor someone they invited, never changed (a trigger), never written by a client                                             |
+| The reward        | When that friend's payment settles (any pass: their own, a month or three, or a school's), the inviter gets 7 days of the full course. Once per friend, ever                                                  |
+| Where the days go | A pass on the inviter's own track (`learner_subscriptions`, source `referral`, plan `referral_days`): it starts when the passes running there end, or now (free time adds after what runs; owner, 2026-12-06) |
+| The track chosen  | If the inviter's chosen track has no pass running, their own one is chosen, as a new pass is                                                                                                                  |
+| A refund          | The friend's payment refunded: the reward is marked reversed (`reversed_at`, `reason`), days not started are cancelled, days running end now                                                                  |
+| Told              | The inviter gets `referral_rewarded` on the bell and by email: "Otieno got a pass: you earned 7 free days"                                                                                                    |
+| Privacy           | A friend is shown as the leaderboards name them ("Mark K.", or the name they wrote). Never an email or an id. The friend sees the inviter's name the same way, once                                           |
 
 The constants are mirrored in `app/lib/invites/code.ts` (`INVITE_ALPHABET`,
 `REWARD_DAYS`, `CLAIM_HOURS`); `test/db/referrals.test.ts` checks they match

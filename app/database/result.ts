@@ -30,8 +30,8 @@ const REASONS: Record<string, string> = {
   // Passes (billing/functions/passes.sql, school_passes.sql).
   email_unconfirmed: "Confirm your email first, then pay.",
   unknown_plan: "That pass is not on sale.",
-  extension_not_allowed:
-    "Extra days are for your own pass, once you have had one.",
+  pass_running:
+    "Your pass on this progress is still running. You can renew it once it ends.",
   bad_invite: "That invite is no longer open. Ask the school to send it again.",
   payment_required:
     "Join this school by getting your pass through it, from the Join button.",
@@ -56,6 +56,17 @@ const REASONS: Record<string, string> = {
   no_payer: "That payment has no payer.",
   no_branch: "That payment has no branch.",
   not_settled: "That payment was never settled.",
+  // Prices the su runs (billing/functions/pricing.sql).
+  bad_price:
+    "A price is a whole number of shillings, below the list price for an offer.",
+  bad_label: "Give the offer a short name (2 to 40 letters).",
+  bad_window: "The offer must end after it starts.",
+  offer_overlaps:
+    "Another offer on this pass runs then. Stop it, or pick other dates.",
+  bad_terms: "One of those numbers is out of range: check the hints.",
+  bad_length: "Give at least one day, at most 12 months and 90 days.",
+  bad_note: "Say why, in a few words.",
+  audit_immutable: "The audit trail is never changed.",
   // Joining by yourself (billing/functions/self_enrolment.sql).
   not_self_joined:
     "Only a student who joined by themselves can be enrolled as yours, once.",

@@ -121,6 +121,15 @@ export const CONSOLE_NAV: ConsoleGroup[] = [
         badge: "banks",
       },
       {
+        id: "pricing",
+        label: "Pricing",
+        to: "/console/pricing",
+        icon: WalletIcon,
+        description:
+          "DriveRush's pass prices, offers like the launch's KES 10 month, and the school pass's terms.",
+        suOnly: true,
+      },
+      {
         id: "finance",
         label: "Finance",
         to: "/console/finance",

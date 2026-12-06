@@ -192,8 +192,9 @@ describe("/pass", () => {
     expect(page.running).toEqual([
       expect.objectContaining({ name: "Heltz Driving Academy" }),
     ]);
-    // Her own track never had a pass: no extension to offer.
-    expect(page.more).toBeUndefined();
+    // Her own track has nothing running: her own month is on sale.
+    expect(page.ownEndsAt).toBeNull();
+    expect(page.own[0]).toMatchObject({ code: "learner_pass", months: 1 });
   });
 
   it("finds a school by the code it hands out", async () => {
@@ -218,8 +219,7 @@ describe("/pass", () => {
       value: "HELTZ",
       label: "Heltz Driving Academy",
     });
-    expect(page.school?.self_enrol_fee_kes).toBe(200);
-    expect(page.more).toBeUndefined();
+    expect(page.fee).toBe(200);
   });
 });
 

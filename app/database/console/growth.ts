@@ -27,6 +27,10 @@ export const BUYER_CHANNELS = [
   "school_bulk",
   "school_code",
   "friend",
+  // The ad or campaign that first brought them (owner, 2026-12-06).
+  "ads_meta",
+  "ads_tiktok",
+  "campaign",
   "direct",
 ] as const;
 export type BuyerChannel = (typeof BUYER_CHANNELS)[number];
@@ -63,6 +67,14 @@ export type Conversion = {
     buyers: number;
     passes: number;
     revenue_kes: number;
+  }[];
+  /** Sign-ups and buyers by the campaign that first brought them. */
+  campaigns: {
+    source: string;
+    campaign: string;
+    channel: BuyerChannel;
+    signups: number;
+    buyers: number;
   }[];
   checkouts: { started: number; paid: number; waiting: number; failed: number };
   schools: GrowthSchool[];

@@ -26,7 +26,10 @@ import {
 import { NavigationProgressBar } from "~/components/brand/navigation-progress-bar";
 import { RouteError } from "~/components/brand/route-error";
 import { SiteFrame } from "~/components/brand/site-frame";
+import { AdConsentBar } from "~/components/consent/ad-consent-bar";
 import { Toaster } from "~/components/ui/sonner";
+import { useFirstTouch } from "~/lib/acquisition";
+import { usePixelPageviews } from "~/lib/ad-pixels";
 import { useGaPage, usePageviews } from "~/lib/analytics";
 import { useAnalyticsIdentity } from "~/lib/analytics-identity";
 import { signedInHomeScript } from "~/lib/auth/signed-in-script";
@@ -338,6 +341,10 @@ export default function App() {
   useLearnerAnalytics();
   // One PostHog person per account, never an email (owner, 2026-12-04).
   useAnalyticsIdentity();
+  // The ad or campaign that first brought this phone, and the ads' pixels
+  // once the visitor allows them (owner, 2026-12-06).
+  useFirstTouch();
+  usePixelPageviews();
   const loaderData = useRouteLoaderData<typeof loader>("root");
   // The board's schools, set before any child renders (server and browser
   // alike), then kept fresh in a page the installed app has kept for long.
@@ -370,6 +377,8 @@ export default function App() {
       </ViewTransition>
       {/* Saves a signed-in learner's progress. */}
       <ProgressSync />
+      {/* "Allow ad measurement?", once a device (owner, 2026-12-06). */}
+      <AdConsentBar />
       {/* A friend's invite link: the welcome, then the claim once signed in. */}
       <InviteWelcome />
       <ReferralClaim />

@@ -97,7 +97,7 @@ select is((select amount_kes from public.revenue_schedules where payment_id = (p
   'the own pass is earned over its days');
 select is((select revenue_code from public.revenue_schedules where payment_id = (pg_temp.pay(pg_temp.r('school'))).id), '4020',
   'the school pass''s 300 is a platform fee, earned the same way');
--- Move the own pass to have started 30 of its 60 days ago.
+-- Move the own pass to be half way through its days.
 update public.revenue_schedules
    set starts_at = now() - interval '30 days', ends_at = now() + interval '30 days'
  where payment_id = (pg_temp.pay(pg_temp.r('own'))).id;

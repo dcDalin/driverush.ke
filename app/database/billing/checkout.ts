@@ -7,35 +7,49 @@
 import { fail, ok, orThrow, type Result, toResult } from "../result";
 import type { TypedSupabaseClient } from "../types";
 
-export type PassPlan = "learner_pass" | "school_pass" | "learner_extension";
+export type OwnPassPlan = "learner_pass" | "learner_pass_3m";
+export type PassPlan = OwnPassPlan | "school_pass";
 
-export type PlanPrice = {
-  code: PassPlan;
+/**
+ * One of DriveRush's own passes on sale now (`pass_prices()`, owner
+ * 2026-12-06): a calendar month or three, its list price, and the price
+ * today (the su's live offer, such as KES 10 at launch, else the list price).
+ */
+export type OwnPassPrice = {
+  code: OwnPassPlan;
+  name: string;
+  months: number;
+  list_price_kes: number;
   price_kes: number;
-  days: number;
-  /**
-   * The school pass's self-enrolment fee (owner, 2026-12-05): what a learner
-   * the school did not bring pays on top of its price. 0 on other plans.
-   */
-  self_enrol_fee_kes: number;
+  offer_id: string | null;
+  offer_label: string | null;
+  offer_starts_at: string | null;
+  offer_ends_at: string | null;
 };
 
-/** The public price of each pass (the school pass's price is the school's). */
-export async function listPassPlans(
+/** Today's prices of DriveRush's own passes, shortest first (anyone may read). */
+export async function listPassPrices(
   supabase: TypedSupabaseClient,
-): Promise<PlanPrice[]> {
-  const rows = orThrow(
+): Promise<OwnPassPrice[]> {
+  const rows = orThrow(await supabase.rpc("pass_prices"));
+  return (rows ?? []).map((row) => ({ ...row, code: row.code as OwnPassPlan }));
+}
+
+/**
+ * The school pass's self-enrolment fee (owner, 2026-12-05; the su sets it):
+ * what a learner the school did not bring pays on top of its price.
+ */
+export async function getSelfEnrolFee(
+  supabase: TypedSupabaseClient,
+): Promise<number> {
+  const row = orThrow(
     await supabase
       .from("plans")
-      .select("code, price_kes, period, limits")
-      .in("code", ["learner_pass", "school_pass", "learner_extension"]),
+      .select("limits")
+      .eq("code", "school_pass")
+      .maybeSingle(),
   );
-  return rows.map((row) => ({
-    code: row.code as PassPlan,
-    price_kes: row.price_kes,
-    days: daysOf(String(row.period)),
-    self_enrol_fee_kes: selfEnrolFeeOf(row.limits),
-  }));
+  return selfEnrolFeeOf(row?.limits);
 }
 
 function selfEnrolFeeOf(limits: unknown): number {
@@ -53,14 +67,6 @@ function selfEnrolFeeOf(limits: unknown): number {
  */
 export function shareOf(offer: { driverush_share_kes: number }): number {
   return offer.driverush_share_kes;
-}
-
-/** Postgres prints `interval '60 days'` as "60 days" (or "1 mon"). */
-function daysOf(period: string): number {
-  const days = /(\d+)\s+day/.exec(period);
-  if (days) return Number(days[1]);
-  const months = /(\d+)\s+mon/.exec(period);
-  return months ? Number(months[1]) * 30 : 0;
 }
 
 export type SchoolOffer = {

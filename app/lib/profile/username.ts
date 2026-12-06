@@ -34,6 +34,7 @@ export const RESERVED_USERNAMES: readonly string[] = [
   "practice",
   "privacy",
   "school",
+  "start",
   "theory",
   "tools",
   "welcome",

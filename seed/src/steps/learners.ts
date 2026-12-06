@@ -88,13 +88,13 @@ async function expire(
        where u.email = ${email} and s.slug = ${school.spec.slug}
     ), moved as (
       update public.learner_subscriptions
-         set starts_at = now() - make_interval(days => ${daysAgo + 60}),
+         set starts_at = now() - make_interval(days => ${daysAgo + 30}),
              ends_at = now() - make_interval(days => ${daysAgo})
        where track_id in (select id from t)
       returning payment_id
     )
     update public.revenue_schedules
-       set starts_at = now() - make_interval(days => ${daysAgo + 60}),
+       set starts_at = now() - make_interval(days => ${daysAgo + 30}),
            ends_at = now() - make_interval(days => ${daysAgo})
      where payment_id in (select payment_id from moved)`;
 }
@@ -104,7 +104,7 @@ async function ownPass(userId: string) {
   await sql`
     insert into public.learner_subscriptions (user_id, track_id, plan_id, starts_at, ends_at, source)
     select ${userId}, private.ensure_own_track(${userId}), p.id,
-           now() - interval '3 days', now() + interval '57 days', 'grant'
+           now() - interval '3 days', now() + interval '27 days', 'grant'
       from public.plans as p where p.code = 'learner_pass'`;
 }
 

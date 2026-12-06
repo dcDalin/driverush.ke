@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(173);
+select plan(185);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -50,7 +50,9 @@ insert into probed values
   ('my_leaderboard_rank'), ('my_leaderboard_school'), ('leaderboard'),
   ('my_profile'), ('username_available'), ('complete_onboarding'), ('update_my_profile'),
   ('profile_by_username'),
-  ('claim_referral'), ('my_referrals'), ('admin_referral_stats');
+  ('claim_referral'), ('my_referrals'), ('admin_referral_stats'),
+  ('admin_set_plan_price'), ('admin_set_school_pass_terms'), ('admin_create_price_offer'),
+  ('admin_stop_price_offer'), ('admin_grant_time'), ('record_acquisition');
 
 -- ── anon can call nothing ──────────────────────────────────────────────
 select is(tests.sqlstate_as('anon', 'select public.my_entitlement()'), '42501',
@@ -296,6 +298,33 @@ select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.school_ack
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_acknowledge_deal(%L)',
   (select id from public.school_deals where school_id = pg_temp.w('school_a')::uuid order by created_at desc limit 1))), 'ok',
   'the owner does');
+-- How a learner first came (owner, 2026-12-06): their own row only.
+select is(tests.sqlstate_as('anon', $$select public.record_acquisition('tiktok', 'paid', 'launch')$$), '42501',
+  'a guest cannot record how someone came');
+select is(tests.sqlstate_as(pg_temp.w('learner_free'), $$select public.record_acquisition('tiktok', 'paid', 'launch', null, 'ttclid', '/start')$$), 'ok',
+  'a learner records their own first visit');
+-- Prices (owner, 2026-12-06): the su only, never other staff.
+select is(tests.sqlstate_as(pg_temp.w('staff'), $$select public.admin_set_plan_price('learner_pass', 900)$$), '42501',
+  'a DriveRush admin cannot set a pass''s price');
+select is(tests.sqlstate_as(pg_temp.w('su'), $$select public.admin_set_plan_price('learner_pass', 900)$$), 'ok',
+  'the su sets a pass''s price');
+select is(tests.sqlstate_as(pg_temp.w('staff'), 'select public.admin_set_school_pass_terms(200, 6, 300, 50, 6)'), '42501',
+  'a DriveRush admin cannot set the school pass''s terms');
+select is(tests.sqlstate_as(pg_temp.w('su'), 'select public.admin_set_school_pass_terms(200, 6, 300, 50, 6)'), 'ok',
+  'the su sets the school pass''s terms');
+select is(tests.sqlstate_as(pg_temp.w('staff'), $$select public.admin_create_price_offer('learner_pass', 10, 'Launch month')$$), '42501',
+  'a DriveRush admin cannot run a price offer');
+select is(tests.sqlstate_as(pg_temp.w('su'), $$select public.admin_create_price_offer('learner_pass', 10, 'Launch month')$$), 'ok',
+  'the su runs a price offer');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.admin_stop_price_offer(%L)', gen_random_uuid())), '42501',
+  'a DriveRush admin cannot stop a price offer');
+select is(tests.sqlstate_as(pg_temp.w('su'),
+  $$select public.admin_stop_price_offer(public.admin_create_price_offer('learner_pass', 10, 'Launch month'))$$), 'ok',
+  'the su stops a price offer');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format($$select public.admin_grant_time(%L, 1, 0, 'Test')$$, pg_temp.w('learner_free'))), '42501',
+  'a DriveRush admin cannot give free time');
+select is(tests.sqlstate_as(pg_temp.w('su'), format($$select public.admin_grant_time(%L, 1, 0, 'Test')$$, pg_temp.w('learner_free'))), 'ok',
+  'the su gives a learner free time');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select count(*) from public.admin_list_bank_requests()'), '42501',
   'a school owner cannot list bank requests');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), $$select count(*) from public.admin_list_payments(null, null, 20, 0)$$), '42501',

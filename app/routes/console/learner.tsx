@@ -1,12 +1,14 @@
 /**
  * `/console/learners/:userId`: one learner in full (owner, 2026-11-30):
  * who they are, each of their tracks (their own and one per school they
- * paid; `?track=`) with its practice, and their payments. Read only.
+ * paid; `?track=`) with its practice, and their payments. Read only, but
+ * for the su's "Give free time" (owner, 2026-12-06), a modal route
+ * (`free-time`) over the page.
  */
-import { data, Link, useLocation, useSearchParams } from "react-router";
+import { data, Link, Outlet, useLocation, useSearchParams } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
-import { ArrowLeftIcon } from "~/components/brand/icons";
+import { ArrowLeftIcon, PlusIcon } from "~/components/brand/icons";
 import { PageHeader, Section } from "~/components/console/shell";
 import { LearnerProgress } from "~/components/progress/learner-progress";
 import { FrameError } from "~/components/school/frame-error";
@@ -54,7 +56,7 @@ export async function loader({
   if (!gate.ok) return data(GATED, { headers });
   const detail = await getLearnerDetail(supabase, params.userId);
   if (!detail) throw data(null, { status: 404, headers });
-  return data(detail, { headers });
+  return data({ ...detail, su: gate.su }, { headers });
 }
 
 /** Offline, the last answer stays on screen (`cachedClientLoader`). */
@@ -69,7 +71,7 @@ export default function ConsoleLearner({ loaderData }: Route.ComponentProps) {
   const { search } = useLocation();
   const [params, setParams] = useSearchParams();
   if ("gated" in loaderData) return null;
-  const { learner, tracks, payments, chosen_track_id } = loaderData;
+  const { learner, tracks, payments, chosen_track_id, su } = loaderData;
   const asked = params.get("track");
   const track =
     tracks.find((t) => t.track_id === asked) ??
@@ -106,6 +108,16 @@ export default function ConsoleLearner({ loaderData }: Route.ComponentProps) {
         ]
           .filter(Boolean)
           .join(" · ")}
+        actions={
+          su ? (
+            <Button asChild variant="paper">
+              <Link to="free-time" preventScrollReset>
+                <Icon icon={PlusIcon} size={16} />
+                Give free time
+              </Link>
+            </Button>
+          ) : undefined
+        }
       />
       {tracks.length > 1 ? (
         <Tabs
@@ -198,6 +210,7 @@ export default function ConsoleLearner({ loaderData }: Route.ComponentProps) {
           </ul>
         )}
       </Section>
+      <Outlet />
     </>
   );
 }

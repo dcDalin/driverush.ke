@@ -123,7 +123,7 @@ select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('update public.learn
   'progress: a learner cannot hand their rows to someone else');
 
 -- ── billing ────────────────────────────────────────────────────────────
-select is(tests.value_as('anon', 'select string_agg(code, '','' order by code) from public.plans'), 'learner_extension,learner_pass,school_pass',
+select is(tests.value_as('anon', 'select string_agg(code, '','' order by code) from public.plans'), 'learner_pass,learner_pass_3m,school_pass',
   'plans: anon sees only the active plans (the three passes)');
 select is(tests.value_as(pg_temp.w('staff'), $$select count(*) from public.plans where code in ('learner_monthly', 'school_standard')$$), '2',
   'plans: staff see the inactive ones too');

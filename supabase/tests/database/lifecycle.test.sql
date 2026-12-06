@@ -46,14 +46,19 @@ update public.learner_subscriptions set ends_at = now() + interval '3 days'
  where track_id = pg_temp.w('track_a1')::uuid;
 select is(pg_temp.ends(), now() + interval '3 days', 'a changed pass moves it');
 
+-- One pass at a time (owner, 2026-12-06): the learner renews once it ends.
+update public.learner_subscriptions set starts_at = now() - interval '1 month', ends_at = now() - interval '1 day'
+ where track_id = pg_temp.w('track_a1')::uuid;
 create temp table renewal as
   select tests.run_as(pg_temp.w('learner_a1'),
     'select reference from public.start_pass_checkout(''school_pass'', ''LIFE'', null, null)') as ref;
 select isnt(pg_temp.settle((select ref from renewal)), '', 'the learner renews');
-select is(pg_temp.ends(), now() + interval '63 days', 'a renewal runs on from the old end');
+select is(pg_temp.ends(), now() + interval '1 month', 'a renewal runs a calendar month from today');
 
 select tests.run_as('service', format($$select public.refund_payment(%L, '{}')$$, (select ref from renewal)));
-select is(pg_temp.ends(), now() + interval '3 days', 'a refund takes the renewal back off');
+select is(pg_temp.ends(), now() - interval '1 day', 'a refund takes the renewal back off');
+update public.learner_subscriptions set ends_at = now() + interval '3 days'
+ where track_id = pg_temp.w('track_a1')::uuid and status = 'active';
 
 -- ── Current and past in the lists ──────────────────────────────────────
 select ok(pg_temp.has(pg_temp.roster('current'), 'link_a1'), 'a running pass is a current student');

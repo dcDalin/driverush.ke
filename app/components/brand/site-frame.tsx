@@ -11,6 +11,7 @@ import type * as React from "react";
 import { SiteFooter } from "~/components/brand/site-footer";
 import { SiteNav } from "~/components/brand/site-nav";
 import { TabBar } from "~/components/brand/tab-bar";
+import { OfferBanner } from "~/components/pass/offer-banner";
 
 export function SiteFrame({
   children,
@@ -23,6 +24,8 @@ export function SiteFrame({
   return (
     <>
       <SiteNav />
+      {/* The su's live offer on the month pass (owner, 2026-12-06). */}
+      <OfferBanner />
       {children}
       {footer && <SiteFooter />}
       <TabBar />

@@ -17,3 +17,16 @@ create policy "school_audit_events: owner, own actions or staff read"
     or (select private.is_staff())
     or school_id in (select private.my_owned_school_ids())
   );
+
+-- ===================================================
+-- ACCESS: public.platform_audit_events
+-- ===================================================
+-- Reads:  The DriveRush su (the console's Pricing page).
+-- Writes: No client, ever: private.platform_audit inside the function that
+--         made the change. No update or delete for anyone (append-only).
+-- Grants: anon: none; authenticated: SELECT
+alter table public.platform_audit_events enable row level security;
+
+create policy "platform_audit_events: su read"
+  on public.platform_audit_events for select to authenticated
+  using ((select private.is_su()));

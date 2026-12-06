@@ -144,6 +144,7 @@ function standInConversion(days: number, schools: number): Conversion {
     channels: (Object.keys(CHANNEL_LABELS) as BuyerChannel[]).map(
       (channel) => ({ channel, buyers: 20, passes: 24, revenue_kes: 28800 }),
     ),
+    campaigns: [],
     checkouts: { started: 120, paid: 90, waiting: 10, failed: 20 },
     schools: Array.from({ length: schools }, (_, i) => ({
       school_id: String(i),
@@ -314,6 +315,50 @@ function Channels({ c }: { c: Conversion }) {
             </TableCell>
             <TableCell className="text-right whitespace-nowrap tabular-nums">
               {kes(x.revenue_kes)}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+function Campaigns({ c }: { c: Conversion }) {
+  if (c.campaigns.length === 0) {
+    return (
+      <p className="m-0 text-[14.5px] text-ink-3">
+        No tagged sign-ups yet. Tag every ad's link with utm_source, utm_medium
+        and utm_campaign.
+      </p>
+    );
+  }
+  return (
+    <Table aria-label="Sign-ups by campaign">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Campaign</TableHead>
+          <TableHead className="text-right">Sign-ups</TableHead>
+          <TableHead className="text-right">Paid</TableHead>
+          <TableHead className="text-right">Rate</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {c.campaigns.map((x) => (
+          <TableRow key={`${x.source}:${x.campaign}`}>
+            <TableCell className="min-w-44">
+              <span className="block font-semibold">{x.campaign}</span>
+              <span className="block text-[13px] text-ink-3">
+                {x.source} · {CHANNEL_LABELS[x.channel]?.label ?? x.channel}
+              </span>
+            </TableCell>
+            <TableCell className="text-right tabular-nums">
+              {x.signups}
+            </TableCell>
+            <TableCell className="text-right tabular-nums">
+              {x.buyers}
+            </TableCell>
+            <TableCell className="text-right tabular-nums">
+              {sayPercent(x.buyers, x.signups)}
             </TableCell>
           </TableRow>
         ))}
@@ -496,6 +541,12 @@ function ConversionSections({ c }: { c: Conversion }) {
           description={`Passes paid in ${c.days} days, by how the buyer came to DriveRush.`}
         >
           <Channels c={c} />
+        </Section>
+        <Section
+          title="Campaigns"
+          description={`Sign-ups in ${c.days} days by the ad or tagged link that first brought them, and how many paid.`}
+        >
+          <Campaigns c={c} />
         </Section>
       </div>
     </>

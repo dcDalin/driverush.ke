@@ -119,8 +119,12 @@ describe("DriveRush's growth, for staff", () => {
       "school_bulk",
       "school_code",
       "friend",
+      "ads_meta",
+      "ads_tiktok",
+      "campaign",
       "direct",
     ]);
+    expect(Array.isArray(c.campaigns)).toBe(true);
     expect(c.schools.map((s) => s.name)).toContain("Heltz Driving Academy");
     const months = await getRevenueMonthsAll(su, 6);
     expect(months).toHaveLength(6);

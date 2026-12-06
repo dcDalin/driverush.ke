@@ -24,8 +24,8 @@ export const REFERRED_EVERY = 3;
 /** Learners who signed up in the last 90 days and have not paid. */
 export const FREE_LEARNERS = 44;
 
-/** The pass's days, and the oldest history. */
-export const PASS_DAYS = 60;
+/** A pass's days (a calendar month, owner 2026-12-06), and the oldest history. */
+export const PASS_DAYS = 30;
 export const HISTORY_DAYS = 180;
 
 /**

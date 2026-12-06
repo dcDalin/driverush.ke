@@ -175,20 +175,26 @@ which are missing. Check a set before deploying with
 Nothing is a `VITE_` variable: the browser is handed its public values by
 the server, so a change needs a redeploy only to restart the functions.
 
-| Name                                    | Staging (Preview, branch `staging`) | Production                        |
-| --------------------------------------- | ----------------------------------- | --------------------------------- |
-| `APP_ENV`                               | `staging`                           | `production`                      |
-| `APP_ORIGIN`                            | `https://staging.driverush.ke`      | `https://driverush.ke`            |
-| `SUPABASE_URL`                          | staging project URL                 | production project URL            |
-| `SUPABASE_PUBLISHABLE_KEY`              | staging publishable key             | production publishable key        |
-| `SUPABASE_SERVICE_ROLE_KEY`             | staging secret key                  | production secret key             |
-| `SESSION_SECRET`, `HONEYPOT_SECRET`     | 32+ random characters each          | different 32+ random characters   |
-| `PAYSTACK_SECRET_KEY`                   | `sk_test_…` (refused: `sk_live_`)   | `sk_live_…` (refused: `sk_test_`) |
-| `EMAIL_FROM`, `RESEND_API_KEY`          | as above (`re_…`, required)         | as above (`re_…`, required)       |
-| `EMAIL_TOKEN_SECRET`                    | the staging GitHub secret's value   | the production one's value        |
-| `CRON_SECRET`                           | 16+ random characters               | 16+ random characters             |
-| `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST` | the DriveRush project's             | the DriveRush project's           |
-| `GA_MEASUREMENT_ID`                     | the DriveRush (dev) property        | the DriveRush property            |
+| Name                                    | Staging (Preview, branch `staging`)                        | Production                        |
+| --------------------------------------- | ---------------------------------------------------------- | --------------------------------- |
+| `APP_ENV`                               | `staging`                                                  | `production`                      |
+| `APP_ORIGIN`                            | `https://staging.driverush.ke`                             | `https://driverush.ke`            |
+| `SUPABASE_URL`                          | staging project URL                                        | production project URL            |
+| `SUPABASE_PUBLISHABLE_KEY`              | staging publishable key                                    | production publishable key        |
+| `SUPABASE_SERVICE_ROLE_KEY`             | staging secret key                                         | production secret key             |
+| `SESSION_SECRET`, `HONEYPOT_SECRET`     | 32+ random characters each                                 | different 32+ random characters   |
+| `PAYSTACK_SECRET_KEY`                   | `sk_test_…` (refused: `sk_live_`)                          | `sk_live_…` (refused: `sk_test_`) |
+| `EMAIL_FROM`, `RESEND_API_KEY`          | as above (`re_…`, required)                                | as above (`re_…`, required)       |
+| `EMAIL_TOKEN_SECRET`                    | the staging GitHub secret's value                          | the production one's value        |
+| `CRON_SECRET`                           | 16+ random characters                                      | 16+ random characters             |
+| `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST` | the DriveRush project's                                    | the DriveRush project's           |
+| `GA_MEASUREMENT_ID`                     | the DriveRush (dev) property                               | the DriveRush property            |
+| `META_PIXEL_ID`                         | the Meta pixel's number (check it in Meta's test events)   | the Meta pixel's number           |
+| `TIKTOK_PIXEL_ID`                       | the TikTok pixel's code (check it in TikTok's test events) | the TikTok pixel's code           |
+
+The two pixels (owner, 2026-12-06) load only after a visitor taps Allow
+on the consent bar, never from `test` and never on `/tools`, `/school` or
+`/console` (`app/lib/ad-pixels.ts`); see [analytics.md](analytics.md).
 
 Never set `MAILPIT_URL` or `PAYSTACK_API_BASE` on Vercel: staging and
 production send email through Resend only, and `PAYSTACK_API_BASE` is for

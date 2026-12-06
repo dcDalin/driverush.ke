@@ -17,19 +17,19 @@ import { cn } from "~/lib/utils";
 
 export function PassCompare({
   price,
-  days,
+  months,
   compact = false,
   className,
 }: {
   /** The plan's price as said ("KES 1,200"), when the page has it. */
   price?: string | null;
-  /** The plan's days (60 unless it says otherwise). */
-  days?: number;
+  /** The pass's calendar months (a month unless it says otherwise). */
+  months?: number;
   /** Smaller type, stacked: inside a wall or a card. */
   compact?: boolean;
   className?: string;
 }) {
-  const { free, pass } = passCompareRows({ price, days });
+  const { free, pass } = passCompareRows({ price, months });
   return (
     <div
       data-compare
@@ -47,7 +47,7 @@ export function PassCompare({
       />
       <Column
         title="With a pass"
-        line="Everything, for the days of the pass"
+        line="Everything, for as long as the pass runs"
         items={pass}
         compact={compact}
         strong

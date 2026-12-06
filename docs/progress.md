@@ -89,8 +89,9 @@ practice time on `theory`.
   `too_old`, `bad_track`, `track_ended`, `no_account`). An id already stored
   is accepted again and changes nothing, so a resend is always safe.
 - The server corrects the phone's clock from `sent_at`, refuses events older
-  than 60 days, clamps future times, and accepts a school track only if its
-  pass ran when the event happened.
+  than 60 days (how long a phone may stay offline, owner 2026-12-06; it has
+  nothing to do with a pass's length), clamps future times, and accepts a
+  school track only if its pass ran when the event happened.
 - Caps: 200 events and 256 KB a batch, 3,000 events an hour a learner. Over
   the hourly cap, events are left out of both lists and `retry_after_s` says
   when to try again.
@@ -100,7 +101,7 @@ practice time on `theory`.
 
 | Case                                 | What happens                                                                                          |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| Offline for days                     | Kept in IndexedDB, up to 5,000 events and 60 days                                                     |
+| Offline for days                     | Kept in IndexedDB, up to 5,000 events and 60 days offline (the server's limit, not a pass's)          |
 | Storage full                         | Practice time and level opens go first; attempts and completions stay                                 |
 | No IndexedDB (private mode)          | A queue of 300 in localStorage                                                                        |
 | Page closed before saving            | What is in memory spills to localStorage on `pagehide`, and moves in next time                        |

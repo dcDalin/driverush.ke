@@ -357,6 +357,36 @@ begin
 end;
 $$;
 
+-- Which ad or campaign first brought a learner (owner, 2026-12-06), from
+-- their learner_acquisition row: a Meta or TikTok ad (its click id, or a paid
+-- medium on that network), any other tagged link (a campaign), else direct.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: admin_conversion
+create or replace function private.acquisition_channel(p_row public.learner_acquisition)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when p_row.user_id is null then 'direct'
+    when p_row.click_id = 'fbclid'
+      or (p_row.utm_source in ('facebook', 'instagram', 'meta', 'fb', 'ig')
+          and p_row.utm_medium ~ '(paid|cpc|ads|ppc)') then 'ads_meta'
+    when p_row.click_id = 'ttclid'
+      or (p_row.utm_source = 'tiktok' and p_row.utm_medium ~ '(paid|cpc|ads|ppc)') then 'ads_tiktok'
+    when p_row.utm_source is not null then 'campaign'
+    else 'direct'
+  end;
+$$;
+
+revoke all on function private.acquisition_channel(public.learner_acquisition) from public;
+grant execute on function private.acquisition_channel(public.learner_acquisition) to service_role;
+comment on function private.acquisition_channel(public.learner_acquisition) is
+  'The channel a learner''s first tagged visit names: ads_meta, ads_tiktok, campaign or direct.';
+
 -- How learners become paying ones, for staff, over the last p_days days:
 --   funnel    this period's new learners, and how far each got: started a
 --             level or lesson, saw an offer (a wall or an offer card:
@@ -438,11 +468,21 @@ begin
                             and l.status in ('active', 'ended')
                           order by l.starts_at desc nulls last limit 1), 'school_invite')
              when pr.referred_by is not null then 'friend'
-             else 'direct'
+             else private.acquisition_channel(ac)
            end as channel
       from public.payments as py
       left join public.profiles as pr on pr.id = py.payer_user_id
+      left join public.learner_acquisition as ac on ac.user_id = py.payer_user_id
      where py.status = 'succeeded' and py.settled_at >= v_from
+  ),
+  -- Sign-ups and buyers by the campaign that first brought them (owner,
+  -- 2026-12-06: which ad is worth its money).
+  tagged as (
+    select ac.utm_source, ac.utm_campaign, private.acquisition_channel(ac) as channel, l.id,
+           exists (select 1 from public.payments as py
+                    where py.payer_user_id = l.id and py.status in ('succeeded', 'refunded')) as paid
+      from learners as l
+      join public.learner_acquisition as ac on ac.user_id = l.id
   )
   select jsonb_build_object(
     'days', v_days,
@@ -475,8 +515,17 @@ begin
                'passes', (select count(*) from sales where sales.channel = k.channel),
                'revenue_kes', (select coalesce(sum(amount_kes), 0) from sales where sales.channel = k.channel))
              order by k.ord)
-        from unnest(array['school_invite', 'school_bulk', 'school_code', 'friend', 'direct'])
+        from unnest(array['school_invite', 'school_bulk', 'school_code', 'friend',
+                           'ads_meta', 'ads_tiktok', 'campaign', 'direct'])
              with ordinality as k(channel, ord)),
+    'campaigns', coalesce((
+      select jsonb_agg(x order by (x ->> 'signups')::integer desc, x ->> 'source', x ->> 'campaign')
+        from (select jsonb_build_object('source', coalesce(t.utm_source, '(none)'),
+                       'campaign', coalesce(t.utm_campaign, '(none)'), 'channel', min(t.channel),
+                       'signups', count(*), 'buyers', count(*) filter (where t.paid)) as x
+                from tagged as t
+               group by t.utm_source, t.utm_campaign
+               limit 30) as c), '[]'::jsonb),
     'checkouts', (
       select jsonb_build_object(
                'started', count(*),

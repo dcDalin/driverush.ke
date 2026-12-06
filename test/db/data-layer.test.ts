@@ -424,8 +424,8 @@ describe("row level security through the API", () => {
     const guest = anonClient();
     const plans = (await guest.from("plans").select("code").order("code")).data;
     expect(plans?.map((p) => p.code)).toEqual([
-      "learner_extension",
       "learner_pass",
+      "learner_pass_3m",
       "school_pass",
     ]);
     expect(

@@ -34,7 +34,7 @@ async function enrol(linkId: string, email: string) {
            returning id, user_id
          )
     insert into public.learner_subscriptions (user_id, track_id, plan_id, starts_at, ends_at, source)
-    select t.user_id, t.id, p.id, now() - interval '5 days', now() + interval '55 days', 'grant'
+    select t.user_id, t.id, p.id, now() - interval '5 days', now() + interval '25 days', 'grant'
       from t, public.plans as p where p.code = 'school_pass'`;
   await sql`select private.activate_link(${linkId}, (select id from auth.users where email = ${email}))`;
 }

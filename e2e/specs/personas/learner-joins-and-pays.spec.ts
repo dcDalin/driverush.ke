@@ -298,7 +298,7 @@ test("a learner with their own pass is told of it, pays a school too, and switch
   await learner.goto("/account/schools");
   await learner.getByRole("link", { name: "Join" }).click();
   await expect(
-    learner.getByText(/You already have your own pass that ends in 60 days/),
+    learner.getByText(/Your own pass runs to .* days left/),
   ).toBeVisible();
   await learner.getByRole("button", { name: "Pay KES 700" }).click();
   await payOnPaystack(learner);

@@ -63,8 +63,10 @@ how much) are left out on purpose: they live in
   school pass it is a loss on DriveRush's share and comes off what the school
   is due, flagged for staff (`journal_kind` `chargeback`).
 - **Checkout:** A learner starting to pay for a pass. The database fixes the
-  amounts and shares (`start_pass_checkout`), never the browser, and Paystack
-  takes the money on its own page. [Payments](payments.md).
+  amounts, shares, today's price and the pass's length
+  (`start_pass_checkout`), never the browser, and Paystack takes the money
+  on its own page. Refused (`pass_running`) while a pass runs on that
+  track. [Payments](payments.md).
 - **Chosen pass (chosen track):** The track the app loads for a learner:
   its board progress, its livery, its pass. The latest `chosen_at` in
   `learner_tracks` wins; a new pass is chosen at once. The learner switches
@@ -91,8 +93,9 @@ how much) are left out on purpose: they live in
   `app/lib/school/branches.ts`); it limits nothing.
 - **Draft (livery):** A livery staff have uploaded but not published. Only
   staff see it, by preview (`?livery=` on the board).
-- **DriveRush pass:** The pass a learner buys on their own (`learner_pass`).
-  All of it goes to DriveRush. Compare _School pass_.
+- **DriveRush pass:** The pass a learner buys on their own: a month
+  (`learner_pass`) or three months (`learner_pass_3m`), at the su's list
+  price or a live offer. All of it goes to DriveRush. Compare _School pass_.
 - **Email again:** Sending a waiting invite again, which renews it. Limited in
   number and spacing (see _Resend limit_). One tap, with no modal.
 - **End reason:** Why an enrolment ended: `released` (the school) or `left`
@@ -119,11 +122,16 @@ how much) are left out on purpose: they live in
 - **Expired:** An invite past its `expires_at` ("Invite expired" on the
   students list). See _Lapsed_. A pass that ran out shows as "Pass ended";
   see _Read-only track_.
-- **Extension:** "30 more days" (`learner_extension`), on the learner's own
-  track only, once it has had a pass.
+- **Extension (retired):** "30 more days" (`learner_extension`), switched
+  off by the owner on 2026-12-06: checkout answers `unknown_plan`. A learner
+  renews with another month.
 - **Frame:** The dashboard shell (side menu, top bar) that reads everything
   once, with one page per section under it: `app/routes/layouts/school-layout.tsx`
   and `app/routes/layouts/console-layout.tsx`.
+- **Free time:** Days of the full course DriveRush gives without money: an
+  inviter's 7 days (source `referral`) or the su's grant ("Give free time",
+  `admin_grant_time`, source `grant`, plan `staff_grant`). Added on the own
+  track after what runs.
 - **Free tier:** A signed-in learner whose chosen track has no pass running.
   Sponsoring schools' cars take turns on their board.
 - **Full access:** Whether a pass is running on the chosen track. It is the
@@ -196,10 +204,15 @@ how much) are left out on purpose: they live in
 - **Owner:** The school's one su, invited by DriveRush staff at creation or
   hand-over. Runs branches, team, profile, price and bank; sees every branch.
 - **Paid tier:** A learner on their own track with its pass running.
-- **Pass:** A fixed run of days of the full course, bought through Paystack
+- **Offer:** A price the su runs on a DriveRush pass for a while, below its
+  list price (`price_offers`; the launch's KES 10 month). Checkout charges it
+  while it is live (`private.current_price`). Never on a school's pass.
+  [Payments](payments.md#prices-the-su-runs-owner-2026-12-06).
+- **Pass:** A calendar month of the full course (or three, on the
+  three-month DriveRush pass), bought through Paystack
   (`learner_subscriptions`; the plans are in [payments.md](payments.md)).
   Each pass belongs to a track: passes on different tracks run at once, on
-  one track back to back. An invite opens nothing; paying the school's pass
+  one track one at a time (owner, 2026-12-06). An invite opens nothing; paying the school's pass
   is how a learner joins it.
 - **Pass code:** The short code a school hands out (HELTZ), made from its
   short name. `driverush.ke/pass?code=` opens its school pass.
@@ -221,6 +234,10 @@ how much) are left out on purpose: they live in
   (`admin_reopen_period`).
 - **Persona:** One of the demo accounts the tests and the seed share. Who is
   who: `seed/README.md`.
+- **Platform audit trail:** DriveRush's own append-only record of what
+  belongs to no school: a price, an offer, the school pass's terms, free
+  time, a payment settled while a pass ran (`platform_audit_events`,
+  `private.platform_audit`). The su reads it on the console's Pricing page.
 - **Platform role:** `driverush_su`, `driverush_admin` or `user`
   (`user_roles`). School rights are separate, in `school_members`.
 - **Read-only track:** A track whose pass has ended (`writable` false). Its
@@ -244,8 +261,9 @@ how much) are left out on purpose: they live in
   and keeps the pass and its livery until it ends; the school stops seeing
   them.
 - **Renew:** The learner buying the same pass again (a school's at its
-  price, or their own). It goes on the same track and starts when the
-  running one ends.
+  price, or their own) once it has ended (one pass at a time on a track).
+  It goes on the same track. `/pass` says "runs to <date>, you can renew
+  from that day" until then.
 - **Resend limit:** An invite is sent a capped number of times, with a minimum
   gap between sends (`private.invite_resend`). After the last, withdraw it and
   add the person again. [Reference](reference.md#4-limits).
@@ -260,8 +278,8 @@ how much) are left out on purpose: they live in
 - **`saveCrisp`:** The encoder every livery picture goes through
   (`scripts/sponsor-art/encode.mjs`): it keeps the smallest of three
   near-lossless or lossless WebP encodings. [Media](media.md#formats-owner-2026-11-29).
-- **School pass:** A pass bought through a school (`school_pass`), at the
-  school's own price. Paystack splits it: DriveRush's share to DriveRush, the
+- **School pass:** A month bought through a school (`school_pass`), at the
+  school's own price, never discounted. Paystack splits it: DriveRush's share to DriveRush, the
   rest less Paystack's fee to the school's bank. Compare _DriveRush pass_.
 - **School tier:** A learner whose chosen track is a school's, with its pass
   running and the school active. Their board shows that school's live

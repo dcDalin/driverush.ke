@@ -8,11 +8,15 @@ worked examples of the split, every edge case) is in
 
 ## The money (owner, 2026-11-25 and 2026-11-26)
 
-- **Learners pay; schools pay nothing.** A pass is 60 days of the full course.
-- **On their own:** KES 1,200, all to DriveRush (owner, 2026-12-03; it was
-  1,000). The price is the `learner_pass` plan's.
-- **Through a school** (its code, `driverush.ke/pass?code=HELTZ`): the school's
-  own price. There is no ceiling. The floor is DriveRush's share plus a little
+- **Learners pay; schools pay nothing.** A pass is one calendar month of the
+  full course (owner, 2026-12-06: `interval '1 month'`, so 6 Dec to 6 Jan and
+  31 Jan to 28 Feb), never 60 days.
+- **On their own:** the month pass (`learner_pass`), list price KES 1,200 a
+  month, and the three-month pass (`learner_pass_3m`, KES 3,000 to start),
+  all to DriveRush. The su sets both prices and runs offers on them (see
+  [prices the su runs](#prices-the-su-runs-owner-2026-12-06) below).
+- **Through a school** (its code, `driverush.ke/pass?code=HELTZ`): a month
+  (`school_pass`) at the school's own price. There is no ceiling. The floor is DriveRush's share plus a little
   for the school: `private.school_min_price(school)`, the school's deal plus
   the `school_pass` plan's `min_school_share_kes` (50): KES 350 on the usual
   KES 300 deal.
@@ -28,19 +32,81 @@ worked examples of the split, every edge case) is in
 - **Joining by yourself:** KES 200 more on every pass, the self-enrolment
   fee, for a learner the school did not bring (owner, 2026-12-05). See
   [self-enrolment](#self-enrolment-owner-2026-12-05) below.
-- **30 more days:** KES 300, all to DriveRush, on the learner's own pass
-  only, once it has had one. A school's pass renews at the school's price.
+- **No more "30 more days"** (owner, 2026-12-06): the KES 300 extension
+  (`learner_extension`) is switched off; a checkout for it is refused with
+  `unknown_plan`. A learner renews with another month instead. A school's
+  pass renews at the school's price.
 - **7 free days for an invite** (owner, 2026-12-03): when a friend a
   learner invited buys any pass, `settle_payment` gives the inviter 7 days
-  on their own track (no money, no journal entry); a refund takes them
-  back. See [invites](../invites.md).
+  on their own track (no money, no journal entry), added after whatever
+  runs there; a refund takes them back. See [invites](../invites.md).
 
 The amounts are fixed in the database when a checkout starts
-(`start_pass_checkout`, which reads the deal in force that day), never by the
-browser, and a later price or deal change never alters a payment. A price set
+(`start_pass_checkout`, which reads the deal in force that day and, for an
+own pass, `private.current_price`), never by the browser. The payment also
+keeps the pass's length (`payments.period`), the list price
+(`list_price_kes`) and the offer it got (`price_offer_id`), and
+`settle_payment` uses that length. A later price, offer or deal change never
+alters a payment. A price set
 before the floor went up (a new deal) is refused at checkout until the school
 sets a new one; `school_pass_info.price_below_min` says so to the owner and
 the console.
+
+## Prices the su runs (owner, 2026-12-06)
+
+The DriveRush su (role `driverush_su`, never plain staff) runs prices from
+the console's Pricing page (`/console/pricing`). Every function is in
+`supabase/schemas/billing/functions/pricing.sql`.
+
+- **List prices** of the own passes (`admin_set_plan_price`). The rows in
+  `supabase/migrations/20261124080100_reference_plans.sql` are only the
+  first values now.
+- **Offers** on the own passes only (`public.price_offers`,
+  `admin_create_price_offer`, `admin_stop_price_offer`): a price below the
+  list price, a label, and Kenyan days (the last day ends at midnight). One
+  live or scheduled offer per pass at a time. While one is live, checkout
+  charges it (`private.current_price`) and `/pass` shows it large with the
+  list price struck out, the offer's name and the days left. A school's
+  pass is never discounted: its price is its owner's.
+- **School pass terms** (`admin_set_school_pass_terms`): the self-enrolment
+  fee and the part of it that covers Paystack, a new school's first deal,
+  the least a school keeps above its deal, and a deal's months.
+- **Free time** for one learner (`admin_grant_time`, "Give free time" on
+  `/console/learners/:userId`): months and days on their own track, after
+  what runs, with a note (source `grant`, plan `staff_grant`).
+- **Written down.** Every change writes one append-only row in
+  `public.platform_audit_events` (`private.platform_audit`,
+  `supabase/schemas/audit/functions/platform_audit.sql`), which the su reads
+  on the Pricing page.
+- **Anyone can read today's prices:** `pass_prices()` and GET
+  `/api/pass-offer` (`app/routes/api/pass-offer.ts`), which the offer banner
+  under the top bar (`app/components/pass/offer-banner.tsx`) uses.
+
+**Launch** (owner, 2026-12-06): the su runs a "Launch month" offer, KES 10
+for the month pass in December. School passes are never discounted.
+`/pass` leads with the own passes; an invite link (`?invite=`) shows only
+that school's pass; "I go to a driving school" is a collapsed card that says
+to ask the school to add you (no fee), then the school search, and a picked
+school's card shows the total with the KES 200 self-enrolment fee.
+
+## One pass at a time (owner, 2026-12-06)
+
+- **Per track.** `start_pass_checkout` refuses (`pass_running`) while time
+  still runs on the track the pass would go on: the own track for an own
+  pass, the learner's track for that school for a school pass. The learner
+  renews once it ends; `/pass` says "runs to <date>, you can renew from that
+  day" instead of a button.
+- **Different tracks still run in parallel.** A learner on their own pass
+  can pay to join a school.
+- **Money is never refused.** If two checkouts both get paid (two tabs),
+  `settle_payment` starts the second when the first ends and writes a
+  `settled_while_running` row in `public.platform_audit_events`.
+- **Free time** (the referral's 7 days, the su's grants) is added after
+  what runs.
+- **Told twice.** `pass_ending_soon` says the learner can renew on the end
+  day; `pass_ended` comes the day it ends (`private.notify_daily`). The
+  pass status bar turns amber at 7 days left and red at 3
+  (`app/lib/pass/pass-status.ts`).
 
 ## The deal (owner, 2026-12-03)
 
@@ -145,11 +211,13 @@ KES 1,200 own pass, and the school did not bring them. So:
   and take payments. `pass_school_by_code` and `my_pass_offers` answer only
   for such schools, so a learner never pays into a half-made school.
 - **Several passes at once.** Each pass belongs to a track: the learner's own
-  (a pass on their own, or 30 more days) or one per school they paid. Passes
+  (a pass on their own, or free time) or one per school they paid. Passes
   on different tracks run in parallel from the day they are bought, each
-  with its own board progress. On the same track a new pass starts when the
-  running one ends (a renewal). `/pass` tells a learner with a pass running
-  that another one is a second pass: its own 60 days and its own progress.
+  with its own board progress. On the same track there is one pass at a
+  time: the learner renews once it ends (see
+  [one pass at a time](#one-pass-at-a-time-owner-2026-12-06)). `/pass` tells
+  a learner with a pass running that a pass on another track is a second
+  pass: its own month and its own progress.
 - **The learner chooses** which pass the app loads (the account menu). A new
   pass is chosen at once. A pass that ended leaves its progress read-only,
   with "Renew it" and "Use my own progress". The school keeps seeing the
@@ -292,7 +360,7 @@ app and by email when their switch is on: staff hear of a bank to check
 self-enrolment fee when there is one), a learner of their pass through a
 school with what they paid (`pass_started`, the receipt) and of being
 enrolled by a school they joined by themselves (`enrolled_by_school`), a
-learner of a pass ending (`pass_ending_soon`), an owner of a new deal (`deal_changed`,
+learner of a pass ending (`pass_ending_soon`) and ended (`pass_ended`), an owner of a new deal (`deal_changed`,
 email off: the DealNotice says more) and an owner and staff of a deal
 ending (`deal_ending`, `deal_ending_staff`). The bank decision's own kinds
 (`bank_approved`, `bank_refused`) have their email off by default, since

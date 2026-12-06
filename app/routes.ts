@@ -55,6 +55,8 @@ export default [
     route("about", "routes/about.tsx"),
     route("privacy", "routes/privacy.tsx"),
     route("credits", "routes/credits.tsx"),
+    // The ads' landing (owner, 2026-12-06): public, prerendered, not indexed.
+    route("start", "routes/start.tsx"),
 
     // Blog: index + dynamic per-post route. MDX bodies live in `app/blogs/`.
     route("blogs", "routes/blogs.tsx"),
@@ -231,7 +233,9 @@ export default [
         // The list, and "New school" as a modal route over it.
         // Learners (owner, 2026-11-30): everyone, one in full, the numbers.
         route("learners", "routes/console/learners.tsx"),
-        route("learners/:userId", "routes/console/learner.tsx"),
+        route("learners/:userId", "routes/console/learner.tsx", [
+          route("free-time", "routes/console/learner-free-time.tsx"),
+        ]),
         route("insights", "routes/console/insights.tsx"),
         // How learners become paying ones (owner, 2026-12-03).
         route("growth", "routes/console/growth.tsx"),
@@ -315,6 +319,12 @@ export default [
         route("payments", "routes/console/payments.tsx", [
           route(":paymentId/refund", "routes/console/payment-refund.tsx"),
         ]),
+        route("pricing", "routes/console/pricing.tsx", [
+          route("price/:code", "routes/console/pricing-price.tsx"),
+          route("offer", "routes/console/pricing-offer.tsx"),
+          route("offer/:offerId/stop", "routes/console/pricing-offer-stop.tsx"),
+          route("terms", "routes/console/pricing-terms.tsx"),
+        ]),
         route("staff", "routes/console/staff.tsx", [
           route("grant", "routes/console/staff-grant.tsx"),
         ]),
@@ -380,6 +390,7 @@ export default [
   route("api/username-available", "routes/api/username-available.ts"),
   route("api/pass-schools", "routes/api/pass-schools.ts"),
   route("api/board-schools", "routes/api/board-schools.ts"),
+  route("api/pass-offer", "routes/api/pass-offer.ts"),
   // The promotions shown now (exclusive liveries and ads), as the board's schools.
   route("api/promos", "routes/api/promos.ts"),
   // Asked by the GA head script once a visit, and by the shell after a form:

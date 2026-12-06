@@ -32,8 +32,10 @@
  *    `traffic_type=internal`, which the GA internal-traffic filter drops
  *    (`?internal=0` clears it). Kept on the device.
  *
- * Consent: no banner. There are no ads, so analytics storage is granted and
- * every advertising signal is denied, and Google signals are off.
+ * Consent: GA itself asks nothing. Analytics storage is granted, every
+ * advertising signal is denied and Google signals are off. The ads' own
+ * pixels (Meta, TikTok) are separate and load only after the visitor allows
+ * them (`ad-pixels.ts`, owner 2026-12-06).
  */
 import { KEEP_PARAMS, type PageMeta } from "./page-meta";
 

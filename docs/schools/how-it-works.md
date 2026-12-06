@@ -405,12 +405,16 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
 
 1. **`/pass`** (`app/routes/pass.tsx`). The offers come from `my_pass_offers`
    (`listMyPassOffers`, `app/database/billing/checkout.ts`): on their own
-   (KES 1,200), through a school waiting for them (its price; the invite
+   (the month pass, KES 1,200 list, and the three-month pass, at today's
+   price from `private.current_price`, an offer struck through the list
+   price), through a school waiting for them (its price; the invite
    they opened, `?invite=<linkId>`, comes first), through a school they are
    enrolled with (to renew), through a school they found with "Find my
    school" (a search of the schools that take payments by name or code,
    `SchoolPicker`, or the school's own link `/pass?code=UPENDODRIV` from its
-   Passes page), and 30 more days on their own pass once it has had one.
+   Passes page). There is no "30 more days" any more (owner, 2026-12-06).
+   The own passes come first; an invite link shows only that school's pass;
+   "I go to a driving school" is a collapsed card holding the search.
    The search is a shadcn Command in a Popover
    (`app/components/ui/async-searchable-dropdown.tsx`): it opens with the
    first paying schools by name (nothing typed), then a keyed fetcher
@@ -422,17 +426,22 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    sees and never sees, and the self-enrolment fee. Only a school that is
    public (`private.is_active_school`) and takes payments is offered. A
    learner with a pass running reads "You already have a pass with X that
-   ends in N days" and that another pass is a second one, with its own 60
-   days and its own progress (`listMyTracks`,
-   `app/database/learner/tracks.ts`).
+   ends in N days" and that a pass on another track is a second one, with
+   its own month and its own progress (`listMyTracks`,
+   `app/database/learner/tracks.ts`). On the track where a pass runs there
+   is no Pay button: "runs to <date>, you can renew from that day" (one pass
+   at a time, owner 2026-12-06).
 2. **The checkout starts in the database.** The action calls `beginCheckout`
    (`app/lib/payments/pass-flow.server.ts`), whose `startPassCheckout` is
    `start_pass_checkout(p_plan_code, p_school_code, p_branch_id, p_link_id)`
    (`supabase/schemas/billing/functions/passes.sql`): a school pass needs the
    learner's own invite or enrolment (`p_link_id`; `bad_invite` otherwise)
    or the school's code (`bad_code`), and the school must be public and take
-   payments. The branch is `p_branch_id` when the learner picked one (it is
-   optional, owner 2026-12-05), else their invite's or enrolment's, else
+   payments. It refuses `pass_running` while time still runs on the track
+   the pass would go on (owner, 2026-12-06: one pass at a time per track),
+   and `unknown_plan` for the retired extension. The branch is
+   `p_branch_id` when the learner picked one (it is optional, owner
+   2026-12-05), else their invite's or enrolment's, else
    the school's first open branch (oldest, then by name);
    `payments.branch_picked` says whether they picked it. A learner the
    school did not bring pays the **self-enrolment
@@ -444,7 +453,9 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    floor is checked on the school's price alone. It writes a `pending` row
    in `payments` with the amount, DriveRush's share, the school's share and
    the fee (`self_enrol_fee_kes`, `self_enrol_cover_kes`) fixed here, never
-   by the browser. A try of the last 30 minutes still waiting is answered again;
+   by the browser, and the pass's length (`period`), its list price
+   (`list_price_kes`) and the su's offer it got (`price_offer_id`). An own
+   pass costs `private.current_price`: a live offer, else the list price. A try of the last 30 minutes still waiting is answered again;
    otherwise a new `dr_` reference, at most `private.checkout_hourly_cap()`
    an hour.
 3. **Paystack with the split.** `initializeTransaction`
@@ -461,10 +472,14 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    call `confirmPayment`, which asks Paystack (`verifyTransaction`) and then
    `settlePayment` (`app/database/billing/settle.server.ts`), that is
    `settle_payment`. It is idempotent, so whichever comes first wins. It
-   marks the payment `succeeded` and adds a 60-day pass in
-   `learner_subscriptions` on the learner's track for that school (made now
-   if it is the first, section 7). On that track it starts when a running
-   pass ends; passes on other tracks are not touched. A school pass enrols
+   marks the payment `succeeded` and adds a pass in
+   `learner_subscriptions` for the length fixed at checkout (a calendar
+   month, or three) on the learner's track for that school (made now if it
+   is the first, section 7). Checkout refused a pass while one ran there, so
+   it starts now; if two checkouts were both paid (two tabs), the money is
+   never refused: the second starts when the first ends and a
+   `settled_while_running` row goes in `public.platform_audit_events`.
+   Passes on other tracks are not touched. A school pass enrols
    the learner: their pending invite turns `active` (and a private "no
    thanks" on it is removed), or, paid by code with no invite, a new
    `active` link on the payment's branch with `source` `school_code`, no
@@ -510,11 +525,12 @@ own progress.
   `private.copy_track_progress` copies its board onto it. The learner starts
   the school's pass where they were.
 - **Passes belong to a track** (`learner_subscriptions.track_id`). A learner
-  pass or an extension goes on the own track, a school pass on that school's
-  track. Passes on different tracks run in parallel from purchase; on the
-  same track a new pass starts when the running one ends (a renewal). The
-  extension (KES 300, 30 days) is for the own track only, once it has had a
-  pass (`extension_not_allowed` otherwise).
+  pass (a month or three) and free time (the referral's 7 days, the su's
+  grants) go on the own track, a school pass on that school's track.
+  Passes on different tracks run in parallel from purchase; on the same
+  track there is one pass at a time (owner, 2026-12-06): checkout refuses
+  `pass_running`, the learner renews once it ends, and free time is added
+  after what runs. The extension is gone.
 - **Only the board is per track.** `private.track_stores()` is the `board`
   store: the course levels and mock-test results. The Pelican and 3D sign
   trainers, the streak, today's drive, the test date and the proud moments
@@ -540,7 +556,9 @@ own progress.
   store on the own track; on a school track only the board, and only while
   its pass runs.
 - **What `my_entitlement()` says**, for the chosen track: `tier`,
-  `full_access`, `pass_ends_at`, and `chosen_track_id`, `own_track_id`,
+  `full_access`, `pass_starts_at`, `pass_ends_at` (the pass status bar's
+  share is counted from the pass's own start, amber at 7 days left, red at
+  3: `app/lib/pass/pass-status.ts`), and `chosen_track_id`, `own_track_id`,
   `writable` and `other_running` (another track has a pass running, so the
   app can offer a switch).
 
@@ -556,9 +574,10 @@ own progress.
 - **The school keeps a view.** The link stays `active`. The students list
   shows "Pass ended (view only)" with the date and the progress as it was.
   Nothing ends a link by itself, and the nightly job does nothing here.
-- **Renewing** at the school's price adds 60 days on the same track, from
-  the end of the running pass or from now. The progress picks up where it
-  stopped.
+- **Told.** `pass_ending_soon` a week and a day before says they can renew
+  on the end day; `pass_ended` the day it ends (`private.notify_daily`).
+- **Renewing** at the school's price adds a month on the same track, from
+  the day it ended. The progress picks up where it stopped.
 - **A refund** (`refund_payment`) cancels the pass; the track turns
   read-only if no other pass runs on it, and the school sees the pass ended.
 

@@ -55,6 +55,7 @@ export type Entitlement = Omit<
   | "branch_id"
   | "ends_at"
   | "pass_ends_at"
+  | "pass_starts_at"
   | "chosen_track_id"
   | "own_track_id"
 > & {
@@ -67,6 +68,8 @@ export type Entitlement = Omit<
   ends_at: string | null;
   /** When the chosen track's passes run out (past once ended); null if it never had one. */
   pass_ends_at: string | null;
+  /** When the pass running now on the chosen track started; null when none runs. */
+  pass_starts_at: string | null;
   /** The track the app loads (the board progress, its pass, its livery). */
   chosen_track_id: string | null;
   /** The learner's own track: every store but the board lives here. */

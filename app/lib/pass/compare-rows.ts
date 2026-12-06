@@ -16,25 +16,25 @@ import { FREE_CHAPTERS } from "~/lib/lesson/theory-paywall";
 import { SIGN_COUNT } from "~/lib/road-signs";
 import { FREE_SIGN_ROUNDS } from "~/lib/signs/limits";
 
+import { passLength } from "./months";
+
 /** The theory course's size, given. */
 export type TheoryCounts = { chapters: number; freeChapters: number };
-
-/** The days a pass runs, unless the plan says otherwise. */
-export const PASS_DAYS = 60;
 
 export type CompareRows = { free: string[]; pass: string[] };
 
 export function compareRows({
   theory,
   signs,
-  days = PASS_DAYS,
+  months = 1,
   price,
 }: {
   /** Theory's counts, or null to leave theory out. */
   theory: TheoryCounts | null;
   /** How many road signs there are (`SIGN_COUNT`). */
   signs: number;
-  days?: number;
+  /** The pass's calendar months (owner, 2026-12-06: a month, or three). */
+  months?: number;
   /** The price as said, "KES 1,200", when the plan is known. */
   price?: string | null;
 }): CompareRows {
@@ -55,19 +55,21 @@ export function compareRows({
       : []),
     `Road signs: all ${signs}, as many rounds as you like`,
     price
-      ? `${days} days for ${price}, or your driving school's price`
-      : `${days} days, on your own or through your driving school`,
+      ? `${capital(passLength(months))} for ${price}, or your driving school's price`
+      : `${capital(passLength(months))} at a time, on your own or through your driving school`,
   ];
   return { free, pass };
 }
 
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /** The rows for this build: theory's only where it is on. */
 export function passCompareRows({
   price,
-  days = PASS_DAYS,
+  months = 1,
 }: {
   price?: string | null;
-  days?: number;
+  months?: number;
 } = {}) {
   return compareRows({
     theory: {
@@ -75,7 +77,7 @@ export function passCompareRows({
       freeChapters: FREE_CHAPTERS,
     },
     signs: SIGN_COUNT,
-    days,
+    months,
     price,
   });
 }

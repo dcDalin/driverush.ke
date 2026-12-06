@@ -165,9 +165,10 @@ const STATUS_BADGE = {
 } as const;
 
 const PLAN_LABEL: Record<string, string> = {
-  learner_pass: "Own pass",
+  learner_pass: "Own pass, 1 month",
+  learner_pass_3m: "Own pass, 3 months",
   school_pass: "Through a school",
-  learner_extension: "30 more days",
+  learner_extension: "30 more days (retired)",
 };
 
 /**

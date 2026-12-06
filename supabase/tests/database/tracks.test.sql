@@ -12,7 +12,7 @@
 -- ===================================================
 begin;
 
-select plan(65);
+select plan(66);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -98,13 +98,18 @@ select is(pg_temp.ent(pg_temp.p('nia'), 'chosen_track_id'), pg_temp.track(pg_tem
 -- She practises on A, then pays A again: same track, nothing copied again.
 update public.learner_progress set data = '{"at": "school A level 30", "json": {"state": {"learned": ["lv:kerbs", "lv:stops", "lv:parking-zone"]}}}'
  where track_id = pg_temp.track(pg_temp.p('nia'), 'school_a') and store = 'board';
-select isnt(pg_temp.pay(pg_temp.p('nia'), 'school_pass', 'TRKA', pg_temp.w('a1')), '', 'she renews school A by its code');
+-- One pass at a time per track (owner, 2026-12-06): she renews once it ends.
+select is(pg_temp.refused(pg_temp.p('nia'), 'school_pass', 'TRKA', pg_temp.w('a1')), 'P0001',
+  'she cannot renew school A while its pass runs (pass_running)');
+update public.learner_subscriptions set starts_at = now() - interval '2 months', ends_at = now() - interval '1 day'
+ where track_id = pg_temp.track(pg_temp.p('nia'), 'school_a');
+select isnt(pg_temp.pay(pg_temp.p('nia'), 'school_pass', 'TRKA', pg_temp.w('a1')), '', 'once it has ended she renews school A by its code');
 select is((select count(*)::int from public.learner_tracks where user_id = pg_temp.p('nia') and school_id is not null), 1,
   'renewing keeps one track per school');
 select is(pg_temp.board(pg_temp.track(pg_temp.p('nia'), 'school_a')), 'school A level 30',
   'and her progress there is untouched (no second copy)');
 select is((select max(ends_at) from public.learner_subscriptions where track_id = pg_temp.track(pg_temp.p('nia'), 'school_a')),
-  now() + interval '120 days', 'the renewal runs on after the first pass: 120 days in all');
+  now() + interval '1 month', 'the renewal runs a calendar month from today');
 
 -- She pays school B while A is in use: B copies A's board.
 select isnt(pg_temp.pay(pg_temp.p('nia'), 'school_pass', 'TRKB', pg_temp.w('b1')), '', 'she pays school B too');
@@ -125,7 +130,7 @@ select is(tests.value_as(pg_temp.w('owner_b'), format(
   $$select levels_done from public.school_student_progress(%L) where user_id = %L$$,
   pg_temp.w('school_b'), pg_temp.p('nia'))), '4', 'school B sees only hers on B''s track (A''s stays at 3)');
 select is(tests.value_as(pg_temp.w('owner_a'), format(
-  $$select (pass_ends_at = now() + interval '120 days')::text from public.school_student_progress(%L) where user_id = %L$$,
+  $$select (pass_ends_at = now() + interval '1 month')::text from public.school_student_progress(%L) where user_id = %L$$,
   pg_temp.w('school_a'), pg_temp.p('nia'))), 'true', 'each school sees the end of its own pass, not the other''s');
 insert into public.learner_progress (user_id, track_id, store, data)
 values (pg_temp.p('nia'), pg_temp.own(pg_temp.p('nia')), 'test', '{"json": {"date": "2026-12-20"}}');
@@ -142,14 +147,14 @@ select is(pg_temp.board(pg_temp.own(pg_temp.p('nia'))), 'own level 12',
 select is(pg_temp.ent(pg_temp.p('nia'), 'tier'), 'paid', 'and is in use now: her own pass, sponsor cars');
 select is(pg_temp.ent(pg_temp.p('nia'), 'other_running'), 'true', 'with her school passes still running');
 
--- ── The extension is for one's own pass ────────────────────────────────
+-- ── The 3-month pass; no extension (owner, 2026-12-06) ─────────────────
 insert into p values ('obi', pg_temp.person('obi'));
 select pg_temp.pay(pg_temp.p('obi'), 'school_pass', 'TRKA', pg_temp.w('a2'));
-select is(pg_temp.refused(pg_temp.p('obi'), 'learner_extension'), 'P0001',
-  'a learner with only a school pass cannot buy 30 more days (extension_not_allowed)');
-select isnt(pg_temp.pay(pg_temp.p('nia'), 'learner_extension'), '', 'with her own pass, Nia can');
-select is((select max(ends_at) from public.learner_subscriptions where track_id = pg_temp.own(pg_temp.p('nia'))),
-  now() + interval '90 days', 'the 30 days follow her own pass, on her own track');
+select is(pg_temp.refused(pg_temp.p('nia'), 'learner_extension'), 'P0001',
+  'the 30-day extension is no longer sold (unknown_plan)');
+select isnt(pg_temp.pay(pg_temp.p('obi'), 'learner_pass_3m'), '', 'with a school pass running, Obi buys three months of his own');
+select is((select max(ends_at) from public.learner_subscriptions where track_id = pg_temp.own(pg_temp.p('obi'))),
+  now() + interval '3 months', 'three calendar months, on his own track');
 
 -- ── Checkout refusals ──────────────────────────────────────────────────
 insert into p values ('pia', pg_temp.person('pia'));
@@ -213,7 +218,7 @@ select is(tests.value_as(pg_temp.p('sol')::text, 'select string_agg(code, '','')
 select is(tests.value_as(pg_temp.p('nia')::text, $$select string_agg(code || ':' || linked, ',' order by code) from public.my_pass_offers()$$),
   'TRKA:true,TRKB:true', 'an enrolled learner is offered both her schools, to renew');
 select is(tests.value_as(pg_temp.p('nia')::text,
-  $$select (track_ends_at = now() + interval '120 days')::text from public.my_pass_offers() where code = 'TRKA'$$), 'true',
+  $$select (track_ends_at = now() + interval '1 month')::text from public.my_pass_offers() where code = 'TRKA'$$), 'true',
   'with when her pass there ends, so the renewal says from when');
 
 -- ── A refund ───────────────────────────────────────────────────────────
@@ -241,7 +246,9 @@ select tests.run_as(pg_temp.w('owner_a'), format('select public.school_release_s
 select is(pg_temp.ent(pg_temp.p('obi'), 'tier'), 'school', 'released, he keeps his pass and the school''s cars until it ends');
 select is(tests.value_as(pg_temp.p('obi')::text, 'select count(*) from public.my_tracks() where school_id is not null and not enrolled and branch_name is null'),
   '2', 'his tracks say he is no longer enrolled at either school');
-select isnt(pg_temp.pay(pg_temp.p('obi'), 'school_pass', 'TRKA', pg_temp.w('a2')), '', 'he pays school A again by its code');
+update public.learner_subscriptions set starts_at = now() - interval '2 months', ends_at = now() - interval '1 day'
+ where user_id = pg_temp.p('obi') and track_id in (select id from public.learner_tracks where school_id = pg_temp.w('school_a')::uuid);
+select isnt(pg_temp.pay(pg_temp.p('obi'), 'school_pass', 'TRKA', pg_temp.w('a2')), '', 'once that pass ends he pays school A again by its code');
 select is((select count(*)::int from public.school_student_links where user_id = pg_temp.p('obi') and status = 'active'), 1,
   'paying again enrols him again');
 select is((select count(*)::int from public.learner_tracks where user_id = pg_temp.p('obi') and school_id = pg_temp.w('school_a')::uuid), 1,

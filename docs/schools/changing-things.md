@@ -287,12 +287,21 @@ Never put a school's art back in `public/`.
 
 ## 7. Changing a price rule
 
-The prices are the plan rows in
-`supabase/migrations/20261124080100_reference_plans.sql`: the own pass, the
-extension, and the school pass's `default_share_kes` (a new school's first
-deal), `deal_months` (a deal's term) and `min_school_share_kes`. Before the
-hosted push, edit that file and run `npm run db:reset`; after it, a new
-idempotent `*_reference_*.sql` migration.
+The DriveRush su runs prices from the console (owner, 2026-12-06;
+`/console/pricing`, [payments.md](payments.md#prices-the-su-runs-owner-2026-12-06)):
+the own passes' list prices, offers on them (the launch's KES 10 month),
+and the school pass's terms (the self-enrolment fee and its Paystack
+cover, `default_share_kes` for a new school's first deal, `deal_months`
+and `min_school_share_kes`). Every change is audited in
+`public.platform_audit_events`. No migration or code change is needed.
+
+The plan rows in `supabase/migrations/20261124080100_reference_plans.sql`
+are only the first values now: the month pass (`learner_pass`), the
+three-month pass (`learner_pass_3m`), the school pass and `staff_grant`
+(free time, not sold), with `learner_extension` switched off. A pass's
+length (`period`, a calendar month or three) is still changed there:
+before the hosted push, edit that file and run `npm run db:reset`; after
+it, a new idempotent `*_reference_*.sql` migration.
 
 What DriveRush keeps of one school's passes is not a price rule but that
 school's deal (owner, 2026-12-03): staff change it in the console ("Change

@@ -59,7 +59,7 @@ export function PassPanel({
         <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-5 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-6">
           <CodeAndLink code={info.code} schoolName={schoolName} />
           <p className="m-0 text-[14px] text-ink-2">
-            Learners pay {kes(info.price_kes)} for 60 days of the full course.
+            Learners pay {kes(info.price_kes)} for a month of the full course.
             You earn{" "}
             <strong className="text-ink">
               {kes(Math.max(0, info.price_kes - info.driverush_share_kes))}

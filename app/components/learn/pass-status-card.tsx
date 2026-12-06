@@ -177,7 +177,7 @@ export function PassStatusView({
                 Free levels
               </p>
               <p className="m-0 mt-1 text-[14px] leading-snug text-ink-2">
-                A pass opens every level, lesson and mock test for 60 days.
+                A pass opens every level, lesson and mock test for a month.
               </p>
             </>
           )}

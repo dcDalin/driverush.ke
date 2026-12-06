@@ -2,7 +2,8 @@
 -- ACCESS: public.plans
 -- ===================================================
 -- Reads:  Anyone reads active plans (the pricing page); staff read all.
--- Writes: No client: a migration (reference rows).
+-- Writes: No client: a migration (the first rows), then the su's
+--         admin_set_plan_price and admin_set_school_pass_terms.
 -- Grants: anon: SELECT; authenticated: SELECT
 alter table public.plans enable row level security;
 
@@ -103,3 +104,16 @@ alter table public.school_deals enable row level security;
 create policy "school_deals: school team or staff read"
   on public.school_deals for select to authenticated
   using ((select private.is_staff()) or school_id in (select private.my_school_ids()));
+
+-- ===================================================
+-- ACCESS: public.price_offers
+-- ===================================================
+-- Reads:  DriveRush staff (the console's Pricing page). Everyone else sees
+--         today's prices through pass_prices().
+-- Writes: No client: admin_create_price_offer, admin_stop_price_offer (su).
+-- Grants: anon: none; authenticated: SELECT
+alter table public.price_offers enable row level security;
+
+create policy "price_offers: staff read"
+  on public.price_offers for select to authenticated
+  using ((select private.is_staff()));

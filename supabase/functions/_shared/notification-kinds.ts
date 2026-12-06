@@ -367,7 +367,20 @@ export const KINDS: readonly KindDef[] = [
     label: "Your pass ends soon",
     description: "A week and a day before your pass ends.",
     title: (p) => `Your pass ends ${day(p.ends)}`,
-    body: () => "Renew to keep the whole course.",
+    body: () =>
+      "You can renew on that day (one pass at a time) to keep the whole course.",
+  },
+  {
+    key: "pass_ended",
+    audience: "learner",
+    category: "Your pass",
+    inApp: true,
+    email: true,
+    label: "Your pass ended",
+    description: "The day your pass ends, so you can renew it.",
+    title: (p) =>
+      p.school ? `Your ${p.school} pass has ended` : "Your pass has ended",
+    body: () => "Renew for another month to keep the whole course.",
   },
   {
     key: "referral_rewarded",

@@ -101,6 +101,20 @@ export const serverEnvSchema = z
     GA_MEASUREMENT_ID: z
       .string({ error: "GA_MEASUREMENT_ID is required" })
       .regex(/^G-[A-Z0-9]+$/, "GA_MEASUREMENT_ID must look like G-XXXXXXXXXX"),
+    // Ad measurement (owner, 2026-12-06): loaded only after the visitor
+    // allows it (`app/lib/ad-pixels.ts`), never in test.
+    META_PIXEL_ID: z
+      .string({ error: "META_PIXEL_ID is required" })
+      .regex(
+        /^\d{10,20}$/,
+        "META_PIXEL_ID is the pixel's number (digits only)",
+      ),
+    TIKTOK_PIXEL_ID: z
+      .string({ error: "TIKTOK_PIXEL_ID is required" })
+      .regex(
+        /^[A-Z0-9]{10,30}$/,
+        "TIKTOK_PIXEL_ID is the pixel's code (capital letters and digits)",
+      ),
   })
   .superRefine((env, ctx) => {
     const live = env.PAYSTACK_SECRET_KEY.startsWith("sk_live_");
@@ -165,6 +179,8 @@ export const CLIENT_KEYS = [
   "POSTHOG_PROJECT_TOKEN",
   "POSTHOG_HOST",
   "GA_MEASUREMENT_ID",
+  "META_PIXEL_ID",
+  "TIKTOK_PIXEL_ID",
 ] as const satisfies readonly (keyof ServerEnv)[];
 
 export type ClientEnv = Pick<ServerEnv, (typeof CLIENT_KEYS)[number]>;
@@ -176,6 +192,8 @@ export const clientEnvSchema = z.object({
   POSTHOG_PROJECT_TOKEN: z.string().min(1),
   POSTHOG_HOST: z.url(),
   GA_MEASUREMENT_ID: z.string().min(1),
+  META_PIXEL_ID: z.string().min(1),
+  TIKTOK_PIXEL_ID: z.string().min(1),
 });
 
 /** Every key the server reads, for `.env.example`'s parity test. */

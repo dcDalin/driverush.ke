@@ -310,10 +310,21 @@ missing backticked path, a broken link or an em dash in the docs.
   over. The
   service worker and robots.txt leave `/school`, `/console`, `/auth`, `/api`
   alone.
-- Payments (owner, 2026-11-25/26; `docs/schools/payments.md`): learners buy 60-day
-  passes through Paystack (`app/lib/payments/`); schools pay nothing and earn
-  through a Paystack subaccount split. The own pass is KES 1,200 (owner,
-  2026-12-03). DriveRush's share of a school pass is the school's deal
+- Payments (owner, 2026-11-25/26; `docs/schools/payments.md`): learners buy
+  passes of one calendar month (owner, 2026-12-06; never 60 days) through
+  Paystack (`app/lib/payments/`); schools pay nothing and earn through a
+  Paystack subaccount split. The own pass is a month at KES 1,200 list, or
+  three months (`learner_pass_3m`); the 30-day extension is gone. One pass at
+  a time per track (`pass_running`: renew once it ends; other tracks still
+  run in parallel; a raced second payment queues and is audited). Prices are
+  the su's (owner, 2026-12-06; `billing/functions/pricing.sql`,
+  `/console/pricing`, never plain staff): own pass list prices, price offers
+  on own passes only (`price_offers`, `private.current_price`; the launch's
+  KES 10 December month), the school pass's terms, free time for a learner
+  (`admin_grant_time`), every change in `platform_audit_events`; a payment
+  fixes its amount, length and offer at checkout. A school's price is never
+  discounted; an invite link shows only its pass; `/pass` leads with the own
+  pass and "I go to a driving school" is the fallback. DriveRush's share of a school pass is the school's deal
   (owner, 2026-12-03; `school_deals`, append-only): KES 50 to 800 (300 by
   default), set by staff at "New school" and changed with "Change deal" on
   its console Payments tab, for a term (6 months), emailed to the owner as
@@ -327,8 +338,7 @@ missing backticked path, a broken link or an em dash in the docs.
   Paying a school's pass is how a learner joins it (owner, 2026-11-30); a
   school pass needs an invite or enrolment (`p_link_id` of
   `start_pass_checkout`) or the school's code, and the school must be public
-  (`private.is_active_school`) and take payments. The KES 300 extension is
-  for the own track only. Joining by yourself (owner,
+  (`private.is_active_school`) and take payments. Joining by yourself (owner,
   2026-12-05; `billing/functions/self_enrolment.sql`): "Find my school" on
   `/pass` searches paying schools (`pass_school_search`, `/api/pass-schools`,
   `AsyncSearchableDropdown`); a learner the school did not bring (no invite,
@@ -349,6 +359,16 @@ missing backticked path, a broken link or an em dash in the docs.
   `npm run dev` starts the stand-in Paystack (`e2e/support/fake-paystack.ts`)
   beside the app; real Paystack test mode is tested on staging
   (staging.driverush.ke), live mode is production.
+- Launch marketing (owner, 2026-12-06; `docs/analytics.md`): Meta and
+  TikTok pixels (`app/lib/ad-pixels.ts`, `META_PIXEL_ID`, `TIKTOK_PIXEL_ID`)
+  load only after Allow on the consent bar
+  (`components/consent/ad-consent-bar.tsx`), never in test or on `/tools`,
+  `/school`, `/console`; first-touch attribution in the `dr_src` cookie
+  (`app/lib/acquisition.ts`) saved once at `/welcome`
+  (`learner_acquisition`), read by the growth page's ad channels and
+  campaigns; the ads land on `/start` (noindex); the su's live offer shows
+  in the bar under the top bar (`components/pass/offer-banner.tsx`, from
+  `/api/pass-offer`).
 - Emails DriveRush sends itself (student and team invites, hand-overs,
   removals, bank decisions): `app/lib/email/`, Resend with `RESEND_API_KEY` and
   `EMAIL_FROM`, else the local Mailpit (`MAILPIT_URL`), through the shared

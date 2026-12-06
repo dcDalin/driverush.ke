@@ -19,6 +19,9 @@
 --   writable        progress on the chosen track may be saved (the own track
 --                   always; a school track while its pass runs)
 --   other_running   another track has a pass running (to offer a switch)
+--   pass_starts_at  when the pass running now on the chosen track started
+--                   (null when none runs), so the app shows how much of it
+--                   is left (a month or three, owner 2026-12-06)
 -- pending_invites counts schools waiting for the learner (not declined).
 --
 -- Access:  authenticated (the learner)
@@ -38,7 +41,8 @@ returns table (
   chosen_track_id uuid,
   own_track_id uuid,
   writable boolean,
-  other_running boolean
+  other_running boolean,
+  pass_starts_at timestamptz
 )
 language plpgsql
 stable
@@ -55,6 +59,7 @@ declare
   v_ends timestamptz;
   v_other boolean;
   v_pending integer;
+  v_started timestamptz;
 begin
   if v_uid is null then
     raise exception 'forbidden' using errcode = '42501';
@@ -74,6 +79,11 @@ begin
 
   v_running := v_track.id is not null and private.track_running(v_track.id);
   v_ends := case when v_track.id is not null then private.track_pass_ends_at(v_track.id) end;
+  if v_running then
+    select min(s.starts_at) into v_started from public.learner_subscriptions as s
+     where s.track_id = v_track.id and s.status = 'active'
+       and s.starts_at <= now() and s.ends_at > now();
+  end if;
   select exists (
     select 1 from public.learner_tracks as t
      where t.user_id = v_uid and t.id is distinct from v_track.id and private.track_running(t.id)
@@ -94,7 +104,7 @@ begin
     v_ends, v_pending, v_running, v_ends,
     v_track.id, v_own,
     v_track.id is null or v_track.school_id is null or v_running,
-    v_other;
+    v_other, v_started;
 end;
 $$;
 
@@ -115,7 +125,8 @@ returns table (
   chosen_track_id uuid,
   own_track_id uuid,
   writable boolean,
-  other_running boolean
+  other_running boolean,
+  pass_starts_at timestamptz
 )
 language sql
 stable

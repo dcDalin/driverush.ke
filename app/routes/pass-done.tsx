@@ -19,6 +19,7 @@ import { Button } from "~/components/ui/button";
 import { SkeletonCard, SkeletonGroup } from "~/components/ui/skeleton";
 import { getMyPayment } from "~/database/billing/checkout";
 import { getMyEntitlement } from "~/database/entitlement/get-my-entitlement";
+import { adEvent } from "~/lib/ad-pixels";
 import { refreshEntitlement } from "~/lib/auth/entitlement";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { useSession } from "~/lib/auth/session";
@@ -64,7 +65,13 @@ export async function loader({ request, url }: Route.LoaderArgs) {
       else state = (await confirmPayment(reference)).outcome;
       const entitlement =
         state === "paid" ? await getMyEntitlement(supabase) : null;
-      return { state, passEndsAt: entitlement?.pass_ends_at ?? null };
+      return {
+        state,
+        passEndsAt: entitlement?.pass_ends_at ?? null,
+        // For the ads' Purchase event (owner, 2026-12-06).
+        reference,
+        amountKes: payment.amount_kes,
+      };
     })(),
   );
   return data(
@@ -76,6 +83,8 @@ export async function loader({ request, url }: Route.LoaderArgs) {
 type Outcome = {
   state: "paid" | "waiting" | "failed" | "problem" | "refunded";
   passEndsAt: string | null;
+  reference: string;
+  amountKes: number;
 };
 
 const dateSaid = (iso: string) =>
@@ -138,6 +147,14 @@ function PassDoneView({ d }: { d: View }) {
   React.useEffect(() => {
     if (d.state === "paid" && userId) void refreshEntitlement(userId);
   }, [d.state, userId]);
+  // The ads' Purchase, once per payment (its reference is the event id, so
+  // a reload never counts twice); nothing without the visitor's Allow.
+  const paidRef = "reference" in d ? d.reference : undefined;
+  const paidKes = "amountKes" in d ? d.amountKes : undefined;
+  React.useEffect(() => {
+    if (d.state === "paid" && paidRef)
+      adEvent("Purchase", { value: paidKes, eventId: paidRef });
+  }, [d.state, paidRef, paidKes]);
 
   const next = d.back ? levelHref(d.back) : BOARD_PATH;
   const nextLabel = d.back

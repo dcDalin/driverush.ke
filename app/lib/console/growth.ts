@@ -101,5 +101,14 @@ export const CHANNEL_LABELS: Record<
     meaning: "paid a school with its code, uninvited",
   },
   friend: { label: "A friend", meaning: "came through a friend's invite link" },
+  ads_meta: {
+    label: "A Meta ad",
+    meaning: "first came from a Facebook or Instagram ad",
+  },
+  ads_tiktok: { label: "A TikTok ad", meaning: "first came from a TikTok ad" },
+  campaign: {
+    label: "A tagged link",
+    meaning: "first came from a link with a campaign tag",
+  },
   direct: { label: "Direct", meaning: "found DriveRush on their own" },
 };

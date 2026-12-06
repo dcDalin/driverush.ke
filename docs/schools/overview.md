@@ -88,9 +88,12 @@ chooses what they hear, per kind and per school
 ### 4. What a learner gets
 
 - **A pass:** the whole course opens. Levels 1 to 16 are free for everyone;
-  a pass unlocks the rest and the second mock test, for 60 days. A learner
-  buys one from DriveRush (KES 1,200) or through a school, at the school's
-  price. Paying a school's pass is how they join it.
+  a pass unlocks the rest and the second mock test, for one calendar month
+  (owner, 2026-12-06). A learner buys one from DriveRush (KES 1,200 a month,
+  or three months at once, at the su's offer price when one runs) or through
+  a school, a month at the school's price. Paying a school's pass is how
+  they join it. One pass at a time on each: the learner renews once it
+  ends.
 - **One progress per pass.** Each pass keeps its own board progress. A
   school's pass starts as a copy of where the learner was, so nothing is
   lost. Passes with different schools run at the same time; the learner

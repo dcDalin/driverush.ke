@@ -48,6 +48,10 @@ grant execute on function private.can_write_progress(uuid, text) to authenticate
 -- ── 3b. Anyone, guests included (public data only) ──────────────────────
 grant execute on function public.board_schools() to anon, authenticated;
 grant execute on function private.board_schools() to anon, authenticated;
+-- Today's prices of DriveRush's own passes (owner, 2026-12-06): /pass, the
+-- offer banner and the ad landing page, for guests too.
+grant execute on function public.pass_prices() to anon, authenticated;
+grant execute on function private.pass_prices() to anon, authenticated;
 -- Row level security helper for the public profile and livery policies.
 grant execute on function private.is_active_school(uuid) to anon, authenticated;
 -- The promotions shown now (exclusive liveries and ads; never the deal).
@@ -252,6 +256,18 @@ grant execute on function private.admin_review_bank(uuid, boolean, text) to auth
 grant execute on function public.admin_set_school_deal(uuid, integer, date, integer, text) to authenticated;
 grant execute on function private.admin_set_school_deal(uuid, integer, date, integer, text) to authenticated;
 grant execute on function public.admin_mark_deal_notified(uuid) to authenticated;
+grant execute on function public.record_acquisition(text, text, text, text, text, text, timestamptz) to authenticated;
+grant execute on function private.record_acquisition(text, text, text, text, text, text, timestamptz) to authenticated;
+grant execute on function public.admin_set_plan_price(text, integer) to authenticated;
+grant execute on function private.admin_set_plan_price(text, integer) to authenticated;
+grant execute on function public.admin_set_school_pass_terms(integer, integer, integer, integer, integer) to authenticated;
+grant execute on function private.admin_set_school_pass_terms(integer, integer, integer, integer, integer) to authenticated;
+grant execute on function public.admin_create_price_offer(text, integer, text, timestamptz, timestamptz) to authenticated;
+grant execute on function private.admin_create_price_offer(text, integer, text, timestamptz, timestamptz) to authenticated;
+grant execute on function public.admin_stop_price_offer(uuid) to authenticated;
+grant execute on function private.admin_stop_price_offer(uuid) to authenticated;
+grant execute on function public.admin_grant_time(uuid, integer, integer, text) to authenticated;
+grant execute on function private.admin_grant_time(uuid, integer, integer, text) to authenticated;
 grant execute on function private.admin_mark_deal_notified(uuid) to authenticated;
 grant execute on function public.admin_list_bank_requests() to authenticated;
 grant execute on function private.admin_list_bank_requests() to authenticated;

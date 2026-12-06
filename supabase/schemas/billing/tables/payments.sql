@@ -40,6 +40,18 @@ create table public.payments (
   -- first open branch because they left it. A self-joined learner's link
   -- keeps which (school_student_links.branch_choice).
   branch_picked boolean not null default false,
+  -- How long the pass runs, fixed when the checkout starts (owner,
+  -- 2026-12-06: a calendar month, or three), so a plan changed while the
+  -- learner is on Paystack never changes what they bought. Null only on rows
+  -- written outside start_pass_checkout (seeds, tests): settling then uses
+  -- the plan's period.
+  period interval check (period is null or period > interval '0'),
+  -- The plan's list price when the checkout started, and the su's price
+  -- offer it was charged at instead, if any (price_offers): amount_kes is
+  -- what they paid. Null on a school pass and on rows written outside
+  -- start_pass_checkout.
+  list_price_kes integer check (list_price_kes is null or list_price_kes >= 0),
+  price_offer_id uuid references public.price_offers (id),
   provider text not null check (char_length(provider) between 2 and 40),
   provider_ref text,
   status public.payment_status not null default 'pending',
@@ -61,6 +73,7 @@ create index payments_payer_idx on public.payments (payer_user_id);
 create index payments_school_idx on public.payments (school_id, settled_at);
 create index payments_branch_idx on public.payments (branch_id);
 create index payments_plan_idx on public.payments (plan_id);
+create index payments_price_offer_idx on public.payments (price_offer_id) where price_offer_id is not null;
 
 comment on table public.payments is
   'Learner payments for passes (Paystack). A school pass carries the school''s share, split at source. Service role writes only.';

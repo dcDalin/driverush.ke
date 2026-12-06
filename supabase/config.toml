@@ -54,6 +54,7 @@ schema_paths = [
   './schemas/profiles/enums/app_role.sql',
   './schemas/profiles/tables/profiles.sql',
   './schemas/profiles/tables/user_roles.sql',
+  './schemas/profiles/tables/learner_acquisition.sql',
 
   # schools: schools, branches, school owner and admins
   './schemas/schools/enums/school_enums.sql',
@@ -69,6 +70,7 @@ schema_paths = [
   # billing: plans, learner passes, payments (Paystack) and school pass settings
   './schemas/billing/enums/billing_enums.sql',
   './schemas/billing/tables/plans.sql',
+  './schemas/billing/tables/price_offers.sql',
   './schemas/billing/tables/payments.sql',
   './schemas/billing/tables/learner_tracks.sql',
   './schemas/billing/tables/learner_subscriptions.sql',
@@ -84,6 +86,7 @@ schema_paths = [
   # audit: who did what in a school (owner, 2026-11-30)
   './schemas/audit/enums/audit_enums.sql',
   './schemas/audit/tables/school_audit_events.sql',
+  './schemas/audit/tables/platform_audit_events.sql',
 
   # notifications: in the app and by email, per kind (owner, 2026-11-30)
   './schemas/notifications/tables/notifications.sql',
@@ -124,6 +127,7 @@ schema_paths = [
   './schemas/schools/functions/school_access.sql',
   './schemas/schools/functions/admin_limit.sql',
   './schemas/audit/functions/audit.sql',
+  './schemas/audit/functions/platform_audit.sql',
   './schemas/students/functions/link_lifecycle.sql',
   './schemas/billing/functions/learner_tracks.sql',
   './schemas/students/functions/current_students.sql',
@@ -148,6 +152,7 @@ schema_paths = [
   './schemas/billing/functions/school_deals.sql',
   './schemas/billing/functions/self_enrolment.sql',
   './schemas/billing/functions/passes.sql',
+  './schemas/billing/functions/pricing.sql',
   './schemas/billing/functions/school_passes.sql',
   './schemas/progress/functions/catalog_sync.sql',
   './schemas/progress/functions/theory_progress.sql',
@@ -164,6 +169,7 @@ schema_paths = [
   './schemas/leaderboards/functions/points.sql',
   './schemas/leaderboards/functions/leaderboards.sql',
   './schemas/profiles/functions/profile_api.sql',
+  './schemas/profiles/functions/record_acquisition.sql',
   './schemas/referrals/functions/referrals.sql',
 
   # triggers

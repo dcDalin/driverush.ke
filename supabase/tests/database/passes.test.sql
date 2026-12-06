@@ -59,6 +59,10 @@ select is(tests.value_as(pg_temp.w('learner_free'), $$select count(*) from publi
 -- ── Starting a payment ─────────────────────────────────────────────────
 create temp table refs (k text primary key, ref text);
 insert into refs values ('public', pg_temp.checkout(pg_temp.w('learner_free'), 'learner_pass'));
+-- Two more own passes started before the first is paid (two tabs): one for
+-- the wrong amount, one paid after the first (a race).
+insert into refs values ('short', pg_temp.checkout(pg_temp.w('learner_free'), 'learner_pass'));
+insert into refs values ('race', pg_temp.checkout(pg_temp.w('learner_free'), 'learner_pass'));
 create function pg_temp.r(k text) returns text language sql as $$ select ref from refs where refs.k = r.k $$;
 
 select is((pg_temp.pay(pg_temp.r('public'))).amount_kes, 1200, 'a public pass is KES 1,200');
@@ -92,14 +96,14 @@ select is(tests.sqlstate_as(pg_temp.w('learner_free'), $$select * from public.st
 select is(tests.sqlstate_as(pg_temp.w('learner_free'), format($$select * from public.start_pass_checkout('school_pass', 'PASSA', %L)$$, pg_temp.w('b1'))),
   'P0001', 'and a branch of another school (branch_inactive)');
 select is(tests.sqlstate_as(pg_temp.w('learner_a2'), $$select * from public.start_pass_checkout('learner_extension')$$),
-  'P0001', 'an extension is for one''s own pass: a school pass does not count (extension_not_allowed)');
+  'P0001', 'the 30-day extension is no longer sold (unknown_plan; owner, 2026-12-06)');
 select is(tests.sqlstate_as(pg_temp.w('learner_free'), $$select * from public.start_pass_checkout('school_standard')$$),
-  'P0001', 'only the three passes can be bought (unknown_plan)');
+  'P0001', 'only the passes on sale can be bought (unknown_plan)');
 
 -- ── Settling onto the own track ────────────────────────────────────────
 select isnt(pg_temp.settle(pg_temp.r('public')), '', 'the payment flow settles a verified payment');
-select is((pg_temp.sub(pg_temp.r('public'))).ends_at - (pg_temp.sub(pg_temp.r('public'))).starts_at, interval '60 days',
-  'a pass runs 60 days');
+select is((pg_temp.sub(pg_temp.r('public'))).ends_at, (pg_temp.sub(pg_temp.r('public'))).starts_at + interval '1 month',
+  'a pass runs a calendar month (owner, 2026-12-06)');
 select is((pg_temp.sub(pg_temp.r('public'))).track_id, private.ensure_own_track(pg_temp.w('learner_free')::uuid),
   'on the learner''s own track');
 select is(pg_temp.settle(pg_temp.r('public')), (pg_temp.sub(pg_temp.r('public'))).id::text,
@@ -108,19 +112,22 @@ select is((select count(*)::integer from public.learner_subscriptions where user
   'and adds nothing');
 select is(pg_temp.ent(pg_temp.w('learner_free'), 'tier'), 'paid', 'the learner has full access, sponsor cars');
 
-insert into refs values ('short', pg_temp.checkout(pg_temp.w('learner_free'), 'learner_pass'));
 select is(tests.sqlstate_as('service', format($$select private.settle_payment(%L, 999, 0, '{}')$$, pg_temp.r('short'))),
   'P0001', 'a payment for the wrong amount is refused (amount_mismatch)');
 select is(tests.sqlstate_as(pg_temp.w('learner_free'), format($$select private.settle_payment(%L, 1200, 0, '{}')$$, pg_temp.r('short'))),
   '42501', 'a learner cannot settle their own payment');
 
-insert into refs values ('ext', pg_temp.checkout(pg_temp.w('learner_free'), 'learner_extension'));
-select is((pg_temp.pay(pg_temp.r('ext'))).amount_kes, 300, 'an extension is KES 300');
-select is(pg_temp.settle(pg_temp.r('ext')) <> '', true, 'and settles');
-select is((pg_temp.sub(pg_temp.r('ext'))).starts_at, (pg_temp.sub(pg_temp.r('public'))).ends_at,
-  'on the same track it starts when the running pass ends');
-select is(pg_temp.ent(pg_temp.w('learner_free'), 'pass_ends_at')::timestamptz, now() + interval '90 days',
-  'so their own pass runs 90 days');
+-- One pass at a time per track (owner, 2026-12-06).
+select is(tests.sqlstate_as(pg_temp.w('learner_free'), $$select * from public.start_pass_checkout('learner_pass_3m')$$),
+  'P0001', 'no new own pass while one runs on that track (pass_running)');
+-- A checkout started before the first was paid is still honoured: money is
+-- never refused. It queues behind the running pass, and the su sees it.
+select is(pg_temp.settle(pg_temp.r('race')) <> '', true, 'a payment raced past the rule still settles');
+select is((pg_temp.sub(pg_temp.r('race'))).starts_at, (pg_temp.sub(pg_temp.r('public'))).ends_at,
+  'and starts when the running pass ends');
+select is((select count(*)::integer from public.platform_audit_events
+            where action = 'settled_while_running' and subject_user_id = pg_temp.w('learner_free')::uuid), 1,
+  'recorded in DriveRush''s audit trail (settled_while_running)');
 
 -- ── A school pass: a new track, in parallel; paying joins ──────────────
 insert into public.learner_progress (user_id, track_id, store, data)
@@ -141,10 +148,14 @@ select is((select status::text from public.school_student_links where id = (sele
 select is((pg_temp.sub(pg_temp.r('invite'))).starts_at, now(),
   'and it starts now, alongside their own pass (parallel, not stacked)');
 
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format($$select * from public.start_pass_checkout('school_pass', null, null, %L)$$, pg_temp.w('link_a1'))),
+  'P0001', 'an enrolled learner cannot renew while their school pass runs (pass_running)');
+update public.learner_subscriptions set starts_at = now() - interval '2 months', ends_at = now() - interval '1 day'
+ where user_id = pg_temp.w('learner_a1')::uuid
+   and track_id in (select id from public.learner_tracks where school_id = pg_temp.w('school_a')::uuid);
 insert into refs values ('renew_a1', pg_temp.checkout(pg_temp.w('learner_a1'), 'school_pass', null, null, pg_temp.w('link_a1')));
-select is(pg_temp.settle(pg_temp.r('renew_a1')) <> '', true, 'an enrolled learner renews their school');
-select is((pg_temp.sub(pg_temp.r('renew_a1'))).starts_at, now() + interval '60 days',
-  'the renewal starts when that school''s running pass ends');
+select is(pg_temp.settle(pg_temp.r('renew_a1')) <> '' and (pg_temp.sub(pg_temp.r('renew_a1'))).starts_at = now(), true,
+  'once it has ended they renew, from now');
 
 -- ── Earnings ───────────────────────────────────────────────────────────
 select is(tests.value_as(pg_temp.w('owner_a'), format('select sum(school_share_kes) from public.school_earnings(%L)', pg_temp.w('school_a'))),

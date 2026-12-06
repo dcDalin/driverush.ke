@@ -1,7 +1,8 @@
 /**
- * The pass forms: a learner paying (alone, through their school, or for 30
- * more days), a school owner setting their price, staff turning on a
- * school's payments and setting its deal, and the owner reading the deal.
+ * The pass forms: a learner paying (alone for a month or three, or through
+ * their school), a school owner setting their price, staff turning on a
+ * school's payments and setting its deal, the owner reading the deal, and
+ * the su's prices, offers and free time (owner, 2026-12-06).
  * The database checks every rule again.
  */
 import { z } from "zod";
@@ -42,7 +43,7 @@ export const BuyPassSchema = z.discriminatedUnion("plan", [
   }),
   z.object({
     intent: z.literal("buy"),
-    plan: z.literal("learner_extension"),
+    plan: z.literal("learner_pass_3m"),
     level: ReturnLevelSchema,
   }),
   z.object({
@@ -176,4 +177,111 @@ export type SetDealSchemaTypes = z.infer<typeof SetDealSchema>;
 export const DealActionSchema = z.object({
   intent: z.literal("acknowledge-deal"),
   dealId: IdSchema,
+});
+
+// ── Prices the su runs (owner, 2026-12-06) ──────────────────────────────
+
+/** DriveRush's own passes: the plans the su prices and runs offers on. */
+export const OwnPassCodeSchema = z.enum(["learner_pass", "learner_pass_3m"]);
+
+const KesSchema = (what: string, max: number) =>
+  z.coerce
+    .number({ message: `Type ${what} in shillings.` })
+    .int("Whole shillings.")
+    .min(1, "At least KES 1.")
+    .max(max, `At most KES ${max.toLocaleString("en-KE")}.`);
+
+/** The su sets an own pass's list price. */
+export const SetPlanPriceSchema = z.object({
+  intent: z.literal("set-plan-price"),
+  code: OwnPassCodeSchema,
+  priceKes: KesSchema("the price", 100_000),
+});
+export type SetPlanPriceSchemaTypes = z.infer<typeof SetPlanPriceSchema>;
+
+/** The su sets the school pass's terms (the database checks the ranges again). */
+export const SetSchoolPassTermsSchema = z
+  .object({
+    intent: z.literal("set-school-pass-terms"),
+    selfEnrolFeeKes: z.coerce
+      .number({ message: "Type the fee in shillings." })
+      .int("Whole shillings.")
+      .min(0, "0 or more.")
+      .max(5000, "At most KES 5,000."),
+    selfEnrolCoverKes: z.coerce
+      .number({ message: "Type the cover in shillings." })
+      .int("Whole shillings.")
+      .min(0, "0 or more."),
+    defaultShareKes: DealShareSchema,
+    minSchoolShareKes: z.coerce
+      .number({ message: "Type the margin in shillings." })
+      .int("Whole shillings.")
+      .min(20, "At least KES 20 (it pays Paystack's fee).")
+      .max(1000, "At most KES 1,000."),
+    dealMonths: DealMonthsSchema,
+  })
+  .refine((v) => v.selfEnrolCoverKes <= v.selfEnrolFeeKes, {
+    path: ["selfEnrolCoverKes"],
+    message: "Never more than the fee itself.",
+  });
+export type SetSchoolPassTermsSchemaTypes = z.infer<
+  typeof SetSchoolPassTermsSchema
+>;
+
+/**
+ * The su runs a price offer on an own pass: from a day (today when empty)
+ * to a last day (until stopped when empty), Kenyan days.
+ */
+export const CreatePriceOfferSchema = z
+  .object({
+    intent: z.literal("create-price-offer"),
+    code: OwnPassCodeSchema,
+    priceKes: KesSchema("the offer's price", 100_000),
+    label: z
+      .string()
+      .trim()
+      .min(2, "Give it a short name, like Launch month.")
+      .max(40, "At most 40 letters."),
+    startsOn: OptionalDaySchema,
+    lastDay: OptionalDaySchema,
+  })
+  .refine((v) => !v.lastDay || !v.startsOn || v.lastDay >= v.startsOn, {
+    path: ["lastDay"],
+    message: "The last day is on or after the first.",
+  });
+export type CreatePriceOfferSchemaTypes = z.infer<
+  typeof CreatePriceOfferSchema
+>;
+
+/** The su gives a learner free time, saying why. */
+export const GrantTimeSchema = z
+  .object({
+    intent: z.literal("grant-time"),
+    userId: IdSchema,
+    months: z.coerce
+      .number({ message: "Type a number of months." })
+      .int("Whole months.")
+      .min(0, "0 or more.")
+      .max(12, "At most 12 months."),
+    days: z.coerce
+      .number({ message: "Type a number of days." })
+      .int("Whole days.")
+      .min(0, "0 or more.")
+      .max(90, "At most 90 days."),
+    note: z
+      .string()
+      .trim()
+      .min(2, "Say why, in a few words.")
+      .max(200, "At most 200 characters."),
+  })
+  .refine((v) => v.months + v.days > 0, {
+    path: ["days"],
+    message: "Give at least a day.",
+  });
+export type GrantTimeSchemaTypes = z.infer<typeof GrantTimeSchema>;
+
+/** The su stops a price offer now (a confirm modal). */
+export const StopPriceOfferSchema = z.object({
+  intent: z.literal("stop-price-offer"),
+  offerId: IdSchema,
 });

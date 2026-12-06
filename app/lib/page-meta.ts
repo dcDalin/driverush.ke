@@ -123,6 +123,7 @@ const ROUTES: Record<string, Entry> = {
   "routes/about": { group: "Info", path: "/about" },
   "routes/privacy": { group: "Info", path: "/privacy" },
   "routes/credits": { group: "Info", path: "/credits" },
+  "routes/start": { group: "Info", path: "/start" },
   "routes/blogs": { group: "Blog", path: "/blogs" },
   "routes/blogs-post": {
     group: "Blog",
@@ -371,6 +372,25 @@ const ROUTES: Record<string, Entry> = {
   },
   "routes/console/payments": { group: "Console", path: "/console/payments" },
   "routes/console/staff": { group: "Console", path: "/console/staff" },
+  "routes/console/pricing": { group: "Console", path: "/console/pricing" },
+  "routes/console/pricing-price": {
+    group: "Console",
+    template: "/console/pricing/price/:code",
+    path: "/console/pricing/price/:code",
+  },
+  "routes/console/pricing-offer": {
+    group: "Console",
+    path: "/console/pricing/offer",
+  },
+  "routes/console/pricing-offer-stop": {
+    group: "Console",
+    template: "/console/pricing/offer/:offerId/stop",
+    path: "/console/pricing/offer/:offerId/stop",
+  },
+  "routes/console/pricing-terms": {
+    group: "Console",
+    path: "/console/pricing/terms",
+  },
   "routes/console/staff-grant": {
     group: "Console",
     path: "/console/staff/grant",
@@ -416,6 +436,11 @@ const ROUTES: Record<string, Entry> = {
     group: "Console",
     template: "/console/learners/:userId",
     path: "/console/learners/:userId",
+  },
+  "routes/console/learner-free-time": {
+    group: "Console",
+    template: "/console/learners/:userId/free-time",
+    path: "/console/learners/:userId/free-time",
   },
   "routes/console/insights": {
     group: "Console",

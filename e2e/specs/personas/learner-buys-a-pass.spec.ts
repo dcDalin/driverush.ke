@@ -1,8 +1,9 @@
 /**
  * A learner pays (owner, 2026-11-25/30: free to level 16 and one mock test;
- * a 60-day pass opens the rest). From the paywall to DriveRush's own pass
- * and back to the level they wanted; 30 more days on top of a pass; and a
- * school pass that ended, renewed, carrying on with the same progress.
+ * a month's pass opens the rest; owner 2026-12-06). From the paywall to
+ * DriveRush's own pass and back to the level they wanted; one pass at a
+ * time (no second pass while one runs: renew once it ends); and a school
+ * pass that ended, renewed, carrying on with the same progress.
  * Paystack is the local fake (`e2e/support/fake-paystack.ts`).
  */
 import { freshEmail, signUp } from "../../support/flows";
@@ -36,7 +37,7 @@ test("a free learner meets the paywall, buys DriveRush's own pass and goes strai
   await say(
     learner,
     "Learner",
-    "Chooses DriveRush's own pass: KES 1,200 for 60 days, paid on Paystack",
+    "Chooses DriveRush's own pass: KES 1,200 for a month, paid on Paystack",
   );
   await learner.getByRole("button", { name: "Pay KES 1,200" }).click();
   await payOnPaystack(learner);
@@ -64,9 +65,9 @@ test("a free learner meets the paywall, buys DriveRush's own pass and goes strai
   expect(passes).toEqual([{ status: "active", source: "payment" }]);
 });
 
-test("a learner with a pass adds 30 more days", async ({ person, db }) => {
+test("a learner with a pass renews only once it ends", async ({ person }) => {
   const learner = await person();
-  const email = freshEmail("more-days");
+  const email = freshEmail("one-at-a-time");
   await learner.goto("/pass");
   await say(learner, "Learner", "Makes an account and buys their own pass");
   await signUp(learner, email);
@@ -74,34 +75,20 @@ test("a learner with a pass adds 30 more days", async ({ person, db }) => {
   await learner.getByRole("button", { name: "Pay KES 1,200" }).click();
   await payOnPaystack(learner);
 
-  const { data: user } = await db
-    .from("profiles")
-    .select("id")
-    .eq("email", email)
-    .single();
-  const ends = async () => {
-    const { data } = await db
-      .from("learner_subscriptions")
-      .select("ends_at")
-      .eq("user_id", user!.id)
-      .order("ends_at", { ascending: false })
-      .limit(1)
-      .single();
-    return Date.parse(data!.ends_at);
-  };
-  const before = await ends();
-
   await say(
     learner,
     "Learner",
-    "Their test date moved: adds 30 days for KES 300, after the pass ends",
+    "Back on /pass: one pass at a time, so it says when they can renew",
   );
   await learner.goto("/pass");
-  await learner.getByRole("button", { name: /^Add 30 days for KES/ }).click();
-  await payOnPaystack(learner);
-  await expect
-    .poll(async () => Math.round(((await ends()) - before) / 864e5))
-    .toBe(30);
+  await expect(
+    learner
+      .getByText(/Your own pass runs to .*You can renew from that day/)
+      .first(),
+  ).toBeVisible();
+  await expect(
+    learner.getByRole("button", { name: "Pay KES 1,200" }),
+  ).toHaveCount(0);
 });
 
 test("a learner renews an ended school pass and plays on with the same progress", async ({
@@ -167,7 +154,7 @@ test("a learner renews an ended school pass and plays on with the same progress"
   await say(
     learner,
     "Learner",
-    "Plays on: the same school, the same progress, a new 60 days",
+    "Plays on: the same school, the same progress, a new month",
   );
   await learner.goto(LOCKED);
   await expect(

@@ -9,12 +9,10 @@
  */
 import type { Entitlement } from "~/database/types";
 
-import { PASS_DAYS } from "./compare-rows";
-
-/** Days left at which the card turns amber. */
-export const PASS_WARN_DAYS = 14;
-/** Days left at which the card turns red and asks to renew. */
-export const PASS_URGENT_DAYS = 7;
+/** Days left at which the card turns amber (a pass is a month, owner 2026-12-06). */
+export const PASS_WARN_DAYS = 7;
+/** Days left at which the card turns red and says when they can renew. */
+export const PASS_URGENT_DAYS = 3;
 
 const DAY_MS = 86_400_000;
 
@@ -32,7 +30,7 @@ export type PassStatus =
       endsAt: string;
       /** The school whose pass it is; null for the learner's own. */
       school: string | null;
-      /** Days left as a share of a pass's 60 days, 0 to 1 (a longer pass is full). */
+      /** Days left as a share of the running pass's own length, 0 to 1. */
       share: number;
     }
   | {
@@ -59,7 +57,7 @@ export function passStatus(
     | "school_name"
     | "writable"
     | "other_running"
-  >,
+  > & { pass_starts_at?: string | null },
   now = Date.now(),
 ): PassStatus {
   const ends = entitlement.pass_ends_at
@@ -76,7 +74,7 @@ export function passStatus(
       lastDay: ends - now < DAY_MS,
       endsAt: entitlement.pass_ends_at,
       school,
-      share: Math.min(1, daysLeft / PASS_DAYS),
+      share: shareLeft(entitlement.pass_starts_at, ends, now),
     };
   }
   return {
@@ -86,6 +84,17 @@ export function passStatus(
     viewOnly: !entitlement.writable,
     otherRunning: entitlement.other_running,
   };
+}
+
+/** What is left of the running pass, 0 to 1 (full when its start is unknown). */
+function shareLeft(
+  startsAt: string | null | undefined,
+  ends: number,
+  now: number,
+) {
+  const start = startsAt ? Date.parse(startsAt) : NaN;
+  if (Number.isNaN(start) || ends <= start) return 1;
+  return Math.min(1, Math.max(0, (ends - now) / (ends - start)));
 }
 
 /** "12 days left", "1 day left", "Last day". */

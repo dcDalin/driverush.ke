@@ -35,11 +35,12 @@ bar are `app/routes/layouts/console-layout.tsx` and
 `app/components/console/shell.tsx`, the menu itself `app/lib/console/nav.ts`.
 
 **admin or su?** Both run schools. su can also change the books, refund a
-payment, set a school's bank directly, and add or remove staff.
+payment, set a school's bank directly, run prices and give free time (owner,
+2026-12-06), and add or remove staff.
 
 The menu: **Overview**, **Schools**, **Promotions**, **Learners**,
 **Insights**, **Growth**, **Payments** (with a count of banks waiting for a
-check), **Finance**, and **Staff** (su only).
+check), **Pricing** (su only), **Finance**, and **Staff** (su only).
 
 ### Overview: `/console`
 
@@ -78,8 +79,13 @@ figure says what it means beside it.
   ([analytics](../analytics.md)).
 - **How buyers came:** passes paid in the period by how the buyer came: a
   school's invite, a school's class, a school's code (no invite), a
-  friend's invite link (`referred_by`), or direct. Buyers, passes, share,
-  what they paid.
+  friend's invite link (`referred_by`), a Meta ad (`ads_meta`), a TikTok ad
+  (`ads_tiktok`), another tagged link (`campaign`), or direct. Buyers,
+  passes, share, what they paid. The ad channels come from the learner's
+  first tagged visit (`public.learner_acquisition`, owner 2026-12-06; see
+  [analytics](../analytics.md)).
+- **Campaigns:** sign-ups by campaign (`utm_campaign`), how many of them
+  paid, and the rate.
 - **Money by month:** the last 6 months as bars (DriveRush earned, schools
   earned) and a table: own passes, school passes, what learners paid,
   what DriveRush earned (its own passes less Paystack's fee, plus each
@@ -321,6 +327,34 @@ their branches, invites, the profile and the logo.
   bought through a school has no Refund: DriveRush never refunds a school's
   pass.
 
+### Pricing: `/console/pricing` (su only)
+
+`app/routes/console/pricing.tsx` (owner, 2026-12-06). The prices DriveRush
+runs, every change a modal route over the page and a row in DriveRush's own
+audit trail (`public.platform_audit_events`), shown at the foot of the page.
+The rules are in [payments.md](payments.md#prices-the-su-runs-owner-2026-12-06).
+
+- **Own passes:** the month pass and the three-month pass, each with its
+  list price and the offer live now. **Change price**
+  (`app/routes/console/pricing-price.tsx`, `admin_set_plan_price`).
+- **Offers:** live, scheduled and ended. **New offer**
+  (`app/routes/console/pricing-offer.tsx`, `admin_create_price_offer`): a
+  pass, a price below its list price, a label ("Launch month") and Kenyan
+  days, the last ending at midnight; one live or scheduled offer per pass.
+  **Stop** (`app/routes/console/pricing-offer-stop.tsx`,
+  `admin_stop_price_offer`). Never on a school's pass.
+- **School pass terms** (`app/routes/console/pricing-terms.tsx`,
+  `admin_set_school_pass_terms`): the self-enrolment fee and its Paystack
+  cover, a new school's first deal, the least a school keeps above its
+  deal, and a deal's months.
+
+A school's own price is never set here: it is its owner's.
+
+**Give free time** (su only) is on a learner's page,
+`/console/learners/:userId` (`app/routes/console/learner-free-time.tsx`,
+`admin_grant_time`): months and days on their own track, after what runs,
+with a note. It is a pass with source `grant` (plan `staff_grant`).
+
 ### Finance: `/console/finance`
 
 `app/routes/console/finance.tsx`. DriveRush's books, double-entry, on
@@ -474,7 +508,7 @@ their history: everything done about them, by whom.
 | **Move**        | `app/routes/school/student-change.tsx` (move) | to another open branch of the school                                                                     |
 | **Release**     | same (release)                                | you stop seeing them now; they are emailed and keep their pass until it ends                             |
 | **Withdraw**    | same (withdraw)                               | takes back an invite they have not taken up; they are emailed                                            |
-| **Email again** | none (one tap)                                | sends a waiting invite again and makes it last 30 more days                                              |
+| **Email again** | none (one tap)                                | sends a waiting invite again and makes it last 7 more days                                               |
 
 Rules worth knowing:
 
@@ -665,22 +699,28 @@ school added.
 ### `/pass`
 
 `app/routes/pass.tsx`, back from Paystack at `app/routes/pass-done.tsx`.
-Sixty days of the full course (every board level, theory chapter and sign
-round the free part leaves out):
+A calendar month of the full course (every board level, theory chapter and
+sign round the free part leaves out; owner, 2026-12-06):
 
-- **On your own:** KES 1,200.
-- **Through a school:** its own price, for the invite you opened
-  (`/pass?invite=`), another school waiting for you, a school you are with
-  (to renew), or the school whose code you typed or whose link you followed
-  (`/pass?code=HELTZ`). Only a school that is on DriveRush's site and takes
-  payments is offered.
-- **30 more days:** KES 300, on your own pass, once it has had one.
+- **On your own** (first on the page): a month (KES 1,200 list) or three
+  months. While the su runs an offer, its price shows large with the list
+  price struck out, the offer's name and the days left.
+- **Through a school:** a month at its own price, never discounted, for the
+  invite you opened (`/pass?invite=`, which shows only that school's pass),
+  another school waiting for you, a school you are with (to renew), or the
+  school whose code you typed or whose link you followed
+  (`/pass?code=HELTZ`). "I go to a driving school" is a collapsed card: ask
+  your school to add you (no fee), or search for it; a picked school's card
+  shows the total with the KES 200 self-enrolment fee. Only a school that
+  is on DriveRush's site and takes payments is offered.
 - **Rejoin:** a school you left, or that released you, can invite you back
   while your pass with it still runs; you rejoin with no payment.
 
-With a pass already running, the page says so first: another pass is a
-second one, with its own 60 days and its own progress, starting from where
-you are now. Renewing the same pass adds its days after it ends.
+With a pass already running, the page says so first: a pass on another
+track (a school, while you are on your own pass) is a second one, with its
+own month and its own progress, starting from where you are now. One pass
+at a time on a track: where one runs, the page says "runs to <date>, you can
+renew from that day" instead of a Pay button.
 
 You pay on Paystack (M-PESA or card) and come back to "You have the full
 course", or a note that the M-PESA prompt is still waiting, or that it did
@@ -704,6 +744,7 @@ not go through. The new pass is the one you play. How the money is split:
 | Branches side by side      | `app/components/school/branch-compare.tsx`                                 | `school_branch_compare`                                                               |
 | Reports and their CSV      | `app/routes/school/reports.tsx`, `app/routes/school/reports-export.ts`     | `school_report`; `reportCsv` (`app/lib/school/report.ts`)                             |
 | Growth                     | `app/routes/console/growth.tsx`                                            | `admin_conversion`, `admin_revenue_months` (`app/database/console/growth.ts`)         |
+| Pricing                    | `app/routes/console/pricing.tsx`                                           | `pass_prices`, `public.price_offers`, `public.platform_audit_events`                  |
 | The bell                   | `app/components/notifications/notification-bell.tsx`                       | `/api/me/notifications` (`app/routes/api/me.notifications.ts`)                        |
 | A learner's schools        | `app/routes/account-schools.tsx`                                           | `/api/me/school-invites` (`app/routes/api/me.school-invites.ts`)                      |
 | A learner's passes         | `app/components/account/my-passes.tsx`                                     | `my_tracks()`; choosing posts to `/api/me/tracks` (`app/routes/api/me.tracks.ts`)     |

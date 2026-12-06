@@ -28,16 +28,18 @@ track the learner chose (owner, 2026-11-30; see below).
 | `free`   | signed in, the chosen track's pass is not running                   | sponsor schools take turns           |
 | guest    | not signed in                                                       | sponsor schools take turns           |
 
-An invite opens nothing. A pass (`learner_subscriptions`, 60 days, or a
-30-day extension) opens the course past the free levels: bought alone (KES
-1,200) or through a school at the school's own price (no ceiling; at least
+An invite opens nothing. A pass (`learner_subscriptions`, a calendar month,
+or three on the three-month pass; owner, 2026-12-06) opens the course past
+the free levels: bought alone (the month pass KES 1,200 list, at the su's
+offer price while one runs) or through a school at the school's own price (no ceiling; at least
 DriveRush's share plus KES 50 for the school,
 `private.school_min_price(school)`). DriveRush's share is the school's deal
 (`school_deals`, KES 50 to 800, usually 300; `billing/functions/school_deals.sql`,
 read in the app through `app/database/billing/deals.ts`), kept whole: the
 school's share pays Paystack's fee. Paying a school's pass is how a learner joins it.
 The functions are `billing/functions/passes.sql` (checkout, settle, fail,
-refund) and `school_passes.sql` (code, price, earnings, the bank: the owner
+refund), `pricing.sql` (the su's list prices, offers, school pass terms and
+free time, and `pass_prices()` for anyone) and `school_passes.sql` (code, price, earnings, the bank: the owner
 asks with `school_request_bank` through the server, staff approve with
 `admin_review_bank`; staff money views). The whole flow and its set-up:
 `docs/schools/payments.md`.
@@ -51,11 +53,15 @@ Several passes at once, one progress each (owner, 2026-11-30;
   pays adds a track, made at the first payment as a copy of the board they
   were on (`private.copy_track_progress`).
 - Every pass has a `track_id`. Passes on different tracks run in parallel;
-  on one track the next starts when the running one ends. The extension is
-  for the own track only.
+  on one track there is one at a time (owner, 2026-12-06):
+  `start_pass_checkout` refuses `pass_running` while time runs there, and
+  free time (referral, the su's grants) is added after what runs. A second
+  payment that settles anyway starts when the first ends
+  (`settled_while_running` in `platform_audit_events`).
 - The latest `chosen_at` is the track the app loads (`choose_track`); a new
   pass's track is chosen at once. `my_entitlement()` also returns
-  `chosen_track_id`, `own_track_id`, `writable` and `other_running`.
+  `chosen_track_id`, `own_track_id`, `writable`, `other_running` and
+  `pass_starts_at`.
 - `learner_progress` is keyed by (`track_id`, `store`). Only the `board`
   store is kept per track (`private.track_stores()`); every other store is
   on the own track. A write passes `private.can_write_progress`: any store
@@ -70,7 +76,7 @@ or admin invite lapse 7 days after they were last sent: they stay
 `pending`, but nothing offers them to the learner, lets them be paid or
 joined, or counts them in the 50 admins. Sending one again
 (`school_resend_student_invite`, `school_resend_member_invite`, or adding
-the same email again) renews it for 30 days, at most 5 times and at least 10
+the same email again) renews it for 7 days, at most 5 times and at least 10
 minutes apart (`resend_too_soon`, `resend_limit`). Adding a student who has
 already joined is refused (`already_linked`).
 
@@ -123,6 +129,11 @@ Every change in a school writes one row in `school_audit_events`
 their own notifications. The guides: [audit.md](audit.md),
 [notifications.md](notifications.md).
 
+DriveRush's own changes that belong to no school (a price, an offer, the
+school pass's terms, free time, a payment settled while a pass ran) write
+one row in `platform_audit_events` (`private.platform_audit`, append-only,
+owner 2026-12-06), which only the su reads.
+
 ## Functions a client can call
 
 | Function                                                                                                                                                                                   | Who                                                                           |
@@ -146,6 +157,9 @@ their own notifications. The guides: [audit.md](audit.md),
 | `admin_set_school_payments`, `admin_review_bank`, `admin_list_bank_requests`, `admin_list_payments`, `admin_payment_totals`                                                                | DriveRush su or admin                                                         |
 | `board_schools()`                                                                                                                                                                          | anyone, guests included                                                       |
 | `grant_platform_role`, `revoke_platform_role`                                                                                                                                              | DriveRush su                                                                  |
+| `admin_set_plan_price`, `admin_create_price_offer`, `admin_stop_price_offer`, `admin_set_school_pass_terms`, `admin_grant_time`                                                            | DriveRush su                                                                  |
+| `pass_prices()`                                                                                                                                                                            | anyone, guests included                                                       |
+| `record_acquisition`                                                                                                                                                                       | the learner, once (their own row at `/welcome`)                               |
 | `claim_notification_emails`, `ack_notification_email`, `stop_notification_email`, `sync_notification_kinds`, `set_job_secret`, `setup_jobs`                                                | the service role only (the Edge Function, the stop page's server, the deploy) |
 
 ## Tables a client can read
@@ -172,6 +186,9 @@ their own notifications. The guides: [audit.md](audit.md),
 | `school_profiles`                                                  | anyone: active schools; members and staff: their own always                | none (`school_update_profile`)                                       |
 | `school_liveries`                                                  | anyone: live liveries of active schools; staff: all                        | staff only: insert drafts, edit content, delete all but the live one |
 | `school_sponsorships`                                              | staff                                                                      | none (`admin_*` functions)                                           |
+| `price_offers`                                                     | staff (anyone reads today's price through `pass_prices()`)                 | none (the su's `admin_*` functions)                                  |
+| `platform_audit_events`                                            | su                                                                         | none, ever (append-only; `private.platform_audit`)                   |
+| `learner_acquisition`                                              | staff                                                                      | none (`record_acquisition`)                                          |
 | storage `school-media`                                             | anyone by public URL; listing: staff                                       | staff only (and the server)                                          |
 | `advertisers`, `promos`, `promo_placements`                        | staff; anyone the promotions shown now through `active_promos()`           | staff only (the 5-livery cap and the rest are triggers)              |
 | `promo_audit_events`                                               | staff                                                                      | none (triggers)                                                      |

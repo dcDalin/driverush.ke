@@ -14,6 +14,7 @@ const base: Entitlement = {
   pending_invites: 0,
   full_access: false,
   pass_ends_at: null,
+  pass_starts_at: null,
   chosen_track_id: "own",
   own_track_id: "own",
   writable: true,

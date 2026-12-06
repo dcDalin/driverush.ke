@@ -25,6 +25,7 @@ learner state (see [Learner profile](#learner-profile)).
 8. [Local development](#local-development)
 9. [Known gaps](#known-gaps)
 10. [Google Analytics 4](#google-analytics-4)
+11. [Ads and attribution (Meta, TikTok)](#ads-and-attribution-meta-tiktok)
 
 ---
 
@@ -500,9 +501,11 @@ one is for checking that events fire.
 bot user agent, or a request from a data-centre range. See
 [Bot filtering](#bot-filtering).
 
-**Consent:** no banner. Consent Mode v2 defaults: `analytics_storage`
-granted; `ad_storage`, `ad_user_data`, `ad_personalization` denied. Google
-signals and ad personalisation off. There are no ads.
+**Consent:** GA itself asks nothing. Consent Mode v2 defaults:
+`analytics_storage` granted; `ad_storage`, `ad_user_data`,
+`ad_personalization` denied. Google signals and ad personalisation off.
+The launch's ad pixels are separate and ask first (see
+[Ads and attribution](#ads-and-attribution-meta-tiktok)).
 
 **URLs are cleaned** before they reach GA (`cleanPath`): only `utm_*`,
 `gclid`, `level`, `task`, `learn` and `k` survive. `ttclid`, `fbclid`,
@@ -582,3 +585,47 @@ These live in GA, not in code. Applied 2026-11-21 unless marked.
    property has no verified Search Console property, so there is nothing to
    link yet. Verify `driverush.ke` in Search Console (a domain property, by
    DNS), then link it under Admin → Product links → Search Console links.
+
+## Ads and attribution (Meta, TikTok)
+
+Owner, 2026-12-06: the launch runs on Meta and TikTok ads. Two pieces: the
+networks' pixels, so the ads can learn who signs up and pays, and our own
+first-touch record, so the console knows which ad brought a learner.
+
+### The pixels
+
+No library: the snippets are ours, in `app/lib/ad-pixels.ts`.
+
+| Piece                | Where                                                                                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The ids              | `META_PIXEL_ID`, `TIKTOK_PIXEL_ID`: required in every environment, browser values, set per environment ([deploying](deploying.md))                       |
+| Consent              | Nothing loads until the visitor taps Allow on the consent bar (`app/components/consent/ad-consent-bar.tsx`), kept on the device; No thanks loads nothing |
+| Never                | in test (CI, the end-to-end servers), on `/tools`, `/school` or `/console`, or for a browser the server called a bot                                     |
+| PageView             | every page                                                                                                                                               |
+| CompleteRegistration | onboarding done (`/welcome`)                                                                                                                             |
+| InitiateCheckout     | a pass's Pay button                                                                                                                                      |
+| Purchase             | `/pass/done` once the pass is settled, with the payment reference as the event id                                                                        |
+
+Check development in each network's own test-events view.
+
+### First touch (`dr_src`)
+
+- The first visit whose address carries `utm_*` or an ad's click id is kept
+  in a 30-day cookie, `dr_src` (`app/lib/acquisition.ts`): the utm tags, the
+  landing path and which click id it was (`fbclid`, `ttclid` or `gclid`),
+  never the id itself.
+- `/welcome` saves it once into `public.learner_acquisition`
+  (`record_acquisition`). First touch wins: the row never changes.
+- The console's Growth page (`admin_conversion`) reads it: "How buyers
+  came" adds `ads_meta`, `ads_tiktok` and `campaign` (a tagged link), and a
+  Campaigns table shows sign-ups and how many paid per `utm_campaign`. Tag
+  every ad's link with `utm_source`, `utm_medium` and `utm_campaign`.
+
+### Where the ads land
+
+- `/start` (`app/routes/start.tsx`): the ads' landing page. One picture of
+  the board, the offer, one button to make an account. Noindex and not in
+  the sitemap.
+- The offer banner under the top bar (`app/components/pass/offer-banner.tsx`)
+  shows the su's live offer on the month pass (from `/api/pass-offer`),
+  except on `/start` and `/pass`, which say it themselves.

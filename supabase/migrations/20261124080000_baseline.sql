@@ -485,7 +485,7 @@ as $$
     -- addresses (app/routes.ts; the parity test checks every one is here)
     'about', 'account', 'api', 'auth', 'blogs', 'console', 'courses', 'credits',
     'design', 'guides', 'home', 'learn', 'leaderboard', 'ntsa', 'pass', 'practice',
-    'privacy', 'school', 'theory', 'tools', 'welcome', 'signin', 'signup', 'signout',
+    'privacy', 'school', 'start', 'theory', 'tools', 'welcome', 'signin', 'signup', 'signout',
     -- kept for later pages and for names that pretend to be us
     'admin', 'administrator', 'app', 'assets', 'billing', 'blog', 'board', 'contact',
     'dashboard', 'driverush', 'driverushke', 'driving', 'email', 'explore', 'faq',
@@ -832,6 +832,35 @@ create table public.user_roles (
 comment on table public.user_roles is
   'Platform roles per account. The access token carries the highest as user_role.';
 
+-- ── supabase/schemas/profiles/tables/learner_acquisition.sql
+-- ===================================================
+-- TABLE: public.learner_acquisition
+-- ===================================================
+-- How a learner first came (owner, 2026-12-06: the launch runs on Meta and
+-- TikTok ads): the first tagged visit on that phone (utm_* and an ad's click
+-- id), kept in a 30-day cookie (`dr_src`) until the account is made, then
+-- saved once by private.record_acquisition when they finish /welcome. First
+-- touch wins: a row is never changed. Staff read it for the growth page's
+-- channels (private.admin_conversion).
+create table public.learner_acquisition (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  utm_source text check (utm_source is null or char_length(utm_source) between 1 and 80),
+  utm_medium text check (utm_medium is null or char_length(utm_medium) between 1 and 80),
+  utm_campaign text check (utm_campaign is null or char_length(utm_campaign) between 1 and 120),
+  utm_content text check (utm_content is null or char_length(utm_content) between 1 and 120),
+  -- Which ad network's click id was on the landing address (never the id).
+  click_id text check (click_id is null or click_id in ('fbclid', 'ttclid', 'gclid')),
+  landing_path text check (landing_path is null or (landing_path ~ '^/' and char_length(landing_path) <= 200)),
+  first_seen_at timestamptz,
+  recorded_at timestamptz not null default now()
+);
+
+create index learner_acquisition_campaign_idx
+  on public.learner_acquisition (utm_source, utm_campaign);
+
+comment on table public.learner_acquisition is
+  'How a learner first came (utm and ad click), saved once at /welcome; staff read it for the growth page.';
+
 -- ── supabase/schemas/schools/enums/school_enums.sql
 -- ===================================================
 -- ENUMS: schools
@@ -1166,6 +1195,42 @@ create table public.plans (
 comment on table public.plans is
   'Learner and school plans: price in KES, billing period and (for schools) limits.';
 
+-- ── supabase/schemas/billing/tables/price_offers.sql
+-- ===================================================
+-- TABLE: public.price_offers
+-- ===================================================
+-- A price the DriveRush su runs on one of DriveRush's own passes for a while
+-- (owner, 2026-12-06): the launch's KES 10 first month, and whatever comes
+-- after it. The plan's price_kes stays the list price, shown struck out;
+-- while an offer is live (started, not ended, not stopped) checkout charges
+-- the offer's price instead (private.current_price) and the payment keeps
+-- which offer it got. Never on a school's pass: a school's price is its
+-- owner's.
+--
+-- At most one live or scheduled offer per plan at any moment (checked by
+-- private.admin_create_price_offer). ends_at null runs until the su stops it.
+-- Rows are never removed; stopping one sets stopped_at.
+create table public.price_offers (
+  id uuid primary key default gen_random_uuid(),
+  plan_id uuid not null references public.plans (id),
+  price_kes integer not null check (price_kes between 1 and 100000),
+  label text not null check (char_length(label) between 2 and 40),
+  starts_at timestamptz not null,
+  ends_at timestamptz,
+  stopped_at timestamptz,
+  created_by uuid references auth.users (id) on delete set null,
+  stopped_by uuid references auth.users (id) on delete set null,
+  created_at timestamptz not null default clock_timestamp(),
+  check (ends_at is null or ends_at > starts_at)
+);
+
+create index price_offers_plan_idx on public.price_offers (plan_id, starts_at desc);
+create index price_offers_created_by_idx on public.price_offers (created_by);
+create index price_offers_stopped_by_idx on public.price_offers (stopped_by) where stopped_by is not null;
+
+comment on table public.price_offers is
+  'A promo price the su runs on an own pass for a window (e.g. KES 10 at launch). Checkout charges it while live. su writes only.';
+
 -- ── supabase/schemas/billing/tables/payments.sql
 -- ===================================================
 -- TABLE: public.payments
@@ -1209,6 +1274,18 @@ create table public.payments (
   -- first open branch because they left it. A self-joined learner's link
   -- keeps which (school_student_links.branch_choice).
   branch_picked boolean not null default false,
+  -- How long the pass runs, fixed when the checkout starts (owner,
+  -- 2026-12-06: a calendar month, or three), so a plan changed while the
+  -- learner is on Paystack never changes what they bought. Null only on rows
+  -- written outside start_pass_checkout (seeds, tests): settling then uses
+  -- the plan's period.
+  period interval check (period is null or period > interval '0'),
+  -- The plan's list price when the checkout started, and the su's price
+  -- offer it was charged at instead, if any (price_offers): amount_kes is
+  -- what they paid. Null on a school pass and on rows written outside
+  -- start_pass_checkout.
+  list_price_kes integer check (list_price_kes is null or list_price_kes >= 0),
+  price_offer_id uuid references public.price_offers (id),
   provider text not null check (char_length(provider) between 2 and 40),
   provider_ref text,
   status public.payment_status not null default 'pending',
@@ -1230,6 +1307,7 @@ create index payments_payer_idx on public.payments (payer_user_id);
 create index payments_school_idx on public.payments (school_id, settled_at);
 create index payments_branch_idx on public.payments (branch_id);
 create index payments_plan_idx on public.payments (plan_id);
+create index payments_price_offer_idx on public.payments (price_offer_id) where price_offer_id is not null;
 
 comment on table public.payments is
   'Learner payments for passes (Paystack). A school pass carries the school''s share, split at source. Service role writes only.';
@@ -1723,6 +1801,36 @@ comment on table public.school_audit_events is
   'A school''s audit trail: who did what, as they were then. Append-only; written by private.audit, never a client.';
 comment on column public.school_audit_events.detail is
   'Ids and from/to values only (at most 1 KB), never text a client wrote.';
+
+-- ── supabase/schemas/audit/tables/platform_audit_events.sql
+-- ===================================================
+-- TABLE: public.platform_audit_events
+-- ===================================================
+-- DriveRush's own audit trail (owner, 2026-12-06): changes that belong to no
+-- school, such as a plan's price, the school pass's terms, a price offer, free
+-- time given to a learner, and a payment that settled while a pass was still
+-- running. One row per thing done, by whom, with ids and from/to values in
+-- detail. Append-only: written by private.platform_audit in the function that
+-- made the change (same transaction), never by a client, never changed or
+-- removed (private.platform_audit_append_only). The su reads it on the
+-- console's Pricing page.
+create table public.platform_audit_events (
+  id uuid primary key default gen_random_uuid(),
+  actor_id uuid references auth.users (id) on delete set null,
+  action text not null check (action ~ '^[a-z]+(_[a-z]+)*$' and char_length(action) <= 40),
+  subject_user_id uuid references auth.users (id) on delete set null,
+  detail jsonb not null default '{}'::jsonb
+    check (jsonb_typeof(detail) = 'object' and octet_length(detail::text) <= 2048),
+  occurred_at timestamptz not null default clock_timestamp()
+);
+
+create index platform_audit_events_at_idx on public.platform_audit_events (occurred_at desc);
+create index platform_audit_events_actor_idx on public.platform_audit_events (actor_id);
+create index platform_audit_events_subject_idx
+  on public.platform_audit_events (subject_user_id) where subject_user_id is not null;
+
+comment on table public.platform_audit_events is
+  'DriveRush''s own audit trail (prices, offers, free time): append-only, written by private.platform_audit, read by the su.';
 
 -- ── supabase/schemas/notifications/tables/notifications.sql
 -- ===================================================
@@ -3859,6 +3967,82 @@ comment on function public.school_student_history(uuid, uuid) is
   'A student''s history on their page (school owner, branch admin or staff).';
 comment on function public.school_activity(uuid, uuid, text, uuid, integer, integer) is
   'The school''s activity, filtered and paged (owner and staff: all; an admin: their own).';
+
+-- ── supabase/schemas/audit/functions/platform_audit.sql
+-- ===================================================
+-- FUNCTIONS: DriveRush's own audit trail
+-- ===================================================
+-- private.platform_audit writes one row in public.platform_audit_events,
+-- inside the function that made the change (owner, 2026-12-06): prices,
+-- the school pass's terms, price offers, free time, odd settlements.
+
+-- Records one DriveRush-wide thing done. The actor is the caller unless
+-- given (a payment settled by the webhook names no one: null is the
+-- system).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate; only other functions call it)
+-- Callers: admin_set_plan_price, admin_set_school_pass_terms, admin_create_price_offer, admin_stop_price_offer, admin_grant_time, settle_payment
+create or replace function private.platform_audit(
+  p_action text,
+  p_detail jsonb default '{}'::jsonb,
+  p_subject_user_id uuid default null,
+  p_actor uuid default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  insert into public.platform_audit_events (actor_id, action, subject_user_id, detail)
+  values (coalesce(p_actor, auth.uid()), p_action, p_subject_user_id, coalesce(p_detail, '{}'::jsonb))
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- Rows are never changed or removed. Who did it goes to null when that
+-- account is removed (the foreign keys' set null); nothing else moves.
+--
+-- Access:  trigger
+-- Guard:   none (the grant is the gate)
+-- Callers: trigger on platform_audit_events
+create or replace function private.platform_audit_append_only()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'DELETE' then
+    raise exception 'audit_immutable' using errcode = 'P0001';
+  end if;
+  if (to_jsonb(new) - array['actor_id', 'subject_user_id'])
+       is distinct from (to_jsonb(old) - array['actor_id', 'subject_user_id'])
+     or (new.actor_id is distinct from old.actor_id and new.actor_id is not null)
+     or (new.subject_user_id is distinct from old.subject_user_id and new.subject_user_id is not null) then
+    raise exception 'audit_immutable' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace trigger platform_audit_events_append_only
+  before update or delete on public.platform_audit_events
+  for each row execute function private.platform_audit_append_only();
+
+revoke all on function private.platform_audit(text, jsonb, uuid, uuid) from public;
+revoke all on function private.platform_audit_append_only() from public;
+grant execute on function private.platform_audit(text, jsonb, uuid, uuid) to service_role;
+grant execute on function private.platform_audit_append_only() to service_role;
+
+comment on function private.platform_audit(text, jsonb, uuid, uuid) is
+  'Records one DriveRush-wide change (prices, offers, free time) in platform_audit_events, in the caller''s transaction.';
+comment on function private.platform_audit_append_only() is
+  'Trigger: DriveRush''s audit trail is never changed or removed.';
 
 -- ── supabase/schemas/students/functions/link_lifecycle.sql
 -- ===================================================
@@ -7159,6 +7343,27 @@ begin
     end if;
   end loop;
 
+  -- A pass that ended in the last day (owner, 2026-12-06: one pass at a
+  -- time, so the learner renews once it ends): told once, unless another
+  -- pass carries on after it.
+  for v_row in
+    select s.id, s.user_id, s.ends_at, sc.name as school_name
+      from public.learner_subscriptions as s
+      join public.learner_tracks as t on t.id = s.track_id
+      left join public.schools as sc on sc.id = t.school_id
+     where s.status = 'active'
+       and s.ends_at >= p_now - interval '1 day' and s.ends_at < p_now
+       and not exists (select 1 from public.learner_subscriptions as later
+                        where later.track_id = s.track_id and later.status = 'active'
+                          and later.ends_at > s.ends_at)
+  loop
+    if private.notify(v_row.user_id, 'pass_ended', null,
+                      jsonb_strip_nulls(jsonb_build_object('school', v_row.school_name, 'ends', v_row.ends_at)),
+                      '/pass', 'pass-ended:' || v_row.id::text) is not null then
+      v_count := v_count + 1;
+    end if;
+  end loop;
+
   -- A school's deal ending within 30 days (owner, 2026-12-03): its owner
   -- and DriveRush staff, once per deal, while it is the school's latest (a
   -- newer deal already set says nothing). Only deals ending in the window.
@@ -8776,6 +8981,9 @@ comment on function public.school_add_students(uuid, text[]) is
 --   writable        progress on the chosen track may be saved (the own track
 --                   always; a school track while its pass runs)
 --   other_running   another track has a pass running (to offer a switch)
+--   pass_starts_at  when the pass running now on the chosen track started
+--                   (null when none runs), so the app shows how much of it
+--                   is left (a month or three, owner 2026-12-06)
 -- pending_invites counts schools waiting for the learner (not declined).
 --
 -- Access:  authenticated (the learner)
@@ -8795,7 +9003,8 @@ returns table (
   chosen_track_id uuid,
   own_track_id uuid,
   writable boolean,
-  other_running boolean
+  other_running boolean,
+  pass_starts_at timestamptz
 )
 language plpgsql
 stable
@@ -8812,6 +9021,7 @@ declare
   v_ends timestamptz;
   v_other boolean;
   v_pending integer;
+  v_started timestamptz;
 begin
   if v_uid is null then
     raise exception 'forbidden' using errcode = '42501';
@@ -8831,6 +9041,11 @@ begin
 
   v_running := v_track.id is not null and private.track_running(v_track.id);
   v_ends := case when v_track.id is not null then private.track_pass_ends_at(v_track.id) end;
+  if v_running then
+    select min(s.starts_at) into v_started from public.learner_subscriptions as s
+     where s.track_id = v_track.id and s.status = 'active'
+       and s.starts_at <= now() and s.ends_at > now();
+  end if;
   select exists (
     select 1 from public.learner_tracks as t
      where t.user_id = v_uid and t.id is distinct from v_track.id and private.track_running(t.id)
@@ -8851,7 +9066,7 @@ begin
     v_ends, v_pending, v_running, v_ends,
     v_track.id, v_own,
     v_track.id is null or v_track.school_id is null or v_running,
-    v_other;
+    v_other, v_started;
 end;
 $$;
 
@@ -8872,7 +9087,8 @@ returns table (
   chosen_track_id uuid,
   own_track_id uuid,
   writable boolean,
-  other_running boolean
+  other_running boolean,
+  pass_starts_at timestamptz
 )
 language sql
 stable
@@ -9396,11 +9612,14 @@ comment on function public.school_enrol_self_joined(uuid) is
 -- ===================================================
 -- FUNCTIONS: a learner buys a pass (Paystack)
 -- ===================================================
--- Owner, 2026-11-25. Three plans (reference rows in
--- migrations/*_reference_plans.sql):
---   learner_pass       KES 1,200 for 60 days, all to DriveRush (owner,
---                      2026-12-03)
---   school_pass        the school's own price for 60 days, no ceiling (owner,
+-- Owner, 2026-11-25. Three plans on sale (reference rows in
+-- migrations/*_reference_plans.sql; every pass is a calendar month or
+-- three, owner 2026-12-06):
+--   learner_pass       a month, all to DriveRush: the price the su set, or
+--                      the su's live price offer (pricing.sql,
+--                      private.current_price), such as KES 10 at launch
+--   learner_pass_3m    three months, the same way
+--   school_pass        the school's own price for a month, no ceiling (owner,
 --                      2026-11-26); DriveRush keeps the share of the school's
 --                      deal (owner, 2026-12-03: KES 50 to 800, set by staff,
 --                      private.deal_share), the rest settles to the school's
@@ -9408,17 +9627,15 @@ comment on function public.school_enrol_self_joined(uuid) is
 --                      The price is at least the share plus
 --                      limits.min_school_share_kes (50),
 --                      private.school_min_price(school)
---   learner_extension  KES 300 for 30 days, all to DriveRush, for a learner
---                      whose own track has had a pass (the extension is for
---                      the own track only; a school track renews at the
---                      school's price)
+-- The 30-day extension is gone (owner, 2026-12-06).
 --
--- Every pass belongs to one of the learner's tracks (owner, 2026-11-30): a
--- learner pass or extension to their own track, a school pass to their track
--- for that school (made at the first payment, as a copy of the progress they
--- were on). Passes on different tracks run in parallel from purchase; on the
--- same track a new pass starts when the running one ends. Paying a school's
--- pass is how a learner joins it.
+-- Every pass belongs to one of the learner's tracks (owner, 2026-11-30): an
+-- own pass to their own track, a school pass to their track for that school
+-- (made at the first payment, as a copy of the progress they were on).
+-- Passes on different tracks run in parallel. One pass at a time per track
+-- (owner, 2026-12-06): no buying again while time runs on that track (a
+-- pass, free time or a referral's days); they renew once it ends. Paying a
+-- school's pass is how a learner joins it.
 --
 -- The flow: start_pass_checkout (learner session) writes a pending payment
 -- with the amounts fixed; the server sends the learner to Paystack with our
@@ -9530,7 +9747,11 @@ $$;
 -- 2026-12-05), else the link's branch, else the school's first open branch
 -- (oldest, then by name), which the school sees was assigned and can move
 -- them from. The school must be public and take payments. A learner the school
--- did not bring pays the self-enrolment fee on top (self_enrolment.sql). A call that matches a try of the last 30 minutes still
+-- did not bring pays the self-enrolment fee on top (self_enrolment.sql). An
+-- own pass costs its price now (private.current_price: the su's live offer,
+-- else the list price). The pass's length and list price are fixed on the
+-- payment too. Refused (pass_running) while time still runs on the track the
+-- pass would go on: one pass at a time per track (owner, 2026-12-06). A call that matches a try of the last 30 minutes still
 -- waiting (same pass, school, branch and amount) answers that try again,
 -- with its checkout page; otherwise it is a new try with a new reference, at
 -- most checkout_hourly_cap() an hour.
@@ -9573,6 +9794,10 @@ declare
   v_cover integer := 0;
   v_ref text := 'dr_' || replace(gen_random_uuid()::text, '-', '');
   v_payment_id uuid;
+  v_list integer;
+  v_offer uuid;
+  v_track uuid;
+  v_ends timestamptz;
 begin
   if v_uid is null then
     raise exception 'forbidden' using errcode = '42501';
@@ -9586,17 +9811,9 @@ begin
 
   select * into v_plan from public.plans as p
    where p.code = p_plan_code and p.is_active and p.audience = 'learner'
-     and p.code in ('learner_pass', 'school_pass', 'learner_extension');
+     and (p.code = 'school_pass' or p.code = any (private.own_pass_codes()));
   if v_plan.id is null then
     raise exception 'unknown_plan' using errcode = 'P0001';
-  end if;
-
-  -- The extension is for the learner's own track, once it has had a pass.
-  if v_plan.code = 'learner_extension'
-     and not exists (select 1 from public.learner_subscriptions as s
-                       join public.learner_tracks as t on t.id = s.track_id and t.school_id is null
-                      where s.user_id = v_uid and s.status = 'active') then
-    raise exception 'extension_not_allowed' using errcode = 'P0001';
   end if;
 
   if v_plan.code = 'school_pass' then
@@ -9675,8 +9892,21 @@ begin
       v_share := v_share + v_fee - v_cover;
     end if;
   else
-    v_amount := v_plan.price_kes;
-    v_share := v_plan.price_kes;
+    select c.price_kes, c.list_price_kes, c.offer_id into v_amount, v_list, v_offer
+      from private.current_price(v_plan.id) as c;
+    v_share := v_amount;
+  end if;
+
+  -- One pass at a time per track (owner, 2026-12-06): the learner renews
+  -- once what runs on that track has ended.
+  select t.id into v_track from public.learner_tracks as t
+   where t.user_id = v_uid and t.school_id is not distinct from v_school.id;
+  if v_track is not null then
+    v_ends := private.track_pass_ends_at(v_track);
+    if v_ends > now() then
+      raise exception 'pass_running' using errcode = 'P0001',
+        detail = to_char(v_ends at time zone 'Africa/Nairobi', 'YYYY-MM-DD"T"HH24:MI:SS');
+    end if;
   end if;
 
   select * into v_again from public.payments as p
@@ -9704,10 +9934,11 @@ begin
   insert into public.payments (
     payer_user_id, school_id, branch_id, plan_id, amount_kes,
     driverush_share_kes, school_share_kes, self_enrol_fee_kes, self_enrol_cover_kes,
-    branch_picked, provider, provider_ref
+    branch_picked, period, list_price_kes, price_offer_id, provider, provider_ref
   ) values (
     v_uid, v_school.id, v_branch_id, v_plan.id, v_amount,
-    v_share, v_amount - v_share, v_fee, v_cover, v_branch_picked, 'paystack', v_ref
+    v_share, v_amount - v_share, v_fee, v_cover, v_branch_picked,
+    v_plan.period, v_list, v_offer, 'paystack', v_ref
   )
   returning id into v_payment_id;
 
@@ -9720,8 +9951,11 @@ $$;
 -- pass to its track (owner, 2026-11-30). A learner pass or extension goes on
 -- the learner's own track; a school pass on their track for that school,
 -- made now if it is the first, as a copy of the board progress they were on.
--- On the same track the pass starts when the running one ends; other
--- tracks are not touched. A school pass enrols the learner with that school
+-- Checkout refuses a pass while one runs on its track, so it starts now;
+-- should two checkouts both be paid (two tabs), the money is never refused:
+-- the second starts when the first ends, and the su's audit trail says so
+-- (settled_while_running). Other tracks are not touched. The pass runs for
+-- the length fixed at checkout. A school pass enrols the learner with that school
 -- (their invite, or a new enrolment). The new pass's track becomes the
 -- chosen one. A learner a friend invited earns that friend 7 free days
 -- (private.reward_referral, once per friend). Returns the pass. Settling
@@ -9798,7 +10032,12 @@ begin
   select greatest(now(), coalesce(max(s.ends_at), now())) into v_start
     from public.learner_subscriptions as s
    where s.track_id = v_track_id and s.status = 'active' and s.ends_at > now();
-  v_end := v_start + v_plan.period;
+  v_end := v_start + coalesce(v_pay.period, v_plan.period);
+  if v_start > now() then
+    perform private.platform_audit('settled_while_running', jsonb_build_object(
+      'payment_id', v_pay.id, 'track_id', v_track_id, 'starts_at', v_start, 'ends_at', v_end),
+      v_pay.payer_user_id, v_pay.payer_user_id);
+  end if;
 
   insert into public.learner_subscriptions (user_id, track_id, plan_id, starts_at, ends_at, source, payment_id)
   values (v_pay.payer_user_id, v_track_id, v_plan.id, v_start, v_end, 'payment', v_pay.id)
@@ -10097,6 +10336,511 @@ comment on function private.fail_payment(text, jsonb) is
   'Payment flow: marks a pending payment failed.';
 comment on function private.refund_payment(text, jsonb) is
   'Payment flow: marks a payment refunded and cancels its pass. Idempotent.';
+
+-- ── supabase/schemas/billing/functions/pricing.sql
+-- ===================================================
+-- FUNCTIONS: prices the DriveRush su runs (owner, 2026-12-06)
+-- ===================================================
+-- The su changes DriveRush's own pass prices, the school pass's terms (the
+-- self-enrolment fee, a new school's deal, the school's margin), runs price
+-- offers on the own passes (the launch's KES 10 month), and gives learners
+-- free time, all from the console's Pricing page, never by a release. Every
+-- change is a row in platform_audit_events. A school's own price is never
+-- touched here: it is its owner's (school_set_pass_price).
+--
+-- Checkout reads the price through private.current_price, so a change
+-- applies to the next checkout; a payment already started keeps its amount
+-- and length (payments.amount_kes, payments.period).
+
+-- DriveRush's own passes: the plans the su prices and runs offers on.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: current_price, pass_prices, start_pass_checkout, admin_set_plan_price, admin_create_price_offer
+create or replace function private.own_pass_codes()
+returns text[]
+language sql
+immutable
+set search_path = ''
+as $$
+  select array['learner_pass', 'learner_pass_3m'];
+$$;
+
+-- The price of a plan right now: its live offer's, else its own. With the
+-- list price and the offer, so checkout keeps both on the payment.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: start_pass_checkout, pass_prices
+create or replace function private.current_price(p_plan_id uuid)
+returns table (price_kes integer, list_price_kes integer, offer_id uuid)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(o.price_kes, p.price_kes), p.price_kes, o.id
+    from public.plans as p
+    left join lateral (
+      select po.id, po.price_kes from public.price_offers as po
+       where po.plan_id = p.id and po.stopped_at is null
+         and po.starts_at <= now() and (po.ends_at is null or po.ends_at > now())
+       order by po.starts_at desc
+       limit 1
+    ) as o on true
+   where p.id = p_plan_id;
+$$;
+
+-- DriveRush's own passes on sale now, for anyone (the /pass page, the offer
+-- banner, the ad landing page): each with its length, list price, the price
+-- today and the live offer if any.
+--
+-- Access:  anon (public prices)
+-- Guard:   public (prices only)
+-- Callers: /pass, /api/pass-offer, /start (server)
+create or replace function private.pass_prices()
+returns table (
+  code text,
+  name text,
+  months integer,
+  list_price_kes integer,
+  price_kes integer,
+  offer_id uuid,
+  offer_label text,
+  offer_starts_at timestamptz,
+  offer_ends_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p.code, p.name,
+         (extract(year from p.period) * 12 + extract(month from p.period))::integer,
+         c.list_price_kes, c.price_kes, c.offer_id, o.label, o.starts_at, o.ends_at
+    from public.plans as p
+    cross join lateral private.current_price(p.id) as c
+    left join public.price_offers as o on o.id = c.offer_id
+   where p.code = any (private.own_pass_codes()) and p.is_active
+   order by p.period;
+$$;
+
+-- The su sets the list price of one of DriveRush's own passes (KES 1 to
+-- 100,000). A live offer keeps its own price.
+--
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (private.is_su)
+-- Callers: DriveRush console Pricing page (session)
+create or replace function private.admin_set_plan_price(p_code text, p_price_kes integer)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_plan public.plans;
+begin
+  if not private.is_su() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  select * into v_plan from public.plans as p
+   where p.code = p_code and p.code = any (private.own_pass_codes())
+   for update;
+  if v_plan.id is null then
+    raise exception 'unknown_plan' using errcode = 'P0001';
+  end if;
+  if p_price_kes is null or p_price_kes not between 1 and 100000 then
+    raise exception 'bad_price' using errcode = 'P0001';
+  end if;
+  if p_price_kes = v_plan.price_kes then
+    return;
+  end if;
+  update public.plans set price_kes = p_price_kes where id = v_plan.id;
+  perform private.platform_audit('plan_price_set', jsonb_build_object(
+    'plan', v_plan.code, 'from', v_plan.price_kes, 'to', p_price_kes));
+end;
+$$;
+
+-- The su sets the school pass's terms: the self-enrolment fee and the part of
+-- it left with the school for Paystack's fee, a new school's first deal, the
+-- least a school keeps above its deal (its price floor is deal + that), and a
+-- deal's term in months. A school priced under a new floor stops selling
+-- until its owner sets a new price, as with a new deal.
+--
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (private.is_su)
+-- Callers: DriveRush console Pricing page (session)
+create or replace function private.admin_set_school_pass_terms(
+  p_self_enrol_fee_kes integer,
+  p_self_enrol_cover_kes integer,
+  p_default_share_kes integer,
+  p_min_school_share_kes integer,
+  p_deal_months integer
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_plan public.plans;
+  v_limits jsonb;
+begin
+  if not private.is_su() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_self_enrol_fee_kes is null or p_self_enrol_fee_kes not between 0 and 5000
+     or p_self_enrol_cover_kes is null or p_self_enrol_cover_kes not between 0 and p_self_enrol_fee_kes
+     or p_default_share_kes is null or p_default_share_kes not between 50 and 800
+     or p_min_school_share_kes is null or p_min_school_share_kes not between 20 and 1000
+     or p_deal_months is null or p_deal_months not between 1 and 24 then
+    raise exception 'bad_terms' using errcode = 'P0001';
+  end if;
+  select * into v_plan from public.plans as p where p.code = 'school_pass' for update;
+  if v_plan.id is null then
+    raise exception 'unknown_plan' using errcode = 'P0001';
+  end if;
+  v_limits := v_plan.limits || jsonb_build_object(
+    'self_enrol_fee_kes', p_self_enrol_fee_kes,
+    'self_enrol_paystack_cover_kes', p_self_enrol_cover_kes,
+    'default_share_kes', p_default_share_kes,
+    'min_school_share_kes', p_min_school_share_kes,
+    'deal_months', p_deal_months);
+  if v_limits = v_plan.limits then
+    return;
+  end if;
+  update public.plans set limits = v_limits where id = v_plan.id;
+  perform private.platform_audit('school_pass_terms_set', jsonb_build_object(
+    'from', v_plan.limits, 'to', v_limits));
+end;
+$$;
+
+-- The su runs a price on one of DriveRush's own passes, from p_starts_at
+-- (now when null) to p_ends_at (until stopped when null). Below the list
+-- price, and never overlapping another offer on the same pass that has not
+-- ended or been stopped. Returns the offer.
+--
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (private.is_su)
+-- Callers: DriveRush console Pricing page (session)
+create or replace function private.admin_create_price_offer(
+  p_plan_code text,
+  p_price_kes integer,
+  p_label text,
+  p_starts_at timestamptz default null,
+  p_ends_at timestamptz default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_plan public.plans;
+  v_start timestamptz := greatest(coalesce(p_starts_at, now()), now());
+  v_label text := btrim(p_label);
+  v_id uuid;
+begin
+  if not private.is_su() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  select * into v_plan from public.plans as p
+   where p.code = p_plan_code and p.code = any (private.own_pass_codes()) and p.is_active
+   for update;
+  if v_plan.id is null then
+    raise exception 'unknown_plan' using errcode = 'P0001';
+  end if;
+  if p_price_kes is null or p_price_kes < 1 or p_price_kes >= v_plan.price_kes then
+    raise exception 'bad_price' using errcode = 'P0001';
+  end if;
+  if v_label is null or char_length(v_label) not between 2 and 40 then
+    raise exception 'bad_label' using errcode = 'P0001';
+  end if;
+  if p_ends_at is not null and p_ends_at <= v_start then
+    raise exception 'bad_window' using errcode = 'P0001';
+  end if;
+  if exists (
+    select 1 from public.price_offers as o
+     where o.plan_id = v_plan.id and o.stopped_at is null
+       and (o.ends_at is null or o.ends_at > now())
+       and tstzrange(o.starts_at, o.ends_at) && tstzrange(v_start, p_ends_at)
+  ) then
+    raise exception 'offer_overlaps' using errcode = 'P0001';
+  end if;
+
+  insert into public.price_offers (plan_id, price_kes, label, starts_at, ends_at, created_by)
+  values (v_plan.id, p_price_kes, v_label, v_start, p_ends_at, auth.uid())
+  returning id into v_id;
+  perform private.platform_audit('price_offer_created', jsonb_build_object(
+    'offer_id', v_id, 'plan', v_plan.code, 'price_kes', p_price_kes,
+    'list_price_kes', v_plan.price_kes, 'starts_at', v_start, 'ends_at', p_ends_at));
+  return v_id;
+end;
+$$;
+
+-- The su stops an offer now (a scheduled one never starts). Stopping twice
+-- changes nothing.
+--
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (private.is_su)
+-- Callers: DriveRush console Pricing page (session)
+create or replace function private.admin_stop_price_offer(p_offer_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_offer public.price_offers;
+begin
+  if not private.is_su() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  select * into v_offer from public.price_offers where id = p_offer_id for update;
+  if v_offer.id is null then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  if v_offer.stopped_at is not null or (v_offer.ends_at is not null and v_offer.ends_at <= now()) then
+    return;
+  end if;
+  update public.price_offers set stopped_at = now(), stopped_by = auth.uid() where id = p_offer_id;
+  perform private.platform_audit('price_offer_stopped', jsonb_build_object(
+    'offer_id', p_offer_id, 'price_kes', v_offer.price_kes,
+    'started', v_offer.starts_at <= now()));
+end;
+$$;
+
+-- The su gives a learner free time on their own track (influencers, an ad's
+-- winners, a support fix): p_months and p_days, added after any time already
+-- running there, with a note saying why. Free time is a pass like any other
+-- (source grant) but never counts as a sale. If the learner's chosen track
+-- has nothing running, their own track is chosen, so the time is used.
+-- Returns the pass.
+--
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (private.is_su)
+-- Callers: DriveRush console learner page (session)
+create or replace function private.admin_grant_time(
+  p_user_id uuid,
+  p_months integer,
+  p_days integer,
+  p_note text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_track uuid;
+  v_chosen uuid;
+  v_start timestamptz;
+  v_end timestamptz;
+  v_note text := btrim(p_note);
+  v_sub uuid;
+begin
+  if not private.is_su() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if coalesce(p_months, 0) not between 0 and 12 or coalesce(p_days, 0) not between 0 and 90
+     or coalesce(p_months, 0) + coalesce(p_days, 0) = 0 then
+    raise exception 'bad_length' using errcode = 'P0001';
+  end if;
+  if v_note is null or char_length(v_note) not between 2 and 200 then
+    raise exception 'bad_note' using errcode = 'P0001';
+  end if;
+  if not exists (select 1 from public.profiles as p where p.id = p_user_id) then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+
+  v_track := private.ensure_own_track(p_user_id);
+  -- One grant at a time per track queues behind what runs.
+  perform 1 from public.learner_tracks where id = v_track for update;
+  select greatest(now(), coalesce(max(s.ends_at), now())) into v_start
+    from public.learner_subscriptions as s
+   where s.track_id = v_track and s.status = 'active' and s.ends_at > now();
+  v_end := v_start + make_interval(months => coalesce(p_months, 0), days => coalesce(p_days, 0));
+
+  insert into public.learner_subscriptions (user_id, track_id, plan_id, starts_at, ends_at, source)
+  select p_user_id, v_track, p.id, v_start, v_end, 'grant'
+    from public.plans as p where p.code = 'staff_grant'
+  returning id into v_sub;
+  if v_sub is null then
+    raise exception 'unknown_plan' using errcode = 'P0001';
+  end if;
+
+  v_chosen := private.chosen_track_id(p_user_id);
+  if v_chosen is distinct from v_track and not private.track_running(v_chosen) then
+    update public.learner_tracks set chosen_at = clock_timestamp() where id = v_track;
+  end if;
+
+  perform private.platform_audit('time_granted', jsonb_build_object(
+    'subscription_id', v_sub, 'months', coalesce(p_months, 0), 'days', coalesce(p_days, 0),
+    'starts_at', v_start, 'ends_at', v_end, 'note', v_note), p_user_id);
+  return v_sub;
+end;
+$$;
+
+-- ── public wrappers ──────────────────────────────────────────────────────
+
+-- Access:  anon (public prices)
+-- Guard:   public (the private body returns prices only)
+-- Callers: /pass, /api/pass-offer, /start (server)
+create or replace function public.pass_prices()
+returns table (
+  code text,
+  name text,
+  months integer,
+  list_price_kes integer,
+  price_kes integer,
+  offer_id uuid,
+  offer_label text,
+  offer_starts_at timestamptz,
+  offer_ends_at timestamptz
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.pass_prices();
+$$;
+
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (the private body checks private.is_su)
+-- Callers: DriveRush console Pricing page (session)
+create or replace function public.admin_set_plan_price(p_code text, p_price_kes integer)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.admin_set_plan_price(p_code, p_price_kes);
+$$;
+
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (the private body checks private.is_su)
+-- Callers: DriveRush console Pricing page (session)
+create or replace function public.admin_set_school_pass_terms(
+  p_self_enrol_fee_kes integer,
+  p_self_enrol_cover_kes integer,
+  p_default_share_kes integer,
+  p_min_school_share_kes integer,
+  p_deal_months integer
+)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.admin_set_school_pass_terms(p_self_enrol_fee_kes, p_self_enrol_cover_kes,
+    p_default_share_kes, p_min_school_share_kes, p_deal_months);
+$$;
+
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (the private body checks private.is_su)
+-- Callers: DriveRush console Pricing page (session)
+create or replace function public.admin_create_price_offer(
+  p_plan_code text,
+  p_price_kes integer,
+  p_label text,
+  p_starts_at timestamptz default null,
+  p_ends_at timestamptz default null
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.admin_create_price_offer(p_plan_code, p_price_kes, p_label, p_starts_at, p_ends_at);
+$$;
+
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (the private body checks private.is_su)
+-- Callers: DriveRush console Pricing page (session)
+create or replace function public.admin_stop_price_offer(p_offer_id uuid)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.admin_stop_price_offer(p_offer_id);
+$$;
+
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (the private body checks private.is_su)
+-- Callers: DriveRush console learner page (session)
+create or replace function public.admin_grant_time(
+  p_user_id uuid,
+  p_months integer,
+  p_days integer,
+  p_note text
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.admin_grant_time(p_user_id, p_months, p_days, p_note);
+$$;
+
+revoke all on function private.own_pass_codes() from public;
+revoke all on function private.current_price(uuid) from public;
+revoke all on function private.pass_prices() from public;
+revoke all on function public.pass_prices() from public;
+revoke all on function private.admin_set_plan_price(text, integer) from public;
+revoke all on function public.admin_set_plan_price(text, integer) from public;
+revoke all on function private.admin_set_school_pass_terms(integer, integer, integer, integer, integer) from public;
+revoke all on function public.admin_set_school_pass_terms(integer, integer, integer, integer, integer) from public;
+revoke all on function private.admin_create_price_offer(text, integer, text, timestamptz, timestamptz) from public;
+revoke all on function public.admin_create_price_offer(text, integer, text, timestamptz, timestamptz) from public;
+revoke all on function private.admin_stop_price_offer(uuid) from public;
+revoke all on function public.admin_stop_price_offer(uuid) from public;
+revoke all on function private.admin_grant_time(uuid, integer, integer, text) from public;
+revoke all on function public.admin_grant_time(uuid, integer, integer, text) from public;
+grant execute on function private.own_pass_codes() to service_role;
+grant execute on function private.current_price(uuid) to service_role;
+grant execute on function private.pass_prices() to service_role;
+grant execute on function public.pass_prices() to service_role;
+grant execute on function private.admin_set_plan_price(text, integer) to service_role;
+grant execute on function public.admin_set_plan_price(text, integer) to service_role;
+grant execute on function private.admin_set_school_pass_terms(integer, integer, integer, integer, integer) to service_role;
+grant execute on function public.admin_set_school_pass_terms(integer, integer, integer, integer, integer) to service_role;
+grant execute on function private.admin_create_price_offer(text, integer, text, timestamptz, timestamptz) to service_role;
+grant execute on function public.admin_create_price_offer(text, integer, text, timestamptz, timestamptz) to service_role;
+grant execute on function private.admin_stop_price_offer(uuid) to service_role;
+grant execute on function public.admin_stop_price_offer(uuid) to service_role;
+grant execute on function private.admin_grant_time(uuid, integer, integer, text) to service_role;
+grant execute on function public.admin_grant_time(uuid, integer, integer, text) to service_role;
+
+comment on function private.own_pass_codes() is
+  'The plan codes of DriveRush''s own passes (priced by the su, open to price offers).';
+comment on function private.current_price(uuid) is
+  'A plan''s price now: its live offer''s, else its own; with the list price and the offer.';
+comment on function private.pass_prices() is
+  'DriveRush''s own passes on sale: length, list price, today''s price and the live offer.';
+comment on function public.pass_prices() is
+  'DriveRush''s own passes on sale: length, list price, today''s price and the live offer.';
+comment on function private.admin_set_plan_price(text, integer) is
+  'su: sets the list price of one of DriveRush''s own passes.';
+comment on function public.admin_set_plan_price(text, integer) is
+  'su: sets the list price of one of DriveRush''s own passes.';
+comment on function private.admin_set_school_pass_terms(integer, integer, integer, integer, integer) is
+  'su: sets the school pass''s terms (self-enrolment fee and cover, default deal, school margin, deal months).';
+comment on function public.admin_set_school_pass_terms(integer, integer, integer, integer, integer) is
+  'su: sets the school pass''s terms (self-enrolment fee and cover, default deal, school margin, deal months).';
+comment on function private.admin_create_price_offer(text, integer, text, timestamptz, timestamptz) is
+  'su: runs a price offer on an own pass for a window; no overlaps.';
+comment on function public.admin_create_price_offer(text, integer, text, timestamptz, timestamptz) is
+  'su: runs a price offer on an own pass for a window; no overlaps.';
+comment on function private.admin_stop_price_offer(uuid) is
+  'su: stops a price offer now.';
+comment on function public.admin_stop_price_offer(uuid) is
+  'su: stops a price offer now.';
+comment on function private.admin_grant_time(uuid, integer, integer, text) is
+  'su: gives a learner free time on their own track, after what runs.';
+comment on function public.admin_grant_time(uuid, integer, integer, text) is
+  'su: gives a learner free time on their own track, after what runs.';
 
 -- ── supabase/schemas/billing/functions/school_passes.sql
 -- ===================================================
@@ -14967,6 +15711,36 @@ begin
 end;
 $$;
 
+-- Which ad or campaign first brought a learner (owner, 2026-12-06), from
+-- their learner_acquisition row: a Meta or TikTok ad (its click id, or a paid
+-- medium on that network), any other tagged link (a campaign), else direct.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: admin_conversion
+create or replace function private.acquisition_channel(p_row public.learner_acquisition)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when p_row.user_id is null then 'direct'
+    when p_row.click_id = 'fbclid'
+      or (p_row.utm_source in ('facebook', 'instagram', 'meta', 'fb', 'ig')
+          and p_row.utm_medium ~ '(paid|cpc|ads|ppc)') then 'ads_meta'
+    when p_row.click_id = 'ttclid'
+      or (p_row.utm_source = 'tiktok' and p_row.utm_medium ~ '(paid|cpc|ads|ppc)') then 'ads_tiktok'
+    when p_row.utm_source is not null then 'campaign'
+    else 'direct'
+  end;
+$$;
+
+revoke all on function private.acquisition_channel(public.learner_acquisition) from public;
+grant execute on function private.acquisition_channel(public.learner_acquisition) to service_role;
+comment on function private.acquisition_channel(public.learner_acquisition) is
+  'The channel a learner''s first tagged visit names: ads_meta, ads_tiktok, campaign or direct.';
+
 -- How learners become paying ones, for staff, over the last p_days days:
 --   funnel    this period's new learners, and how far each got: started a
 --             level or lesson, saw an offer (a wall or an offer card:
@@ -15048,11 +15822,21 @@ begin
                             and l.status in ('active', 'ended')
                           order by l.starts_at desc nulls last limit 1), 'school_invite')
              when pr.referred_by is not null then 'friend'
-             else 'direct'
+             else private.acquisition_channel(ac)
            end as channel
       from public.payments as py
       left join public.profiles as pr on pr.id = py.payer_user_id
+      left join public.learner_acquisition as ac on ac.user_id = py.payer_user_id
      where py.status = 'succeeded' and py.settled_at >= v_from
+  ),
+  -- Sign-ups and buyers by the campaign that first brought them (owner,
+  -- 2026-12-06: which ad is worth its money).
+  tagged as (
+    select ac.utm_source, ac.utm_campaign, private.acquisition_channel(ac) as channel, l.id,
+           exists (select 1 from public.payments as py
+                    where py.payer_user_id = l.id and py.status in ('succeeded', 'refunded')) as paid
+      from learners as l
+      join public.learner_acquisition as ac on ac.user_id = l.id
   )
   select jsonb_build_object(
     'days', v_days,
@@ -15085,8 +15869,17 @@ begin
                'passes', (select count(*) from sales where sales.channel = k.channel),
                'revenue_kes', (select coalesce(sum(amount_kes), 0) from sales where sales.channel = k.channel))
              order by k.ord)
-        from unnest(array['school_invite', 'school_bulk', 'school_code', 'friend', 'direct'])
+        from unnest(array['school_invite', 'school_bulk', 'school_code', 'friend',
+                           'ads_meta', 'ads_tiktok', 'campaign', 'direct'])
              with ordinality as k(channel, ord)),
+    'campaigns', coalesce((
+      select jsonb_agg(x order by (x ->> 'signups')::integer desc, x ->> 'source', x ->> 'campaign')
+        from (select jsonb_build_object('source', coalesce(t.utm_source, '(none)'),
+                       'campaign', coalesce(t.utm_campaign, '(none)'), 'channel', min(t.channel),
+                       'signups', count(*), 'buyers', count(*) filter (where t.paid)) as x
+                from tagged as t
+               group by t.utm_source, t.utm_campaign
+               limit 30) as c), '[]'::jsonb),
     'checkouts', (
       select jsonb_build_object(
                'started', count(*),
@@ -17860,6 +18653,91 @@ comment on function private.profile_by_username(text) is
 comment on function public.profile_by_username(text) is
   'A learner''s profile page: in full when public or the caller may see them, else a lock and a masked username.';
 
+-- ── supabase/schemas/profiles/functions/record_acquisition.sql
+-- ===================================================
+-- FUNCTION: record_acquisition
+-- ===================================================
+-- The signed-in learner's first tagged visit (owner, 2026-12-06), saved once:
+-- the /welcome action reads the `dr_src` cookie and hands it here. A second
+-- call changes nothing (first touch wins). Values are trimmed to their
+-- limits; an empty source saves nothing.
+--
+-- Access:  authenticated (the learner)
+-- Guard:   self (writes only auth.uid()'s own row)
+-- Callers: /welcome action (server, learner session)
+create or replace function private.record_acquisition(
+  p_source text,
+  p_medium text default null,
+  p_campaign text default null,
+  p_content text default null,
+  p_click_id text default null,
+  p_landing_path text default null,
+  p_first_seen_at timestamptz default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_path text := nullif(btrim(p_landing_path), '');
+begin
+  if v_uid is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if nullif(btrim(p_source), '') is null and p_click_id is null then
+    return;
+  end if;
+  if v_path is not null and (v_path !~ '^/' or char_length(v_path) > 200) then
+    v_path := null;
+  end if;
+  insert into public.learner_acquisition (user_id, utm_source, utm_medium, utm_campaign, utm_content,
+                                          click_id, landing_path, first_seen_at)
+  values (v_uid,
+          left(nullif(lower(btrim(p_source)), ''), 80),
+          left(nullif(lower(btrim(p_medium)), ''), 80),
+          left(nullif(btrim(p_campaign), ''), 120),
+          left(nullif(btrim(p_content), ''), 120),
+          case when p_click_id in ('fbclid', 'ttclid', 'gclid') then p_click_id end,
+          v_path,
+          case when p_first_seen_at <= now() and p_first_seen_at > now() - interval '60 days'
+               then p_first_seen_at end)
+  on conflict (user_id) do nothing;
+end;
+$$;
+
+-- Access:  authenticated (the learner)
+-- Guard:   self (the private body writes only auth.uid()'s own row)
+-- Callers: /welcome action (server, learner session)
+create or replace function public.record_acquisition(
+  p_source text,
+  p_medium text default null,
+  p_campaign text default null,
+  p_content text default null,
+  p_click_id text default null,
+  p_landing_path text default null,
+  p_first_seen_at timestamptz default null
+)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.record_acquisition(p_source, p_medium, p_campaign, p_content, p_click_id,
+                                    p_landing_path, p_first_seen_at);
+$$;
+
+revoke all on function private.record_acquisition(text, text, text, text, text, text, timestamptz) from public;
+revoke all on function public.record_acquisition(text, text, text, text, text, text, timestamptz) from public;
+grant execute on function private.record_acquisition(text, text, text, text, text, text, timestamptz) to service_role;
+grant execute on function public.record_acquisition(text, text, text, text, text, text, timestamptz) to service_role;
+
+comment on function private.record_acquisition(text, text, text, text, text, text, timestamptz) is
+  'Learner: saves how they first came (utm, ad click), once.';
+comment on function public.record_acquisition(text, text, text, text, text, text, timestamptz) is
+  'Learner: saves how they first came (utm, ad click), once.';
+
 -- ── supabase/schemas/referrals/functions/referrals.sql
 -- ===================================================
 -- FUNCTIONS: learner invites (referrals; owner, 2026-12-03)
@@ -18670,6 +19548,18 @@ create policy "profiles: read own or staff"
   on public.profiles for select to authenticated
   using (id = (select auth.uid()) or (select private.is_staff()));
 
+-- ===================================================
+-- ACCESS: public.learner_acquisition
+-- ===================================================
+-- Reads:  DriveRush staff (the growth page, through admin_conversion).
+-- Writes: No client: record_acquisition (the learner's own row, once).
+-- Grants: anon: none; authenticated: SELECT
+alter table public.learner_acquisition enable row level security;
+
+create policy "learner_acquisition: staff read"
+  on public.learner_acquisition for select to authenticated
+  using ((select private.is_staff()));
+
 -- ── supabase/schemas/profiles/rls/user_roles_rls.sql
 -- ===================================================
 -- ACCESS: public.user_roles
@@ -18838,7 +19728,8 @@ create policy "school_sponsorships: staff read"
 -- ACCESS: public.plans
 -- ===================================================
 -- Reads:  Anyone reads active plans (the pricing page); staff read all.
--- Writes: No client: a migration (reference rows).
+-- Writes: No client: a migration (the first rows), then the su's
+--         admin_set_plan_price and admin_set_school_pass_terms.
 -- Grants: anon: SELECT; authenticated: SELECT
 alter table public.plans enable row level security;
 
@@ -18940,6 +19831,19 @@ create policy "school_deals: school team or staff read"
   on public.school_deals for select to authenticated
   using ((select private.is_staff()) or school_id in (select private.my_school_ids()));
 
+-- ===================================================
+-- ACCESS: public.price_offers
+-- ===================================================
+-- Reads:  DriveRush staff (the console's Pricing page). Everyone else sees
+--         today's prices through pass_prices().
+-- Writes: No client: admin_create_price_offer, admin_stop_price_offer (su).
+-- Grants: anon: none; authenticated: SELECT
+alter table public.price_offers enable row level security;
+
+create policy "price_offers: staff read"
+  on public.price_offers for select to authenticated
+  using ((select private.is_staff()));
+
 -- ── supabase/schemas/students/rls/school_student_links_rls.sql
 -- ===================================================
 -- ACCESS: public.school_student_links
@@ -18997,6 +19901,19 @@ create policy "school_audit_events: owner, own actions or staff read"
     or (select private.is_staff())
     or school_id in (select private.my_owned_school_ids())
   );
+
+-- ===================================================
+-- ACCESS: public.platform_audit_events
+-- ===================================================
+-- Reads:  The DriveRush su (the console's Pricing page).
+-- Writes: No client, ever: private.platform_audit inside the function that
+--         made the change. No update or delete for anyone (append-only).
+-- Grants: anon: none; authenticated: SELECT
+alter table public.platform_audit_events enable row level security;
+
+create policy "platform_audit_events: su read"
+  on public.platform_audit_events for select to authenticated
+  using ((select private.is_su()));
 
 -- ── supabase/schemas/notifications/rls/notifications_rls.sql
 -- ===================================================
@@ -19558,6 +20475,10 @@ grant execute on function private.can_write_progress(uuid, text) to authenticate
 -- ── 3b. Anyone, guests included (public data only) ──────────────────────
 grant execute on function public.board_schools() to anon, authenticated;
 grant execute on function private.board_schools() to anon, authenticated;
+-- Today's prices of DriveRush's own passes (owner, 2026-12-06): /pass, the
+-- offer banner and the ad landing page, for guests too.
+grant execute on function public.pass_prices() to anon, authenticated;
+grant execute on function private.pass_prices() to anon, authenticated;
 -- Row level security helper for the public profile and livery policies.
 grant execute on function private.is_active_school(uuid) to anon, authenticated;
 -- The promotions shown now (exclusive liveries and ads; never the deal).
@@ -19762,6 +20683,18 @@ grant execute on function private.admin_review_bank(uuid, boolean, text) to auth
 grant execute on function public.admin_set_school_deal(uuid, integer, date, integer, text) to authenticated;
 grant execute on function private.admin_set_school_deal(uuid, integer, date, integer, text) to authenticated;
 grant execute on function public.admin_mark_deal_notified(uuid) to authenticated;
+grant execute on function public.record_acquisition(text, text, text, text, text, text, timestamptz) to authenticated;
+grant execute on function private.record_acquisition(text, text, text, text, text, text, timestamptz) to authenticated;
+grant execute on function public.admin_set_plan_price(text, integer) to authenticated;
+grant execute on function private.admin_set_plan_price(text, integer) to authenticated;
+grant execute on function public.admin_set_school_pass_terms(integer, integer, integer, integer, integer) to authenticated;
+grant execute on function private.admin_set_school_pass_terms(integer, integer, integer, integer, integer) to authenticated;
+grant execute on function public.admin_create_price_offer(text, integer, text, timestamptz, timestamptz) to authenticated;
+grant execute on function private.admin_create_price_offer(text, integer, text, timestamptz, timestamptz) to authenticated;
+grant execute on function public.admin_stop_price_offer(uuid) to authenticated;
+grant execute on function private.admin_stop_price_offer(uuid) to authenticated;
+grant execute on function public.admin_grant_time(uuid, integer, integer, text) to authenticated;
+grant execute on function private.admin_grant_time(uuid, integer, integer, text) to authenticated;
 grant execute on function private.admin_mark_deal_notified(uuid) to authenticated;
 grant execute on function public.admin_list_bank_requests() to authenticated;
 grant execute on function private.admin_list_bank_requests() to authenticated;
@@ -19895,7 +20828,7 @@ grant select on public.platform_daily_stats to authenticated;
 -- email comes from school_earnings): the pen test, 2026-11-28.
 grant select (id, school_id, branch_id, plan_id, amount_kes, driverush_share_kes,
               school_share_kes, fee_kes, self_enrol_fee_kes, self_enrol_cover_kes,
-              provider, provider_ref, status, created_at, settled_at)
+              period, list_price_kes, price_offer_id, provider, provider_ref, status, created_at, settled_at)
   on public.payments to authenticated;
 grant select on public.plans to authenticated;
 grant select on public.profiles to authenticated;
@@ -19910,6 +20843,9 @@ grant select on public.school_deals to authenticated;
 grant select on public.school_sponsorships to authenticated;
 grant select on public.school_student_links to authenticated;
 grant select on public.school_audit_events to authenticated;
+grant select on public.platform_audit_events to authenticated;
+grant select on public.price_offers to authenticated;
+grant select on public.learner_acquisition to authenticated;
 grant select on public.notification_kinds to authenticated;
 grant select on public.notifications to authenticated;
 grant select on public.notification_preferences to authenticated;

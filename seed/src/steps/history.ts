@@ -207,7 +207,7 @@ async function defineHelpers() {
       values (p_user, p_school, private.ensure_own_track(p_user))
       returning id into v_track;
       insert into public.learner_subscriptions (user_id, track_id, plan_id, starts_at, ends_at, source, payment_id)
-      values (p_user, v_track, v_plan, p_at, p_at + interval '60 days', 'payment', v_pay);
+      values (p_user, v_track, v_plan, p_at, p_at + interval '1 month', 'payment', v_pay);
       if v_link is null then
         insert into public.school_student_links (school_id, branch_id, email, user_id, status, starts_at,
                                                  source, added_at)
@@ -455,8 +455,8 @@ export async function seedHistory(root: string) {
        where sc.slug in ('kenya-driving-academy', 'rocky-driving-school') and s.ends_at > now()
     )
     update public.learner_subscriptions as s
-       set starts_at = now() - make_interval(days => (cur.n * 7 % 55)::int + 1),
-           ends_at = now() - make_interval(days => (cur.n * 7 % 55)::int + 1) + interval '60 days'
+       set starts_at = now() - make_interval(days => (cur.n * 7 % 27)::int + 1),
+           ends_at = now() - make_interval(days => (cur.n * 7 % 27)::int + 1) + interval '1 month'
       from cur where s.id = cur.id`;
   await sql`
     with first as (

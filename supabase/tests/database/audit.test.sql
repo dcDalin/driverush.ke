@@ -107,7 +107,9 @@ select is((select source::text || ':' || coalesce(added_by::text, 'nobody') from
             where user_id = (select id from solo)), 'school_code:nobody',
   'their link says school_code, and no one added them');
 
--- Renewing: one row, pass_renewed.
+-- Renewing: one row, pass_renewed (once the pass has ended: one at a time).
+update public.learner_subscriptions set starts_at = now() - interval '2 months', ends_at = now() - interval '1 day'
+ where user_id = (select id from solo) and track_id in (select id from public.learner_tracks where school_id = pg_temp.w('school_a')::uuid);
 select pg_temp.mark();
 select pg_temp.pay_as((select id::text from solo), 'AUDA', pg_temp.w('a2'));
 select is(((pg_temp.last()).action)::text, 'pass_renewed', 'paying again is pass_renewed');

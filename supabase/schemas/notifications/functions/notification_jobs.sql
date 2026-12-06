@@ -285,6 +285,27 @@ begin
     end if;
   end loop;
 
+  -- A pass that ended in the last day (owner, 2026-12-06: one pass at a
+  -- time, so the learner renews once it ends): told once, unless another
+  -- pass carries on after it.
+  for v_row in
+    select s.id, s.user_id, s.ends_at, sc.name as school_name
+      from public.learner_subscriptions as s
+      join public.learner_tracks as t on t.id = s.track_id
+      left join public.schools as sc on sc.id = t.school_id
+     where s.status = 'active'
+       and s.ends_at >= p_now - interval '1 day' and s.ends_at < p_now
+       and not exists (select 1 from public.learner_subscriptions as later
+                        where later.track_id = s.track_id and later.status = 'active'
+                          and later.ends_at > s.ends_at)
+  loop
+    if private.notify(v_row.user_id, 'pass_ended', null,
+                      jsonb_strip_nulls(jsonb_build_object('school', v_row.school_name, 'ends', v_row.ends_at)),
+                      '/pass', 'pass-ended:' || v_row.id::text) is not null then
+      v_count := v_count + 1;
+    end if;
+  end loop;
+
   -- A school's deal ending within 30 days (owner, 2026-12-03): its owner
   -- and DriveRush staff, once per deal, while it is the school's latest (a
   -- newer deal already set says nothing). Only deals ending in the window.

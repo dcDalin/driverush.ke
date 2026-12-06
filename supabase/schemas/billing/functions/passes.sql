@@ -1,11 +1,14 @@
 -- ===================================================
 -- FUNCTIONS: a learner buys a pass (Paystack)
 -- ===================================================
--- Owner, 2026-11-25. Three plans (reference rows in
--- migrations/*_reference_plans.sql):
---   learner_pass       KES 1,200 for 60 days, all to DriveRush (owner,
---                      2026-12-03)
---   school_pass        the school's own price for 60 days, no ceiling (owner,
+-- Owner, 2026-11-25. Three plans on sale (reference rows in
+-- migrations/*_reference_plans.sql; every pass is a calendar month or
+-- three, owner 2026-12-06):
+--   learner_pass       a month, all to DriveRush: the price the su set, or
+--                      the su's live price offer (pricing.sql,
+--                      private.current_price), such as KES 10 at launch
+--   learner_pass_3m    three months, the same way
+--   school_pass        the school's own price for a month, no ceiling (owner,
 --                      2026-11-26); DriveRush keeps the share of the school's
 --                      deal (owner, 2026-12-03: KES 50 to 800, set by staff,
 --                      private.deal_share), the rest settles to the school's
@@ -13,17 +16,15 @@
 --                      The price is at least the share plus
 --                      limits.min_school_share_kes (50),
 --                      private.school_min_price(school)
---   learner_extension  KES 300 for 30 days, all to DriveRush, for a learner
---                      whose own track has had a pass (the extension is for
---                      the own track only; a school track renews at the
---                      school's price)
+-- The 30-day extension is gone (owner, 2026-12-06).
 --
--- Every pass belongs to one of the learner's tracks (owner, 2026-11-30): a
--- learner pass or extension to their own track, a school pass to their track
--- for that school (made at the first payment, as a copy of the progress they
--- were on). Passes on different tracks run in parallel from purchase; on the
--- same track a new pass starts when the running one ends. Paying a school's
--- pass is how a learner joins it.
+-- Every pass belongs to one of the learner's tracks (owner, 2026-11-30): an
+-- own pass to their own track, a school pass to their track for that school
+-- (made at the first payment, as a copy of the progress they were on).
+-- Passes on different tracks run in parallel. One pass at a time per track
+-- (owner, 2026-12-06): no buying again while time runs on that track (a
+-- pass, free time or a referral's days); they renew once it ends. Paying a
+-- school's pass is how a learner joins it.
 --
 -- The flow: start_pass_checkout (learner session) writes a pending payment
 -- with the amounts fixed; the server sends the learner to Paystack with our
@@ -135,7 +136,11 @@ $$;
 -- 2026-12-05), else the link's branch, else the school's first open branch
 -- (oldest, then by name), which the school sees was assigned and can move
 -- them from. The school must be public and take payments. A learner the school
--- did not bring pays the self-enrolment fee on top (self_enrolment.sql). A call that matches a try of the last 30 minutes still
+-- did not bring pays the self-enrolment fee on top (self_enrolment.sql). An
+-- own pass costs its price now (private.current_price: the su's live offer,
+-- else the list price). The pass's length and list price are fixed on the
+-- payment too. Refused (pass_running) while time still runs on the track the
+-- pass would go on: one pass at a time per track (owner, 2026-12-06). A call that matches a try of the last 30 minutes still
 -- waiting (same pass, school, branch and amount) answers that try again,
 -- with its checkout page; otherwise it is a new try with a new reference, at
 -- most checkout_hourly_cap() an hour.
@@ -178,6 +183,10 @@ declare
   v_cover integer := 0;
   v_ref text := 'dr_' || replace(gen_random_uuid()::text, '-', '');
   v_payment_id uuid;
+  v_list integer;
+  v_offer uuid;
+  v_track uuid;
+  v_ends timestamptz;
 begin
   if v_uid is null then
     raise exception 'forbidden' using errcode = '42501';
@@ -191,17 +200,9 @@ begin
 
   select * into v_plan from public.plans as p
    where p.code = p_plan_code and p.is_active and p.audience = 'learner'
-     and p.code in ('learner_pass', 'school_pass', 'learner_extension');
+     and (p.code = 'school_pass' or p.code = any (private.own_pass_codes()));
   if v_plan.id is null then
     raise exception 'unknown_plan' using errcode = 'P0001';
-  end if;
-
-  -- The extension is for the learner's own track, once it has had a pass.
-  if v_plan.code = 'learner_extension'
-     and not exists (select 1 from public.learner_subscriptions as s
-                       join public.learner_tracks as t on t.id = s.track_id and t.school_id is null
-                      where s.user_id = v_uid and s.status = 'active') then
-    raise exception 'extension_not_allowed' using errcode = 'P0001';
   end if;
 
   if v_plan.code = 'school_pass' then
@@ -280,8 +281,21 @@ begin
       v_share := v_share + v_fee - v_cover;
     end if;
   else
-    v_amount := v_plan.price_kes;
-    v_share := v_plan.price_kes;
+    select c.price_kes, c.list_price_kes, c.offer_id into v_amount, v_list, v_offer
+      from private.current_price(v_plan.id) as c;
+    v_share := v_amount;
+  end if;
+
+  -- One pass at a time per track (owner, 2026-12-06): the learner renews
+  -- once what runs on that track has ended.
+  select t.id into v_track from public.learner_tracks as t
+   where t.user_id = v_uid and t.school_id is not distinct from v_school.id;
+  if v_track is not null then
+    v_ends := private.track_pass_ends_at(v_track);
+    if v_ends > now() then
+      raise exception 'pass_running' using errcode = 'P0001',
+        detail = to_char(v_ends at time zone 'Africa/Nairobi', 'YYYY-MM-DD"T"HH24:MI:SS');
+    end if;
   end if;
 
   select * into v_again from public.payments as p
@@ -309,10 +323,11 @@ begin
   insert into public.payments (
     payer_user_id, school_id, branch_id, plan_id, amount_kes,
     driverush_share_kes, school_share_kes, self_enrol_fee_kes, self_enrol_cover_kes,
-    branch_picked, provider, provider_ref
+    branch_picked, period, list_price_kes, price_offer_id, provider, provider_ref
   ) values (
     v_uid, v_school.id, v_branch_id, v_plan.id, v_amount,
-    v_share, v_amount - v_share, v_fee, v_cover, v_branch_picked, 'paystack', v_ref
+    v_share, v_amount - v_share, v_fee, v_cover, v_branch_picked,
+    v_plan.period, v_list, v_offer, 'paystack', v_ref
   )
   returning id into v_payment_id;
 
@@ -325,8 +340,11 @@ $$;
 -- pass to its track (owner, 2026-11-30). A learner pass or extension goes on
 -- the learner's own track; a school pass on their track for that school,
 -- made now if it is the first, as a copy of the board progress they were on.
--- On the same track the pass starts when the running one ends; other
--- tracks are not touched. A school pass enrols the learner with that school
+-- Checkout refuses a pass while one runs on its track, so it starts now;
+-- should two checkouts both be paid (two tabs), the money is never refused:
+-- the second starts when the first ends, and the su's audit trail says so
+-- (settled_while_running). Other tracks are not touched. The pass runs for
+-- the length fixed at checkout. A school pass enrols the learner with that school
 -- (their invite, or a new enrolment). The new pass's track becomes the
 -- chosen one. A learner a friend invited earns that friend 7 free days
 -- (private.reward_referral, once per friend). Returns the pass. Settling
@@ -403,7 +421,12 @@ begin
   select greatest(now(), coalesce(max(s.ends_at), now())) into v_start
     from public.learner_subscriptions as s
    where s.track_id = v_track_id and s.status = 'active' and s.ends_at > now();
-  v_end := v_start + v_plan.period;
+  v_end := v_start + coalesce(v_pay.period, v_plan.period);
+  if v_start > now() then
+    perform private.platform_audit('settled_while_running', jsonb_build_object(
+      'payment_id', v_pay.id, 'track_id', v_track_id, 'starts_at', v_start, 'ends_at', v_end),
+      v_pay.payer_user_id, v_pay.payer_user_id);
+  end if;
 
   insert into public.learner_subscriptions (user_id, track_id, plan_id, starts_at, ends_at, source, payment_id)
   values (v_pay.payer_user_id, v_track_id, v_plan.id, v_start, v_end, 'payment', v_pay.id)

@@ -197,7 +197,7 @@ describe("/pass?invite=", () => {
 });
 
 describe("/pass and the passes already running", () => {
-  it("lists running passes, offers 30 more days only once the own track had a pass, and dates the own pass only while it runs", async () => {
+  it("lists running passes and dates the own pass only while it runs (renew once it ends)", async () => {
     const me = await learner("pi-running");
     await payThroughSchool(me.id, heltz, cbd);
 
@@ -205,9 +205,12 @@ describe("/pass and the passes already running", () => {
     expect(page.running).toEqual([
       expect.objectContaining({ name: "Heltz Driving Academy" }),
     ]);
-    // Only a school pass so far: no extension, no own pass to renew.
-    expect(page.more).toBeUndefined();
+    // Only a school pass so far: their own pass can be bought now.
     expect(page.ownEndsAt).toBeNull();
+    expect(page.own.map((p: { code: string }) => p.code)).toEqual([
+      "learner_pass",
+      "learner_pass_3m",
+    ]);
 
     await payOwnPass(me.id);
     page = await loadPass(me.cookie);
@@ -218,15 +221,13 @@ describe("/pass and the passes already running", () => {
         expect.objectContaining({ name: "Heltz Driving Academy" }),
       ]),
     );
-    expect(page.more).toMatchObject({ code: "learner_extension" });
+    // Their own pass runs: the page says when they can renew.
     expect(Date.parse(page.ownEndsAt)).toBeGreaterThan(Date.now());
 
     const own = (await tracksOf(me.id)).find((t) => t.school_id === null)!;
     await endTrackPasses(own.id);
     page = await loadPass(me.cookie);
     expect(page.ownEndsAt).toBeNull();
-    // The own track has had a pass: 30 more days are still on offer.
-    expect(page.more).toMatchObject({ code: "learner_extension" });
     expect(page.running).toEqual([
       expect.objectContaining({ name: "Heltz Driving Academy" }),
     ]);
@@ -332,6 +333,9 @@ describe("paying by code after a release", () => {
     await payThroughSchool(me.id, heltz, cbd);
     const first = await openLink(heltz, me.email);
     await release(first.id);
+    // One pass at a time (owner, 2026-12-06): back once that pass ended.
+    const ran = (await tracksOf(me.id)).find((t) => t.school_id === heltz)!;
+    await endTrackPasses(ran.id);
     const before = await tracksOf(me.id);
     const heltzTrack = before.find((t) => t.school_id === heltz)!;
 

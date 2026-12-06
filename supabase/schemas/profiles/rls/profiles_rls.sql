@@ -16,3 +16,15 @@ alter table public.profiles enable row level security;
 create policy "profiles: read own or staff"
   on public.profiles for select to authenticated
   using (id = (select auth.uid()) or (select private.is_staff()));
+
+-- ===================================================
+-- ACCESS: public.learner_acquisition
+-- ===================================================
+-- Reads:  DriveRush staff (the growth page, through admin_conversion).
+-- Writes: No client: record_acquisition (the learner's own row, once).
+-- Grants: anon: none; authenticated: SELECT
+alter table public.learner_acquisition enable row level security;
+
+create policy "learner_acquisition: staff read"
+  on public.learner_acquisition for select to authenticated
+  using ((select private.is_staff()));

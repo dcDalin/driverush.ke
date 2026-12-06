@@ -17,10 +17,16 @@ import {
   ServerFormProvider,
   SwitchField,
 } from "~/components/ui/forms/server";
+import { recordAcquisition } from "~/database/learner/acquisition";
 import {
   completeOnboarding,
   syncSessionName,
 } from "~/database/profiles/profile";
+import {
+  CLEAR_ACQUISITION_COOKIE,
+  firstTouchFromCookies,
+} from "~/lib/acquisition";
+import { adEvent } from "~/lib/ad-pixels";
 import { analytics } from "~/lib/analytics";
 import { afterSignIn } from "~/lib/auth/auth-flow.server";
 import { readSignedIn } from "~/lib/auth/gate.server";
@@ -79,6 +85,13 @@ export async function action({ request, url }: Route.ActionArgs) {
     );
   }
   await syncSessionName(supabase, values);
+  // The ad or campaign that first brought them, kept on the phone until now
+  // (owner, 2026-12-06). Saved once; a failure never stops the welcome.
+  const touch = firstTouchFromCookies(request.headers.get("Cookie"));
+  if (touch) {
+    await recordAcquisition(supabase, touch);
+    headers.append("Set-Cookie", CLEAR_ACQUISITION_COOKIE);
+  }
   forgetMe(headers);
   // The whole page loads again, so the browser's session has the new name.
   throw redirectDocument(afterSignIn(values.next), { headers });
@@ -108,6 +121,8 @@ export default function Welcome({ loaderData }: Route.ComponentProps) {
           action={formAction}
           onSubmit={(event) => {
             analytics.onboardingSubmitted({ is_private: isPrivate });
+            // The ads' sign-up (owner, 2026-12-06; only after Allow).
+            adEvent("CompleteRegistration");
             return methods.handleSubmit(event);
           }}
           noValidate

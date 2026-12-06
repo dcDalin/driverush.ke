@@ -86,7 +86,7 @@ grant select on public.platform_daily_stats to authenticated;
 -- email comes from school_earnings): the pen test, 2026-11-28.
 grant select (id, school_id, branch_id, plan_id, amount_kes, driverush_share_kes,
               school_share_kes, fee_kes, self_enrol_fee_kes, self_enrol_cover_kes,
-              provider, provider_ref, status, created_at, settled_at)
+              period, list_price_kes, price_offer_id, provider, provider_ref, status, created_at, settled_at)
   on public.payments to authenticated;
 grant select on public.plans to authenticated;
 grant select on public.profiles to authenticated;
@@ -101,6 +101,9 @@ grant select on public.school_deals to authenticated;
 grant select on public.school_sponsorships to authenticated;
 grant select on public.school_student_links to authenticated;
 grant select on public.school_audit_events to authenticated;
+grant select on public.platform_audit_events to authenticated;
+grant select on public.price_offers to authenticated;
+grant select on public.learner_acquisition to authenticated;
 grant select on public.notification_kinds to authenticated;
 grant select on public.notifications to authenticated;
 grant select on public.notification_preferences to authenticated;

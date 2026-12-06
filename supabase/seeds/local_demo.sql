@@ -137,7 +137,7 @@ begin
   select id, 'driverush_admin' from auth.users where email = 'admin@driverush.test';
 
   insert into public.learner_subscriptions (user_id, track_id, plan_id, starts_at, ends_at, source)
-  select v_dan, private.ensure_own_track(v_dan), p.id, now(), now() + interval '60 days', 'grant'
+  select v_dan, private.ensure_own_track(v_dan), p.id, now(), now() + interval '1 month', 'grant'
     from public.plans as p where p.code = 'learner_pass';
 
   -- Both are public (a logo and a tagline, open branches), so they sell passes.

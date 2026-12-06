@@ -31,11 +31,11 @@ describe("the pass at a glance", () => {
     expect(s2).toMatchObject({ daysLeft: 40 });
   });
 
-  it("turns amber at 14 days and red at 7", () => {
-    expect(passTone(15)).toBe("good");
-    expect(passTone(14)).toBe("warn");
-    expect(passTone(8)).toBe("warn");
-    expect(passTone(7)).toBe("urgent");
+  it("turns amber at 7 days and red at 3 (a pass is a month)", () => {
+    expect(passTone(8)).toBe("good");
+    expect(passTone(7)).toBe("warn");
+    expect(passTone(4)).toBe("warn");
+    expect(passTone(3)).toBe("urgent");
     expect(passTone(1)).toBe("urgent");
   });
 
@@ -58,11 +58,21 @@ describe("the pass at a glance", () => {
     if (s.kind === "running") expect(daysLeftLine(s)).toBe("Last day");
   });
 
-  it("fills its bar by days left of 60, never past full", () => {
-    const half = passStatus({ ...base, pass_ends_at: at(NOW + 30 * DAY) }, NOW);
+  it("fills its bar by what is left of the pass itself, full when its start is unknown", () => {
+    const half = passStatus(
+      {
+        ...base,
+        pass_starts_at: at(NOW - 15 * DAY),
+        pass_ends_at: at(NOW + 15 * DAY),
+      },
+      NOW,
+    );
     expect(half).toMatchObject({ share: 0.5 });
-    const long = passStatus({ ...base, pass_ends_at: at(NOW + 90 * DAY) }, NOW);
-    expect(long).toMatchObject({ share: 1 });
+    const unknown = passStatus(
+      { ...base, pass_ends_at: at(NOW + 90 * DAY) },
+      NOW,
+    );
+    expect(unknown).toMatchObject({ share: 1 });
   });
 
   it("says when it ended, read-only on a school's track", () => {

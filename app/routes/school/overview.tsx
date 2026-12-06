@@ -355,7 +355,7 @@ export default function SchoolOverview({ loaderData }: Route.ComponentProps) {
               label="Add your bank"
               detail={
                 d.passInfo?.ready
-                  ? `You are being paid. Your learners pay ${kes(d.passInfo.price_kes)} for 60 days.`
+                  ? `You are being paid. Your learners pay ${kes(d.passInfo.price_kes)} a month.`
                   : bankWaiting
                     ? "Sent. DriveRush is checking it."
                     : "So learners can pay through you and you earn from each pass."

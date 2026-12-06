@@ -17,6 +17,10 @@ import {
 import type { Result } from "~/database/result";
 import type { SignedIn } from "~/lib/auth/require.server";
 import {
+  PRICING_INTENTS,
+  pricingAction,
+} from "~/lib/console/pricing-action.server";
+import {
   originOf,
   tellBankDecision,
   tellOwner,
@@ -341,6 +345,19 @@ export async function consoleAction(
       );
     }
     return ledgerAction(staff, formData, intent);
+  }
+
+  // Prices, offers and free time: DriveRush su only (owner, 2026-12-06; the
+  // database checks private.is_su too).
+  if (PRICING_INTENTS.has(intent)) {
+    if (!isSuRole(staff.caller.role)) {
+      return dataWithError(
+        { ok: false as const },
+        "Only a DriveRush su changes prices or gives free time.",
+        { status: 403, headers },
+      );
+    }
+    return pricingAction(staff, formData, intent);
   }
 
   if (intent === "grant-role") {

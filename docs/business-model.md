@@ -12,15 +12,69 @@ limit). Dates are the owner's decisions.
 ## 1. In one paragraph
 
 DriveRush is a Model Town Board and road-signs trainer for Kenyan learner
-drivers, free to start and free of ads. Learners pay for a 60-day pass that
-opens the whole course. They can buy it on their own, or through their
-driving school at a price the school chooses. When a learner pays through a
+drivers, free to start and free of ads. Learners pay for a pass that opens
+the whole course for a calendar month (or three). They can buy it on their
+own, at a price the DriveRush su sets and can put on offer (KES 10 for the
+December launch), or through their driving school at a price the school
+chooses. When a learner pays through a
 school, Paystack splits the money at the moment of payment: DriveRush keeps a
 flat share set in the school's deal (KES 300 unless agreed otherwise) and the
 rest goes straight to the school's bank. Schools pay DriveRush nothing, ever. A school that sells passes gets its learners' board
 progress on its dashboard and its own cars and logo on their board. A
 learner can hold several passes at once (their own, and one per school),
-each with its own board progress, and chooses which one to play.
+each with its own board progress, and chooses which one to play, but only
+one at a time on each progress: they renew once it ends.
+
+## The model, and the launch (owner, 2026-12-06)
+
+DriveRush launches in December 2026 with no learners and no schools.
+Schools take time to sign, so the first learners come straight from Meta and
+TikTok ads (at most KES 10k a month) and organic TikTok, and every one of
+them commits by paying something: KES 10 for their first month, a price
+offer the su runs and changes from the console without a release.
+
+| Who pays                        | For what                                  | Price                                       | DriveRush gets                                  |
+| ------------------------------- | ----------------------------------------- | ------------------------------------------- | ----------------------------------------------- |
+| A learner on their own          | A month, or three months, of the course   | List KES 1,200 a month; launch offer KES 10 | All of it, less Paystack's fee (1.5% by M-Pesa) |
+| A learner a school brought      | The school's month                        | The school owner's price                    | The school's deal, KES 50 to 800 a pass (300)   |
+| A learner who found a school    | The school's month plus a fee             | The school's price + KES 200                | The deal + KES 194                              |
+| A school                        | Nothing: dashboard, cars, progress, money | Free, always                                | A partner that brings learners, not a payer     |
+| A sponsor (school, Faras, Yego) | Its cars and messages on the board        | Agreed outside the app                      | The promotion's fee                             |
+
+**Why a month.** A Class B learner trains about 4 weeks to 2 months at a
+school that charges around KES 10,000 to 15,000, plus about KES 5,500 to
+5,900 in government fees. A month matches a course; three months cover the
+slow ones and a retest. KES 1,200 is under a tenth of what they already
+spend.
+
+**Schools are the customers DriveRush serves, never competes with.** A
+school's price is its owner's and is never discounted; an invite link shows
+only that school's pass. Joining a school by yourself is the fallback:
+`/pass` leads with the learner's own pass, and "I go to a driving school"
+says to ask the school to add you (no fee) before it offers the search, then
+shows the whole total with the self-enrolment fee.
+
+**The phases.**
+
+1. **Launch (December):** the own month at KES 10, ads that send people to
+   `/start`, the offer bar across the site. KES 10 measures intent, not
+   willingness to pay.
+2. **Price discovery (January on):** the su stops or changes the offer. The
+   share of December's buyers who renew at the new price is the real signal.
+3. **Schools:** staff sign schools up; schools invite their learners at
+   their own price; DriveRush earns its deal on every learner-month.
+
+**What to watch** (the console's Growth page): cost per sign-up and per
+payer by ad and campaign (targets on KES 10k a month: under KES 50 a
+sign-up, under KES 200 a payer), sign-up to paid, active days in the first
+month, renewal at full price, schools live and learners per school. With
+this budget the pixels should optimise on sign-ups: purchases are too few a
+week for the networks to learn from.
+
+**Risks.** The KES 10 learners may not renew at KES 1,200 (the su can step
+the price down); Paystack must accept a KES 10 charge (prove it on staging
+by M-Pesa and card); hosted deploys do not run yet (the staging GitHub
+environment has no settings), which blocks the launch itself.
 
 ## 2. The people
 
@@ -34,7 +88,7 @@ each with its own board progress, and chooses which one to play.
 
 ## 3. What is free and what is paid
 
-| Free for everyone, no account needed                                        | Needs a pass (60 days)           |
+| Free for everyone, no account needed                                        | Needs a pass (a month)           |
 | --------------------------------------------------------------------------- | -------------------------------- |
 | Model Town Board units 1 and 2, and the first level of every other          | The other 43 levels              |
 | One try at the mock test                                                    | Every further mock test          |
@@ -53,28 +107,37 @@ and progress always lives on the account, on every phone. The public pages
 (the landing page, the guides, the signs' pages, the blog) bring people to
 sign up ([accounts.md](accounts.md)).
 
-## 4. The three passes
+## 4. The passes
 
-| Pass         | Price                                                                                                       | Days                           | Money goes to                                                                                                               | Who can buy                                                             |
-| ------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Own pass     | KES 1,200                                                                                                   | 60                             | All DriveRush                                                                                                               | Any signed-in learner with a confirmed email                            |
-| School pass  | The school's price, at least its deal's share + KES 50; KES 200 more for a learner the school did not bring | 60                             | The deal's share to DriveRush (KES 50 to 800, usually 300), the rest the school's bank; the self-enrolment fee to DriveRush | A learner the school invited, or anyone who finds the school on `/pass` |
-| 30 more days | KES 300                                                                                                     | 30, added after their own pass | All DriveRush                                                                                                               | A learner whose own pass has ever run                                   |
+| Pass          | Price                                                                                                       | Length                | Money goes to                                                                                                               | Who can buy                                                             |
+| ------------- | ----------------------------------------------------------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Own, 1 month  | List KES 1,200, or the su's live offer (KES 10 at launch)                                                   | A calendar month      | All DriveRush                                                                                                               | Any signed-in learner with a confirmed email                            |
+| Own, 3 months | Set by the su (KES 3,000 to start), offers too                                                              | Three calendar months | All DriveRush                                                                                                               | The same                                                                |
+| School pass   | The school's price, at least its deal's share + KES 50; KES 200 more for a learner the school did not bring | A calendar month      | The deal's share to DriveRush (KES 50 to 800, usually 300), the rest the school's bank; the self-enrolment fee to DriveRush | A learner the school invited, or anyone who finds the school on `/pass` |
 
 - Every pass is one payment, never a subscription that renews by itself
-  (owner, 2026-11-25).
-- The amounts are fixed by the database the moment a checkout starts
-  (`start_pass_checkout`), never by the browser. A later price change never
-  changes a payment already started.
-- The 30 more days are for the learner's own pass only (owner default,
-  2026-11-30). A school pass is renewed at the school's own price, so a
-  school never loses a sale to a cheaper extension.
-- Prices live in one migration, `supabase/migrations/20261124080100_reference_plans.sql`:
-  KES 1,200 and 60 days for the own pass (owner, 2026-12-03; it was 1,000);
-  for the school pass, the KES 300 a new school's deal starts at
-  (`default_share_kes`), a deal's 6-month term (`deal_months`) and the KES 50
-  minimum school share; KES 300 and 30 days for the extension. What
-  DriveRush keeps of each school's pass is that school's deal (section 5).
+  (owner, 2026-11-25), and a calendar month: 6 December to 6 January, 31
+  January to 28 February (owner, 2026-12-06).
+- **One pass at a time on each progress** (owner, 2026-12-06): while a pass
+  runs on a track, no new one can be bought on it; the learner renews once
+  it ends. Other tracks are not affected: a learner on their own pass can
+  still pay to join their school. Should two checkouts both be paid (two
+  tabs), the money is never refused: the second starts when the first ends
+  and the su sees it in DriveRush's audit trail.
+- The amount, the length and any offer are fixed by the database the moment
+  a checkout starts (`start_pass_checkout`), never by the browser. A later
+  price change never changes a payment already started.
+- The 30-day extension is gone (owner, 2026-12-06): renewing is buying
+  another month.
+- **Prices are the su's** (owner, 2026-12-06): `/console/pricing` sets the
+  own passes' list prices, runs price offers on them (never on a school's
+  pass), sets the school pass's terms (the self-enrolment fee, a new
+  school's deal, the school's margin) and records every change in
+  `platform_audit_events`. The reference plans migration,
+  `supabase/migrations/20261124080100_reference_plans.sql`, holds only the
+  first values. The su also gives learners free time from their console
+  page (never a sale). What DriveRush keeps of each school's pass is that
+  school's deal (section 5).
 
 ## 5. A school's deal, its price and the split
 
@@ -135,8 +198,7 @@ accounts are left out of the list (`app/lib/payments/paystack.server.ts`).
 | ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | School pass             | The school's deal (KES 50 to 800, usually 300) | The school sets its price and keeps the rest                                                                                                |
 | Self-enrolment fee      | KES 194 of KES 200 on each pass                | A learner who joins a school by themselves (owner, 2026-12-05); the other KES 6 stays with the school for Paystack's fee on it              |
-| Own pass                | KES 1,200 less the fee                         | Paystack's fee is DriveRush's cost                                                                                                          |
-| 30 more days            | KES 300 less the fee                           |                                                                                                                                             |
+| Own pass                | Its price (list or offer) less the fee         | Paystack's fee is DriveRush's cost; KES 10 a month during the launch offer                                                                  |
 | School sponsorship      | Agreed with the school                         | A period when a school's cars take turns on the board for guests and free learners; its price is agreed outside the app (owner, 2026-11-21) |
 | Ads                     | None                                           | DriveRush shows no ads (owner, 2026-11-11)                                                                                                  |
 | Fees charged to schools | None                                           | No setup fee, no prepay, no invoices (owner, 2026-11-25)                                                                                    |
@@ -183,7 +245,8 @@ share is untouched, and it sees that they joined by themselves.
 
 ## 8. Several passes, one progress each (owner, 2026-11-30)
 
-A learner can hold several passes at once: their own, and one per school.
+A learner can hold several passes at once: their own, and one per school,
+but one at a time on each (owner, 2026-12-06).
 Each is a **track**:
 
 - **The own track** exists from sign-up. Every progress store lives here: the
@@ -194,8 +257,8 @@ Each is a **track**:
   the learner was using, so nobody redoes levels. That school sees this track
   and nothing else.
 - **Passes on different tracks run side by side** from the day they were
-  bought. A pass bought again on the same track starts when the running one
-  ends (a renewal).
+  bought. On the same track a new pass can be bought only once the running
+  one has ended (a renewal); free time adds after what runs.
 - **The learner chooses which track the app loads** ("Playing on: …" above
   the levels, or "Your passes" in the account menu). A new pass is chosen at
   once. The chosen track decides the board's progress, the cars (the school's,
@@ -207,14 +270,14 @@ Each is a **track**:
 
 A worked timeline for one learner, Amina:
 
-| Day | What happens                                                                           | Her tracks                                             | In use |
-| --- | -------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------ |
-| 0   | Signs up, plays levels 1 to 12 free                                                    | own (board at 12)                                      | own    |
-| 3   | Buys her own pass, KES 1,200                                                           | own (pass to day 63)                                   | own    |
-| 10  | Heltz invites her; `/pass` says her own pass ends in 53 days; she pays Heltz's KES 700 | own; Heltz (copy at 20, pass to day 70)                | Heltz  |
-| 30  | Switches to her own track to try a level alone                                         | own (board at 25); Heltz (board at 34)                 | own    |
-| 63  | Her own pass ends                                                                      | own (free levels only; nothing is lost); Heltz running | own    |
-| 70  | Heltz's pass ends; she renews it from `/pass`                                          | Heltz (pass to day 130, same progress)                 | Heltz  |
+| Day | What happens                                                                 | Her tracks                                             | In use |
+| --- | ---------------------------------------------------------------------------- | ------------------------------------------------------ | ------ |
+| 0   | Signs up, plays levels 1 to 12 free                                          | own (board at 12)                                      | own    |
+| 3   | Buys her own month (KES 10 at launch)                                        | own (pass to day 33)                                   | own    |
+| 10  | Heltz invites her; `/pass` shows only Heltz's pass; she pays Heltz's KES 700 | own; Heltz (copy at 20, pass to day 40)                | Heltz  |
+| 20  | Switches to her own track to try a level alone                               | own (board at 25); Heltz (board at 34)                 | own    |
+| 33  | Her own pass ends                                                            | own (free levels only; nothing is lost); Heltz running | own    |
+| 40  | Heltz's pass ends; she renews it from `/pass` that day                       | Heltz (pass to day 70, same progress)                  | Heltz  |
 
 Heltz saw her Heltz board the whole time (levels 20 to 34 and on) and never
 her own track, never which track she was using, and never her own pass.
@@ -247,21 +310,21 @@ her own track, never which track she was using, and never her own pass.
 
 ### A learner a school invites
 
-| They are…                            | What they see                                                                       | What the school sees           |
-| ------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------ |
-| New to DriveRush                     | The email; sign up with that address; the invite waits on their account             | Waiting for them               |
-| Signed in, no pass                   | Join, then the school's price on `/pass`                                            | Waiting for them               |
-| Signed in with their own pass        | "You already have your own pass that ends in N days. Another pass is a second one…" | Waiting for them               |
-| Signed in with another school's pass | The same notice, naming that school                                                 | Waiting for them               |
-| Paid                                 | The school's cars; "Playing on: School"; the switcher if they have two passes       | Paid until …, their progress   |
-| Said no thanks                       | The invite is gone from their account                                               | Waiting for them, then expired |
+| They are…                            | What they see                                                                 | What the school sees           |
+| ------------------------------------ | ----------------------------------------------------------------------------- | ------------------------------ |
+| New to DriveRush                     | The email; sign up with that address; the invite waits on their account       | Waiting for them               |
+| Signed in, no pass                   | Join, then the school's price on `/pass`                                      | Waiting for them               |
+| Signed in with their own pass        | The school's pass only (from the invite link); their own runs alongside       | Waiting for them               |
+| Signed in with another school's pass | The same notice, naming that school                                           | Waiting for them               |
+| Paid                                 | The school's cars; "Playing on: School"; the switcher if they have two passes | Paid until …, their progress   |
+| Said no thanks                       | The invite is gone from their account                                         | Waiting for them, then expired |
 
 ### Ending
 
 | What happens                                       | The learner                                                 | The school             |
 | -------------------------------------------------- | ----------------------------------------------------------- | ---------------------- |
 | Their pass ends                                    | That track read-only; renew it or use their own progress    | Pass ended (view only) |
-| They renew                                         | 60 more days on the same track, from the old end            | Paid until the new end |
+| They renew (once it has ended)                     | A month on the same track, from that day                    | Paid until the new end |
 | The school releases them                           | Keeps the pass and the school's cars until it ends          | Stops seeing them      |
 | They leave the school                              | The same                                                    | The same               |
 | The school invites them back while their pass runs | Rejoins free from `/pass`                                   | Sees them again        |
@@ -289,11 +352,14 @@ Every row is enforced by the database or the server, and tested
 | An invite sent between checkout and payment                 | The invite is taken up; the fee already paid stays paid                                                                      |
 | Saying no, then paying the invite anyway                    | Enrolled; the no is removed                                                                                                  |
 | A declined invite sent again                                | Counted as sent, but no email goes (`test/routes/school-invites.test.ts`)                                                    |
-| Paying while another pass runs                              | A second pass, its own 60 days, from today                                                                                   |
-| Paying the same school again                                | A renewal on the same track, from the old end; no new copy                                                                   |
+| Paying while another track's pass runs                      | A second pass on its own track, a month from today                                                                           |
+| Paying again while that track's pass runs                   | Refused, `pass_running` (`passes.test.sql`); they renew once it ends                                                         |
+| Two checkouts on one track both paid                        | Both kept: the second starts when the first ends, audited as `settled_while_running`                                         |
+| Paying the same school again, once ended                    | A renewal on the same track, from that day; no new copy                                                                      |
 | Paying a second school while on the first                   | The new track copies the first school's board, not the own one                                                               |
 | Buying their own pass while on a school track               | Goes on the own track, which carries on as it was                                                                            |
-| 30 more days with only school passes                        | Refused, `extension_not_allowed`                                                                                             |
+| The retired 30-day extension                                | Refused, `unknown_plan`                                                                                                      |
+| An offer on a school's pass                                 | Refused, `unknown_plan`: a school's price is its owner's (`pricing.test.sql`)                                                |
 | The checkout started twice within 30 minutes                | The same try and the same Paystack page, not a second payment                                                                |
 | More than 10 checkouts in an hour                           | Refused, `too_many_tries`                                                                                                    |
 | An unconfirmed email paying                                 | Refused, `email_unconfirmed`                                                                                                 |
@@ -319,36 +385,39 @@ Every row is enforced by the database or the server, and tested
 
 ## 11. The numbers
 
-| What                               | Value                                     | Where                                                                             |
-| ---------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------- |
-| Own pass                           | KES 1,200, 60 days                        | reference plans migration                                                         |
-| School pass                        | the school's price, 60 days               | `school_payment_settings.price_kes`                                               |
-| DriveRush's share of a school pass | the school's deal, KES 50 to 800          | `school_deals` (`private.deal_share`)                                             |
-| A new school's first deal          | KES 300 for 6 months                      | reference plans migration                                                         |
-| Lowest school price                | the deal's share + 50 (KES 350 on 300)    | `private.school_min_price(school)`                                                |
-| Suggested school price             | KES 700                                   | `school_request_bank`                                                             |
-| 30 more days                       | KES 300                                   | reference plans migration                                                         |
-| Self-enrolment fee                 | KES 200 a pass, KES 6 of it to the school | reference plans migration (`self_enrol_fee_kes`, `self_enrol_paystack_cover_kes`) |
-| Free levels                        | 1 to 16, one mock test                    | `app/lib/board/paywall.ts`                                                        |
-| Progress kept per pass             | the board                                 | `private.track_stores()`                                                          |
-| An invite lapses                   | 7 days after it was last sent             | `school_student_links.expires_at`                                                 |
-| Sending an invite                  | 5 times, 10 minutes apart                 | `private.invite_resend`                                                           |
-| New invites per school per day     | 500                                       | `private.student_invite_daily_cap()`                                              |
-| Checkouts per learner per hour     | 10                                        | `private.checkout_hourly_cap()`                                                   |
-| A started checkout is reused for   | 30 minutes                                | `start_pass_checkout`                                                             |
-| Admins per school                  | 50, pending invites included              | `private.assert_admin_room`                                                       |
+| What                               | Value                                     | Where                                                         |
+| ---------------------------------- | ----------------------------------------- | ------------------------------------------------------------- |
+| Own pass                           | list KES 1,200, a calendar month          | `plans`, set by the su (`/console/pricing`)                   |
+| Own pass, 3 months                 | KES 3,000 to start, three months          | `plans`, set by the su                                        |
+| Launch offer                       | KES 10 for the month, December            | `price_offers`, run by the su                                 |
+| School pass                        | the school's price, a calendar month      | `school_payment_settings.price_kes`                           |
+| DriveRush's share of a school pass | the school's deal, KES 50 to 800          | `school_deals` (`private.deal_share`)                         |
+| A new school's first deal          | KES 300 for 6 months                      | reference plans migration                                     |
+| Lowest school price                | the deal's share + 50 (KES 350 on 300)    | `private.school_min_price(school)`                            |
+| Suggested school price             | KES 700                                   | `school_request_bank`                                         |
+| One pass at a time                 | per track; renew once it ends             | `start_pass_checkout` (`pass_running`)                        |
+| Self-enrolment fee                 | KES 200 a pass, KES 6 of it to the school | the school pass's terms, set by the su (`self_enrol_fee_kes`) |
+| Free levels                        | 1 to 16, one mock test                    | `app/lib/board/paywall.ts`                                    |
+| Progress kept per pass             | the board                                 | `private.track_stores()`                                      |
+| An invite lapses                   | 7 days after it was last sent             | `school_student_links.expires_at`                             |
+| Sending an invite                  | 5 times, 10 minutes apart                 | `private.invite_resend`                                       |
+| New invites per school per day     | 500                                       | `private.student_invite_daily_cap()`                          |
+| Checkouts per learner per hour     | 10                                        | `private.checkout_hourly_cap()`                               |
+| A started checkout is reused for   | 30 minutes                                | `start_pass_checkout`                                         |
+| Admins per school                  | 50, pending invites included              | `private.assert_admin_room`                                   |
 
 ## 12. Decisions, in order
 
-| Date       | Decision                                                                                                                                                                                                                                                                                                                         |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-11-11 | No ads, ever                                                                                                                                                                                                                                                                                                                     |
-| 2026-11-21 | Schools can sponsor the board (their cars and logos), sold directly                                                                                                                                                                                                                                                              |
-| 2026-11-25 | Learners pay 60-day passes through Paystack; schools pay nothing; free through level 16                                                                                                                                                                                                                                          |
-| 2026-11-26 | A school sets any price from DriveRush's share plus KES 50; the school's share pays Paystack's fee; the owner sends the bank and staff approve it                                                                                                                                                                                |
-| 2026-11-28 | Accrual books for DriveRush and each school; staff set schools up but never touch students, price or bank                                                                                                                                                                                                                        |
-| 2026-11-30 | Pay to join; several passes at once, one progress each; the learner chooses; an ended pass is read-only; deploys from GitHub                                                                                                                                                                                                     |
-| 2026-12-03 | Own pass KES 1,200; DriveRush's share is a deal per school (KES 50 to 800, 6 months, emailed with the agreement); the paywall is always on (no switch); board free for units 1 and 2 and each later unit to its first drive; 3 sign rounds a day; leaderboards ("First L. · School", opt out); a friend's paid pass gives 7 days |
+| Date       | Decision                                                                                                                                                                                                                                                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-11 | No ads, ever                                                                                                                                                                                                                                                                                                                                |
+| 2026-11-21 | Schools can sponsor the board (their cars and logos), sold directly                                                                                                                                                                                                                                                                         |
+| 2026-11-25 | Learners pay 60-day passes through Paystack (a month since 2026-12-06); schools pay nothing; free through level 16                                                                                                                                                                                                                          |
+| 2026-11-26 | A school sets any price from DriveRush's share plus KES 50; the school's share pays Paystack's fee; the owner sends the bank and staff approve it                                                                                                                                                                                           |
+| 2026-11-28 | Accrual books for DriveRush and each school; staff set schools up but never touch students, price or bank                                                                                                                                                                                                                                   |
+| 2026-11-30 | Pay to join; several passes at once, one progress each; the learner chooses; an ended pass is read-only; deploys from GitHub                                                                                                                                                                                                                |
+| 2026-12-03 | Own pass KES 1,200; DriveRush's share is a deal per school (KES 50 to 800, 6 months, emailed with the agreement); the paywall is always on (no switch); board free for units 1 and 2 and each later unit to its first drive; 3 sign rounds a day; leaderboards ("First L. · School", opt out); a friend's paid pass gives 7 days            |
+| 2026-12-06 | Every pass a calendar month; a 3-month own pass; the extension dropped; one pass at a time per track; the su runs prices, offers (KES 10 launch month) and free time from the console; school prices never discounted, self-enrolment the fallback; Meta and TikTok ads with pixels behind a consent bar, first-touch attribution, `/start` |
 
 ## 13. Open questions
 
@@ -361,7 +430,7 @@ Every row is enforced by the database or the server, and tested
 - **Sponsorship's price** is agreed outside the app, and the privacy policy
   wording for it is not approved yet.
 - **Defaults to confirm** (taken 2026-11-30 without an explicit answer): the
-  30 more days are for the own pass only; a pass that ends stays the one in
+  a pass that ends stays the one in
   use until the learner switches; a released learner keeps the school's cars
   until their pass ends.
 - **Hosting.** Vercel's Hobby plan is for non-commercial use; the owner kept it

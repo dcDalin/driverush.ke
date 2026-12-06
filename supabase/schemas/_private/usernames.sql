@@ -26,7 +26,7 @@ as $$
     -- addresses (app/routes.ts; the parity test checks every one is here)
     'about', 'account', 'api', 'auth', 'blogs', 'console', 'courses', 'credits',
     'design', 'guides', 'home', 'learn', 'leaderboard', 'ntsa', 'pass', 'practice',
-    'privacy', 'school', 'theory', 'tools', 'welcome', 'signin', 'signup', 'signout',
+    'privacy', 'school', 'start', 'theory', 'tools', 'welcome', 'signin', 'signup', 'signout',
     -- kept for later pages and for names that pretend to be us
     'admin', 'administrator', 'app', 'assets', 'billing', 'blog', 'board', 'contact',
     'dashboard', 'driverush', 'driverushke', 'driving', 'email', 'explore', 'faq',

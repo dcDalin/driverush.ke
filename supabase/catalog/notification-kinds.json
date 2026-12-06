@@ -230,6 +230,16 @@
     "description": "A week and a day before your pass ends."
   },
   {
+    "key": "pass_ended",
+    "audience": "learner",
+    "category": "Your pass",
+    "default_in_app": true,
+    "default_email": true,
+    "roles": [],
+    "label": "Your pass ended",
+    "description": "The day your pass ends, so you can renew it."
+  },
+  {
     "key": "referral_rewarded",
     "audience": "learner",
     "category": "Your pass",

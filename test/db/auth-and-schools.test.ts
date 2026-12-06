@@ -184,15 +184,15 @@ describe("a guest", () => {
     );
   });
 
-  it("can read the active plans (the three passes)", async () => {
+  it("can read the active plans (the passes on sale)", async () => {
     const { data, error } = await anonClient()
       .from("plans")
       .select("code")
       .order("code");
     expect(error).toBeNull();
     expect(data?.map((p) => p.code)).toEqual([
-      "learner_extension",
       "learner_pass",
+      "learner_pass_3m",
       "school_pass",
     ]);
   });

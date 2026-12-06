@@ -26,7 +26,7 @@ describe("the compare card's words", () => {
       "Board: all 56 levels and every mock test",
       `Theory: all ${THEORY_COURSE.chapters.length} chapters and road tests`,
       `Road signs: all ${SIGN_COUNT}, as many rounds as you like`,
-      "60 days, on your own or through your driving school",
+      "A month at a time, on your own or through your driving school",
     ]);
   });
 
@@ -37,7 +37,7 @@ describe("the compare card's words", () => {
       price: "KES 1,200",
     });
     expect(pass.at(-1)).toBe(
-      "60 days for KES 1,200, or your driving school's price",
+      "A month for KES 1,200, or your driving school's price",
     );
   });
 

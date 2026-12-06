@@ -160,7 +160,7 @@ test("a learner pays a school's price and DriveRush keeps the school's deal", as
   await say(
     learner,
     "Learner",
-    "Makes an account: DriveRush's own pass is KES 1,200 for 60 days",
+    "Makes an account: DriveRush's own pass is KES 1,200 for a month",
   );
   await signUp(learner, email);
   await open(learner, "/pass");

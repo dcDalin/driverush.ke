@@ -39,6 +39,8 @@ describe("the settings", () => {
       "CRON_SECRET",
       "POSTHOG_PROJECT_TOKEN",
       "GA_MEASUREMENT_ID",
+      "META_PIXEL_ID",
+      "TIKTOK_PIXEL_ID",
     ])
       expect(() => parseServerEnv(without(key)), key).toThrow(key);
   });

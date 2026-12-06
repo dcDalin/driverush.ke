@@ -521,6 +521,43 @@ export type Database = {
           },
         ];
       };
+      learner_acquisition: {
+        Row: {
+          click_id: string | null;
+          first_seen_at: string | null;
+          landing_path: string | null;
+          recorded_at: string;
+          user_id: string;
+          utm_campaign: string | null;
+          utm_content: string | null;
+          utm_medium: string | null;
+          utm_source: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          click_id?: string | null;
+          first_seen_at?: string | null;
+          landing_path?: string | null;
+          recorded_at?: string;
+          user_id: string;
+          utm_campaign?: string | null;
+          utm_content?: string | null;
+          utm_medium?: string | null;
+          utm_source?: string | null;
+        };
+        Update: {
+          click_id?: string | null;
+          first_seen_at?: string | null;
+          landing_path?: string | null;
+          recorded_at?: string;
+          user_id?: string;
+          utm_campaign?: string | null;
+          utm_content?: string | null;
+          utm_medium?: string | null;
+          utm_source?: string | null;
+        };
+        Relationships: [];
+      };
       learner_block_progress: {
         Row: {
           answers: number;
@@ -2069,8 +2106,11 @@ export type Database = {
           driverush_share_kes: number;
           fee_kes: number | null;
           id: string;
+          list_price_kes: number | null;
           payer_user_id: string | null;
+          period: string | null;
           plan_id: string | null;
+          price_offer_id: string | null;
           provider: string;
           provider_ref: string | null;
           raw: Json | null;
@@ -2091,8 +2131,11 @@ export type Database = {
           driverush_share_kes: number;
           fee_kes?: number | null;
           id?: string;
+          list_price_kes?: number | null;
           payer_user_id?: string | null;
+          period?: string | null;
           plan_id?: string | null;
+          price_offer_id?: string | null;
           provider: string;
           provider_ref?: string | null;
           raw?: Json | null;
@@ -2112,8 +2155,11 @@ export type Database = {
           driverush_share_kes?: number;
           fee_kes?: number | null;
           id?: string;
+          list_price_kes?: number | null;
           payer_user_id?: string | null;
+          period?: string | null;
           plan_id?: string | null;
+          price_offer_id?: string | null;
           provider?: string;
           provider_ref?: string | null;
           raw?: Json | null;
@@ -2137,6 +2183,13 @@ export type Database = {
             columns: ["plan_id"];
             isOneToOne: false;
             referencedRelation: "plans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payments_price_offer_id_fkey";
+            columns: ["price_offer_id"];
+            isOneToOne: false;
+            referencedRelation: "price_offers";
             referencedColumns: ["id"];
           },
           {
@@ -2249,6 +2302,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      platform_audit_events: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          detail: NonNullable<Json>;
+          id: string;
+          occurred_at: string;
+          subject_user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          detail?: NonNullable<Json>;
+          id?: string;
+          occurred_at?: string;
+          subject_user_id?: string | null;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          detail?: NonNullable<Json>;
+          id?: string;
+          occurred_at?: string;
+          subject_user_id?: string | null;
+        };
+        Relationships: [];
+      };
       platform_daily_stats: {
         Row: {
           active_learners: number;
@@ -2285,6 +2366,54 @@ export type Database = {
           taken_at?: string;
         };
         Relationships: [];
+      };
+      price_offers: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          ends_at: string | null;
+          id: string;
+          label: string;
+          plan_id: string;
+          price_kes: number;
+          starts_at: string;
+          stopped_at: string | null;
+          stopped_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          ends_at?: string | null;
+          id?: string;
+          label: string;
+          plan_id: string;
+          price_kes: number;
+          starts_at: string;
+          stopped_at?: string | null;
+          stopped_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          ends_at?: string | null;
+          id?: string;
+          label?: string;
+          plan_id?: string;
+          price_kes?: number;
+          starts_at?: string;
+          stopped_at?: string | null;
+          stopped_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "price_offers_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "plans";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       profiles: {
         Row: {
@@ -3335,6 +3464,16 @@ export type Database = {
         Returns: undefined;
       };
       admin_conversion: { Args: { p_days?: number }; Returns: Json };
+      admin_create_price_offer: {
+        Args: {
+          p_ends_at?: string;
+          p_label: string;
+          p_plan_code: string;
+          p_price_kes: number;
+          p_starts_at?: string;
+        };
+        Returns: string;
+      };
       admin_create_school: {
         Args: {
           p_months?: number;
@@ -3348,6 +3487,15 @@ export type Database = {
       admin_end_sponsorship: {
         Args: { p_sponsorship_id: string };
         Returns: undefined;
+      };
+      admin_grant_time: {
+        Args: {
+          p_days: number;
+          p_months: number;
+          p_note: string;
+          p_user_id: string;
+        };
+        Returns: string;
       };
       admin_hand_over_school: {
         Args: {
@@ -3534,6 +3682,10 @@ export type Database = {
           total: number;
         }[];
       };
+      admin_set_plan_price: {
+        Args: { p_code: string; p_price_kes: number };
+        Returns: undefined;
+      };
       admin_set_school_deal: {
         Args: {
           p_months?: number;
@@ -3543,6 +3695,16 @@ export type Database = {
           p_starts_on?: string;
         };
         Returns: string;
+      };
+      admin_set_school_pass_terms: {
+        Args: {
+          p_deal_months: number;
+          p_default_share_kes: number;
+          p_min_school_share_kes: number;
+          p_self_enrol_cover_kes: number;
+          p_self_enrol_fee_kes: number;
+        };
+        Returns: undefined;
       };
       admin_set_school_payments: {
         Args: {
@@ -3570,6 +3732,10 @@ export type Database = {
           p_starts_on: string;
         };
         Returns: string;
+      };
+      admin_stop_price_offer: {
+        Args: { p_offer_id: string };
+        Returns: undefined;
       };
       board_schools: { Args: Record<PropertyKey, never>; Returns: Json };
       choose_track: { Args: { p_track_id: string }; Returns: undefined };
@@ -3686,6 +3852,7 @@ export type Database = {
           other_running: boolean;
           own_track_id: string;
           pass_ends_at: string;
+          pass_starts_at: string;
           pending_invites: number;
           school_id: string;
           school_name: string;
@@ -3863,6 +4030,20 @@ export type Database = {
           unread: number;
         }[];
       };
+      pass_prices: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          code: string;
+          list_price_kes: number;
+          months: number;
+          name: string;
+          offer_ends_at: string;
+          offer_id: string;
+          offer_label: string;
+          offer_starts_at: string;
+          price_kes: number;
+        }[];
+      };
       pass_school_by_code: {
         Args: { p_code: string };
         Returns: {
@@ -3904,6 +4085,18 @@ export type Database = {
         }[];
       };
       progress_nightly: { Args: Record<PropertyKey, never>; Returns: Json };
+      record_acquisition: {
+        Args: {
+          p_campaign?: string;
+          p_click_id?: string;
+          p_content?: string;
+          p_first_seen_at?: string;
+          p_landing_path?: string;
+          p_medium?: string;
+          p_source: string;
+        };
+        Returns: undefined;
+      };
       record_learner_events: {
         Args: { p_events: Json; p_sent_at: string };
         Returns: Json;

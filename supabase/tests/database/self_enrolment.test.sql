@@ -141,6 +141,10 @@ select is(tests.run_as(pg_temp.w('staff'), $$select self_enrol_kes from public.a
 select is(pg_temp.fee_by_code(pg_temp.w('learner_free')), 200, 'a self-joined learner pays the fee again');
 select is(tests.run_as(pg_temp.w('learner_free'), $$select self_enrol_fee_kes from public.my_pass_offers()$$),
   '200', 'and their renewal offer says so');
+-- One pass at a time per track (owner, 2026-12-06): they renew once it ends.
+update public.learner_subscriptions set starts_at = now() - interval '2 months', ends_at = now() - interval '1 day'
+ where user_id = pg_temp.w('learner_free')::uuid
+   and track_id in (select id from public.learner_tracks where school_id = pg_temp.w('school_a')::uuid);
 insert into refs values ('renew', pg_temp.checkout(pg_temp.w('learner_free'), 'SELFA'));
 select is((pg_temp.pay(pg_temp.r('renew'))).amount_kes, 900, 'the renewal is the price plus the fee');
 
@@ -181,6 +185,9 @@ select is(pg_temp.fee_by_code(pg_temp.w('learner_a2')), 200, 'a released learner
 
 -- ── The floor is the school's price alone ───────────────────────────────
 update public.school_payment_settings set price_kes = 350 where school_id = pg_temp.w('school_a')::uuid;
+update public.learner_subscriptions set starts_at = now() - interval '2 months', ends_at = now() - interval '1 day'
+ where user_id = pg_temp.w('learner_a2')::uuid
+   and track_id in (select id from public.learner_tracks where school_id = pg_temp.w('school_a')::uuid);
 insert into refs values ('floor', pg_temp.checkout(pg_temp.w('learner_a2'), 'SELFA', pg_temp.w('a1')));
 select is((pg_temp.pay(pg_temp.r('floor'))).amount_kes, 550, 'a price at the floor sells, the fee on top');
 

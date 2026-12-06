@@ -47,7 +47,7 @@ export default function PassPrice() {
       closeTo={closeTo}
       label="Passes"
       title="Change your price"
-      description="What a learner pays for 60 days of the full course through your school. New payments use it at once."
+      description="What a learner pays for a month of the full course through your school. New payments use it at once."
       submit="Save price"
     >
       <InputField
