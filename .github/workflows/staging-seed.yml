@@ -6,8 +6,9 @@
 #           goes. For when the schema was rebuilt rather than migrated.
 #   remove  takes out only what the seed made.
 #
-# Runs in the `staging` environment only; the seed itself refuses a database
-# whose app.environment is not 'staging' (docs/deploying.md).
+# Runs in the `staging` environment on the staging project only
+# (scripts/deploy/hosted.ts); the seed itself refuses a database whose
+# app.environment is not 'staging' (docs/launch-checklist.md).
 name: Staging seed
 
 on:
@@ -29,13 +30,10 @@ jobs:
     timeout-minutes: 20
     environment: staging
     env:
+      # The project's URL, keys and connection string are read from Supabase
+      # (scripts/deploy/prepare.ts); only these are given.
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
-      STAGING_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
-      STAGING_PUBLISHABLE_KEY: ${{ vars.STAGING_PUBLISHABLE_KEY }}
-      STAGING_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SERVICE_ROLE_KEY }}
-      STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
       STAGING_SEED_PASSWORD: ${{ secrets.STAGING_SEED_PASSWORD }}
       STAGING_EMAIL: ${{ vars.STAGING_EMAIL }}
     steps:
@@ -46,35 +44,38 @@ jobs:
           cache: npm
       - run: npm ci
 
-      - name: Only ever the staging project
+      - name: The staging project's keys
+        # Always the staging project (scripts/deploy/hosted.ts), and marks
+        # its database staging, which the seed checks before it writes.
         run: |
-          if [ "$SUPABASE_PROJECT_REF" = "${{ vars.PRODUCTION_PROJECT_REF }}" ] || [ -z "$SUPABASE_PROJECT_REF" ]; then
-            echo "::error::The staging environment must name the staging project (SUPABASE_PROJECT_REF)."
+          [ -n "$STAGING_SEED_PASSWORD" ] || {
+            echo "::error::Give STAGING_SEED_PASSWORD (docs/launch-checklist.md)."
             exit 1
-          fi
-          # The connection string names its project: it must be this one.
-          case "$STAGING_DB_URL" in
-            *"$SUPABASE_PROJECT_REF"*) ;;
-            *) echo "::error::STAGING_DB_URL is not the staging project's database."; exit 1 ;;
-          esac
+          }
+          npx tsx scripts/deploy/prepare.ts supabase --target staging
 
       - name: Reset the staging database
         if: inputs.action == 'reset and seed'
         run: |
           npx supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
           npx supabase db reset --linked --no-seed --yes
-
-      - name: Mark the database as staging
-        # A reset keeps database settings, but this costs nothing to repeat.
-        run: |
-          sudo apt-get install -y -qq postgresql-client >/dev/null
-          psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 \
-            -c "alter database postgres set app.environment = 'staging';"
+          # Marks the fresh database staging again.
+          npx tsx scripts/deploy/prepare.ts supabase --target staging
 
       - name: Seed
         if: inputs.action != 'remove'
         run: npm run seed:staging
+        env:
+          STAGING_SUPABASE_URL: ${{ env.SUPABASE_URL }}
+          STAGING_PUBLISHABLE_KEY: ${{ env.SUPABASE_PUBLISHABLE_KEY }}
+          STAGING_SERVICE_ROLE_KEY: ${{ env.SUPABASE_SERVICE_ROLE_KEY }}
+          STAGING_DB_URL: ${{ env.DATABASE_URL }}
 
       - name: Remove what the seed made
         if: inputs.action == 'remove'
         run: npm run seed:staging -- --remove
+        env:
+          STAGING_SUPABASE_URL: ${{ env.SUPABASE_URL }}
+          STAGING_PUBLISHABLE_KEY: ${{ env.SUPABASE_PUBLISHABLE_KEY }}
+          STAGING_SERVICE_ROLE_KEY: ${{ env.SUPABASE_SERVICE_ROLE_KEY }}
+          STAGING_DB_URL: ${{ env.DATABASE_URL }}

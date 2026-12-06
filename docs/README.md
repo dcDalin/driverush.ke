@@ -8,28 +8,28 @@ and the house rules for code.
 
 ## Where to start
 
-| You are...                              | Read, in order                                                                                                                                |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product, staff or a school's owner      | [business-model.md](business-model.md), [schools/overview.md](schools/overview.md), then [schools/console.md](schools/console.md)             |
-| A developer new to the repo             | [database-access.md](database-access.md), [forms-and-data.md](forms-and-data.md), [ui.md](ui.md), then [schools/README.md](schools/README.md) |
-| Working on schools, payments or media   | [schools/README.md](schools/README.md)                                                                                                        |
-| On call, or something looks broken      | [schools/operations.md](schools/operations.md)                                                                                                |
-| Deploying, or adding a setting          | [deploying.md](deploying.md), then [schools/operations.md](schools/operations.md#3-going-live-the-hosted-cutover)                             |
-| Adding events or reading the numbers    | [analytics.md](analytics.md)                                                                                                                  |
-| Learner progress, offline, Insights     | [progress.md](progress.md)                                                                                                                    |
-| Writing or adding a theory lesson       | [lessons.md](lessons.md)                                                                                                                      |
-| Writing a board lesson                  | [lessons.md](lessons.md#the-board-courses-lessons-owner-2026-12-04)                                                                           |
-| Building anything in 3D                 | [3d.md](3d.md)                                                                                                                                |
-| Changing the home page                  | [home.md](home.md)                                                                                                                            |
-| Testing, or watching a journey          | [testing.md](testing.md)                                                                                                                      |
-| Who did what in a school                | [audit.md](audit.md)                                                                                                                          |
-| The bell, notification emails, settings | [notifications.md](notifications.md)                                                                                                          |
-| Adding a school's art, a car or a sound | [asset-rights.md](asset-rights.md), then [schools/media.md](schools/media.md)                                                                 |
-| Exclusive liveries and paid ads         | [schools/promotions.md](schools/promotions.md)                                                                                                |
-| Making a school's or partner's livery   | [schools/livery-generation.md](schools/livery-generation.md)                                                                                  |
-| Points and the leaderboards             | [leaderboards.md](leaderboards.md)                                                                                                            |
-| Sign-in, onboarding, usernames, privacy | [accounts.md](accounts.md)                                                                                                                    |
-| Learner invites and their free days     | [invites.md](invites.md)                                                                                                                      |
+| You are...                              | Read, in order                                                                                                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product, staff or a school's owner      | [business-model.md](business-model.md), [schools/overview.md](schools/overview.md), then [schools/console.md](schools/console.md)                             |
+| A developer new to the repo             | [database-access.md](database-access.md), [forms-and-data.md](forms-and-data.md), [ui.md](ui.md), then [schools/README.md](schools/README.md)                 |
+| Working on schools, payments or media   | [schools/README.md](schools/README.md)                                                                                                                        |
+| On call, or something looks broken      | [schools/operations.md](schools/operations.md)                                                                                                                |
+| Deploying, or adding a setting          | [launch-checklist.md](launch-checklist.md), [deploying.md](deploying.md), then [schools/operations.md](schools/operations.md#3-going-live-the-hosted-cutover) |
+| Adding events or reading the numbers    | [analytics.md](analytics.md)                                                                                                                                  |
+| Learner progress, offline, Insights     | [progress.md](progress.md)                                                                                                                                    |
+| Writing or adding a theory lesson       | [lessons.md](lessons.md)                                                                                                                                      |
+| Writing a board lesson                  | [lessons.md](lessons.md#the-board-courses-lessons-owner-2026-12-04)                                                                                           |
+| Building anything in 3D                 | [3d.md](3d.md)                                                                                                                                                |
+| Changing the home page                  | [home.md](home.md)                                                                                                                                            |
+| Testing, or watching a journey          | [testing.md](testing.md)                                                                                                                                      |
+| Who did what in a school                | [audit.md](audit.md)                                                                                                                                          |
+| The bell, notification emails, settings | [notifications.md](notifications.md)                                                                                                                          |
+| Adding a school's art, a car or a sound | [asset-rights.md](asset-rights.md), then [schools/media.md](schools/media.md)                                                                                 |
+| Exclusive liveries and paid ads         | [schools/promotions.md](schools/promotions.md)                                                                                                                |
+| Making a school's or partner's livery   | [schools/livery-generation.md](schools/livery-generation.md)                                                                                                  |
+| Points and the leaderboards             | [leaderboards.md](leaderboards.md)                                                                                                                            |
+| Sign-in, onboarding, usernames, privacy | [accounts.md](accounts.md)                                                                                                                                    |
+| Learner invites and their free days     | [invites.md](invites.md)                                                                                                                                      |
 
 ## What is documented
 
@@ -40,7 +40,8 @@ and the house rules for code.
 | [forms-and-data.md](forms-and-data.md)         | Patterns  | Loaders, actions, fetchers, zod forms on remix-hook-form, inline actions, toasts            |
 | [ui.md](ui.md)                                 | Patterns  | shadcn components in the house look, the few kept custom, icons and colour tokens           |
 | [business-model.md](business-model.md)         | Guide     | Who pays, the split, passes and tracks, the journeys, every edge case, decisions            |
-| [deploying.md](deploying.md)                   | Setup     | Staging and production from GitHub: every account, key and setting, and where               |
+| [deploying.md](deploying.md)                   | Setup     | How staging and production deploy from GitHub, and where each setting comes from            |
+| [launch-checklist.md](launch-checklist.md)     | Setup     | The keys to give before staging and production deploy, ticked off one by one                |
 | [analytics.md](analytics.md)                   | Reference | PostHog and Google Analytics: events, properties, dashboards                                |
 | [progress.md](progress.md)                     | Guide     | Practice events, the outbox and offline, merging phones, what schools and staff read        |
 | [accounts.md](accounts.md)                     | Guide     | The sign-in wall, the account pages, emails, onboarding, usernames, who sees a name         |

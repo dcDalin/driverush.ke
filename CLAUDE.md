@@ -443,5 +443,9 @@ missing backticked path, a broken link or an em dash in the docs.
   in development and test, no analytics from test, the stand-in Paystack in
   development and test and Paystack itself on staging and production). Tests
   start from `test/support/test-env.ts`. Vercel's Git deploys are off for
-  every branch; deploys go through `.github/workflows/deploy.yml` and its
-  secrets per GitHub environment: `docs/deploying.md`.
+  every branch; deploys go through `.github/workflows/deploy.yml`, which
+  reads the Supabase keys, makes the random secrets and writes every
+  Vercel setting itself (owner, 2026-12-06: staging and production set up
+  the same way; `scripts/deploy/`, the projects in `hosted.ts`); the owner
+  gives the rest in GitHub (`docs/launch-checklist.md`; how it runs:
+  `docs/deploying.md`).

@@ -18,7 +18,11 @@ export default defineConfig({
         extends: true,
         test: {
           name: "unit",
-          include: ["app/**/*.test.{ts,tsx}", "test/seed/**/*.test.ts"],
+          include: [
+            "app/**/*.test.{ts,tsx}",
+            "test/seed/**/*.test.ts",
+            "scripts/**/*.test.ts",
+          ],
           exclude: ["app/**/*.r3f.test.tsx"],
           environment: "node",
           setupFiles: ["test/env-setup.ts", "test/physics-setup.ts"],

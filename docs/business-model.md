@@ -435,7 +435,7 @@ Every row is enforced by the database or the server, and tested
 - **Paystack, for real.** No payment has gone through real Paystack yet. The
   staging rehearsal in test mode must show the split, the fee coming out of
   the school's share, and payouts read in the right units
-  ([deploying.md](deploying.md#the-first-run)).
+  ([launch-checklist.md](launch-checklist.md#4-rehearse-on-staging)).
 - **Schools paid by M-PESA.** Only bank accounts can receive a school's share
   today.
 - **Sponsorship's price** is agreed outside the app, and the privacy policy

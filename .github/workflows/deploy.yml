@@ -5,6 +5,10 @@
 #   main     ->  the production Supabase project + https://driverush.ke
 #
 # In order, so the site never runs ahead of its database:
+#   0. the settings (scripts/deploy/prepare.ts): stops at once if a value
+#      the owner gives is missing; reads the project's keys from Supabase;
+#      makes the random secrets the first time; writes the site's settings
+#      to Vercel, checked against app/lib/env/schema.ts;
 #   1. `supabase db push`: the migrations not yet run (never the seeds);
 #   2. `supabase config push`: Auth, the API and storage from config.toml,
 #      with the hosted overrides in supabase/remotes.toml;
@@ -16,8 +20,8 @@
 #      deployed with the Vercel CLI (Vercel's own Git deploys are off for
 #      these two branches in vercel.json).
 #
-# Each GitHub environment (`staging`, `production`; production asks for a
-# reviewer) holds its secrets and variables: docs/deploying.md lists them.
+# The owner gives a few values in GitHub (docs/launch-checklist.md); the
+# rest is read or made. Production asks for a reviewer.
 # "Run workflow" deploys a branch by hand.
 name: Deploy
 
@@ -50,29 +54,31 @@ jobs:
     env:
       BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
       PRODUCTION: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'main' }}
+      TARGET: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'main' && 'production' || 'staging' }}
+      SITE_URL: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'main' && 'https://driverush.ke' || 'https://staging.driverush.ke' }}
+      # What the owner gives (docs/launch-checklist.md). The project refs,
+      # Supabase keys and URL, and the random secrets are not here: the
+      # set-up steps read or make them (scripts/deploy/prepare.ts).
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
-      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-      # The notification emails (owner, 2026-11-30): the bearer secret pg_cron
-      # sends the Edge Function, and the key that signs "Stop these emails"
-      # links (the site needs the same EMAIL_TOKEN_SECRET in Vercel).
-      NOTIFICATION_EMAILS_SECRET: ${{ secrets.NOTIFICATION_EMAILS_SECRET }}
-      EMAIL_TOKEN_SECRET: ${{ secrets.EMAIL_TOKEN_SECRET }}
+      PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-      EMAIL_FROM: ${{ vars.EMAIL_FROM }}
-      # Auth's emails (Resend's SMTP) and Google sign-in, for config push.
-      RESEND_SMTP_PASSWORD: ${{ secrets.RESEND_SMTP_PASSWORD }}
-      AUTH_EMAIL_FROM: ${{ vars.AUTH_EMAIL_FROM }}
       GOOGLE_OAUTH_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_CLIENT_ID }}
       GOOGLE_OAUTH_SECRET: ${{ secrets.GOOGLE_OAUTH_SECRET }}
-      STAGING_PROJECT_REF: ${{ vars.STAGING_PROJECT_REF }}
-      PRODUCTION_PROJECT_REF: ${{ vars.PRODUCTION_PROJECT_REF }}
-      SITE_URL: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'main' && 'https://driverush.ke' || 'https://staging.driverush.ke' }}
+      POSTHOG_PROJECT_TOKEN: ${{ vars.POSTHOG_PROJECT_TOKEN }}
+      GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
+      META_PIXEL_ID: ${{ vars.META_PIXEL_ID }}
+      TIKTOK_PIXEL_ID: ${{ vars.TIKTOK_PIXEL_ID }}
+      # Defaults a GitHub variable may change (scripts/deploy/hosted.ts).
+      EMAIL_FROM: ${{ vars.EMAIL_FROM || 'DriveRush <hello@driverush.ke>' }}
+      AUTH_EMAIL_FROM: ${{ vars.AUTH_EMAIL_FROM || 'hello@driverush.ke' }}
+      POSTHOG_HOST: ${{ vars.POSTHOG_HOST || 'https://us.i.posthog.com' }}
+      # Auth's emails go through Resend's SMTP: the API key is the password.
+      RESEND_SMTP_PASSWORD: ${{ secrets.RESEND_API_KEY }}
+      # The Vercel project driverush-ke (not secret; scripts/deploy/hosted.ts).
+      VERCEL_ORG_ID: team_FDJiV4BAZTQFzSgNu1PMT5H0
+      VERCEL_PROJECT_ID: prj_ZPYqlPRH7Bw2XejSpBIhIJcEBYBV
     steps:
       - uses: actions/checkout@v4
         with:
@@ -84,22 +90,13 @@ jobs:
           cache: npm
       - run: npm ci
 
-      - name: Settings are all here
-        run: |
-          missing=""
-          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF \
-                      SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY \
-                      VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID \
-                      NOTIFICATION_EMAILS_SECRET EMAIL_TOKEN_SECRET RESEND_API_KEY \
-                      RESEND_SMTP_PASSWORD AUTH_EMAIL_FROM \
-                      GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_SECRET \
-                      STAGING_PROJECT_REF PRODUCTION_PROJECT_REF; do
-            [ -n "${!name}" ] || missing="$missing $name"
-          done
-          if [ -n "$missing" ]; then
-            echo "::error::Missing in the GitHub environment:$missing (docs/deploying.md)"
-            exit 1
-          fi
+      # ── 0. Settings: given, read, made ───────────────────────────────
+      - name: Everything given
+        run: npx tsx scripts/deploy/prepare.ts check --target "$TARGET"
+      - name: Supabase keys and database
+        run: npx tsx scripts/deploy/prepare.ts supabase --target "$TARGET"
+      - name: The site's settings in Vercel
+        run: npx tsx scripts/deploy/prepare.ts vercel --target "$TARGET"
 
       # ── 1. The database ──────────────────────────────────────────────
       - name: Link the Supabase project
@@ -110,15 +107,12 @@ jobs:
       # ── 2. Auth, the API and storage ─────────────────────────────────
       - name: Add the hosted overrides
         run: |
-          [ -n "$STAGING_PROJECT_REF" ] && [ -n "$PRODUCTION_PROJECT_REF" ] || {
-            echo "::error::Set the repository variables STAGING_PROJECT_REF and PRODUCTION_PROJECT_REF"
-            exit 1
-          }
           echo "" >> supabase/config.toml
-          envsubst '${STAGING_PROJECT_REF} ${PRODUCTION_PROJECT_REF}' \
-            < supabase/remotes.toml >> supabase/config.toml
+          cat supabase/remotes.toml >> supabase/config.toml
       - name: Push Auth settings
         run: npx supabase config push --yes
+      - name: Project switches
+        run: npx tsx scripts/deploy/prepare.ts switches --target "$TARGET"
 
       # ── 2b. The notification emails' Edge Function ───────────────────
       - name: Edge Function secrets

@@ -213,7 +213,7 @@ settings (`supabase/config.toml` with `supabase/remotes.toml`), then the
 Edge Function `notification-emails` and its secrets, then the course
 catalog, the notification kinds and the database jobs
 (`scripts/catalog-push.ts`), then the site. Every account, key and setting each environment needs, and where it
-goes, is in [deploying.md](../deploying.md). The parts for the pictures and
+goes, is in [launch-checklist.md](../launch-checklist.md). The parts for the pictures and
 the money have their own lists: [media.md](media.md#the-hosted-cutover-one-time)
 and [payments.md](payments.md#setting-it-up-for-real).
 
@@ -224,13 +224,13 @@ and [payments.md](payments.md#setting-it-up-for-real).
 rule: from then on every schema change is a new migration
 ([changing-things.md](changing-things.md#1-the-schema-change-loop)), and
 `npm run db:baseline` is never run again. A few switches are dashboard only
-(Realtime's public access off, leaked password protection on):
-[deploying.md](../deploying.md#1-supabase-both-projects-exist).
+(Realtime's public access off, leaked password protection on); the deploy
+switches them itself ([deploying.md](../deploying.md#how-a-deploy-runs)).
 
 ### 3.2 Vercel and the nightly job
 
-The settings per environment are in
-[deploying.md](../deploying.md#5-vercel-project-driverush-ke). Nothing is
+The settings per environment are written by the deploy
+([deploying.md](../deploying.md#settings)). Nothing is
 read at build time, so a changed setting needs only a redeploy to restart
 the functions.
 
@@ -303,7 +303,7 @@ text, and an open branch (`private.is_active_school`).
       `notify-daily` and `prune-notifications`.
 - [ ] The first live payout matches the bank statement (settlement units
       are read as subunits and are not yet confirmed).
-- [ ] You are su (the SQL in [deploying.md](../deploying.md#1-supabase-both-projects-exist)),
+- [ ] You are su (Actions, Make su: [launch-checklist.md](../launch-checklist.md#5-production-only-after-a-smooth-rehearsal)),
       and the launch offer exists in `/console/pricing` (`learner_pass`,
       KES 10, last day 31 December): `/pass` shows KES 10 with KES 1,200
       struck out. Without it a learner pays the list price.

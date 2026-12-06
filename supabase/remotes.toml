@@ -1,20 +1,19 @@
 # The hosted projects' settings (owner, 2026-11-30: GitHub deploys them).
 #
 # Never read locally. `.github/workflows/deploy.yml` appends this file to
-# config.toml with envsubst, which fills in the two project refs from the
-# GitHub variables STAGING_PROJECT_REF and PRODUCTION_PROJECT_REF, then runs
-# `supabase config push`. Each hosted project gets everything in config.toml
-# (Auth's email rules, code length, passwords, the three templates, the
-# access-token hook, TOTP on for staff, the API's `public` schema, the school-media
-# bucket) with these overrides on top. A remote block needs a real project
-# ref, so the local stack never loads this file: config.toml stays valid
-# without the variables.
+# config.toml, then runs `supabase config push`. Each hosted project gets
+# everything in config.toml (Auth's email rules, code length, passwords, the
+# three templates, the access-token hook, TOTP on for staff, the API's
+# `public` schema, the school-media bucket) with these overrides on top. A
+# remote block needs a real project ref, so the local stack never loads this
+# file. The refs are the DriveRush organisation's two projects
+# (`scripts/deploy/hosted.ts`; a test keeps them the same).
 #
 # Secrets stay out of the repo: `env(...)` is read from the deploy job's
-# environment (GitHub environment secrets, docs/deploying.md).
+# environment (docs/launch-checklist.md).
 
 [remotes.staging]
-project_id = "${STAGING_PROJECT_REF}"
+project_id = "nozbnmicjigmjnxrtntb"
 
 [remotes.staging.auth]
 site_url = "https://staging.driverush.ke"
@@ -44,7 +43,7 @@ url = ""
 skip_nonce_check = false
 
 [remotes.production]
-project_id = "${PRODUCTION_PROJECT_REF}"
+project_id = "uknkeasnhufgbpmxpcss"
 
 [remotes.production.auth]
 site_url = "https://driverush.ke"
