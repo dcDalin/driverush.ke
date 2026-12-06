@@ -391,7 +391,7 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.raise_points(uuid, text, text, integer, timestamp with time zone, timestamp with time zone)', 'service_role', 'none', '', 'called by apply_learner_event, refresh_learner_points'),
   ('private.refresh_learner_points(uuid, timestamp with time zone)', 'service_role', 'none', '', 'called by refresh_track_summary'),
   ('private.can_read_school_board(uuid, timestamp with time zone)', 'service_role', 'none', '', 'called by leaderboard, my_leaderboard_rank'),
-  ('private.leaderboard_scores_sql(text, text, boolean)', 'service_role', 'none', '', 'called by leaderboard, leaderboard_standing'),
+  ('private.on_school_board(uuid, uuid, timestamp with time zone)', 'service_role', 'none', '', 'called by leaderboard, leaderboard_standing'),
   ('private.leaderboard_standing(uuid, text, text, uuid, timestamp with time zone)', 'service_role', 'none', '', 'called by my_leaderboard_rank, profile_by_username'),
   ('private.leaderboard_school(uuid, uuid, timestamp with time zone)', 'service_role', 'none', '', 'called by leaderboard, my_leaderboard_school'),
   ('leaderboard(text, text, uuid, integer)', 'authenticated', 'public', 'no ids; private learners masked; a school''s board private.can_read_school_board', '/leaderboard, school overview, /api/leaderboard'),
@@ -694,8 +694,10 @@ end;
 $$;
 
 -- The claims Supabase Auth signs for this user. amr says how they signed in
--- ('password', 'oauth' for Google, or 'otp'); user_role is what custom_access_token_hook adds.
-create function tests.claims_for(p_user uuid, p_method text default 'password')
+-- ('password', 'oauth' for Google, or 'otp'), then 'totp' when they gave an
+-- authenticator code (aal2: two-step sign-in, owner 2026-12-06; the
+-- default, as staff sign in); user_role is what custom_access_token_hook adds.
+create function tests.claims_for(p_user uuid, p_method text default 'password', p_aal text default 'aal2')
 returns jsonb
 language sql
 stable
@@ -705,8 +707,11 @@ as $$
     'claims', jsonb_build_object(
       'sub', p_user,
       'role', 'authenticated',
-      'aal', 'aal1',
+      'aal', p_aal,
       'amr', jsonb_build_array(jsonb_build_object('method', p_method, 'timestamp', 0))
+             || case when p_aal = 'aal2'
+                     then jsonb_build_array(jsonb_build_object('method', 'totp', 'timestamp', 0))
+                     else '[]'::jsonb end
     )
   )) -> 'claims';
 $$;
@@ -727,6 +732,10 @@ begin
     v_role := 'service_role';
   elsif p_who like 'otp:%' then
     v_claims := tests.claims_for(substr(p_who, 5)::uuid, 'otp');
+    v_role := 'authenticated';
+  elsif p_who like 'aal1:%' then
+    -- A password session before its authenticator code.
+    v_claims := tests.claims_for(substr(p_who, 6)::uuid, 'password', 'aal1');
     v_role := 'authenticated';
   else
     v_claims := tests.claims_for(p_who::uuid);

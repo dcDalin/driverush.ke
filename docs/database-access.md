@@ -222,10 +222,10 @@ table to show one page:
   10,000 learners").
 - **Search** with `ilike '%term%'` is backed by trigram indexes (`pg_trgm`,
   `profiles_email_trgm_idx`, `profiles_full_name_trgm_idx`).
-- **Leaderboards** never rank everyone: `private.leaderboard_scores_sql`
-  writes the board's query against its points index, the top is read in
-  points order with a limit, and a rank is one more than the count above
-  (`private.leaderboard_standing`).
+- **Leaderboards** never rank everyone: `private.leaderboard_scores` (a
+  view, one branch per board and period, the listed rules built in) is
+  filtered to one board, the top read in points order with a limit, and a
+  rank is one more than the count above (`private.leaderboard_standing`).
 - **Cursors** on lists where rows share a time carry the id too
   (`my_notifications`' `p_before_id`, `?before=<time>~<id>`).
 

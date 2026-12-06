@@ -31,12 +31,19 @@ test.describe.configure({ mode: "serial" });
 
 /**
  * "Find my school" on /pass: searches by name and picks the school. The
- * dropdown opens once the page has hydrated: click until it does.
+ * search sits under "I go to a driving school" (owner, 2026-12-06: closed
+ * until asked, open when a code is in the address), and its dropdown opens
+ * once the page has hydrated: click until it does.
  */
 async function findSchool(page: Page, query: string, name: RegExp) {
   const search = page.getByPlaceholder("School name or code, like HELTZ");
+  const picker = page.getByRole("combobox", { name: "Your driving school" });
   await expect(async () => {
-    await page.getByRole("combobox", { name: "Your driving school" }).click();
+    if (!(await picker.isVisible()))
+      await page
+        .getByRole("button", { name: /I go to a driving school/ })
+        .click();
+    await picker.click();
     await expect(search).toBeVisible({ timeout: 1000 });
   }).toPass();
   await search.fill(query);
