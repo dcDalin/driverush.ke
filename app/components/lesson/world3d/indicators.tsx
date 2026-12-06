@@ -2,11 +2,10 @@
  * A vehicle's indicators, as a real car's (owner, 2026-12-05: "the
  * indicators are fake … should be realistic looking"):
  *
- *  - on the bodywork, where the car's own lamps are: each model is felt
- *    once with rays (`lampSpots`) for its front corners at headlamp
- *    height, its tail lamps' outer edges and a repeater on each front
- *    wing behind the wheel; each lamp is an amber lens laid on that
- *    surface, facing out of it;
+ *  - on the bodywork, where the car's own lamps are: each model's
+ *    indicators, front, rear and the side repeaters, are measured off its
+ *    lamp meshes (`AIMS`) and felt once with rays (`lampSpots`); each
+ *    lamp is an amber lens laid on that surface, facing out of it;
  *  - lit, the lens glows and throws a soft flare round it, seen only from
  *    the side the lamp faces (a front lamp is not seen from behind);
  *  - a flasher's beat: 85 flashes a minute, a bulb warming up and cooling
@@ -21,6 +20,8 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
+
+import type { BoardCarId } from "~/lib/board/cars";
 
 import { canvasTexture } from "./canvas-texture";
 
@@ -59,6 +60,8 @@ export type LampSpot = {
   position: THREE.Vector3;
   /** Out of the bodywork there. */
   normal: THREE.Vector3;
+  /** Whether its ray met the bodywork (a miss leaves it at the aim). */
+  felt: boolean;
 };
 
 /** A lens's size (m: across, high) and its flare's (m), by kind. */
@@ -68,29 +71,53 @@ const LENS: Record<Kind, { w: number; h: number; flare: number }> = {
   side: { w: 0.075, h: 0.035, flare: 0.7 },
 };
 
+/**
+ * Where each model's own indicators are, measured off its lamp meshes
+ * (the left side; the right mirrors it), in the model's frame:
+ * `front` and `rear` are the lamp's [x out from the middle, y], felt from
+ * ahead and from behind; `side` is the repeater's [y, z], felt from the
+ * side. A guess from the model's box put the van's front lamps on its
+ * flanks (its mirrors widen the box), the lorry's on its cab face, and
+ * most cars' below the headlamp on the bumper's corner.
+ */
+const AIMS: Record<
+  BoardCarId,
+  { front: [number, number]; rear: [number, number]; side: [number, number] }
+> = {
+  // The headlamp's and the tail lamp's outer ends; the repeater on the mirror.
+  saloon: { front: [0.62, 0.66], rear: [0.64, 0.76], side: [0.9, -0.6] },
+  // In the headlamp's outer end and the tall tail lamp; on the wing.
+  hatchback: { front: [0.6, 0.84], rear: [0.62, 1.0], side: [0.85, -0.87] },
+  // Its amber corner lamps and the tail lamp's signal band; on the wing.
+  wagon: { front: [0.72, 0.71], rear: [0.69, 0.82], side: [0.75, -1.05] },
+  // The headlamp's and the tail lamp's outer ends; on the wing.
+  suv: { front: [0.6, 0.77], rear: [0.6, 0.92], side: [0.8, -1.1] },
+  // The headlamp's outer end, the tall tail lamp; its own amber repeater.
+  crossover: { front: [0.64, 0.82], rear: [0.62, 1.1], side: [0.835, -0.9] },
+  // Its amber corner lamps and the tail lamp's amber; on the wing.
+  pickup: { front: [0.64, 0.78], rear: [0.645, 0.885], side: [0.85, -1.18] },
+  // The amber at the headlamp's corner and in the tail lamp; the repeater
+  // on the corner panel behind the headlamp (its wheel is under the door).
+  van: { front: [0.85, 0.92], rear: [0.83, 0.9], side: [0.9, -1.85] },
+  // The bumper's end by the headlamp, the rear cluster's amber; the
+  // repeater on the cab's corner under the kerb window.
+  lorry: { front: [0.72, 0.43], rear: [0.64, 0.54], side: [0.7, -2.55] },
+};
+
 const spotsOf = new WeakMap<THREE.Object3D, LampSpot[]>();
 
 /**
- * Where a model's indicators are: felt with rays against its bodywork
- * (never its glass or wheels), once per model. A ray that finds nothing
- * leaves the lamp at the corner of the model's box.
+ * Where a model's indicators are: each aimed at the model's own lamp
+ * (`AIMS`) and felt with a ray against its bodywork (never its glass or
+ * wheels), for the surface and the way it faces; once per model.
  */
-export function lampSpots(model: THREE.Object3D): LampSpot[] {
+export function lampSpots(model: THREE.Object3D, car: BoardCarId): LampSpot[] {
   const known = spotsOf.get(model);
   if (known) return known;
   model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model);
-  const size = box.getSize(new THREE.Vector3());
   const body: THREE.Mesh[] = [];
-  const tails: THREE.Box3[] = [];
-  const wheels: THREE.Vector3[] = [];
-  let wheelRadius = size.y * 0.2;
   model.traverse((node) => {
-    if (/^wheel_f[lr]$/.test(node.name)) {
-      wheels.push(node.getWorldPosition(new THREE.Vector3()));
-      const r: unknown = node.userData.radius;
-      if (typeof r === "number") wheelRadius = r;
-    }
     if (!(node instanceof THREE.Mesh)) return;
     if (node.name === "glass") return;
     let up: THREE.Object3D | null = node;
@@ -98,71 +125,49 @@ export function lampSpots(model: THREE.Object3D): LampSpot[] {
       if (/^wheel_/.test(up.name)) return;
       up = up.parent;
     }
-    if (node.name === "tail") {
-      tails.push(new THREE.Box3().setFromObject(node));
-    }
     body.push(node);
   });
   const ray = new THREE.Raycaster();
-  const feel = (
-    from: THREE.Vector3,
-    toward: THREE.Vector3,
-    fallback: THREE.Vector3,
-  ): { position: THREE.Vector3; normal: THREE.Vector3 } => {
+  const feel = (from: THREE.Vector3, toward: THREE.Vector3) => {
     ray.set(from, toward);
     const hit = ray.intersectObjects(body, false)[0];
     if (!hit?.face) {
-      return { position: fallback, normal: toward.clone().negate() };
+      return {
+        position: from,
+        normal: toward.clone().negate(),
+        felt: false,
+      };
     }
     const normal = hit.face.normal
       .clone()
       .transformDirection(hit.object.matrixWorld);
     // A face the ray met from behind (a model's odd winding): turn it out.
     if (normal.dot(toward) > 0) normal.negate();
-    return { position: hit.point, normal };
+    return { position: hit.point, normal, felt: true };
   };
-  const tailBox = tails[0] ?? null;
-  const rearY = tailBox
-    ? (tailBox.min.y + tailBox.max.y) / 2
-    : box.min.y + size.y * 0.5;
-  const frontY = box.min.y + size.y * 0.42;
-  const frontWheelZ = wheels.length
-    ? wheels.reduce((sum, w) => sum + w.z, 0) / wheels.length
-    : box.min.z + size.z * 0.18;
+  // Felt from both faces: some models' panels are wound inside out, and a
+  // one-sided ray passes straight through them.
+  const sides = body.map((mesh) => {
+    const material = mesh.material as THREE.Material;
+    const was = material.side;
+    material.side = THREE.DoubleSide;
+    return { material, was };
+  });
+  const aim = AIMS[car];
   const spots: LampSpot[] = [];
   for (const side of ["left", "right"] as const) {
     const out = side === "left" ? -1 : 1;
-    const half = size.x / 2;
-    const midX = (box.min.x + box.max.x) / 2;
-    // Front: the outer end of the headlamp line, felt from ahead.
-    const fx = midX + out * half * 0.8;
     const front = feel(
-      new THREE.Vector3(fx, frontY, box.min.z - 1),
+      new THREE.Vector3(out * aim.front[0], aim.front[1], box.min.z - 1),
       new THREE.Vector3(0, 0, 1),
-      new THREE.Vector3(fx, frontY, box.min.z),
     );
-    // Rear: the tail lamp's outer edge, felt from behind.
-    const tx = tailBox
-      ? midX +
-        out *
-          Math.max(
-            Math.abs(tailBox.max.x - midX),
-            Math.abs(tailBox.min.x - midX),
-          ) *
-          0.86
-      : midX + out * half * 0.8;
     const rear = feel(
-      new THREE.Vector3(tx, rearY, box.max.z + 1),
+      new THREE.Vector3(out * aim.rear[0], aim.rear[1], box.max.z + 1),
       new THREE.Vector3(0, 0, -1),
-      new THREE.Vector3(tx, rearY, box.max.z),
     );
-    // A repeater on the wing, just behind the front wheel's arch.
-    const sz = frontWheelZ + wheelRadius * 1.45;
-    const sy = box.min.y + wheelRadius * 2.05;
     const repeater = feel(
-      new THREE.Vector3(midX + out * (half + 1), sy, sz),
+      new THREE.Vector3(out * (box.max.x + 1), aim.side[0], aim.side[1]),
       new THREE.Vector3(-out, 0, 0),
-      new THREE.Vector3(midX + out * half, sy, sz),
     );
     spots.push(
       { side, kind: "front", ...front },
@@ -170,6 +175,7 @@ export function lampSpots(model: THREE.Object3D): LampSpot[] {
       { side, kind: "side", ...repeater },
     );
   }
+  for (const { material, was } of sides) material.side = was;
   spotsOf.set(model, spots);
   return spots;
 }

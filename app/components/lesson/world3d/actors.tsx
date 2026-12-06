@@ -185,8 +185,8 @@ export function Vehicle({
   const body = React.useRef<THREE.Group>(null!);
   // Its indicators, on its own lamps (felt once per model).
   const spots = React.useMemo(
-    () => (signals?.length ? lampSpots(gltf.scene) : null),
-    [signals, gltf],
+    () => (signals?.length ? lampSpots(gltf.scene, car.id) : null),
+    [signals, gltf, car.id],
   );
   const scratch = React.useRef(emptyPose());
   const metre = React.useContext(SceneMetre);
