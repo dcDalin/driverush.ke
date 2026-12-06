@@ -54,7 +54,7 @@ alter table public.school_subscriptions enable row level security;
 
 create policy "school_subscriptions: owner or staff read"
   on public.school_subscriptions for select to authenticated
-  using ((select private.is_staff()) or private.is_school_owner(school_id));
+  using ((select private.is_staff()) or school_id in (select private.my_owned_school_ids()));
 
 -- ===================================================
 -- ACCESS: public.payments
@@ -72,7 +72,7 @@ create policy "payments: payer, school owner or staff read"
   using (
     payer_user_id = (select auth.uid())
     or (select private.is_staff())
-    or (school_id is not null and private.is_school_owner(school_id))
+    or school_id in (select private.my_owned_school_ids())
   );
 
 -- ===================================================
@@ -89,7 +89,7 @@ alter table public.school_payment_settings enable row level security;
 
 create policy "school_payment_settings: owner or staff read"
   on public.school_payment_settings for select to authenticated
-  using ((select private.is_staff()) or private.is_school_owner(school_id));
+  using ((select private.is_staff()) or school_id in (select private.my_owned_school_ids()));
 
 -- ===================================================
 -- ACCESS: public.school_deals

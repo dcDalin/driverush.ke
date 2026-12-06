@@ -22,6 +22,10 @@ additional_redirect_urls = ["https://staging.driverush.ke/**"]
 
 # Sign-up and password codes go through Resend, not Supabase's own sender
 # (which only reaches the project's team, a few an hour).
+# One code email a minute per address (config.toml's 1s is for local tests).
+[remotes.staging.auth.email]
+max_frequency = "60s"
+
 [remotes.staging.auth.email.smtp]
 enabled = true
 host = "smtp.resend.com"
@@ -45,6 +49,10 @@ project_id = "${PRODUCTION_PROJECT_REF}"
 [remotes.production.auth]
 site_url = "https://driverush.ke"
 additional_redirect_urls = ["https://driverush.ke/**", "https://www.driverush.ke/**"]
+
+# One code email a minute per address (config.toml's 1s is for local tests).
+[remotes.production.auth.email]
+max_frequency = "60s"
 
 [remotes.production.auth.email.smtp]
 enabled = true

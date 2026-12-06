@@ -1308,6 +1308,10 @@ create index payments_school_idx on public.payments (school_id, settled_at);
 create index payments_branch_idx on public.payments (branch_id);
 create index payments_plan_idx on public.payments (plan_id);
 create index payments_price_offer_idx on public.payments (price_offer_id) where price_offer_id is not null;
+-- The console's payments list (newest first) and its month totals (by when
+-- the money settled).
+create index payments_created_idx on public.payments (created_at desc);
+create index payments_settled_idx on public.payments (settled_at) where settled_at is not null;
 
 comment on table public.payments is
   'Learner payments for passes (Paystack). A school pass carries the school''s share, split at source. Service role writes only.';
@@ -3399,7 +3403,7 @@ $$;
 --
 -- Access:  authenticated (evaluated as the caller inside policies)
 -- Guard:   public (answers for the caller)
--- Callers: RLS policies (school_audit_events)
+-- Callers: RLS policies (school_audit_events, billing, ledger)
 create or replace function private.my_owned_school_ids()
 returns setof uuid
 language sql
@@ -11373,9 +11377,11 @@ begin
            count(p.id) filter (where p.status = 'refunded'),
            coalesce(sum(p.self_enrol_fee_kes) filter (where p.status = 'succeeded'), 0)::bigint
       from (values (v_this), ((v_this - interval '1 month')::date)) as m (month)
+      -- A range on settled_at (the Kenyan month's first and last instant),
+      -- so the index answers it instead of a scan of every payment.
       left join public.payments as p
-        on p.settled_at is not null
-       and date_trunc('month', (p.settled_at at time zone 'Africa/Nairobi'))::date = m.month
+        on p.settled_at >= (m.month::timestamp at time zone 'Africa/Nairobi')
+       and p.settled_at < ((m.month + interval '1 month')::timestamp at time zone 'Africa/Nairobi')
      group by m.month
      order by m.month desc;
 end;
@@ -18854,6 +18860,12 @@ begin
   if v_pay.id is null or v_pay.status <> 'succeeded' or v_pay.payer_user_id is null then
     return null;
   end if;
+  -- A pass bought at an offer price (the KES 10 launch month) earns no free
+  -- days: a week is worth far more than the payment, so fake friends would
+  -- pay for themselves.
+  if v_pay.price_offer_id is not null then
+    return null;
+  end if;
   -- The friend's row, locked: two payments settling at once reward once.
   select * into v_friend from public.profiles as p where p.id = v_pay.payer_user_id for update;
   if v_friend.referred_by is null or v_friend.referred_by = v_friend.id then
@@ -19780,7 +19792,7 @@ alter table public.school_subscriptions enable row level security;
 
 create policy "school_subscriptions: owner or staff read"
   on public.school_subscriptions for select to authenticated
-  using ((select private.is_staff()) or private.is_school_owner(school_id));
+  using ((select private.is_staff()) or school_id in (select private.my_owned_school_ids()));
 
 -- ===================================================
 -- ACCESS: public.payments
@@ -19798,7 +19810,7 @@ create policy "payments: payer, school owner or staff read"
   using (
     payer_user_id = (select auth.uid())
     or (select private.is_staff())
-    or (school_id is not null and private.is_school_owner(school_id))
+    or school_id in (select private.my_owned_school_ids())
   );
 
 -- ===================================================
@@ -19815,7 +19827,7 @@ alter table public.school_payment_settings enable row level security;
 
 create policy "school_payment_settings: owner or staff read"
   on public.school_payment_settings for select to authenticated
-  using ((select private.is_staff()) or private.is_school_owner(school_id));
+  using ((select private.is_staff()) or school_id in (select private.my_owned_school_ids()));
 
 -- ===================================================
 -- ACCESS: public.school_deals
@@ -19961,7 +19973,7 @@ create policy "notification_scopes: own read"
 --         private.can_write_progress allows: any store on their own track;
 --         on a school track only the board course, and only while a pass on
 --         it runs (an ended pass's track is read-only). They may delete
---         their own rows.
+--         their own rows where they may write them.
 -- Grants: anon: none; authenticated: SELECT, INSERT(data, store, track_id, user_id, version),
 --         UPDATE(data, store, track_id, user_id, version), DELETE
 alter table public.learner_progress enable row level security;
@@ -19981,7 +19993,7 @@ create policy "learner_progress: update own"
 
 create policy "learner_progress: delete own"
   on public.learner_progress for delete to authenticated
-  using (user_id = (select auth.uid()));
+  using (user_id = (select auth.uid()) and private.can_write_progress(track_id, store));
 
 -- ── supabase/schemas/progress/rls/catalog_rls.sql
 -- ===================================================
@@ -20140,7 +20152,7 @@ create policy "learner_lesson_attempts: own or staff read"
 alter table public.ledger_books enable row level security;
 create policy "ledger_books: staff or the school's owner read"
   on public.ledger_books for select to authenticated
-  using ((select private.is_staff()) or (school_id is not null and private.is_school_owner(school_id)));
+  using ((select private.is_staff()) or school_id in (select private.my_owned_school_ids()));
 
 alter table public.ledger_accounts enable row level security;
 create policy "ledger_accounts: staff or the book's school owner read"
@@ -20153,12 +20165,12 @@ create policy "ledger_accounts: staff or the book's school owner read"
 alter table public.journal_entries enable row level security;
 create policy "journal_entries: staff or the school's owner read"
   on public.journal_entries for select to authenticated
-  using ((select private.is_staff()) or (school_id is not null and private.is_school_owner(school_id)));
+  using ((select private.is_staff()) or school_id in (select private.my_owned_school_ids()));
 
 alter table public.journal_lines enable row level security;
 create policy "journal_lines: staff or the school's owner read"
   on public.journal_lines for select to authenticated
-  using ((select private.is_staff()) or (school_id is not null and private.is_school_owner(school_id)));
+  using ((select private.is_staff()) or school_id in (select private.my_owned_school_ids()));
 
 alter table public.ledger_periods enable row level security;
 create policy "ledger_periods: staff read"
@@ -20173,7 +20185,7 @@ create policy "revenue_schedules: staff read"
 alter table public.paystack_settlements enable row level security;
 create policy "paystack_settlements: staff or the school's owner read"
   on public.paystack_settlements for select to authenticated
-  using ((select private.is_staff()) or (school_id is not null and private.is_school_owner(school_id)));
+  using ((select private.is_staff()) or school_id in (select private.my_owned_school_ids()));
 
 -- ── supabase/schemas/promos/rls/promos_rls.sql
 -- ===================================================

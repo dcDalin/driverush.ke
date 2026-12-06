@@ -113,6 +113,12 @@ begin
   if v_pay.id is null or v_pay.status <> 'succeeded' or v_pay.payer_user_id is null then
     return null;
   end if;
+  -- A pass bought at an offer price (the KES 10 launch month) earns no free
+  -- days: a week is worth far more than the payment, so fake friends would
+  -- pay for themselves.
+  if v_pay.price_offer_id is not null then
+    return null;
+  end if;
   -- The friend's row, locked: two payments settling at once reward once.
   select * into v_friend from public.profiles as p where p.id = v_pay.payer_user_id for update;
   if v_friend.referred_by is null or v_friend.referred_by = v_friend.id then

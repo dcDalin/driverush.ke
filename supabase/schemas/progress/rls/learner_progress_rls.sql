@@ -8,7 +8,7 @@
 --         private.can_write_progress allows: any store on their own track;
 --         on a school track only the board course, and only while a pass on
 --         it runs (an ended pass's track is read-only). They may delete
---         their own rows.
+--         their own rows where they may write them.
 -- Grants: anon: none; authenticated: SELECT, INSERT(data, store, track_id, user_id, version),
 --         UPDATE(data, store, track_id, user_id, version), DELETE
 alter table public.learner_progress enable row level security;
@@ -28,4 +28,4 @@ create policy "learner_progress: update own"
 
 create policy "learner_progress: delete own"
   on public.learner_progress for delete to authenticated
-  using (user_id = (select auth.uid()));
+  using (user_id = (select auth.uid()) and private.can_write_progress(track_id, store));

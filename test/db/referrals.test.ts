@@ -141,6 +141,48 @@ describe("a friend's pass earns the inviter 7 days", () => {
     });
   });
 
+  it("gives nothing for a pass bought at an offer price", async () => {
+    const inviter = await makeAccount("ref-offer");
+    const friend = await makeAccount("ref-offer-friend");
+    expect(
+      (await claimReferral(friend.client, await codeOf(inviter.id))).status,
+    ).toBe("claimed");
+
+    // The KES 10 launch month: an offer that has already ended, so no other
+    // test pays at it.
+    const [offer] = await sql<{ id: string; plan_id: string }[]>`
+      insert into public.price_offers (plan_id, price_kes, label, starts_at, ends_at)
+      select p.id, 10, 'Test launch', now() - interval '2 days', now() - interval '1 day'
+        from public.plans as p where p.code = 'learner_pass'
+      returning id, plan_id`;
+    const reference = `dr_${crypto.randomUUID().replaceAll("-", "")}`;
+    const service = serviceClient();
+    const inserted = await service.from("payments").insert({
+      payer_user_id: friend.id,
+      plan_id: offer!.plan_id,
+      amount_kes: 10,
+      list_price_kes: 1200,
+      price_offer_id: offer!.id,
+      driverush_share_kes: 10,
+      school_share_kes: 0,
+      provider: "paystack",
+      provider_ref: reference,
+    });
+    expect(inserted.error).toBeNull();
+    const settled = await service.rpc("settle_payment", {
+      p_reference: reference,
+      p_amount_kes: 10,
+      p_fee_kes: 1,
+      p_raw: {},
+    });
+    expect(settled.error).toBeNull();
+
+    expect(await getMyReferrals(inviter.client)).toMatchObject({
+      daysEarned: 0,
+    });
+    expect(await ownTrackEnd(inviter.id)).toBeNull();
+  });
+
   it("refuses an old account, one's own link and a second inviter", async () => {
     const inviter = await makeAccount("ref-own");
     const code = await codeOf(inviter.id);

@@ -59,7 +59,7 @@ $$;
 --
 -- Access:  authenticated (evaluated as the caller inside policies)
 -- Guard:   public (answers for the caller)
--- Callers: RLS policies (school_audit_events)
+-- Callers: RLS policies (school_audit_events, billing, ledger)
 create or replace function private.my_owned_school_ids()
 returns setof uuid
 language sql

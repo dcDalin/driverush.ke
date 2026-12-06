@@ -528,9 +528,11 @@ begin
            count(p.id) filter (where p.status = 'refunded'),
            coalesce(sum(p.self_enrol_fee_kes) filter (where p.status = 'succeeded'), 0)::bigint
       from (values (v_this), ((v_this - interval '1 month')::date)) as m (month)
+      -- A range on settled_at (the Kenyan month's first and last instant),
+      -- so the index answers it instead of a scan of every payment.
       left join public.payments as p
-        on p.settled_at is not null
-       and date_trunc('month', (p.settled_at at time zone 'Africa/Nairobi'))::date = m.month
+        on p.settled_at >= (m.month::timestamp at time zone 'Africa/Nairobi')
+       and p.settled_at < ((m.month + interval '1 month')::timestamp at time zone 'Africa/Nairobi')
      group by m.month
      order by m.month desc;
 end;

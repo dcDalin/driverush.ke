@@ -74,6 +74,10 @@ create index payments_school_idx on public.payments (school_id, settled_at);
 create index payments_branch_idx on public.payments (branch_id);
 create index payments_plan_idx on public.payments (plan_id);
 create index payments_price_offer_idx on public.payments (price_offer_id) where price_offer_id is not null;
+-- The console's payments list (newest first) and its month totals (by when
+-- the money settled).
+create index payments_created_idx on public.payments (created_at desc);
+create index payments_settled_idx on public.payments (settled_at) where settled_at is not null;
 
 comment on table public.payments is
   'Learner payments for passes (Paystack). A school pass carries the school''s share, split at source. Service role writes only.';
