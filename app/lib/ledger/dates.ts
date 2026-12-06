@@ -34,6 +34,19 @@ export function dayParam(value: string | null, fallback: string) {
   return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : fallback;
 }
 
+/**
+ * The instant a Nairobi day (YYYY-MM-DD) starts, as ISO (Kenya keeps UTC+3
+ * all year): a day's or month's window for the database.
+ */
+export function nairobiStart(day: string) {
+  return new Date(`${day}T00:00:00+03:00`).toISOString();
+}
+
+/** The instant after a Nairobi day (YYYY-MM-DD) ends. */
+export function nairobiEnd(day: string) {
+  return new Date(Date.parse(nairobiStart(day)) + 86_400_000).toISOString();
+}
+
 /** The month before a YYYY-MM. */
 export function previousMonth(month: string) {
   const [y, m] = month.split("-").map(Number) as [number, number];

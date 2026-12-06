@@ -28,6 +28,7 @@ import { getSchoolProfile } from "~/database/schools/queries";
 import type { RequestContext } from "~/lib/auth/require.server";
 import { mediaUrl } from "~/lib/board/school-catalog";
 import { getServerEnv } from "~/lib/env/env.server";
+import { nairobiStart, previousMonth, today } from "~/lib/ledger/dates";
 import { kenyanBanks } from "~/lib/payments/banks.server";
 import { stream, unwrap } from "~/lib/stream";
 
@@ -44,7 +45,13 @@ export async function loadSchool(
   // caller is known to belong (a stranger gets "not a member", not an
   // error), and the profile and bank list are dropped for anyone who does
   // not manage the school.
-  const earningsRead = stream(listSchoolEarnings(supabase, schoolId));
+  // From the start of last month: the two months' totals are whole however
+  // many paid (and the latest 50 come too, for the list).
+  const earningsRead = stream(
+    listSchoolEarnings(supabase, schoolId, {
+      from: nairobiStart(`${previousMonth(today().slice(0, 7))}-01`),
+    }),
+  );
   const classRead = stream(getClassOverview(supabase, schoolId));
   const [dashboard, profileRead, passInfoRead, dealsRead, bankList] =
     await Promise.all([

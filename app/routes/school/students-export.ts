@@ -14,8 +14,12 @@ import { rosterParams } from "~/schemas/school";
 
 import type { Route } from "./+types/students-export";
 
-/** Rows per read; a school is read in a few of these. */
-const CHUNK = 500;
+/**
+ * Rows per read: the most the API answers at once (`max_rows`), and the
+ * most `school_roster` gives. Each read works out the whole roster, so the
+ * fewer reads the better.
+ */
+const CHUNK = 1000;
 /** No school has more; a stop for a runaway loop. */
 const MAX_ROWS = 20_000;
 

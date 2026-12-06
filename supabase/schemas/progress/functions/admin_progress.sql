@@ -112,60 +112,83 @@ begin
   v_pattern := case when nullif(btrim(p_search), '') is null then null
                     else '%' || replace(replace(replace(btrim(p_search), '\', '\\'), '%', '\%'), '_', '\_') || '%' end;
 
+  -- Filtered, sorted and counted on cheap columns (the own track's summary
+  -- and one pass over every track's summary); the costly figures (schools,
+  -- streak, signs) are read for the page's rows only. The count stops at
+  -- 10,000 (`total_count` 10001 means "more than 10,000").
   return query
-  with people as (
-    select p.id, p.email::text as email, p.full_name, u.created_at as joined_at,
-           own.id as own_track,
-           (select max(s.last_active_at) from public.learner_track_summary as s where s.user_id = p.id) as last_active_at,
-           coalesce((select max(s.readiness) from public.learner_track_summary as s where s.user_id = p.id), 0)::integer as readiness,
-           coalesce((select max(s.levels_done) from public.learner_track_summary as s where s.user_id = p.id), 0) as levels_done,
-           coalesce(os.total_seconds, 0) as total_seconds,
-           coalesce(private.live_streak(os.streak_days, os.streak_last_day, v_now), 0) as streak_days,
-           coalesce(os.signs_mastered, 0) as signs_mastered,
-           coalesce((select array_agg(sc.name order by sc.name)
-                       from public.school_student_links as l join public.schools as sc on sc.id = l.school_id
-                      where l.user_id = p.id and l.status = 'active'), '{}') as schools,
-           exists (select 1 from public.learner_tracks as t where t.user_id = p.id and private.track_running(t.id)) as paying,
-           exists (select 1 from public.school_student_links as l
-                    where l.user_id = p.id and l.status = 'active' and (p_school is null or l.school_id = p_school)) as in_school
+  with tracks as (
+    select s.user_id, max(s.last_active_at) as last_active_at,
+           max(s.readiness)::integer as readiness, max(s.levels_done) as levels_done
+      from public.learner_track_summary as s
+     group by s.user_id
+  ), matched as (
+    select p.id, p.email::text as email, p.full_name, u.created_at as joined_at, own.id as own_track,
+           t.last_active_at, coalesce(t.readiness, 0) as readiness, coalesce(t.levels_done, 0) as levels_done,
+           coalesce(os.total_seconds, 0) as total_seconds
       from public.profiles as p
       join auth.users as u on u.id = p.id
-      left join public.learner_tracks as own on own.user_id = p.id and own.school_id is null
+      join public.learner_tracks as own on own.user_id = p.id and own.school_id is null
       left join public.learner_track_summary as os on os.track_id = own.id
-     where own.id is not null
+      left join tracks as t on t.user_id = p.id
+     where (v_pattern is null or p.email::text ilike v_pattern or p.full_name ilike v_pattern)
        -- Staff and school owners or admins are not learners, unless they practise.
        and (os.last_active_at is not null
             or not (exists (select 1 from public.user_roles as r
                              where r.user_id = p.id and r.role in ('driverush_admin', 'driverush_su'))
                     or exists (select 1 from public.school_members as m where m.user_id = p.id)))
-  ), matched as (
-    select * from people as r
-     where (v_pattern is null or r.email ilike v_pattern or coalesce(r.full_name, '') ilike v_pattern)
-       and (p_school is null or r.in_school)
-       and case coalesce(p_scope, 'any') when 'school' then cardinality(r.schools) > 0
-                                         when 'none' then cardinality(r.schools) = 0 else true end
-       and case coalesce(p_activity, 'any')
-             when 'active' then r.last_active_at >= v_now - interval '7 days'
-             when 'inactive' then r.last_active_at < v_now - interval '7 days'
-             when 'never' then r.last_active_at is null
+       and (p_school is null
+            or exists (select 1 from public.school_student_links as l
+                        where l.user_id = p.id and l.status = 'active' and l.school_id = p_school))
+       and case coalesce(p_scope, 'any')
+             when 'school' then exists (select 1 from public.school_student_links as l
+                                         where l.user_id = p.id and l.status = 'active')
+             when 'none' then not exists (select 1 from public.school_student_links as l
+                                           where l.user_id = p.id and l.status = 'active')
              else true end
-       and case coalesce(p_paid, 'any') when 'yes' then r.paying when 'no' then not r.paying else true end
+       and case coalesce(p_activity, 'any')
+             when 'active' then t.last_active_at >= v_now - interval '7 days'
+             when 'inactive' then t.last_active_at < v_now - interval '7 days'
+             when 'never' then t.last_active_at is null
+             else true end
+       and case coalesce(p_paid, 'any')
+             when 'any' then true
+             else exists (select 1 from public.learner_tracks as tr
+                           where tr.user_id = p.id and private.track_running(tr.id)) = (p_paid = 'yes') end
+  ), counted as (
+    select count(*) as n from (select 1 from matched limit 10001) as c
+  ), page as (
+    select m.* from matched as m
+     order by
+       case when coalesce(p_sort, 'recent') = 'recent' then m.last_active_at end desc nulls last,
+       case when p_sort = 'joined' then m.joined_at end desc,
+       case when p_sort = 'readiness' then m.readiness end desc,
+       case when p_sort = 'time' then m.total_seconds end desc,
+       case when p_sort = 'name' then lower(coalesce(m.full_name, m.email)) end,
+       m.joined_at desc, m.id
+     limit least(greatest(coalesce(p_limit, 25), 1), 200)
+     offset greatest(coalesce(p_offset, 0), 0)
   )
-  select m.id, m.email, m.full_name, m.joined_at, m.last_active_at, m.readiness, m.levels_done,
+  select g.id, g.email, g.full_name, g.joined_at, g.last_active_at, g.readiness, g.levels_done,
          (select count(*)::integer from public.catalog_levels where course_id = 'board' and retired_at is null and kind <> 'mock'),
-         m.total_seconds, m.streak_days, m.signs_mastered, m.schools, m.paying,
-         m.readiness >= (select ready_readiness from private.progress_limits()),
-         count(*) over ()
-    from matched as m
+         g.total_seconds,
+         coalesce(private.live_streak(os.streak_days, os.streak_last_day, v_now), 0),
+         coalesce(os.signs_mastered, 0),
+         coalesce((select array_agg(sc.name order by sc.name)
+                     from public.school_student_links as l join public.schools as sc on sc.id = l.school_id
+                    where l.user_id = g.id and l.status = 'active'), '{}'),
+         exists (select 1 from public.learner_tracks as tr where tr.user_id = g.id and private.track_running(tr.id)),
+         g.readiness >= (select ready_readiness from private.progress_limits()),
+         (select c.n from counted as c)
+    from page as g
+    left join public.learner_track_summary as os on os.track_id = g.own_track
    order by
-     case when coalesce(p_sort, 'recent') = 'recent' then m.last_active_at end desc nulls last,
-     case when p_sort = 'joined' then m.joined_at end desc,
-     case when p_sort = 'readiness' then m.readiness end desc,
-     case when p_sort = 'time' then m.total_seconds end desc,
-     case when p_sort = 'name' then lower(coalesce(m.full_name, m.email)) end,
-     m.joined_at desc, m.id
-   limit least(greatest(coalesce(p_limit, 25), 1), 200)
-   offset greatest(coalesce(p_offset, 0), 0);
+     case when coalesce(p_sort, 'recent') = 'recent' then g.last_active_at end desc nulls last,
+     case when p_sort = 'joined' then g.joined_at end desc,
+     case when p_sort = 'readiness' then g.readiness end desc,
+     case when p_sort = 'time' then g.total_seconds end desc,
+     case when p_sort = 'name' then lower(coalesce(g.full_name, g.email)) end,
+     g.joined_at desc, g.id;
 end;
 $$;
 

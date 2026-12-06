@@ -12,3 +12,8 @@ create extension if not exists citext with schema extensions;
 create extension if not exists pgmq;
 create extension if not exists pg_cron;
 create extension if not exists pg_net with schema extensions;
+
+-- Search (owner, 2026-12-06): staff and school lists search names and
+-- emails with ilike '%term%'; trigram indexes answer that without reading
+-- every row.
+create extension if not exists pg_trgm with schema extensions;

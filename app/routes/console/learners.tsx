@@ -33,8 +33,9 @@ import {
 import { orThrow } from "~/database/result";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { consoleGateOf, GATED } from "~/lib/console/gate.server";
+import { countLabel } from "~/lib/list-count";
 import { cachedClientLoader } from "~/lib/offline/client-cache";
-import { formatDuration, plural, sinceDay } from "~/lib/progress/format";
+import { formatDuration, sinceDay } from "~/lib/progress/format";
 import { stream } from "~/lib/stream";
 import { Seen, useSeen } from "~/lib/ui/seen";
 import { LearnerFiltersSchema } from "~/schemas/console";
@@ -134,6 +135,7 @@ const STAND_IN: LearnersPage = {
       }) as unknown as LearnerRow,
   ),
   total: LEARNERS_PAGE_SIZE * 10,
+  capped: false,
   pages: 10,
   page: 1,
 };
@@ -161,14 +163,14 @@ export default function ConsoleLearners({ loaderData }: Route.ComponentProps) {
             resolve={list}
             fallback={
               known ? (
-                plural(known.total, "learner")
+                countLabel(known, "learner")
               ) : (
                 <Skeleton className="inline-block h-3 w-16 rounded-full align-middle" />
               )
             }
             error={null}
           >
-            {(read) => plural(read.total, "learner")}
+            {(read) => countLabel(read, "learner")}
           </Streamed>
         }
       >

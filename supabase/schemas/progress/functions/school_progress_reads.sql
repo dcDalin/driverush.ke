@@ -352,7 +352,7 @@ begin
          r.signs_mastered, r.streak_days, r.last_active_at, r.total_seconds,
          r.stuck_level_id is not null and r.pass_running, r.ready, r.test_date, r.test_result
     from private.school_progress_rows(p_school_id, p_branch_id, now(), p_when) as r
-   order by r.joined_at desc nulls last;
+   order by r.joined_at desc nulls last, r.link_id;
 end;
 $$;
 
@@ -458,7 +458,8 @@ begin
      case when p_sort = 'time' then r.total_seconds end desc,
      case when p_sort = 'name' then lower(coalesce(r.full_name, r.email::text)) end,
      r.joined_at desc nulls last, r.link_id
-   limit least(greatest(coalesce(p_limit, 25), 1), 500)
+   -- Up to the API's max_rows: the CSV reads a big school in pages of it.
+   limit least(greatest(coalesce(p_limit, 25), 1), 1000)
    offset greatest(coalesce(p_offset, 0), 0);
 end;
 $$;

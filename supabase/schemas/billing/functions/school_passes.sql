@@ -149,13 +149,21 @@ begin
 end;
 $$;
 
--- What the school earned: every settled payment through it, newest first.
--- Its owner, its admins and staff all see every branch.
+-- What the school earned: settled payments through it, newest first. Its
+-- owner, its admins and staff all see every branch. A window on when they
+-- settled (owner, 2026-12-06: reads never grow with the school's history):
+-- from p_from, before p_to. The dashboard asks from the start of last month
+-- (its two months' totals are whole) and is given the latest 50 as well, so
+-- its list is never empty; a month's statement asks for that month. At most
+-- 5,000 rows.
 --
 -- Access:  authenticated (school owner, branch admin or DriveRush staff)
 -- Guard:   school (is_school_member or is_staff)
 -- Callers: school dashboard (session), console (session)
-create or replace function private.school_earnings(p_school_id uuid, p_branch_id uuid default null)
+create or replace function private.school_earnings(
+  p_school_id uuid, p_branch_id uuid default null,
+  p_from timestamptz default null, p_to timestamptz default null
+)
 returns table (
   payment_id uuid,
   paid_at timestamptz,
@@ -199,8 +207,17 @@ begin
      where p.school_id = p_school_id
        and p.status in ('succeeded', 'refunded')
        and (p_branch_id is null or p.branch_id = p_branch_id)
+       and (p_to is null or p.settled_at < p_to)
+       and (p_from is null or p.settled_at >= p_from
+            or (p_to is null and p.id in (
+                  select r.id from public.payments as r
+                   where r.school_id = p_school_id
+                     and r.status in ('succeeded', 'refunded')
+                     and (p_branch_id is null or r.branch_id = p_branch_id)
+                   order by r.settled_at desc
+                   limit 50)))
      order by p.settled_at desc
-     limit 1000;
+     limit 5000;
 end;
 $$;
 
@@ -429,7 +446,7 @@ $$;
 
 -- One page of every payment, for staff: newest first, searched by the payer's
 -- email, the school's name or the reference, filtered by status and school.
--- `total` is the count of every match, on every row.
+-- `total` is the count of every match (at most 10,001), on every row.
 --
 -- Access:  authenticated (DriveRush su or admin)
 -- Guard:   admin (private.is_staff)
@@ -469,23 +486,39 @@ begin
   if not private.is_staff() then
     raise exception 'forbidden' using errcode = '42501';
   end if;
+  -- The page's ids first (newest first, payments_created_idx), then the
+  -- joins for those rows only. A search matches payers and schools by their
+  -- own indexes (trigram on profiles, a school name) or the reference. The
+  -- count stops at 10,000 (`total` 10001 means more).
   return query
-    select p.id, p.created_at, p.settled_at, p.status, u.email::text, p.school_id,
+    with matched as (
+      select p.id, p.created_at
+        from public.payments as p
+       where (p_status is null or p_status = '' or p.status::text = p_status)
+         and (p_school_id is null or p.school_id = p_school_id)
+         and (v_q is null
+              or p.provider_ref ilike '%' || v_q || '%'
+              or p.payer_user_id in (select pr.id from public.profiles as pr
+                                      where pr.email::text ilike '%' || v_q || '%')
+              or p.school_id in (select sc.id from public.schools as sc
+                                  where sc.name ilike '%' || v_q || '%'))
+    ), counted as (
+      select count(*) as n from (select 1 from matched limit 10001) as c
+    ), page as (
+      select m.id, m.created_at from matched as m
+       order by m.created_at desc, m.id desc
+       limit greatest(1, least(coalesce(p_limit, 20), 100))
+      offset greatest(0, coalesce(p_offset, 0))
+    )
+    select p.id, p.created_at, p.settled_at, p.status, pr.email::text, p.school_id,
            s.name, pl.code, p.amount_kes, p.driverush_share_kes, p.school_share_kes,
-           p.fee_kes, p.provider_ref, count(*) over (), p.self_enrol_fee_kes
-      from public.payments as p
-      left join auth.users as u on u.id = p.payer_user_id
+           p.fee_kes, p.provider_ref, (select c.n from counted as c), p.self_enrol_fee_kes
+      from page as g
+      join public.payments as p on p.id = g.id
+      left join public.profiles as pr on pr.id = p.payer_user_id
       left join public.schools as s on s.id = p.school_id
       left join public.plans as pl on pl.id = p.plan_id
-     where (p_status is null or p_status = '' or p.status::text = p_status)
-       and (p_school_id is null or p.school_id = p_school_id)
-       and (v_q is null
-            or u.email::text ilike '%' || v_q || '%'
-            or s.name ilike '%' || v_q || '%'
-            or p.provider_ref ilike '%' || v_q || '%')
-     order by p.created_at desc
-     limit greatest(1, least(coalesce(p_limit, 20), 100))
-    offset greatest(0, coalesce(p_offset, 0));
+     order by g.created_at desc, g.id desc;
 end;
 $$;
 
@@ -580,7 +613,10 @@ $$;
 -- Access:  authenticated (school owner, branch admin or DriveRush staff)
 -- Guard:   school (the private body checks membership)
 -- Callers: school dashboard (session), console (session)
-create or replace function public.school_earnings(p_school_id uuid, p_branch_id uuid default null)
+create or replace function public.school_earnings(
+  p_school_id uuid, p_branch_id uuid default null,
+  p_from timestamptz default null, p_to timestamptz default null
+)
 returns table (
   payment_id uuid,
   paid_at timestamptz,
@@ -600,7 +636,7 @@ stable
 security invoker
 set search_path = ''
 as $$
-  select * from private.school_earnings(p_school_id, p_branch_id);
+  select * from private.school_earnings(p_school_id, p_branch_id, p_from, p_to);
 $$;
 
 -- Access:  service_role
@@ -738,8 +774,8 @@ revoke all on function private.school_pass_info(uuid) from public;
 revoke all on function public.school_pass_info(uuid) from public;
 revoke all on function private.school_set_pass_price(uuid, integer) from public;
 revoke all on function public.school_set_pass_price(uuid, integer) from public;
-revoke all on function private.school_earnings(uuid, uuid) from public;
-revoke all on function public.school_earnings(uuid, uuid) from public;
+revoke all on function private.school_earnings(uuid, uuid, timestamptz, timestamptz) from public;
+revoke all on function public.school_earnings(uuid, uuid, timestamptz, timestamptz) from public;
 revoke all on function private.school_request_bank(uuid, uuid, text, text, text) from public;
 revoke all on function public.school_request_bank(uuid, uuid, text, text, text) from public;
 revoke all on function private.admin_review_bank(uuid, boolean, text) from public;
@@ -758,8 +794,8 @@ grant execute on function private.school_pass_info(uuid) to service_role;
 grant execute on function public.school_pass_info(uuid) to service_role;
 grant execute on function private.school_set_pass_price(uuid, integer) to service_role;
 grant execute on function public.school_set_pass_price(uuid, integer) to service_role;
-grant execute on function private.school_earnings(uuid, uuid) to service_role;
-grant execute on function public.school_earnings(uuid, uuid) to service_role;
+grant execute on function private.school_earnings(uuid, uuid, timestamptz, timestamptz) to service_role;
+grant execute on function public.school_earnings(uuid, uuid, timestamptz, timestamptz) to service_role;
 grant execute on function private.school_request_bank(uuid, uuid, text, text, text) to service_role;
 grant execute on function public.school_request_bank(uuid, uuid, text, text, text) to service_role;
 grant execute on function private.admin_review_bank(uuid, boolean, text) to service_role;
@@ -785,9 +821,9 @@ comment on function private.school_set_pass_price(uuid, integer) is
   'School owner only (never DriveRush staff): sets the school pass price (at least the school''s school_min_price, no ceiling).';
 comment on function public.school_set_pass_price(uuid, integer) is
   'School owner only (never DriveRush staff): sets the school pass price (at least the school''s school_min_price, no ceiling).';
-comment on function private.school_earnings(uuid, uuid) is
+comment on function private.school_earnings(uuid, uuid, timestamptz, timestamptz) is
   'School team: settled payments through the school, by branch for admins.';
-comment on function public.school_earnings(uuid, uuid) is
+comment on function public.school_earnings(uuid, uuid, timestamptz, timestamptz) is
   'School team: settled payments through the school, by branch for admins.';
 comment on function private.school_request_bank(uuid, uuid, text, text, text) is
   'Server (after its owner check): the bank an owner asked for, waiting for staff. Returns the request it replaces.';

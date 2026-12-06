@@ -25,7 +25,7 @@ import {
   ACTIVITY_PAGE_SIZE,
   type ActivityRow,
 } from "~/database/schools/activity";
-import { plural } from "~/lib/progress/format";
+import { countLabel } from "~/lib/list-count";
 import {
   ACTIVITY_FILTERS,
   actorWords,
@@ -96,14 +96,14 @@ export function StreamedActivity({
             resolve={list}
             fallback={
               known ? (
-                plural(known.total, "event")
+                countLabel(known, "event")
               ) : (
                 <Skeleton className="inline-block h-3 w-16 rounded-full align-middle" />
               )
             }
             error={null}
           >
-            {(read) => (read ? plural(read.total, "event") : null)}
+            {(read) => (read ? countLabel(read, "event") : null)}
           </Streamed>
         }
       />

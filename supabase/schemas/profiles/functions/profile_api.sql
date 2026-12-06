@@ -313,8 +313,8 @@ begin
            coalesce((select lp.total_points from public.learner_points as lp where lp.user_id = v_p.id), 0),
            coalesce((select w.total_gain from public.learner_points_week as w
                       where w.user_id = v_p.id and w.week_start = private.points_week(now())), 0),
-           (select e.rank from private.leaderboard_entries('all', 'all') as e where e.user_id = v_p.id),
-           (select e.rank from private.leaderboard_entries('all', 'week') as e where e.user_id = v_p.id),
+           (select st.rank from private.leaderboard_standing(v_p.id, 'all', 'all') as st),
+           (select st.rank from private.leaderboard_standing(v_p.id, 'all', 'week') as st),
            (select x.school_name from private.leaderboard_school(v_p.id) as x);
 end;
 $$;

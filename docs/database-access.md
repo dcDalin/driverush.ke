@@ -203,6 +203,32 @@ Errors: `42501` refused (wrong caller), `P0001` a business rule (`admin_limit`,
 `already_owner`, `invalid_branches`, `not_pending`, `not_active`, `not_open`,
 `school_inactive`, `branch_inactive`, ...), `P0002` not found.
 
+## Lists that grow (owner, 2026-12-06)
+
+A list a learner, a school or staff can make long never reads the whole
+table to show one page:
+
+- **The API answers 1,000 rows at most** (`max_rows` in
+  `supabase/config.toml`); asking for more is cut short without a word. A
+  read that can pass that pages in a stable order with `readAllPages`
+  (`app/database/pages.ts`): the school dashboard's current students, an
+  account's ledger lines, a month's statement.
+- **Pick the page first, then join.** A paged function finds the page's ids
+  from its own table and index (newest first), then joins names and figures
+  for those rows only: `admin_list_payments`, `school_activity`,
+  `admin_list_learners`.
+- **Counts stop at 10,000**: `count(*) from (... limit 10001)`, read with
+  `capCount` and shown with `countLabel` (`app/lib/list-count.ts`: "Over
+  10,000 learners").
+- **Search** with `ilike '%term%'` is backed by trigram indexes (`pg_trgm`,
+  `profiles_email_trgm_idx`, `profiles_full_name_trgm_idx`).
+- **Leaderboards** never rank everyone: `private.leaderboard_scores_sql`
+  writes the board's query against its points index, the top is read in
+  points order with a limit, and a rank is one more than the count above
+  (`private.leaderboard_standing`).
+- **Cursors** on lists where rows share a time carry the id too
+  (`my_notifications`' `p_before_id`, `?before=<time>~<id>`).
+
 ## Where people use it
 
 | Page                           | Who                                                 | What                                                                                                                                |

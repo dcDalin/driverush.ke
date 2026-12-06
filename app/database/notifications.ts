@@ -28,11 +28,14 @@ export async function listMyNotifications(
     schoolId = null,
     unreadOnly = false,
     before = null,
+    beforeId = null,
     limit = 20,
   }: {
     schoolId?: string | null;
     unreadOnly?: boolean;
+    /** Older than this row: its time and (rows share times) its id. */
     before?: string | null;
+    beforeId?: string | null;
     limit?: number;
   } = {},
 ): Promise<NotificationRow[]> {
@@ -41,6 +44,7 @@ export async function listMyNotifications(
       ...(schoolId ? { p_school_id: schoolId } : {}),
       p_unread_only: unreadOnly,
       ...(before ? { p_before: before } : {}),
+      ...(before && beforeId ? { p_before_id: beforeId } : {}),
       p_limit: limit,
     }),
   ) as NotificationRow[];
@@ -132,4 +136,25 @@ export async function stopNotificationEmail(
       p_kind: kind,
     }),
   );
+}
+
+/**
+ * The cursor for the page after one ending with this row, as the address
+ * carries it (`?before=`): its time and its id, so rows that share a time
+ * are never skipped. A bare time (an older link) still works.
+ */
+export function notificationCursor(row: { created_at: string; id: string }) {
+  return `${row.created_at}~${row.id}`;
+}
+
+export function readNotificationCursor(value: string | null) {
+  if (!value) return { before: null, beforeId: null };
+  const [at = "", id = null] = value.split("~");
+  if (Number.isNaN(Date.parse(at))) return { before: null, beforeId: null };
+  const uuid =
+    id &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+      ? id
+      : null;
+  return { before: at, beforeId: uuid };
 }

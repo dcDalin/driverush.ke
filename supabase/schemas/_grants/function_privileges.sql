@@ -194,12 +194,12 @@ grant execute on function public.school_set_pass_price(uuid, integer) to authent
 grant execute on function private.school_set_pass_price(uuid, integer) to authenticated;
 grant execute on function public.school_acknowledge_deal(uuid) to authenticated;
 grant execute on function private.school_acknowledge_deal(uuid) to authenticated;
-grant execute on function public.school_earnings(uuid, uuid) to authenticated;
+grant execute on function public.school_earnings(uuid, uuid, timestamptz, timestamptz) to authenticated;
 grant execute on function public.school_resend_student_invite(uuid) to authenticated;
 grant execute on function private.school_resend_student_invite(uuid) to authenticated;
 grant execute on function public.school_resend_member_invite(uuid) to authenticated;
 grant execute on function private.school_resend_member_invite(uuid) to authenticated;
-grant execute on function private.school_earnings(uuid, uuid) to authenticated;
+grant execute on function private.school_earnings(uuid, uuid, timestamptz, timestamptz) to authenticated;
 -- A person's schools and the invites they accept (owner, 2026-11-30).
 grant execute on function public.my_schools() to authenticated;
 grant execute on function private.my_schools() to authenticated;
@@ -210,8 +210,8 @@ grant execute on function private.school_accept_member_invite(uuid) to authentic
 grant execute on function public.school_decline_member_invite(uuid) to authenticated;
 grant execute on function private.school_decline_member_invite(uuid) to authenticated;
 -- Notifications (owner, 2026-11-30): the caller's own, and their switches.
-grant execute on function public.my_notifications(uuid, boolean, timestamptz, integer) to authenticated;
-grant execute on function private.my_notifications(uuid, boolean, timestamptz, integer) to authenticated;
+grant execute on function public.my_notifications(uuid, boolean, timestamptz, integer, uuid) to authenticated;
+grant execute on function private.my_notifications(uuid, boolean, timestamptz, integer, uuid) to authenticated;
 grant execute on function public.my_unread_counts() to authenticated;
 grant execute on function private.my_unread_counts() to authenticated;
 grant execute on function public.mark_notifications_read(uuid[], uuid) to authenticated;

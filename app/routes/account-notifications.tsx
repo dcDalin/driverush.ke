@@ -27,7 +27,9 @@ import {
 import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import {
   listMyNotifications,
+  notificationCursor,
   type NotificationRow,
+  readNotificationCursor,
 } from "~/database/notifications";
 import { listMySchools } from "~/database/schools/queries";
 import { KeepMenu, useKeptMenu } from "~/lib/auth/menu-kept";
@@ -56,7 +58,7 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   const show = url.searchParams.get("show") === "unread" ? "unread" : "all";
   const before = url.searchParams.get("before");
   const schoolId = school && UUID.test(school) ? school : null;
-  const from = before && !Number.isNaN(Date.parse(before)) ? before : null;
+  const cursor = readNotificationCursor(before);
   // The page's frame: the schools (the filter), quick. The notifications
   // stream in behind their place (owner, 2026-12-05): the list this phone
   // kept for the same filters, the bell's for the plain view, else rows.
@@ -65,11 +67,11 @@ export async function loader({ request, url }: Route.LoaderArgs) {
     listMyNotifications(supabase, {
       schoolId,
       unreadOnly: show === "unread",
-      before: from,
+      ...cursor,
       limit: PAGE,
     }).then((items) => ({
       items,
-      more: items.length === PAGE ? items.at(-1)!.created_at : null,
+      more: items.length === PAGE ? notificationCursor(items.at(-1)!) : null,
     })),
   );
   return data(
@@ -79,8 +81,8 @@ export async function loader({ request, url }: Route.LoaderArgs) {
       schools: schools.map((s) => ({ id: s.id, name: s.name })),
       list,
       // Which list this is, for the one kept on the phone.
-      scope: `${schoolId ?? "all"}|${show}|${from ?? ""}`,
-      plain: schoolId === null && show === "all" && from === null,
+      scope: `${schoolId ?? "all"}|${show}|${before ?? ""}`,
+      plain: schoolId === null && show === "all" && cursor.before === null,
     },
     { headers },
   );

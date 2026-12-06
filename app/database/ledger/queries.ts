@@ -5,6 +5,7 @@
  */
 import type { MonthlyRow, TrialBalanceRow } from "~/lib/ledger/reports";
 
+import { PAGE_ROWS, readAllPages } from "../pages";
 import { orThrow } from "../result";
 import type { TypedSupabaseClient } from "../types";
 
@@ -173,22 +174,45 @@ export async function listJournal(
     pageSize?: number;
   },
 ) {
-  let query = supabase
-    .from("journal_entries")
-    .select(
-      "id, book_id, entry_date, kind, memo, posted_at, reverses_entry_id, ledger_books(name), journal_lines(id, debit_kes, credit_kes, payment_id, branch_id, ledger_accounts(code, name))",
-      { count: "exact" },
-    )
-    .order("entry_date", { ascending: false })
-    .order("posted_at", { ascending: false })
-    .range((page - 1) * pageSize, page * pageSize - 1);
-  if (bookId) query = query.eq("book_id", bookId);
-  if (kind) query = query.eq("kind", kind);
-  if (from) query = query.gte("entry_date", from);
-  if (to) query = query.lte("entry_date", to);
-  const { data, error, count } = await query;
-  if (error) throw error;
-  const entries: JournalEntry[] = (data ?? []).map((e) => ({
+  // One read of at most PAGE_ROWS (the API's max_rows): a bigger page (a
+  // month's statement) is read in several, counted on the first only.
+  const read = (first: number, last: number, counted: boolean) => {
+    let query = supabase
+      .from("journal_entries")
+      .select(
+        "id, book_id, entry_date, kind, memo, posted_at, reverses_entry_id, ledger_books(name), journal_lines(id, debit_kes, credit_kes, payment_id, branch_id, ledger_accounts(code, name))",
+        counted ? { count: "exact" } : {},
+      )
+      .order("entry_date", { ascending: false })
+      .order("posted_at", { ascending: false })
+      .order("id")
+      .range(first, last);
+    if (bookId) query = query.eq("book_id", bookId);
+    if (kind) query = query.eq("kind", kind);
+    if (from) query = query.gte("entry_date", from);
+    if (to) query = query.lte("entry_date", to);
+    return query;
+  };
+  const start = (page - 1) * pageSize;
+  const end = page * pageSize - 1;
+  const firstRead = await read(
+    start,
+    Math.min(end, start + PAGE_ROWS - 1),
+    true,
+  );
+  if (firstRead.error) throw firstRead.error;
+  const data = [...(firstRead.data ?? [])];
+  const count = firstRead.count;
+  for (
+    let at = start + PAGE_ROWS;
+    at <= end && data.length === at - start;
+    at += PAGE_ROWS
+  ) {
+    const more = await read(at, Math.min(end, at + PAGE_ROWS - 1), false);
+    if (more.error) throw more.error;
+    data.push(...(more.data ?? []));
+  }
+  const entries: JournalEntry[] = data.map((e) => ({
     id: e.id,
     book_id: e.book_id,
     book: e.ledger_books?.name ?? "",
@@ -233,8 +257,10 @@ export async function listAccountLines(
   from: string,
   to: string,
 ): Promise<AccountLine[]> {
-  const rows = orThrow(
-    await supabase
+  // Every line in the range, in pages (the API answers 1,000 at most):
+  // a running balance missing lines would be wrong.
+  const rows = await readAllPages((first, last) =>
+    supabase
       .from("journal_lines")
       .select(
         "entry_id, debit_kes, credit_kes, payment_id, branch_id, ledger_accounts!inner(code), journal_entries!inner(entry_date, kind, memo, posted_at)",
@@ -243,7 +269,8 @@ export async function listAccountLines(
       .eq("ledger_accounts.code", code)
       .gte("journal_entries.entry_date", from)
       .lte("journal_entries.entry_date", to)
-      .limit(5000),
+      .order("id")
+      .range(first, last),
   );
   return rows
     .map((l) => ({

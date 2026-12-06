@@ -6,6 +6,8 @@
  * bank request goes through the server (`bank.server.ts`). Reads throw,
  * writes return a `Result`.
  */
+import { capCount, type CappedCount } from "~/lib/list-count";
+
 import { orThrow, toResult } from "../result";
 import type { Database, TypedSupabaseClient } from "../types";
 
@@ -46,12 +48,23 @@ export type EarningRow = {
   self_enrol_fee_kes: number;
 };
 
+/**
+ * Settled payments through the school, newest first, in a window on when
+ * they settled (ISO instants, `to` not included). With only `from` (the
+ * dashboard: the start of last month) the latest 50 come too, so the list
+ * is never empty.
+ */
 export async function listSchoolEarnings(
   supabase: TypedSupabaseClient,
   schoolId: string,
+  window: { from?: string; to?: string } = {},
 ): Promise<EarningRow[]> {
   return orThrow(
-    await supabase.rpc("school_earnings", { p_school_id: schoolId }),
+    await supabase.rpc("school_earnings", {
+      p_school_id: schoolId,
+      ...(window.from ? { p_from: window.from } : {}),
+      ...(window.to ? { p_to: window.to } : {}),
+    }),
   );
 }
 
@@ -128,7 +141,7 @@ export type PaymentRow = Fn<"admin_list_payments">[number];
 export async function listPayments(
   supabase: TypedSupabaseClient,
   filters: { q: string; status: string; page: number },
-): Promise<{ rows: PaymentRow[]; total: number }> {
+): Promise<{ rows: PaymentRow[] } & CappedCount> {
   const rows = orThrow(
     await supabase.rpc("admin_list_payments", {
       p_search: filters.q,
@@ -137,7 +150,7 @@ export async function listPayments(
       p_offset: (filters.page - 1) * PAYMENTS_PAGE_SIZE,
     }),
   );
-  return { rows, total: Number(rows[0]?.total ?? 0) };
+  return { rows, ...capCount(Number(rows[0]?.total ?? 0)) };
 }
 
 export type PaymentTotals = Fn<"admin_payment_totals">[number];

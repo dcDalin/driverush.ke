@@ -43,6 +43,9 @@ create table public.profiles (
 );
 
 create index profiles_email_idx on public.profiles (email);
+-- The console's learner search (ilike on the email or the name).
+create index profiles_email_trgm_idx on public.profiles using gin ((email::text) extensions.gin_trgm_ops);
+create index profiles_full_name_trgm_idx on public.profiles using gin (full_name extensions.gin_trgm_ops);
 -- The inviter's friends (my_referrals), and the foreign key.
 create index profiles_referred_by_idx on public.profiles (referred_by);
 

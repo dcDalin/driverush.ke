@@ -171,15 +171,25 @@ begin
      and not p_action = any (enum_range(null::public.school_audit_action)::text[]) then
     raise exception 'invalid_action' using errcode = '22023';
   end if;
+  -- The page picked from the events alone (school_audit_events_school_idx,
+  -- newest first), then the names joined for its rows only. The count stops
+  -- at 10,000 (`total_count` 10001 means more): the trail only grows.
   return query
-  with rows as (
-    select e.*
+  with matched as (
+    select e.id, e.occurred_at
       from public.school_audit_events as e
      where e.school_id = p_school_id
        and (v_all or e.actor_id = v_self)
        and (p_actor_id is null or e.actor_id = p_actor_id)
        and (p_action is null or e.action::text = p_action)
        and (p_branch_id is null or e.branch_id = p_branch_id)
+  ), counted as (
+    select count(*) as n from (select 1 from matched limit 10001) as c
+  ), page as (
+    select m.id, m.occurred_at from matched as m
+     order by m.occurred_at desc, m.id desc
+     limit least(greatest(coalesce(p_limit, 25), 1), 100)
+    offset greatest(coalesce(p_offset, 0), 0)
   )
   select r.id, r.action, r.actor_id, r.actor_role,
          case when r.actor_role in ('owner', 'admin', 'staff')
@@ -194,8 +204,9 @@ begin
                             r.detail ->> 'email')
          end,
          r.detail, r.occurred_at,
-         count(*) over ()
-    from rows as r
+         (select c.n from counted as c)
+    from page as g
+    join public.school_audit_events as r on r.id = g.id
     left join auth.users as u on u.id = r.actor_id
     left join public.profiles as p on p.id = r.actor_id
     left join public.school_branches as b on b.id = r.branch_id
@@ -205,9 +216,7 @@ begin
     left join public.profiles as mp on mp.id = m.user_id
     left join auth.users as su on su.id = r.subject_user_id
     left join public.profiles as sp on sp.id = r.subject_user_id
-   order by r.occurred_at desc, r.id desc
-   limit least(greatest(coalesce(p_limit, 25), 1), 100)
-   offset greatest(coalesce(p_offset, 0), 0);
+   order by g.occurred_at desc, g.id desc;
 end;
 $$;
 

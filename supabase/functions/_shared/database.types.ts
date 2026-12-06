@@ -3908,6 +3908,7 @@ export type Database = {
       my_notifications: {
         Args: {
           p_before?: string;
+          p_before_id?: string;
           p_limit?: number;
           p_school_id?: string;
           p_unread_only?: boolean;
@@ -4197,7 +4198,12 @@ export type Database = {
         Returns: undefined;
       };
       school_earnings: {
-        Args: { p_branch_id?: string; p_school_id: string };
+        Args: {
+          p_branch_id?: string;
+          p_from?: string;
+          p_school_id: string;
+          p_to?: string;
+        };
         Returns: {
           branch_id: string;
           branch_name: string;

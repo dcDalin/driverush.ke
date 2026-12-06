@@ -5,6 +5,7 @@
  */
 import { currentCutoff } from "~/lib/school/student-filters";
 
+import { readAllPages } from "../pages";
 import { orThrow } from "../result";
 import type { FunctionReturns, TypedSupabaseClient } from "../types";
 
@@ -182,8 +183,8 @@ export async function listCurrentStudentLinks(
   now = Date.now(),
 ) {
   const cutoff = currentCutoff(now);
-  return orThrow(
-    await supabase
+  return readAllPages((from, to) =>
+    supabase
       .from("school_student_links")
       .select(
         "id, email, status, branch_id, starts_at, added_at, expires_at, sent_count, last_sent_at, pass_ends_at, source, school_enrolled_at, branch_choice",
@@ -193,7 +194,8 @@ export async function listCurrentStudentLinks(
         `and(status.eq.pending,expires_at.gt."${cutoff}"),and(status.eq.active,pass_ends_at.gt."${cutoff}")`,
       )
       .order("added_at", { ascending: false })
-      .limit(1000),
+      .order("id")
+      .range(from, to),
   );
 }
 
@@ -204,8 +206,10 @@ export async function listStudentProgress(
   supabase: TypedSupabaseClient,
   schoolId: string,
 ): Promise<StudentProgressRow[]> {
-  return orThrow(
-    await supabase.rpc("school_student_progress", { p_school_id: schoolId }),
+  return readAllPages((from, to) =>
+    supabase
+      .rpc("school_student_progress", { p_school_id: schoolId })
+      .range(from, to),
   );
 }
 

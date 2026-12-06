@@ -18,6 +18,11 @@ create extension if not exists pgmq;
 create extension if not exists pg_cron;
 create extension if not exists pg_net with schema extensions;
 
+-- Search (owner, 2026-12-06): staff and school lists search names and
+-- emails with ilike '%term%'; trigram indexes answer that without reading
+-- every row.
+create extension if not exists pg_trgm with schema extensions;
+
 -- ── supabase/schemas/_private/private_schema.sql
 -- ===================================================
 -- SCHEMA: private
@@ -810,6 +815,9 @@ create table public.profiles (
 );
 
 create index profiles_email_idx on public.profiles (email);
+-- The console's learner search (ilike on the email or the name).
+create index profiles_email_trgm_idx on public.profiles using gin ((email::text) extensions.gin_trgm_ops);
+create index profiles_full_name_trgm_idx on public.profiles using gin (full_name extensions.gin_trgm_ops);
 -- The inviter's friends (my_referrals), and the foreign key.
 create index profiles_referred_by_idx on public.profiles (referred_by);
 
@@ -1310,7 +1318,7 @@ create index payments_plan_idx on public.payments (plan_id);
 create index payments_price_offer_idx on public.payments (price_offer_id) where price_offer_id is not null;
 -- The console's payments list (newest first) and its month totals (by when
 -- the money settled).
-create index payments_created_idx on public.payments (created_at desc);
+create index payments_created_idx on public.payments (created_at desc, id desc);
 create index payments_settled_idx on public.payments (settled_at) where settled_at is not null;
 
 comment on table public.payments is
@@ -1895,7 +1903,7 @@ create table public.notifications (
 
 -- The bell (newest first), the unread count per school, the prune by age.
 create index notifications_recipient_idx
-  on public.notifications (recipient_id, created_at desc);
+  on public.notifications (recipient_id, created_at desc, id desc);
 create index notifications_unread_idx
   on public.notifications (recipient_id, school_id)
   where read_at is null and archived_at is null;
@@ -3850,15 +3858,25 @@ begin
      and not p_action = any (enum_range(null::public.school_audit_action)::text[]) then
     raise exception 'invalid_action' using errcode = '22023';
   end if;
+  -- The page picked from the events alone (school_audit_events_school_idx,
+  -- newest first), then the names joined for its rows only. The count stops
+  -- at 10,000 (`total_count` 10001 means more): the trail only grows.
   return query
-  with rows as (
-    select e.*
+  with matched as (
+    select e.id, e.occurred_at
       from public.school_audit_events as e
      where e.school_id = p_school_id
        and (v_all or e.actor_id = v_self)
        and (p_actor_id is null or e.actor_id = p_actor_id)
        and (p_action is null or e.action::text = p_action)
        and (p_branch_id is null or e.branch_id = p_branch_id)
+  ), counted as (
+    select count(*) as n from (select 1 from matched limit 10001) as c
+  ), page as (
+    select m.id, m.occurred_at from matched as m
+     order by m.occurred_at desc, m.id desc
+     limit least(greatest(coalesce(p_limit, 25), 1), 100)
+    offset greatest(coalesce(p_offset, 0), 0)
   )
   select r.id, r.action, r.actor_id, r.actor_role,
          case when r.actor_role in ('owner', 'admin', 'staff')
@@ -3873,8 +3891,9 @@ begin
                             r.detail ->> 'email')
          end,
          r.detail, r.occurred_at,
-         count(*) over ()
-    from rows as r
+         (select c.n from counted as c)
+    from page as g
+    join public.school_audit_events as r on r.id = g.id
     left join auth.users as u on u.id = r.actor_id
     left join public.profiles as p on p.id = r.actor_id
     left join public.school_branches as b on b.id = r.branch_id
@@ -3884,9 +3903,7 @@ begin
     left join public.profiles as mp on mp.id = m.user_id
     left join auth.users as su on su.id = r.subject_user_id
     left join public.profiles as sp on sp.id = r.subject_user_id
-   order by r.occurred_at desc, r.id desc
-   limit least(greatest(coalesce(p_limit, 25), 1), 100)
-   offset greatest(coalesce(p_offset, 0), 0);
+   order by g.occurred_at desc, g.id desc;
 end;
 $$;
 
@@ -6694,7 +6711,10 @@ create or replace function private.my_notifications(
   p_school_id uuid default null,
   p_unread_only boolean default false,
   p_before timestamptz default null,
-  p_limit integer default 20
+  p_limit integer default 20,
+  -- The last row's id with its time: rows made in one transaction share a
+  -- time, so a page cut inside them goes on from this one, none skipped.
+  p_before_id uuid default null
 )
 returns table (
   id uuid,
@@ -6718,8 +6738,9 @@ as $$
      and n.archived_at is null
      and (p_school_id is null or n.school_id = p_school_id)
      and (not coalesce(p_unread_only, false) or n.read_at is null)
-     and (p_before is null or n.created_at < p_before)
-   order by n.created_at desc
+     and (p_before is null
+          or (n.created_at, n.id) < (p_before, coalesce(p_before_id, '00000000-0000-0000-0000-000000000000'::uuid)))
+   order by n.created_at desc, n.id desc
    limit least(greatest(coalesce(p_limit, 20), 1), 50);
 $$;
 
@@ -6887,7 +6908,8 @@ create or replace function public.my_notifications(
   p_school_id uuid default null,
   p_unread_only boolean default false,
   p_before timestamptz default null,
-  p_limit integer default 20
+  p_limit integer default 20,
+  p_before_id uuid default null
 )
 returns table (
   id uuid,
@@ -6904,7 +6926,7 @@ stable
 security invoker
 set search_path = ''
 as $$
-  select * from private.my_notifications(p_school_id, p_unread_only, p_before, p_limit);
+  select * from private.my_notifications(p_school_id, p_unread_only, p_before, p_limit, p_before_id);
 $$;
 
 -- Access:  authenticated (anyone signed in; answers for the caller)
@@ -6994,13 +7016,13 @@ revoke all on function private.notify(uuid, text, uuid, jsonb, text, text, uuid,
 revoke all on function private.staff_people() from public;
 revoke all on function private.person_name(uuid) from public;
 revoke all on function private.route_audit_event() from public;
-revoke all on function private.my_notifications(uuid, boolean, timestamptz, integer) from public;
+revoke all on function private.my_notifications(uuid, boolean, timestamptz, integer, uuid) from public;
 revoke all on function private.my_unread_counts() from public;
 revoke all on function private.mark_notifications_read(uuid[], uuid) from public;
 revoke all on function private.my_notification_settings() from public;
 revoke all on function private.set_notification_preference(text, uuid, boolean, boolean) from public;
 revoke all on function private.set_notification_scope(uuid, text) from public;
-revoke all on function public.my_notifications(uuid, boolean, timestamptz, integer) from public;
+revoke all on function public.my_notifications(uuid, boolean, timestamptz, integer, uuid) from public;
 revoke all on function public.my_unread_counts() from public;
 revoke all on function public.mark_notifications_read(uuid[], uuid) from public;
 revoke all on function public.my_notification_settings() from public;
@@ -7014,13 +7036,13 @@ grant execute on function private.notify(uuid, text, uuid, jsonb, text, text, uu
 grant execute on function private.staff_people() to service_role;
 grant execute on function private.person_name(uuid) to service_role;
 grant execute on function private.route_audit_event() to service_role;
-grant execute on function private.my_notifications(uuid, boolean, timestamptz, integer) to service_role;
+grant execute on function private.my_notifications(uuid, boolean, timestamptz, integer, uuid) to service_role;
 grant execute on function private.my_unread_counts() to service_role;
 grant execute on function private.mark_notifications_read(uuid[], uuid) to service_role;
 grant execute on function private.my_notification_settings() to service_role;
 grant execute on function private.set_notification_preference(text, uuid, boolean, boolean) to service_role;
 grant execute on function private.set_notification_scope(uuid, text) to service_role;
-grant execute on function public.my_notifications(uuid, boolean, timestamptz, integer) to service_role;
+grant execute on function public.my_notifications(uuid, boolean, timestamptz, integer, uuid) to service_role;
 grant execute on function public.my_unread_counts() to service_role;
 grant execute on function public.mark_notifications_read(uuid[], uuid) to service_role;
 grant execute on function public.my_notification_settings() to service_role;
@@ -7041,7 +7063,7 @@ comment on function private.staff_people() is 'DriveRush su and admins.';
 comment on function private.person_name(uuid) is 'A person''s name, else their email.';
 comment on function private.route_audit_event() is
   'Routes an audit event to the people it concerns (trigger on school_audit_events).';
-comment on function private.my_notifications(uuid, boolean, timestamptz, integer) is
+comment on function private.my_notifications(uuid, boolean, timestamptz, integer, uuid) is
   'The caller''s notifications, newest first.';
 comment on function private.my_unread_counts() is 'The caller''s unread, per school.';
 comment on function private.mark_notifications_read(uuid[], uuid) is
@@ -7052,7 +7074,7 @@ comment on function private.set_notification_preference(text, uuid, boolean, boo
   'Sets the caller''s in-app and email switches for a kind.';
 comment on function private.set_notification_scope(uuid, text) is
   'Sets how much of a school the caller hears.';
-comment on function public.my_notifications(uuid, boolean, timestamptz, integer) is 'The caller''s notifications.';
+comment on function public.my_notifications(uuid, boolean, timestamptz, integer, uuid) is 'The caller''s notifications.';
 comment on function public.my_unread_counts() is 'The caller''s unread, per school.';
 comment on function public.mark_notifications_read(uuid[], uuid) is 'Mark the caller''s notifications read.';
 comment on function public.my_notification_settings() is 'The caller''s notification switches.';
@@ -10998,13 +11020,21 @@ begin
 end;
 $$;
 
--- What the school earned: every settled payment through it, newest first.
--- Its owner, its admins and staff all see every branch.
+-- What the school earned: settled payments through it, newest first. Its
+-- owner, its admins and staff all see every branch. A window on when they
+-- settled (owner, 2026-12-06: reads never grow with the school's history):
+-- from p_from, before p_to. The dashboard asks from the start of last month
+-- (its two months' totals are whole) and is given the latest 50 as well, so
+-- its list is never empty; a month's statement asks for that month. At most
+-- 5,000 rows.
 --
 -- Access:  authenticated (school owner, branch admin or DriveRush staff)
 -- Guard:   school (is_school_member or is_staff)
 -- Callers: school dashboard (session), console (session)
-create or replace function private.school_earnings(p_school_id uuid, p_branch_id uuid default null)
+create or replace function private.school_earnings(
+  p_school_id uuid, p_branch_id uuid default null,
+  p_from timestamptz default null, p_to timestamptz default null
+)
 returns table (
   payment_id uuid,
   paid_at timestamptz,
@@ -11048,8 +11078,17 @@ begin
      where p.school_id = p_school_id
        and p.status in ('succeeded', 'refunded')
        and (p_branch_id is null or p.branch_id = p_branch_id)
+       and (p_to is null or p.settled_at < p_to)
+       and (p_from is null or p.settled_at >= p_from
+            or (p_to is null and p.id in (
+                  select r.id from public.payments as r
+                   where r.school_id = p_school_id
+                     and r.status in ('succeeded', 'refunded')
+                     and (p_branch_id is null or r.branch_id = p_branch_id)
+                   order by r.settled_at desc
+                   limit 50)))
      order by p.settled_at desc
-     limit 1000;
+     limit 5000;
 end;
 $$;
 
@@ -11278,7 +11317,7 @@ $$;
 
 -- One page of every payment, for staff: newest first, searched by the payer's
 -- email, the school's name or the reference, filtered by status and school.
--- `total` is the count of every match, on every row.
+-- `total` is the count of every match (at most 10,001), on every row.
 --
 -- Access:  authenticated (DriveRush su or admin)
 -- Guard:   admin (private.is_staff)
@@ -11318,23 +11357,39 @@ begin
   if not private.is_staff() then
     raise exception 'forbidden' using errcode = '42501';
   end if;
+  -- The page's ids first (newest first, payments_created_idx), then the
+  -- joins for those rows only. A search matches payers and schools by their
+  -- own indexes (trigram on profiles, a school name) or the reference. The
+  -- count stops at 10,000 (`total` 10001 means more).
   return query
-    select p.id, p.created_at, p.settled_at, p.status, u.email::text, p.school_id,
+    with matched as (
+      select p.id, p.created_at
+        from public.payments as p
+       where (p_status is null or p_status = '' or p.status::text = p_status)
+         and (p_school_id is null or p.school_id = p_school_id)
+         and (v_q is null
+              or p.provider_ref ilike '%' || v_q || '%'
+              or p.payer_user_id in (select pr.id from public.profiles as pr
+                                      where pr.email::text ilike '%' || v_q || '%')
+              or p.school_id in (select sc.id from public.schools as sc
+                                  where sc.name ilike '%' || v_q || '%'))
+    ), counted as (
+      select count(*) as n from (select 1 from matched limit 10001) as c
+    ), page as (
+      select m.id, m.created_at from matched as m
+       order by m.created_at desc, m.id desc
+       limit greatest(1, least(coalesce(p_limit, 20), 100))
+      offset greatest(0, coalesce(p_offset, 0))
+    )
+    select p.id, p.created_at, p.settled_at, p.status, pr.email::text, p.school_id,
            s.name, pl.code, p.amount_kes, p.driverush_share_kes, p.school_share_kes,
-           p.fee_kes, p.provider_ref, count(*) over (), p.self_enrol_fee_kes
-      from public.payments as p
-      left join auth.users as u on u.id = p.payer_user_id
+           p.fee_kes, p.provider_ref, (select c.n from counted as c), p.self_enrol_fee_kes
+      from page as g
+      join public.payments as p on p.id = g.id
+      left join public.profiles as pr on pr.id = p.payer_user_id
       left join public.schools as s on s.id = p.school_id
       left join public.plans as pl on pl.id = p.plan_id
-     where (p_status is null or p_status = '' or p.status::text = p_status)
-       and (p_school_id is null or p.school_id = p_school_id)
-       and (v_q is null
-            or u.email::text ilike '%' || v_q || '%'
-            or s.name ilike '%' || v_q || '%'
-            or p.provider_ref ilike '%' || v_q || '%')
-     order by p.created_at desc
-     limit greatest(1, least(coalesce(p_limit, 20), 100))
-    offset greatest(0, coalesce(p_offset, 0));
+     order by g.created_at desc, g.id desc;
 end;
 $$;
 
@@ -11429,7 +11484,10 @@ $$;
 -- Access:  authenticated (school owner, branch admin or DriveRush staff)
 -- Guard:   school (the private body checks membership)
 -- Callers: school dashboard (session), console (session)
-create or replace function public.school_earnings(p_school_id uuid, p_branch_id uuid default null)
+create or replace function public.school_earnings(
+  p_school_id uuid, p_branch_id uuid default null,
+  p_from timestamptz default null, p_to timestamptz default null
+)
 returns table (
   payment_id uuid,
   paid_at timestamptz,
@@ -11449,7 +11507,7 @@ stable
 security invoker
 set search_path = ''
 as $$
-  select * from private.school_earnings(p_school_id, p_branch_id);
+  select * from private.school_earnings(p_school_id, p_branch_id, p_from, p_to);
 $$;
 
 -- Access:  service_role
@@ -11587,8 +11645,8 @@ revoke all on function private.school_pass_info(uuid) from public;
 revoke all on function public.school_pass_info(uuid) from public;
 revoke all on function private.school_set_pass_price(uuid, integer) from public;
 revoke all on function public.school_set_pass_price(uuid, integer) from public;
-revoke all on function private.school_earnings(uuid, uuid) from public;
-revoke all on function public.school_earnings(uuid, uuid) from public;
+revoke all on function private.school_earnings(uuid, uuid, timestamptz, timestamptz) from public;
+revoke all on function public.school_earnings(uuid, uuid, timestamptz, timestamptz) from public;
 revoke all on function private.school_request_bank(uuid, uuid, text, text, text) from public;
 revoke all on function public.school_request_bank(uuid, uuid, text, text, text) from public;
 revoke all on function private.admin_review_bank(uuid, boolean, text) from public;
@@ -11607,8 +11665,8 @@ grant execute on function private.school_pass_info(uuid) to service_role;
 grant execute on function public.school_pass_info(uuid) to service_role;
 grant execute on function private.school_set_pass_price(uuid, integer) to service_role;
 grant execute on function public.school_set_pass_price(uuid, integer) to service_role;
-grant execute on function private.school_earnings(uuid, uuid) to service_role;
-grant execute on function public.school_earnings(uuid, uuid) to service_role;
+grant execute on function private.school_earnings(uuid, uuid, timestamptz, timestamptz) to service_role;
+grant execute on function public.school_earnings(uuid, uuid, timestamptz, timestamptz) to service_role;
 grant execute on function private.school_request_bank(uuid, uuid, text, text, text) to service_role;
 grant execute on function public.school_request_bank(uuid, uuid, text, text, text) to service_role;
 grant execute on function private.admin_review_bank(uuid, boolean, text) to service_role;
@@ -11634,9 +11692,9 @@ comment on function private.school_set_pass_price(uuid, integer) is
   'School owner only (never DriveRush staff): sets the school pass price (at least the school''s school_min_price, no ceiling).';
 comment on function public.school_set_pass_price(uuid, integer) is
   'School owner only (never DriveRush staff): sets the school pass price (at least the school''s school_min_price, no ceiling).';
-comment on function private.school_earnings(uuid, uuid) is
+comment on function private.school_earnings(uuid, uuid, timestamptz, timestamptz) is
   'School team: settled payments through the school, by branch for admins.';
-comment on function public.school_earnings(uuid, uuid) is
+comment on function public.school_earnings(uuid, uuid, timestamptz, timestamptz) is
   'School team: settled payments through the school, by branch for admins.';
 comment on function private.school_request_bank(uuid, uuid, text, text, text) is
   'Server (after its owner check): the bank an owner asked for, waiting for staff. Returns the request it replaces.';
@@ -14158,7 +14216,7 @@ begin
          r.signs_mastered, r.streak_days, r.last_active_at, r.total_seconds,
          r.stuck_level_id is not null and r.pass_running, r.ready, r.test_date, r.test_result
     from private.school_progress_rows(p_school_id, p_branch_id, now(), p_when) as r
-   order by r.joined_at desc nulls last;
+   order by r.joined_at desc nulls last, r.link_id;
 end;
 $$;
 
@@ -14264,7 +14322,8 @@ begin
      case when p_sort = 'time' then r.total_seconds end desc,
      case when p_sort = 'name' then lower(coalesce(r.full_name, r.email::text)) end,
      r.joined_at desc nulls last, r.link_id
-   limit least(greatest(coalesce(p_limit, 25), 1), 500)
+   -- Up to the API's max_rows: the CSV reads a big school in pages of it.
+   limit least(greatest(coalesce(p_limit, 25), 1), 1000)
    offset greatest(coalesce(p_offset, 0), 0);
 end;
 $$;
@@ -14903,60 +14962,83 @@ begin
   v_pattern := case when nullif(btrim(p_search), '') is null then null
                     else '%' || replace(replace(replace(btrim(p_search), '\', '\\'), '%', '\%'), '_', '\_') || '%' end;
 
+  -- Filtered, sorted and counted on cheap columns (the own track's summary
+  -- and one pass over every track's summary); the costly figures (schools,
+  -- streak, signs) are read for the page's rows only. The count stops at
+  -- 10,000 (`total_count` 10001 means "more than 10,000").
   return query
-  with people as (
-    select p.id, p.email::text as email, p.full_name, u.created_at as joined_at,
-           own.id as own_track,
-           (select max(s.last_active_at) from public.learner_track_summary as s where s.user_id = p.id) as last_active_at,
-           coalesce((select max(s.readiness) from public.learner_track_summary as s where s.user_id = p.id), 0)::integer as readiness,
-           coalesce((select max(s.levels_done) from public.learner_track_summary as s where s.user_id = p.id), 0) as levels_done,
-           coalesce(os.total_seconds, 0) as total_seconds,
-           coalesce(private.live_streak(os.streak_days, os.streak_last_day, v_now), 0) as streak_days,
-           coalesce(os.signs_mastered, 0) as signs_mastered,
-           coalesce((select array_agg(sc.name order by sc.name)
-                       from public.school_student_links as l join public.schools as sc on sc.id = l.school_id
-                      where l.user_id = p.id and l.status = 'active'), '{}') as schools,
-           exists (select 1 from public.learner_tracks as t where t.user_id = p.id and private.track_running(t.id)) as paying,
-           exists (select 1 from public.school_student_links as l
-                    where l.user_id = p.id and l.status = 'active' and (p_school is null or l.school_id = p_school)) as in_school
+  with tracks as (
+    select s.user_id, max(s.last_active_at) as last_active_at,
+           max(s.readiness)::integer as readiness, max(s.levels_done) as levels_done
+      from public.learner_track_summary as s
+     group by s.user_id
+  ), matched as (
+    select p.id, p.email::text as email, p.full_name, u.created_at as joined_at, own.id as own_track,
+           t.last_active_at, coalesce(t.readiness, 0) as readiness, coalesce(t.levels_done, 0) as levels_done,
+           coalesce(os.total_seconds, 0) as total_seconds
       from public.profiles as p
       join auth.users as u on u.id = p.id
-      left join public.learner_tracks as own on own.user_id = p.id and own.school_id is null
+      join public.learner_tracks as own on own.user_id = p.id and own.school_id is null
       left join public.learner_track_summary as os on os.track_id = own.id
-     where own.id is not null
+      left join tracks as t on t.user_id = p.id
+     where (v_pattern is null or p.email::text ilike v_pattern or p.full_name ilike v_pattern)
        -- Staff and school owners or admins are not learners, unless they practise.
        and (os.last_active_at is not null
             or not (exists (select 1 from public.user_roles as r
                              where r.user_id = p.id and r.role in ('driverush_admin', 'driverush_su'))
                     or exists (select 1 from public.school_members as m where m.user_id = p.id)))
-  ), matched as (
-    select * from people as r
-     where (v_pattern is null or r.email ilike v_pattern or coalesce(r.full_name, '') ilike v_pattern)
-       and (p_school is null or r.in_school)
-       and case coalesce(p_scope, 'any') when 'school' then cardinality(r.schools) > 0
-                                         when 'none' then cardinality(r.schools) = 0 else true end
-       and case coalesce(p_activity, 'any')
-             when 'active' then r.last_active_at >= v_now - interval '7 days'
-             when 'inactive' then r.last_active_at < v_now - interval '7 days'
-             when 'never' then r.last_active_at is null
+       and (p_school is null
+            or exists (select 1 from public.school_student_links as l
+                        where l.user_id = p.id and l.status = 'active' and l.school_id = p_school))
+       and case coalesce(p_scope, 'any')
+             when 'school' then exists (select 1 from public.school_student_links as l
+                                         where l.user_id = p.id and l.status = 'active')
+             when 'none' then not exists (select 1 from public.school_student_links as l
+                                           where l.user_id = p.id and l.status = 'active')
              else true end
-       and case coalesce(p_paid, 'any') when 'yes' then r.paying when 'no' then not r.paying else true end
+       and case coalesce(p_activity, 'any')
+             when 'active' then t.last_active_at >= v_now - interval '7 days'
+             when 'inactive' then t.last_active_at < v_now - interval '7 days'
+             when 'never' then t.last_active_at is null
+             else true end
+       and case coalesce(p_paid, 'any')
+             when 'any' then true
+             else exists (select 1 from public.learner_tracks as tr
+                           where tr.user_id = p.id and private.track_running(tr.id)) = (p_paid = 'yes') end
+  ), counted as (
+    select count(*) as n from (select 1 from matched limit 10001) as c
+  ), page as (
+    select m.* from matched as m
+     order by
+       case when coalesce(p_sort, 'recent') = 'recent' then m.last_active_at end desc nulls last,
+       case when p_sort = 'joined' then m.joined_at end desc,
+       case when p_sort = 'readiness' then m.readiness end desc,
+       case when p_sort = 'time' then m.total_seconds end desc,
+       case when p_sort = 'name' then lower(coalesce(m.full_name, m.email)) end,
+       m.joined_at desc, m.id
+     limit least(greatest(coalesce(p_limit, 25), 1), 200)
+     offset greatest(coalesce(p_offset, 0), 0)
   )
-  select m.id, m.email, m.full_name, m.joined_at, m.last_active_at, m.readiness, m.levels_done,
+  select g.id, g.email, g.full_name, g.joined_at, g.last_active_at, g.readiness, g.levels_done,
          (select count(*)::integer from public.catalog_levels where course_id = 'board' and retired_at is null and kind <> 'mock'),
-         m.total_seconds, m.streak_days, m.signs_mastered, m.schools, m.paying,
-         m.readiness >= (select ready_readiness from private.progress_limits()),
-         count(*) over ()
-    from matched as m
+         g.total_seconds,
+         coalesce(private.live_streak(os.streak_days, os.streak_last_day, v_now), 0),
+         coalesce(os.signs_mastered, 0),
+         coalesce((select array_agg(sc.name order by sc.name)
+                     from public.school_student_links as l join public.schools as sc on sc.id = l.school_id
+                    where l.user_id = g.id and l.status = 'active'), '{}'),
+         exists (select 1 from public.learner_tracks as tr where tr.user_id = g.id and private.track_running(tr.id)),
+         g.readiness >= (select ready_readiness from private.progress_limits()),
+         (select c.n from counted as c)
+    from page as g
+    left join public.learner_track_summary as os on os.track_id = g.own_track
    order by
-     case when coalesce(p_sort, 'recent') = 'recent' then m.last_active_at end desc nulls last,
-     case when p_sort = 'joined' then m.joined_at end desc,
-     case when p_sort = 'readiness' then m.readiness end desc,
-     case when p_sort = 'time' then m.total_seconds end desc,
-     case when p_sort = 'name' then lower(coalesce(m.full_name, m.email)) end,
-     m.joined_at desc, m.id
-   limit least(greatest(coalesce(p_limit, 25), 1), 200)
-   offset greatest(coalesce(p_offset, 0), 0);
+     case when coalesce(p_sort, 'recent') = 'recent' then g.last_active_at end desc nulls last,
+     case when p_sort = 'joined' then g.joined_at end desc,
+     case when p_sort = 'readiness' then g.readiness end desc,
+     case when p_sort = 'time' then g.total_seconds end desc,
+     case when p_sort = 'name' then lower(coalesce(g.full_name, g.email)) end,
+     g.joined_at desc, g.id;
 end;
 $$;
 
@@ -17962,61 +18044,101 @@ as $$
   );
 $$;
 
--- Everyone on one board, ranked (ties share a rank, the next skips:
--- 1, 2, 2, 4). p_board is 'board', 'theory' or 'all' (both); p_period
--- 'week' (gained this week) or 'all'. With a school, only its current
--- students. The rule of who is listed is above. Ids stay inside the
--- owner-rights functions that call it.
+-- The query of everyone listed on one board, as SQL text for the callers
+-- below to run: one row per learner (user_id, points, changed_at), with
+-- points above zero, onboarded, never DriveRush staff, and with a school
+-- only its current students. $1 is the time (the week it falls in), $2 the
+-- school or null. Built per board and period so each reads its own points
+-- index (learner_points_*_idx, learner_points_week_*_idx): callers take the
+-- top rows in points order, or count above a score, and never rank everyone
+-- (owner, 2026-12-06: the boards must not grow with the number of learners).
 --
 -- Access:  service_role
--- Guard:   none (the grant is the gate; returns user ids)
--- Callers: private.leaderboard, private.my_leaderboard_rank, tests
-create or replace function private.leaderboard_entries(
-  p_board text, p_period text, p_school_id uuid default null, p_now timestamptz default now()
+-- Guard:   none (returns SQL text; the board and period are checked words)
+-- Callers: private.leaderboard, private.leaderboard_standing
+create or replace function private.leaderboard_scores_sql(p_board text, p_period text, p_school boolean)
+returns text
+language plpgsql
+immutable
+set search_path = ''
+as $$
+declare
+  v_col text;
+  v_from text;
+begin
+  if p_board is null or p_board not in ('board', 'theory', 'all')
+     or p_period is null or p_period not in ('week', 'all') then
+    raise exception 'bad_board' using errcode = 'P0001';
+  end if;
+  if p_period = 'all' then
+    v_col := case p_board when 'all' then 'total_points' else p_board || '_points' end;
+    v_from := 'public.learner_points as p';
+  else
+    v_col := case p_board when 'all' then 'total_gain' else p_board || '_gain' end;
+    v_from := 'public.learner_points_week as p';
+  end if;
+  return format(
+    $q$select p.user_id, p.%1$I as points, p.changed_at
+         from %2$s
+        where p.%1$I > 0%3$s
+          and exists (select 1 from public.profiles as pr
+                       where pr.id = p.user_id and pr.onboarded_at is not null)
+          and not exists (select 1 from public.user_roles as r
+                           where r.user_id = p.user_id
+                             and r.role in ('driverush_su', 'driverush_admin'))%4$s$q$,
+    v_col,
+    v_from,
+    case when p_period = 'week' then ' and p.week_start = private.points_week($1)' else '' end,
+    case when p_school then $s$
+          and exists (select 1 from public.school_student_links as l
+                       where l.user_id = p.user_id and l.school_id = $2 and l.status = 'active'
+                         and private.link_is_current(l.status, l.expires_at, l.pass_ends_at, $1))$s$
+         else '' end);
+end;
+$$;
+
+-- Where one learner stands on one board: whether they are listed, their
+-- points, how many listed learners have more (their rank is one more), the
+-- next score up and its rank, and how many are listed. Counts read the
+-- points index from the top; nothing is sorted.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate; answers for any learner, no ids out)
+-- Callers: private.my_leaderboard_rank, private.profile_by_username
+create or replace function private.leaderboard_standing(
+  p_user uuid, p_board text, p_period text, p_school_id uuid default null, p_now timestamptz default now()
 )
-returns table (user_id uuid, rank integer, points integer, username text, is_private boolean,
-               full_name text, changed_at timestamptz)
-language sql
+returns table (listed boolean, points integer, rank integer, next_points integer, next_rank integer,
+               entrants integer)
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-  with scores as (
-    select p.user_id,
-           case p_board when 'board' then p.board_points when 'theory' then p.theory_points
-                        else p.total_points end as points,
-           p.changed_at
-      from public.learner_points as p
-     where p_period = 'all'
-    union all
-    select w.user_id,
-           case p_board when 'board' then w.board_gain when 'theory' then w.theory_gain
-                        else w.total_gain end,
-           w.changed_at
-      from public.learner_points_week as w
-     where p_period = 'week' and w.week_start = private.points_week(p_now)
-  ),
-  listed as (
-    select s.user_id, s.points, s.changed_at, pr.username::text as username, pr.is_private, pr.full_name
-      from scores as s
-      join public.profiles as pr on pr.id = s.user_id and pr.onboarded_at is not null
-     where s.points > 0
-       and not exists (select 1 from public.user_roles as r
-                        where r.user_id = s.user_id
-                          and r.role in ('driverush_su', 'driverush_admin'))
-       and (p_school_id is null
-            or exists (select 1 from public.school_student_links as l
-                        where l.user_id = s.user_id and l.school_id = p_school_id and l.status = 'active'
-                          and private.link_is_current(l.status, l.expires_at, l.pass_ends_at, p_now)))
-  )
-  select l.user_id,
-         (rank() over (order by l.points desc))::integer,
-         l.points,
-         l.username,
-         l.is_private,
-         l.full_name,
-         l.changed_at
-    from listed as l;
+declare
+  v_sql text := private.leaderboard_scores_sql(p_board, p_period, p_school_id is not null);
+  v_points integer;
+  v_above integer;
+  v_next integer;
+  v_next_above integer;
+  v_entrants integer;
+begin
+  execute format('select s.points from (%s) as s where s.user_id = $3', v_sql)
+    into v_points using p_now, p_school_id, p_user;
+  execute format('select count(*)::integer from (%s) as s', v_sql)
+    into v_entrants using p_now, p_school_id;
+  if v_points is null then
+    return query select false, null::integer, null::integer, null::integer, null::integer, v_entrants;
+    return;
+  end if;
+  execute format('select count(*)::integer, min(s.points) from (%s) as s where s.points > $3', v_sql)
+    into v_above, v_next using p_now, p_school_id, v_points;
+  if v_next is not null then
+    execute format('select count(*)::integer from (%s) as s where s.points > $3', v_sql)
+      into v_next_above using p_now, p_school_id, v_next;
+  end if;
+  return query select true, v_points, v_above + 1, v_next, v_next_above + 1, v_entrants;
+end;
 $$;
 
 -- The learner's school as the leaderboards show it: the school of their
@@ -18079,22 +18201,36 @@ begin
   end if;
   v_sees_all := private.is_staff()
     or (p_school_id is not null and private.is_school_member(p_school_id));
-  return query
-    with top as (
-      select e.user_id, e.rank, e.username, e.is_private, e.full_name, e.points, e.changed_at,
-             (e.is_private and e.user_id <> auth.uid() and not v_sees_all) as masked
-        from private.leaderboard_entries(p_board, p_period, p_school_id) as e
-       order by e.rank, e.changed_at, e.username, e.user_id
-       limit least(greatest(coalesce(p_limit, 50), 1), 100)
-    )
-    select t.rank,
-           case when t.masked then private.mask_username(t.username) else t.username end,
-           t.masked, t.is_private,
-           case when v_sees_all then t.full_name end,
-           (select x.school_name from private.leaderboard_school(t.user_id, p_school_id) as x),
-           t.points, t.user_id = auth.uid()
-      from top as t
-     order by t.rank, t.changed_at, t.username, t.user_id;
+  -- The top in points order straight off the index; ranked among
+  -- themselves, which is their rank on the whole board, since everyone with
+  -- more points comes before them (ties share a rank: 1, 2, 2, 4).
+  return query execute format(
+    $q$with top as (
+       select s.user_id, s.points, s.changed_at
+         from (%s) as s
+        order by s.points desc, s.changed_at, s.user_id
+        limit $3
+     ),
+     ranked as (
+       select t.user_id, t.points, t.changed_at,
+              (rank() over (order by t.points desc))::integer as rank,
+              pr.username::text as username, pr.is_private, pr.full_name
+         from top as t
+         join public.profiles as pr on pr.id = t.user_id
+     )
+     select r.rank,
+            case when r.is_private and r.user_id <> $4 and not $5
+                 then private.mask_username(r.username) else r.username end,
+            (r.is_private and r.user_id <> $4 and not $5),
+            r.is_private,
+            case when $5 then r.full_name end,
+            (select x.school_name from private.leaderboard_school(r.user_id, $2) as x),
+            r.points,
+            r.user_id = $4
+       from ranked as r
+      order by r.rank, r.changed_at, r.user_id$q$,
+    private.leaderboard_scores_sql(p_board, p_period, p_school_id is not null))
+    using now(), p_school_id, least(greatest(coalesce(p_limit, 50), 1), 100), auth.uid(), v_sees_all;
 end;
 $$;
 
@@ -18151,18 +18287,9 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
 
-  with e as materialized (
-    select x.user_id, x.rank, x.points
-      from private.leaderboard_entries(p_board, p_period, p_school_id) as x
-  ),
-  me as (select e.rank, e.points from e where e.user_id = v_user),
-  nxt as (
-    select min(e.points) as points from e where e.points > (select me.points from me)
-  )
-  select (select count(*)::integer from e), (select me.rank from me), (select me.points from me),
-         (select nxt.points from nxt),
-         (select min(e.rank) from e where e.points = (select nxt.points from nxt))
-    into v_entrants, v_rank, v_points, v_next_points, v_next_rank;
+  select st.rank, st.points, st.next_points, st.next_rank, st.entrants
+    into v_rank, v_points, v_next_points, v_next_rank, v_entrants
+    from private.leaderboard_standing(v_user, p_board, p_period, p_school_id) as st;
 
   if v_rank is null then
     -- Not listed: their own points all the same.
@@ -18234,7 +18361,8 @@ as $$
 $$;
 
 revoke all on function private.can_read_school_board(uuid, timestamptz) from public;
-revoke all on function private.leaderboard_entries(text, text, uuid, timestamptz) from public;
+revoke all on function private.leaderboard_scores_sql(text, text, boolean) from public;
+revoke all on function private.leaderboard_standing(uuid, text, text, uuid, timestamptz) from public;
 revoke all on function private.leaderboard_school(uuid, uuid, timestamptz) from public;
 revoke all on function private.leaderboard(text, text, uuid, integer) from public;
 revoke all on function public.leaderboard(text, text, uuid, integer) from public;
@@ -18243,7 +18371,8 @@ revoke all on function public.my_leaderboard_rank(text, text, uuid) from public;
 revoke all on function private.my_leaderboard_school() from public;
 revoke all on function public.my_leaderboard_school() from public;
 grant execute on function private.can_read_school_board(uuid, timestamptz) to service_role;
-grant execute on function private.leaderboard_entries(text, text, uuid, timestamptz) to service_role;
+grant execute on function private.leaderboard_scores_sql(text, text, boolean) to service_role;
+grant execute on function private.leaderboard_standing(uuid, text, text, uuid, timestamptz) to service_role;
 grant execute on function private.leaderboard_school(uuid, uuid, timestamptz) to service_role;
 grant execute on function private.leaderboard(text, text, uuid, integer) to service_role;
 grant execute on function public.leaderboard(text, text, uuid, integer) to service_role;
@@ -18254,8 +18383,10 @@ grant execute on function public.my_leaderboard_school() to service_role;
 
 comment on function private.can_read_school_board(uuid, timestamptz) is
   'Whether the caller may look at a school''s leaderboard: staff, its owner or admins, its current students.';
-comment on function private.leaderboard_entries(text, text, uuid, timestamptz) is
-  'Everyone listed on one leaderboard, ranked (user ids: owner-rights callers only).';
+comment on function private.leaderboard_scores_sql(text, text, boolean) is
+  'The query of everyone listed on one leaderboard, as SQL text, read off its points index.';
+comment on function private.leaderboard_standing(uuid, text, text, uuid, timestamptz) is
+  'Where one learner stands on one leaderboard: listed, points, rank, the next score up, how many listed.';
 comment on function private.leaderboard_school(uuid, uuid, timestamptz) is
   'A learner''s school as the leaderboards show it: their latest current enrolment.';
 comment on function private.leaderboard(text, text, uuid, integer) is
@@ -18587,8 +18718,8 @@ begin
            coalesce((select lp.total_points from public.learner_points as lp where lp.user_id = v_p.id), 0),
            coalesce((select w.total_gain from public.learner_points_week as w
                       where w.user_id = v_p.id and w.week_start = private.points_week(now())), 0),
-           (select e.rank from private.leaderboard_entries('all', 'all') as e where e.user_id = v_p.id),
-           (select e.rank from private.leaderboard_entries('all', 'week') as e where e.user_id = v_p.id),
+           (select st.rank from private.leaderboard_standing(v_p.id, 'all', 'all') as st),
+           (select st.rank from private.leaderboard_standing(v_p.id, 'all', 'week') as st),
            (select x.school_name from private.leaderboard_school(v_p.id) as x);
 end;
 $$;
@@ -20633,12 +20764,12 @@ grant execute on function public.school_set_pass_price(uuid, integer) to authent
 grant execute on function private.school_set_pass_price(uuid, integer) to authenticated;
 grant execute on function public.school_acknowledge_deal(uuid) to authenticated;
 grant execute on function private.school_acknowledge_deal(uuid) to authenticated;
-grant execute on function public.school_earnings(uuid, uuid) to authenticated;
+grant execute on function public.school_earnings(uuid, uuid, timestamptz, timestamptz) to authenticated;
 grant execute on function public.school_resend_student_invite(uuid) to authenticated;
 grant execute on function private.school_resend_student_invite(uuid) to authenticated;
 grant execute on function public.school_resend_member_invite(uuid) to authenticated;
 grant execute on function private.school_resend_member_invite(uuid) to authenticated;
-grant execute on function private.school_earnings(uuid, uuid) to authenticated;
+grant execute on function private.school_earnings(uuid, uuid, timestamptz, timestamptz) to authenticated;
 -- A person's schools and the invites they accept (owner, 2026-11-30).
 grant execute on function public.my_schools() to authenticated;
 grant execute on function private.my_schools() to authenticated;
@@ -20649,8 +20780,8 @@ grant execute on function private.school_accept_member_invite(uuid) to authentic
 grant execute on function public.school_decline_member_invite(uuid) to authenticated;
 grant execute on function private.school_decline_member_invite(uuid) to authenticated;
 -- Notifications (owner, 2026-11-30): the caller's own, and their switches.
-grant execute on function public.my_notifications(uuid, boolean, timestamptz, integer) to authenticated;
-grant execute on function private.my_notifications(uuid, boolean, timestamptz, integer) to authenticated;
+grant execute on function public.my_notifications(uuid, boolean, timestamptz, integer, uuid) to authenticated;
+grant execute on function private.my_notifications(uuid, boolean, timestamptz, integer, uuid) to authenticated;
 grant execute on function public.my_unread_counts() to authenticated;
 grant execute on function private.my_unread_counts() to authenticated;
 grant execute on function public.mark_notifications_read(uuid[], uuid) to authenticated;

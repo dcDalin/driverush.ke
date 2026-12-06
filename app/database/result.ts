@@ -7,7 +7,7 @@
 export type Result<T> =
   { data: T; error: null } | { data: null; error: string };
 
-type DbError = { code?: string; message: string };
+export type DbError = { code?: string; message: string };
 
 /** The plain sentence for a refusal the database raised. */
 const REASONS: Record<string, string> = {

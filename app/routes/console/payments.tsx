@@ -26,7 +26,7 @@ import {
 import { getRequestClient, requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
 import { consoleGateOf, GATED } from "~/lib/console/gate.server";
-import { plural } from "~/lib/progress/format";
+import { type CappedCount, countLabel } from "~/lib/list-count";
 import { oncePerRequest } from "~/lib/server/once-per-request";
 import { stream } from "~/lib/stream";
 import { Seen, useSeen } from "~/lib/ui/seen";
@@ -80,7 +80,7 @@ export async function action({ request }: Route.ActionArgs) {
   return consoleAction(staff, await request.formData(), request);
 }
 
-type PaymentsPage = { rows: PaymentRow[]; total: number; page: number };
+type PaymentsPage = { rows: PaymentRow[]; page: number } & CappedCount;
 
 /** This month and last, as the waiting totals are drawn. */
 function standInTotals(): PaymentTotals[] {
@@ -119,6 +119,7 @@ const STAND_IN: PaymentsPage = {
     status: "succeeded",
     total: PAYMENTS_PAGE_SIZE * 10,
   })),
+  capped: false,
   total: PAYMENTS_PAGE_SIZE * 10,
   page: 1,
 };
@@ -158,14 +159,14 @@ export default function ConsolePayments({ loaderData }: Route.ComponentProps) {
                 resolve={payments}
                 fallback={
                   known ? (
-                    plural(known.total, "payment")
+                    countLabel(known, "payment")
                   ) : (
                     <Skeleton className="inline-block h-3 w-16 rounded-full align-middle" />
                   )
                 }
                 error={null}
               >
-                {(read) => plural(read.total, "payment")}
+                {(read) => countLabel(read, "payment")}
               </Streamed>
             }
           />

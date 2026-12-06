@@ -43,6 +43,8 @@ import {
   monthParam,
   monthRange,
   monthSaid,
+  nairobiEnd,
+  nairobiStart,
   previousMonth,
   today,
 } from "~/lib/ledger/dates";
@@ -91,7 +93,10 @@ async function readStatement(
       to: last,
       pageSize: 2000,
     }),
-    listSchoolEarnings(supabase, schoolId),
+    listSchoolEarnings(supabase, schoolId, {
+      from: nairobiStart(first),
+      to: nairobiEnd(last),
+    }),
   ]);
   const email = new Map(earnings.map((e) => [e.payment_id, e.learner_email]));
   const selfFee = new Map(

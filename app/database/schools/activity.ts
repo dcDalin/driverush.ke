@@ -4,6 +4,8 @@
  * and staff see everything, an admin what they did) and a student's history
  * on their page (anyone who runs the school). Reads throw.
  */
+import { capCount } from "~/lib/list-count";
+
 import { orThrow } from "../result";
 import type { FunctionReturns, TypedSupabaseClient } from "../types";
 
@@ -54,10 +56,11 @@ export async function listSchoolActivity(
       p_offset: (page - 1) * ACTIVITY_PAGE_SIZE,
     }),
   );
-  const total = Number(rows[0]?.total_count ?? 0);
+  const { total, capped } = capCount(Number(rows[0]?.total_count ?? 0));
   return {
     events: rows.map(({ total_count: _, ...row }) => row as ActivityRow),
     total,
+    capped,
     pages: Math.max(1, Math.ceil(total / ACTIVITY_PAGE_SIZE)),
   };
 }

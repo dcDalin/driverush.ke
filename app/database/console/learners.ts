@@ -5,6 +5,8 @@
  * (`admin_learning_metrics`). Staff only; reads throw, an unknown learner
  * is null.
  */
+import { capCount } from "~/lib/list-count";
+
 import { orThrow } from "../result";
 import type { ProgressFigures, TrackDetail } from "../schools/progress";
 import type { FunctionReturns, TypedSupabaseClient } from "../types";
@@ -47,10 +49,11 @@ export async function listLearners(
       p_offset: (page - 1) * LEARNERS_PAGE_SIZE,
     }),
   );
-  const total = Number(rows[0]?.total_count ?? 0);
+  const { total, capped } = capCount(Number(rows[0]?.total_count ?? 0));
   return {
     learners: rows.map(({ total_count: _, ...row }) => row as LearnerRow),
     total,
+    capped,
     pages: Math.max(1, Math.ceil(total / LEARNERS_PAGE_SIZE)),
   };
 }

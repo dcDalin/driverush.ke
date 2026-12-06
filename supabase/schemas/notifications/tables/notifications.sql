@@ -56,7 +56,7 @@ create table public.notifications (
 
 -- The bell (newest first), the unread count per school, the prune by age.
 create index notifications_recipient_idx
-  on public.notifications (recipient_id, created_at desc);
+  on public.notifications (recipient_id, created_at desc, id desc);
 create index notifications_unread_idx
   on public.notifications (recipient_id, school_id)
   where read_at is null and archived_at is null;

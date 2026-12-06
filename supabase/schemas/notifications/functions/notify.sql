@@ -411,7 +411,10 @@ create or replace function private.my_notifications(
   p_school_id uuid default null,
   p_unread_only boolean default false,
   p_before timestamptz default null,
-  p_limit integer default 20
+  p_limit integer default 20,
+  -- The last row's id with its time: rows made in one transaction share a
+  -- time, so a page cut inside them goes on from this one, none skipped.
+  p_before_id uuid default null
 )
 returns table (
   id uuid,
@@ -435,8 +438,9 @@ as $$
      and n.archived_at is null
      and (p_school_id is null or n.school_id = p_school_id)
      and (not coalesce(p_unread_only, false) or n.read_at is null)
-     and (p_before is null or n.created_at < p_before)
-   order by n.created_at desc
+     and (p_before is null
+          or (n.created_at, n.id) < (p_before, coalesce(p_before_id, '00000000-0000-0000-0000-000000000000'::uuid)))
+   order by n.created_at desc, n.id desc
    limit least(greatest(coalesce(p_limit, 20), 1), 50);
 $$;
 
@@ -604,7 +608,8 @@ create or replace function public.my_notifications(
   p_school_id uuid default null,
   p_unread_only boolean default false,
   p_before timestamptz default null,
-  p_limit integer default 20
+  p_limit integer default 20,
+  p_before_id uuid default null
 )
 returns table (
   id uuid,
@@ -621,7 +626,7 @@ stable
 security invoker
 set search_path = ''
 as $$
-  select * from private.my_notifications(p_school_id, p_unread_only, p_before, p_limit);
+  select * from private.my_notifications(p_school_id, p_unread_only, p_before, p_limit, p_before_id);
 $$;
 
 -- Access:  authenticated (anyone signed in; answers for the caller)
@@ -711,13 +716,13 @@ revoke all on function private.notify(uuid, text, uuid, jsonb, text, text, uuid,
 revoke all on function private.staff_people() from public;
 revoke all on function private.person_name(uuid) from public;
 revoke all on function private.route_audit_event() from public;
-revoke all on function private.my_notifications(uuid, boolean, timestamptz, integer) from public;
+revoke all on function private.my_notifications(uuid, boolean, timestamptz, integer, uuid) from public;
 revoke all on function private.my_unread_counts() from public;
 revoke all on function private.mark_notifications_read(uuid[], uuid) from public;
 revoke all on function private.my_notification_settings() from public;
 revoke all on function private.set_notification_preference(text, uuid, boolean, boolean) from public;
 revoke all on function private.set_notification_scope(uuid, text) from public;
-revoke all on function public.my_notifications(uuid, boolean, timestamptz, integer) from public;
+revoke all on function public.my_notifications(uuid, boolean, timestamptz, integer, uuid) from public;
 revoke all on function public.my_unread_counts() from public;
 revoke all on function public.mark_notifications_read(uuid[], uuid) from public;
 revoke all on function public.my_notification_settings() from public;
@@ -731,13 +736,13 @@ grant execute on function private.notify(uuid, text, uuid, jsonb, text, text, uu
 grant execute on function private.staff_people() to service_role;
 grant execute on function private.person_name(uuid) to service_role;
 grant execute on function private.route_audit_event() to service_role;
-grant execute on function private.my_notifications(uuid, boolean, timestamptz, integer) to service_role;
+grant execute on function private.my_notifications(uuid, boolean, timestamptz, integer, uuid) to service_role;
 grant execute on function private.my_unread_counts() to service_role;
 grant execute on function private.mark_notifications_read(uuid[], uuid) to service_role;
 grant execute on function private.my_notification_settings() to service_role;
 grant execute on function private.set_notification_preference(text, uuid, boolean, boolean) to service_role;
 grant execute on function private.set_notification_scope(uuid, text) to service_role;
-grant execute on function public.my_notifications(uuid, boolean, timestamptz, integer) to service_role;
+grant execute on function public.my_notifications(uuid, boolean, timestamptz, integer, uuid) to service_role;
 grant execute on function public.my_unread_counts() to service_role;
 grant execute on function public.mark_notifications_read(uuid[], uuid) to service_role;
 grant execute on function public.my_notification_settings() to service_role;
@@ -758,7 +763,7 @@ comment on function private.staff_people() is 'DriveRush su and admins.';
 comment on function private.person_name(uuid) is 'A person''s name, else their email.';
 comment on function private.route_audit_event() is
   'Routes an audit event to the people it concerns (trigger on school_audit_events).';
-comment on function private.my_notifications(uuid, boolean, timestamptz, integer) is
+comment on function private.my_notifications(uuid, boolean, timestamptz, integer, uuid) is
   'The caller''s notifications, newest first.';
 comment on function private.my_unread_counts() is 'The caller''s unread, per school.';
 comment on function private.mark_notifications_read(uuid[], uuid) is
@@ -769,7 +774,7 @@ comment on function private.set_notification_preference(text, uuid, boolean, boo
   'Sets the caller''s in-app and email switches for a kind.';
 comment on function private.set_notification_scope(uuid, text) is
   'Sets how much of a school the caller hears.';
-comment on function public.my_notifications(uuid, boolean, timestamptz, integer) is 'The caller''s notifications.';
+comment on function public.my_notifications(uuid, boolean, timestamptz, integer, uuid) is 'The caller''s notifications.';
 comment on function public.my_unread_counts() is 'The caller''s unread, per school.';
 comment on function public.mark_notifications_read(uuid[], uuid) is 'Mark the caller''s notifications read.';
 comment on function public.my_notification_settings() is 'The caller''s notification switches.';
