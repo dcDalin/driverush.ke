@@ -26,8 +26,8 @@ export const SITE = {
    * E.164 (what links and schema want), `phoneDisplay` is how it reads on page.
    */
   contact: {
-    phone: "+254707981956",
-    phoneDisplay: "+254 707 981 956",
+    phone: "+254715973838",
+    phoneDisplay: "+254 715 973 838",
     email: "mcdalinoluoch@gmail.com",
   },
   /**
