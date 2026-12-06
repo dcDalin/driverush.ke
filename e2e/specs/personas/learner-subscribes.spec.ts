@@ -146,6 +146,22 @@ test("a learner finds a school by searching, pays the self-enrolment fee, and th
   await owner.getByRole("button", { name: "Enrol as my student" }).click();
   await expect(owner.getByText(/Enrolled as your student/)).toBeVisible();
 
+  // One pass at a time on a track (owner, 2026-12-06): the renewal shows
+  // once this month ends. Time passes: it ran out yesterday.
+  await say(learner, "Time", "A month goes by: the pass ran out yesterday");
+  const { data: me } = await db
+    .from("profiles")
+    .select("id")
+    .eq("email", email)
+    .single();
+  await db
+    .from("learner_subscriptions")
+    .update({
+      starts_at: new Date(Date.now() - 31 * 864e5).toISOString(),
+      ends_at: new Date(Date.now() - 864e5).toISOString(),
+    })
+    .eq("user_id", me!.id);
+
   await say(
     learner,
     "Learner",
