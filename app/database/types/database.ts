@@ -2103,6 +2103,7 @@ export type Database = {
           branch_picked: boolean;
           checkout_url: string | null;
           created_at: string;
+          deal_percent: number | null;
           driverush_share_kes: number;
           fee_kes: number | null;
           id: string;
@@ -2128,6 +2129,7 @@ export type Database = {
           branch_picked?: boolean;
           checkout_url?: string | null;
           created_at?: string;
+          deal_percent?: number | null;
           driverush_share_kes: number;
           fee_kes?: number | null;
           id?: string;
@@ -2152,6 +2154,7 @@ export type Database = {
           branch_picked?: boolean;
           checkout_url?: string | null;
           created_at?: string;
+          deal_percent?: number | null;
           driverush_share_kes?: number;
           fee_kes?: number | null;
           id?: string;
@@ -2835,7 +2838,7 @@ export type Database = {
           acknowledged_by: string | null;
           created_at: string;
           created_by: string | null;
-          driverush_share_kes: number;
+          driverush_percent: number;
           ends_on: string;
           id: string;
           note: string | null;
@@ -2849,7 +2852,7 @@ export type Database = {
           acknowledged_by?: string | null;
           created_at?: string;
           created_by?: string | null;
-          driverush_share_kes: number;
+          driverush_percent: number;
           ends_on: string;
           id?: string;
           note?: string | null;
@@ -2862,7 +2865,7 @@ export type Database = {
           acknowledged_by?: string | null;
           created_at?: string;
           created_by?: string | null;
-          driverush_share_kes?: number;
+          driverush_percent?: number;
           ends_on?: string;
           id?: string;
           note?: string | null;
@@ -3479,7 +3482,7 @@ export type Database = {
           p_months?: number;
           p_name: string;
           p_owner_email: string;
-          p_share_kes?: number;
+          p_percent?: number;
           p_slug: string;
         };
         Returns: string;
@@ -3690,8 +3693,8 @@ export type Database = {
         Args: {
           p_months?: number;
           p_note?: string;
+          p_percent: number;
           p_school_id: string;
-          p_share_kes: number;
           p_starts_on?: string;
         };
         Returns: string;
@@ -3699,8 +3702,8 @@ export type Database = {
       admin_set_school_pass_terms: {
         Args: {
           p_deal_months: number;
-          p_default_share_kes: number;
-          p_min_school_share_kes: number;
+          p_default_percent: number;
+          p_min_school_price_kes: number;
           p_self_enrol_cover_kes: number;
           p_self_enrol_fee_kes: number;
         };
@@ -3930,7 +3933,7 @@ export type Database = {
           branch_id: string;
           branch_name: string;
           code: string;
-          driverush_share_kes: number;
+          driverush_percent: number;
           link_id: string;
           linked: boolean;
           price_kes: number;
@@ -4049,7 +4052,7 @@ export type Database = {
         Args: { p_code: string };
         Returns: {
           branches: Json;
-          driverush_share_kes: number;
+          driverush_percent: number;
           logo: string;
           price_kes: number;
           school_id: string;
@@ -4288,6 +4291,7 @@ export type Database = {
           account_name: string;
           bank_label: string;
           code: string;
+          driverush_percent: number;
           driverush_share_kes: number;
           min_price_kes: number;
           pending_account_name: string;

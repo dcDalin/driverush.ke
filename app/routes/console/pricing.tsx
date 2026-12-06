@@ -3,7 +3,8 @@
  * su only. DriveRush's own passes (a calendar month, three months) with
  * their list price and the offer live now, the price offers (the launch's
  * KES 10 month: live, scheduled, ended), the school pass's terms (the
- * self-enrolment fee, a new school's deal, the school's margin), and
+ * self-enrolment fee, a new school's deal percentage, the lowest school
+ * price), and
  * DriveRush's own audit trail. Every change is a modal route over the page
  * (`pricing/price/:code`, `pricing/offer`, `pricing/offer/:offerId/stop`,
  * `pricing/terms`). A school's own price is never set here: it is its
@@ -175,13 +176,13 @@ export default function ConsolePricing({ loaderData }: Route.ComponentProps) {
           />
           <StatTile
             label="A new school's deal"
-            value={kes(terms.defaultShareKes)}
-            note={`DriveRush's share of each pass, for ${terms.dealMonths} months.`}
+            value={`${terms.defaultPercent}%`}
+            note={`The percentage of each pass DriveRush keeps, for ${terms.dealMonths} months.`}
           />
           <StatTile
-            label="School's margin"
-            value={kes(terms.minSchoolShareKes)}
-            note="The least a school keeps above its deal: its price floor is the deal plus this."
+            label="Lowest school price"
+            value={kes(terms.minSchoolPriceKes)}
+            note="The least any school may charge for its pass."
           />
         </div>
       </Section>

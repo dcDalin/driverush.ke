@@ -12,8 +12,10 @@ import type { TypedSupabaseClient } from "../types";
 export type SchoolPassTerms = {
   selfEnrolFeeKes: number;
   selfEnrolCoverKes: number;
-  defaultShareKes: number;
-  minSchoolShareKes: number;
+  /** A new school's deal: the percentage of each pass DriveRush keeps. */
+  defaultPercent: number;
+  /** The lowest price any school may set. */
+  minSchoolPriceKes: number;
   dealMonths: number;
 };
 
@@ -74,8 +76,8 @@ export async function getPricing(supabase: TypedSupabaseClient): Promise<{
     terms: {
       selfEnrolFeeKes: num(limits.self_enrol_fee_kes, 0),
       selfEnrolCoverKes: num(limits.self_enrol_paystack_cover_kes, 0),
-      defaultShareKes: num(limits.default_share_kes, 300),
-      minSchoolShareKes: num(limits.min_school_share_kes, 50),
+      defaultPercent: num(limits.default_percent, 25),
+      minSchoolPriceKes: num(limits.min_school_price_kes, 100),
       dealMonths: num(limits.deal_months, 6),
     },
   };
@@ -137,8 +139,8 @@ export async function setSchoolPassTerms(
     await supabase.rpc("admin_set_school_pass_terms", {
       p_self_enrol_fee_kes: terms.selfEnrolFeeKes,
       p_self_enrol_cover_kes: terms.selfEnrolCoverKes,
-      p_default_share_kes: terms.defaultShareKes,
-      p_min_school_share_kes: terms.minSchoolShareKes,
+      p_default_percent: terms.defaultPercent,
+      p_min_school_price_kes: terms.minSchoolPriceKes,
       p_deal_months: terms.dealMonths,
     }),
   ) as Result<null>;

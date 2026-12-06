@@ -216,7 +216,7 @@ select is((select format('%s/%s/%s',
                 (m ->> 'driverush_kes')::numeric - (select (m ->> 'driverush_kes')::numeric from before))
              from after),
   '1/1/1482.00', 'this month: one own pass, one school pass; DriveRush earned 1200 - 18 + 300');
-select ok((select x ->> 'deal_kes' is not null
+select ok((select x ->> 'deal_percent' is not null
              from after, jsonb_array_elements(c -> 'schools') as x where x ->> 'school_id' = pg_temp.w('school_a')),
   'every live school, with the deal in force');
 

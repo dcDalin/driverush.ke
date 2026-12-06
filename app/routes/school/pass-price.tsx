@@ -1,7 +1,8 @@
 /**
  * `/school/:schoolId/passes/price`: what the school's learners pay, set by
- * its owner in a modal over the passes page. At least DriveRush's share
- * plus a little; no ceiling.
+ * its owner in a modal over the passes page. At least the lowest price every
+ * school shares (KES 100); no ceiling. DriveRush keeps the school's deal, a
+ * percentage of the price (owner, 2026-12-06), shown as the owner types.
  */
 
 import { kes } from "~/components/account/pass-offers";
@@ -9,6 +10,7 @@ import { CloseTo, ModalForm } from "~/components/console/route-modal";
 import { InputField } from "~/components/ui/forms/server";
 import { requireUser } from "~/lib/auth/require.server";
 import { useServerForm } from "~/lib/forms/use-server-form";
+import { cutOf } from "~/lib/payments/deal";
 import { schoolAction } from "~/lib/school/action.server";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
@@ -36,10 +38,11 @@ export default function PassPrice() {
     },
   });
   if (!info || !d.canManage) return <CloseTo to={closeTo} />;
-  const share = info.driverush_share_kes;
+  const percent = info.driverush_percent;
   const min = info.min_price_kes;
   const typed = Number(form.methods.watch("priceKes"));
-  const earns = Number.isFinite(typed) && typed >= min ? typed - share : null;
+  const cut =
+    Number.isInteger(typed) && typed >= min ? cutOf(typed, percent) : null;
   return (
     <ModalForm
       form={form}
@@ -54,9 +57,9 @@ export default function PassPrice() {
         name="priceKes"
         label="Price for your learners (KES)"
         description={
-          earns !== null
-            ? `You earn ${kes(earns)} per learner, less Paystack's fee. At least ${kes(min)}.`
-            : `At least ${kes(min)}: DriveRush keeps ${kes(share)}.`
+          cut !== null
+            ? `You earn ${kes(typed - cut)} per learner, less Paystack's fee; DriveRush keeps ${kes(cut)} (${percent}%). At least ${kes(min)}.`
+            : `At least ${kes(min)}. DriveRush keeps ${percent}% of it.`
         }
         disabled={form.busy}
         inputProps={{

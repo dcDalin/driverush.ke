@@ -1,20 +1,14 @@
 /**
  * `/console/schools/:schoolId/payments/deal`: "Change deal", a modal over
- * the school's Payments tab (owner, 2026-12-03). A new deal: what DriveRush
- * keeps of each pass (KES 50 to 800), from today or a later day (never
- * backdated), for a number of months, with a note the school reads. The
- * owner is emailed the agreement (a school in set-up gets it at the
- * hand-over). It warns when the new share puts the school's own price
- * below its minimum: learners could not pay until the owner sets a new one.
+ * the school's Payments tab (owner, 2026-12-03). A new deal: the percentage
+ * of each pass's price DriveRush keeps (10% to 50%, owner 2026-12-06), from
+ * today or a later day (never backdated), for a number of months, with a
+ * note the school reads. The owner is emailed the agreement (a school in
+ * set-up gets it at the hand-over). It shows what the percentage means at
+ * the school's own price.
  */
 import { kenyaToday } from "~/components/console/console-panels";
 import { ModalForm } from "~/components/console/route-modal";
-import {
-  Alert,
-  AlertBody,
-  AlertDescription,
-  AlertTitle,
-} from "~/components/ui/alert";
 import { InputField, TextareaField } from "~/components/ui/forms/server";
 import { requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
@@ -23,15 +17,11 @@ import {
   useConsoleSchoolPath,
 } from "~/lib/console/use-console-school";
 import { useServerForm } from "~/lib/forms/use-server-form";
+import { currentDeal, cutOf, kesSaid } from "~/lib/payments/deal";
 import {
-  currentDeal,
-  kesSaid,
-  minSchoolShareOf,
-  priceTooLow,
-} from "~/lib/payments/deal";
-import {
-  DEAL_SHARE_MAX,
-  DEAL_SHARE_MIN,
+  DEAL_PERCENT_DEFAULT,
+  DEAL_PERCENT_MAX,
+  DEAL_PERCENT_MIN,
   SetDealSchema,
 } from "~/schemas/billing";
 
@@ -49,7 +39,6 @@ export default function SchoolDeal() {
   const here = consoleSchoolPath(id, "payments/deal");
   const deal = currentDeal(inside.deals);
   const payments = school.payments;
-  const minSchoolShare = minSchoolShareOf(payments);
   const form = useServerForm({
     schema: SetDealSchema,
     key: `set-deal:${id}`,
@@ -57,15 +46,21 @@ export default function SchoolDeal() {
     defaultValues: {
       intent: "set-deal" as const,
       schoolId: id,
-      shareKes:
-        deal?.driverush_share_kes ?? payments?.driverush_share_kes ?? 300,
+      percent:
+        deal?.driverush_percent ??
+        payments?.driverush_percent ??
+        DEAL_PERCENT_DEFAULT,
       months: 6,
       startsOn: kenyaToday(),
       note: "",
     },
   });
-  const share = Number(form.methods.watch("shareKes"));
-  const low = priceTooLow(payments?.price_kes, share, minSchoolShare);
+  const percent = Number(form.methods.watch("percent"));
+  const inRange =
+    Number.isInteger(percent) &&
+    percent >= DEAL_PERCENT_MIN &&
+    percent <= DEAL_PERCENT_MAX;
+  const price = payments?.price_kes ?? null;
   return (
     <ModalForm
       form={form}
@@ -73,42 +68,27 @@ export default function SchoolDeal() {
       closeTo={consoleSchoolPath(id, "payments")}
       label={school.school.name}
       title="Change the deal"
-      description="A new deal: what DriveRush keeps of each pass a learner buys through this school. The owner is emailed the agreement and reads it on their dashboard."
+      description="A new deal: the percentage of each pass's price DriveRush keeps when a learner buys through this school. The owner is emailed the agreement and reads it on their dashboard."
       submit="Save the new deal"
     >
       <InputField
-        name="shareKes"
-        label="DriveRush keeps (KES a pass)"
+        name="percent"
+        label="DriveRush keeps (% of each pass)"
         description={
-          Number.isFinite(share) &&
-          share >= DEAL_SHARE_MIN &&
-          share <= DEAL_SHARE_MAX
-            ? `The school's lowest price becomes ${kesSaid(share + minSchoolShare)}.`
-            : `KES ${DEAL_SHARE_MIN} to ${DEAL_SHARE_MAX}.`
+          inRange && price
+            ? `At the school's ${kesSaid(price)}, DriveRush keeps ${kesSaid(cutOf(price, percent))} and the school ${kesSaid(price - cutOf(price, percent))}, less Paystack's fee.`
+            : `${DEAL_PERCENT_MIN}% to ${DEAL_PERCENT_MAX}%.`
         }
         disabled={form.busy}
         inputProps={{
           type: "number",
           inputMode: "numeric",
-          min: DEAL_SHARE_MIN,
-          max: DEAL_SHARE_MAX,
-          step: 10,
+          min: DEAL_PERCENT_MIN,
+          max: DEAL_PERCENT_MAX,
+          step: 1,
           autoFocus: true,
         }}
       />
-      {low && payments ? (
-        <Alert>
-          <AlertBody>
-            <AlertTitle>The school's price would be too low</AlertTitle>
-            <AlertDescription>
-              It charges {kesSaid(payments.price_kes)}, below{" "}
-              {kesSaid(share + minSchoolShare)}. Once this deal starts, learners
-              cannot pay through it until the owner sets a new price. Tell them
-              first.
-            </AlertDescription>
-          </AlertBody>
-        </Alert>
-      ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <InputField
           name="startsOn"

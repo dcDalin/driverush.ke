@@ -120,13 +120,13 @@ test("an owner's week: a bank turned down and sent again, the price, a branch, t
   await say(
     owner,
     "Owner",
-    "Tries KES 100 for a pass: below the floor, so it is refused",
+    "Tries KES 99 for a pass: below the KES 100 floor, so it is refused",
   );
   await owner.goto(`${base}/passes/price`);
   const price = owner.getByRole("dialog");
   const box = price.getByLabel("Price for your learners (KES)");
   await expect(price.getByText(/At least KES/)).toBeVisible();
-  await box.fill("100");
+  await box.fill("99");
   await price.getByRole("button", { name: "Save price" }).click();
   await expect(owner.getByText(/Price saved/)).toHaveCount(0);
   const { data: before } = await db
@@ -134,7 +134,7 @@ test("an owner's week: a bank turned down and sent again, the price, a branch, t
     .select("price_kes")
     .eq("school_id", id)
     .single();
-  expect(before?.price_kes).not.toBe(100);
+  expect(before?.price_kes).not.toBe(99);
 
   await say(owner, "Owner", "Sets KES 950, and sees what they earn of it");
   await box.fill("950");

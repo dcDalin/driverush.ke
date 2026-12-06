@@ -20,6 +20,8 @@ export type NotificationParams = {
   admin?: string;
   count?: number;
   price?: number;
+  /** A school's deal: the percentage of each pass DriveRush keeps. */
+  percent?: number;
   ends?: string;
   starts?: string;
   level?: string;
@@ -269,8 +271,7 @@ export const KINDS: readonly KindDef[] = [
     roles: ["owner"],
     label: "Your deal with DriveRush",
     description: "DriveRush set what it keeps of each pass.",
-    title: (p) =>
-      `DriveRush keeps KES ${(p.price ?? 0).toLocaleString("en-KE")} of each pass`,
+    title: (p) => `DriveRush keeps ${p.percent ?? 0}% of each pass`,
     body: (p) =>
       `From ${day(p.starts)} to ${day(p.ends)}. Read your agreement.`,
   },

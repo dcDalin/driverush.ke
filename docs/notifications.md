@@ -45,7 +45,9 @@ the self-enrolment fee when they paid one), `enrolled_by_school`,
 `pass_ending_soon`, `referral_rewarded`, `bank_to_check`,
 `deal_ending` and `deal_ending_staff`. A new deal (`deal_changed`) has its email off: the owner
 gets the DealNotice with the agreement attached instead
-(`sendDealNotice`, `app/lib/payments/deal-notice.server.ts`). The bank decision
+(`sendDealNotice`, `app/lib/payments/deal-notice.server.ts`). On the bell it
+names the new percentage from its `percent` param ("DriveRush keeps 25% of
+each pass"). The bank decision
 (`bank_approved`, `bank_refused`) has its email off because the owner
 already gets a fuller direct email (`tellBankDecision`,
 `app/lib/email/notify.server.ts`). The values live in `KINDS`; the list

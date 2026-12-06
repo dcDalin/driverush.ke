@@ -284,16 +284,16 @@ select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.school_set
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.admin_review_bank(%L, true, null)', pg_temp.w('school_a'))), '42501',
   'a school owner cannot approve their own bank');
 -- A school's deal (owner, 2026-12-03): staff set it, the owner reads it.
-select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.admin_set_school_deal(%L, 50)', pg_temp.w('school_a'))), '42501',
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.admin_set_school_deal(%L, 10)', pg_temp.w('school_a'))), '42501',
   'a school owner cannot set their own deal');
-select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.admin_set_school_deal(%L, 400)', pg_temp.w('school_a'))), 'ok',
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.admin_set_school_deal(%L, 40)', pg_temp.w('school_a'))), 'ok',
   'DriveRush staff set a school''s deal');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.admin_mark_deal_notified(%L)', gen_random_uuid())), '42501',
   'a school owner cannot mark a notice sent');
 select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.admin_mark_deal_notified(%L)', gen_random_uuid())), 'ok',
   'staff mark a notice sent');
 select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.school_acknowledge_deal(%L)',
-  (select private.set_school_deal(pg_temp.w('school_a')::uuid, 300, null, null, null)))), '42501',
+  (select private.set_school_deal(pg_temp.w('school_a')::uuid, 25, null, null, null)))), '42501',
   'staff cannot say they read a school''s deal');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_acknowledge_deal(%L)',
   (select id from public.school_deals where school_id = pg_temp.w('school_a')::uuid order by created_at desc limit 1))), 'ok',
@@ -308,9 +308,9 @@ select is(tests.sqlstate_as(pg_temp.w('staff'), $$select public.admin_set_plan_p
   'a DriveRush admin cannot set a pass''s price');
 select is(tests.sqlstate_as(pg_temp.w('su'), $$select public.admin_set_plan_price('learner_pass', 900)$$), 'ok',
   'the su sets a pass''s price');
-select is(tests.sqlstate_as(pg_temp.w('staff'), 'select public.admin_set_school_pass_terms(200, 6, 300, 50, 6)'), '42501',
+select is(tests.sqlstate_as(pg_temp.w('staff'), 'select public.admin_set_school_pass_terms(200, 6, 25, 100, 6)'), '42501',
   'a DriveRush admin cannot set the school pass''s terms');
-select is(tests.sqlstate_as(pg_temp.w('su'), 'select public.admin_set_school_pass_terms(200, 6, 300, 50, 6)'), 'ok',
+select is(tests.sqlstate_as(pg_temp.w('su'), 'select public.admin_set_school_pass_terms(200, 6, 25, 100, 6)'), 'ok',
   'the su sets the school pass''s terms');
 select is(tests.sqlstate_as(pg_temp.w('staff'), $$select public.admin_create_price_offer('learner_pass', 10, 'Launch month')$$), '42501',
   'a DriveRush admin cannot run a price offer');

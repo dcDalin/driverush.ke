@@ -370,12 +370,13 @@ begin
                              new.school_id, v_params, v_base || '/passes', v_dedupe, new.actor_id, new.id)
          from private.notify_school_people(new.school_id, null, null, array['owner']::public.school_role[]) as p;
     when 'deal_set' then
-      -- DriveRush set what it keeps of each pass (owner, 2026-12-03): the
-      -- owner hears, and reads it on the Agreement page.
+      -- DriveRush set what it keeps of each pass (owner, 2026-12-03; a
+      -- percentage since 2026-12-06): the owner hears, and reads it on the
+      -- Agreement page.
       perform private.notify(p.user_id, 'deal_changed', new.school_id,
                              jsonb_strip_nulls(jsonb_build_object(
                                'school', v_school, 'actor', v_actor,
-                               'price', (new.detail ->> 'share_kes')::integer,
+                               'percent', (new.detail ->> 'percent')::integer,
                                'starts', new.detail ->> 'starts_on', 'ends', new.detail ->> 'ends_on')),
                              v_base || '/agreement', v_dedupe, new.actor_id, new.id)
          from private.notify_school_people(new.school_id, null, null, array['owner']::public.school_role[]) as p;

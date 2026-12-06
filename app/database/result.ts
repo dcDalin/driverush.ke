@@ -38,14 +38,14 @@ const REASONS: Record<string, string> = {
   bad_code:
     "That school code does not take payments. Check it with your school.",
   branch_required: "Pick your branch.",
-  price_below_share:
-    "This school's price is below DriveRush's minimum. Tell your school.",
+  price_below_min:
+    "This school's price is below the lowest a school may charge. Tell your school.",
   price_out_of_range: "That price is below the minimum shown under the box.",
   payments_not_set_up:
     "Add your bank first: your price is saved with your payment details.",
   nothing_to_review: "There is no bank waiting for review.",
   // A school's deal (billing/functions/school_deals.sql).
-  share_out_of_range: "DriveRush's share is KES 50 to KES 800 a pass.",
+  percent_out_of_range: "DriveRush's cut is 10% to 50% of the price.",
   bad_term: "A deal runs 1 to 24 months.",
   deal_backdated:
     "A deal starts today or later (within a year), never in the past.",

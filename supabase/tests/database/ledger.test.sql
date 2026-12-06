@@ -67,14 +67,14 @@ select is(pg_temp.line((select dr from b), pg_temp.r('own'), '1020', 'debit'), 1
 select is(pg_temp.line((select dr from b), pg_temp.r('own'), '5010', 'debit'), 15.00, 'we pay the 15 fee');
 select is(pg_temp.line((select dr from b), pg_temp.r('own'), '2010', 'credit'), 1200.00, 'all 1,200 is unearned at the sale');
 
--- ── A school pass: KES 1,000, DriveRush 300, school 700, fee 15 ─────────
-select is(pg_temp.line((select dr from b), pg_temp.r('school'), '1020', 'debit'), 300.00, 'our share at Paystack: 300, whole');
-select is(pg_temp.line((select dr from b), pg_temp.r('school'), '2010', 'credit'), 300.00, 'our platform fee, unearned');
+-- ── A school pass: KES 1,000, DriveRush 25% (250), school 750, fee 15 ───
+select is(pg_temp.line((select dr from b), pg_temp.r('school'), '1020', 'debit'), 250.00, 'our 25% at Paystack: 250, whole');
+select is(pg_temp.line((select dr from b), pg_temp.r('school'), '2010', 'credit'), 250.00, 'our platform fee, unearned');
 select is(pg_temp.line((select dr from b), pg_temp.r('school'), '5010', 'debit'), 0::numeric, 'we pay no fee on it');
 select is(pg_temp.line((select sa from b), pg_temp.r('school'), '4010', 'credit'), 1000.00, 'the school''s statement: the learner paid 1,000');
-select is(pg_temp.line((select sa from b), pg_temp.r('school'), '5010', 'debit'), 300.00, 'DriveRush''s fee 300');
+select is(pg_temp.line((select sa from b), pg_temp.r('school'), '5010', 'debit'), 250.00, 'DriveRush''s fee 250');
 select is(pg_temp.line((select sa from b), pg_temp.r('school'), '5020', 'debit'), 15.00, 'Paystack''s fee 15');
-select is(pg_temp.line((select sa from b), pg_temp.r('school'), '1020', 'debit'), 685.00, 'and 685 due to the school from Paystack');
+select is(pg_temp.line((select sa from b), pg_temp.r('school'), '1020', 'debit'), 735.00, 'and 735 due to the school from Paystack');
 select ok(pg_temp.balanced((select dr from b)), 'DriveRush''s book balances');
 select ok(pg_temp.balanced((select sa from b)), 'the school''s book balances');
 
@@ -96,7 +96,7 @@ select is(tests.sqlstate_as('service', format($$select private.post_entry(%L, cu
 select is((select amount_kes from public.revenue_schedules where payment_id = (pg_temp.pay(pg_temp.r('own'))).id), 1200.00,
   'the own pass is earned over its days');
 select is((select revenue_code from public.revenue_schedules where payment_id = (pg_temp.pay(pg_temp.r('school'))).id), '4020',
-  'the school pass''s 300 is a platform fee, earned the same way');
+  'the school pass''s 250 is a platform fee, earned the same way');
 -- Move the own pass to be half way through its days.
 update public.revenue_schedules
    set starts_at = now() - interval '30 days', ends_at = now() + interval '30 days'
@@ -109,7 +109,7 @@ update public.revenue_schedules set starts_at = now() - interval '61 days', ends
  where payment_id = (pg_temp.pay(pg_temp.r('school'))).id;
 select ok(private.ledger_recognise(private.nairobi_date(now())) >= 1, 'a pass that has ended is earned in full');
 select is((select (recognised_kes, status)::text from public.revenue_schedules where payment_id = (pg_temp.pay(pg_temp.r('school'))).id),
-  '(300.00,done)', 'to the shilling, and done');
+  '(250.00,done)', 'to the shilling, and done');
 select ok(pg_temp.balanced((select dr from b)), 'the book still balances');
 
 -- ── A refund of our own pass ────────────────────────────────────────────
@@ -131,7 +131,7 @@ select is(pg_temp.line((select dr from b), pg_temp.r('own'), '2010', 'debit')
 select tests.run_as('service', format('select public.refund_payment(%L, ''{}'')', pg_temp.r('school')));
 select is((select count(*)::int from public.journal_entries where kind = 'chargeback'
             and source_id = (pg_temp.pay(pg_temp.r('school'))).id), 2, 'is a chargeback in both books, flagged');
-select is(pg_temp.line((select sa from b), pg_temp.r('school'), '4090', 'debit'), 685.00, 'the school''s 685 comes off its due');
+select is(pg_temp.line((select sa from b), pg_temp.r('school'), '4090', 'debit'), 735.00, 'the school''s 735 comes off its due');
 
 -- ── Closed months ───────────────────────────────────────────────────────
 -- Months are Nairobi's (the books are), so the test is right at any hour,

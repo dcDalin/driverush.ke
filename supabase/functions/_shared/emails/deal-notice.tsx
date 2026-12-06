@@ -13,7 +13,7 @@ import {
   dealLines,
   exampleLine,
   kesSaid,
-  minPriceOf,
+  percentSaid,
 } from "./deal-words.ts";
 import { EmailLayout } from "./layout.tsx";
 import { EMAIL } from "./theme.ts";
@@ -31,13 +31,13 @@ export type DealNoticeProps = DealFacts & {
 
 export function DealNotice(props: DealNoticeProps) {
   const lines = dealLines(props);
-  const example = exampleLine(props.shareKes, props.priceKes);
+  const example = exampleLine(props.percent, props.priceKes);
   const heading = props.first
     ? `Your deal with DriveRush`
     : `Your deal with DriveRush is changing`;
   const facts: [string, string][] = [
-    ["DriveRush keeps", `${kesSaid(props.shareKes)} a pass`],
-    ["Your lowest price", kesSaid(minPriceOf(props))],
+    ["DriveRush keeps", `${percentSaid(props.percent)} of each pass`],
+    ["Your lowest price", kesSaid(props.minPriceKes)],
     ["From", daySaid(props.startsOn)],
     ["To", daySaid(props.endsOn)],
   ];

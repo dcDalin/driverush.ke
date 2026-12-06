@@ -5,8 +5,9 @@
  * staff hand it over; with one it is live at once. Either way the console
  * opens the new school's page.
  *
- * Its first deal comes with it (owner, 2026-12-03): what DriveRush keeps of
- * each pass (KES 50 to 800, 300 unless agreed otherwise) and for how many
+ * Its first deal comes with it (owner, 2026-12-03): the percentage of each
+ * pass DriveRush keeps (10% to 50%, 25% unless agreed otherwise; owner
+ * 2026-12-06) and for how many
  * months (6). The owner is emailed the agreement with their invite, or at
  * the hand-over.
  */
@@ -25,7 +26,11 @@ import { InputField, ServerFormProvider } from "~/components/ui/forms/server";
 import { requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
 import { useServerForm } from "~/lib/forms/use-server-form";
-import { DEAL_SHARE_MAX, DEAL_SHARE_MIN } from "~/schemas/billing";
+import {
+  DEAL_PERCENT_DEFAULT,
+  DEAL_PERCENT_MAX,
+  DEAL_PERCENT_MIN,
+} from "~/schemas/billing";
 import { CreateSchoolSchema } from "~/schemas/console";
 
 import type { Route } from "./+types/school-new";
@@ -70,7 +75,7 @@ export default function SchoolNew() {
       name: "",
       slug: "",
       ownerEmail: "",
-      shareKes: 300,
+      percent: DEAL_PERCENT_DEFAULT,
       months: 6,
     },
   });
@@ -126,16 +131,16 @@ export default function SchoolNew() {
             />
             <div className="grid gap-3 sm:grid-cols-2">
               <InputField
-                name="shareKes"
-                label="DriveRush keeps (KES a pass)"
-                description={`The deal: KES ${DEAL_SHARE_MIN} to ${DEAL_SHARE_MAX}. Usually 300.`}
+                name="percent"
+                label="DriveRush keeps (% of each pass)"
+                description={`The deal: ${DEAL_PERCENT_MIN}% to ${DEAL_PERCENT_MAX}% of the school's price. Usually ${DEAL_PERCENT_DEFAULT}%.`}
                 disabled={busy}
                 inputProps={{
                   type: "number",
                   inputMode: "numeric",
-                  min: DEAL_SHARE_MIN,
-                  max: DEAL_SHARE_MAX,
-                  step: 10,
+                  min: DEAL_PERCENT_MIN,
+                  max: DEAL_PERCENT_MAX,
+                  step: 1,
                 }}
               />
               <InputField

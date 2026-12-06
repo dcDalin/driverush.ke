@@ -543,7 +543,7 @@ begin
                    'passes', coalesce(m.passes, 0),
                    'revenue_kes', coalesce(m.revenue, 0),
                    'driverush_kes', coalesce(m.cut, 0),
-                   'deal_kes', private.deal_share(sc.id),
+                   'deal_percent', private.deal_percent(sc.id),
                    'last_active_at', (select max(s.last_active_at) from public.learner_track_summary as s
                                        where s.school_id = sc.id)) as x
             from public.schools as sc

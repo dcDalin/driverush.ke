@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   currentDeal,
+  cutOf,
   dealLines,
   dealState,
   exampleLine,
   kenyaToday,
   kesSaid,
-  minSchoolShareOf,
-  priceTooLow,
   upcomingDeal,
 } from "./deal";
 
@@ -61,27 +60,20 @@ describe("a school's deal in force (mirrors private.current_deal)", () => {
   });
 });
 
-describe("a school's price against its deal", () => {
-  it("is too low under the share plus the school's minimum", () => {
-    expect(priceTooLow(700, 300, 50)).toBe(false);
-    expect(priceTooLow(700, 800, 50)).toBe(true);
-    expect(priceTooLow(850, 800, 50)).toBe(false);
-    expect(priceTooLow(null, 800, 50)).toBe(false);
-  });
-
-  it("reads the school's minimum share from its pass info", () => {
-    expect(
-      minSchoolShareOf({ min_price_kes: 550, driverush_share_kes: 500 }),
-    ).toBe(50);
-    expect(minSchoolShareOf(null)).toBe(50);
+describe("DriveRush's cut of a school pass", () => {
+  it("is the deal's percentage of the price, rounded down to the shilling", () => {
+    expect(cutOf(700, 25)).toBe(175);
+    expect(cutOf(1000, 10)).toBe(100);
+    expect(cutOf(699, 50)).toBe(349);
+    expect(cutOf(101, 25)).toBe(25);
   });
 });
 
 describe("the deal's words (email, page and PDF)", () => {
   const facts = {
     school: "Heltz",
-    shareKes: 300,
-    minSchoolShareKes: 50,
+    percent: 25,
+    minPriceKes: 100,
     startsOn: "2026-12-03",
     endsOn: "2027-06-03",
   };
@@ -89,9 +81,10 @@ describe("the deal's words (email, page and PDF)", () => {
   it("say what DriveRush keeps, the floor, the fee and the term", () => {
     const text = dealLines(facts).join(" ");
     expect(text).toContain(
-      "DriveRush keeps KES 300 of each pass a student buys through Heltz.",
+      "DriveRush keeps 25% of the price of each pass a student buys through Heltz.",
     );
-    expect(text).toContain("at least KES 350");
+    expect(text).toContain("at least KES 100");
+    expect(text).toContain("the other 75% of every pass is yours");
     expect(text).toContain("Paystack's fee comes out of your share");
     expect(text).toContain("from 3 December 2026 to 3 June 2027");
     expect(text).toContain("may change it with notice");
@@ -101,10 +94,10 @@ describe("the deal's words (email, page and PDF)", () => {
     expect(dealLines({ ...facts, note: "Launch rate." }).at(-1)).toBe(
       "DriveRush's note: Launch rate.",
     );
-    expect(exampleLine(300, 1200)).toBe(
+    expect(exampleLine(25, 1200)).toBe(
       "For example, at your price of KES 1,200, DriveRush keeps KES 300 and you get KES 900, less Paystack's fee.",
     );
-    expect(exampleLine(300, null)).toBeNull();
+    expect(exampleLine(25, null)).toBeNull();
   });
 
   it("write shillings with commas, and no em dashes", () => {

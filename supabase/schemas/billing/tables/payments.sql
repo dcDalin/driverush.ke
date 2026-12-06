@@ -9,8 +9,9 @@
 --
 -- A school pass is split at source: Paystack settles school_share_kes to the
 -- school's bank (its subaccount) and driverush_share_kes to DriveRush. The
--- amounts are fixed when the checkout starts, from the school's price and the
--- plan's share, so a later price change never alters a payment.
+-- amounts are fixed when the checkout starts, from the school's price and its
+-- deal's percentage (deal_percent, private.deal_cut_kes), so a later price or
+-- deal change never alters a payment.
 --
 -- Written by start_pass_checkout (pending) and the payment flow (service
 -- role) only.
@@ -30,11 +31,15 @@ create table public.payments (
   fee_kes numeric(10, 2) check (fee_kes is null or fee_kes >= 0),
   -- A school pass the school did not bring (owner, 2026-12-05): the learner
   -- joined by themselves, so amount_kes is the school's price plus this fee,
-  -- and driverush_share_kes is the deal's share plus the fee less
+  -- and driverush_share_kes is the deal's cut plus the fee less
   -- self_enrol_cover_kes, the part left with the school for Paystack's fee
   -- on it (billing/functions/self_enrolment.sql). 0 otherwise.
   self_enrol_fee_kes integer not null default 0 check (self_enrol_fee_kes >= 0),
   self_enrol_cover_kes integer not null default 0,
+  -- The school's deal when the checkout started (owner, 2026-12-06): the
+  -- percentage of the school's price DriveRush kept. Null on an own pass and
+  -- on rows written outside start_pass_checkout (seeds, tests).
+  deal_percent smallint check (deal_percent is null or deal_percent between 10 and 50),
   -- The learner picked branch_id on /pass (owner, 2026-12-05: optional);
   -- false when it came from their invite or enrolment, or was the school's
   -- first open branch because they left it. A self-joined learner's link

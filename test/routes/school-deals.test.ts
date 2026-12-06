@@ -68,7 +68,7 @@ async function part(id: string, partId: string) {
 async function dealsOf(schoolId: string) {
   const { data, error } = await serviceClient()
     .from("school_deals")
-    .select("id, driverush_share_kes, notified_at, acknowledged_at, created_at")
+    .select("id, driverush_percent, notified_at, acknowledged_at, created_at")
     .eq("school_id", schoolId)
     .order("created_at", { ascending: true });
   if (error) throw error;
@@ -109,9 +109,9 @@ describe("a school's deal, end to end", () => {
     );
 
   it("refuses a school whose cut is out of range", async () => {
-    const out = await createSchool({ shareKes: 20, months: 6 });
+    const out = await createSchool({ percent: 9, months: 6 });
     expect(out.status).toBe(400);
-    expect(out.data.errors?.shareKes?.message).toBe("At least KES 50.");
+    expect(out.data.errors?.percent?.message).toBe("At least 10%.");
     const { data } = await serviceClient()
       .from("schools")
       .select("id")
@@ -120,12 +120,12 @@ describe("a school's deal, end to end", () => {
   });
 
   it("creates the school with its deal and emails the owner the agreement", async () => {
-    const out = await createSchool({ shareKes: 450, months: 6 });
+    const out = await createSchool({ percent: 30, months: 6 });
     expect(out.status).toBe(302);
     schoolId = (out.headers.get("location") ?? "").split("/").at(-1)!;
     const deals = await dealsOf(schoolId);
     expect(deals).toHaveLength(1);
-    expect(deals[0]!.driverush_share_kes).toBe(450);
+    expect(deals[0]!.driverush_percent).toBe(30);
     expect(deals[0]!.notified_at).not.toBeNull();
 
     const mails = await inbox(owner.email);
@@ -133,16 +133,16 @@ describe("a school's deal, end to end", () => {
       m.Subject.startsWith("Your agreement with DriveRush"),
     );
     expect(notice?.Subject).toBe(
-      "Your agreement with DriveRush: KES 450 a pass",
+      "Your agreement with DriveRush: 30% of each pass",
     );
     expect(mails.some((m) => m.Subject.includes("accept your invite"))).toBe(
       true,
     );
     const full = await message(notice!.ID);
     expect(full.Text).toContain(
-      "DriveRush keeps KES 450 of each pass a student buys through Route Deal School.",
+      "DriveRush keeps 30% of the price of each pass a student buys through Route Deal School.",
     );
-    expect(full.Text).toContain("at least KES 500");
+    expect(full.Text).toContain("at least KES 100");
     expect(full.HTML).toContain(`/school/${schoolId}/agreement`);
     expect(full.Attachments).toHaveLength(1);
     expect(full.Attachments[0]).toMatchObject({
@@ -166,7 +166,7 @@ describe("a school's deal, end to end", () => {
             remixFields({
               intent: "set-deal",
               schoolId,
-              shareKes: 600,
+              percent: 40,
               months: 6,
               startsOn: "",
               note: "Busy season.",
@@ -182,13 +182,13 @@ describe("a school's deal, end to end", () => {
       "Deal saved. The owner is emailed the agreement.",
     );
     const deals = await dealsOf(schoolId);
-    expect(deals.map((d) => d.driverush_share_kes)).toEqual([450, 600]);
+    expect(deals.map((d) => d.driverush_percent)).toEqual([30, 40]);
     expect(deals[1]!.notified_at).not.toBeNull();
     const change = (await inbox(owner.email)).find((m) =>
       m.Subject.startsWith("Your deal with DriveRush changes"),
     );
     expect(change?.Subject).toMatch(
-      /^Your deal with DriveRush changes: KES 600 a pass from /,
+      /^Your deal with DriveRush changes: 40% of each pass from /,
     );
     expect(change?.Attachments).toBe(1);
   });
@@ -202,7 +202,7 @@ describe("a school's deal, end to end", () => {
             remixFields({
               intent: "set-deal",
               schoolId,
-              shareKes: 50,
+              percent: 10,
               months: 6,
               startsOn: "",
               note: "",
@@ -229,9 +229,9 @@ describe("a school's deal, end to end", () => {
     expect(out.data.state).toBe("ok");
     expect(
       out.data.deals.map(
-        (d: { driverush_share_kes: number }) => d.driverush_share_kes,
+        (d: { driverush_percent: number }) => d.driverush_percent,
       ),
-    ).toEqual([600, 450]);
+    ).toEqual([40, 30]);
     expect(out.data.passInfo).toBeNull();
   });
 

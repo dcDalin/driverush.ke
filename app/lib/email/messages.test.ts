@@ -127,8 +127,8 @@ describe("sendEmail", () => {
 describe("a school's deal (DealNotice)", () => {
   const input = {
     school: "Heltz",
-    shareKes: 250,
-    minSchoolShareKes: 50,
+    percent: 20,
+    minPriceKes: 100,
     startsOn: "2026-12-03",
     endsOn: "2027-06-03",
     note: null,
@@ -139,9 +139,10 @@ describe("a school's deal (DealNotice)", () => {
 
   it("says the deal in plain words, with the agreement's link", () => {
     const m = dealNoticeEmail({ ...input, first: true });
-    expect(m.subject).toBe("Your agreement with DriveRush: KES 250 a pass");
-    expect(m.text).toContain("DriveRush keeps KES 250 of each pass");
-    expect(m.text).toContain("at least KES 300");
+    expect(m.subject).toBe("Your agreement with DriveRush: 20% of each pass");
+    expect(m.text).toContain("DriveRush keeps 20% of the price of each pass");
+    expect(m.text).toContain("at least KES 100");
+    expect(m.text).toContain("DriveRush keeps KES 140 and you get KES 560");
     expect(m.text).toContain("from 3 December 2026 to 3 June 2027");
     expect(m.text).toContain("The agreement is attached as a PDF.");
     expect(m.html.match(/href="([^"]+)"/)?.[1]).toBe(
@@ -157,7 +158,7 @@ describe("a school's deal (DealNotice)", () => {
       startsOn: "2027-01-01",
     });
     expect(m.subject).toBe(
-      "Your deal with DriveRush changes: KES 250 a pass from 1 January 2027",
+      "Your deal with DriveRush changes: 20% of each pass from 1 January 2027",
     );
     expect(m.html).toContain("Your deal with DriveRush is changing");
   });

@@ -93,7 +93,8 @@ figure says what it means beside it.
   average cut a school pass gave DriveRush. This month's figures as tiles.
 - **Schools:** every live school, the best sellers of the period first:
   current students, passes, what learners paid, DriveRush's cut, the deal
-  in force and when a student last practised. A name opens its Reports tab.
+  in force (its percentage, "25% a pass") and when a student last
+  practised. A name opens its Reports tab.
 - **Promotions:** how often each promotion is seen is counted in PostHog
   only (`promo_shown`); the section links there and to Promotions.
 
@@ -112,13 +113,13 @@ Reads: `admin_conversion(days)` and `admin_revenue_months(months)`
 
 **New school** (`/console/schools/new`, `app/routes/console/school-new.tsx`):
 
-| Field                    | Means                                                                 |
-| ------------------------ | --------------------------------------------------------------------- |
-| School name              | as learners will read it                                              |
-| Short name (for links)   | the slug in its public page's address, and the start of its pass code |
-| Owner's email (optional) | leave it empty to set the school up first                             |
-| DriveRush keeps (KES)    | the school's deal: KES 50 to 800 a pass, 300 unless agreed otherwise  |
-| For (months)             | the deal's term, 6 by default                                         |
+| Field                            | Means                                                                            |
+| -------------------------------- | -------------------------------------------------------------------------------- |
+| School name                      | as learners will read it                                                         |
+| Short name (for links)           | the slug in its public page's address, and the start of its pass code            |
+| Owner's email (optional)         | leave it empty to set the school up first                                        |
+| DriveRush keeps (% of each pass) | the school's deal: 10% to 50% of the school's price, 25% unless agreed otherwise |
+| For (months)                     | the deal's term, 6 by default                                                    |
 
 - **Without an email** the school starts **in set-up**: hidden from learners,
   the board and the site, and nobody is emailed about it until you hand it
@@ -272,15 +273,17 @@ How a livery is made: [livery-generation.md](livery-generation.md) and
   only**): for a bank already checked with the school. It goes live at once,
   with no review.
 - **DriveRush's deal** (owner, 2026-12-03): what DriveRush keeps of each
-  pass, its term, whether the owner has read it and when it was emailed, a
-  warning when the school's price is below its minimum, and every deal
-  before it.
-- **Change deal** (`app/routes/console/school-deal.tsx`): a new deal, KES 50
-  to 800 a pass, from today or a later day (never earlier), for some months,
-  with a note the school reads. It warns when the new share puts the
-  school's price below its minimum (learners could not pay until the owner
-  sets a new one). The owner is emailed the agreement; a school in set-up
-  gets it at the hand-over.
+  pass (a percentage of the school's price), its term, whether the owner
+  has read it and when it was emailed, a warning when the school's price is
+  below the lowest price (only if the su raised it), and every deal before
+  it.
+- **Change deal** (`app/routes/console/school-deal.tsx`): a new deal, 10%
+  to 50% of each pass, from today or a later day (never earlier), for some
+  months, with a note the school reads. As you type, it shows what
+  DriveRush and the school get at the school's price ("At the school's
+  KES 700, DriveRush keeps KES 175 and the school KES 525, less Paystack's
+  fee."). The owner is emailed the agreement; a school in set-up gets it at
+  the hand-over.
 
 You never set a school's **price**: that is its owner's.
 
@@ -345,8 +348,9 @@ The rules are in [payments.md](payments.md#prices-the-su-runs-owner-2026-12-06).
   `admin_stop_price_offer`). Never on a school's pass.
 - **School pass terms** (`app/routes/console/pricing-terms.tsx`,
   `admin_set_school_pass_terms`): the self-enrolment fee and its Paystack
-  cover, a new school's first deal, the least a school keeps above its
-  deal, and a deal's months.
+  cover, a new school's deal ("A new school's deal (% of each pass)", 10%
+  to 50%), the lowest price a school may set (KES 100 to start), and a
+  deal's months.
 
 A school's own price is never set here: it is its owner's.
 
@@ -468,7 +472,7 @@ never another's, and only while it is active.
   a line in words ("In 12 weeks, 34 students joined and 10 ended: your
   class grew by 24"). Tap or hover a week to read it.
 - **Passes sold and earned** (the owner only): six months as bars, what
-  learners paid and what the school kept after DriveRush's share and
+  learners paid and what the school kept after DriveRush's cut and
   Paystack's fee, with this month in words and a link to Money.
 - **Your class this week**, **Top of the class**.
 - **Newest students.**
@@ -582,19 +586,19 @@ school's Theory tab. Reads: `school_theory_overview`,
 - **Your code and link** (once the bank is live): the code learners pay
   through and a link to hand out, with "Copy link" and "Share on WhatsApp".
   What learners pay, what you earn from each pass (less Paystack's fee) and
-  what DriveRush keeps.
-- **Change price** (owner, `app/routes/school/pass-price.tsx`): any price at
-  or above DriveRush's share plus a little (KES 350 on the usual KES 300
-  deal), with no ceiling.
-  New payments use it.
+  what DriveRush keeps ("KES 175 (25%)").
+- **Change price** (owner, `app/routes/school/pass-price.tsx`): any price
+  from KES 100, the same lowest price for every school, with no ceiling. As
+  the owner types it shows what they earn and what DriveRush keeps
+  (its percentage of that price). New payments use it.
 - **Your bank** (owner, `app/routes/school/pass-bank.tsx`): bank, account
   number, account name, "Send to DriveRush". DriveRush calls you to check it
   ("DriveRush is checking"), then approves it or tells you why not. While a
   change waits, the bank already being paid keeps being paid. One bank waits
   at a time.
 - **Your deal with DriveRush:** what it keeps of each pass and until when,
-  with "Read the agreement". A warning shows when a new deal left your
-  price below your minimum.
+  with "Read the agreement". A warning shows if your price is below the
+  lowest price (only when DriveRush raised it).
 - **Earnings:** every pass paid through the school, every branch (admins
   too). Paystack pays the school's share to its bank itself, about two
   working days after each payment; there is no balance to withdraw.

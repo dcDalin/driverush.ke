@@ -1,15 +1,16 @@
 /**
- * A school's deal with DriveRush (owner, 2026-12-03): what DriveRush keeps
- * of each pass a learner buys through the school, set by staff for a term.
+ * A school's deal with DriveRush (owner, 2026-12-03; a percentage since
+ * 2026-12-06): the percentage of each pass a learner buys through the school
+ * that DriveRush keeps, set by staff for a term.
  *
- *   - su creates a school with a cut of KES 250 for 6 months and hands it
+ *   - su creates a school with a cut of 20% for 6 months and hands it
  *     over; the new owner is emailed the agreement (the DealNotice, the PDF
  *     attached), signs up, reads it on the Agreement page and says so;
  *     staff change the deal; the owner is emailed again and the page lists
  *     both deals.
- *   - a learner joins Top Gear (its deal: KES 250) by paying its KES 600 on
+ *   - a learner joins Top Gear (its deal: 20%) by paying its KES 600 on
  *     Paystack (the stand-in); the owner's statement shows DriveRush's
- *     KES 250, as the deal says. DriveRush's own pass is KES 1,200.
+ *     KES 120, as the deal says. DriveRush's own pass is KES 1,200.
  */
 import { freshEmail, open, signUp } from "../../support/flows";
 import { latestEmail, linkIn } from "../../support/mail";
@@ -32,13 +33,13 @@ test("staff set a school's deal, the owner reads it, and a new deal follows", as
   await say(
     su,
     "DriveRush su",
-    "Creates a school: DriveRush keeps KES 250 of each pass, for 6 months",
+    "Creates a school: DriveRush keeps 20% of each pass, for 6 months",
   );
   await open(su, "/console/schools/new");
   const create = su.getByRole("dialog");
   await create.getByLabel("School name").fill(name);
   await create.getByLabel("Short name (for links)").fill(slugFor("deal"));
-  await create.getByLabel("DriveRush keeps (KES a pass)").fill("250");
+  await create.getByLabel("DriveRush keeps (% of each pass)").fill("20");
   await create.getByLabel("For (months)").fill("6");
   await create.getByRole("button", { name: "Create school" }).click();
   await expect(su.getByRole("heading", { name })).toBeVisible();
@@ -59,10 +60,12 @@ test("staff set a school's deal, the owner reads it, and a new deal follows", as
 
   const notice = await latestEmail(
     ownerEmail,
-    /Your agreement with DriveRush: KES 250 a pass/,
+    /Your agreement with DriveRush: 20% of each pass/,
     since,
   );
-  expect(notice.text).toContain(`DriveRush keeps KES 250 of each pass`);
+  expect(notice.text).toContain(
+    `DriveRush keeps 20% of the price of each pass`,
+  );
   expect(notice.attachments).toEqual([
     expect.objectContaining({
       name: expect.stringMatching(/-driverush-deal-\d{4}-\d{2}-\d{2}\.pdf$/),
@@ -96,7 +99,7 @@ test("staff set a school's deal, the owner reads it, and a new deal follows", as
   ).toBeVisible();
   await expect(
     owner.getByText(
-      `DriveRush keeps KES 250 of each pass a student buys through ${name}.`,
+      `DriveRush keeps 20% of the price of each pass a student buys through ${name}.`,
     ),
   ).toBeVisible();
   await expect(owner.getByRole("link", { name: "Download PDF" })).toBeVisible();
@@ -109,12 +112,12 @@ test("staff set a school's deal, the owner reads it, and a new deal follows", as
   await say(
     su,
     "DriveRush su",
-    "Sees that the owner read it, then sets a new deal: KES 200 for 12 months",
+    "Sees that the owner read it, then sets a new deal: 15% for 12 months",
   );
   const changed = Date.now();
   await open(su, `/console/schools/${id}/payments/deal`);
   const deal = su.getByRole("dialog");
-  await deal.getByLabel("DriveRush keeps (KES a pass)").fill("200");
+  await deal.getByLabel("DriveRush keeps (% of each pass)").fill("15");
   await deal.getByLabel("For (months)").fill("12");
   await deal
     .getByLabel("Note for the school (optional)")
@@ -131,7 +134,7 @@ test("staff set a school's deal, the owner reads it, and a new deal follows", as
   );
   const second = await latestEmail(
     ownerEmail,
-    /Your deal with DriveRush changes: KES 200 a pass/,
+    /Your deal with DriveRush changes: 15% of each pass/,
     changed,
   );
   expect(second.text).toContain("Launch partner rate.");
@@ -139,13 +142,13 @@ test("staff set a school's deal, the owner reads it, and a new deal follows", as
   await open(owner, `/school/${id}/agreement`);
   await expect(
     owner.getByText(
-      `DriveRush keeps KES 200 of each pass a student buys through ${name}.`,
+      `DriveRush keeps 15% of the price of each pass a student buys through ${name}.`,
     ),
   ).toBeVisible();
   const history = owner.getByRole("table");
   await expect(history.getByRole("row")).toHaveCount(3);
-  await expect(history).toContainText("KES 250");
-  await expect(history).toContainText("KES 200");
+  await expect(history).toContainText("20%");
+  await expect(history).toContainText("15%");
 });
 
 test("a learner pays a school's price and DriveRush keeps the school's deal", async ({
@@ -185,11 +188,11 @@ test("a learner pays a school's price and DriveRush keeps the school's deal", as
   await say(
     owner,
     "Owner",
-    "The statement: KES 600 paid, DriveRush's KES 250 as the deal says, the rest theirs",
+    "The statement: KES 600 paid, DriveRush's 20% (KES 120) as the deal says, the rest theirs",
   );
   await open(owner, `${base}/money`);
   const sale = owner.getByRole("row").filter({ hasText: email });
   await expect(sale).toContainText("KES 600");
-  await expect(sale).toContainText(/KES 250 \+ KES 9/);
-  await expect(sale).toContainText("KES 341");
+  await expect(sale).toContainText(/KES 120 \+ KES 9/);
+  await expect(sale).toContainText("KES 471");
 });

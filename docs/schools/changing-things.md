@@ -291,8 +291,8 @@ The DriveRush su runs prices from the console (owner, 2026-12-06;
 `/console/pricing`, [payments.md](payments.md#prices-the-su-runs-owner-2026-12-06)):
 the own passes' list prices, offers on them (the launch's KES 10 month),
 and the school pass's terms (the self-enrolment fee and its Paystack
-cover, `default_share_kes` for a new school's first deal, `deal_months`
-and `min_school_share_kes`). Every change is audited in
+cover, `default_percent` for a new school's first deal, `deal_months`
+and `min_school_price_kes`, the lowest price any school may set). Every change is audited in
 `public.platform_audit_events`. No migration or code change is needed.
 
 The plan rows in `supabase/migrations/20261124080100_reference_plans.sql`
@@ -306,13 +306,21 @@ it, a new idempotent `*_reference_*.sql` migration.
 What DriveRush keeps of one school's passes is not a price rule but that
 school's deal (owner, 2026-12-03): staff change it in the console ("Change
 deal" on its Payments tab), never in a migration.
-`private.school_min_price(school)` adds the deal's share and
-`min_school_share_kes`. The share's range (KES 50 to 800) is the
-`school_deals` CHECK and `DEAL_SHARE_MIN`/`DEAL_SHARE_MAX` in
-`app/schemas/billing.ts`; change both together. A price change never alters a
+A deal is a percentage of the school's price (owner, 2026-12-06), turned
+into shillings at checkout and rounded down (`private.deal_cut_kes`, and
+`cutOf` in `supabase/functions/_shared/emails/deal-words.ts` for the app).
+The percentage's range (10% to 50%) is the `school_deals` CHECK (and the
+one on `payments.deal_percent`) and `DEAL_PERCENT_MIN`/`DEAL_PERCENT_MAX` in
+`app/schemas/billing.ts`; change them together. The default (25%) and the
+lowest price (KES 100) live in the school pass's plan limits
+(`default_percent`, `min_school_price_kes`, read by `private.deal_percent`
+and `private.school_min_price(school)`), mirrored by `DEAL_PERCENT_DEFAULT`
+and `SCHOOL_MIN_PRICE_KES` in the same file. A price change never alters a
 payment already started, and a school price below a raised floor is refused
-at checkout until the school sets a new one. Update the worked numbers in
-`supabase/tests/database/passes.test.sql` and `test/routes/passes.test.ts`,
+at checkout (`price_below_min`) until the school sets a new one. Update the
+worked numbers in `supabase/tests/database/school_deals.test.sql`,
+`supabase/tests/database/passes.test.sql`, `test/db/deal-cut.test.ts` and
+`test/routes/passes.test.ts`,
 and the money rules in [payments.md](payments.md#the-money-owner-2026-11-25-and-2026-11-26).
 
 ## 7b. Changing a level, a driving task or a sign

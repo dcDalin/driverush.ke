@@ -11,14 +11,14 @@
 --   learner_pass_3m    three months, at a price the su sets (KES 3,000 to
 --                      start)
 --   school_pass        the school's own price (school_payment_settings) for
---                      a month, no ceiling. DriveRush keeps the share of the
---                      school's deal (school_deals, owner 2026-12-03: set by
---                      staff per school, KES 50 to 800, for a term), the
---                      school the rest (and pays Paystack's fee from it).
---                      limits: default_share_kes is a new school's first
---                      deal (and any school without one), deal_months its
---                      term; the price is at least the deal's share plus
---                      min_school_share_kes (owner, 2026-11-26).
+--                      a month, no ceiling. DriveRush keeps the school's
+--                      deal, a percentage of that price (school_deals,
+--                      owner 2026-12-06: set by staff per school, 10% to
+--                      50%, for a term), the school the rest (and pays
+--                      Paystack's fee from it). limits: default_percent is
+--                      a new school's first deal (and any school without
+--                      one), deal_months its term; min_school_price_kes is
+--                      the lowest price any school may set (KES 100).
 --                      self_enrol_fee_kes is added on every pass a learner
 --                      pays a school that did not bring them (owner,
 --                      2026-12-05), self_enrol_paystack_cover_kes the part
@@ -35,7 +35,7 @@ insert into public.plans (code, audience, name, price_kes, period, limits, is_ac
   ('learner_pass', 'learner', 'DriveRush pass', 1200, interval '1 month', '{}'::jsonb, true),
   ('learner_pass_3m', 'learner', 'DriveRush pass, 3 months', 3000, interval '3 months', '{}'::jsonb, true),
   ('school_pass', 'learner', 'DriveRush pass through your school', 0, interval '1 month',
-   '{"default_share_kes": 300, "min_school_share_kes": 50, "deal_months": 6, "self_enrol_fee_kes": 200, "self_enrol_paystack_cover_kes": 6}'::jsonb, true),
+   '{"default_percent": 25, "min_school_price_kes": 100, "deal_months": 6, "self_enrol_fee_kes": 200, "self_enrol_paystack_cover_kes": 6}'::jsonb, true),
   ('learner_extension', 'learner', '30 more days', 300, interval '30 days', '{}'::jsonb, false),
   ('referral_days', 'learner', '7 days for inviting a friend', 0, interval '7 days', '{}'::jsonb, false),
   ('staff_grant', 'learner', 'Free time from DriveRush', 0, interval '1 month', '{}'::jsonb, false),

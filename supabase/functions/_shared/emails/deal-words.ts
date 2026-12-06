@@ -1,6 +1,7 @@
 /**
- * A school's deal with DriveRush in plain words (owner, 2026-12-03): what
- * DriveRush keeps of each pass, the school's own price and its floor,
+ * A school's deal with DriveRush in plain words (owner, 2026-12-03; a
+ * percentage since 2026-12-06): the percentage of each pass DriveRush keeps,
+ * the school's own price and the lowest price any school may set,
  * Paystack's fee, the self-enrolment fee a learner who joins by themselves
  * pays DriveRush, the term, and that it may change with notice. The one
  * source for the email (`deal-notice.tsx`), the dashboard's Agreement page
@@ -10,10 +11,10 @@
 
 export type DealFacts = {
   school: string;
-  /** What DriveRush keeps of each pass, in KES. */
-  shareKes: number;
-  /** The least the school keeps of each pass (the plan's min_school_share_kes). */
-  minSchoolShareKes: number;
+  /** The percentage of each pass's price DriveRush keeps (10 to 50). */
+  percent: number;
+  /** The lowest price any school may set (the plan's min_school_price_kes). */
+  minPriceKes: number;
   /** Kenyan dates, YYYY-MM-DD. */
   startsOn: string;
   endsOn: string;
@@ -50,19 +51,26 @@ export function daySaid(isoDate: string): string {
   return `${d} ${MONTHS[m - 1] ?? ""} ${y}`;
 }
 
-/** The lowest price the school may set under this deal. */
-export function minPriceOf(
-  facts: Pick<DealFacts, "shareKes" | "minSchoolShareKes">,
-) {
-  return facts.shareKes + facts.minSchoolShareKes;
+/**
+ * What DriveRush keeps, in whole shillings, of a pass at `priceKes`: the
+ * percentage of the price, rounded down (the part of a shilling stays with
+ * the school). Mirrors `private.percent_of` in the database (parity test).
+ */
+export function cutOf(priceKes: number, percent: number): number {
+  return Math.floor((priceKes * percent) / 100);
+}
+
+/** "25%". */
+export function percentSaid(percent: number): string {
+  return `${percent}%`;
 }
 
 /** The deal, a sentence a line. */
 export function dealLines(facts: DealFacts): string[] {
-  const share = kesSaid(facts.shareKes);
+  const share = percentSaid(facts.percent);
   const lines = [
-    `DriveRush keeps ${share} of each pass a student buys through ${facts.school}.`,
-    `You set your own price for your students, at least ${kesSaid(minPriceOf(facts))} (DriveRush's ${share} plus at least ${kesSaid(facts.minSchoolShareKes)} for you). There is no ceiling: everything above ${share} is yours.`,
+    `DriveRush keeps ${share} of the price of each pass a student buys through ${facts.school}.`,
+    `You set your own price for your students, at least ${kesSaid(facts.minPriceKes)}. There is no ceiling: the other ${percentSaid(100 - facts.percent)} of every pass is yours.`,
     "Paystack's fee comes out of your share. Paystack pays your share straight to your bank, about two working days after each payment.",
     // Owner, 2026-12-05: a learner the school did not bring pays DriveRush a
     // self-enrolment fee on top; it is never the school's sale or cost.
@@ -74,16 +82,18 @@ export function dealLines(facts: DealFacts): string[] {
 }
 
 /** A worked example at the school's own price, when it has one. */
-export function exampleLine(shareKes: number, priceKes: number | null) {
-  if (!priceKes || priceKes <= shareKes) return null;
-  return `For example, at your price of ${kesSaid(priceKes)}, DriveRush keeps ${kesSaid(shareKes)} and you get ${kesSaid(priceKes - shareKes)}, less Paystack's fee.`;
+export function exampleLine(percent: number, priceKes: number | null) {
+  if (!priceKes || priceKes <= 0) return null;
+  const cut = cutOf(priceKes, percent);
+  return `For example, at your price of ${kesSaid(priceKes)}, DriveRush keeps ${kesSaid(cut)} and you get ${kesSaid(priceKes - cut)}, less Paystack's fee.`;
 }
 
 /** The email's subject: the first deal, or a change. */
 export function dealSubject(facts: DealFacts, first: boolean) {
+  const share = percentSaid(facts.percent);
   return first
-    ? `Your agreement with DriveRush: ${kesSaid(facts.shareKes)} a pass`
-    : `Your deal with DriveRush changes: ${kesSaid(facts.shareKes)} a pass from ${daySaid(facts.startsOn)}`;
+    ? `Your agreement with DriveRush: ${share} of each pass`
+    : `Your deal with DriveRush changes: ${share} of each pass from ${daySaid(facts.startsOn)}`;
 }
 
 /** The agreement's title, on the page and the PDF. */

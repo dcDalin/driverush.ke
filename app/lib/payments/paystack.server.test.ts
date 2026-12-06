@@ -78,7 +78,7 @@ describe("initializeTransaction", () => {
     },
   };
 
-  it("sends a school pass with the school's subaccount and DriveRush's flat share", async () => {
+  it("sends a school pass with the school's subaccount and DriveRush's cut as the charge", async () => {
     const f = jsonFetch(ok);
     const res = await initializeTransaction(
       SECRET,

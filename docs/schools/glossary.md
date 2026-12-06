@@ -44,7 +44,7 @@ how much) are left out on purpose: they live in
   [Payments](payments.md#a-schools-bank).
 - **Bearer:** Who pays Paystack's fee on a payment. On a school pass it is the
   school's share (`bearer: "subaccount"`), so DriveRush always receives its
-  share whole. [Payments](payments.md).
+  cut whole. [Payments](payments.md).
 - **Board still:** The site's one picture of the 3D board, plain cars, in
   `public/og/` with its blur. Schools' liveries had their own until
   2026-12-05. [Media](media.md#the-sites-board-picture-owner-2026-12-05).
@@ -84,7 +84,9 @@ how much) are left out on purpose: they live in
   until it lapses, and "Email again" sends nothing. A team invite declined is
   different: the school sees it, as "Declined" on the Team page for 30 days.
 - **Deal:** What DriveRush keeps of each pass a learner buys through a school
-  (owner, 2026-12-03): KES 50 to 800, set by staff per school for a term
+  (owner, 2026-12-03): a percentage of the school's price, 10% to 50% (25%
+  unless agreed otherwise; owner, 2026-12-06), rounded down to the shilling
+  at checkout (`private.deal_cut_kes`), set by staff per school for a term
   (6 months), never edited (a change is a new deal, `school_deals`). The one
   in force is the latest that has started; the owner says they read it.
   [Payments](payments.md#the-deal-owner-2026-12-03).
@@ -185,8 +187,8 @@ how much) are left out on purpose: they live in
   school: profile, open branches, whether it sponsors today, and its live
   livery. Cached by the server and the CDN. [Media](media.md#how-it-reaches-phones-and-stays-cheap).
 - **Min price:** The lowest price a school may set, `private.school_min_price(school)`:
-  DriveRush's share (the school's deal) plus a minimum for the school. There
-  is no ceiling. [Payments](payments.md).
+  KES 100, the same for every school (`min_school_price_kes`, set by the su;
+  owner, 2026-12-06). There is no ceiling. [Payments](payments.md).
 - **Modal route:** A change drawn as a modal over its page, with its own
   address (`/school/:schoolId/team/add`), never a dialog kept in state.
   [Console guide](console.md).
@@ -279,7 +281,7 @@ how much) are left out on purpose: they live in
   (`scripts/sponsor-art/encode.mjs`): it keeps the smallest of three
   near-lossless or lossless WebP encodings. [Media](media.md#formats-owner-2026-11-29).
 - **School pass:** A month bought through a school (`school_pass`), at the
-  school's own price, never discounted. Paystack splits it: DriveRush's share to DriveRush, the
+  school's own price, never discounted. Paystack splits it: DriveRush's cut (the deal's percentage of the price) to DriveRush, the
   rest less Paystack's fee to the school's bank. Compare _DriveRush pass_.
 - **School tier:** A learner whose chosen track is a school's, with its pass
   running and the school active. Their board shows that school's live

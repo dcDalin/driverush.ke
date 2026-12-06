@@ -43,7 +43,7 @@ async function seedSchool(spec: SchoolSpec): Promise<SeededSchool> {
       p_slug: spec.slug,
       p_owner_email: spec.owner.email,
       // Its first deal with DriveRush (owner, 2026-12-03).
-      p_share_kes: spec.deal.shareKes,
+      p_percent: spec.deal.percent,
     }),
   );
   if (spec.owner.joins === "after")
@@ -144,7 +144,7 @@ async function seedDeal(spec: SchoolSpec, schoolId: string) {
       `admin_set_school_deal ${spec.slug}`,
       await su.rpc("admin_set_school_deal", {
         p_school_id: schoolId,
-        p_share_kes: spec.deal.changedTo.shareKes,
+        p_percent: spec.deal.changedTo.percent,
         p_note: spec.deal.changedTo.note,
       }),
     );
@@ -169,7 +169,7 @@ async function seedDeal(spec: SchoolSpec, schoolId: string) {
     email: spec.owner.email,
     who: "school owner",
     where: spec.slug,
-    state: `deal: DriveRush keeps KES ${spec.deal.changedTo?.shareKes ?? spec.deal.shareKes}${spec.deal.changedTo ? ` (was ${spec.deal.shareKes})` : ""}${spec.deal.acknowledged ? ", read" : ", not read yet"}`,
+    state: `deal: DriveRush keeps ${spec.deal.changedTo?.percent ?? spec.deal.percent}%${spec.deal.changedTo ? ` (was ${spec.deal.percent}%)` : ""}${spec.deal.acknowledged ? ", read" : ", not read yet"}`,
   });
 }
 

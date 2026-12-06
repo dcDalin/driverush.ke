@@ -84,7 +84,7 @@ describe("form schemas", () => {
     );
   });
 
-  it("take a new school's deal, KES 300 for 6 months unless given", () => {
+  it("take a new school's deal, 25% for 6 months unless given", () => {
     const base = {
       intent: "create-school",
       name: "Rafiki School",
@@ -92,38 +92,41 @@ describe("form schemas", () => {
       ownerEmail: "",
     } as const;
     expect(CreateSchoolSchema.parse(base)).toMatchObject({
-      shareKes: 300,
+      percent: 25,
       months: 6,
     });
-    expect(
-      CreateSchoolSchema.parse({ ...base, shareKes: "450" }).shareKes,
-    ).toBe(450);
-    expect(
-      CreateSchoolSchema.safeParse({ ...base, shareKes: 49 }).success,
-    ).toBe(false);
-    expect(
-      CreateSchoolSchema.safeParse({ ...base, shareKes: 801 }).success,
-    ).toBe(false);
+    expect(CreateSchoolSchema.parse({ ...base, percent: "30" }).percent).toBe(
+      30,
+    );
+    expect(CreateSchoolSchema.safeParse({ ...base, percent: 9 }).success).toBe(
+      false,
+    );
+    expect(CreateSchoolSchema.safeParse({ ...base, percent: 51 }).success).toBe(
+      false,
+    );
   });
 
-  it("hold a deal's share to KES 50 to 800 and its term to 1 to 24 months", () => {
+  it("hold a deal to 10% to 50% and its term to 1 to 24 months", () => {
     const deal = {
       intent: "set-deal",
       schoolId: ID,
-      shareKes: 300,
+      percent: 25,
       months: 6,
       startsOn: "",
     } as const;
     expect(SetDealSchema.parse(deal)).toMatchObject({ startsOn: "", note: "" });
-    expect(SetDealSchema.safeParse({ ...deal, shareKes: 50 }).success).toBe(
+    expect(SetDealSchema.safeParse({ ...deal, percent: 10 }).success).toBe(
       true,
     );
-    expect(SetDealSchema.safeParse({ ...deal, shareKes: 800 }).success).toBe(
+    expect(SetDealSchema.safeParse({ ...deal, percent: 50 }).success).toBe(
       true,
     );
-    const low = SetDealSchema.safeParse({ ...deal, shareKes: 20 });
-    expect(low.error?.issues[0]?.message).toBe("At least KES 50.");
-    expect(SetDealSchema.safeParse({ ...deal, shareKes: 900 }).success).toBe(
+    const low = SetDealSchema.safeParse({ ...deal, percent: 9 });
+    expect(low.error?.issues[0]?.message).toBe("At least 10%.");
+    expect(SetDealSchema.safeParse({ ...deal, percent: 51 }).success).toBe(
+      false,
+    );
+    expect(SetDealSchema.safeParse({ ...deal, percent: 12.5 }).success).toBe(
       false,
     );
     expect(SetDealSchema.safeParse({ ...deal, months: 0 }).success).toBe(false);

@@ -54,7 +54,8 @@ export type GrowthSchool = {
   passes: number;
   revenue_kes: number;
   driverush_kes: number;
-  deal_kes: number;
+  /** The school's deal in force: the percentage of each pass DriveRush keeps. */
+  deal_percent: number;
   last_active_at: string | null;
 };
 

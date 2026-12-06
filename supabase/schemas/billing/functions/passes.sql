@@ -9,12 +9,13 @@
 --                      private.current_price), such as KES 10 at launch
 --   learner_pass_3m    three months, the same way
 --   school_pass        the school's own price for a month, no ceiling (owner,
---                      2026-11-26); DriveRush keeps the share of the school's
---                      deal (owner, 2026-12-03: KES 50 to 800, set by staff,
---                      private.deal_share), the rest settles to the school's
---                      bank (Paystack subaccount), which pays Paystack's fee.
---                      The price is at least the share plus
---                      limits.min_school_share_kes (50),
+--                      2026-11-26); DriveRush keeps the school's deal, a
+--                      percentage of that price (owner, 2026-12-06: 10% to
+--                      50%, set by staff, private.deal_percent, rounded down
+--                      to the shilling by private.deal_cut_kes), the rest
+--                      settles to the school's bank (Paystack subaccount),
+--                      which pays Paystack's fee. The price is at least
+--                      limits.min_school_price_kes (KES 100),
 --                      private.school_min_price(school)
 -- The 30-day extension is gone (owner, 2026-12-06).
 --
@@ -46,7 +47,7 @@ returns table (
   school_name text,
   school_slug text,
   price_kes integer,
-  driverush_share_kes integer,
+  driverush_percent integer,
   branches jsonb,
   self_enrol_fee_kes integer,
   logo text
@@ -56,7 +57,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select s.id, s.name, s.slug, ps.price_kes, private.deal_share(s.id),
+  select s.id, s.name, s.slug, ps.price_kes, private.deal_percent(s.id),
          coalesce((
            select jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'town', b.town) order by b.name)
              from public.school_branches as b
@@ -89,7 +90,7 @@ returns table (
   school_name text,
   code text,
   price_kes integer,
-  driverush_share_kes integer,
+  driverush_percent integer,
   branch_id uuid,
   branch_name text,
   linked boolean,
@@ -110,7 +111,7 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   return query
-    select s.id, s.name, ps.code::text, ps.price_kes, private.deal_share(s.id), b.id, b.name,
+    select s.id, s.name, ps.code::text, ps.price_kes, private.deal_percent(s.id), b.id, b.name,
            l.status = 'active', l.id, t.id,
            case when t.id is not null then private.track_pass_ends_at(t.id) end,
            private.self_enrol_fee_for(s.id, v_uid, private.my_confirmed_email())
@@ -179,6 +180,7 @@ declare
   v_link public.school_student_links;
   v_amount integer;
   v_share integer;
+  v_percent integer;
   v_fee integer := 0;
   v_cover integer := 0;
   v_ref text := 'dr_' || replace(gen_random_uuid()::text, '-', '');
@@ -263,17 +265,22 @@ begin
     end if;
 
     v_amount := v_settings.price_kes;
-    -- DriveRush's share is the school's deal in force today (owner,
-    -- 2026-12-03), fixed on the payment now.
-    v_share := private.deal_share(v_school.id);
-    -- A school price set before its deal went up is refused, not raised
-    -- behind the learner's back: the school sets a new price.
-    if v_share is null or v_share <= 0 or v_amount < private.school_min_price(v_school.id) then
-      raise exception 'price_below_share' using errcode = 'P0001';
+    -- A school price under the floor (the su raised it since) is refused,
+    -- not raised behind the learner's back: the school sets a new price.
+    if v_amount < private.school_min_price(v_school.id) then
+      raise exception 'price_below_min' using errcode = 'P0001';
+    end if;
+    -- DriveRush's cut is the school's deal in force today, a percentage of
+    -- its price (owner, 2026-12-06), fixed on the payment now with the
+    -- percentage it came from.
+    v_percent := private.deal_percent(v_school.id);
+    v_share := private.deal_cut_kes(v_school.id, v_amount);
+    if v_share is null or v_share <= 0 or v_share >= v_amount then
+      raise exception 'price_below_min' using errcode = 'P0001';
     end if;
     -- A learner the school did not bring pays the self-enrolment fee on top
     -- (owner, 2026-12-05): DriveRush's, less the part left with the school
-    -- for Paystack's fee on it, so the school's share is untouched.
+    -- for Paystack's fee on it, so the school's part is untouched.
     v_fee := private.self_enrol_fee_for(v_school.id, v_uid, v_email);
     if v_fee > 0 then
       v_cover := private.self_enrol_cover();
@@ -322,11 +329,11 @@ begin
 
   insert into public.payments (
     payer_user_id, school_id, branch_id, plan_id, amount_kes,
-    driverush_share_kes, school_share_kes, self_enrol_fee_kes, self_enrol_cover_kes,
+    driverush_share_kes, school_share_kes, self_enrol_fee_kes, self_enrol_cover_kes, deal_percent,
     branch_picked, period, list_price_kes, price_offer_id, provider, provider_ref
   ) values (
     v_uid, v_school.id, v_branch_id, v_plan.id, v_amount,
-    v_share, v_amount - v_share, v_fee, v_cover, v_branch_picked,
+    v_share, v_amount - v_share, v_fee, v_cover, v_percent, v_branch_picked,
     v_plan.period, v_list, v_offer, 'paystack', v_ref
   )
   returning id into v_payment_id;
@@ -568,7 +575,7 @@ returns table (
   school_name text,
   school_slug text,
   price_kes integer,
-  driverush_share_kes integer,
+  driverush_percent integer,
   branches jsonb,
   self_enrol_fee_kes integer,
   logo text
@@ -590,7 +597,7 @@ returns table (
   school_name text,
   code text,
   price_kes integer,
-  driverush_share_kes integer,
+  driverush_percent integer,
   branch_id uuid,
   branch_name text,
   linked boolean,

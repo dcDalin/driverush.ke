@@ -138,8 +138,10 @@ development never calls Paystack: `npm run dev` pays on the stand-in
 
 - Channels: M-PESA and card.
 - Split payments with subaccounts must be on for the account (each school's
-  bank is a subaccount; DriveRush keeps the school's deal, KES 300 a pass
-  unless agreed otherwise, and the school's share pays Paystack's fee).
+  bank is a subaccount; DriveRush keeps the school's deal, 25% of each
+  pass unless agreed otherwise, sent as a flat `transaction_charge` worked
+  out at checkout, and the school's share pays Paystack's fee; the
+  subaccount's `percentage_charge` stays 0).
 - Live mode needs the business verified (KYC) before it takes money.
 - For the staging rehearsal: a Paystack test bank account for the owner to
   send, and Paystack's test cards and test M-PESA number for the learner.

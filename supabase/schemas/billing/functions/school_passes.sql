@@ -2,23 +2,25 @@
 -- FUNCTIONS: a school's pass code, price, bank and earnings
 -- ===================================================
 -- Owner, 2026-11-25: schools pay nothing and earn from every learner who pays
--- through them (price minus DriveRush's fixed share). Paystack settles the
+-- through them (price minus DriveRush's cut). Paystack settles the
 -- school's share to its bank itself, so there is no balance to withdraw:
 -- earnings are a read of the payments.
 --
 -- Owner, 2026-11-26: a school sets any price at or above
--- private.school_min_price(school) (DriveRush's share plus a little for the
--- school, which pays Paystack's fee from its share). The owner asks for the
--- bank; staff approve it.
+-- private.school_min_price(school). The owner asks for the bank; staff
+-- approve it.
 --
--- Owner, 2026-12-03: DriveRush's share is the school's own deal
--- (school_deals.sql, private.deal_share), so each school has its own floor.
+-- Owner, 2026-12-03: DriveRush's cut is the school's own deal
+-- (school_deals.sql). Owner, 2026-12-06: the deal is a percentage of the
+-- school's price (private.deal_percent, deal_cut_kes), and the lowest price
+-- is one flat amount for every school (min_school_price_kes, KES 100).
 
--- The lowest price a school may set: its deal's share plus the school's
--- minimum (min_school_share_kes of the school_pass plan).
+-- The lowest price a school may set: the school_pass plan's
+-- min_school_price_kes, the same for every school (the su sets it). Asked
+-- per school, so a school-specific floor needs no change to its callers.
 --
 -- Access:  service_role
--- Guard:   none (the grant is the gate; reads the school's deal and the public plans)
+-- Guard:   none (the grant is the gate; reads the public plans)
 -- Callers: school_pass_info, school_set_pass_price, school_request_bank, admin_set_school_payments, start_pass_checkout
 create or replace function private.school_min_price(p_school_id uuid)
 returns integer
@@ -27,9 +29,8 @@ stable
 security definer
 set search_path = ''
 as $$
-  select private.deal_share(p_school_id)
-       + coalesce((select (p.limits ->> 'min_school_share_kes')::integer
-                     from public.plans as p where p.code = 'school_pass'), 0);
+  select coalesce((select (p.limits ->> 'min_school_price_kes')::integer
+                      from public.plans as p where p.code = 'school_pass'), 100);
 $$;
 
 -- A free pass code from a school's short name: HELTZ, then HELTZ2, HELTZ3.
@@ -71,6 +72,7 @@ create or replace function private.school_pass_info(p_school_id uuid)
 returns table (
   code text,
   price_kes integer,
+  driverush_percent integer,
   driverush_share_kes integer,
   min_price_kes integer,
   price_below_min boolean,
@@ -100,10 +102,12 @@ begin
   return query
     select ps.code::text,
            ps.price_kes,
-           private.deal_share(p_school_id),
+           private.deal_percent(p_school_id),
+           -- DriveRush's cut at the school's price today, in shillings.
+           private.deal_cut_kes(p_school_id, ps.price_kes),
            v_min,
-           -- A deal that went up past the school's price: checkout refuses
-           -- (price_below_share) until the owner sets a new price.
+           -- A floor the su raised past the school's price: checkout refuses
+           -- (price_below_min) until the owner sets a new price.
            ps.price_kes < v_min,
            ps.is_active and ps.paystack_subaccount_code is not null,
            case when v_owner_view then ps.bank_label end,
@@ -578,6 +582,7 @@ create or replace function public.school_pass_info(p_school_id uuid)
 returns table (
   code text,
   price_kes integer,
+  driverush_percent integer,
   driverush_share_kes integer,
   min_price_kes integer,
   price_below_min boolean,
@@ -810,13 +815,13 @@ grant execute on function private.admin_payment_totals() to service_role;
 grant execute on function public.admin_payment_totals() to service_role;
 
 comment on function private.school_min_price(uuid) is
-  'The lowest pass price for a school: its deal''s share plus the school''s minimum (school_pass plan).';
+  'The lowest pass price for a school: the school_pass plan''s min_school_price_kes, the same for every school.';
 comment on function private.new_pass_code(text) is
   'A free pass code made from a school''s short name.';
 comment on function private.school_pass_info(uuid) is
-  'School team: the school''s pass code, price, its deal''s share and minimum (and whether the price is below it), readiness; the bank to owner and staff.';
+  'School team: the school''s pass code, price, its deal''s percentage and cut at that price, the lowest price (and whether the price is below it), readiness; the bank to owner and staff.';
 comment on function public.school_pass_info(uuid) is
-  'School team: the school''s pass code, price, its deal''s share and minimum (and whether the price is below it), readiness; the bank to owner and staff.';
+  'School team: the school''s pass code, price, its deal''s percentage and cut at that price, the lowest price (and whether the price is below it), readiness; the bank to owner and staff.';
 comment on function private.school_set_pass_price(uuid, integer) is
   'School owner only (never DriveRush staff): sets the school pass price (at least the school''s school_min_price, no ceiling).';
 comment on function public.school_set_pass_price(uuid, integer) is

@@ -153,17 +153,18 @@ test("an existing learner joins by paying the school's price, and the books foll
     .single();
   expect(enrolled?.status).toBe("active");
 
-  // The owner's statement: 700 paid, DriveRush 300, Paystack's fee, the rest theirs.
+  // The owner's statement: 700 paid, DriveRush's 25% (175), Paystack's fee,
+  // the rest theirs.
   await say(
     owner,
     "Owner",
-    "Reads the statement: KES 700 paid, DriveRush's 300, Paystack's fee, the rest theirs",
+    "Reads the statement: KES 700 paid, DriveRush's 25% (KES 175), Paystack's fee, the rest theirs",
   );
   await owner.goto(`${base}/money`);
   const sale = owner.getByRole("row").filter({ hasText: email });
   await expect(sale).toContainText("KES 700");
-  await expect(sale).toContainText("KES 300 + KES 10.50");
-  await expect(sale).toContainText("KES 389.50");
+  await expect(sale).toContainText("KES 175 + KES 10.50");
+  await expect(sale).toContainText("KES 514.50");
 
   // DriveRush's books: the sale, and debits equal credits.
   const su = await as("su@driverush.test");
@@ -175,7 +176,7 @@ test("an existing learner joins by paying the school's price, and the books foll
   await su.goto("/console/finance/journal?kind=sale");
   await expect(
     su
-      .getByText(/Platform fee on a Heltz Driving Academy pass, KES 300/)
+      .getByText(/Platform fee on a Heltz Driving Academy pass, KES 175/)
       .first(),
   ).toBeVisible();
   await su.goto("/console/finance/statements");

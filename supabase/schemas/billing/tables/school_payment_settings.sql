@@ -5,10 +5,10 @@
 -- (HELTZ), the price it sets, and the Paystack subaccount its share settles
 -- to. Kept apart from schools because it holds payment details.
 --
--- Price (owner, 2026-11-26): no ceiling; at least DriveRush's fixed share
--- plus a small amount for the school (private.school_min_price(), from the
--- school_pass plan). A CHECK cannot read the plan, so the functions hold the
--- minimum and the table only keeps prices positive.
+-- Price (owner, 2026-11-26): no ceiling; at least the lowest price every
+-- school may set (private.school_min_price(), KES 100 from the school_pass
+-- plan, owner 2026-12-06). A CHECK cannot read the plan, so the functions
+-- hold the minimum and the table only keeps prices positive.
 --
 -- Bank (owner, 2026-11-26): the owner asks for a bank on the dashboard. The
 -- server makes a Paystack subaccount with it and stores it as pending

@@ -122,10 +122,10 @@ end;
 $$;
 
 -- The su sets the school pass's terms: the self-enrolment fee and the part of
--- it left with the school for Paystack's fee, a new school's first deal, the
--- least a school keeps above its deal (its price floor is deal + that), and a
--- deal's term in months. A school priced under a new floor stops selling
--- until its owner sets a new price, as with a new deal.
+-- it left with the school for Paystack's fee, a new school's first deal (the
+-- percentage of each pass DriveRush keeps, 10 to 50), the lowest price any
+-- school may set, and a deal's term in months. A school priced under a new
+-- floor stops selling until its owner sets a new price.
 --
 -- Access:  authenticated (DriveRush su)
 -- Guard:   su (private.is_su)
@@ -133,8 +133,8 @@ $$;
 create or replace function private.admin_set_school_pass_terms(
   p_self_enrol_fee_kes integer,
   p_self_enrol_cover_kes integer,
-  p_default_share_kes integer,
-  p_min_school_share_kes integer,
+  p_default_percent integer,
+  p_min_school_price_kes integer,
   p_deal_months integer
 )
 returns void
@@ -151,8 +151,8 @@ begin
   end if;
   if p_self_enrol_fee_kes is null or p_self_enrol_fee_kes not between 0 and 5000
      or p_self_enrol_cover_kes is null or p_self_enrol_cover_kes not between 0 and p_self_enrol_fee_kes
-     or p_default_share_kes is null or p_default_share_kes not between 50 and 800
-     or p_min_school_share_kes is null or p_min_school_share_kes not between 20 and 1000
+     or p_default_percent is null or p_default_percent not between 10 and 50
+     or p_min_school_price_kes is null or p_min_school_price_kes not between 50 and 5000
      or p_deal_months is null or p_deal_months not between 1 and 24 then
     raise exception 'bad_terms' using errcode = 'P0001';
   end if;
@@ -163,8 +163,8 @@ begin
   v_limits := v_plan.limits || jsonb_build_object(
     'self_enrol_fee_kes', p_self_enrol_fee_kes,
     'self_enrol_paystack_cover_kes', p_self_enrol_cover_kes,
-    'default_share_kes', p_default_share_kes,
-    'min_school_share_kes', p_min_school_share_kes,
+    'default_percent', p_default_percent,
+    'min_school_price_kes', p_min_school_price_kes,
     'deal_months', p_deal_months);
   if v_limits = v_plan.limits then
     return;
@@ -384,8 +384,8 @@ $$;
 create or replace function public.admin_set_school_pass_terms(
   p_self_enrol_fee_kes integer,
   p_self_enrol_cover_kes integer,
-  p_default_share_kes integer,
-  p_min_school_share_kes integer,
+  p_default_percent integer,
+  p_min_school_price_kes integer,
   p_deal_months integer
 )
 returns void
@@ -394,7 +394,7 @@ security invoker
 set search_path = ''
 as $$
   select private.admin_set_school_pass_terms(p_self_enrol_fee_kes, p_self_enrol_cover_kes,
-    p_default_share_kes, p_min_school_share_kes, p_deal_months);
+    p_default_percent, p_min_school_price_kes, p_deal_months);
 $$;
 
 -- Access:  authenticated (DriveRush su)
@@ -486,9 +486,9 @@ comment on function private.admin_set_plan_price(text, integer) is
 comment on function public.admin_set_plan_price(text, integer) is
   'su: sets the list price of one of DriveRush''s own passes.';
 comment on function private.admin_set_school_pass_terms(integer, integer, integer, integer, integer) is
-  'su: sets the school pass''s terms (self-enrolment fee and cover, default deal, school margin, deal months).';
+  'su: sets the school pass''s terms (self-enrolment fee and cover, a new school''s deal percentage, the lowest school price, deal months).';
 comment on function public.admin_set_school_pass_terms(integer, integer, integer, integer, integer) is
-  'su: sets the school pass''s terms (self-enrolment fee and cover, default deal, school margin, deal months).';
+  'su: sets the school pass''s terms (self-enrolment fee and cover, a new school''s deal percentage, the lowest school price, deal months).';
 comment on function private.admin_create_price_offer(text, integer, text, timestamptz, timestamptz) is
   'su: runs a price offer on an own pass for a window; no overlaps.';
 comment on function public.admin_create_price_offer(text, integer, text, timestamptz, timestamptz) is

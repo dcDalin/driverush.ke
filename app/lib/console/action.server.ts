@@ -95,7 +95,7 @@ export async function consoleAction(
       name: v.name,
       slug: v.slug,
       ownerEmail: v.ownerEmail,
-      shareKes: v.shareKes,
+      percent: v.percent,
       months: v.months,
     });
     if (result.error) {
@@ -265,7 +265,7 @@ export async function consoleAction(
     const before = await getConsoleSchool(supabase, v.schoolId);
     const result = await setSchoolDeal(supabase, {
       schoolId: v.schoolId,
-      shareKes: v.shareKes,
+      percent: v.percent,
       startsOn: v.startsOn || undefined,
       months: v.months,
       note: v.note || null,

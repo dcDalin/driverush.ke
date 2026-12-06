@@ -1,6 +1,7 @@
 /**
- * A school's deals with DriveRush (owner, 2026-12-03): what DriveRush keeps
- * of each pass through the school, for a term. Staff set them
+ * A school's deals with DriveRush (owner, 2026-12-03; a percentage since
+ * 2026-12-06): the percentage of each pass through the school DriveRush
+ * keeps, for a term. Staff set them
  * (`setSchoolDeal`, and the first with the school itself), the server marks
  * a deal's notice sent (`markDealNotified`), the owner says they read it
  * (`acknowledgeDeal`). The school's owner and admins and staff read them
@@ -13,7 +14,7 @@ export type SchoolDeal = Pick<
   Database["public"]["Tables"]["school_deals"]["Row"],
   | "id"
   | "school_id"
-  | "driverush_share_kes"
+  | "driverush_percent"
   | "starts_on"
   | "ends_on"
   | "note"
@@ -23,7 +24,7 @@ export type SchoolDeal = Pick<
 >;
 
 const COLUMNS =
-  "id, school_id, driverush_share_kes, starts_on, ends_on, note, created_at, notified_at, acknowledged_at";
+  "id, school_id, driverush_percent, starts_on, ends_on, note, created_at, notified_at, acknowledged_at";
 
 /** Every deal of the school, newest first (the one in force is `currentDeal`). */
 export async function listSchoolDeals(
@@ -60,7 +61,8 @@ export async function setSchoolDeal(
   supabase: TypedSupabaseClient,
   input: {
     schoolId: string;
-    shareKes: number;
+    /** The percentage of each pass's price DriveRush keeps (10 to 50). */
+    percent: number;
     /** YYYY-MM-DD, today or later; today when left out. */
     startsOn?: string;
     months: number;
@@ -70,7 +72,7 @@ export async function setSchoolDeal(
   return toResult(
     await supabase.rpc("admin_set_school_deal", {
       p_school_id: input.schoolId,
-      p_share_kes: input.shareKes,
+      p_percent: input.percent,
       p_starts_on: input.startsOn || undefined,
       p_months: input.months,
       p_note: input.note || undefined,
@@ -98,11 +100,14 @@ export async function acknowledgeDeal(
   );
 }
 
-/** The school_pass plan's terms: the school's least share and a deal's term. */
+/**
+ * The school_pass plan's terms: the lowest price any school may set, a
+ * deal's term and a new school's percentage.
+ */
 export async function getDealTerms(supabase: TypedSupabaseClient): Promise<{
-  minSchoolShareKes: number;
+  minPriceKes: number;
   months: number;
-  defaultShareKes: number;
+  defaultPercent: number;
 }> {
   const row = orThrow(
     await supabase
@@ -115,8 +120,8 @@ export async function getDealTerms(supabase: TypedSupabaseClient): Promise<{
   const num = (v: unknown, fallback: number) =>
     typeof v === "number" ? v : fallback;
   return {
-    minSchoolShareKes: num(limits.min_school_share_kes, 50),
+    minPriceKes: num(limits.min_school_price_kes, 100),
     months: num(limits.deal_months, 6),
-    defaultShareKes: num(limits.default_share_kes, 300),
+    defaultPercent: num(limits.default_percent, 25),
   };
 }

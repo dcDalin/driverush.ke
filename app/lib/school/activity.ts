@@ -119,8 +119,8 @@ export function eventWords(
         ? "approved the school's bank"
         : "did not approve the bank";
     case "deal_set":
-      return typeof d.share_kes === "number"
-        ? `set DriveRush's share to KES ${d.share_kes.toLocaleString("en-KE")} a pass`
+      return typeof d.percent === "number"
+        ? `set DriveRush's cut to ${d.percent}% of each pass`
         : "set a new deal";
     case "deal_acknowledged":
       return "read the deal with DriveRush";

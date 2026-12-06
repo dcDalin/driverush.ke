@@ -63,9 +63,9 @@ export const BuyPassSchema = z.discriminatedUnion("plan", [
 export type BuyPassSchemaTypes = z.infer<typeof BuyPassSchema>;
 
 /**
- * The school's price: any whole number of shillings at or above the minimum
- * (DriveRush's share plus a little for the school), which the database holds
- * and checks; no ceiling (owner, 2026-11-26).
+ * The school's price: any whole number of shillings at or above the lowest
+ * price every school shares (KES 100, owner 2026-12-06), which the database
+ * holds and checks; no ceiling (owner, 2026-11-26).
  */
 export const SetPassPriceSchema = z.object({
   intent: z.literal("set-pass-price"),
@@ -139,17 +139,22 @@ export const PaymentFiltersSchema = z.object({
 });
 
 /**
- * DriveRush's share of each pass through a school (owner, 2026-12-03): KES
- * 50 to 800, the same range the database holds (school_deals).
+ * DriveRush's cut of each pass through a school (owner, 2026-12-03; a
+ * percentage of the school's price since 2026-12-06): 10% to 50%, the same
+ * range the database holds (school_deals). 25% for a new school unless the
+ * su changed the default.
  */
-export const DEAL_SHARE_MIN = 50;
-export const DEAL_SHARE_MAX = 800;
+export const DEAL_PERCENT_MIN = 10;
+export const DEAL_PERCENT_MAX = 50;
+export const DEAL_PERCENT_DEFAULT = 25;
+/** The lowest price any school may set, unless the su changed it. */
+export const SCHOOL_MIN_PRICE_KES = 100;
 
-export const DealShareSchema = z.coerce
-  .number({ message: "Type DriveRush's share in shillings." })
-  .int("Whole shillings, like 300.")
-  .min(DEAL_SHARE_MIN, `At least KES ${DEAL_SHARE_MIN}.`)
-  .max(DEAL_SHARE_MAX, `At most KES ${DEAL_SHARE_MAX}.`);
+export const DealPercentSchema = z.coerce
+  .number({ message: "Type DriveRush's cut as a percentage." })
+  .int("A whole percentage, like 25.")
+  .min(DEAL_PERCENT_MIN, `At least ${DEAL_PERCENT_MIN}%.`)
+  .max(DEAL_PERCENT_MAX, `At most ${DEAL_PERCENT_MAX}%.`);
 
 /** A deal's term in months (6 by default). */
 export const DealMonthsSchema = z.coerce
@@ -165,7 +170,7 @@ export const DealMonthsSchema = z.coerce
 export const SetDealSchema = z.object({
   intent: z.literal("set-deal"),
   schoolId: IdSchema,
-  shareKes: DealShareSchema,
+  percent: DealPercentSchema,
   months: DealMonthsSchema,
   /** Empty: today. */
   startsOn: OptionalDaySchema,
@@ -212,12 +217,12 @@ export const SetSchoolPassTermsSchema = z
       .number({ message: "Type the cover in shillings." })
       .int("Whole shillings.")
       .min(0, "0 or more."),
-    defaultShareKes: DealShareSchema,
-    minSchoolShareKes: z.coerce
-      .number({ message: "Type the margin in shillings." })
+    defaultPercent: DealPercentSchema,
+    minSchoolPriceKes: z.coerce
+      .number({ message: "Type the lowest price in shillings." })
       .int("Whole shillings.")
-      .min(20, "At least KES 20 (it pays Paystack's fee).")
-      .max(1000, "At most KES 1,000."),
+      .min(50, "At least KES 50.")
+      .max(5000, "At most KES 5,000."),
     dealMonths: DealMonthsSchema,
   })
   .refine((v) => v.selfEnrolCoverKes <= v.selfEnrolFeeKes, {

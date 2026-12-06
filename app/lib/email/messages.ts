@@ -16,7 +16,7 @@ import {
   dealSubject,
   exampleLine,
   kesSaid,
-  minPriceOf,
+  percentSaid,
 } from "~emails/deal-words.ts";
 import { NoticeEmail } from "~emails/notice.tsx";
 import { renderEmail } from "~emails/render.ts";
@@ -268,7 +268,8 @@ export function bankDecisionEmail({
 }
 
 /**
- * A school's deal with DriveRush (owner, 2026-12-03), to its owner at the
+ * A school's deal with DriveRush (owner, 2026-12-03; a percentage of each
+ * pass since 2026-12-06), to its owner at the
  * hand-over (the first deal) and on every change. The agreement PDF is
  * attached by the sender (`tellDeal`).
  */
@@ -281,7 +282,7 @@ export function dealNoticeEmail(
   },
 ): Message {
   const href = `${input.origin}/school/${input.schoolId}/agreement`;
-  const example = exampleLine(input.shareKes, input.priceKes);
+  const example = exampleLine(input.percent, input.priceKes);
   const footer =
     "You get this because you run a driving school on DriveRush, or were invited to.";
   const text = [
@@ -289,8 +290,8 @@ export function dealNoticeEmail(
       ? "Your deal with DriveRush"
       : "Your deal with DriveRush is changing",
     "",
-    `DriveRush keeps: ${kesSaid(input.shareKes)} a pass`,
-    `Your lowest price: ${kesSaid(minPriceOf(input))}`,
+    `DriveRush keeps: ${percentSaid(input.percent)} of each pass`,
+    `Your lowest price: ${kesSaid(input.minPriceKes)}`,
     `From ${daySaid(input.startsOn)} to ${daySaid(input.endsOn)}`,
     "",
     ...dealLines(input),

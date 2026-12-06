@@ -42,10 +42,11 @@ import {
   currentDeal,
   daySaid,
   kesSaid,
-  minSchoolShareOf,
   momentSaid,
+  percentSaid,
   upcomingDeal,
 } from "~/lib/payments/deal";
+import { DEAL_PERCENT_DEFAULT, SCHOOL_MIN_PRICE_KES } from "~/schemas/billing";
 
 const WHEN = new Intl.DateTimeFormat("en-KE", {
   timeZone: "Africa/Nairobi",
@@ -169,26 +170,27 @@ function DealCard({
           ) : null}
         </CardTitle>
         <CardDescription>
-          What DriveRush keeps of each pass a learner buys through this school,
-          for a term. A change is a new deal: the owner is emailed the agreement
-          and reads it on their dashboard.
+          The percentage of each pass a learner buys through this school that
+          DriveRush keeps, for a term. A change is a new deal: the owner is
+          emailed the agreement and reads it on their dashboard.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {deal ? (
           <DealFacts
             deal={deal}
-            minSchoolShareKes={minSchoolShareOf(payments)}
+            minPriceKes={payments?.min_price_kes ?? SCHOOL_MIN_PRICE_KES}
           />
         ) : (
           <p className="m-0 text-[14px] text-ink-2">
             No deal yet: DriveRush keeps{" "}
-            {kesSaid(payments?.driverush_share_kes ?? 300)} a pass.
+            {percentSaid(payments?.driverush_percent ?? DEAL_PERCENT_DEFAULT)}{" "}
+            of each pass.
           </p>
         )}
         {next ? (
           <p className="m-0 text-[14px] text-ink-2">
-            Next: {kesSaid(next.driverush_share_kes)} a pass from{" "}
+            Next: {percentSaid(next.driverush_percent)} of each pass from{" "}
             {daySaid(next.starts_on)}.
           </p>
         ) : null}

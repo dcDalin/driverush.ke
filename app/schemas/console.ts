@@ -1,7 +1,11 @@
 /** The DriveRush console's forms and inline actions. */
 import { z } from "zod";
 
-import { DealMonthsSchema, DealShareSchema } from "./billing";
+import {
+  DEAL_PERCENT_DEFAULT,
+  DealMonthsSchema,
+  DealPercentSchema,
+} from "./billing";
 import {
   DaySchema,
   EmailSchema,
@@ -14,7 +18,8 @@ import {
 /**
  * A new school. Leave the owner's email empty to set the school up first
  * (hidden until it is handed over); with one, it is live at once. Its first
- * deal comes with it: DriveRush's share (KES 50 to 800) and its term.
+ * deal comes with it: DriveRush's percentage of each pass (10% to 50%) and
+ * its term.
  */
 export const CreateSchoolSchema = z.object({
   intent: z.literal("create-school"),
@@ -29,8 +34,8 @@ export const CreateSchoolSchema = z.object({
       message:
         "Type a full email address, or leave it empty to set it up first.",
     }),
-  /** Its first deal (owner, 2026-12-03): what DriveRush keeps of each pass. */
-  shareKes: DealShareSchema.default(300),
+  /** Its first deal (owner, 2026-12-06): the percentage DriveRush keeps. */
+  percent: DealPercentSchema.default(DEAL_PERCENT_DEFAULT),
   months: DealMonthsSchema.default(6),
 });
 export type CreateSchoolSchemaTypes = z.infer<typeof CreateSchoolSchema>;

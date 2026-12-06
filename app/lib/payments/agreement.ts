@@ -12,7 +12,7 @@ import {
   dealLines,
   exampleLine,
   kesSaid,
-  minPriceOf,
+  percentSaid,
 } from "~emails/deal-words.ts";
 import { EMAIL } from "~emails/theme.ts";
 
@@ -22,14 +22,15 @@ export type AgreementInput = {
   school: string;
   deal: {
     id: string;
-    driverush_share_kes: number;
+    driverush_percent: number;
     starts_on: string;
     ends_on: string;
     note: string | null;
     created_at: string;
     acknowledged_at?: string | null;
   };
-  minSchoolShareKes: number;
+  /** The lowest price any school may set (the plan's min_school_price_kes). */
+  minPriceKes: number;
   /** The school's price now, for a worked example. */
   priceKes: number | null;
   /** Where the owner reads it on the dashboard. */
@@ -41,13 +42,13 @@ export function agreementPdf(input: AgreementInput): Uint8Array<ArrayBuffer> {
   const { deal } = input;
   const facts = {
     school: input.school,
-    shareKes: deal.driverush_share_kes,
-    minSchoolShareKes: input.minSchoolShareKes,
+    percent: deal.driverush_percent,
+    minPriceKes: input.minPriceKes,
     startsOn: deal.starts_on,
     endsOn: deal.ends_on,
     note: deal.note,
   };
-  const example = exampleLine(facts.shareKes, input.priceKes);
+  const example = exampleLine(facts.percent, input.priceKes);
   const set = momentSaid(deal.created_at);
   return renderPdf({
     title: agreementTitle(input.school),
@@ -63,11 +64,11 @@ export function agreementPdf(input: AgreementInput): Uint8Array<ArrayBuffer> {
       { kind: "heading", text: "In short" },
       {
         kind: "bullet",
-        text: `DriveRush keeps ${kesSaid(facts.shareKes)} of each pass.`,
+        text: `DriveRush keeps ${percentSaid(facts.percent)} of each pass.`,
       },
       {
         kind: "bullet",
-        text: `Your lowest price: ${kesSaid(minPriceOf(facts))}.`,
+        text: `Your lowest price: ${kesSaid(facts.minPriceKes)}.`,
       },
       {
         kind: "bullet",

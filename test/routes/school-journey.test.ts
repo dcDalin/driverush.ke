@@ -200,7 +200,7 @@ describe("a school end to end", () => {
     // The invite, and the school's deal with DriveRush (owner, 2026-12-03).
     expect(sent(owner.email).map((e) => e.subject)).toEqual([
       "Run Journey Driving School on DriveRush: accept your invite",
-      "Your agreement with DriveRush: KES 300 a pass",
+      "Your agreement with DriveRush: 25% of each pass",
     ]);
     // Not theirs until they say yes (owner, 2026-11-30).
     expect((await loadSchool(ownerCookie)).data.state).toBe("not-member");
@@ -364,10 +364,10 @@ describe("a school end to end", () => {
     expect(info.bank_label).toBe("Equity Bank ••6789");
   });
 
-  it("the owner sets any price at or above the minimum, with no ceiling", async () => {
+  it("the owner sets any price at or above the minimum (KES 100), with no ceiling", async () => {
     const low = await asSchool(ownerCookie, {
       intent: "set-pass-price",
-      priceKes: 349,
+      priceKes: 99,
     });
     expect(low.data.ok).toBe(false);
     const high = await asSchool(ownerCookie, {

@@ -40,7 +40,7 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
   const pdf = agreementPdf({
     school: school.name,
     deal,
-    minSchoolShareKes: terms.minSchoolShareKes,
+    minPriceKes: terms.minPriceKes,
     priceKes: info?.price_kes ?? null,
     pageUrl: `${appOrigin()}/school/${school.id}/agreement`,
   });

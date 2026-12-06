@@ -170,6 +170,7 @@ async function defineHelpers() {
       v_plan uuid;
       v_price integer;
       v_share integer;
+      v_percent integer;
       v_fee integer := 0;
       v_cover integer := 0;
       v_track uuid;
@@ -177,7 +178,8 @@ async function defineHelpers() {
     begin
       select user_id into v_owner from public.school_members where school_id = p_school and role = 'owner';
       select price_kes into v_price from public.school_payment_settings where school_id = p_school;
-      v_share := private.deal_share(p_school);
+      v_percent := private.deal_percent(p_school);
+      v_share := private.deal_cut_kes(p_school, v_price);
       -- Joined by themselves (owner, 2026-12-05): the self-enrolment fee on
       -- top, DriveRush's less the part left with the school.
       if p_source = 'school_code' then
@@ -196,10 +198,10 @@ async function defineHelpers() {
       end if;
       insert into public.payments (payer_user_id, school_id, branch_id, plan_id, amount_kes,
                                    driverush_share_kes, school_share_kes, self_enrol_fee_kes,
-                                   self_enrol_cover_kes, fee_kes, provider, provider_ref,
+                                   self_enrol_cover_kes, deal_percent, fee_kes, provider, provider_ref,
                                    status, raw, created_at, settled_at)
       values (p_user, p_school, p_branch, v_plan, v_price + v_fee, v_share + v_fee - v_cover,
-              v_price - v_share + v_cover, v_fee, v_cover,
+              v_price - v_share + v_cover, v_fee, v_cover, v_percent,
               round((v_price + v_fee) * 0.015, 2), 'paystack', 'dr_hist_' || replace(gen_random_uuid()::text, '-', ''),
               'succeeded', '{"seed": "history"}'::jsonb, p_at - interval '4 minutes', p_at)
       returning id into v_pay;

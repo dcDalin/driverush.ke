@@ -5,7 +5,7 @@
 -- top of the school's price, on every pass, until the school enrols them as
 -- its own. DriveRush keeps 194 of it and leaves 6 with the school for
 -- Paystack's fee, so the school's share is untouched. The fee is earned at
--- the sale; the deal's share over the pass's days. The school search finds
+-- the sale; the deal's cut over the pass's days. The school search finds
 -- only schools that take payments.
 --
 -- Everything runs in one rolled-back transaction.
@@ -81,8 +81,8 @@ create function pg_temp.r(k text) returns text language sql as $$ select ref fro
 select is((pg_temp.pay(pg_temp.r('join'))).amount_kes, 900, 'the learner pays the price plus KES 200');
 select is((pg_temp.pay(pg_temp.r('join'))).self_enrol_fee_kes, 200, 'the fee is on the payment');
 select is((pg_temp.pay(pg_temp.r('join'))).self_enrol_cover_kes, 6, 'with the 6 left for Paystack''s fee');
-select is((pg_temp.pay(pg_temp.r('join'))).driverush_share_kes, 494, 'DriveRush gets the deal''s 300 and 194 of the fee');
-select is((pg_temp.pay(pg_temp.r('join'))).school_share_kes, 406, 'the school its 400 and the 6');
+select is((pg_temp.pay(pg_temp.r('join'))).driverush_share_kes, 369, 'DriveRush gets the deal''s 25% (KES 175) and 194 of the fee');
+select is((pg_temp.pay(pg_temp.r('join'))).school_share_kes, 531, 'the school its 525 and the 6');
 
 select isnt(pg_temp.settle(pg_temp.r('join'), 13.50), null, 'it settles (Paystack''s fee 13.50)');
 create temp table link as
@@ -112,24 +112,24 @@ select is((select params ->> 'price' || '+' || (params ->> 'fee') from public.no
 
 -- ── The books ───────────────────────────────────────────────────────────
 create temp table b as select private.ledger_platform_book() as dr, private.ledger_school_book(pg_temp.w('school_a')::uuid) as sa;
-select is(pg_temp.line((select dr from b), pg_temp.r('join'), '1020', 'debit'), 494.00, 'DriveRush: 494 at Paystack');
+select is(pg_temp.line((select dr from b), pg_temp.r('join'), '1020', 'debit'), 369.00, 'DriveRush: 369 at Paystack');
 select is(pg_temp.line((select dr from b), pg_temp.r('join'), '5010', 'debit'), 6.00, 'the 6 left for Paystack''s fee is our cost');
-select is(pg_temp.line((select dr from b), pg_temp.r('join'), '2010', 'credit'), 300.00, 'the deal''s 300 is unearned');
+select is(pg_temp.line((select dr from b), pg_temp.r('join'), '2010', 'credit'), 175.00, 'the deal''s 175 is unearned');
 select is(pg_temp.line((select dr from b), pg_temp.r('join'), '4030', 'credit'), 200.00, 'the self-enrolment fee is earned now');
 select is(pg_temp.line((select sa from b), pg_temp.r('join'), '4010', 'credit'), 700.00, 'the school''s sale is its price, not the fee');
 select is(pg_temp.line((select sa from b), pg_temp.r('join'), '4020', 'credit'), 6.00, 'with the 6 DriveRush covered');
-select is(pg_temp.line((select sa from b), pg_temp.r('join'), '5010', 'debit'), 300.00, 'DriveRush''s fee is the deal');
-select is(pg_temp.line((select sa from b), pg_temp.r('join'), '1020', 'debit'), 392.50, 'and 392.50 due to the school');
+select is(pg_temp.line((select sa from b), pg_temp.r('join'), '5010', 'debit'), 175.00, 'DriveRush''s fee is the deal');
+select is(pg_temp.line((select sa from b), pg_temp.r('join'), '1020', 'debit'), 517.50, 'and 517.50 due to the school');
 select ok(pg_temp.balanced((select dr from b)), 'DriveRush''s book balances');
 select ok(pg_temp.balanced((select sa from b)), 'the school''s book balances');
 select is((select amount_kes from public.revenue_schedules where payment_id = (pg_temp.pay(pg_temp.r('join'))).id),
-  300.00, 'only the deal''s share is earned over the pass''s days');
+  175.00, 'only the deal''s cut is earned over the pass''s days');
 
 select is(tests.run_as(pg_temp.w('owner_a'), format(
   $$select price_kes || '/' || driverush_share_kes || '/' || fee_kes || '/' || net_kes || '/' || self_enrol_fee_kes
       from public.school_earnings(%L) where payment_id = %L$$,
   pg_temp.w('school_a'), (pg_temp.pay(pg_temp.r('join'))).id)),
-  '700/300/7.50/392.50/200', 'the owner sees their price, the deal, Paystack''s fee less the 6, and the fee apart');
+  '700/175/7.50/517.50/200', 'the owner sees their price, the deal, Paystack''s fee less the 6, and the fee apart');
 select is(tests.run_as(pg_temp.w('staff'), $$select self_enrol_kes from public.admin_payment_totals() order by month desc limit 1$$),
   (select sum(self_enrol_fee_kes)::text from public.payments
     where status = 'succeeded'
@@ -169,7 +169,7 @@ select is((select count(*)::int from public.notifications
 select is(pg_temp.fee_by_code(pg_temp.w('learner_free')), 0, 'no fee from their next pass');
 insert into refs values ('after', pg_temp.checkout(pg_temp.w('learner_free'), 'SELFA'));
 select is((pg_temp.pay(pg_temp.r('after'))).amount_kes, 700, 'they pay the school''s price');
-select is((pg_temp.pay(pg_temp.r('after'))).driverush_share_kes, 300, 'DriveRush keeps the deal only');
+select is((pg_temp.pay(pg_temp.r('after'))).driverush_share_kes, 175, 'DriveRush keeps the deal only');
 
 -- ── An invite (even a lapsed one) means the school brought them ─────────
 select tests.run_as(pg_temp.w('owner_a'), format('select public.school_add_student(%L, %L)',

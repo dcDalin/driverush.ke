@@ -247,17 +247,18 @@ describe("paying, the webhook and the return page", () => {
     expect(initialized.at(-1)).toMatchObject({
       reference: schoolRef,
       // Heltz's KES 700 and the KES 200 self-enrolment fee; DriveRush
-      // keeps its KES 300 and 194 of the fee, leaving 6 for Paystack's fee.
+      // keeps its 25% (KES 175) and 194 of the fee, leaving 6 for
+      // Paystack's fee.
       amount: 90000,
       currency: "KES",
       subaccount: "ACCT_local_heltz",
-      transaction_charge: 49400,
+      transaction_charge: 36900,
       bearer: "subaccount",
       email: learner.email,
     });
     expect(await payment(schoolRef)).toMatchObject({
       status: "pending",
-      school_share_kes: 406,
+      school_share_kes: 531,
     });
   });
 

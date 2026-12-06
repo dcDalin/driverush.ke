@@ -4,7 +4,7 @@ DriveRush is a free trainer for the Kenyan driving test: the Model Town Board
 and the road signs, on a phone. The schools platform lets the country's
 driving schools use it with their own learners. A school gets its learners on
 DriveRush in its own colours, can sell them a pass at its own price, and keeps
-the money. DriveRush keeps a fixed share of each pass a school sells.
+the money. DriveRush keeps a percentage of each pass a school sells.
 
 This page explains what the platform does and why, in plain English. It has no
 code. [how-it-works.md](how-it-works.md) follows the same journey through the
@@ -107,19 +107,20 @@ chooses what they hear, per kind and per school
 
 ### 5. The money
 
-A school sets any price it likes, as long as it is at least DriveRush's share
-plus a small minimum for the school (KES 300 + KES 50 on the usual deal).
-There is no ceiling.
+A school sets any price it likes, as long as it is at least KES 100, the
+same lowest price for every school (owner, 2026-12-06). There is no ceiling.
 
-DriveRush's share is the school's deal (owner, 2026-12-03): set by DriveRush
-staff when they create the school, from KES 50 to KES 800 a pass (300 unless
-agreed otherwise), for a term (6 months by default), and subject to change.
+What DriveRush keeps is the school's deal (owner, 2026-12-03): set by
+DriveRush staff when they create the school, a percentage of the school's
+price from 10% to 50% (25% unless agreed otherwise; owner, 2026-12-06), for
+a term (6 months by default), and subject to change. At 25% and a price of
+KES 700, DriveRush keeps KES 175 and the school KES 525, less Paystack's fee.
 The owner gets it by email with the agreement as a PDF, reads it on the
 dashboard's Agreement page and says they have read it; every change is a new
 deal, told the same way.
 
 When a learner pays a school's price through Paystack, Paystack splits the
-payment: DriveRush's fixed share comes to DriveRush, the rest goes straight to
+payment: DriveRush's percentage comes to DriveRush, the rest goes straight to
 the school's bank, and Paystack's fee comes out of the school's part. The
 school never pays DriveRush anything else.
 

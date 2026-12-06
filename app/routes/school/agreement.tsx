@@ -37,13 +37,14 @@ import {
   dealLines,
   exampleLine,
   kesSaid,
-  minSchoolShareOf,
   momentSaid,
+  percentSaid,
   upcomingDeal,
 } from "~/lib/payments/deal";
 import { schoolAction } from "~/lib/school/action.server";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
+import { DEAL_PERCENT_DEFAULT, SCHOOL_MIN_PRICE_KES } from "~/schemas/billing";
 
 import type { Route } from "./+types/agreement";
 
@@ -63,13 +64,13 @@ export default function SchoolAgreement() {
   const d = useSchool();
   const deal = currentDeal(d.deals);
   const next = upcomingDeal(d.deals);
-  const minSchoolShare = minSchoolShareOf(d.passInfo);
+  const minPrice = d.passInfo?.min_price_kes ?? SCHOOL_MIN_PRICE_KES;
   const isOwner = d.role === "owner";
   return (
     <>
       <PageHeader
         title="Agreement"
-        description="Your deal with DriveRush: what DriveRush keeps of each pass a student buys through you, and for how long."
+        description="Your deal with DriveRush: the percentage of each pass a student buys through you that DriveRush keeps, and for how long."
         actions={
           deal ? (
             <div className="flex flex-wrap gap-2 print:hidden">
@@ -100,15 +101,16 @@ export default function SchoolAgreement() {
             schoolId={d.school.id}
             schoolName={d.school.name}
             deal={deal}
-            minSchoolShareKes={minSchoolShare}
+            minPriceKes={minPrice}
             priceKes={d.passInfo?.price_kes ?? null}
             isOwner={isOwner}
           />
         ) : (
           <p className="m-0 text-[15px] text-ink-2">
             DriveRush has not set a deal for {d.school.name} yet. Until it does,
-            DriveRush keeps {kesSaid(d.passInfo?.driverush_share_kes ?? 300)} of
-            each pass.
+            DriveRush keeps{" "}
+            {percentSaid(d.passInfo?.driverush_percent ?? DEAL_PERCENT_DEFAULT)}{" "}
+            of each pass.
           </p>
         )}
         {next ? (
@@ -118,9 +120,8 @@ export default function SchoolAgreement() {
                 A new deal starts {daySaid(next.starts_on)}
               </AlertTitle>
               <AlertDescription>
-                From then DriveRush keeps {kesSaid(next.driverush_share_kes)} of
-                each pass, until {daySaid(next.ends_on)}. Your lowest price
-                becomes {kesSaid(next.driverush_share_kes + minSchoolShare)}.
+                From then DriveRush keeps {percentSaid(next.driverush_percent)}{" "}
+                of each pass, until {daySaid(next.ends_on)}.
               </AlertDescription>
             </AlertBody>
           </Alert>
@@ -165,26 +166,26 @@ function DealCard({
   schoolId,
   schoolName,
   deal,
-  minSchoolShareKes,
+  minPriceKes,
   priceKes,
   isOwner,
 }: {
   schoolId: string;
   schoolName: string;
   deal: SchoolDeal;
-  minSchoolShareKes: number;
+  minPriceKes: number;
   priceKes: number | null;
   isOwner: boolean;
 }) {
   const lines = dealLines({
     school: schoolName,
-    shareKes: deal.driverush_share_kes,
-    minSchoolShareKes,
+    percent: deal.driverush_percent,
+    minPriceKes,
     startsOn: deal.starts_on,
     endsOn: deal.ends_on,
     note: deal.note,
   });
-  const example = exampleLine(deal.driverush_share_kes, priceKes);
+  const example = exampleLine(deal.driverush_percent, priceKes);
   return (
     <Card className="agreement-print">
       <CardHeader>
@@ -201,7 +202,7 @@ function DealCard({
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
-        <DealFacts deal={deal} minSchoolShareKes={minSchoolShareKes} />
+        <DealFacts deal={deal} minPriceKes={minPriceKes} />
         <div className="flex flex-col gap-3 text-[15px] leading-relaxed text-ink-2">
           {[...lines, ...(example ? [example] : [])].map((line) => (
             <p key={line} className="m-0">

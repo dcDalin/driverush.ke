@@ -11,7 +11,7 @@ import { PageHeader } from "~/components/console/shell";
 import { PassPanel, StreamedEarnings } from "~/components/school/pass-panel";
 import { Button } from "~/components/ui/button";
 import { requireUser } from "~/lib/auth/require.server";
-import { currentDeal, daySaid, kesSaid } from "~/lib/payments/deal";
+import { currentDeal, daySaid, percentSaid } from "~/lib/payments/deal";
 import { schoolAction } from "~/lib/school/action.server";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
@@ -45,7 +45,7 @@ export default function SchoolPasses() {
               <>
                 Your deal with DriveRush: it keeps{" "}
                 <strong className="text-ink">
-                  {kesSaid(deal.driverush_share_kes)}
+                  {percentSaid(deal.driverush_percent)}
                 </strong>{" "}
                 of each pass, until {daySaid(deal.ends_on)}.
               </>

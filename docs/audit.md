@@ -37,6 +37,11 @@ function that writes each:
 A class added at once ("Add many") carries one batch id in each row's
 `detail` (`bulk`), so it reads as one thing and makes one notification.
 
+A new deal (`deal_set`) keeps `deal_id`, `percent` and `from_percent` (what
+DriveRush keeps of each pass, a percentage of the school's price since
+2026-12-06), `starts_on` and `ends_on`; the Activity page reads it as "set
+DriveRush's cut to 25% of each pass".
+
 ## How a row is written
 
 `private.audit(...)` (`supabase/schemas/audit/functions/audit.sql`) inserts

@@ -1,9 +1,10 @@
 /**
  * The school's passes (owner, 2026-11-26): the code its learners pay
- * through and the link to hand out, the price the owner sets (at least
- * DriveRush's share plus a little, no ceiling; the share is the school's
- * deal, owner 2026-12-03, with a link to its agreement and a warning when a
- * new deal left the price below its minimum), the bank its share goes to
+ * through and the link to hand out, the price the owner sets (at least the
+ * lowest price every school shares, no ceiling; DriveRush keeps the school's
+ * deal, a percentage of the price, owner 2026-12-06, with a link to its
+ * agreement and a warning when a raised floor left the price below it), the
+ * bank its share goes to
  * (the owner sends it, DriveRush checks it), and what the school earned.
  * Paystack pays the school's share to its bank itself, two working days after
  * each payment, less Paystack's fee, so there is no balance to withdraw.
@@ -65,14 +66,14 @@ export function PassPanel({
               {kes(Math.max(0, info.price_kes - info.driverush_share_kes))}
             </strong>{" "}
             from each one, less Paystack's fee; DriveRush keeps{" "}
-            {kes(info.driverush_share_kes)}.
+            {kes(info.driverush_share_kes)} ({info.driverush_percent}%).
           </p>
           {info.price_below_min ? (
             <Alert>
               <AlertBody>
                 <AlertTitle>Your price is below your minimum</AlertTitle>
                 <AlertDescription>
-                  Your deal with DriveRush changed: your lowest price is now{" "}
+                  DriveRush raised the lowest price a school may set: it is now{" "}
                   {kes(info.min_price_kes)}. Learners cannot pay through you
                   until {canManage ? "you set" : "your school's owner sets"} a
                   new price.

@@ -66,7 +66,7 @@ select is(tests.value_as(pg_temp.w('owner_a'), format('select review_note from p
 
 -- ── Prices: a floor from the plan, no ceiling ──────────────────────────
 select is(tests.value_as(pg_temp.w('owner_a'), format('select min_price_kes::text from public.school_pass_info(%L)', pg_temp.w('school_a'))),
-  '350', 'the minimum is DriveRush''s KES 300 plus KES 50 for the school');
+  '100', 'the minimum is the flat KES 100 every school shares');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_set_pass_price(%L, 5000)', pg_temp.w('school_a'))),
   'ok', 'any price above it, however high');
 

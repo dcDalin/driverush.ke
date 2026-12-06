@@ -82,10 +82,10 @@ $$;
 -- hidden from learners, the board and the site while staff prepare its
 -- profile, branches and livery, until admin_hand_over_school.
 --
--- Its first deal is made with it (owner, 2026-12-03): what DriveRush keeps
--- of each pass (p_share_kes, KES 50 to 800; the plan's default_share_kes
--- when null) for p_months months (the plan's deal_months when null), from
--- today.
+-- Its first deal is made with it (owner, 2026-12-03; a percentage since
+-- 2026-12-06): the percentage of each pass DriveRush keeps (p_percent, 10
+-- to 50; the plan's default_percent when null) for p_months months (the
+-- plan's deal_months when null), from today.
 --
 -- Access:  authenticated (DriveRush su or admin)
 -- Guard:   admin (private.is_staff)
@@ -94,7 +94,7 @@ create or replace function private.admin_create_school(
   p_name text,
   p_slug text,
   p_owner_email text,
-  p_share_kes integer default null,
+  p_percent integer default null,
   p_months integer default null
 )
 returns uuid
@@ -121,8 +121,8 @@ begin
 
   perform private.set_school_deal(
     v_school_id,
-    coalesce(p_share_kes, (select (p.limits ->> 'default_share_kes')::integer
-                             from public.plans as p where p.code = 'school_pass'), 300),
+    coalesce(p_percent, (select (p.limits ->> 'default_percent')::integer
+                           from public.plans as p where p.code = 'school_pass'), 25),
     null, p_months, null);
 
   if nullif(btrim(coalesce(p_owner_email, '')), '') is not null then
@@ -354,7 +354,7 @@ create or replace function public.admin_create_school(
   p_name text,
   p_slug text,
   p_owner_email text,
-  p_share_kes integer default null,
+  p_percent integer default null,
   p_months integer default null
 )
 returns uuid
@@ -362,7 +362,7 @@ language sql
 security invoker
 set search_path = ''
 as $$
-  select private.admin_create_school(p_name, p_slug, p_owner_email, p_share_kes, p_months);
+  select private.admin_create_school(p_name, p_slug, p_owner_email, p_percent, p_months);
 $$;
 
 -- Access:  authenticated (DriveRush su or admin)

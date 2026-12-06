@@ -8,14 +8,14 @@ const input = {
   school: "Heltz Driving Academy",
   deal: {
     id: "8a8d6f0e-6d3b-4a7e-9a55-1f0f1c2b3d4e",
-    driverush_share_kes: 300,
+    driverush_percent: 25,
     starts_on: "2026-12-03",
     ends_on: "2027-06-03",
     note: "Launch partner rate (first schools).",
     created_at: "2026-12-03T07:00:00Z",
     acknowledged_at: null,
   },
-  minSchoolShareKes: 50,
+  minPriceKes: 100,
   priceKes: 700,
   pageUrl: "https://driverush.ke/school/x/agreement",
 };
@@ -45,8 +45,10 @@ describe("the agreement PDF", () => {
   it("says the deal in the same words as the email", () => {
     const pdf = text(agreementPdf(input));
     expect(pdf).toContain("Heltz Driving Academy and DriveRush: the pass deal");
-    expect(pdf).toContain("DriveRush keeps KES 300 of each pass");
-    expect(pdf).toContain("Your lowest price: KES 350.");
+    expect(pdf).toContain("DriveRush keeps 25% of each pass.");
+    expect(pdf).toContain("Your lowest price: KES 100.");
+    // The worked example at the school's KES 700.
+    expect(pdf).toContain("DriveRush keeps KES 175 and you get KES 525");
     // Brackets in the text are escaped inside the PDF's strings.
     expect(pdf).toContain("Launch partner rate \\(first schools\\).");
   });

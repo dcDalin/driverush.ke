@@ -1,5 +1,6 @@
 /**
- * A school's deal in the app (owner, 2026-12-03): which deal is in force,
+ * A school's deal in the app (owner, 2026-12-03; a percentage of each
+ * pass's price since 2026-12-06): which deal is in force,
  * mirroring `private.current_deal` (the latest that has started, by Kenyan
  * date; one past its end holds until a new one), and where each stands.
  * The words are shared with the email and the PDF (`~emails/deal-words.ts`).
@@ -9,11 +10,12 @@ import type { SchoolDeal } from "~/database/billing/deals";
 export {
   agreementFileName,
   agreementTitle,
+  cutOf,
   daySaid,
   dealLines,
   exampleLine,
   kesSaid,
-  minPriceOf,
+  percentSaid,
 } from "~emails/deal-words.ts";
 
 /** Today in Kenya, YYYY-MM-DD. */
@@ -90,27 +92,4 @@ export function momentSaid(iso: string): string {
     month: "long",
     year: "numeric",
   }).format(new Date(iso));
-}
-
-/** Whether a share leaves the school's price below its minimum. */
-export function priceTooLow(
-  priceKes: number | null | undefined,
-  shareKes: number,
-  minSchoolShareKes: number,
-) {
-  return (
-    priceKes != null &&
-    Number.isFinite(shareKes) &&
-    priceKes < shareKes + minSchoolShareKes
-  );
-}
-
-/**
- * What the school keeps at least, above DriveRush's share (the plan's
- * min_school_share_kes), read from its pass info: its minimum less the share.
- */
-export function minSchoolShareOf(
-  info: { min_price_kes: number; driverush_share_kes: number } | null,
-) {
-  return info ? info.min_price_kes - info.driverush_share_kes : 50;
 }

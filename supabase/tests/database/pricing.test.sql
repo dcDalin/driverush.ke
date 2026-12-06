@@ -11,7 +11,7 @@
 -- ===================================================
 begin;
 
-select plan(36);
+select plan(38);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -100,11 +100,15 @@ select tests.run_as(pg_temp.w('su'), $$select public.admin_set_plan_price('learn
 select is(pg_temp.price('learner_pass_3m', 'price_kes'), '2800', 'the su sets the 3-month price');
 select is((select detail ->> 'from' || '>' || (detail ->> 'to') from public.platform_audit_events
             where action = 'plan_price_set'), '3000>2800', 'with the old and new price recorded');
-select is(tests.sqlstate_as(pg_temp.w('su'), 'select public.admin_set_school_pass_terms(200, 300, 300, 50, 6)'),
+select is(tests.sqlstate_as(pg_temp.w('su'), 'select public.admin_set_school_pass_terms(200, 300, 25, 100, 6)'),
   'P0001', 'the fee''s cover is never more than the fee (bad_terms)');
-select tests.run_as(pg_temp.w('su'), 'select public.admin_set_school_pass_terms(250, 8, 350, 60, 6)');
-select is(private.school_min_price(pg_temp.w('school_b')::uuid), 410,
-  'a school with no deal of its own now has a floor of the new default share plus the new margin');
+select is(tests.sqlstate_as(pg_temp.w('su'), 'select public.admin_set_school_pass_terms(200, 6, 55, 100, 6)'),
+  'P0001', 'a new school''s deal is 10% to 50% (bad_terms)');
+select tests.run_as(pg_temp.w('su'), 'select public.admin_set_school_pass_terms(250, 8, 30, 150, 6)');
+select is(private.school_min_price(pg_temp.w('school_b')::uuid), 150,
+  'every school''s lowest price is the su''s new floor');
+select is(private.deal_percent(pg_temp.w('school_b')::uuid), 30,
+  'and a school with no deal of its own pays the new default percentage');
 select is(private.self_enrol_fee(), 250, 'and the self-enrolment fee is the su''s');
 
 -- ── Free time ───────────────────────────────────────────────────────────

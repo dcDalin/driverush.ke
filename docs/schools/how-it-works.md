@@ -295,8 +295,9 @@ The order is bank first, then price:
    the owner.
 3. **The owner checks the price** at `/school/:schoolId/passes/price`
    (`app/routes/school/pass-price.tsx`, `set-pass-price`): `setPassPrice` is
-   `school_set_pass_price`, owner only, at least `private.school_min_price(school)` (its deal's share plus 50)
-   with no real ceiling. Before step 1 it answers `payments_not_set_up`.
+   `school_set_pass_price`, owner only, at least `private.school_min_price(school)` (the `school_pass` plan's
+   `min_school_price_kes`, KES 100, the same for every school; owner,
+   2026-12-06) with no real ceiling. Before step 1 it answers `payments_not_set_up`.
 
 The amounts, the split and why staff call the school before approving are in
 [payments.md](payments.md).
@@ -450,9 +451,13 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    every pass, unless they have an invite from the school (pending, even
    lapsed, since paying takes it up), an enrolment the school made, or the
    school has enrolled them as its own since (`school_enrolled_at`). The
-   floor is checked on the school's price alone. It writes a `pending` row
-   in `payments` with the amount, DriveRush's share, the school's share and
-   the fee (`self_enrol_fee_kes`, `self_enrol_cover_kes`) fixed here, never
+   floor (`price_below_min`) and the deal's percentage apply to the
+   school's price alone. DriveRush's cut is that percentage in whole
+   shillings, rounded down (`private.deal_cut_kes`, owner 2026-12-06: KES
+   175 of KES 700 at 25%). It writes a `pending` row in `payments` with the
+   amount, DriveRush's cut (`driverush_share_kes`), the school's share, the
+   percentage (`deal_percent`) and the fee (`self_enrol_fee_kes`,
+   `self_enrol_cover_kes`) fixed here, never
    by the browser, and the pass's length (`period`), its list price
    (`list_price_kes`) and the su's offer it got (`price_offer_id`). An own
    pass costs `private.current_price`: a live offer, else the list price. A try of the last 30 minutes still waiting is answered again;
@@ -460,9 +465,10 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    an hour.
 3. **Paystack with the split.** `initializeTransaction`
    (`app/lib/payments/paystack.server.ts`) sends the school's subaccount,
-   `transaction_charge` (DriveRush's share, the school's deal: KES 300 on the usual one; with
-   a self-enrolment fee, the deal plus KES 194 of the fee, the other KES 6
-   left with the school for Paystack's fee on it) and
+   `transaction_charge` (DriveRush's cut in KES from checkout: KES 175 on a
+   KES 700 price at the usual 25%; with a self-enrolment fee, the cut plus
+   KES 194 of the fee, the other KES 6 left with the school for Paystack's
+   fee on it: KES 369, sent as 36900 subunits, on Heltz's KES 700) and
    `bearer: "subaccount"`, so Paystack's fee comes out of the school's share.
    The learner pays by M-PESA or card on Paystack's page.
 4. **Settling.** Paystack calls `/api/webhooks/paystack`
@@ -495,15 +501,15 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    `payments_post_to_ledger`
    (`supabase/schemas/ledger/triggers/ledger_triggers.sql`) runs
    `private.ledger_post_sale` (`supabase/schemas/ledger/functions/ledger_postings.sql`),
-   which books DriveRush's share as unearned revenue in DriveRush's book and
+   which books DriveRush's cut as unearned revenue in DriveRush's book and
    the whole sale in the school's statement; the trigger on
    `learner_subscriptions` runs `private.ledger_open_schedule`, which starts
-   the share earning day by day.
+   the cut earning day by day.
 
 The e2e run (`e2e/specs/personas/learner-joins-and-pays.spec.ts`) pays KES
 700 through Heltz with a fake Paystack fee of KES 10.50: the owner's Money
-page shows KES 700 paid, "KES 300 + KES 10.50" in fees, and KES 389.50 for
-the school. The postings are tabled in [payments.md](payments.md).
+page shows KES 700 paid, "KES 175 + KES 10.50" in fees (Heltz's deal is
+25%), and KES 514.50 for the school. The postings are tabled in [payments.md](payments.md).
 
 `hasFullAccess` opens the locked part of the course
 (`app/lib/board/paywall.ts`, `app/lib/board/use-paywall.ts`) wherever

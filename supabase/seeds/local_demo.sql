@@ -33,8 +33,8 @@
 -- signing up joins nothing, so each owner and admin accepts their invite.
 -- Heltz (code HELTZ, KES 700) and Top Gear (TOPGEAR, KES 600) take passes;
 -- their subaccount codes are made up (Paystack test mode needs real ones).
--- DriveRush keeps KES 300 of each Heltz pass and KES 250 of each Top Gear
--- one (their deals).
+-- DriveRush keeps 25% of each Heltz pass and 20% of each Top Gear one
+-- (their deals).
 
 create function pg_temp.seed_user(
   p_email text, p_name text, p_username text default null, p_private boolean default false
@@ -164,15 +164,16 @@ begin
     (v_heltz, 'HELTZ', 700, 'ACCT_local_heltz', 'Equity ••4321'),
     (v_topgear, 'TOPGEAR', 600, 'ACCT_local_topgear', 'KCB ••1188');
 
-  -- Each school's deal with DriveRush (owner, 2026-12-03): what DriveRush
-  -- keeps of each pass, for six months. Heltz keeps the usual KES 300 (its
-  -- owner has read it); Top Gear agreed KES 250 and has not read it yet.
-  insert into public.school_deals (school_id, driverush_share_kes, starts_on, ends_on, note,
+  -- Each school's deal with DriveRush (owner, 2026-12-03; a percentage
+  -- since 2026-12-06): the percentage of each pass DriveRush keeps, for six
+  -- months. Heltz is on the usual 25% (its owner has read it); Top Gear
+  -- agreed 20% and has not read it yet.
+  insert into public.school_deals (school_id, driverush_percent, starts_on, ends_on, note,
                                    notified_at, acknowledged_at, acknowledged_by)
   values
-    (v_heltz, 300, private.kenya_today(), (private.kenya_today() + interval '6 months')::date,
+    (v_heltz, 25, private.kenya_today(), (private.kenya_today() + interval '6 months')::date,
      null, now(), now(), (select id from auth.users where email = 'owner@heltz.test')),
-    (v_topgear, 250, private.kenya_today(), (private.kenya_today() + interval '6 months')::date,
+    (v_topgear, 20, private.kenya_today(), (private.kenya_today() + interval '6 months')::date,
      'Launch partner rate.', now(), null, null);
 
   -- Rows are stored as the app saves them: { json: <the store's saved value> },
@@ -186,10 +187,11 @@ begin
          '{"json": {"state": {"learned": ["lv:first-drive", "lv:board-roads", "lv:kerbs", "lv:stops", "lv:parking-zone"]}, "version": 1}}'::jsonb, 1
     from auth.users as u where u.email = 'amina@learner.test';
 
-  -- Amina paid through Heltz: a settled school pass, as the webhook leaves it.
+  -- Amina paid through Heltz: a settled school pass, as the webhook leaves it
+  -- (25% of KES 700 to DriveRush).
   insert into public.payments (payer_user_id, school_id, branch_id, plan_id, amount_kes,
-                               driverush_share_kes, school_share_kes, provider, provider_ref)
-  select u.id, v_heltz, v_cbd, p.id, 700, 300, 400, 'paystack', 'dr_local_amina'
+                               driverush_share_kes, school_share_kes, deal_percent, provider, provider_ref)
+  select u.id, v_heltz, v_cbd, p.id, 700, 175, 525, 25, 'paystack', 'dr_local_amina'
     from auth.users as u, public.plans as p
    where u.email = 'amina@learner.test' and p.code = 'school_pass';
   perform private.settle_payment('dr_local_amina', 700, 10.50, '{"seed": true}'::jsonb);
@@ -211,11 +213,11 @@ begin
   -- Fatma found Top Gear on her own and paid with its code: no invite, so
   -- the link is made as she pays ("Joined by themselves"), and she paid the
   -- KES 200 self-enrolment fee on top of its KES 600 (owner, 2026-12-05):
-  -- DriveRush its KES 250 deal and 194 of the fee, Top Gear 350 and 6.
+  -- DriveRush its 20% (KES 120) and 194 of the fee, Top Gear 480 and 6.
   insert into public.payments (payer_user_id, school_id, branch_id, plan_id, amount_kes,
                                driverush_share_kes, school_share_kes, self_enrol_fee_kes,
-                               self_enrol_cover_kes, provider, provider_ref)
-  select u.id, v_topgear, v_thika, p.id, 800, 444, 356, 200, 6, 'paystack', 'dr_local_fatma'
+                               self_enrol_cover_kes, deal_percent, provider, provider_ref)
+  select u.id, v_topgear, v_thika, p.id, 800, 314, 486, 200, 6, 20, 'paystack', 'dr_local_fatma'
     from auth.users as u, public.plans as p
    where u.email = 'fatma@learner.test' and p.code = 'school_pass';
   perform private.settle_payment('dr_local_fatma', 800, 13.50, '{"seed": true}'::jsonb);

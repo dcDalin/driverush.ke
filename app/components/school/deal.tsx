@@ -20,6 +20,7 @@ import {
   dealState,
   kesSaid,
   momentSaid,
+  percentSaid,
 } from "~/lib/payments/deal";
 
 const STATE_BADGE: Record<DealState, "green" | "cyan" | "amber" | "outline"> = {
@@ -40,24 +41,22 @@ export function DealStateBadge({
   return <Badge variant={STATE_BADGE[state]}>{DEAL_STATE_LABEL[state]}</Badge>;
 }
 
-/** DriveRush's share, the school's lowest price and the term. */
+/** DriveRush's percentage, the lowest price any school may set and the term. */
 export function DealFacts({
   deal,
-  minSchoolShareKes,
+  minPriceKes,
 }: {
   deal: SchoolDeal;
-  minSchoolShareKes: number;
+  minPriceKes: number;
 }) {
   return (
     <dl className="m-0 grid gap-x-6 gap-y-1 text-[14px] sm:grid-cols-[auto_1fr]">
       <dt className="text-ink-3">DriveRush keeps</dt>
       <dd className="m-0 font-semibold">
-        {kesSaid(deal.driverush_share_kes)} a pass
+        {percentSaid(deal.driverush_percent)} of each pass
       </dd>
       <dt className="text-ink-3">Lowest price</dt>
-      <dd className="m-0">
-        {kesSaid(deal.driverush_share_kes + minSchoolShareKes)}
-      </dd>
+      <dd className="m-0">{kesSaid(minPriceKes)}</dd>
       <dt className="text-ink-3">Runs</dt>
       <dd className="m-0">
         {daySaid(deal.starts_on)} to {daySaid(deal.ends_on)}
@@ -78,7 +77,7 @@ export function DealHistory({
   if (!deals.length) {
     return (
       <p className="m-0 text-[14px] text-ink-3">
-        No deal yet: DriveRush keeps its usual share.
+        No deal yet: DriveRush keeps its usual percentage.
       </p>
     );
   }
@@ -98,7 +97,7 @@ export function DealHistory({
         {deals.map((deal) => (
           <TableRow key={deal.id}>
             <TableCell className="font-semibold">
-              {kesSaid(deal.driverush_share_kes)}
+              {percentSaid(deal.driverush_percent)}
             </TableCell>
             <TableCell>{daySaid(deal.starts_on)}</TableCell>
             <TableCell>{daySaid(deal.ends_on)}</TableCell>

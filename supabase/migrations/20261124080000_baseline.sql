@@ -1255,8 +1255,9 @@ comment on table public.price_offers is
 --
 -- A school pass is split at source: Paystack settles school_share_kes to the
 -- school's bank (its subaccount) and driverush_share_kes to DriveRush. The
--- amounts are fixed when the checkout starts, from the school's price and the
--- plan's share, so a later price change never alters a payment.
+-- amounts are fixed when the checkout starts, from the school's price and its
+-- deal's percentage (deal_percent, private.deal_cut_kes), so a later price or
+-- deal change never alters a payment.
 --
 -- Written by start_pass_checkout (pending) and the payment flow (service
 -- role) only.
@@ -1276,11 +1277,15 @@ create table public.payments (
   fee_kes numeric(10, 2) check (fee_kes is null or fee_kes >= 0),
   -- A school pass the school did not bring (owner, 2026-12-05): the learner
   -- joined by themselves, so amount_kes is the school's price plus this fee,
-  -- and driverush_share_kes is the deal's share plus the fee less
+  -- and driverush_share_kes is the deal's cut plus the fee less
   -- self_enrol_cover_kes, the part left with the school for Paystack's fee
   -- on it (billing/functions/self_enrolment.sql). 0 otherwise.
   self_enrol_fee_kes integer not null default 0 check (self_enrol_fee_kes >= 0),
   self_enrol_cover_kes integer not null default 0,
+  -- The school's deal when the checkout started (owner, 2026-12-06): the
+  -- percentage of the school's price DriveRush kept. Null on an own pass and
+  -- on rows written outside start_pass_checkout (seeds, tests).
+  deal_percent smallint check (deal_percent is null or deal_percent between 10 and 50),
   -- The learner picked branch_id on /pass (owner, 2026-12-05: optional);
   -- false when it came from their invite or enrolment, or was the school's
   -- first open branch because they left it. A self-joined learner's link
@@ -1436,10 +1441,10 @@ comment on table public.school_subscriptions is
 -- (HELTZ), the price it sets, and the Paystack subaccount its share settles
 -- to. Kept apart from schools because it holds payment details.
 --
--- Price (owner, 2026-11-26): no ceiling; at least DriveRush's fixed share
--- plus a small amount for the school (private.school_min_price(), from the
--- school_pass plan). A CHECK cannot read the plan, so the functions hold the
--- minimum and the table only keeps prices positive.
+-- Price (owner, 2026-11-26): no ceiling; at least the lowest price every
+-- school may set (private.school_min_price(), KES 100 from the school_pass
+-- plan, owner 2026-12-06). A CHECK cannot read the plan, so the functions
+-- hold the minimum and the table only keeps prices positive.
 --
 -- Bank (owner, 2026-11-26): the owner asks for a bank on the dashboard. The
 -- server makes a Paystack subaccount with it and stores it as pending
@@ -1493,16 +1498,17 @@ comment on table public.school_payment_settings is
 -- TABLE: public.school_deals
 -- ===================================================
 -- What DriveRush keeps of each pass a learner buys through a school (owner,
--- 2026-12-03): a deal DriveRush staff set when they create the school's
--- account, from KES 50 to KES 800 per student, for a term (6 months by
--- default, the school_pass plan's deal_months), subject to change. Every
+-- 2026-12-03; a percentage of the school's price since 2026-12-06): a deal
+-- DriveRush staff set when they create the school's account, from 10% to 50%
+-- of each pass, for a term (6 months by default, the school_pass plan's
+-- deal_months), subject to change. Every
 -- change is a new row, told to the school the same way (an email with the
 -- agreement as a PDF, and the dashboard's Agreement page).
 --
 -- The deal in force is the latest one that has started (private.current_deal,
 -- by Kenyan date). One whose term has run out still holds until DriveRush
 -- sets a new one; the nightly job tells the owner and staff 30 days before
--- (deal_ending). A school with no deal yet pays the plan's default_share_kes.
+-- (deal_ending). A school with no deal yet pays the plan's default_percent.
 --
 -- Append-only (private.school_deals_append_only): rows are never changed,
 -- except notified_at (the server sent the notice) and acknowledged_at /
@@ -1511,7 +1517,7 @@ comment on table public.school_payment_settings is
 create table public.school_deals (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools (id) on delete cascade,
-  driverush_share_kes smallint not null check (driverush_share_kes between 50 and 800),
+  driverush_percent smallint not null check (driverush_percent between 10 and 50),
   starts_on date not null,
   ends_on date not null,
   note text check (note is null or char_length(note) between 1 and 500),
@@ -1538,9 +1544,9 @@ create index school_deals_acknowledged_by_idx
   on public.school_deals (acknowledged_by) where acknowledged_by is not null;
 
 comment on table public.school_deals is
-  'What DriveRush keeps of each school pass (KES 50 to 800), per school, for a term. Append-only; set by staff (admin_set_school_deal).';
-comment on column public.school_deals.driverush_share_kes is
-  'DriveRush''s flat share of each pass a learner buys through the school; the school keeps the rest and pays Paystack''s fee from it.';
+  'What DriveRush keeps of each school pass (10% to 50% of its price), per school, for a term. Append-only; set by staff (admin_set_school_deal).';
+comment on column public.school_deals.driverush_percent is
+  'DriveRush''s cut of each pass a learner buys through the school, a whole percentage of the school''s price (rounded down to the shilling at checkout, private.deal_cut_kes); the school keeps the rest and pays Paystack''s fee from it.';
 
 -- ── supabase/schemas/students/enums/student_enums.sql
 -- ===================================================
@@ -4972,10 +4978,10 @@ $$;
 -- hidden from learners, the board and the site while staff prepare its
 -- profile, branches and livery, until admin_hand_over_school.
 --
--- Its first deal is made with it (owner, 2026-12-03): what DriveRush keeps
--- of each pass (p_share_kes, KES 50 to 800; the plan's default_share_kes
--- when null) for p_months months (the plan's deal_months when null), from
--- today.
+-- Its first deal is made with it (owner, 2026-12-03; a percentage since
+-- 2026-12-06): the percentage of each pass DriveRush keeps (p_percent, 10
+-- to 50; the plan's default_percent when null) for p_months months (the
+-- plan's deal_months when null), from today.
 --
 -- Access:  authenticated (DriveRush su or admin)
 -- Guard:   admin (private.is_staff)
@@ -4984,7 +4990,7 @@ create or replace function private.admin_create_school(
   p_name text,
   p_slug text,
   p_owner_email text,
-  p_share_kes integer default null,
+  p_percent integer default null,
   p_months integer default null
 )
 returns uuid
@@ -5011,8 +5017,8 @@ begin
 
   perform private.set_school_deal(
     v_school_id,
-    coalesce(p_share_kes, (select (p.limits ->> 'default_share_kes')::integer
-                             from public.plans as p where p.code = 'school_pass'), 300),
+    coalesce(p_percent, (select (p.limits ->> 'default_percent')::integer
+                           from public.plans as p where p.code = 'school_pass'), 25),
     null, p_months, null);
 
   if nullif(btrim(coalesce(p_owner_email, '')), '') is not null then
@@ -5244,7 +5250,7 @@ create or replace function public.admin_create_school(
   p_name text,
   p_slug text,
   p_owner_email text,
-  p_share_kes integer default null,
+  p_percent integer default null,
   p_months integer default null
 )
 returns uuid
@@ -5252,7 +5258,7 @@ language sql
 security invoker
 set search_path = ''
 as $$
-  select private.admin_create_school(p_name, p_slug, p_owner_email, p_share_kes, p_months);
+  select private.admin_create_school(p_name, p_slug, p_owner_email, p_percent, p_months);
 $$;
 
 -- Access:  authenticated (DriveRush su or admin)
@@ -6677,12 +6683,13 @@ begin
                              new.school_id, v_params, v_base || '/passes', v_dedupe, new.actor_id, new.id)
          from private.notify_school_people(new.school_id, null, null, array['owner']::public.school_role[]) as p;
     when 'deal_set' then
-      -- DriveRush set what it keeps of each pass (owner, 2026-12-03): the
-      -- owner hears, and reads it on the Agreement page.
+      -- DriveRush set what it keeps of each pass (owner, 2026-12-03; a
+      -- percentage since 2026-12-06): the owner hears, and reads it on the
+      -- Agreement page.
       perform private.notify(p.user_id, 'deal_changed', new.school_id,
                              jsonb_strip_nulls(jsonb_build_object(
                                'school', v_school, 'actor', v_actor,
-                               'price', (new.detail ->> 'share_kes')::integer,
+                               'percent', (new.detail ->> 'percent')::integer,
                                'starts', new.detail ->> 'starts_on', 'ends', new.detail ->> 'ends_on')),
                              v_base || '/agreement', v_dedupe, new.actor_id, new.id)
          from private.notify_school_people(new.school_id, null, null, array['owner']::public.school_role[]) as p;
@@ -9145,8 +9152,9 @@ comment on function public.my_entitlement() is
 -- ===================================================
 -- FUNCTIONS: a school's deal with DriveRush (owner, 2026-12-03)
 -- ===================================================
--- DriveRush keeps a flat share of each pass a learner buys through a school.
--- The share is a deal DriveRush staff set per school (KES 50 to 800), for a
+-- DriveRush keeps a percentage of the price of each pass a learner buys
+-- through a school (owner, 2026-12-06; a flat KES share before). The
+-- percentage is a deal DriveRush staff set per school (10% to 50%), for a
 -- term (6 months by default), subject to change: every change is a new deal
 -- (public.school_deals, append-only), audited (`deal_set`) and told to the
 -- owner (the `deal_changed` notification, and the server's email with the
@@ -9154,9 +9162,10 @@ comment on function public.my_entitlement() is
 -- and says they have read it (school_acknowledge_deal).
 --
 -- The deal in force is the latest that has started, by Kenyan date
--- (current_deal); a school without one pays the plan's default_share_kes.
--- The checkout, the school's minimum price and what the dashboard shows all
--- read it here (deal_share).
+-- (current_deal); a school without one pays the plan's default_percent.
+-- The checkout and what the dashboard shows read it here (deal_percent), and
+-- turn it into shillings in one place (deal_cut_kes: rounded down, so any
+-- part of a shilling stays with the school).
 
 -- The deal in force for a school today: the latest that has started (by
 -- Kenyan date), even past its end until a new one is set. A row of nulls
@@ -9164,7 +9173,7 @@ comment on function public.my_entitlement() is
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: deal_share
+-- Callers: deal_percent
 create or replace function private.current_deal(p_school_id uuid)
 returns public.school_deals
 language sql
@@ -9179,13 +9188,13 @@ as $$
    limit 1;
 $$;
 
--- What DriveRush keeps of each pass through this school today: its deal's
--- share, or the plan's default for a school with no deal.
+-- The percentage of each pass's price DriveRush keeps through this school
+-- today: its deal's, or the plan's default for a school with no deal.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: school_min_price, start_pass_checkout, school_pass_info, pass_school_by_code, my_pass_offers, set_school_deal
-create or replace function private.deal_share(p_school_id uuid)
+-- Callers: deal_cut_kes, school_pass_info, pass_school_by_code, my_pass_offers, start_pass_checkout, set_school_deal, admin_conversion
+create or replace function private.deal_percent(p_school_id uuid)
 returns integer
 language sql
 stable
@@ -9193,14 +9202,47 @@ security definer
 set search_path = ''
 as $$
   select coalesce(
-    (private.current_deal(p_school_id)).driverush_share_kes::integer,
-    (select (p.limits ->> 'default_share_kes')::integer from public.plans as p where p.code = 'school_pass'),
-    300
+    (private.current_deal(p_school_id)).driverush_percent::integer,
+    (select (p.limits ->> 'default_percent')::integer from public.plans as p where p.code = 'school_pass'),
+    25
   );
 $$;
 
+-- p_percent per cent of p_price_kes, rounded down to the shilling.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: deal_cut_kes
+create or replace function private.percent_of(p_price_kes integer, p_percent integer)
+returns integer
+language sql
+immutable
+security definer
+set search_path = ''
+as $$
+  select (p_price_kes * p_percent) / 100;
+$$;
+
+-- What DriveRush keeps, in whole shillings, of a pass at p_price_kes
+-- through this school today: its deal's percentage of the price, rounded
+-- down (the part of a shilling stays with the school). The one place the
+-- sum is done; the app's cutOf (deal-words.ts) mirrors it (parity test).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: start_pass_checkout, school_pass_info, the seed's history
+create or replace function private.deal_cut_kes(p_school_id uuid, p_price_kes integer)
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select private.percent_of(p_price_kes, private.deal_percent(p_school_id));
+$$;
+
 -- Records a new deal and audits it (`deal_set`, which tells the owner).
--- The share is KES 50 to 800; it starts today or later (never backdated),
+-- The percentage is 10 to 50; it starts today or later (never backdated),
 -- within a year, and runs p_months (1 to 24) months. Returns the deal.
 --
 -- Access:  service_role
@@ -9208,7 +9250,7 @@ $$;
 -- Callers: admin_set_school_deal, admin_create_school
 create or replace function private.set_school_deal(
   p_school_id uuid,
-  p_share_kes integer,
+  p_percent integer,
   p_starts_on date,
   p_months integer,
   p_note text
@@ -9226,12 +9268,12 @@ declare
     (select (p.limits ->> 'deal_months')::integer from public.plans as p where p.code = 'school_pass'),
     6
   );
-  v_from integer := private.deal_share(p_school_id);
+  v_from integer := private.deal_percent(p_school_id);
   v_id uuid;
   v_ends date;
 begin
-  if p_share_kes is null or p_share_kes < 50 or p_share_kes > 800 then
-    raise exception 'share_out_of_range' using errcode = 'P0001';
+  if p_percent is null or p_percent < 10 or p_percent > 50 then
+    raise exception 'percent_out_of_range' using errcode = 'P0001';
   end if;
   if v_months < 1 or v_months > 24 then
     raise exception 'bad_term' using errcode = 'P0001';
@@ -9241,18 +9283,18 @@ begin
     raise exception 'deal_backdated' using errcode = 'P0001';
   end if;
   v_ends := (v_starts + make_interval(months => v_months))::date;
-  insert into public.school_deals (school_id, driverush_share_kes, starts_on, ends_on, note, created_by)
-  values (p_school_id, p_share_kes, v_starts, v_ends, nullif(btrim(coalesce(p_note, '')), ''), auth.uid())
+  insert into public.school_deals (school_id, driverush_percent, starts_on, ends_on, note, created_by)
+  values (p_school_id, p_percent, v_starts, v_ends, nullif(btrim(coalesce(p_note, '')), ''), auth.uid())
   returning id into v_id;
   perform private.audit(p_school_id, 'deal_set', p_detail => jsonb_build_object(
-    'deal_id', v_id, 'share_kes', p_share_kes, 'from_share_kes', v_from,
+    'deal_id', v_id, 'percent', p_percent, 'from_percent', v_from,
     'starts_on', v_starts, 'ends_on', v_ends));
   return v_id;
 end;
 $$;
 
--- DriveRush staff set a school's deal: what DriveRush keeps of each pass
--- (KES 50 to 800), from p_starts_on (today when null, never earlier) for
+-- DriveRush staff set a school's deal: the percentage of each pass's price
+-- DriveRush keeps (10 to 50), from p_starts_on (today when null, never earlier) for
 -- p_months months (the plan's deal_months when null). A new row every time;
 -- the owner is told (deal_changed) and the server emails the agreement.
 --
@@ -9261,7 +9303,7 @@ $$;
 -- Callers: DriveRush console (session); the seed
 create or replace function private.admin_set_school_deal(
   p_school_id uuid,
-  p_share_kes integer,
+  p_percent integer,
   p_starts_on date default null,
   p_months integer default null,
   p_note text default null
@@ -9284,7 +9326,7 @@ begin
   if v_status = 'archived' then
     raise exception 'school_inactive' using errcode = 'P0001';
   end if;
-  return private.set_school_deal(p_school_id, p_share_kes, p_starts_on, p_months, p_note);
+  return private.set_school_deal(p_school_id, p_percent, p_starts_on, p_months, p_note);
 end;
 $$;
 
@@ -9344,7 +9386,7 @@ $$;
 -- Callers: DriveRush console (session); the seed
 create or replace function public.admin_set_school_deal(
   p_school_id uuid,
-  p_share_kes integer,
+  p_percent integer,
   p_starts_on date default null,
   p_months integer default null,
   p_note text default null
@@ -9354,7 +9396,7 @@ language sql
 security invoker
 set search_path = ''
 as $$
-  select private.admin_set_school_deal(p_school_id, p_share_kes, p_starts_on, p_months, p_note);
+  select private.admin_set_school_deal(p_school_id, p_percent, p_starts_on, p_months, p_note);
 $$;
 
 -- Access:  authenticated (DriveRush su or admin)
@@ -9382,7 +9424,9 @@ as $$
 $$;
 
 revoke all on function private.current_deal(uuid) from public;
-revoke all on function private.deal_share(uuid) from public;
+revoke all on function private.deal_percent(uuid) from public;
+revoke all on function private.deal_cut_kes(uuid, integer) from public;
+revoke all on function private.percent_of(integer, integer) from public;
 revoke all on function private.set_school_deal(uuid, integer, date, integer, text) from public;
 revoke all on function private.admin_set_school_deal(uuid, integer, date, integer, text) from public;
 revoke all on function public.admin_set_school_deal(uuid, integer, date, integer, text) from public;
@@ -9391,7 +9435,9 @@ revoke all on function public.admin_mark_deal_notified(uuid) from public;
 revoke all on function private.school_acknowledge_deal(uuid) from public;
 revoke all on function public.school_acknowledge_deal(uuid) from public;
 grant execute on function private.current_deal(uuid) to service_role;
-grant execute on function private.deal_share(uuid) to service_role;
+grant execute on function private.deal_percent(uuid) to service_role;
+grant execute on function private.deal_cut_kes(uuid, integer) to service_role;
+grant execute on function private.percent_of(integer, integer) to service_role;
 grant execute on function private.set_school_deal(uuid, integer, date, integer, text) to service_role;
 grant execute on function private.admin_set_school_deal(uuid, integer, date, integer, text) to service_role;
 grant execute on function public.admin_set_school_deal(uuid, integer, date, integer, text) to service_role;
@@ -9402,14 +9448,18 @@ grant execute on function public.school_acknowledge_deal(uuid) to service_role;
 
 comment on function private.current_deal(uuid) is
   'The deal in force for a school today: the latest that has started (Kenyan date).';
-comment on function private.deal_share(uuid) is
-  'What DriveRush keeps of each pass through a school today: its deal''s share, else the plan default.';
+comment on function private.deal_percent(uuid) is
+  'The percentage of each pass''s price DriveRush keeps through a school today: its deal''s, else the plan default.';
+comment on function private.deal_cut_kes(uuid, integer) is
+  'What DriveRush keeps, in whole shillings (rounded down), of a pass at this price through a school today.';
+comment on function private.percent_of(integer, integer) is
+  'A percentage of a price in shillings, rounded down to the shilling.';
 comment on function private.set_school_deal(uuid, integer, date, integer, text) is
-  'Records a new deal (KES 50 to 800, never backdated) and audits it (deal_set).';
+  'Records a new deal (10% to 50% of each pass, never backdated) and audits it (deal_set).';
 comment on function private.admin_set_school_deal(uuid, integer, date, integer, text) is
-  'Staff: a new deal for a school (DriveRush''s share of each pass, for a term). Returns the deal.';
+  'Staff: a new deal for a school (the percentage of each pass DriveRush keeps, for a term). Returns the deal.';
 comment on function public.admin_set_school_deal(uuid, integer, date, integer, text) is
-  'Staff: a new deal for a school (DriveRush''s share of each pass, for a term). Returns the deal.';
+  'Staff: a new deal for a school (the percentage of each pass DriveRush keeps, for a term). Returns the deal.';
 comment on function private.admin_mark_deal_notified(uuid) is
   'Staff (the server, after the email): the deal''s notice went to the owner.';
 comment on function public.admin_mark_deal_notified(uuid) is
@@ -9653,12 +9703,13 @@ comment on function public.school_enrol_self_joined(uuid) is
 --                      private.current_price), such as KES 10 at launch
 --   learner_pass_3m    three months, the same way
 --   school_pass        the school's own price for a month, no ceiling (owner,
---                      2026-11-26); DriveRush keeps the share of the school's
---                      deal (owner, 2026-12-03: KES 50 to 800, set by staff,
---                      private.deal_share), the rest settles to the school's
---                      bank (Paystack subaccount), which pays Paystack's fee.
---                      The price is at least the share plus
---                      limits.min_school_share_kes (50),
+--                      2026-11-26); DriveRush keeps the school's deal, a
+--                      percentage of that price (owner, 2026-12-06: 10% to
+--                      50%, set by staff, private.deal_percent, rounded down
+--                      to the shilling by private.deal_cut_kes), the rest
+--                      settles to the school's bank (Paystack subaccount),
+--                      which pays Paystack's fee. The price is at least
+--                      limits.min_school_price_kes (KES 100),
 --                      private.school_min_price(school)
 -- The 30-day extension is gone (owner, 2026-12-06).
 --
@@ -9690,7 +9741,7 @@ returns table (
   school_name text,
   school_slug text,
   price_kes integer,
-  driverush_share_kes integer,
+  driverush_percent integer,
   branches jsonb,
   self_enrol_fee_kes integer,
   logo text
@@ -9700,7 +9751,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select s.id, s.name, s.slug, ps.price_kes, private.deal_share(s.id),
+  select s.id, s.name, s.slug, ps.price_kes, private.deal_percent(s.id),
          coalesce((
            select jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'town', b.town) order by b.name)
              from public.school_branches as b
@@ -9733,7 +9784,7 @@ returns table (
   school_name text,
   code text,
   price_kes integer,
-  driverush_share_kes integer,
+  driverush_percent integer,
   branch_id uuid,
   branch_name text,
   linked boolean,
@@ -9754,7 +9805,7 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   return query
-    select s.id, s.name, ps.code::text, ps.price_kes, private.deal_share(s.id), b.id, b.name,
+    select s.id, s.name, ps.code::text, ps.price_kes, private.deal_percent(s.id), b.id, b.name,
            l.status = 'active', l.id, t.id,
            case when t.id is not null then private.track_pass_ends_at(t.id) end,
            private.self_enrol_fee_for(s.id, v_uid, private.my_confirmed_email())
@@ -9823,6 +9874,7 @@ declare
   v_link public.school_student_links;
   v_amount integer;
   v_share integer;
+  v_percent integer;
   v_fee integer := 0;
   v_cover integer := 0;
   v_ref text := 'dr_' || replace(gen_random_uuid()::text, '-', '');
@@ -9907,17 +9959,22 @@ begin
     end if;
 
     v_amount := v_settings.price_kes;
-    -- DriveRush's share is the school's deal in force today (owner,
-    -- 2026-12-03), fixed on the payment now.
-    v_share := private.deal_share(v_school.id);
-    -- A school price set before its deal went up is refused, not raised
-    -- behind the learner's back: the school sets a new price.
-    if v_share is null or v_share <= 0 or v_amount < private.school_min_price(v_school.id) then
-      raise exception 'price_below_share' using errcode = 'P0001';
+    -- A school price under the floor (the su raised it since) is refused,
+    -- not raised behind the learner's back: the school sets a new price.
+    if v_amount < private.school_min_price(v_school.id) then
+      raise exception 'price_below_min' using errcode = 'P0001';
+    end if;
+    -- DriveRush's cut is the school's deal in force today, a percentage of
+    -- its price (owner, 2026-12-06), fixed on the payment now with the
+    -- percentage it came from.
+    v_percent := private.deal_percent(v_school.id);
+    v_share := private.deal_cut_kes(v_school.id, v_amount);
+    if v_share is null or v_share <= 0 or v_share >= v_amount then
+      raise exception 'price_below_min' using errcode = 'P0001';
     end if;
     -- A learner the school did not bring pays the self-enrolment fee on top
     -- (owner, 2026-12-05): DriveRush's, less the part left with the school
-    -- for Paystack's fee on it, so the school's share is untouched.
+    -- for Paystack's fee on it, so the school's part is untouched.
     v_fee := private.self_enrol_fee_for(v_school.id, v_uid, v_email);
     if v_fee > 0 then
       v_cover := private.self_enrol_cover();
@@ -9966,11 +10023,11 @@ begin
 
   insert into public.payments (
     payer_user_id, school_id, branch_id, plan_id, amount_kes,
-    driverush_share_kes, school_share_kes, self_enrol_fee_kes, self_enrol_cover_kes,
+    driverush_share_kes, school_share_kes, self_enrol_fee_kes, self_enrol_cover_kes, deal_percent,
     branch_picked, period, list_price_kes, price_offer_id, provider, provider_ref
   ) values (
     v_uid, v_school.id, v_branch_id, v_plan.id, v_amount,
-    v_share, v_amount - v_share, v_fee, v_cover, v_branch_picked,
+    v_share, v_amount - v_share, v_fee, v_cover, v_percent, v_branch_picked,
     v_plan.period, v_list, v_offer, 'paystack', v_ref
   )
   returning id into v_payment_id;
@@ -10212,7 +10269,7 @@ returns table (
   school_name text,
   school_slug text,
   price_kes integer,
-  driverush_share_kes integer,
+  driverush_percent integer,
   branches jsonb,
   self_enrol_fee_kes integer,
   logo text
@@ -10234,7 +10291,7 @@ returns table (
   school_name text,
   code text,
   price_kes integer,
-  driverush_share_kes integer,
+  driverush_percent integer,
   branch_id uuid,
   branch_name text,
   linked boolean,
@@ -10495,10 +10552,10 @@ end;
 $$;
 
 -- The su sets the school pass's terms: the self-enrolment fee and the part of
--- it left with the school for Paystack's fee, a new school's first deal, the
--- least a school keeps above its deal (its price floor is deal + that), and a
--- deal's term in months. A school priced under a new floor stops selling
--- until its owner sets a new price, as with a new deal.
+-- it left with the school for Paystack's fee, a new school's first deal (the
+-- percentage of each pass DriveRush keeps, 10 to 50), the lowest price any
+-- school may set, and a deal's term in months. A school priced under a new
+-- floor stops selling until its owner sets a new price.
 --
 -- Access:  authenticated (DriveRush su)
 -- Guard:   su (private.is_su)
@@ -10506,8 +10563,8 @@ $$;
 create or replace function private.admin_set_school_pass_terms(
   p_self_enrol_fee_kes integer,
   p_self_enrol_cover_kes integer,
-  p_default_share_kes integer,
-  p_min_school_share_kes integer,
+  p_default_percent integer,
+  p_min_school_price_kes integer,
   p_deal_months integer
 )
 returns void
@@ -10524,8 +10581,8 @@ begin
   end if;
   if p_self_enrol_fee_kes is null or p_self_enrol_fee_kes not between 0 and 5000
      or p_self_enrol_cover_kes is null or p_self_enrol_cover_kes not between 0 and p_self_enrol_fee_kes
-     or p_default_share_kes is null or p_default_share_kes not between 50 and 800
-     or p_min_school_share_kes is null or p_min_school_share_kes not between 20 and 1000
+     or p_default_percent is null or p_default_percent not between 10 and 50
+     or p_min_school_price_kes is null or p_min_school_price_kes not between 50 and 5000
      or p_deal_months is null or p_deal_months not between 1 and 24 then
     raise exception 'bad_terms' using errcode = 'P0001';
   end if;
@@ -10536,8 +10593,8 @@ begin
   v_limits := v_plan.limits || jsonb_build_object(
     'self_enrol_fee_kes', p_self_enrol_fee_kes,
     'self_enrol_paystack_cover_kes', p_self_enrol_cover_kes,
-    'default_share_kes', p_default_share_kes,
-    'min_school_share_kes', p_min_school_share_kes,
+    'default_percent', p_default_percent,
+    'min_school_price_kes', p_min_school_price_kes,
     'deal_months', p_deal_months);
   if v_limits = v_plan.limits then
     return;
@@ -10757,8 +10814,8 @@ $$;
 create or replace function public.admin_set_school_pass_terms(
   p_self_enrol_fee_kes integer,
   p_self_enrol_cover_kes integer,
-  p_default_share_kes integer,
-  p_min_school_share_kes integer,
+  p_default_percent integer,
+  p_min_school_price_kes integer,
   p_deal_months integer
 )
 returns void
@@ -10767,7 +10824,7 @@ security invoker
 set search_path = ''
 as $$
   select private.admin_set_school_pass_terms(p_self_enrol_fee_kes, p_self_enrol_cover_kes,
-    p_default_share_kes, p_min_school_share_kes, p_deal_months);
+    p_default_percent, p_min_school_price_kes, p_deal_months);
 $$;
 
 -- Access:  authenticated (DriveRush su)
@@ -10859,9 +10916,9 @@ comment on function private.admin_set_plan_price(text, integer) is
 comment on function public.admin_set_plan_price(text, integer) is
   'su: sets the list price of one of DriveRush''s own passes.';
 comment on function private.admin_set_school_pass_terms(integer, integer, integer, integer, integer) is
-  'su: sets the school pass''s terms (self-enrolment fee and cover, default deal, school margin, deal months).';
+  'su: sets the school pass''s terms (self-enrolment fee and cover, a new school''s deal percentage, the lowest school price, deal months).';
 comment on function public.admin_set_school_pass_terms(integer, integer, integer, integer, integer) is
-  'su: sets the school pass''s terms (self-enrolment fee and cover, default deal, school margin, deal months).';
+  'su: sets the school pass''s terms (self-enrolment fee and cover, a new school''s deal percentage, the lowest school price, deal months).';
 comment on function private.admin_create_price_offer(text, integer, text, timestamptz, timestamptz) is
   'su: runs a price offer on an own pass for a window; no overlaps.';
 comment on function public.admin_create_price_offer(text, integer, text, timestamptz, timestamptz) is
@@ -10880,23 +10937,25 @@ comment on function public.admin_grant_time(uuid, integer, integer, text) is
 -- FUNCTIONS: a school's pass code, price, bank and earnings
 -- ===================================================
 -- Owner, 2026-11-25: schools pay nothing and earn from every learner who pays
--- through them (price minus DriveRush's fixed share). Paystack settles the
+-- through them (price minus DriveRush's cut). Paystack settles the
 -- school's share to its bank itself, so there is no balance to withdraw:
 -- earnings are a read of the payments.
 --
 -- Owner, 2026-11-26: a school sets any price at or above
--- private.school_min_price(school) (DriveRush's share plus a little for the
--- school, which pays Paystack's fee from its share). The owner asks for the
--- bank; staff approve it.
+-- private.school_min_price(school). The owner asks for the bank; staff
+-- approve it.
 --
--- Owner, 2026-12-03: DriveRush's share is the school's own deal
--- (school_deals.sql, private.deal_share), so each school has its own floor.
+-- Owner, 2026-12-03: DriveRush's cut is the school's own deal
+-- (school_deals.sql). Owner, 2026-12-06: the deal is a percentage of the
+-- school's price (private.deal_percent, deal_cut_kes), and the lowest price
+-- is one flat amount for every school (min_school_price_kes, KES 100).
 
--- The lowest price a school may set: its deal's share plus the school's
--- minimum (min_school_share_kes of the school_pass plan).
+-- The lowest price a school may set: the school_pass plan's
+-- min_school_price_kes, the same for every school (the su sets it). Asked
+-- per school, so a school-specific floor needs no change to its callers.
 --
 -- Access:  service_role
--- Guard:   none (the grant is the gate; reads the school's deal and the public plans)
+-- Guard:   none (the grant is the gate; reads the public plans)
 -- Callers: school_pass_info, school_set_pass_price, school_request_bank, admin_set_school_payments, start_pass_checkout
 create or replace function private.school_min_price(p_school_id uuid)
 returns integer
@@ -10905,9 +10964,8 @@ stable
 security definer
 set search_path = ''
 as $$
-  select private.deal_share(p_school_id)
-       + coalesce((select (p.limits ->> 'min_school_share_kes')::integer
-                     from public.plans as p where p.code = 'school_pass'), 0);
+  select coalesce((select (p.limits ->> 'min_school_price_kes')::integer
+                      from public.plans as p where p.code = 'school_pass'), 100);
 $$;
 
 -- A free pass code from a school's short name: HELTZ, then HELTZ2, HELTZ3.
@@ -10949,6 +11007,7 @@ create or replace function private.school_pass_info(p_school_id uuid)
 returns table (
   code text,
   price_kes integer,
+  driverush_percent integer,
   driverush_share_kes integer,
   min_price_kes integer,
   price_below_min boolean,
@@ -10978,10 +11037,12 @@ begin
   return query
     select ps.code::text,
            ps.price_kes,
-           private.deal_share(p_school_id),
+           private.deal_percent(p_school_id),
+           -- DriveRush's cut at the school's price today, in shillings.
+           private.deal_cut_kes(p_school_id, ps.price_kes),
            v_min,
-           -- A deal that went up past the school's price: checkout refuses
-           -- (price_below_share) until the owner sets a new price.
+           -- A floor the su raised past the school's price: checkout refuses
+           -- (price_below_min) until the owner sets a new price.
            ps.price_kes < v_min,
            ps.is_active and ps.paystack_subaccount_code is not null,
            case when v_owner_view then ps.bank_label end,
@@ -11456,6 +11517,7 @@ create or replace function public.school_pass_info(p_school_id uuid)
 returns table (
   code text,
   price_kes integer,
+  driverush_percent integer,
   driverush_share_kes integer,
   min_price_kes integer,
   price_below_min boolean,
@@ -11688,13 +11750,13 @@ grant execute on function private.admin_payment_totals() to service_role;
 grant execute on function public.admin_payment_totals() to service_role;
 
 comment on function private.school_min_price(uuid) is
-  'The lowest pass price for a school: its deal''s share plus the school''s minimum (school_pass plan).';
+  'The lowest pass price for a school: the school_pass plan''s min_school_price_kes, the same for every school.';
 comment on function private.new_pass_code(text) is
   'A free pass code made from a school''s short name.';
 comment on function private.school_pass_info(uuid) is
-  'School team: the school''s pass code, price, its deal''s share and minimum (and whether the price is below it), readiness; the bank to owner and staff.';
+  'School team: the school''s pass code, price, its deal''s percentage and cut at that price, the lowest price (and whether the price is below it), readiness; the bank to owner and staff.';
 comment on function public.school_pass_info(uuid) is
-  'School team: the school''s pass code, price, its deal''s share and minimum (and whether the price is below it), readiness; the bank to owner and staff.';
+  'School team: the school''s pass code, price, its deal''s percentage and cut at that price, the lowest price (and whether the price is below it), readiness; the bank to owner and staff.';
 comment on function private.school_set_pass_price(uuid, integer) is
   'School owner only (never DriveRush staff): sets the school pass price (at least the school''s school_min_price, no ceiling).';
 comment on function public.school_set_pass_price(uuid, integer) is
@@ -15992,7 +16054,7 @@ begin
                    'passes', coalesce(m.passes, 0),
                    'revenue_kes', coalesce(m.revenue, 0),
                    'driverush_kes', coalesce(m.cut, 0),
-                   'deal_kes', private.deal_share(sc.id),
+                   'deal_percent', private.deal_percent(sc.id),
                    'last_active_at', (select max(s.last_active_at) from public.learner_track_summary as s
                                        where s.school_id = sc.id)) as x
             from public.schools as sc
@@ -21004,7 +21066,7 @@ grant select on public.platform_daily_stats to authenticated;
 -- the payer's account id (an owner reads the school's payments; the payer's
 -- email comes from school_earnings): the pen test, 2026-11-28.
 grant select (id, school_id, branch_id, plan_id, amount_kes, driverush_share_kes,
-              school_share_kes, fee_kes, self_enrol_fee_kes, self_enrol_cover_kes,
+              school_share_kes, fee_kes, self_enrol_fee_kes, self_enrol_cover_kes, deal_percent,
               period, list_price_kes, price_offer_id, provider, provider_ref, status, created_at, settled_at)
   on public.payments to authenticated;
 grant select on public.plans to authenticated;

@@ -264,7 +264,8 @@ describe("paying through an invite", () => {
       reference,
       amount: 70000,
       subaccount: "ACCT_local_heltz",
-      transaction_charge: 30000,
+      // Heltz's deal: 25% of its KES 700.
+      transaction_charge: 17500,
       bearer: "subaccount",
       email: me.email,
     });

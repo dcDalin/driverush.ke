@@ -61,12 +61,12 @@ function selfEnrolFeeOf(limits: unknown): number {
 }
 
 /**
- * What DriveRush keeps of a school's pass is the school's own deal (owner,
- * 2026-12-03), so it comes with each school's offer (`shareOf`), never from
- * the plan.
+ * What DriveRush keeps of a school's pass is the school's own deal, a
+ * percentage of its price (owner, 2026-12-03 and 2026-12-06), so it comes
+ * with each school's offer (`percentOf`), never from the plan.
  */
-export function shareOf(offer: { driverush_share_kes: number }): number {
-  return offer.driverush_share_kes;
+export function percentOf(offer: { driverush_percent: number }): number {
+  return offer.driverush_percent;
 }
 
 export type SchoolOffer = {
@@ -74,8 +74,8 @@ export type SchoolOffer = {
   school_name: string;
   school_slug: string;
   price_kes: number;
-  /** What DriveRush keeps of it: the school's deal in force. */
-  driverush_share_kes: number;
+  /** The percentage of it DriveRush keeps: the school's deal in force. */
+  driverush_percent: number;
   branches: { id: string; name: string; town: string | null }[];
   /**
    * The self-enrolment fee this learner pays on top of the price (owner,
@@ -109,8 +109,8 @@ export type MyPassOffer = {
   school_name: string;
   code: string;
   price_kes: number;
-  /** What DriveRush keeps of it: the school's deal in force. */
-  driverush_share_kes: number;
+  /** The percentage of it DriveRush keeps: the school's deal in force. */
+  driverush_percent: number;
   branch_id: string;
   branch_name: string;
   /** Enrolled with this school already (else it is waiting for them). */

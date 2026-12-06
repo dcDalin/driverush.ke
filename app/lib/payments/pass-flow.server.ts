@@ -4,7 +4,7 @@
  *   1. `beginCheckout` (the /pass action, as the learner): the database writes
  *      a pending payment with the amounts fixed; we start the payment on
  *      Paystack with our reference, the school's subaccount and DriveRush's
- *      flat share; the learner goes to Paystack's page (M-PESA prompt or card).
+ *      cut (the database's, in shillings); the learner goes to Paystack's page (M-PESA prompt or card).
  *   2. `confirmPayment` (the return page and the webhook): we ask Paystack how
  *      it ended and settle or fail the payment with the service role. Settling
  *      twice changes nothing, so whichever comes first wins.

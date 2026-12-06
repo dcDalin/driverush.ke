@@ -135,40 +135,40 @@ and is sent to sign in from every product page; a new account answers
 
 ### Learner
 
-| Journey                                                                                                                                  | Spec                                                  | Phone |
-| ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----- |
-| Makes an account, confirms the email with a code, signs out; a wrong email is explained                                                  | `e2e/specs/sign-in.spec.ts`                           | yes   |
-| Forgot the password: a code by email, a new password                                                                                     | `e2e/specs/learner-basics.spec.ts`                    | yes   |
-| Reads a level card by card, answers on the board; it counts in their progress                                                            | `e2e/specs/learner-basics.spec.ts`                    | yes   |
-| Progress saved to the account and back after signing out                                                                                 | `e2e/specs/progress.spec.ts`                          | yes   |
-| Two phones, one offline: every practice arrives once, both phones get it all                                                             | `e2e/specs/two-devices.spec.ts`                       |       |
-| Offline: the board and a level open; a running pass is not locked out                                                                    | `e2e/specs/offline.spec.ts`                           |       |
-| Offline: the board's 3D table and a lesson's 3D scene (with Rapier) draw, no request fails                                               | `e2e/specs/offline-3d.spec.ts`                        |       |
-| Meets the paywall, buys DriveRush's own pass, back to the level                                                                          | `e2e/specs/personas/learner-buys-a-pass.spec.ts`      | yes   |
-| With a pass running, cannot buy another on that track: /pass says when they can renew (one pass at a time)                               | `e2e/specs/personas/learner-buys-a-pass.spec.ts`      | yes   |
-| Invited by a school, joins by paying its price; the board wears its cars and the top bar its logo (DriveRush's before)                   | `e2e/specs/personas/learner-joins-and-pays.spec.ts`   |       |
-| Invited by two schools: says no to one (never told), joins the other, leaves it                                                          | `e2e/specs/personas/learner-joins-and-pays.spec.ts`   |       |
-| Has their own pass (DriveRush's logo in the top bar), pays a school too, switches between the two, also from the top bar's pass switcher | `e2e/specs/personas/learner-joins-and-pays.spec.ts`   |       |
-| A school pass ends: view only, renew or go back to their own progress                                                                    | `e2e/specs/personas/pass-ends.spec.ts`                |       |
-| Renews an ended school pass and plays on with the same progress                                                                          | `e2e/specs/personas/learner-buys-a-pass.spec.ts`      | yes   |
-| Practises signs; their school sees it                                                                                                    | `e2e/specs/personas/school-follows-practice.spec.ts`  | yes   |
-| Hears on the bell that a school invites them                                                                                             | `e2e/specs/personas/notifications.spec.ts`            |       |
-| Meets the wall on a walled level and on a walled task's link (with what a pass opens); level 16 is free                                  | `e2e/specs/personas/paywall.spec.ts`                  | yes   |
-| Sees at most one offer card a session                                                                                                    | `e2e/specs/personas/paywall.spec.ts`                  | yes   |
-| With a pass: no lock and no chip anywhere, level 17 open                                                                                 | `e2e/specs/personas/paywall.spec.ts`                  | yes   |
-| A passed drive: its stars and best on the levels list, the level's cover (best, times done), Redo for a better score                     | `e2e/specs/personas/board-scoring.spec.ts`            |       |
-| Finds themselves on the leaderboards (Everyone, My school, Theory; this week, all time) and their place; hides, then shows again         | `e2e/specs/personas/leaderboards.spec.ts`             | yes   |
-| Invites a friend: the friend signs up from the link and buys a pass; 1 joined, 1 paid, 7 days earned, the full course open               | `e2e/specs/personas/learner-invites-a-friend.spec.ts` | yes   |
-| Finishes a lesson, opens its cover, revises it (nothing scored), redoes it: "New best" or "Your best stays"                              | `e2e/specs/personas/theory-revise-redo.spec.ts`       |       |
-| Free: an ad in a lesson's street (hoarding or duka) and on the board (roof boards or banner); with a pass, none                          | `e2e/specs/personas/ads.spec.ts`                      |       |
-| Pays a school's price; DriveRush keeps the school's deal; DriveRush's own pass is KES 1,200                                              | `e2e/specs/personas/school-deal.spec.ts`              |       |
-| Types their school's code on /pass (a wrong one first), pays its price; the school sees "Joined by themselves"                           | `e2e/specs/personas/learner-subscribes.spec.ts`       | yes   |
-| Cancels on Paystack's page: nothing taken, no pass; Try again pays                                                                       | `e2e/specs/personas/learner-subscribes.spec.ts`       | yes   |
-| Released while their school pass runs, invited back: rejoins free, no second payment                                                     | `e2e/specs/personas/learner-subscribes.spec.ts`       | yes   |
-| Changes name and username (a taken one and one kept for DriveRush are refused); others see the new name on the profile                   | `e2e/specs/personas/learner-account.spec.ts`          | yes   |
-| Changes the password (the wrong current one refused), signs out from settings and back in with it                                        | `e2e/specs/personas/learner-account.spec.ts`          | yes   |
-| Theory: chapter 4's first lesson is free, its second and its road test show the wall; a pass opens them                                  | `e2e/specs/personas/learner-studies-theory.spec.ts`   |       |
-| Theory: takes chapter 1's road test; the misses wait in Mistakes, and a Mistakes session puts them right                                 | `e2e/specs/personas/learner-studies-theory.spec.ts`   |       |
+| Journey                                                                                                                                                                            | Spec                                                  | Phone |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----- |
+| Makes an account, confirms the email with a code, signs out; a wrong email is explained                                                                                            | `e2e/specs/sign-in.spec.ts`                           | yes   |
+| Forgot the password: a code by email, a new password                                                                                                                               | `e2e/specs/learner-basics.spec.ts`                    | yes   |
+| Reads a level card by card, answers on the board; it counts in their progress                                                                                                      | `e2e/specs/learner-basics.spec.ts`                    | yes   |
+| Progress saved to the account and back after signing out                                                                                                                           | `e2e/specs/progress.spec.ts`                          | yes   |
+| Two phones, one offline: every practice arrives once, both phones get it all                                                                                                       | `e2e/specs/two-devices.spec.ts`                       |       |
+| Offline: the board and a level open; a running pass is not locked out                                                                                                              | `e2e/specs/offline.spec.ts`                           |       |
+| Offline: the board's 3D table and a lesson's 3D scene (with Rapier) draw, no request fails                                                                                         | `e2e/specs/offline-3d.spec.ts`                        |       |
+| Meets the paywall, buys DriveRush's own pass, back to the level                                                                                                                    | `e2e/specs/personas/learner-buys-a-pass.spec.ts`      | yes   |
+| With a pass running, cannot buy another on that track: /pass says when they can renew (one pass at a time)                                                                         | `e2e/specs/personas/learner-buys-a-pass.spec.ts`      | yes   |
+| Invited by a school, joins by paying its price; the board wears its cars and the top bar its logo (DriveRush's before)                                                             | `e2e/specs/personas/learner-joins-and-pays.spec.ts`   |       |
+| Invited by two schools: says no to one (never told), joins the other, leaves it                                                                                                    | `e2e/specs/personas/learner-joins-and-pays.spec.ts`   |       |
+| Has their own pass (DriveRush's logo in the top bar), pays a school too, switches between the two, also from the top bar's pass switcher                                           | `e2e/specs/personas/learner-joins-and-pays.spec.ts`   |       |
+| A school pass ends: view only, renew or go back to their own progress                                                                                                              | `e2e/specs/personas/pass-ends.spec.ts`                |       |
+| Renews an ended school pass and plays on with the same progress                                                                                                                    | `e2e/specs/personas/learner-buys-a-pass.spec.ts`      | yes   |
+| Practises signs; their school sees it                                                                                                                                              | `e2e/specs/personas/school-follows-practice.spec.ts`  | yes   |
+| Hears on the bell that a school invites them                                                                                                                                       | `e2e/specs/personas/notifications.spec.ts`            |       |
+| Meets the wall on a walled level and on a walled task's link (with what a pass opens); level 16 is free                                                                            | `e2e/specs/personas/paywall.spec.ts`                  | yes   |
+| Sees at most one offer card a session                                                                                                                                              | `e2e/specs/personas/paywall.spec.ts`                  | yes   |
+| With a pass: no lock and no chip anywhere, level 17 open                                                                                                                           | `e2e/specs/personas/paywall.spec.ts`                  | yes   |
+| A passed drive: its stars and best on the levels list, the level's cover (best, times done), Redo for a better score                                                               | `e2e/specs/personas/board-scoring.spec.ts`            |       |
+| Finds themselves on the leaderboards (Everyone, My school, Theory; this week, all time) and their place; hides, then shows again                                                   | `e2e/specs/personas/leaderboards.spec.ts`             | yes   |
+| Invites a friend: the friend signs up from the link and buys a pass; 1 joined, 1 paid, 7 days earned, the full course open                                                         | `e2e/specs/personas/learner-invites-a-friend.spec.ts` | yes   |
+| Finishes a lesson, opens its cover, revises it (nothing scored), redoes it: "New best" or "Your best stays"                                                                        | `e2e/specs/personas/theory-revise-redo.spec.ts`       |       |
+| Free: an ad in a lesson's street (hoarding or duka) and on the board (roof boards or banner); with a pass, none                                                                    | `e2e/specs/personas/ads.spec.ts`                      |       |
+| Pays Top Gear's KES 600; DriveRush keeps the school's deal (20%): the statement shows KES 120 + Paystack's KES 9 fee and KES 471 for the school; DriveRush's own pass is KES 1,200 | `e2e/specs/personas/school-deal.spec.ts`              |       |
+| Types their school's code on /pass (a wrong one first), pays its price; the school sees "Joined by themselves"                                                                     | `e2e/specs/personas/learner-subscribes.spec.ts`       | yes   |
+| Cancels on Paystack's page: nothing taken, no pass; Try again pays                                                                                                                 | `e2e/specs/personas/learner-subscribes.spec.ts`       | yes   |
+| Released while their school pass runs, invited back: rejoins free, no second payment                                                                                               | `e2e/specs/personas/learner-subscribes.spec.ts`       | yes   |
+| Changes name and username (a taken one and one kept for DriveRush are refused); others see the new name on the profile                                                             | `e2e/specs/personas/learner-account.spec.ts`          | yes   |
+| Changes the password (the wrong current one refused), signs out from settings and back in with it                                                                                  | `e2e/specs/personas/learner-account.spec.ts`          | yes   |
+| Theory: chapter 4's first lesson is free, its second and its road test show the wall; a pass opens them                                                                            | `e2e/specs/personas/learner-studies-theory.spec.ts`   |       |
+| Theory: takes chapter 1's road test; the misses wait in Mistakes, and a Mistakes session puts them right                                                                           | `e2e/specs/personas/learner-studies-theory.spec.ts`   |       |
 
 ### School owner
 
@@ -179,7 +179,7 @@ and is sent to sign in from every product page; a new account answers
 | Finds a student, sees who paid; Passes and earnings                                                                                          | `e2e/specs/school.spec.ts`                           |       |
 | Changes open as modals over their list and close back                                                                                        | `e2e/specs/school.spec.ts`                           |       |
 | Follows practice live; a student's page; the class as a CSV; Your class this week                                                            | `e2e/specs/personas/school-follows-practice.spec.ts` | yes   |
-| Reads the statement: what learners paid, DriveRush's share, Paystack's fee                                                                   | `e2e/specs/personas/learner-joins-and-pays.spec.ts`  |       |
+| Reads the statement: what learners paid, DriveRush's 25% (KES 175 of KES 700), Paystack's fee                                                | `e2e/specs/personas/learner-joins-and-pays.spec.ts`  |       |
 | Offline: the dashboard keeps its screen and refuses a change                                                                                 | `e2e/specs/offline.spec.ts`                          |       |
 | Meets only their own school                                                                                                                  | `e2e/specs/personas/attacks-in-the-browser.spec.ts`  |       |
 | Hears live on the bell when an admin adds a student, with no reload                                                                          | `e2e/specs/personas/notifications.spec.ts`           |       |
@@ -192,7 +192,7 @@ and is sent to sign in from every product page; a new account answers
 | Top of the class this week on the overview                                                                                                   | `e2e/specs/personas/leaderboards.spec.ts`            |       |
 | Theory: a student's lesson finished, the best and the goes it took                                                                           | `e2e/specs/personas/theory-revise-redo.spec.ts`      |       |
 | A bank turned down by staff: reads why on Passes and by email, sends another, approved                                                       | `e2e/specs/personas/owner-runs-the-school.spec.ts`   |       |
-| A price below the floor refused, then one set; a branch renamed                                                                              | `e2e/specs/personas/owner-runs-the-school.spec.ts`   |       |
+| A price below the KES 100 floor refused, then one set; a branch renamed                                                                      | `e2e/specs/personas/owner-runs-the-school.spec.ts`   |       |
 | Invites an admin, then withdraws it: "Withdrawn" on Invites                                                                                  | `e2e/specs/personas/owner-runs-the-school.spec.ts`   |       |
 | A student's invite lapses (a week passes): "Expired", Send again, open 7 more days                                                           | `e2e/specs/personas/owner-runs-the-school.spec.ts`   |       |
 | Reads all of it on Activity, in the school's own words                                                                                       | `e2e/specs/personas/owner-runs-the-school.spec.ts`   |       |
@@ -229,7 +229,7 @@ and is sent to sign in from every product page; a new account answers
 | Makes a new staff member, who sets a school up and hands it over                                                    | `e2e/specs/personas/staff-sets-up-a-school.spec.ts` |       |
 | Refunds DriveRush's own pass; a school pass has none                                                                | `e2e/specs/personas/learner-joins-and-pays.spec.ts` |       |
 | Closes a month; the books hold                                                                                      | `e2e/specs/personas/books-close-a-month.spec.ts`    |       |
-| Creates a school with a deal (KES 250, 6 months), hands it over, then changes the deal                              | `e2e/specs/personas/school-deal.spec.ts`            |       |
+| Creates a school with a deal (20% for 6 months), hands it over, then changes the deal to 15%                        | `e2e/specs/personas/school-deal.spec.ts`            |       |
 | Schedules a price offer on the month pass on Pricing, then stops it; an admin who is not the su has no Pricing page | `e2e/specs/personas/su-runs-prices.spec.ts`         |       |
 
 ### Someone trying to break in

@@ -464,7 +464,7 @@ function StatementSkeleton({ month }: { month: string }) {
                   {bar("KES 700")}
                 </TableCell>
                 <TableCell className="text-right text-[13px] text-ink-3 tabular-nums">
-                  {bar("KES 300 + KES 10.50")}
+                  {bar("KES 175 + KES 10.50")}
                 </TableCell>
                 <TableCell className="text-right text-[13px] font-semibold tabular-nums">
                   {bar("KES 389.50")}

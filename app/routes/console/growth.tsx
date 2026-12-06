@@ -155,7 +155,7 @@ function standInConversion(days: number, schools: number): Conversion {
       passes: 12,
       revenue_kes: 14400,
       driverush_kes: 3600,
-      deal_kes: 300,
+      deal_percent: 25,
       last_active_at: null,
     })),
   };
@@ -392,7 +392,7 @@ function MoneyBody({ months }: { months: RevenueMonthAll[] }) {
           <StatTile
             label="Average school cut"
             value={now.avg_school_cut === null ? "–" : kes(now.avg_school_cut)}
-            note="DriveRush's share of a school pass this month"
+            note="DriveRush's cut of a school pass this month, on average"
           />
         </div>
       ) : null}
@@ -505,7 +505,7 @@ function Schools({ c }: { c: Conversion }) {
               {kes(s.driverush_kes)}
             </TableCell>
             <TableCell className="text-right whitespace-nowrap tabular-nums">
-              {kes(s.deal_kes)} a pass
+              {s.deal_percent}% a pass
             </TableCell>
             <TableCell className="text-right whitespace-nowrap text-ink-3">
               {sinceDay(s.last_active_at)}

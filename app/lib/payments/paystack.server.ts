@@ -2,8 +2,9 @@
  * The few Paystack calls DriveRush makes, over plain fetch (no SDK).
  *
  * Money flow: a learner pays on Paystack's checkout page (M-PESA prompt or
- * card). A school pass carries the school's subaccount and a flat
- * `transaction_charge` (DriveRush's share: the school's deal, plus the
+ * card). A school pass carries the school's subaccount and a
+ * `transaction_charge` in shillings (DriveRush's cut: the school's deal, a
+ * percentage of its price rounded down, owner 2026-12-06, plus the
  * self-enrolment fee less its Paystack cover for a learner who joined by
  * themselves; fixed by `start_pass_checkout`), so Paystack splits the payment
  * at source and settles the school's share to the school's bank itself.
@@ -118,7 +119,11 @@ export type InitializeInput = {
   reference: string;
   callbackUrl: string;
   metadata?: Record<string, string | number | null>;
-  /** A school pass: the school's subaccount and DriveRush's flat share. */
+  /**
+   * A school pass: the school's subaccount and DriveRush's cut in shillings,
+   * worked out by the database at checkout (the school's deal percentage of
+   * its price, rounded down).
+   */
   split?: { subaccount: string; driverushShareKes: number };
 };
 
@@ -251,7 +256,9 @@ const subaccountData = z.object({
 
 /**
  * A school's subaccount. `percentage_charge` is 0 because every school pass
- * sends DriveRush's flat share as `transaction_charge`, which overrides it.
+ * sends DriveRush's cut as an exact `transaction_charge`, which overrides it:
+ * the percentage lives in the school's deal, so a new deal needs no change
+ * at Paystack, and the self-enrolment fee rides on the same charge.
  */
 export function createSubaccount(
   secretKey: string,

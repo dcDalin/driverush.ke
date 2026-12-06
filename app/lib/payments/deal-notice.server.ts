@@ -53,7 +53,7 @@ export async function sendDealNotice(
     const pdf = agreementPdf({
       school: school.name,
       deal,
-      minSchoolShareKes: terms.minSchoolShareKes,
+      minPriceKes: terms.minPriceKes,
       priceKes,
       pageUrl,
     });
@@ -61,8 +61,8 @@ export async function sendDealNotice(
       input.to,
       {
         school: school.name,
-        shareKes: deal.driverush_share_kes,
-        minSchoolShareKes: terms.minSchoolShareKes,
+        percent: deal.driverush_percent,
+        minPriceKes: terms.minPriceKes,
         startsOn: deal.starts_on,
         endsOn: deal.ends_on,
         note: deal.note,

@@ -46,12 +46,24 @@ describe("a school's value, by who reads it", () => {
     expect(months).toHaveLength(6);
     const now = months!.at(-1)!;
     expect(now.month).toBe(`${kenyaMonth()}-01`);
-    // Amina paid KES 700 through Heltz this month (the fixture).
+    // Amina paid KES 700 through Heltz this month (the fixture). What the
+    // school earned is what was paid, less Paystack's fees and DriveRush's
+    // cut of each pass (Heltz's deal, a percentage, plus any self-enrolment
+    // fee), as fixed on each payment.
     expect(now.passes).toBeGreaterThanOrEqual(1);
-    expect(now.earned_kes).toBeCloseTo(
-      now.paid_kes - now.fees_kes - now.passes * 300,
-      2,
+    const sold = await owner
+      .from("payments")
+      .select("driverush_share_kes")
+      .eq("school_id", heltz)
+      .eq("status", "succeeded")
+      .gte("settled_at", `${kenyaMonth()}-01T00:00:00+03:00`);
+    expect(sold.error).toBeNull();
+    const cut = (sold.data ?? []).reduce(
+      (sum, p) => sum + p.driverush_share_kes,
+      0,
     );
+    expect(sold.data).toHaveLength(now.passes);
+    expect(now.earned_kes).toBeCloseTo(now.paid_kes - now.fees_kes - cut, 2);
 
     const compare = await getBranchCompare(owner, heltz);
     const cbd = compare.find((b) => b.name === "Nairobi CBD");

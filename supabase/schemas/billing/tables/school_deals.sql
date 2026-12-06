@@ -2,16 +2,17 @@
 -- TABLE: public.school_deals
 -- ===================================================
 -- What DriveRush keeps of each pass a learner buys through a school (owner,
--- 2026-12-03): a deal DriveRush staff set when they create the school's
--- account, from KES 50 to KES 800 per student, for a term (6 months by
--- default, the school_pass plan's deal_months), subject to change. Every
+-- 2026-12-03; a percentage of the school's price since 2026-12-06): a deal
+-- DriveRush staff set when they create the school's account, from 10% to 50%
+-- of each pass, for a term (6 months by default, the school_pass plan's
+-- deal_months), subject to change. Every
 -- change is a new row, told to the school the same way (an email with the
 -- agreement as a PDF, and the dashboard's Agreement page).
 --
 -- The deal in force is the latest one that has started (private.current_deal,
 -- by Kenyan date). One whose term has run out still holds until DriveRush
 -- sets a new one; the nightly job tells the owner and staff 30 days before
--- (deal_ending). A school with no deal yet pays the plan's default_share_kes.
+-- (deal_ending). A school with no deal yet pays the plan's default_percent.
 --
 -- Append-only (private.school_deals_append_only): rows are never changed,
 -- except notified_at (the server sent the notice) and acknowledged_at /
@@ -20,7 +21,7 @@
 create table public.school_deals (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools (id) on delete cascade,
-  driverush_share_kes smallint not null check (driverush_share_kes between 50 and 800),
+  driverush_percent smallint not null check (driverush_percent between 10 and 50),
   starts_on date not null,
   ends_on date not null,
   note text check (note is null or char_length(note) between 1 and 500),
@@ -47,6 +48,6 @@ create index school_deals_acknowledged_by_idx
   on public.school_deals (acknowledged_by) where acknowledged_by is not null;
 
 comment on table public.school_deals is
-  'What DriveRush keeps of each school pass (KES 50 to 800), per school, for a term. Append-only; set by staff (admin_set_school_deal).';
-comment on column public.school_deals.driverush_share_kes is
-  'DriveRush''s flat share of each pass a learner buys through the school; the school keeps the rest and pays Paystack''s fee from it.';
+  'What DriveRush keeps of each school pass (10% to 50% of its price), per school, for a term. Append-only; set by staff (admin_set_school_deal).';
+comment on column public.school_deals.driverush_percent is
+  'DriveRush''s cut of each pass a learner buys through the school, a whole percentage of the school''s price (rounded down to the shilling at checkout, private.deal_cut_kes); the school keeps the rest and pays Paystack''s fee from it.';

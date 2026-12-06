@@ -22,14 +22,15 @@ export type AdminSpec = {
 };
 
 /**
- * The school's deal with DriveRush (owner, 2026-12-03): what DriveRush keeps
- * of each pass, set with the school. `changedTo` is a second deal staff set
+ * The school's deal with DriveRush (owner, 2026-12-03; a percentage since
+ * 2026-12-06): the percentage of each pass DriveRush keeps, set with the
+ * school. `changedTo` is a second deal staff set
  * later (the school's history); `acknowledged` the owner pressed "I've read
  * this" on the one in force.
  */
 export type DealSpec = {
-  shareKes: number;
-  changedTo?: { shareKes: number; note: string };
+  percent: number;
+  changedTo?: { percent: number; note: string };
   acknowledged?: boolean;
 };
 
@@ -46,8 +47,8 @@ export const DEMO_SCHOOLS: SchoolSpec[] = [
   {
     slug: "blixen",
     name: "Blixen Auto Driving School",
-    // The usual KES 300, read by its owner.
-    deal: { shareKes: 300, acknowledged: true },
+    // The usual 25%, read by its owner.
+    deal: { percent: 25, acknowledged: true },
     owner: {
       email: "owner@blixen.test",
       name: "Njoroge Kariuki",
@@ -78,12 +79,12 @@ export const DEMO_SCHOOLS: SchoolSpec[] = [
   {
     slug: "aa",
     name: "AA Driving School",
-    // A big school: started at KES 250, then lowered (two deals, the newer
+    // A big school: started at 20%, then lowered (two deals, the newer
     // one not read yet).
     deal: {
-      shareKes: 250,
+      percent: 20,
       changedTo: {
-        shareKes: 200,
+        percent: 15,
         note: "A lower rate for a school with many branches.",
       },
     },
@@ -126,7 +127,7 @@ export const DEMO_SCHOOLS: SchoolSpec[] = [
   {
     slug: "petanns",
     name: "Petanns Driving School",
-    deal: { shareKes: 300 },
+    deal: { percent: 25 },
     owner: {
       email: "owner@petanns.test",
       name: "Peter Ann Owino",
@@ -152,7 +153,7 @@ export const DEMO_SCHOOLS: SchoolSpec[] = [
   {
     slug: "stega",
     name: "Stega Driving School",
-    deal: { shareKes: 350 },
+    deal: { percent: 30 },
     owner: {
       email: "owner@stega.test",
       name: "Grace Muthoni",

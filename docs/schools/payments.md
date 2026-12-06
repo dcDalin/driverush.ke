@@ -16,17 +16,22 @@ worked examples of the split, every edge case) is in
   all to DriveRush. The su sets both prices and runs offers on them (see
   [prices the su runs](#prices-the-su-runs-owner-2026-12-06) below).
 - **Through a school** (its code, `driverush.ke/pass?code=HELTZ`): a month
-  (`school_pass`) at the school's own price. There is no ceiling. The floor is DriveRush's share plus a little
-  for the school: `private.school_min_price(school)`, the school's deal plus
-  the `school_pass` plan's `min_school_share_kes` (50): KES 350 on the usual
-  KES 300 deal.
-- **DriveRush's share is the school's deal** (owner, 2026-12-03): KES 50 to
-  800 a pass, set by staff per school, for a term. See
+  (`school_pass`) at the school's own price. There is no ceiling. The floor
+  is one flat amount for every school (owner, 2026-12-06):
+  `private.school_min_price(school)`, the `school_pass` plan's
+  `min_school_price_kes` (KES 100, set by the su).
+- **DriveRush's cut is the school's deal** (owner, 2026-12-03; a percentage
+  since 2026-12-06): 10% to 50% of the school's price, 25% unless agreed
+  otherwise, set by staff per school, for a term. See
   [the deal](#the-deal-owner-2026-12-03) below.
-- **The split happens at Paystack.** Each school pass carries the school's
-  subaccount and DriveRush's flat share from the deal (`transaction_charge`),
-  with `bearer: "subaccount"`. Paystack's fee comes out of the school's share,
-  so DriveRush always receives its whole share. A school's earnings are shown
+- **The split happens at Paystack.** At checkout the deal's percentage is
+  turned into whole shillings, rounded down (`private.deal_cut_kes`: KES 175
+  of a KES 700 price at 25%; any part of a shilling stays with the school).
+  Each school pass carries the school's subaccount and that cut as a flat
+  amount (`transaction_charge`), with `bearer: "subaccount"`. Paystack's fee
+  comes out of the school's share, so DriveRush always receives its whole
+  cut. The subaccount's own `percentage_charge` stays 0, since the exact
+  charge overrides it, so a new deal needs no change at Paystack. A school's earnings are shown
   after that fee: what reaches its bank. Paystack settles the school's
   share to its bank itself; DriveRush never holds a school's money.
 - **Joining by yourself:** KES 200 more on every pass, the self-enrolment
@@ -48,8 +53,8 @@ keeps the pass's length (`payments.period`), the list price
 (`list_price_kes`) and the offer it got (`price_offer_id`), and
 `settle_payment` uses that length. A later price, offer or deal change never
 alters a payment. A price set
-before the floor went up (a new deal) is refused at checkout until the school
-sets a new one; `school_pass_info.price_below_min` says so to the owner and
+before the su raised the floor above it is refused at checkout
+(`price_below_min`) until the school sets a new one; `school_pass_info.price_below_min` says so to the owner and
 the console.
 
 ## Prices the su runs (owner, 2026-12-06)
@@ -69,8 +74,9 @@ the console's Pricing page (`/console/pricing`). Every function is in
   list price struck out, the offer's name and the days left. A school's
   pass is never discounted: its price is its owner's.
 - **School pass terms** (`admin_set_school_pass_terms`): the self-enrolment
-  fee and the part of it that covers Paystack, a new school's first deal,
-  the least a school keeps above its deal, and a deal's months.
+  fee and the part of it that covers Paystack, a new school's first deal
+  (`default_percent`, 10% to 50%), the lowest price a school may set
+  (`min_school_price_kes`, KES 50 to 5,000), and a deal's months.
 - **Free time** for one learner (`admin_grant_time`, "Give free time" on
   `/console/learners/:userId`): months and days on their own track, after
   what runs, with a note (source `grant`, plan `staff_grant`).
@@ -112,23 +118,33 @@ school's card shows the total with the KES 200 self-enrolment fee.
 
 What DriveRush keeps of each pass a learner buys through a school is a deal,
 set by DriveRush staff for that school (`supabase/schemas/billing/`:
-`tables/school_deals.sql`, `functions/school_deals.sql`).
+`tables/school_deals.sql`, `functions/school_deals.sql`). Since 2026-12-06
+(owner) it is a percentage of the school's price
+(`school_deals.driverush_percent`, 10 to 50), no longer a fixed KES amount.
 
-- **Made with the school.** "New school" in the console asks for DriveRush's
-  share (KES 50 to 800, 300 unless agreed otherwise) and the term in months
-  (6). `admin_create_school` makes the first deal from today.
+- **Made with the school.** "New school" in the console asks what DriveRush
+  keeps ("DriveRush keeps (% of each pass)", 10% to 50%, 25% unless agreed
+  otherwise) and the term in months (6). `admin_create_school` makes the
+  first deal from today.
 - **Changed with a new deal, never edited.** The school's Payments tab in the
-  console, "Change deal" (`admin_set_school_deal`): a share, a start (today
-  or later, never backdated, within a year) and a term, with a note the
-  school reads. The table is append-only (a trigger refuses any change but
+  console, "Change deal" (`admin_set_school_deal`): a percentage, a start
+  (today or later, never backdated, within a year) and a term, with a note
+  the school reads. A percentage outside 10% to 50% is refused
+  (`percent_out_of_range`). The form shows what each side gets at the
+  school's price. The table is append-only (a trigger refuses any change but
   the notice and the owner's read, and any removal but the school's own).
-  The console warns when the new share puts the school's price below its
-  floor.
 - **The deal in force** is the latest that has started, by Kenyan date
   (`private.current_deal`, mirrored by `currentDeal` in
   `app/lib/payments/deal.ts`). One set to start later waits; one past its end
   carries on until a new one is set. A school with no deal pays the plan's
-  `default_share_kes`.
+  `default_percent` (`private.deal_percent`).
+- **Worked out at checkout.** `start_pass_checkout` turns the percentage
+  into shillings, rounded down (`private.deal_cut_kes`, over
+  `private.percent_of`), and the payment keeps the KES amounts
+  (`driverush_share_kes`, `school_share_kes`) and the percentage it was sold
+  at (`payments.deal_percent`; empty on own passes). The app does the same
+  sum in `cutOf` (`supabase/functions/_shared/emails/deal-words.ts`), kept
+  equal by `test/db/deal-cut.test.ts`.
 - **Told to the owner.** The audit row (`deal_set`) tells the owner on the
   bell (`deal_changed`). The console emails the owner the DealNotice with
   the agreement as a PDF (`sendDealNotice`, `app/lib/payments/deal-notice.server.ts`)
@@ -165,11 +181,12 @@ KES 1,200 own pass, and the school did not bring them. So:
   paying takes up), when the school enrolled them, or once the school has
   enrolled a self-joined learner as its own.
 - **The school's share is untouched.** `transaction_charge` is the deal's
-  share plus the fee less KES 6 (`self_enrol_paystack_cover_kes`), which
-  stays with the school to pay Paystack's fee on the extra 200. On a KES 700
-  price and the usual deal: the learner pays KES 900, DriveRush receives
-  KES 494, the school KES 406 less Paystack's fee on 900. The floor is
-  checked on the school's price alone.
+  cut of the school's price plus the fee less KES 6
+  (`self_enrol_paystack_cover_kes`), which stays with the school to pay
+  Paystack's fee on the extra 200. On a KES 700 price and the usual 25%: the
+  learner pays KES 900, DriveRush receives KES 369 (175 + 194), the school
+  KES 531 less Paystack's fee on 900. The deal's percentage and the floor
+  apply to the school's price alone, never to the fee.
 - **Told up front.** The pass card shows the school's price, the fee and
   how to avoid it ("Ask the school to enrol you on DriveRush"); "What your
   school sees" under the search says the same. The invite email says that
@@ -240,7 +257,7 @@ learner ──pays──▶ Paystack checkout (M-PESA or card)
                       │
         ┌─────────────┴──────────────┐
         ▼                            ▼
- DriveRush's share             the school's share less Paystack's fee
+ DriveRush's cut               the school's share less Paystack's fee
  (Paystack balance)            (the school's subaccount)
         │                            │
         ▼  Paystack payout           ▼  Paystack payout (about 2 working days)
@@ -279,18 +296,18 @@ There are two kinds of book:
   DriveRush (the KES 6 of a self-enrolment fee), 4090 Refunds and
   chargebacks, 5010 DriveRush fee, 5020 Paystack fees.
 
-DriveRush books only its own share of a school pass, as an agent for the
+DriveRush books only its own cut of a school pass, as an agent for the
 rest: the school's share never passes through DriveRush.
 
-| Event                                                               | DriveRush's book                                                              | The school's book                                                   |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Own pass, KES 1,200, fee 15                                         | Dr 1020 1,185, Dr 5010 15 / Cr 2010 1,200                                     |                                                                     |
-| School pass, KES 1,000 (a KES 300 deal, the school pays the 15 fee) | Dr 1020 300 / Cr 2010 300                                                     | Dr 1020 685, Dr 5010 300, Dr 5020 15 / Cr 4010 1,000                |
-| Joined by themselves, KES 700 + 200 fee (fee 13.50)                 | Dr 1020 494, Dr 5010 6 / Cr 2010 300, Cr 4030 200                             | Dr 1020 392.50, Dr 5010 300, Dr 5020 13.50 / Cr 4010 700, Cr 4020 6 |
-| Each night                                                          | Dr 2010 / Cr 4010 or 4020, for the days used                                  |                                                                     |
-| Paystack payout                                                     | Dr 1010 / Cr 1020                                                             | Dr 1010 / Cr 1020                                                   |
-| Refund of an own pass (su, console Payments)                        | Dr 2010 (unearned part), Dr 4090 (earned part) / Cr 1020 1,200; the pass ends |                                                                     |
-| A school pass reversed anyway (dispute)                             | Dr 2010 / Dr 5020 / Cr 1020 300, flagged                                      | Dr 4090 685 / Cr 1020 685                                           |
+| Event                                                           | DriveRush's book                                                              | The school's book                                                   |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Own pass, KES 1,200, fee 15                                     | Dr 1020 1,185, Dr 5010 15 / Cr 2010 1,200                                     |                                                                     |
+| School pass, KES 1,000 (a 25% deal, the school pays the 15 fee) | Dr 1020 250 / Cr 2010 250                                                     | Dr 1020 735, Dr 5010 250, Dr 5020 15 / Cr 4010 1,000                |
+| Joined by themselves, KES 700 + 200 fee (25%, fee 13.50)        | Dr 1020 369, Dr 5010 6 / Cr 2010 175, Cr 4030 200                             | Dr 1020 517.50, Dr 5010 175, Dr 5020 13.50 / Cr 4010 700, Cr 4020 6 |
+| Each night                                                      | Dr 2010 / Cr 4010 or 4020, for the days used                                  |                                                                     |
+| Paystack payout                                                 | Dr 1010 / Cr 1020                                                             | Dr 1010 / Cr 1020                                                   |
+| Refund of an own pass (su, console Payments)                    | Dr 2010 (unearned part), Dr 4090 (earned part) / Cr 1020 1,200; the pass ends |                                                                     |
+| A school pass reversed anyway (dispute)                         | Dr 2010 / Dr 5020 / Cr 1020 250, flagged                                      | Dr 4090 735 / Cr 1020 735                                           |
 
 School passes are never refunded by DriveRush (owner, 2026-11-28). A refund
 webhook is believed only after Paystack's own refund list confirms it.
@@ -352,6 +369,12 @@ checklist in the console says so.
 | a student   | invited by a school, with Join to its checkout (and "Email again") |
 | the owner   | their bank approved or turned down                                 |
 | the owner   | their school's deal (the first, and every change), PDF attached    |
+
+The deal's email names the percentage in its subject ("Your agreement with
+DriveRush: 25% of each pass", or "Your deal with DriveRush changes: 25% of
+each pass from <date>") and, like the Agreement page and the PDF, gives an
+example at the school's price ("at your price of KES 700, DriveRush keeps
+KES 175 and you get KES 525, less Paystack's fee").
 
 Everything else that touches money reaches people as a notification, in the
 app and by email when their switch is on: staff hear of a bank to check

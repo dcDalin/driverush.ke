@@ -326,16 +326,21 @@ missing backticked path, a broken link or an em dash in the docs.
   (`admin_grant_time`), every change in `platform_audit_events`; a payment
   fixes its amount, length and offer at checkout. A school's price is never
   discounted; an invite link shows only its pass; `/pass` leads with the own
-  pass and "I go to a driving school" is the fallback. DriveRush's share of a school pass is the school's deal
-  (owner, 2026-12-03; `school_deals`, append-only): KES 50 to 800 (300 by
-  default), set by staff at "New school" and changed with "Change deal" on
-  its console Payments tab, for a term (6 months), emailed to the owner as
-  the DealNotice with the agreement PDF (`sendDealNotice`), read on
-  `/school/:schoolId/agreement` (and `agreement.pdf`) where the owner says
-  they read it; the owner and staff hear 30 days before it ends. A school
-  sets any price at or above `private.school_min_price(school)` (its deal's
-  share + KES 50), no ceiling; the school's share pays Paystack's fee
-  (`bearer: "subaccount"`). The owner sends
+  pass and "I go to a driving school" is the fallback. DriveRush's cut of a school pass is the school's deal
+  (owner, 2026-12-03; `school_deals`, append-only), a percentage of the
+  school's price (owner, 2026-12-06): `driverush_percent` 10 to 50 (25 by
+  default, the plan's `default_percent`), set by staff at "New school" and
+  changed with "Change deal" on its console Payments tab, for a term (6
+  months), emailed to the owner as the DealNotice with the agreement PDF
+  (`sendDealNotice`), read on `/school/:schoolId/agreement` (and
+  `agreement.pdf`) where the owner says they read it; the owner and staff
+  hear 30 days before it ends. The checkout fixes the cut in shillings,
+  rounded down (`private.deal_cut_kes`, `percent_of`; the app's `cutOf`,
+  parity test `test/db/deal-cut.test.ts`), with `payments.deal_percent`.
+  A school sets any price at or above `private.school_min_price(school)`
+  (one flat KES 100 for every school, `min_school_price_kes`), no ceiling;
+  the school's part pays Paystack's fee (`bearer: "subaccount"`; the cut
+  goes as an exact `transaction_charge`). The owner sends
   the bank, staff approve it (`school_request_bank`, `admin_review_bank`).
   Paying a school's pass is how a learner joins it (owner, 2026-11-30); a
   school pass needs an invite or enrolment (`p_link_id` of
@@ -346,7 +351,7 @@ missing backticked path, a broken link or an em dash in the docs.
   `AsyncSearchableDropdown`); a learner the school did not bring (no invite,
   pending or lapsed, and not enrolled by it) pays a KES 200 self-enrolment
   fee on every pass (`self_enrol_fee_kes` of the `school_pass` plan; KES 6 of
-  it left with the school for Paystack's fee, so its share is untouched;
+  it left with the school for Paystack's fee, so its part is untouched;
   ledger 4030, earned at the sale) until the school enrols them as its own
   (`school_enrol_self_joined`, "Enrol as your student"). Their branch is
   optional, a searchable dropdown (`SearchableSelectField`); left empty

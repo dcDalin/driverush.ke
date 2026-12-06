@@ -36,7 +36,7 @@ describe("a school's deal", () => {
       name: "Deal School",
       slug,
       ownerEmail,
-      shareKes: 450,
+      percent: 30,
       months: 3,
     });
     expect(made.error).toBeNull();
@@ -44,7 +44,7 @@ describe("a school's deal", () => {
     const deals = await listSchoolDeals(staff, schoolId);
     expect(deals).toHaveLength(1);
     expect(deals[0]).toMatchObject({
-      driverush_share_kes: 450,
+      driverush_percent: 30,
       starts_on: kenyaToday(),
     });
     const months =
@@ -57,28 +57,28 @@ describe("a school's deal", () => {
     const staff = await signInWithPassword("admin@driverush.test");
     const changed = await setSchoolDeal(staff, {
       schoolId,
-      shareKes: 600,
+      percent: 40,
       months: 6,
       note: "Busy season.",
     });
     expect(changed.error).toBeNull();
     const deals = await listSchoolDeals(staff, schoolId);
     expect(deals).toHaveLength(2);
-    expect(currentDeal(deals)?.driverush_share_kes).toBe(600);
+    expect(currentDeal(deals)?.driverush_percent).toBe(40);
 
     const learner = await signInWithPassword("esther@learner.test");
     expect(
-      (await setSchoolDeal(learner, { schoolId, shareKes: 50, months: 6 }))
+      (await setSchoolDeal(learner, { schoolId, percent: 10, months: 6 }))
         .error,
     ).toBe("You cannot do that here.");
     expect(
-      (await setSchoolDeal(staff, { schoolId, shareKes: 20, months: 6 })).error,
-    ).toBe("DriveRush's share is KES 50 to KES 800 a pass.");
+      (await setSchoolDeal(staff, { schoolId, percent: 9, months: 6 })).error,
+    ).toBe("DriveRush's cut is 10% to 50% of the price.");
     expect(
       (
         await setSchoolDeal(staff, {
           schoolId,
-          shareKes: 300,
+          percent: 25,
           months: 6,
           startsOn: "2020-01-01",
         })
@@ -116,9 +116,9 @@ describe("a school's deal", () => {
       await signInWithPassword("esther@learner.test"),
     );
     expect(terms).toEqual({
-      minSchoolShareKes: 50,
+      minPriceKes: 100,
       months: 6,
-      defaultShareKes: 300,
+      defaultPercent: 25,
     });
   });
 });

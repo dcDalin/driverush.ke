@@ -172,16 +172,18 @@ export async function schoolIdBySlug(slug: string) {
 /**
  * The learner pays a school's pass, as the webhook leaves it (owner,
  * 2026-11-30: paying is how a learner joins a school): a payment row, then
- * `settle_payment` with the service role. DriveRush's share is the school's
- * deal (owner, 2026-12-03): KES 300 unless a test set another.
+ * `settle_payment` with the service role. DriveRush's cut is the school's
+ * deal, a percentage of the price (owner, 2026-12-06): 25% unless a test set
+ * another, rounded down to the shilling as the checkout does.
  */
 export async function payThroughSchool(
   userId: string,
   schoolId: string,
   branchId: string,
   amountKes = 700,
-  shareKes = 300,
+  percent = 25,
 ) {
+  const shareKes = Math.floor((amountKes * percent) / 100);
   const service = serviceClient();
   const plan = await service
     .from("plans")
@@ -197,6 +199,7 @@ export async function payThroughSchool(
     amount_kes: amountKes,
     driverush_share_kes: shareKes,
     school_share_kes: amountKes - shareKes,
+    deal_percent: percent,
     provider: "paystack",
     provider_ref: reference,
   });
