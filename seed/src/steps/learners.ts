@@ -230,10 +230,13 @@ async function seedLearner(schools: Schools, spec: LearnerSpec) {
       await add(schools, story.at, email);
       await join();
       await payThroughSchool(schools, story.at, email);
+      // One pass at a time on a track: the first month ran out yesterday,
+      // then they renewed.
+      await expire(email, schools, story.at, 1);
       await payThroughSchool(schools, story.at, email);
       return {
         where: story.at,
-        state: "paid twice: renewed, 120 days on one track",
+        state: "paid twice: renewed once the first month ended",
         joined: true,
       };
     }
