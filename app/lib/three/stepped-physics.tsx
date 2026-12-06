@@ -14,7 +14,7 @@
  * Use it, not the R3F clock, for anything that must match what the physics
  * did (the judges, captions, the director).
  */
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
   Physics,
   type PhysicsProps,
@@ -44,8 +44,14 @@ export function usePhysicsTime(): React.RefObject<PhysicsTime> {
   return time;
 }
 
-/** The most steps a clock's jump may run in one frame (two minutes). */
-const MAX_CATCH_UP = 120 * 60;
+/**
+ * The most steps a followed clock's jump may run in one frame (four
+ * seconds). A longer jump (a finished scene set up again at its end) is
+ * caught up over the next frames, so a cheap phone never freezes on one
+ * frame of hundreds of steps. The steps are the same whole 1/60 s ones in
+ * the same order, so the outcome is too; only the picture catches up later.
+ */
+export const MAX_CATCH_UP = 240;
 
 function Stepper({
   speed,
@@ -59,6 +65,7 @@ function Stepper({
   time: React.RefObject<PhysicsTime>;
 }) {
   const { step } = useRapier();
+  const invalidate = useThree((s) => s.invalidate);
   useAfterPhysicsStep(() => {
     time.current.steps += 1;
     time.current.seconds = time.current.steps * STEP;
@@ -68,13 +75,17 @@ function Stepper({
   useFrame((_, delta) => {
     if (follow) {
       // Whole steps, one at a time, until the physics has reached the
-      // clock it follows (at most one step past it).
+      // clock it follows (at most one step past it), or this frame's share
+      // of a long jump is done (the rest next frame).
       const target = follow();
       let n = 0;
       while (time.current.seconds < target - 1e-9 && n < MAX_CATCH_UP) {
         step(STEP);
         n += 1;
       }
+      // Still behind: ask for the next frame, even on a canvas that draws
+      // only on demand (a held scene), so the catch-up finishes.
+      if (time.current.seconds < target - 1e-9) invalidate();
       return;
     }
     const now = typeof speed === "function" ? speed() : speed;

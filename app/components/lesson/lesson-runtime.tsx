@@ -90,6 +90,14 @@ type BlockScope = { id: string; index: number; status: BlockStatus };
 
 export const BlockContext = React.createContext<BlockScope | null>(null);
 
+/**
+ * True for a finished block that is out of sight (another step is on
+ * screen): its 3D scene lets its canvas go and shows its still
+ * (`WorldCanvas`), so a lesson of many scenes never holds a drawing surface
+ * for each. Shown again, the scene is set up afresh.
+ */
+export const SceneParkedContext = React.createContext(false);
+
 export function useLesson(): LessonRuntime {
   const lesson = React.use(LessonContext);
   if (!lesson) throw new Error("A lesson block must sit inside a lesson");

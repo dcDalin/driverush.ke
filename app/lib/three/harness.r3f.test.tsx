@@ -9,7 +9,13 @@ import type * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
 import { renderScene, settle, step } from "../../../test/support/r3f";
-import { SteppedPhysics } from "./stepped-physics";
+import {
+  MAX_CATCH_UP,
+  type PhysicsTime,
+  STEP,
+  SteppedPhysics,
+  usePhysicsTime,
+} from "./stepped-physics";
 
 function Spinner() {
   const ref = React.useRef<THREE.Mesh>(null!);
@@ -60,6 +66,34 @@ describe("the R3F test kit", () => {
     // One second of free fall: about 4.9 m.
     expect(fallen).toBeGreaterThan(4);
     expect(fallen).toBeLessThan(5.5);
+  });
+});
+
+function ReadTime({ onTime }: { onTime: (t: PhysicsTime) => void }) {
+  const time = usePhysicsTime();
+  React.useEffect(() => onTime(time.current), [time, onTime]);
+  return null;
+}
+
+describe("a followed clock's jump", () => {
+  it("is caught up over several frames, never all in one", async () => {
+    let body: RapierRigidBody | null = null;
+    let time: PhysicsTime | null = null;
+    // Ten seconds on at once: a finished scene set up again at its end.
+    const target = 10;
+    const r = await renderScene(
+      <SteppedPhysics follow={() => target}>
+        <ReadTime onTime={(t) => (time = t)} />
+        <Drop onBody={(b) => (body = b)} />
+      </SteppedPhysics>,
+    );
+    await settle(() => body !== null && time !== null);
+    const before = time!.steps;
+    await step(r, 1);
+    expect(time!.steps - before).toBeLessThanOrEqual(MAX_CATCH_UP);
+    await step(r, Math.ceil(target / STEP / MAX_CATCH_UP) + 1);
+    expect(time!.seconds).toBeGreaterThanOrEqual(target - 1e-9);
+    expect(time!.seconds).toBeLessThanOrEqual(target + STEP + 1e-9);
   });
 });
 

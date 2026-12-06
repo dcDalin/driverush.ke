@@ -11,18 +11,31 @@
  * `RoomLight`), one sun with real shadows on a phone that can afford them,
  * and a little haze toward the horizon. All of it JSX the canvas owns.
  */
-import { Environment, useProgress } from "@react-three/drei";
+import {
+  Environment,
+  PerformanceMonitor,
+  useProgress,
+} from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 
 import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { Button } from "~/components/ui/button";
-import { type BoardTier, tierFor } from "~/lib/board/quality";
+import {
+  type BoardTier,
+  type Device,
+  saveSceneRung,
+  sceneRungAt,
+  sceneStartRung,
+  sceneStepDown,
+  tierFor,
+} from "~/lib/board/quality";
 import { DevProbe } from "~/lib/three/dev-probe";
 import { RoomLight } from "~/lib/three/room-light";
 import { cn } from "~/lib/utils";
 
+import { SceneParkedContext } from "../lesson-runtime";
 import { checkScene, WATCHING } from "./overlap-watch";
 import { OvercastContext, SunContext } from "./scene-light";
 import { SKY_FILES } from "./world-assets.gen";
@@ -35,6 +48,46 @@ const STALLED_MS = 20000;
 
 export type Light = "day" | "dusk" | "night";
 
+/**
+ * What the phone can do, asked once a page from one throwaway drawing
+ * surface, which is handed straight back (`WEBGL_lose_context`): phones
+ * allow only a few at a time, and a lesson has many scenes.
+ */
+let probed: { drawable: boolean; device: Device } | null = null;
+
+function probe(): { drawable: boolean; device: Device } {
+  if (probed) return probed;
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const device: Device = {
+    memory: nav.deviceMemory,
+    cores: nav.hardwareConcurrency,
+  };
+  let drawable = false;
+  try {
+    const canvas = document.createElement("canvas");
+    const gl = (canvas.getContext("webgl2") ??
+      canvas.getContext("webgl")) as WebGLRenderingContext | null;
+    if (gl) {
+      drawable = true;
+      try {
+        const info = gl.getExtension("WEBGL_debug_renderer_info");
+        if (info) {
+          device.renderer = String(
+            gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
+          );
+        }
+        device.maxTexture = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE));
+      } catch {
+        // no answer: judged on the rest
+      }
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+    }
+  } catch {
+    // no WebGL at all
+  }
+  return (probed = { drawable, device });
+}
+
 let tierOnce: BoardTier | null = null;
 
 /** The phone's tier, read once a visit (`?tier=low|high` to force one). */
@@ -42,28 +95,7 @@ export function sceneTier(): BoardTier {
   if (tierOnce) return tierOnce;
   const forced = new URLSearchParams(location.search).get("tier");
   if (forced === "low" || forced === "high") return (tierOnce = forced);
-  const nav = navigator as Navigator & { deviceMemory?: number };
-  let renderer: string | undefined;
-  let maxTexture: number | undefined;
-  try {
-    const gl = document.createElement("canvas").getContext("webgl");
-    if (gl) {
-      const info = gl.getExtension("WEBGL_debug_renderer_info");
-      renderer = info
-        ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
-        : undefined;
-      maxTexture = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE));
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
-    }
-  } catch {
-    // no answer: judged on the rest
-  }
-  return (tierOnce = tierFor("auto", {
-    memory: nav.deviceMemory,
-    cores: nav.hardwareConcurrency,
-    renderer,
-    maxTexture,
-  }));
+  return (tierOnce = tierFor("auto", probe().device));
 }
 
 /** Whether this phone can draw a 3D scene at all. */
@@ -73,12 +105,26 @@ export function canDraw3d(): boolean {
   if (params.get("scene") === "still") return false;
   const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
   if (nav.connection?.saveData) return false;
-  try {
-    const canvas = document.createElement("canvas");
-    return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
-  } catch {
-    return false;
+  return probe().drawable;
+}
+
+/**
+ * Where the scenes stand on their ladder this visit (`SCENE_LADDER`): every
+ * scene of a lesson starts where the last one settled. The first starts
+ * where scenes or the board settled last time, or the device's floor.
+ */
+let rungNow: { tier: BoardTier; rung: number } | null = null;
+
+function sceneRung(tier: BoardTier): number {
+  if (rungNow?.tier !== tier) {
+    rungNow = { tier, rung: sceneStartRung(tier, probe().device) };
   }
+  return rungNow.rung;
+}
+
+function setSceneRung(tier: BoardTier, rung: number) {
+  rungNow = { tier, rung };
+  saveSceneRung(tier, rung);
 }
 
 const SKY: Record<
@@ -140,11 +186,33 @@ export function WorldCanvas({
   // Decided after the first render: the server, and the browser's first
   // pass, draw only the loader (they must match).
   const [tier, setTier] = React.useState<BoardTier | null>(null);
+  const [rung, setRung] = React.useState(0);
   const [drawable, setDrawable] = React.useState(true);
   React.useEffect(() => {
     setDrawable(canDraw3d());
-    setTier(sceneTier());
+    const found = sceneTier();
+    setTier(found);
+    setRung(sceneRung(found));
   }, []);
+  // Too slow while it plays (drei's `PerformanceMonitor`): one step down
+  // the ladder, the shadows first and the sharpness last, kept for the
+  // scenes after it and the next visit.
+  const onSlow = React.useCallback(() => {
+    if (!tier) return;
+    const next = sceneStepDown(tier, rung);
+    if (next === rung) return;
+    setSceneRung(tier, next);
+    setRung(next);
+  }, [tier, rung]);
+  // A finished block out of sight gives its drawing surface back and shows
+  // its still; shown again, the scene is set up afresh behind the loader.
+  const parked = React.use(SceneParkedContext);
+  React.useEffect(() => {
+    if (parked) setState((s) => (s === "failed" ? s : "loading"));
+  }, [parked]);
+  // The phone took the drawing surface back (too many at once, or the GPU
+  // reset): the still, never a blank box.
+  const lost = React.useCallback(() => setState("failed"), []);
   const ready = React.useCallback(() => {
     setState((s) => (s === "loading" ? "ready" : s));
   }, []);
@@ -158,7 +226,7 @@ export function WorldCanvas({
   // nothing here) resets the wait, and a hidden tab (which draws no frames)
   // does not count it at all.
   React.useEffect(() => {
-    if (state !== "loading") return;
+    if (state !== "loading" || parked) return;
     let timer = 0;
     const wait = () => {
       window.clearTimeout(timer);
@@ -173,9 +241,20 @@ export function WorldCanvas({
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", wait);
     };
-  }, [state, attempt]);
+  }, [state, attempt, parked]);
 
   const sky = SKY[light];
+  if (parked && state !== "failed" && drawable) {
+    return (
+      <div
+        className={cn("relative overflow-hidden", className)}
+        role="img"
+        aria-label={label}
+      >
+        {fallback}
+      </div>
+    );
+  }
   if (state === "failed" || !drawable) {
     return (
       <div
@@ -203,20 +282,24 @@ export function WorldCanvas({
       </div>
     );
   }
+  const step = tier === null ? null : sceneRungAt(tier, rung);
+  const playing = live && state === "ready";
   return (
     <div
-      className={cn("relative overflow-hidden", className)}
+      // ph-no-capture: session replay records only the board's canvas
+      // (`posthog.ts`); it would blank this one, and costs a cheap phone.
+      className={cn("ph-no-capture relative overflow-hidden", className)}
       role="img"
       aria-label={label}
       style={{
         background: `linear-gradient(${sky.top}, ${sky.bottom})`,
       }}
     >
-      {tier === null ? null : (
+      {tier === null || step === null ? null : (
         <Canvas
           key={attempt}
-          frameloop={live && state === "ready" ? "always" : "demand"}
-          dpr={tier === "high" ? [1, 1.75] : [1, 1.25]}
+          frameloop={playing ? "always" : "demand"}
+          dpr={[1, step.dpr]}
           // PCF: "soft" is deprecated in three r184 (docs/3d.md, rule 9).
           shadows={tier === "high" ? { type: THREE.PCFShadowMap } : false}
           camera={{ fov: 30, near: 0.5, far: 600, position: [0, 30, 40] }}
@@ -236,9 +319,13 @@ export function WorldCanvas({
           aria-hidden
         >
           <DevProbe name="scene" />
-          <Lights light={light} tier={tier}>
+          <LostContext onLost={lost} />
+          {/* Measured only while it plays: a still scene draws on demand,
+              and its few frames would read as a slow phone. */}
+          {playing ? <PerformanceMonitor onDecline={onSlow} /> : null}
+          <Lights light={light} shadow={step.shadow} sky={step.sky}>
             <React.Suspense fallback={null}>
-              {tier === "high" ? <SkyLight light={light} /> : null}
+              {step.sky ? <SkyLight light={light} /> : null}
               {children(tier)}
               <Ready onReady={ready} />
               {WATCHING ? <OverlapWatch label={label} /> : null}
@@ -286,6 +373,17 @@ function Ready({ onReady }: { onReady: () => void }) {
   return null;
 }
 
+/** Says when the phone takes the canvas's drawing surface away. */
+function LostContext({ onLost }: { onLost: () => void }) {
+  const gl = useThree((s) => s.gl);
+  React.useEffect(() => {
+    const canvas = gl.domElement;
+    canvas.addEventListener("webglcontextlost", onLost);
+    return () => canvas.removeEventListener("webglcontextlost", onLost);
+  }, [gl, onLost]);
+  return null;
+}
+
 /** Rain's grey: the haze, and how much the sun and sky dim behind cloud. */
 const OVERCAST = { fog: "#aab1b7", sun: 0.32, sky: 0.85 } as const;
 
@@ -297,11 +395,15 @@ const OVERCAST = { fog: "#aab1b7", sun: 0.32, sky: 0.85 } as const;
  */
 function Lights({
   light,
-  tier,
+  shadow,
+  sky: skyLit,
   children,
 }: {
   light: Light;
-  tier: BoardTier;
+  /** The sun's shadow picture, or 0 for none: the ladder's say. */
+  shadow: number;
+  /** A real sky's picture lights the scene (`SkyLight`), not the room. */
+  sky: boolean;
   children: React.ReactNode;
 }) {
   const sky = SKY[light];
@@ -316,7 +418,18 @@ function Lights({
   React.useLayoutEffect(() => {
     sun.current.target = target.current;
   }, []);
-  const shadows = tier === "high";
+  const invalidate = useThree((s) => s.invalidate);
+  // A step down the ladder: a smaller shadow picture, or none. The old one
+  // is let go, so the next frame makes it at the new size (as the board's).
+  React.useLayoutEffect(() => {
+    const sunLight = sun.current;
+    if (shadow > 0 && sunLight.shadow.mapSize.x !== shadow) {
+      sunLight.shadow.mapSize.set(shadow, shadow);
+      sunLight.shadow.map?.dispose();
+      sunLight.shadow.map = null;
+    }
+    invalidate();
+  }, [shadow, invalidate]);
   return (
     <OvercastContext value={change}>
       <SunContext value={sun}>
@@ -340,8 +453,7 @@ function Lights({
           // Afternoon sun from over the far side, so shadows fall toward the
           // camera's left.
           position={[-30, 45, -25]}
-          castShadow={shadows}
-          shadow-mapSize={[2048, 2048]}
+          castShadow={shadow > 0}
           shadow-camera-left={-45}
           shadow-camera-right={45}
           shadow-camera-top={45}
@@ -354,7 +466,7 @@ function Lights({
         <object3D ref={target} />
         {/* A phone that can afford it is lit by a real sky (`SkyLight`); the
           rest by a soft studio light drawn once in the page. */}
-        {tier === "high" ? null : (
+        {skyLit ? null : (
           <RoomLight
             intensity={light === "night" ? 0.08 : light === "dusk" ? 0.35 : 0.6}
           />

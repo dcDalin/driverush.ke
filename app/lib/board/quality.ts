@@ -24,13 +24,40 @@ export type Device = {
 
 /**
  * Chips that can't draw the full scene at a steady rate: the browser drawing
- * in software, and phone chips from before about 2015.
+ * in software, phone chips from before about 2015, and the entry chips still
+ * sold in the cheapest phones (the Helio A and P parts' PowerVR GE8x00, the
+ * one-core Malis, the Snapdragon 4xx's Adreno 505 to 512).
  */
 const WEAK_GPU =
-  /swiftshader|llvmpipe|softpipe|software|basic render|mali-4\d\d|mali-t6|mali-t7[0-2]|adreno \(tm\) [23]\d\d|adreno [23]\d\d|powervr sgx|videocore|tegra 3/i;
+  /swiftshader|llvmpipe|softpipe|software|basic render|mali-4\d\d|mali-t6|mali-t7[0-2]|mali-g51\b|mali-g5[27] mc1\b|adreno (\(tm\) )?([23]\d\d|50[5-9]|51[02])\b|powervr sgx|powervr rogue ge8[1-3]\d\d|\bge8[1-3]\d\d\b|videocore|tegra 3/i;
+
+/**
+ * Chips that draw the full scene, but not with room to spare: the two-core
+ * Malis of the Helio G and Dimensity 700 phones and the Snapdragon 6xx's
+ * Adreno 610. They start a step down the ladder (`deviceClass`).
+ */
+const MID_GPU = /mali-g5[27] mc2\b|adreno (\(tm\) )?610\b/i;
 
 export function isWeakGpu(renderer: string | undefined): boolean {
   return renderer != null && WEAK_GPU.test(renderer);
+}
+
+/**
+ * How much a device can be trusted with: `low` is plainly short (the lighter
+ * picture), `mid` gets the full picture but starts a step down the ladder
+ * (`MID_RUNG`), `high` starts at the top.
+ */
+export type DeviceClass = "low" | "mid" | "high";
+
+export function deviceClass(device: Device): DeviceClass {
+  if (device.memory != null && device.memory <= 2) return "low";
+  if (device.cores != null && device.cores <= 2) return "low";
+  if (device.maxTexture != null && device.maxTexture < 4096) return "low";
+  if (isWeakGpu(device.renderer)) return "low";
+  // Browsers round memory down to a power of two: 4 is a phone of 4 to 7 GB.
+  if (device.memory != null && device.memory <= 4) return "mid";
+  if (device.renderer != null && MID_GPU.test(device.renderer)) return "mid";
+  return "high";
 }
 
 /**
@@ -39,11 +66,18 @@ export function isWeakGpu(renderer: string | undefined): boolean {
  */
 export function tierFor(quality: BoardQuality, device: Device): BoardTier {
   if (quality !== "auto") return quality;
-  if (device.memory != null && device.memory <= 2) return "low";
-  if (device.cores != null && device.cores <= 2) return "low";
-  if (device.maxTexture != null && device.maxTexture < 4096) return "low";
-  if (isWeakGpu(device.renderer)) return "low";
-  return "high";
+  return deviceClass(device) === "low" ? "low" : "high";
+}
+
+/**
+ * Where a `mid` device starts on the full picture's ladder: the half-size
+ * shadow picture. It still steps further down live if it can't keep up.
+ */
+export const MID_RUNG = 1;
+
+/** The lowest step a device may start on before anything was saved. */
+export function floorRung(quality: BoardQuality, device: Device): number {
+  return quality === "auto" && deviceClass(device) === "mid" ? MID_RUNG : 0;
 }
 
 /** One step of the ladder: what is still drawn at it. */
@@ -68,8 +102,8 @@ export const LADDER: Record<BoardTier, readonly Rung[]> = {
     { shadow: 0, dpr: 1.5 },
     { shadow: 0, dpr: 1.25 },
   ],
+  // At most 1.25 from the start (docs/3d.md, Normal phones).
   low: [
-    { shadow: 0, dpr: 1.5 },
     { shadow: 0, dpr: 1.25 },
     { shadow: 0, dpr: 1 },
   ],
@@ -182,11 +216,15 @@ const DAY = 24 * 60 * 60 * 1000;
 
 type Saved = { tier: BoardTier; rung: number; at: number };
 
-/** Read what was saved, if it is for this tier and still fresh. */
+/**
+ * Read what was saved, if it is for this tier and still fresh. `steps` is
+ * the length of the ladder it was saved on (the board's, unless said).
+ */
 export function parseRung(
   raw: string | null,
   tier: BoardTier,
   now: number,
+  steps: number = LADDER[tier].length,
 ): number {
   if (!raw) return 0;
   try {
@@ -196,7 +234,7 @@ export function parseRung(
       return 0;
     }
     if (now - saved.at > RUNG_DAYS * DAY || now < saved.at) return 0;
-    return clampRung(tier, saved.rung);
+    return Math.min(steps - 1, Math.max(0, Math.floor(saved.rung)));
   } catch {
     return 0;
   }
@@ -204,18 +242,29 @@ export function parseRung(
 
 /**
  * The step this device starts on: where it settled last time, so a phone that
- * struggled doesn't stutter through the same steps on every visit. Asking for
- * "Sharp" wipes that and starts from the top.
+ * struggled doesn't stutter through the same steps on every visit, and never
+ * above its class's floor (`floorRung`). Asking for "Sharp" wipes that and
+ * starts from the top.
  */
-export function startRung(quality: BoardQuality, tier: BoardTier): number {
+export function startRung(
+  quality: BoardQuality,
+  tier: BoardTier,
+  device: Device = {},
+): number {
+  const floor = clampRung(tier, floorRung(quality, device));
   try {
     if (quality === "high") {
       window.localStorage.removeItem(RUNG_KEY);
       return 0;
     }
-    return parseRung(window.localStorage.getItem(RUNG_KEY), tier, Date.now());
+    const saved = parseRung(
+      window.localStorage.getItem(RUNG_KEY),
+      tier,
+      Date.now(),
+    );
+    return Math.max(saved, floor);
   } catch {
-    return 0;
+    return floor;
   }
 }
 
@@ -225,5 +274,101 @@ export function saveRung(tier: BoardTier, rung: number): void {
     window.localStorage.setItem(RUNG_KEY, JSON.stringify(saved));
   } catch {
     // Private mode, or storage full: the device just starts from the top.
+  }
+}
+
+// ---- a lesson scene's ladder -------------------------------------------------------
+
+/** One step of a lesson scene's ladder: what is still drawn at it. */
+export type SceneRung = {
+  /** The sun's shadow picture in pixels, or 0 for no cast shadows. */
+  shadow: 0 | 1024 | 2048;
+  /** A real sky's picture lights the scene (else the studio room). */
+  sky: boolean;
+  /** The most screen pixels drawn per CSS pixel. */
+  dpr: number;
+};
+
+/**
+ * The steps a lesson scene goes down when drei's `PerformanceMonitor` finds
+ * it slow: the shadows first, then the sky's picture, the sharpness last.
+ */
+export const SCENE_LADDER: Record<BoardTier, readonly SceneRung[]> = {
+  high: [
+    { shadow: 2048, sky: true, dpr: 1.75 },
+    { shadow: 1024, sky: true, dpr: 1.75 },
+    { shadow: 0, sky: true, dpr: 1.75 },
+    { shadow: 0, sky: false, dpr: 1.75 },
+    { shadow: 0, sky: false, dpr: 1.5 },
+    { shadow: 0, sky: false, dpr: 1.25 },
+  ],
+  low: [
+    { shadow: 0, sky: false, dpr: 1.25 },
+    { shadow: 0, sky: false, dpr: 1 },
+  ],
+};
+
+const SCENE_RUNG_KEY = "driverush:scene-rung";
+
+export function sceneRungAt(tier: BoardTier, rung: number): SceneRung {
+  const steps = SCENE_LADDER[tier];
+  return steps[Math.min(steps.length - 1, Math.max(0, Math.floor(rung)))]!;
+}
+
+/** The next step down a scene's ladder, or the same one at the bottom. */
+export function sceneStepDown(tier: BoardTier, rung: number): number {
+  return Math.min(SCENE_LADDER[tier].length - 1, Math.floor(rung) + 1);
+}
+
+/**
+ * Where the board settled, said on a scene's ladder: a board that gave up
+ * its shadows starts a scene without them, and one that gave up sharpness
+ * starts it without the sky's picture and a little softer too.
+ */
+export function sceneRungFromBoard(tier: BoardTier, boardRung: number): number {
+  const at = rungAt(tier, boardRung);
+  if (tier === "low") return at.dpr < 1.25 ? 1 : 0;
+  if (at.dpr < 2) return 4;
+  if (at.shadow === 0) return 2;
+  if (at.shadow < 2048) return 1;
+  return 0;
+}
+
+/**
+ * The step a lesson scene starts on: the lowest of where scenes settled,
+ * where the board settled (`sceneRungFromBoard`) and the device's floor
+ * (`floorRung`). Pure: the raw saved strings are passed in.
+ */
+export function sceneStartFrom(
+  tier: BoardTier,
+  device: Device,
+  saved: { board: string | null; scene: string | null },
+  now: number,
+): number {
+  const scene = parseRung(saved.scene, tier, now, SCENE_LADDER[tier].length);
+  const board = sceneRungFromBoard(tier, parseRung(saved.board, tier, now));
+  const floor = tier === "high" ? floorRung("auto", device) : 0;
+  return Math.min(SCENE_LADDER[tier].length - 1, Math.max(scene, board, floor));
+}
+
+/** `sceneStartFrom`, read from this device's storage. */
+export function sceneStartRung(tier: BoardTier, device: Device): number {
+  let board: string | null = null;
+  let scene: string | null = null;
+  try {
+    board = window.localStorage.getItem(RUNG_KEY);
+    scene = window.localStorage.getItem(SCENE_RUNG_KEY);
+  } catch {
+    // No storage: judged on the device alone.
+  }
+  return sceneStartFrom(tier, device, { board, scene }, Date.now());
+}
+
+export function saveSceneRung(tier: BoardTier, rung: number): void {
+  try {
+    const saved: Saved = { tier, rung, at: Date.now() };
+    window.localStorage.setItem(SCENE_RUNG_KEY, JSON.stringify(saved));
+  } catch {
+    // Private mode, or storage full: the next visit starts from its floor.
   }
 }

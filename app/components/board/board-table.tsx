@@ -120,6 +120,12 @@ export default function BoardTable(props: BoardTableProps) {
   const [held, setHeld] = React.useState({ tier, rung: first });
   const rung = held.tier === tier ? held.rung : first;
   const step = rungAt(tier, rung);
+  // Session replay reads the board twice a second, and only a kept buffer
+  // survives the read (`posthog.ts`). Keeping it costs every frame a copy, so
+  // the lighter picture goes without, and is kept out of replays instead
+  // (`ph-no-capture`): the recorder would blank a canvas that doesn't keep
+  // it. A still (`/tools/og`) keeps it for its capture.
+  const keepBuffer = high || props.pixelRatio !== undefined;
   const onSlow = React.useCallback(() => {
     const next = stepDown(tier, rung, screenNow());
     if (next === rung) return;
@@ -129,6 +135,7 @@ export default function BoardTable(props: BoardTableProps) {
   }, [tier, rung]);
   return (
     <Canvas
+      className={keepBuffer ? undefined : "ph-no-capture"}
       // PCF, not "soft": soft shadows are deprecated in three r184.
       shadows={high ? { type: THREE.PCFShadowMap } : false}
       dpr={props.pixelRatio ?? pixelRatioAt(step, screenNow())}
@@ -143,7 +150,8 @@ export default function BoardTable(props: BoardTableProps) {
         // Session replay reads the board twice a second. Without a kept
         // buffer the read sees an empty frame, and the recorder clears the
         // canvas first, which would blank an idle board. See `posthog.ts`.
-        preserveDrawingBuffer: true,
+        // Not on the lighter picture, which replay leaves out (above).
+        preserveDrawingBuffer: keepBuffer,
         toneMapping: THREE.ACESFilmicToneMapping,
         // The room's reflections light the high tier: a little less exposure.
         toneMappingExposure: high ? 0.8 : 0.95,

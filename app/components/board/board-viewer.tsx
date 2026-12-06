@@ -149,9 +149,11 @@ export function BoardViewer({
   const [painted, setPainted] = React.useState(false);
   // Sharp unless the device is plainly not up to it, or the learner says.
   const tier = React.useMemo(() => tierFor(quality, device), [quality, device]);
+  // A phone that is only just up to it (`deviceClass` "mid") starts a step
+  // down the ladder.
   const rung = React.useMemo(
-    () => (state === "ok" ? startRung(quality, tier) : 0),
-    [state, quality, tier],
+    () => (state === "ok" ? startRung(quality, tier, device) : 0),
+    [state, quality, tier, device],
   );
   // A failed download is asked for again from scratch: `lazy` remembers a
   // failure, so each go gets a new one.

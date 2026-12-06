@@ -2,14 +2,22 @@ import { describe, expect, it } from "vitest";
 
 import { fullBoardSvg, laneNumbers } from "./full-board";
 import {
+  deviceClass,
+  floorRung,
   isWeakGpu,
   LADDER,
+  MID_RUNG,
   newPace,
   paceFrame,
   parseRung,
   PIXEL_BUDGET,
   pixelRatio,
   rungAt,
+  SCENE_LADDER,
+  sceneRungAt,
+  sceneRungFromBoard,
+  sceneStartFrom,
+  sceneStepDown,
   SLOW_FRAME,
   stepDown,
   tierFor,
@@ -45,12 +53,57 @@ describe("the picture a device starts on", () => {
   it("does not mistake a current chip for an old one", () => {
     expect(isWeakGpu("Adreno (TM) 308")).toBe(true);
     expect(isWeakGpu("Adreno (TM) 610")).toBe(false);
+    expect(isWeakGpu("Adreno (TM) 618")).toBe(false);
     expect(isWeakGpu("Mali-G52 MC2")).toBe(false);
+    expect(isWeakGpu("Mali-G57 MC2")).toBe(false);
+    expect(isWeakGpu("Mali-G76 MC4")).toBe(false);
     expect(isWeakGpu("Mali-T720")).toBe(true);
     expect(isWeakGpu("Mali-T880")).toBe(false);
     expect(isWeakGpu("PowerVR SGX 544MP")).toBe(true);
-    expect(isWeakGpu("PowerVR Rogue GE8320")).toBe(false);
+    expect(isWeakGpu("PowerVR B-Series BXM-8-256")).toBe(false);
     expect(isWeakGpu(undefined)).toBe(false);
+  });
+
+  it("knows the entry chips of the cheapest phones (Tecno, Infinix, itel)", () => {
+    for (const chip of [
+      "PowerVR Rogue GE8320",
+      "PowerVR Rogue GE8322",
+      "PowerVR Rogue GE8300",
+      "Mali-G51",
+      "Mali-G52 MC1",
+      "Mali-G57 MC1",
+      "Adreno (TM) 505",
+      "Adreno (TM) 506",
+      "Adreno (TM) 508",
+      "Adreno (TM) 509",
+      "Adreno (TM) 510",
+      "Adreno (TM) 512",
+      "ANGLE (Qualcomm, Adreno (TM) 506, OpenGL ES 3.2)",
+    ]) {
+      expect(isWeakGpu(chip), chip).toBe(true);
+      expect(tierFor("auto", { memory: 4, cores: 8, renderer: chip })).toBe(
+        "low",
+      );
+    }
+    // Not their bigger brothers.
+    expect(isWeakGpu("Adreno (TM) 530")).toBe(false);
+    expect(isWeakGpu("Adreno (TM) 5100")).toBe(false);
+  });
+
+  it("starts a phone that is only just up to it a step down", () => {
+    expect(deviceClass({ memory: 4, cores: 8 })).toBe("mid");
+    expect(deviceClass({ memory: 8, renderer: "Mali-G52 MC2" })).toBe("mid");
+    expect(deviceClass({ memory: 8, renderer: "Mali-G57 MC2" })).toBe("mid");
+    expect(deviceClass({ memory: 8, renderer: "Adreno (TM) 610" })).toBe("mid");
+    expect(deviceClass({ memory: 8, cores: 8 })).toBe("high");
+    expect(deviceClass({ cores: 6, renderer: "Apple GPU" })).toBe("high");
+    expect(deviceClass({ memory: 2 })).toBe("low");
+    // The full picture, from its second step; never when asked for "Sharp".
+    expect(tierFor("auto", { memory: 4 })).toBe("high");
+    expect(floorRung("auto", { memory: 4 })).toBe(MID_RUNG);
+    expect(floorRung("high", { memory: 4 })).toBe(0);
+    expect(floorRung("auto", { memory: 8 })).toBe(0);
+    expect(rungAt("high", MID_RUNG).shadow).toBeLessThan(2048);
   });
 });
 
@@ -80,8 +133,9 @@ describe("how sharp the scene is drawn", () => {
     );
   });
 
-  it("draws the lighter picture sharper than one pixel per pixel", () => {
-    expect(pixelRatio(rungAt("low", 0), phone)).toBe(1.5);
+  it("draws the lighter picture at most 1.25 pixels per pixel", () => {
+    expect(pixelRatio(rungAt("low", 0), phone)).toBe(1.25);
+    expect(Math.max(...LADDER.low.map((s) => s.dpr))).toBeLessThanOrEqual(1.25);
   });
 });
 
@@ -116,7 +170,9 @@ describe("the ladder", () => {
     expect(stepDown("high", LADDER.high.length - 1, screen)).toBe(
       LADDER.high.length - 1,
     );
-    expect(stepDown("low", 2, screen)).toBe(2);
+    expect(stepDown("low", LADDER.low.length - 1, screen)).toBe(
+      LADDER.low.length - 1,
+    );
     // A 1x screen has no sharpness left to give on the lighter picture.
     expect(stepDown("low", 0, { native: 1, width: 800, height: 600 })).toBe(0);
   });
@@ -182,6 +238,76 @@ describe("remembering where a device settled", () => {
     expect(parseRung(saved({ rung: 99 }), "high", now)).toBe(
       LADDER.high.length - 1,
     );
+  });
+});
+
+describe("a lesson scene's ladder", () => {
+  const now = 1_800_000_000_000;
+  const at = (tier: string, rung: number) =>
+    JSON.stringify({ tier, rung, at: now - 1000 });
+
+  it("gives up shadows, then the sky's picture, then sharpness", () => {
+    for (const steps of Object.values(SCENE_LADDER)) {
+      for (let i = 1; i < steps.length; i += 1) {
+        const was = steps[i - 1]!;
+        const now = steps[i]!;
+        expect(now.shadow).toBeLessThanOrEqual(was.shadow);
+        expect(Number(now.sky)).toBeLessThanOrEqual(Number(was.sky));
+        expect(now.dpr).toBeLessThanOrEqual(was.dpr);
+        if (now.dpr < was.dpr) expect(was.shadow === 0 && !was.sky).toBe(true);
+        if (now.sky !== was.sky) expect(was.shadow).toBe(0);
+      }
+    }
+    expect(SCENE_LADDER.low[0]!.dpr).toBeLessThanOrEqual(1.25);
+  });
+
+  it("steps one at a time and stops at the bottom", () => {
+    expect(sceneStepDown("high", 0)).toBe(1);
+    const last = SCENE_LADDER.high.length - 1;
+    expect(sceneStepDown("high", last)).toBe(last);
+    expect(sceneRungAt("high", 99)).toEqual(SCENE_LADDER.high[last]);
+  });
+
+  it("starts where the board settled", () => {
+    expect(sceneRungFromBoard("high", 0)).toBe(0);
+    expect(sceneRungAt("high", sceneRungFromBoard("high", 1)).shadow).toBe(
+      1024,
+    );
+    expect(sceneRungAt("high", sceneRungFromBoard("high", 2)).shadow).toBe(0);
+    const soft = sceneRungAt("high", sceneRungFromBoard("high", 4));
+    expect(soft.sky).toBe(false);
+    expect(soft.dpr).toBeLessThan(1.75);
+    expect(sceneRungFromBoard("low", 1)).toBe(1);
+  });
+
+  it("starts at the lowest of the scenes', the board's and the floor", () => {
+    const none = { board: null, scene: null };
+    expect(sceneStartFrom("high", { memory: 8 }, none, now)).toBe(0);
+    expect(sceneStartFrom("high", { memory: 4 }, none, now)).toBe(MID_RUNG);
+    expect(
+      sceneStartFrom(
+        "high",
+        { memory: 8 },
+        { board: at("high", 2), scene: at("high", 1) },
+        now,
+      ),
+    ).toBe(2);
+    expect(
+      sceneStartFrom(
+        "high",
+        { memory: 8 },
+        { board: null, scene: at("high", 3) },
+        now,
+      ),
+    ).toBe(3);
+    expect(
+      sceneStartFrom(
+        "low",
+        { memory: 2 },
+        { board: null, scene: at("low", 7) },
+        now,
+      ),
+    ).toBe(SCENE_LADDER.low.length - 1);
   });
 });
 
