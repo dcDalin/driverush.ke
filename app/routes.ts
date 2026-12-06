@@ -363,6 +363,7 @@ export default [
   // password, Google's return trip, signing out, then the profile's first
   // questions (/welcome). Server actions; outside the site's frame.
   route("sign-in", "routes/auth/sign-in.tsx"),
+  route("sign-in/two-step", "routes/auth/two-step.tsx"),
   route("sign-up", "routes/auth/sign-up.tsx"),
   route("sign-up/confirm", "routes/auth/sign-up-confirm.tsx"),
   route("forgot-password", "routes/auth/forgot-password.tsx"),

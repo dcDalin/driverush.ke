@@ -12,6 +12,7 @@ import postgres from "postgres";
 
 import type { Database } from "~/database/types";
 
+import { completeTwoStep } from "../../test/support/two-step";
 import { LOCAL_DB_URL } from "../seed.config";
 
 export const LOCAL_API_URL = "http://127.0.0.1:54721";
@@ -89,8 +90,9 @@ const sessions = new Map<string, Client>();
 
 /**
  * Signs in with a password, as a person would in the app, so the RPCs run
- * with that person's rights and their own guards. A password session is also
- * one DriveRush staff roles count on (private.signed_in_for_staff).
+ * with that person's rights and their own guards. Staff then give their
+ * authenticator code, the session DriveRush staff roles count on
+ * (private.signed_in_for_staff).
  */
 export async function signInAs(email: string, password = DEMO_PASSWORD) {
   const known = sessions.get(email);
@@ -98,6 +100,8 @@ export async function signInAs(email: string, password = DEMO_PASSWORD) {
   const client = anonClient();
   const { error } = await client.auth.signInWithPassword({ email, password });
   if (error) throw new Error(`Sign-in as ${email} failed: ${error.message}`);
+  // Staff give their authenticator code too, or their role does not count.
+  await completeTwoStep(client);
   sessions.set(email, client);
   return client;
 }

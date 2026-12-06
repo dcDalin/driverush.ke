@@ -1,7 +1,9 @@
 /**
  * The console's frame, around every page under `/console`: DriveRush staff
- * (su and admin, on a password or Google session) get the side menu and the
- * page; anyone else gets the reason, and a way to sign in where that helps.
+ * (su and admin, on a password or Google session and its authenticator
+ * code) get the side menu and the page; staff still to give the code go to
+ * `/sign-in/two-step`; anyone else gets the reason, and a way to sign in
+ * where that helps.
  *
  *   /console                    Overview: what needs you, the numbers
  *   /console/schools            every school (search, filters, pages)
@@ -17,13 +19,14 @@
  * A change anywhere in the console revalidates every open console page.
  */
 import type * as React from "react";
-import { data, Outlet } from "react-router";
+import { data, Outlet, redirect } from "react-router";
 
 import { SiteFrame } from "~/components/brand/site-frame";
 import { ConsoleShell } from "~/components/console/shell";
 import { FrameError } from "~/components/school/frame-error";
 import { NeedsSignIn, NothingHere } from "~/components/school/signed-out";
 import { listBankRequests } from "~/database/billing/school";
+import { twoStepHref } from "~/lib/auth/hrefs";
 import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient, requireStaff } from "~/lib/auth/require.server";
 import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
@@ -55,10 +58,17 @@ export const middleware: Route.MiddlewareFunction[] = [
   consoleGateMiddleware,
 ];
 
-export async function loader({ request, context: router }: Route.LoaderArgs) {
+export async function loader({
+  request,
+  url,
+  context: router,
+}: Route.LoaderArgs) {
   const context = await getRequestClient(request);
   const gate = consoleGateOf(router);
   const { headers } = context;
+  // Staff who have not given their authenticator code give it first.
+  if (!gate.ok && gate.state === "two-step")
+    throw redirect(twoStepHref(url.pathname + url.search), { headers });
   if (!gate.ok) return data({ state: gate.state }, { headers });
   // A failed count drops the badge, never the console.
   const banks = await oncePerRequest(request, "bank-requests", () =>

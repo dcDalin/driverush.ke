@@ -60,6 +60,14 @@ export type ForgotPasswordFormSchemaTypes = z.input<
 
 export const ResetPasswordFormSchema = PasswordResetSchema.extend({
   next: Next,
+  // Staff with an authenticator (owner, 2026-12-06): its code, asked once
+  // the emailed one has been taken ("two-step"), before the password is set.
+  stage: z.enum(["code", "two-step"]).default("code"),
+  authCode: z
+    .string()
+    .transform((value) => value.replace(/\D/g, ""))
+    .pipe(z.string().length(6, "The code has 6 digits.").or(z.literal("")))
+    .optional(),
 });
 export type ResetPasswordFormSchemaTypes = z.input<
   typeof ResetPasswordFormSchema
@@ -72,3 +80,12 @@ export const ChangePasswordSchema = z.object({
   password: NewPasswordSchema,
 });
 export type ChangePasswordSchemaTypes = z.input<typeof ChangePasswordSchema>;
+
+// Two-step sign-in for staff (owner, 2026-12-06): the authenticator's code,
+// for the one being set up (`factorId`) or the one already there.
+export const TwoStepFormSchema = VerifyEmailCodeSchema.extend({
+  intent: z.literal("verify"),
+  factorId: z.uuid().optional().or(z.literal("")),
+  next: Next,
+});
+export type TwoStepFormSchemaTypes = z.input<typeof TwoStepFormSchema>;

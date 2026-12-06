@@ -334,9 +334,13 @@ uri = "pg-functions://postgres/public/custom_access_token_hook"
 [auth.mfa]
 max_enrolled_factors = 10
 
+# Two-step sign-in for DriveRush staff (owner, 2026-12-06): a code from an
+# authenticator app after the password or Google. A staff role counts only
+# on such a session (aal2: private.signed_in_for_staff and the access-token
+# hook). Learners and schools never see it.
 [auth.mfa.totp]
-enroll_enabled = false
-verify_enabled = false
+enroll_enabled = true
+verify_enabled = true
 
 [auth.mfa.phone]
 enroll_enabled = false

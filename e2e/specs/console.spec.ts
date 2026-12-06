@@ -1,4 +1,10 @@
-import { resetPassword, signInWithPassword } from "../support/flows";
+import { LOCAL_STAFF_TOTP_SECRET, totpCode } from "../../test/support/totp";
+import {
+  DEMO_PASSWORD,
+  ready,
+  resetPassword,
+  signInWithPassword,
+} from "../support/flows";
 import { expect, say, test } from "../support/teach";
 
 test("DriveRush staff create a school for an owner who has not signed up", async ({
@@ -85,13 +91,40 @@ test("staff who reset their password are signed in with it, and the console open
   await say(
     page,
     "DriveRush staff",
-    "Sets a new password with an emailed code: signed in with the password itself (owner, 2026-12-04), so the console opens",
+    "Sets a new password with an emailed code: signed in with the password itself (owner, 2026-12-04), then their authenticator code, so the console opens",
   );
   await page.goto("/console");
   await expect(
     page.getByRole("heading", { name: "Sign in again" }),
   ).toHaveCount(0);
   await expect(page).toHaveURL(/\/console$/);
+});
+
+test("staff give their authenticator code before the console opens", async ({
+  page,
+}) => {
+  await page.goto("/guides");
+  await page.goto("/sign-in?next=%2Fconsole");
+  await ready(page);
+  await page.getByLabel("Email").fill("su@driverush.test");
+  await page.getByLabel("Password", { exact: true }).fill(DEMO_PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await say(
+    page,
+    "DriveRush su",
+    "A password alone does not open the console: the code from the authenticator app comes next (owner, 2026-12-06)",
+  );
+  await expect(page).toHaveURL(/\/sign-in\/two-step\?next=%2Fconsole$/);
+  await ready(page);
+  await page.getByLabel("Code").fill("000000");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByText(/That code is wrong/)).toBeVisible();
+
+  await page.getByLabel("Code").fill("");
+  await page.getByLabel("Code").fill(totpCode(LOCAL_STAFF_TOTP_SECRET));
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page).toHaveURL(/\/console$/);
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
 });
 
 test("staff help a school from the console, never from its dashboard", async ({

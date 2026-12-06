@@ -20,7 +20,7 @@
 -- ===================================================
 begin;
 
-select plan(51);
+select plan(57);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -233,6 +233,21 @@ select is(tests.claims_for(pg_temp.w('su')::uuid, 'oauth') ->> 'user_role', 'dri
   '...and on a Google session');
 select isnt(tests.claims_for(pg_temp.w('su')::uuid, 'otp') ->> 'user_role', 'driverush_su',
   '...but not on an emailed-code session');
+
+-- ── Two-step sign-in (owner, 2026-12-06) ───────────────────────────────
+select is(tests.claims_for(pg_temp.w('su')::uuid, 'password', 'aal1') ->> 'user_role', 'user',
+  'staff on a password session before their authenticator code are a plain user');
+select is(tests.claims_for(pg_temp.w('su')::uuid, 'oauth', 'aal1') ->> 'user_role', 'user',
+  '...as on a Google session before it');
+select is(tests.claims_for(pg_temp.w('su')::uuid, 'otp', 'aal2') ->> 'user_role', 'user',
+  '...and an emailed code is never a first step, even with a second');
+select is(tests.value_as('aal1:' || pg_temp.w('su'), 'select private.is_staff()::text'), 'false',
+  'the database does not count su as staff before the code');
+select is(tests.value_as(pg_temp.w('su'), 'select private.is_staff()::text'), 'true',
+  '...and does after it');
+select is(tests.sqlstate_as('aal1:' || pg_temp.w('su'),
+  $$select public.admin_set_plan_price('learner_pass', 1000)$$),
+  '42501', 'a price change is refused before the code');
 
 select * from finish();
 rollback;

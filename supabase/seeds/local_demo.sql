@@ -2,8 +2,10 @@
 -- Local demo data (CLI stacks only)
 -- ===================================================
 -- Two schools with branches, owners and admins, and learners in each state.
--- Every account's password is `driverush-local-1`. Refuses to do anything
--- unless private.is_local_stack(), so a hosted database never gets it.
+-- Every account's password is `driverush-local-1`; the two staff also take
+-- an authenticator code from the secret DRIVERUSHLOCALSTAFFTWOSTEP234567.
+-- Refuses to do anything unless private.is_local_stack(), so a hosted
+-- database never gets it.
 --
 --   su@driverush.test              DriveRush su
 --   admin@driverush.test           DriveRush admin
@@ -135,6 +137,15 @@ begin
   select id, 'driverush_su' from auth.users where email = 'su@driverush.test';
   insert into public.user_roles (user_id, role)
   select id, 'driverush_admin' from auth.users where email = 'admin@driverush.test';
+
+  -- Two-step sign-in (owner, 2026-12-06): staff roles count only after an
+  -- authenticator code. Both demo staff have one, on the local-only secret
+  -- the tests make codes from (test/support/totp.ts, LOCAL_STAFF_TOTP_SECRET).
+  insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+  select gen_random_uuid(), u.id, 'Local authenticator', 'totp', 'verified',
+         'DRIVERUSHLOCALSTAFFTWOSTEP234567', now(), now()
+    from auth.users as u
+   where u.email in ('su@driverush.test', 'admin@driverush.test');
 
   insert into public.learner_subscriptions (user_id, track_id, plan_id, starts_at, ends_at, source)
   select v_dan, private.ensure_own_track(v_dan), p.id, now(), now() + interval '1 month', 'grant'

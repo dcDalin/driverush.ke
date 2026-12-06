@@ -6,11 +6,13 @@
  */
 import { createCookie, redirect } from "react-router";
 
+import { holdsStaffRole } from "~/database/auth/held-role";
+import { twoStepState } from "~/database/auth/two-step";
 import { getMyProfile } from "~/database/profiles/profile";
 import type { TypedSupabaseClient } from "~/database/types";
 import { getServerEnv } from "~/lib/env/env.server";
 
-import { welcomeHref } from "./hrefs";
+import { twoStepHref, welcomeHref } from "./hrefs";
 import { getRequestClient } from "./require.server";
 import { safeNext } from "./safe-next";
 
@@ -31,7 +33,18 @@ export async function nextAfterSignIn(
 ) {
   const to = afterSignIn(next);
   const profile = await getMyProfile(supabase).catch(() => null);
+  // DriveRush staff give their authenticator code first (owner, 2026-12-06:
+  // two-step sign-in), or their role does not count.
+  if (profile && (await needsTwoStep(supabase, profile.id)))
+    return twoStepHref(to);
   return profile && !profile.onboarded ? welcomeHref(to) : to;
+}
+
+async function needsTwoStep(supabase: TypedSupabaseClient, userId: string) {
+  if (!(await holdsStaffRole(supabase, userId).catch(() => false)))
+    return false;
+  const state = await twoStepState(supabase).catch(() => "done" as const);
+  return state === "verify" || state === "enrol";
 }
 
 /**

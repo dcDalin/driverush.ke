@@ -13,6 +13,7 @@ import { consoleGateMiddleware } from "~/lib/console/gate.server";
 import { type Settled, unwrap } from "~/lib/stream";
 
 import { onboard, SEED_PASSWORD, serviceClient } from "../db/helpers";
+import { completeTwoStep } from "../support/two-step";
 
 export async function signInCookies(
   email: string,
@@ -33,6 +34,9 @@ export async function signInCookies(
   });
   const { error } = await client.auth.signInWithPassword({ email, password });
   if (error) throw error;
+  // Staff give their authenticator code too (two-step sign-in): the jar
+  // then holds the aal2 session.
+  await completeTwoStep(client);
   return [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
 }
 

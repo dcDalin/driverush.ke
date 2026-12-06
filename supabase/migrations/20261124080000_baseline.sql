@@ -79,8 +79,11 @@ comment on function private.is_local_stack() is
 -- ===================================================
 -- Whether the caller's session signed in a way a DriveRush su or admin role
 -- counts on: a password, or Google (owner, 2026-11-28: Google proves the
--- account at least as well as a password). An emailed one-time code, which
--- is also what a password reset signs in with, plays as a plain learner.
+-- account at least as well as a password), and then the code from their
+-- authenticator app (owner, 2026-12-06: two-step sign-in for staff; the
+-- session's `aal` is aal2). An emailed one-time code, which is also what a
+-- password reset signs in with, plays as a plain learner, as does a
+-- password or Google session before its second step.
 -- Reads the token's `amr`, which Supabase Auth keeps through a refresh;
 -- `oauth` is any OAuth provider, and Google is the only one turned on
 -- (config.toml). custom_access_token_hook applies the same rule to the
@@ -104,14 +107,15 @@ as $$
              end
            ) as m
      where m ->> 'method' in ('password', 'oauth')
-  );
+  )
+  and coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2';
 $$;
 
 revoke all on function private.signed_in_for_staff() from public;
 grant execute on function private.signed_in_for_staff() to service_role;
 
 comment on function private.signed_in_for_staff() is
-  'Whether the caller''s session signed in with a password or Google. A DriveRush console role counts only on such a session.';
+  'Whether the caller''s session signed in with a password or Google, then a second step (aal2). A DriveRush console role counts only on such a session.';
 
 -- ── supabase/schemas/_private/set_updated_at.sql
 -- ===================================================
@@ -3293,8 +3297,9 @@ comment on function private.is_su() is
 -- ===================================================
 -- Supabase Auth runs this before it issues a token. It writes the highest
 -- platform role the account holds into the user_role claim, downgraded to
--- `user` unless the session signed in with a password or Google
--- (private.signed_in_for_staff has the same rule), so an emailed code never
+-- `user` unless the session signed in with a password or Google and then
+-- its second step, an authenticator code (aal2; private.signed_in_for_staff
+-- has the same rule), so an emailed code never
 -- carries a console role. The claim is for the app's
 -- routing only; the database checks user_roles itself (private.is_staff).
 --
@@ -3332,7 +3337,9 @@ begin
                 end
               ) as m
         where m ->> 'method' in ('password', 'oauth')
-     ) then
+     )
+     -- Then the second step (owner, 2026-12-06): an authenticator code.
+     or coalesce(v_claims ->> 'aal', 'aal1') <> 'aal2' then
     v_role := 'user';
   end if;
 
@@ -3347,7 +3354,7 @@ grant usage on schema public to supabase_auth_admin;
 grant execute on function public.custom_access_token_hook(jsonb) to supabase_auth_admin;
 
 comment on function public.custom_access_token_hook(jsonb) is
-  'Supabase Auth hook: adds the highest platform role as user_role (console roles only on a password or Google session).';
+  'Supabase Auth hook: adds the highest platform role as user_role (console roles only on a password or Google session with its second step).';
 
 -- ── supabase/schemas/schools/functions/school_access.sql
 -- ===================================================
@@ -18044,57 +18051,66 @@ as $$
   );
 $$;
 
--- The query of everyone listed on one board, as SQL text for the callers
--- below to run: one row per learner (user_id, points, changed_at), with
--- points above zero, onboarded, never DriveRush staff, and with a school
--- only its current students. $1 is the time (the week it falls in), $2 the
--- school or null. Built per board and period so each reads its own points
--- index (learner_points_*_idx, learner_points_week_*_idx): callers take the
--- top rows in points order, or count above a score, and never rank everyone
--- (owner, 2026-12-06: the boards must not grow with the number of learners).
+-- Everyone listed on every board, one branch per board and period: points
+-- above zero, onboarded, never DriveRush staff. Callers filter by board and
+-- period (and the week), so the planner keeps one branch and reads it off
+-- its points index (learner_points_*_idx, learner_points_week_*_idx) in
+-- points order: the top is a limit, a rank a count above a score, and
+-- nobody is ever ranked against everyone (owner, 2026-12-06: the boards must
+-- not grow with the number of learners). A school's board adds its own
+-- filter (its current students).
+--
+-- Access:  service_role (read inside the owner-rights functions below)
+-- Callers: private.leaderboard, private.leaderboard_standing
+create or replace view private.leaderboard_scores as
+  select s.board, s.period, s.week_start, s.user_id, s.points, s.changed_at
+    from (
+      select 'board'::text as board, 'all'::text as period, null::date as week_start,
+             p.user_id, p.board_points as points, p.changed_at
+        from public.learner_points as p where p.board_points > 0
+      union all
+      select 'theory', 'all', null, p.user_id, p.theory_points, p.changed_at
+        from public.learner_points as p where p.theory_points > 0
+      union all
+      select 'all', 'all', null, p.user_id, p.total_points, p.changed_at
+        from public.learner_points as p where p.total_points > 0
+      union all
+      select 'board', 'week', w.week_start, w.user_id, w.board_gain, w.changed_at
+        from public.learner_points_week as w where w.board_gain > 0
+      union all
+      select 'theory', 'week', w.week_start, w.user_id, w.theory_gain, w.changed_at
+        from public.learner_points_week as w where w.theory_gain > 0
+      union all
+      select 'all', 'week', w.week_start, w.user_id, w.total_gain, w.changed_at
+        from public.learner_points_week as w where w.total_gain > 0
+    ) as s
+   where exists (select 1 from public.profiles as pr
+                  where pr.id = s.user_id and pr.onboarded_at is not null)
+     and not exists (select 1 from public.user_roles as r
+                      where r.user_id = s.user_id
+                        and r.role in ('driverush_su', 'driverush_admin'));
+
+revoke all on private.leaderboard_scores from public, anon, authenticated;
+grant select on private.leaderboard_scores to service_role;
+
+comment on view private.leaderboard_scores is
+  'Everyone listed on every leaderboard (board, theory, both; all time or a week), read off the points indexes.';
+
+-- Whether a learner is on a school's board: one of its current students
+-- (an active link, its pass running or ended less than 30 days ago).
 --
 -- Access:  service_role
--- Guard:   none (returns SQL text; the board and period are checked words)
+-- Guard:   none (the grant is the gate)
 -- Callers: private.leaderboard, private.leaderboard_standing
-create or replace function private.leaderboard_scores_sql(p_board text, p_period text, p_school boolean)
-returns text
-language plpgsql
-immutable
+create or replace function private.on_school_board(p_user uuid, p_school_id uuid, p_now timestamptz)
+returns boolean
+language sql
+stable
 set search_path = ''
 as $$
-declare
-  v_col text;
-  v_from text;
-begin
-  if p_board is null or p_board not in ('board', 'theory', 'all')
-     or p_period is null or p_period not in ('week', 'all') then
-    raise exception 'bad_board' using errcode = 'P0001';
-  end if;
-  if p_period = 'all' then
-    v_col := case p_board when 'all' then 'total_points' else p_board || '_points' end;
-    v_from := 'public.learner_points as p';
-  else
-    v_col := case p_board when 'all' then 'total_gain' else p_board || '_gain' end;
-    v_from := 'public.learner_points_week as p';
-  end if;
-  return format(
-    $q$select p.user_id, p.%1$I as points, p.changed_at
-         from %2$s
-        where p.%1$I > 0%3$s
-          and exists (select 1 from public.profiles as pr
-                       where pr.id = p.user_id and pr.onboarded_at is not null)
-          and not exists (select 1 from public.user_roles as r
-                           where r.user_id = p.user_id
-                             and r.role in ('driverush_su', 'driverush_admin'))%4$s$q$,
-    v_col,
-    v_from,
-    case when p_period = 'week' then ' and p.week_start = private.points_week($1)' else '' end,
-    case when p_school then $s$
-          and exists (select 1 from public.school_student_links as l
-                       where l.user_id = p.user_id and l.school_id = $2 and l.status = 'active'
-                         and private.link_is_current(l.status, l.expires_at, l.pass_ends_at, $1))$s$
-         else '' end);
-end;
+  select exists (select 1 from public.school_student_links as l
+                  where l.user_id = p_user and l.school_id = p_school_id and l.status = 'active'
+                    and private.link_is_current(l.status, l.expires_at, l.pass_ends_at, p_now));
 $$;
 
 -- Where one learner stands on one board: whether they are listed, their
@@ -18116,26 +18132,45 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_sql text := private.leaderboard_scores_sql(p_board, p_period, p_school_id is not null);
+  v_week date := private.points_week(p_now);
   v_points integer;
   v_above integer;
   v_next integer;
   v_next_above integer;
   v_entrants integer;
 begin
-  execute format('select s.points from (%s) as s where s.user_id = $3', v_sql)
-    into v_points using p_now, p_school_id, p_user;
-  execute format('select count(*)::integer from (%s) as s', v_sql)
-    into v_entrants using p_now, p_school_id;
+  if p_board is null or p_board not in ('board', 'theory', 'all')
+     or p_period is null or p_period not in ('week', 'all') then
+    raise exception 'bad_board' using errcode = 'P0001';
+  end if;
+  select s.points into v_points
+    from private.leaderboard_scores as s
+   where s.board = p_board and s.period = p_period
+     and (p_period = 'all' or s.week_start = v_week)
+     and s.user_id = p_user
+     and (p_school_id is null or private.on_school_board(s.user_id, p_school_id, p_now));
+  select count(*)::integer into v_entrants
+    from private.leaderboard_scores as s
+   where s.board = p_board and s.period = p_period
+     and (p_period = 'all' or s.week_start = v_week)
+     and (p_school_id is null or private.on_school_board(s.user_id, p_school_id, p_now));
   if v_points is null then
     return query select false, null::integer, null::integer, null::integer, null::integer, v_entrants;
     return;
   end if;
-  execute format('select count(*)::integer, min(s.points) from (%s) as s where s.points > $3', v_sql)
-    into v_above, v_next using p_now, p_school_id, v_points;
+  select count(*)::integer, min(s.points) into v_above, v_next
+    from private.leaderboard_scores as s
+   where s.board = p_board and s.period = p_period
+     and (p_period = 'all' or s.week_start = v_week)
+     and s.points > v_points
+     and (p_school_id is null or private.on_school_board(s.user_id, p_school_id, p_now));
   if v_next is not null then
-    execute format('select count(*)::integer from (%s) as s where s.points > $3', v_sql)
-      into v_next_above using p_now, p_school_id, v_next;
+    select count(*)::integer into v_next_above
+      from private.leaderboard_scores as s
+     where s.board = p_board and s.period = p_period
+       and (p_period = 'all' or s.week_start = v_week)
+       and s.points > v_next
+       and (p_school_id is null or private.on_school_board(s.user_id, p_school_id, p_now));
   end if;
   return query select true, v_points, v_above + 1, v_next, v_next_above + 1, v_entrants;
 end;
@@ -18204,33 +18239,32 @@ begin
   -- The top in points order straight off the index; ranked among
   -- themselves, which is their rank on the whole board, since everyone with
   -- more points comes before them (ties share a rank: 1, 2, 2, 4).
-  return query execute format(
-    $q$with top as (
-       select s.user_id, s.points, s.changed_at
-         from (%s) as s
-        order by s.points desc, s.changed_at, s.user_id
-        limit $3
-     ),
-     ranked as (
-       select t.user_id, t.points, t.changed_at,
-              (rank() over (order by t.points desc))::integer as rank,
-              pr.username::text as username, pr.is_private, pr.full_name
-         from top as t
-         join public.profiles as pr on pr.id = t.user_id
-     )
-     select r.rank,
-            case when r.is_private and r.user_id <> $4 and not $5
-                 then private.mask_username(r.username) else r.username end,
-            (r.is_private and r.user_id <> $4 and not $5),
-            r.is_private,
-            case when $5 then r.full_name end,
-            (select x.school_name from private.leaderboard_school(r.user_id, $2) as x),
-            r.points,
-            r.user_id = $4
-       from ranked as r
-      order by r.rank, r.changed_at, r.user_id$q$,
-    private.leaderboard_scores_sql(p_board, p_period, p_school_id is not null))
-    using now(), p_school_id, least(greatest(coalesce(p_limit, 50), 1), 100), auth.uid(), v_sees_all;
+  return query
+    with top as (
+      select s.user_id, s.points, s.changed_at
+        from private.leaderboard_scores as s
+       where s.board = p_board and s.period = p_period
+         and (p_period = 'all' or s.week_start = private.points_week(now()))
+         and (p_school_id is null or private.on_school_board(s.user_id, p_school_id, now()))
+       order by s.points desc, s.changed_at, s.user_id
+       limit least(greatest(coalesce(p_limit, 50), 1), 100)
+    ),
+    ranked as (
+      select t.user_id, t.points, t.changed_at,
+             (rank() over (order by t.points desc))::integer as rank,
+             pr.username::text as username, pr.is_private, pr.full_name,
+             (pr.is_private and t.user_id <> auth.uid() and not v_sees_all) as masked
+        from top as t
+        join public.profiles as pr on pr.id = t.user_id
+    )
+    select r.rank,
+           case when r.masked then private.mask_username(r.username) else r.username end,
+           r.masked, r.is_private,
+           case when v_sees_all then r.full_name end,
+           (select x.school_name from private.leaderboard_school(r.user_id, p_school_id) as x),
+           r.points, r.user_id = auth.uid()
+      from ranked as r
+     order by r.rank, r.changed_at, r.user_id;
 end;
 $$;
 
@@ -18361,7 +18395,7 @@ as $$
 $$;
 
 revoke all on function private.can_read_school_board(uuid, timestamptz) from public;
-revoke all on function private.leaderboard_scores_sql(text, text, boolean) from public;
+revoke all on function private.on_school_board(uuid, uuid, timestamptz) from public;
 revoke all on function private.leaderboard_standing(uuid, text, text, uuid, timestamptz) from public;
 revoke all on function private.leaderboard_school(uuid, uuid, timestamptz) from public;
 revoke all on function private.leaderboard(text, text, uuid, integer) from public;
@@ -18371,7 +18405,7 @@ revoke all on function public.my_leaderboard_rank(text, text, uuid) from public;
 revoke all on function private.my_leaderboard_school() from public;
 revoke all on function public.my_leaderboard_school() from public;
 grant execute on function private.can_read_school_board(uuid, timestamptz) to service_role;
-grant execute on function private.leaderboard_scores_sql(text, text, boolean) to service_role;
+grant execute on function private.on_school_board(uuid, uuid, timestamptz) to service_role;
 grant execute on function private.leaderboard_standing(uuid, text, text, uuid, timestamptz) to service_role;
 grant execute on function private.leaderboard_school(uuid, uuid, timestamptz) to service_role;
 grant execute on function private.leaderboard(text, text, uuid, integer) to service_role;
@@ -18383,8 +18417,8 @@ grant execute on function public.my_leaderboard_school() to service_role;
 
 comment on function private.can_read_school_board(uuid, timestamptz) is
   'Whether the caller may look at a school''s leaderboard: staff, its owner or admins, its current students.';
-comment on function private.leaderboard_scores_sql(text, text, boolean) is
-  'The query of everyone listed on one leaderboard, as SQL text, read off its points index.';
+comment on function private.on_school_board(uuid, uuid, timestamptz) is
+  'Whether a learner is on a school''s leaderboard: one of its current students.';
 comment on function private.leaderboard_standing(uuid, text, text, uuid, timestamptz) is
   'Where one learner stands on one leaderboard: listed, points, rank, the next score up, how many listed.';
 comment on function private.leaderboard_school(uuid, uuid, timestamptz) is

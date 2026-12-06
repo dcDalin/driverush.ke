@@ -42,6 +42,7 @@
  *                                 without it they are @staging.driverush.test
  *                                 (no mail is delivered).
  */
+import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -51,6 +52,7 @@ import sharp from "sharp";
 
 import type { Database } from "~/database/types";
 
+import { totpCode } from "../test/support/totp";
 import { type UploadCount, uploadLivery, uploadLogos } from "./src/media";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -189,6 +191,7 @@ async function main() {
     }
     await seed(sql, service, s);
   } finally {
+    await removeSeedFactors(sql).catch(() => {});
     await sql.end();
   }
 }
@@ -213,7 +216,7 @@ async function seed(
   service: Client,
   s: Awaited<ReturnType<typeof settings>>,
 ) {
-  const signIn = signer(s);
+  const signIn = signer(s, sql);
 
   // The course catalog first (the deploy loads it too; a reset empties it).
   const catalog = JSON.parse(
@@ -418,7 +421,7 @@ async function account(service: Client, email: string, password: string) {
   }
 }
 
-function signer(s: Awaited<ReturnType<typeof settings>>) {
+function signer(s: Awaited<ReturnType<typeof settings>>, sql: postgres.Sql) {
   const sessions = new Map<string, Client>();
   return async (email: string) => {
     const known = sessions.get(email);
@@ -426,14 +429,60 @@ function signer(s: Awaited<ReturnType<typeof settings>>) {
     const client = createClient<Database>(s.url, s.publishableKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { error } = await client.auth.signInWithPassword({
+    const { data, error } = await client.auth.signInWithPassword({
       email,
       password: s.password,
     });
     if (error) throw new Error(`Sign-in as ${email}: ${error.message}`);
+    await seedSecondStep(sql, client, data.user.id);
     sessions.set(email, client);
     return client;
   };
+}
+
+/** The seed's own authenticator factors, taken out when the run ends. */
+const seedFactors: string[] = [];
+
+/**
+ * Staff take a second step (owner, 2026-12-06: an authenticator code), or
+ * their role does not count. The seed is no person with a phone: for a
+ * staff persona it adds a factor of its own on a fresh random secret, gives
+ * its code once, and takes the factor out at the end of the run
+ * (`removeSeedFactors`), so no secret anyone knows stays on staging. The
+ * persona's own authenticator, set up on the site, is left alone.
+ */
+async function seedSecondStep(
+  sql: postgres.Sql,
+  client: Client,
+  userId: string,
+) {
+  const [staff] = await sql<{ staff: boolean }[]>`
+    select exists (select 1 from public.user_roles
+                    where user_id = ${userId}
+                      and role in ('driverush_su', 'driverush_admin')) as staff`;
+  if (!staff?.staff) return;
+  const secret = randomTotpSecret();
+  const [factor] = await sql<{ id: string }[]>`
+    insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+    values (gen_random_uuid(), ${userId}, ${`Staging seed ${Date.now()}`}, 'totp', 'verified',
+            ${secret}, now(), now())
+    returning id`;
+  seedFactors.push(factor!.id);
+  const { error } = await client.auth.mfa.challengeAndVerify({
+    factorId: factor!.id,
+    code: totpCode(secret),
+  });
+  if (error) throw new Error(`Second step: ${error.message}`);
+}
+
+async function removeSeedFactors(sql: postgres.Sql) {
+  if (seedFactors.length === 0) return;
+  await sql`delete from auth.mfa_factors where id = any(${seedFactors}::uuid[])`;
+}
+
+function randomTotpSecret() {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  return Array.from(randomBytes(32), (b) => alphabet[b % 32] ?? "A").join("");
 }
 
 /** A school with its branches (and, for a live one, profile, logo, owner). */

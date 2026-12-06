@@ -69,21 +69,49 @@ request's client, so the session's cookies go back on the answer, and a
 finished sign-in loads the whole page again at `next` (`redirectDocument`) so
 the browser's Supabase client reads the new session.
 
-| Page               | Does                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------- |
-| `/sign-in`         | Google first, then email and password; an unconfirmed account gets a new code               |
-| `/sign-up`         | Google, or email and password; the code goes to the email                                   |
-| `/sign-up/confirm` | The 6-digit code; "Send a new code"                                                         |
-| `/forgot-password` | Emails a code; says the same whether or not the email has an account                        |
-| `/reset-password`  | The code and the new password in one step, then a password sign-in (staff keep their roles) |
-| `/auth/google`     | Starts Google's round trip on the server (PKCE)                                             |
-| `/auth/callback`   | Swaps Google's code for a session on the server, then `next`                                |
-| `/sign-out`        | Ends the session, then `/`; the phone's progress and saved pages are cleared                |
-| `/welcome`         | Onboarding: name, username, public or private                                               |
+| Page                | Does                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| `/sign-in`          | Google first, then email and password; an unconfirmed account gets a new code               |
+| `/sign-up`          | Google, or email and password; the code goes to the email                                   |
+| `/sign-up/confirm`  | The 6-digit code; "Send a new code"                                                         |
+| `/forgot-password`  | Emails a code; says the same whether or not the email has an account                        |
+| `/reset-password`   | The code and the new password in one step, then a password sign-in (staff keep their roles) |
+| `/sign-in/two-step` | Staff only: the authenticator's 6-digit code, set up first time with a QR code              |
+| `/auth/google`      | Starts Google's round trip on the server (PKCE)                                             |
+| `/auth/callback`    | Swaps Google's code for a session on the server, then `next`                                |
+| `/sign-out`         | Ends the session, then `/`; the phone's progress and saved pages are cleared                |
+| `/welcome`          | Onboarding: name, username, public or private                                               |
 
 The address a code went to rides between pages in a signed, httpOnly cookie
 (`dr_pending_email`, an hour; `app/lib/auth/auth-flow.server.ts`), never the
 URL. `next` is always made safe (`safe-next.ts`).
+
+## Two-step sign-in for staff (owner, 2026-12-06)
+
+DriveRush staff (su and admin) give a second step after their password or
+Google: the 6-digit code from an authenticator app (TOTP, Supabase Auth's
+MFA; `[auth.mfa.totp]` in `supabase/config.toml`). A staff role counts only
+on a session that gave it (`aal2`): `private.signed_in_for_staff` (every
+`is_staff` check) and the access-token hook's `user_role` claim both ask
+for it, so a password alone, or an emailed code, plays as a plain user.
+Learners and school owners and admins are never asked.
+
+- After any sign-in (`nextAfterSignIn`), an account holding a staff role
+  goes to `/sign-in/two-step?next=` (`app/routes/auth/two-step.tsx`,
+  `app/database/auth/two-step.ts`). The first time it sets the app up:
+  "Set up" shows a QR code and the key as text, and the first code finishes
+  it. The console's gate sends anyone who skipped it there too (state
+  `two-step`).
+- A lost phone: another su removes the person's factor in the Supabase
+  dashboard (Authentication, the user, MFA factors); they set a new one up
+  at their next sign-in.
+- Locally the two demo staff (and `SEED_SU_EMAIL`'s su) have an
+  authenticator on a fixed secret, `DRIVERUSHLOCALSTAFFTWOSTEP234567`
+  (`test/support/totp.ts`): add it to an app once to sign in by hand. The
+  seeds, the tests and the e2e helpers make its codes
+  (`completeTwoStep`, `passTwoStep`). The staging seed gives its staff
+  session a factor of its own on a random secret and removes it at the end
+  of the run; nothing with a known secret is ever on a hosted project.
 
 ## Emails
 
@@ -169,3 +197,7 @@ private), the staging people as `stg_<who>`, and test personas
 - `app/lib/auth/gate-first.test.ts` (the wall's map),
   `app/lib/profile/username.test.ts` (parity with the SQL).
 - Playwright: `e2e/specs/sign-in.spec.ts` and `e2e/specs/personas/guest-and-gates.spec.ts`.
+- Two-step: `test/db/two-step.test.ts` (the token and the database before
+  and after the code, setting one up), the pgTAP checks in
+  `security_permission_gaps.test.sql`, `test/seed/totp.test.ts` (RFC 6238
+  vectors) and the console journey in `e2e/specs/console.spec.ts`.

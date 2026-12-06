@@ -144,6 +144,8 @@ const ROUTES: Record<string, Entry> = {
     path: "/forgot-password",
   },
   "routes/auth/reset-password": { group: "Sign in", path: "/reset-password" },
+  // Staff's second step (owner, 2026-12-06).
+  "routes/auth/two-step": { group: "Sign in", path: "/sign-in/two-step" },
   "routes/welcome": { group: "Onboarding", path: "/welcome" },
   "routes/app-home": { group: "Home (signed in)", path: "/home" },
   "routes/profile": {

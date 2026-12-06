@@ -93,7 +93,12 @@ insert into public.user_roles (user_id, role)
 select id, 'driverush_su' from auth.users where email = 'you@example.com';
 ```
 
-Sign out and in again, then grant other staff from `/console/staff`.
+Sign out and in again: the site asks you to set up two-step sign-in (an
+authenticator app on your phone: scan the QR code, type its code), then the
+console opens. Grant other staff from `/console/staff`; each sets up their
+own authenticator at their next sign-in. A lost phone: remove the person's
+MFA factor in the dashboard (Authentication, the user) and they set a new
+one up ([accounts.md](accounts.md)).
 
 ### 2. Google sign-in
 

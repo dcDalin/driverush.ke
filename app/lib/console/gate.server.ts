@@ -8,11 +8,15 @@
  *   signed-out     nobody is signed in
  *   sign-in-again  staff on an emailed-code session (a password reset):
  *                  the role is theirs, the door is not
+ *   two-step       staff on a password or Google session who have not
+ *                  given their authenticator code yet (owner, 2026-12-06):
+ *                  the layout sends them to `/sign-in/two-step`
  *   not-staff      an account with no staff role
  *   ok             DriveRush su or admin, on a password or Google session
+ *                  and its authenticator code
  *
- * The layout draws the first three itself and never renders the page, so a
- * page's loader just returns `GATED` for them.
+ * The layout draws (or redirects) the others itself and never renders the
+ * page, so a page's loader just returns `GATED` for them.
  */
 import {
   createContext,
@@ -22,6 +26,7 @@ import {
 
 import { holdsStaffRole } from "~/database/auth/held-role";
 import { isStaffRole, isSuRole } from "~/database/auth/roles";
+import { twoStepState } from "~/database/auth/two-step";
 import {
   getRequestClient,
   type RequestContext,
@@ -29,7 +34,10 @@ import {
 } from "~/lib/auth/require.server";
 
 export type ConsoleGate =
-  | { ok: false; state: "signed-out" | "sign-in-again" | "not-staff" }
+  | {
+      ok: false;
+      state: "signed-out" | "sign-in-again" | "two-step" | "not-staff";
+    }
   | { ok: true; staff: SignedIn; su: boolean };
 
 export async function consoleGate(
@@ -39,7 +47,13 @@ export async function consoleGate(
   if (!caller.signedIn) return { ok: false, state: "signed-out" };
   if (!isStaffRole(caller.role)) {
     const onFile = await holdsStaffRole(supabase, caller.userId);
-    return { ok: false, state: onFile ? "sign-in-again" : "not-staff" };
+    if (!onFile) return { ok: false, state: "not-staff" };
+    const step = await twoStepState(supabase);
+    return {
+      ok: false,
+      state:
+        step === "verify" || step === "enrol" ? "two-step" : "sign-in-again",
+    };
   }
   return { ok: true, staff: context as SignedIn, su: isSuRole(caller.role) };
 }

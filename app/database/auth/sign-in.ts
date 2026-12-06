@@ -124,6 +124,12 @@ export async function verifyResetCode(
   return settle(error);
 }
 
+/**
+ * Staff with an authenticator change their password only on a session that
+ * gave its code (owner, 2026-12-06): Supabase answers `insufficient_aal`.
+ */
+export const NEEDS_TWO_STEP = "Type the code from your authenticator app too.";
+
 /** The signed-in person's new password. Their old one again is fine. */
 export async function setPassword(
   supabase: TypedSupabaseClient,
@@ -131,6 +137,7 @@ export async function setPassword(
 ) {
   const { error } = await supabase.auth.updateUser({ password });
   if (error?.code === "same_password") return ok(null);
+  if (error?.code === "insufficient_aal") return fail<null>(NEEDS_TWO_STEP);
   return settle(error);
 }
 

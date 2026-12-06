@@ -100,8 +100,10 @@ missing backticked path, a broken link or an em dash in the docs.
   password with a 6-digit code to confirm; a forgotten password is replaced
   with one; there is no code sign-in. The email a code went to rides in a
   signed cookie, never the URL. Staff roles count on a password or Google
-  session, never a code one (`private.signed_in_for_staff`); a reset signs
-  in again with the new password. Auth emails (codes, "password changed")
+  session, never a code one, and only after their authenticator code
+  (owner, 2026-12-06: two-step sign-in, aal2; `private.signed_in_for_staff`,
+  `/sign-in/two-step`; local demo staff on the secret in
+  `test/support/totp.ts`); a reset signs in again with the new password. Auth emails (codes, "password changed")
   are React Email built into `supabase/templates/` (`npm run emails:build`),
   sent by Mailpit locally and Resend on hosted (`supabase config push`).
 - Profiles (owner, 2026-12-04): right after sign-up `/welcome` asks a name,

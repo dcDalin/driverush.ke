@@ -5,7 +5,7 @@
 # GitHub variables STAGING_PROJECT_REF and PRODUCTION_PROJECT_REF, then runs
 # `supabase config push`. Each hosted project gets everything in config.toml
 # (Auth's email rules, code length, passwords, the three templates, the
-# access-token hook, TOTP off, the API's `public` schema, the school-media
+# access-token hook, TOTP on for staff, the API's `public` schema, the school-media
 # bucket) with these overrides on top. A remote block needs a real project
 # ref, so the local stack never loads this file: config.toml stays valid
 # without the variables.

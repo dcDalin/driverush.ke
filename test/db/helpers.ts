@@ -10,6 +10,8 @@ import { inject } from "vitest";
 
 import type { Database } from "~/database/types";
 
+import { completeTwoStep } from "../support/two-step";
+
 export const SEED_PASSWORD = "driverush-local-1";
 
 export type Client = SupabaseClient<Database>;
@@ -44,6 +46,8 @@ export async function signInWithPassword(
   const client = anonClient();
   const { error } = await client.auth.signInWithPassword({ email, password });
   if (error) throw error;
+  // Staff give their authenticator code too (two-step sign-in).
+  await completeTwoStep(client);
   return client;
 }
 

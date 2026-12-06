@@ -10,6 +10,7 @@
  */
 import { expect, type Page } from "@playwright/test";
 
+import { LOCAL_STAFF_TOTP_SECRET, totpCode } from "../../test/support/totp";
 import { serviceDb } from "./db";
 import { latestCode, mailIds } from "./mail";
 
@@ -144,7 +145,45 @@ export async function signInWithPassword(
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await passTwoStep(page, email);
   await landed(page);
+}
+
+/**
+ * Staff's authenticator secrets set up in this run, by email: the demo
+ * staff have the seed's (LOCAL_STAFF_TOTP_SECRET).
+ */
+const twoStepSecrets = new Map<string, string>();
+
+/**
+ * Staff's second step (owner, 2026-12-06), when the page after the password
+ * is `/sign-in/two-step`: the code from their authenticator, set up first
+ * when they have none (the secret the page shows, as typed into an app).
+ * Anyone else is never asked, and this does nothing.
+ */
+export async function passTwoStep(page: Page, email: string) {
+  await page.waitForURL(
+    (url) =>
+      !["/sign-in", "/forgot-password", "/reset-password"].includes(
+        url.pathname,
+      ),
+    { waitUntil: "domcontentloaded" },
+  );
+  if (new URL(page.url()).pathname !== "/sign-in/two-step") return;
+  await ready(page);
+  const setUp = page.getByRole("button", { name: "Set up", exact: true });
+  const code = page.getByLabel("Code");
+  await expect(setUp.or(code)).toBeVisible();
+  if (await setUp.isVisible()) {
+    await setUp.click();
+    const secret = page.locator("[data-two-step-secret]");
+    await expect(secret).toBeVisible();
+    twoStepSecrets.set(email, ((await secret.textContent()) ?? "").trim());
+  }
+  await code.fill(
+    totpCode(twoStepSecrets.get(email) ?? LOCAL_STAFF_TOTP_SECRET),
+  );
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
 }
 
 /**
@@ -166,6 +205,23 @@ export async function resetPassword(
   await page.getByLabel("Code").fill(code);
   await page.getByRole("textbox", { name: "New password" }).fill(password);
   await page.getByRole("button", { name: "Set password and sign in" }).click();
+  // Staff with an authenticator are asked its code before the password is
+  // set (owner, 2026-12-06), on the same page.
+  const authCode = page.getByLabel("Code from your authenticator app");
+  await expect(async () => {
+    const asked = await authCode.isVisible();
+    const moved = new URL(page.url()).pathname !== "/reset-password";
+    expect(asked || moved).toBe(true);
+  }).toPass();
+  if (await authCode.isVisible()) {
+    await authCode.fill(
+      totpCode(twoStepSecrets.get(email) ?? LOCAL_STAFF_TOTP_SECRET),
+    );
+    await page
+      .getByRole("button", { name: "Set password and sign in" })
+      .click();
+  }
+  await passTwoStep(page, email);
   await landed(page);
 }
 

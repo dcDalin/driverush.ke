@@ -24,3 +24,8 @@ export function welcomeHref(next?: string | null) {
   const to = next ? safeNext(next) : "/";
   return to === "/home" ? "/welcome" : withNext("/welcome", to);
 }
+
+/** Staff's second step (an authenticator code), then `next`. */
+export function twoStepHref(next?: string | null) {
+  return withNext("/sign-in/two-step", next);
+}
