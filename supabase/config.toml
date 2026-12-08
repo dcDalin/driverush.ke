@@ -317,10 +317,14 @@ subject = "Your DriveRush code"
 content_path = "./supabase/templates/magic_link.html"
 
 # A security notice after the password changes (a reset or the settings).
+# Its path is from this folder, not the repo root like the templates above:
+# Supabase's GitHub integration reads a notification's path from
+# `supabase/` (it refused `./supabase/templates/…` on 2026-12-08), and the
+# local CLI tries the repo root, then `supabase/`.
 [auth.email.notification.password_changed]
 enabled = true
 subject = "Your DriveRush password was changed"
-content_path = "./supabase/templates/password_changed.html"
+content_path = "./templates/password_changed.html"
 
 [auth.sms]
 enabled = false
