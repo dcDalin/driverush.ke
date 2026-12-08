@@ -164,7 +164,8 @@ describe("welcome emails", () => {
       expect(m.text).toContain(SITE.contact.phoneDisplay);
       expect(m.html).toContain(`tel:${SITE.contact.phone}`);
       expect(m.html).toContain(`mailto:${SITE.contact.email}`);
-      expect(m.text).toContain("reply to this email");
+      expect(m.text).toContain(`Email: ${SITE.contact.email}`);
+      expect(m.text).not.toContain("reply to this email");
     }
   });
 

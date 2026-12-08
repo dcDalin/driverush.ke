@@ -89,7 +89,6 @@ export function welcomeText(
     ...props.help.lines,
     `Call us: ${contact.phoneDisplay}`,
     `Email: ${contact.email}`,
-    "Or just reply to this email.",
     "",
     props.signOff,
     "",
@@ -416,8 +415,6 @@ export function WelcomeEmail(props: WelcomeProps) {
           >
             {contact.email}
           </Link>
-          <br />
-          Or just reply to this email.
         </Text>
       </Section>
 

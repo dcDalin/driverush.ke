@@ -42,7 +42,8 @@ describe("follow-up emails", () => {
     for (const key of FOLLOW_UPS) {
       const m = sample(key, { school: "Heltz", count: 5, days: 7 });
       expect(m.subject, key).not.toBe("");
-      expect(m.text, key).toContain("Or just reply to this email.");
+      expect(m.text, key).toContain("Email: ");
+      expect(m.text, key).not.toContain("reply to this email");
       expect(m.text, key).toContain("Stop these emails.");
       expect(m.headers["List-Unsubscribe"], key).toContain("/stop?t=x");
       expect(m.replyTo, key).toBeDefined();
