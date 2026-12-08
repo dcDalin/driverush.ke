@@ -191,7 +191,7 @@ function devCacheDir(): string | undefined {
   return `node_modules/.vite/dev-${port}`;
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   cacheDir: devCacheDir(),
   build: {
     sourcemap: UPLOAD_SOURCEMAPS,
@@ -312,15 +312,21 @@ export default defineConfig({
   // Left outside: `sharp` (native code, loaded only when a picture is saved),
   // and React Router with React, because the server adapter (Vercel's, or
   // react-router-serve) loads them from node_modules: one copy for both.
-  ssr: {
-    noExternal: true,
-    external: [
-      "sharp",
-      "react",
-      "react-dom",
-      "react-router",
-      "@react-router/node",
-      "@react-router/express",
-    ],
-  },
-});
+  // The build only: in `npm run dev` Vite's module runner would have to run
+  // every CommonJS package as an ES module, and fails on the first one
+  // (`module is not defined`).
+  ssr:
+    command === "build"
+      ? {
+          noExternal: true,
+          external: [
+            "sharp",
+            "react",
+            "react-dom",
+            "react-router",
+            "@react-router/node",
+            "@react-router/express",
+          ],
+        }
+      : {},
+}));
