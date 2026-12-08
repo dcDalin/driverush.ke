@@ -80,6 +80,29 @@ to a hosted project. From then on every schema change is a new migration
 (`npm run db:diff <name>`), never `npm run db:baseline`
 ([schools/changing-things.md](schools/changing-things.md)).
 
+## Cold starts
+
+Vercel (Hobby, Fluid compute) bills the CPU its functions spend, 4 hours a
+month. The pages built at deploy time cost nothing; what costs is each new
+function instance starting up. On 2026-12-08 that was most of the bill: the
+server build left every dependency in `node_modules`, so a start loaded about
+2,300 files (date-fns alone 826) and spent about 2.3 s of CPU, while a
+request itself took 30 to 50 ms.
+
+So `vite.config.ts` bundles every dependency into the server build
+(`ssr.noExternal: true`). Only these stay outside: `sharp` (native code,
+loaded when a picture is saved) and React with React Router, which the
+server adapter loads from `node_modules` itself, so there is one copy of
+each. A start is now about 230 modules and a quarter of a second.
+
+`npm run cold-start` measures it on a build (`scripts/cold-start.mjs`), and
+CI runs `npm run cold-start:budget` after the end-to-end build: over 400
+modules or 1.2 s of CPU fails. If it fails, something heavy is loaded when
+the server starts: bundle it, or import it where it is used.
+
+`npm run start` sets `NODE_ENV=production` itself: `react-router-serve`
+loads React before it would set it, and React and react-dom must agree.
+
 ## Settings
 
 The site's settings are checked by `app/lib/env/schema.ts` and described in

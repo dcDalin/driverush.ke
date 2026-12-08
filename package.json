@@ -19,7 +19,7 @@
     "build": "react-router build && node scripts/upload-sourcemaps.mjs",
     "dev": "tsx scripts/dev.ts",
     "env:check": "tsx scripts/check-env.ts",
-    "start": "react-router-serve ./build/server/index.js",
+    "start": "NODE_ENV=production react-router-serve ./build/server/index.js",
     "typecheck": "react-router typegen && tsc",
     "test": "vitest run --project unit --project three",
     "ping-indexnow": "node scripts/ping-indexnow.mjs",
@@ -79,6 +79,8 @@
     "scenes:explain": "tsx scripts/explain-scene.ts",
     "scenes:collide": "tsx scripts/scene-collide.ts",
     "scenes:budget": "tsx scripts/scene-budget.ts",
+    "cold-start": "node scripts/cold-start.mjs",
+    "cold-start:budget": "node scripts/cold-start.mjs --budget",
     "scenes:collide:lessons": "tsx scripts/scene-collide-lessons.ts"
   },
   "dependencies": {

@@ -66,11 +66,12 @@ root.
 
 ### Running the app
 
-| Command         | What it does                                                                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`   | The app on http://localhost:5730, reloading as you edit                                                                               |
-| `npm run build` | The production build (prerenders the public pages; sends source maps to PostHog when `POSTHOG_CLI_API_KEY` is set, then deletes them) |
-| `npm run start` | Serves the production build (`PORT` to choose the port)                                                                               |
+| Command              | What it does                                                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`        | The app on http://localhost:5730, reloading as you edit                                                                                      |
+| `npm run build`      | The production build (prerenders the public pages; sends source maps to PostHog when `POSTHOG_CLI_API_KEY` is set, then deletes them)        |
+| `npm run start`      | Serves the production build (`PORT` to choose the port)                                                                                      |
+| `npm run cold-start` | What one cold start of the built server costs, in modules and CPU (`:budget` fails over the limit; [deploying.md](deploying.md#cold-starts)) |
 
 ### The local database
 

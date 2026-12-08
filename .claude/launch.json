@@ -28,9 +28,11 @@
       "runtimeExecutable": "env",
       "runtimeArgs": [
         "PORT=5740",
-        "npm",
-        "run",
-        "start"
+        "NODE_ENV=production",
+        "node",
+        "--env-file=.env",
+        "node_modules/@react-router/serve/dist/cli.js",
+        "./build/server/index.js"
       ],
       "port": 5740
     },
@@ -39,9 +41,11 @@
       "runtimeExecutable": "env",
       "runtimeArgs": [
         "PORT=5741",
-        "npm",
-        "run",
-        "start"
+        "NODE_ENV=production",
+        "node",
+        "--env-file=.env",
+        "node_modules/@react-router/serve/dist/cli.js",
+        "./build/server/index.js"
       ],
       "port": 5741
     },
@@ -50,9 +54,11 @@
       "runtimeExecutable": "env",
       "runtimeArgs": [
         "PORT=5742",
-        "npm",
-        "run",
-        "start"
+        "NODE_ENV=production",
+        "node",
+        "--env-file=.env",
+        "node_modules/@react-router/serve/dist/cli.js",
+        "./build/server/index.js"
       ],
       "port": 5742
     },

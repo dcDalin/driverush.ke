@@ -304,10 +304,23 @@ export default defineConfig({
       { find: /^~shared\//, replacement: `${SHARED_DIR}/` },
     ],
   },
-  // PostHog ships browser-only ESM; bundling it into the SSR build (rather
-  // than letting Node resolve it) avoids "document is not defined" style
-  // errors during server rendering.
+  // Every dependency is bundled into the server build, none left for Node to
+  // find in node_modules. Vercel bills the CPU of each cold start, and loading
+  // ~2,300 separate files (date-fns alone was 826) cost ~2.3 s of it every
+  // time (2026-12-08); bundled and tree-shaken it is a few files. Guarded by
+  // `npm run cold-start:budget`, see docs/deploying.md, "Cold starts".
+  // Left outside: `sharp` (native code, loaded only when a picture is saved),
+  // and React Router with React, because the server adapter (Vercel's, or
+  // react-router-serve) loads them from node_modules: one copy for both.
   ssr: {
-    noExternal: ["posthog-js"],
+    noExternal: true,
+    external: [
+      "sharp",
+      "react",
+      "react-dom",
+      "react-router",
+      "@react-router/node",
+      "@react-router/express",
+    ],
   },
 });

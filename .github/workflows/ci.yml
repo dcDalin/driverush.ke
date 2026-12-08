@@ -205,6 +205,10 @@ jobs:
           npm run db:seed -- --yes
       - name: Build
         run: npx react-router build
+      # Vercel bills the CPU of every cold start: the server must stay a
+      # bundle of a few hundred modules (docs/deploying.md, "Cold starts").
+      - name: Cold-start budget
+        run: npm run cold-start:budget
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: End-to-end tests
