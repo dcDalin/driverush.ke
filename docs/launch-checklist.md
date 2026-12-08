@@ -24,10 +24,12 @@ Production (owner, 2026-12-08). Tick a box by editing this file on GitHub
 - [ ] `npm run setup:production` in the Terminal panel. It asks for a
       Supabase access token (supabase.com, Account, Access Tokens) and a
       Vercel token (Account Settings, Tokens), then once each for:
-  - Paystack's secret key (test mode, `sk_test_…`, until the live account
-    is approved)
+  - Paystack's live secret key (`sk_live_…`) of the "Gonasi" business
+    (1556840), handed over to DriveRush until DriveRush's own business is
+    approved (owner, 2026-12-08)
   - a Resend sending key for `driverush.ke` (`re_…`)
-  - Google's "DriveRush (prod)" client id and secret
+  - Google's "DriveRush" OAuth client id and secret (the one client, also
+    used locally)
   - PostHog's project token (`phc_…`)
   - GA's "DriveRush" property (`G-…`)
   - the Meta pixel's number and the TikTok pixel's code
@@ -47,20 +49,29 @@ Production (owner, 2026-12-08). Tick a box by editing this file on GitHub
       the authenticator app. The console opens.
 - [ ] `/console/pricing`: the launch offer (`learner_pass`, KES 10, last
       day 31 December). Nothing else creates it.
-- [ ] **Paystack**, test mode, Settings, API Keys and Webhooks: webhook
-      `https://driverush.ke/api/webhooks/paystack`. Pay once with a test
-      card: the pass starts once.
+- [ ] **Paystack**, the "Gonasi" business (1556840), live mode, Settings,
+      API Keys and Webhooks: webhook
+      `https://driverush.ke/api/webhooks/paystack`, callback URL
+      `https://driverush.ke/pass/done`; the checkout logo is the DriveRush
+      icon. Pay once for real (the KES 10 offer): the pass starts once. A
+      Starter Business collects at most KES 600,000 without registration
+      documents.
 
 ## 4. Outside the repo
 
-- [ ] **Google Cloud**, the "DriveRush (prod)" client: origin
-      `https://driverush.ke`, redirect URI
-      `https://uknkeasnhufgbpmxpcss.supabase.co/auth/v1/callback`. Then
-      Audience, Publish app.
+- [ ] **Google Cloud**, project `driverush`, Google Auth Platform, Clients,
+      "DriveRush" (one client for driverush.ke and the local stack):
+      origins `https://driverush.ke` and `http://localhost:5730`, redirect
+      URIs `https://uknkeasnhufgbpmxpcss.supabase.co/auth/v1/callback` and
+      `http://127.0.0.1:54721/auth/v1/callback`. Then Audience, Publish
+      app.
 - [ ] **Resend**: `driverush.ke` Verified.
-- [ ] **Paystack live**, once the business is approved: delete
-      `PAYSTACK_SECRET_KEY` in Vercel, run setup with the `sk_live_` key,
-      set the live webhook.
+- [ ] **DriveRush's own Paystack business** (2142058), once approved:
+      delete `PAYSTACK_SECRET_KEY` in Vercel, run
+      `npm run setup:production` with its `sk_live_` key, set its webhook
+      (`https://driverush.ke/api/webhooks/paystack`) and callback URL, and
+      make every school's subaccount again there (a subaccount belongs to
+      one business).
 
 ## If something goes wrong
 

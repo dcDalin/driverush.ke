@@ -89,10 +89,20 @@ the functions' local values live in `supabase/functions/.env`, never in
 `config.toml`'s `[edge_runtime.secrets]`: Supabase's GitHub integration
 pushes both to the live project on every merge.
 
-**Payments.** Production runs on Paystack's test key until the live account
-is approved (owner, 2026-12-08); the server logs it at start. Then run
-setup with `PAYSTACK_SECRET_KEY` deleted in Vercel, give the `sk_live_`
-key, and set the live webhook. Paystack signs webhooks with the secret key
+**Payments.** Production takes real money (owner, 2026-12-08) on the live
+key (`sk_live_`) of the owner's other Paystack business, "Gonasi"
+(business 1556840), already approved and handed over to DriveRush. Its
+live webhook is `https://driverush.ke/api/webhooks/paystack`, its live
+callback URL `https://driverush.ke/pass/done`, its checkout logo the
+DriveRush icon, and a trading-name change to "DriveRush" is in Paystack's
+review. It is a Starter Business: it collects at most KES 600,000 without
+registration documents. DriveRush's own business (2142058) still awaits
+approval. Once approved: delete `PAYSTACK_SECRET_KEY` in Vercel, run
+`npm run setup:production` with that business's `sk_live_` key, set its
+webhook, and make every school's subaccount again there (a subaccount
+belongs to one business). The app still takes a `sk_test_` key in
+production (the server logs it at start: no real money moves) and refuses
+`sk_live_` anywhere else. Paystack signs webhooks with the secret key
 itself (`x-paystack-signature`). Local development never calls Paystack:
 `npm run dev` pays on the stand-in (`e2e/support/fake-paystack.ts`).
 

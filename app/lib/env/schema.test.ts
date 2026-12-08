@@ -64,7 +64,7 @@ describe("the settings", () => {
       MAILPIT_URL: undefined,
       PAYSTACK_API_BASE: undefined,
     };
-    // Paystack's test key until the live account is approved (2026-12-08).
+    // Production still accepts Paystack's test key (live since 2026-12-08).
     expect(parseServerEnv({ ...hosted, APP_ENV: "production" }).APP_ENV).toBe(
       "production",
     );

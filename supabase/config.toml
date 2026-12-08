@@ -346,13 +346,16 @@ verify_enabled = true
 enroll_enabled = false
 verify_enabled = false
 
-# Google sign-in, the sheet's first choice. Both variables live in
-# supabase/.env (gitignored): the "DriveRush (dev)" OAuth client in the Google
-# Cloud project `driverush`, whose redirect URI is this stack's
-# http://127.0.0.1:54721/auth/v1/callback. Without them the provider stays
-# off. The hosted project takes the "DriveRush (prod)" client's keys in its
-# dashboard (Authentication > Sign In / Providers > Google), and that client
-# needs https://<project-ref>.supabase.co/auth/v1/callback as a redirect URI.
+# Google sign-in, the sign-in pages' first choice. Both variables live in
+# supabase/.env (gitignored): the one "DriveRush" OAuth client in the Google
+# Cloud project `driverush` (Google Auth Platform, Clients), shared by
+# driverush.ke and this stack. Its origins are https://driverush.ke and
+# http://localhost:5730; its redirect URIs this stack's
+# http://127.0.0.1:54721/auth/v1/callback and the hosted project's
+# https://uknkeasnhufgbpmxpcss.supabase.co/auth/v1/callback. Without them
+# the provider stays off. The hosted project gets the same pair from
+# `npm run setup:production`, which keeps it in Vercel and pushes it to
+# Supabase Auth (owner, 2026-12-08).
 [auth.external.google]
 enabled = true
 client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"

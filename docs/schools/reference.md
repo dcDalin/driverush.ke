@@ -842,20 +842,20 @@ reads `getServerEnv()` (`app/lib/env/env.server.ts`); the browser reads its
 public part from the page's `window.ENV` (`clientEnv()`,
 `app/lib/env/client.ts`). There are no switches and no `VITE_` settings.
 
-| Variable                                                     | Used by                                                                                                                            | Browser |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `APP_ENV`                                                    | what the rest must look like; analytics' `app_env`; noindex off production                                                         | yes     |
-| `APP_ORIGIN`                                                 | links in emails, Paystack's return (`app/lib/server/app-origin.server.ts`)                                                         |         |
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`                   | `app/database/env.server.ts`, `app/database/env.client.ts`                                                                         | yes     |
-| `SUPABASE_SECRET_KEY`                                        | `app/database/supabase/service.server.ts`                                                                                          |         |
-| `SESSION_SECRET`, `HONEYPOT_SECRET`                          | `app/lib/forms/toast.server.ts`, `app/lib/auth/auth-flow.server.ts`, honeypot                                                      |         |
-| `PAYSTACK_SECRET_KEY`                                        | `app/lib/payments/env.server.ts` (`sk_live_` in production only, which runs on `sk_test_` until Paystack approves; signs webhooks) |         |
-| `PAYSTACK_API_BASE`                                          | the stand-in in development and test (loopback only); unset in production                                                          |         |
-| `EMAIL_FROM`, `RESEND_API_KEY` / `MAILPIT_URL`               | `app/lib/email/send.server.ts` (Resend in production, else Mailpit)                                                                |         |
-| `EMAIL_TOKEN_SECRET`                                         | `app/lib/notifications/stop-token.server.ts`                                                                                       |         |
-| `CRON_SECRET`                                                | `app/routes/api/cron.nightly.ts`                                                                                                   |         |
-| `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST`, `GA_MEASUREMENT_ID` | `app/lib/posthog.ts`, `app/lib/ga.ts` (never sent from `test`)                                                                     | yes     |
-| `META_PIXEL_ID`, `TIKTOK_PIXEL_ID`                           | `app/lib/ad-pixels.ts` (only after the visitor taps Allow; never from `test`)                                                      | yes     |
+| Variable                                                     | Used by                                                                                                                                              | Browser |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `APP_ENV`                                                    | what the rest must look like; analytics' `app_env`; noindex off production                                                                           | yes     |
+| `APP_ORIGIN`                                                 | links in emails, Paystack's return (`app/lib/server/app-origin.server.ts`)                                                                           |         |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`                   | `app/database/env.server.ts`, `app/database/env.client.ts`                                                                                           | yes     |
+| `SUPABASE_SECRET_KEY`                                        | `app/database/supabase/service.server.ts`                                                                                                            |         |
+| `SESSION_SECRET`, `HONEYPOT_SECRET`                          | `app/lib/forms/toast.server.ts`, `app/lib/auth/auth-flow.server.ts`, honeypot                                                                        |         |
+| `PAYSTACK_SECRET_KEY`                                        | `app/lib/payments/env.server.ts` (`sk_live_` in production only: the "Gonasi" business's live key until DriveRush's own is approved; signs webhooks) |         |
+| `PAYSTACK_API_BASE`                                          | the stand-in in development and test (loopback only); unset in production                                                                            |         |
+| `EMAIL_FROM`, `RESEND_API_KEY` / `MAILPIT_URL`               | `app/lib/email/send.server.ts` (Resend in production, else Mailpit)                                                                                  |         |
+| `EMAIL_TOKEN_SECRET`                                         | `app/lib/notifications/stop-token.server.ts`                                                                                                         |         |
+| `CRON_SECRET`                                                | `app/routes/api/cron.nightly.ts`                                                                                                                     |         |
+| `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST`, `GA_MEASUREMENT_ID` | `app/lib/posthog.ts`, `app/lib/ga.ts` (never sent from `test`)                                                                                       | yes     |
+| `META_PIXEL_ID`, `TIKTOK_PIXEL_ID`                           | `app/lib/ad-pixels.ts` (only after the visitor taps Allow; never from `test`)                                                                        | yes     |
 
 Not read by the app: `SEED_SU_EMAIL`, `SEED_SU_PASSWORD` (`seed/seed.ts`),
 `LIVERY_SUPABASE_URL`, `LIVERY_SUPABASE_PUBLISHABLE_KEY`, `LIVERY_STAFF_EMAIL`
@@ -873,7 +873,7 @@ zod at start (`supabase/functions/_shared/deno/env.ts`):
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, not the app's settings.
 
 Google's local keys (`SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and
-`_SECRET`) are read by `supabase/config.toml` from the supabase folder's own
+`_SECRET`, the one "DriveRush" OAuth client, the same as production's) are read by `supabase/config.toml` from the supabase folder's own
 env file, not `.env.local`. Going live with these: [operations.md](operations.md).
 
 ## 14. npm scripts

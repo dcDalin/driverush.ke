@@ -424,12 +424,21 @@ Every setting below is kept in Vercel's Production and written by
 ([deploying.md](../deploying.md)).
 
 1. **Paystack (Kenya).**
-   - `PAYSTACK_SECRET_KEY`; it also signs the webhooks. Production runs on
-     the test key (`sk_test_…`) until the live account is approved (owner,
-     2026-12-08; the server logs a warning at start), then the live key
-     (`sk_live_…`, never anywhere else).
-   - Webhook URL: `https://driverush.ke/api/webhooks/paystack`, in test
-     mode first, then in live mode.
+   - `PAYSTACK_SECRET_KEY`; it also signs the webhooks. Production takes
+     real money (owner, 2026-12-08) on the live key (`sk_live_…`, never
+     anywhere else) of the owner's other, already approved Paystack
+     business "Gonasi" (1556840), handed over to DriveRush: a trading-name
+     change to "DriveRush" is in Paystack's review, and the checkout logo
+     is the DriveRush icon. It is a Starter Business: at most KES 600,000
+     without registration documents. A `sk_test_` key still works in
+     production (the server logs a warning at start: no real money moves).
+   - Webhook URL: `https://driverush.ke/api/webhooks/paystack`; callback
+     URL: `https://driverush.ke/pass/done` (both live mode).
+   - DriveRush's own business (2142058) awaits approval. Once approved:
+     delete `PAYSTACK_SECRET_KEY` in Vercel, run `npm run setup:production`
+     with its `sk_live_` key, set its webhook and callback URL, and make
+     every school's subaccount again there (a subaccount belongs to one
+     business).
    - Channels: M-PESA and card.
 2. **Resend.**
    - Verify the sending domain (driverush.ke).
@@ -444,17 +453,15 @@ Every setting below is kept in Vercel's Production and written by
      `/api/cron/nightly` (`vercel.json`, 03:00 UTC = 06:00 in Nairobi).
 4. **No launch switch** (owner, 2026-12-03). The paywall is on wherever
    accounts are; locked levels and lessons send learners to `/pass`.
-5. **A test-mode run on driverush.ke before the live key** (owner,
-   2026-12-08: payments are mocked locally, and production runs on the
-   test key until Paystack approves the live account). The tests never
-   call Paystack for real (they use the stand-in).
-   - With the DriveRush business's `sk_test_` key, its test webhook at
-     `https://driverush.ke/api/webhooks/paystack`, and a Paystack test bank
-     account:
-     - an owner sends a bank;
-     - staff approve it;
-     - a learner pays through the code with a Paystack test card or test
-       M-PESA number.
+5. **A first real run on driverush.ke** (owner, 2026-12-08: payments are
+   mocked locally, and production takes real money on the Gonasi
+   business's live key). The tests never call Paystack for real (they use
+   the stand-in).
+   - With the live key and its webhook at
+     `https://driverush.ke/api/webhooks/paystack`:
+     - an owner sends a real bank;
+     - staff approve it (the subaccount is made on the Gonasi business);
+     - a learner pays through the code by M-PESA or card.
    - Then check that the payment settles once, the pass opens, the earnings
      show the school's share, and Paystack's dashboard shows the split.
 6. **For each school:** the owner sends the bank and staff approve it, or
@@ -468,4 +475,4 @@ Every setting below is kept in Vercel's Production and written by
 - `npm run dev` pays on the stand-in Paystack (`e2e/support/fake-paystack.ts`,
   started beside the app): a "Fake Paystack" page with Pay and Cancel, signed
   webhooks at once, payouts on demand. Real checkout is tried on
-  driverush.ke while it runs on the test key.
+  driverush.ke, which takes real money (owner, 2026-12-08).

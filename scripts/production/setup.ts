@@ -132,9 +132,7 @@ const settings = siteSettings(given, generated, supabaseKeys, kept);
 // The site's own check, before anything is written: a wrong value stops here.
 const checked = parseServerEnv({ ...settings, NODE_ENV: "production" });
 if (checked.PAYSTACK_SECRET_KEY.startsWith("sk_test_"))
-  console.log(
-    "Paystack: the test key (no real money) until the live account is approved.",
-  );
+  console.log("Paystack: a test key (no real money moves).");
 
 // The integration's Supabase keys stay its own; written only if missing.
 const fromIntegration = new Set<string>(FROM_INTEGRATION);

@@ -49,11 +49,17 @@ export const GENERATED_KEYS = Object.keys(GENERATED) as GeneratedKey[];
  * never asked twice.
  */
 export const GIVEN = {
-  /** Paystack, Settings, API Keys: sk_test_ until the live account is approved. */
+  /**
+   * Paystack, Settings, API Keys: the live key (sk_live_) of the "Gonasi"
+   * business until DriveRush's own is approved (owner, 2026-12-08).
+   */
   PAYSTACK_SECRET_KEY: "secret",
   /** Resend, API Keys: a sending key for driverush.ke (re_…). */
   RESEND_API_KEY: "secret",
-  /** Google Cloud `driverush`, Credentials, "DriveRush (prod)". */
+  /**
+   * Google Cloud `driverush`, Google Auth Platform, Clients, "DriveRush"
+   * (the one client, also used locally).
+   */
   GOOGLE_OAUTH_CLIENT_ID: "plain",
   GOOGLE_OAUTH_SECRET: "secret",
   /** PostHog project 755646, Settings, Project token (phc_…). */

@@ -104,7 +104,8 @@ roles count on a password or Google session only: a session from an emailed
 code (a password reset) gets "Sign in again" in the console
 (`app/lib/console/gate.server.ts`).
 
-**Google locally.** Put the dev OAuth client's
+**Google locally.** Put the "DriveRush" OAuth client's (the one client,
+the same as production's, in the Google Cloud project `driverush`)
 `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and
 `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` in supabase/.env (gitignored, read by
 `supabase/config.toml`) and restart the stack. The sign-in pages always offer
@@ -137,8 +138,9 @@ Payments are mocked locally (owner, 2026-12-05). `npm run dev` starts the stand-
 `.env`), so passes are bought on its plain "Fake Paystack" page and its
 signed webhooks land at once. The seeds' made-up subaccount codes
 (`ACCT_demo_…`) work with it. Real test cards, test M-PESA and real
-subaccounts are for driverush.ke, which runs on Paystack's test key until
-the live account is approved (owner, 2026-12-08;
+subaccounts are for Paystack's own test mode; driverush.ke takes real
+money on the live key of the owner's approved "Gonasi" business until
+DriveRush's own is approved (owner, 2026-12-08;
 [payments.md](payments.md#setting-it-up-for-real)).
 
 - **The fake Paystack** (`e2e/support/fake-paystack.ts`) answers the few
@@ -245,10 +247,14 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://driverush.ke/api/cron/night
 
 ### 3.3 Paystack and Resend
 
-- **Paystack:** the test key and its webhook at
-  `https://driverush.ke/api/webhooks/paystack` until the live account is
-  approved (the server logs a warning at start), then the live key and the
-  live webhook; M-PESA and card
+- **Paystack:** the live key of the owner's "Gonasi" business (1556840,
+  handed over to DriveRush; a Starter Business, at most KES 600,000
+  without registration documents), its live webhook at
+  `https://driverush.ke/api/webhooks/paystack` and callback URL
+  `https://driverush.ke/pass/done`, until DriveRush's own business
+  (2142058) is approved; then its live key, its webhook and every school's
+  subaccount made again there. A test key in production logs a warning at
+  start. M-PESA and card
   ([payments.md](payments.md#setting-it-up-for-real)).
 - **Resend:** the `driverush.ke` domain is verified; production has its
   key. Supabase's sign-up and password codes go through Resend's SMTP too. A
@@ -425,7 +431,8 @@ their answer.
 **Paystack's webhook answers 401 or 503.**
 401: the signature did not match. `x-paystack-signature` is checked against
 the secret key (Paystack has no separate webhook secret). A test key on a
-live webhook, or the reverse, fails every time
+live webhook, or the reverse, or one business's key on the other's
+webhook, fails every time
 (`verifySignature` in `app/lib/payments/paystack.server.ts`). A missed
 webhook is not lost: `/pass/done` asks Paystack too, and settling is
 idempotent.
