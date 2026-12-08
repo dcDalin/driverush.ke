@@ -163,10 +163,23 @@ export default defineConfig({
     // TypeScript files only, so an `.mdx` import of `~/...` needs the alias.
     alias: [{ find: /^~\//, replacement: `${APP_DIR}/` }],
   },
-  // PostHog ships browser-only ESM; bundling it into the SSR build (rather
-  // than letting Node resolve it) avoids "document is not defined" style
-  // errors during server rendering.
+  // Every dependency is bundled into the server build, none left for Node to
+  // find in node_modules. Vercel bills the CPU of each cold start, and loading
+  // ~1,800 separate files (date-fns alone was 826) cost ~2 s of it every time
+  // (2026-12-08); bundled and tree-shaken it is a few files. Measure with
+  // `node scripts/cold-start.mjs` after a build.
+  // Left outside: `sharp` (native code, loaded only when a picture is saved),
+  // and React Router with React, because the server adapter (Vercel's, or
+  // react-router-serve) loads them from node_modules: one copy for both.
   ssr: {
-    noExternal: ["posthog-js", "@posthog/react"],
+    noExternal: true,
+    external: [
+      "sharp",
+      "react",
+      "react-dom",
+      "react-router",
+      "@react-router/node",
+      "@react-router/express",
+    ],
   },
 });
