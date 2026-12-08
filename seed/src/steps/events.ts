@@ -169,10 +169,18 @@ export async function seedEvents(
       (d) => trackAt(d.at, passes, chosen, user.own) === user.own,
     );
     const blobs = new Map<string, typeof plan.done>([[user.own, ownDone]]);
+    // A renewed track has two passes: its board runs to the later one's end
+    // (the passes come back in no set order, so never the last one read).
+    const trackEnds = new Map<string, number>();
     for (const p of passes)
-      blobs.set(
+      trackEnds.set(
         p.track_id,
-        plan.done.filter((d) => d.at < p.ends_at.getTime()),
+        Math.max(trackEnds.get(p.track_id) ?? 0, p.ends_at.getTime()),
+      );
+    for (const [track, ends] of trackEnds)
+      blobs.set(
+        track,
+        plan.done.filter((d) => d.at < ends),
       );
     for (const [track, done] of blobs) {
       if (done.length === 0) continue;

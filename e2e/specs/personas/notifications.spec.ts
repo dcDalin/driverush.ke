@@ -73,15 +73,18 @@ test("a school hears what happens, live, and each person chooses how", async ({
   await say(owner, "Owner", "The bell lights up at once, with no reload");
   await expect(bell).toHaveAccessibleName(/Notifications, [1-9]\d* unread/);
   await bell.click();
-  await expect(panel.getByText(/Heltz CBD Admin added/)).toBeVisible();
+  // This run's learner: a retry finds the first attempt's row too.
+  await expect(panel.getByText(`Heltz CBD Admin added ${email}`)).toBeVisible();
   await panel.getByRole("button", { name: "Mark all read" }).click();
   await expect(bell).toHaveAccessibleName("Notifications, none unread");
   await owner.keyboard.press("Escape");
 
   await say(learner, "Learner", "Hears in the app that Heltz invites them");
   await learner.goto("/account/notifications");
+  // By role: while the list streams in, the copy this phone kept stays in
+  // the page hidden beside it, and a role lookup skips hidden rows.
   await expect(
-    learner.getByText("Heltz Driving Academy invites you"),
+    learner.getByRole("link", { name: /Heltz Driving Academy invites you/ }),
   ).toBeVisible();
 
   // ── The owner chooses: no more "students added" in the app ─────────────
