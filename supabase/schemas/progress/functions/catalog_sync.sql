@@ -159,9 +159,12 @@ begin
     from public.catalog_levels where retired_at is null and kind <> 'mock';
 
   -- Levels counted changed: every summary's readiness is out of date
-  -- (refreshed by the nightly job, a few thousand at a time).
+  -- (refreshed by the nightly job, a few thousand at a time). Every UPDATE
+  -- and DELETE names a WHERE: the hosted API loads pg_safeupdate, which
+  -- refuses one without (the local stack does not; scripts/schema-safeupdate.test.ts).
   if v_counted_before is distinct from v_counted_after then
-    update public.learner_track_summary set refreshed_at = null;
+    update public.learner_track_summary set refreshed_at = null
+     where refreshed_at is not null;
   end if;
 
   -- Events that named a level, task or sign the catalog did not know yet.
