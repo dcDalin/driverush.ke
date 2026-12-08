@@ -294,7 +294,13 @@ export function useCatalogRefresh(loadedAt: number | null) {
   React.useEffect(() => {
     if (loadedAt === null || Date.now() - loadedAt < STALE_MS) return;
     const controller = new AbortController();
-    fetch("/api/board-schools", { signal: controller.signal })
+    // No cookies: the list is the same for everyone, and an answer to a
+    // request with a session is never cached (`privateAnswers`). Without
+    // them the CDN answers repeat loads instead of a function.
+    fetch("/api/board-schools", {
+      signal: controller.signal,
+      credentials: "omit",
+    })
       .then((response) => (response.ok ? response.json() : null))
       .then((body: { schools?: Sponsor[] } | null) => {
         if (body?.schools) {

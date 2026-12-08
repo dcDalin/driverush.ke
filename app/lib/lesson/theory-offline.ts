@@ -21,10 +21,11 @@ import {
   THEORY_COURSE,
   THEORY_PATH,
 } from "~/content/theory/course";
+import { THEORY_SAVED_KEY } from "~/lib/offline/forget-saved-pages";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
 /** The build whose lessons are saved on this phone. */
-const SAVED_KEY = "driverush:theory-saved";
+const SAVED_KEY = THEORY_SAVED_KEY;
 
 /** The build the page is running: what the routes are kept under. */
 function buildVersion(): string | undefined {
@@ -84,7 +85,12 @@ export function useTheoryOffline(): { saved: boolean; online: boolean } {
   const [saved, setSaved] = React.useState(false);
 
   React.useEffect(() => {
-    if (readSaved()) setSaved(true);
+    // This build's course is on the phone already: nothing to ask the
+    // worker, whose save renders the course page on the server again.
+    if (readSaved()) {
+      setSaved(true);
+      return;
+    }
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
     if (linkPrefetch() === "none") return;
     let gone = false;

@@ -2,9 +2,11 @@
  * The bell's list and unread count (owner, 2026-11-30), from
  * `/api/me/notifications`, read for this person and school only, so another
  * sign-in never shows the last person's. It reads again when the person's
- * own topic says a notification came (`user-topic.ts`), when the topic
+ * own topic says a notification came (`user-topic.ts`), and, at most once
+ * a minute per tab (`QUIET_MS`), when a page opens, when the topic
  * (re)connects, when the window comes back into focus, and when the phone
- * is back online. Marking read shows at once (optimistic) and is sent in
+ * is back online: each read is a server function, and the topic already
+ * says when one comes. Marking read shows at once (optimistic) and is sent in
  * the background. Every answer is kept on the phone
  * (`~/lib/auth/menu-kept`): the bell starts from the last one, so its count
  * and list are there at once and nothing shifts when the fresh one lands.
@@ -27,6 +29,28 @@ type Answer = {
 };
 
 const PATH = "/api/me/notifications";
+
+/** Reads not prompted by a notification wait this long after the last one. */
+export const QUIET_MS = 60_000;
+
+const readAtKey = (key: string) => `driverush:bell-read:${key}`;
+
+/** When this tab last read this person's and school's bell (0: never). */
+function lastReadAt(key: string): number {
+  try {
+    return Number(sessionStorage.getItem(readAtKey(key)) ?? 0) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function markReadAt(key: string) {
+  try {
+    sessionStorage.setItem(readAtKey(key), String(Date.now()));
+  } catch {
+    // Storage blocked: every prompt reads, as before.
+  }
+}
 
 async function read(href: string): Promise<Answer | null> {
   if (typeof navigator !== "undefined" && navigator.onLine === false)
@@ -72,6 +96,7 @@ export function useNotifications(schoolId: string | null) {
 
   const load = React.useCallback(async () => {
     if (!userId) return;
+    markReadAt(`${userId}:${href}`);
     setLoading(true);
     const got = await read(href);
     setLoading(false);
@@ -91,23 +116,28 @@ export function useNotifications(schoolId: string | null) {
       setAnswer((now) =>
         now?.key === keptKey ? now : { key: keptKey, data: kept },
       );
-    void load();
+    // Read just now on another page of this tab: the kept answer is it.
+    const quiet = () => Date.now() - lastReadAt(keptKey) < QUIET_MS;
+    if (!kept || !quiet()) void load();
     // A burst (a class added at once) reads once.
     let timer = 0;
     const soon = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => void load(), 800);
     };
+    const unlessQuiet = () => {
+      if (!quiet()) soon();
+    };
     const stopNote = onUserEvent(userId, "notification", soon);
-    const stopReady = onUserEvent(userId, "ready", soon);
-    window.addEventListener("focus", soon);
-    window.addEventListener("online", soon);
+    const stopReady = onUserEvent(userId, "ready", unlessQuiet);
+    window.addEventListener("focus", unlessQuiet);
+    window.addEventListener("online", unlessQuiet);
     return () => {
       window.clearTimeout(timer);
       stopNote();
       stopReady();
-      window.removeEventListener("focus", soon);
-      window.removeEventListener("online", soon);
+      window.removeEventListener("focus", unlessQuiet);
+      window.removeEventListener("online", unlessQuiet);
     };
   }, [userId, href, load]);
 

@@ -20,7 +20,20 @@ export function savePrivatePages() {
     });
 }
 
+/**
+ * The build whose theory course the worker saved (`theory-offline.ts`). Kept
+ * here, with the pages it goes with: the course's routes are among the saved
+ * pages, so forgetting them forgets this too, and the course is saved again
+ * on its next open.
+ */
+export const THEORY_SAVED_KEY = "driverush:theory-saved";
+
 export function forgetSavedPages() {
   if (typeof navigator === "undefined") return;
   navigator.serviceWorker?.controller?.postMessage("clear-private");
+  try {
+    localStorage.removeItem(THEORY_SAVED_KEY);
+  } catch {
+    // Storage blocked: nothing was kept.
+  }
 }

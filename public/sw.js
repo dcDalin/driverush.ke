@@ -296,11 +296,32 @@ async function saveTheory({ version, paths }) {
   return true;
 }
 
-/** After a deploy: the new build's lessons, for a learner who has the course. */
+/**
+ * After a deploy: the new build's lessons, for a learner who has the course.
+ * Only when the build changed the course's files: saving fetches the course
+ * page, which the server renders, and this runs on every page load.
+ */
 async function refreshTheory() {
   if (lite()) return;
-  if (!(await caches.match(THEORY_LIST, { cacheName: PAGES }))) return;
+  const saved = await caches.match(THEORY_LIST, { cacheName: PAGES });
+  if (!saved) return;
+  const fresh = await fetchList(THEORY_LIST);
+  if (!fresh) return;
+  const old = await saved.json().catch(() => null);
+  if (old && JSON.stringify(old) === JSON.stringify(fresh)) return;
   await saveTheory({});
+}
+
+/**
+ * A page behind the wall, saved unless this account's copy is already here.
+ * Every visit to it saves a fresh copy (`networkFirst`) and a deploy that
+ * changes the game saves them again (`refresh`), so asking the server for it
+ * on every page load (each one a server render) kept nothing newer.
+ */
+async function saveIfMissing(url) {
+  const pages = await caches.open(PAGES);
+  if (await pages.match(url, { ignoreVary: true, ignoreSearch: true })) return;
+  await save(PAGES, url);
 }
 
 self.addEventListener("message", (event) => {
@@ -311,11 +332,10 @@ self.addEventListener("message", (event) => {
   }
   // Signed in: the pages behind the wall, for this account. Installed on a
   // visitor's first page, before they signed in, the worker kept none of
-  // them (`put` never keeps a page that ended at sign-in).
+  // them (`put` never keeps a page that ended at sign-in). Signing out
+  // forgets them ("clear-private"), so a kept copy is this account's.
   if (event.data === "save-private") {
-    event.waitUntil(
-      Promise.allSettled(PAGES_TO_SAVE.map((url) => save(PAGES, url))),
-    );
+    event.waitUntil(Promise.allSettled(PAGES_TO_SAVE.map(saveIfMissing)));
     return;
   }
   if (event.data === "refresh") {
