@@ -52,6 +52,51 @@ function markReadAt(key: string) {
   }
 }
 
+/** After marking read: every bell of this person reads afresh on its next page. */
+function forgetReadAt(userId: string) {
+  try {
+    const prefix = readAtKey(`${userId}:`);
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const k = sessionStorage.key(i);
+      if (k?.startsWith(prefix)) sessionStorage.removeItem(k);
+    }
+  } catch {
+    // Storage blocked: nothing was kept quiet.
+  }
+}
+
+/** The answer with `ids` (or all of them, in `schoolId` or everywhere) read. */
+export function withRead(
+  data: Answer,
+  ids: string[] | "all",
+  schoolId: string | null,
+): Answer {
+  const now = new Date().toISOString();
+  const hits = (n: NotificationRow) =>
+    ids === "all"
+      ? schoolId === null || n.school_id === schoolId
+      : ids.includes(n.id);
+  const fewer = new Map<string | null, number>();
+  for (const n of data.items)
+    if (ids !== "all" && !n.read_at && hits(n))
+      fewer.set(n.school_id, (fewer.get(n.school_id) ?? 0) + 1);
+  return {
+    items: data.items.map((n) =>
+      !n.read_at && hits(n) ? { ...n, read_at: now } : n,
+    ),
+    counts: data.counts.map((c) =>
+      ids === "all"
+        ? schoolId === null || c.schoolId === schoolId
+          ? { ...c, unread: 0 }
+          : c
+        : {
+            ...c,
+            unread: Math.max(0, c.unread - (fewer.get(c.schoolId) ?? 0)),
+          },
+    ),
+  };
+}
+
 async function read(href: string): Promise<Answer | null> {
   if (typeof navigator !== "undefined" && navigator.onLine === false)
     return null;
@@ -159,13 +204,22 @@ export function useNotifications(schoolId: string | null) {
             .length,
       );
 
+  // The phone's copy follows at once, and no bell trusts its own copy for
+  // the quiet minute after: a page opened next never shows them unread.
+  const keepRead = (ids: string[] | "all") => {
+    if (!userId) return;
+    forgetReadAt(userId);
+    if (data) keepMenu(userId, "bell", withRead(data, ids, schoolId), href);
+  };
   const markRead = (ids: string[]) => {
     if (ids.length === 0) return;
     setReadNow((now) => new Set([...now, ...ids]));
+    keepRead(ids);
     void send({ ids: ids.join(",") });
   };
   const markAllRead = () => {
     setAllRead(true);
+    keepRead("all");
     void send(schoolId ? { all: "1", school: schoolId } : { all: "1" });
   };
 
