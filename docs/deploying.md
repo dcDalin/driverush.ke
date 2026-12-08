@@ -73,21 +73,42 @@ the Terminal panel. It asks for a Supabase access token and a Vercel token
   PostHog, GA, the two pixels: `GIVEN` in `scripts/production/project.ts`)
   and keeps it in Vercel; sets `APP_ENV=production` and `APP_ORIGIN`. The
   whole set passes `app/lib/env/schema.ts` before anything is written.
-- **Supabase**, once the first push has run the migrations: Auth
-  (`supabase/config.toml` plus the live overrides in `authOverrides`:
-  site URL, Resend SMTP, Google; shown with `supabase config diff` and
-  pushed only on a yes), Realtime private channels only, the Edge
-  Function's secrets, the catalog, the Vault secrets and the database jobs.
+- **Supabase**, once the first push has run the migrations: Realtime
+  private channels only, the project secrets (the Edge Function's, and the
+  three Auth reads: `RESEND_SMTP_PASSWORD`, `GOOGLE_OAUTH_CLIENT_ID`,
+  `GOOGLE_OAUTH_SECRET`), the catalog, the Vault secrets and the database
+  jobs; last, `supabase config diff` of the live Auth settings against
+  `supabase/config.toml` (nothing, or what the next push will change).
 
-Run it again whenever a given value or the Auth settings change. A value
+Run it again whenever a given value changes. A value
 to replace: delete it in Vercel and run setup. A new setting the site reads
 goes in `app/lib/env/schema.ts`, `.env.example` and `siteSettings`
 (`scripts/production/project.test.ts` fails until it is there).
 
-The live project's settings never go in a committed `[remotes]` block, and
-the functions' local values live in `supabase/functions/.env`, never in
-`config.toml`'s `[edge_runtime.secrets]`: Supabase's GitHub integration
-pushes both to the live project on every merge.
+## Auth settings come from git
+
+Owner, 2026-12-08: git is the source of truth. Supabase's GitHub
+integration applies `supabase/config.toml`'s `db`, `api`, `auth` and
+`storage` sections to the live project on every push to `main`, because
+the file's `[remotes.production]` block names the project
+(`uknkeasnhufgbpmxpcss`). An email template, a subject, a redirect URL or
+a rate limit goes live by pushing it; a setting changed in Supabase's
+dashboard is put back by the next push.
+
+Everything above the block is the local stack's. Every setting that must
+differ live (the site URL and redirects, one code email a minute, Resend
+SMTP, Google with its nonce checked) is overridden in the block, and
+`scripts/production/config.test.ts` reads the file the way the
+integration does and fails if a local value (a localhost URL, Mailpit,
+the skipped nonce check) would go live. Its secrets are `env()`, read from
+the project's secrets, which `npm run setup:production` sets from Vercel:
+never a value in the file (the repo is public). A new secret there needs a
+line in `authSecrets` (`scripts/production/project.ts`), and setup run
+once before the push that reads it.
+
+The functions' local values live in `supabase/functions/.env`, never in
+`config.toml`'s `[edge_runtime.secrets]`: the integration would push them
+live too.
 
 **Payments.** Production takes real money (owner, 2026-12-08) on the live
 key (`sk_live_`) of the owner's other Paystack business, "Gonasi"

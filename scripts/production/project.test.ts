@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 
 import { parseServerEnv, SERVER_KEYS } from "../../app/lib/env/schema";
 import {
-  authOverrides,
   GENERATED,
   GENERATED_KEYS,
   type GeneratedKey,
@@ -97,17 +96,5 @@ describe("the live site's settings", () => {
     ];
     expect(productionRow(rows, "CRON_SECRET")?.id).toBe("2");
     expect(productionRow(rows, "SESSION_SECRET")).toBeUndefined();
-  });
-
-  it("keeps Auth's live settings and secrets out of the committed config", () => {
-    const config = readFileSync(join(ROOT, "supabase/config.toml"), "utf8");
-    // Supabase's GitHub integration would push these on every merge.
-    expect(config).not.toMatch(/^\[remotes\./m);
-    expect(config).not.toMatch(/^\[edge_runtime\.secrets\]/m);
-    const live = authOverrides();
-    expect(live).toContain(`project_id = "${PROJECT.supabaseRef}"`);
-    expect(live).toContain(`site_url = "${PROJECT.origin}"`);
-    expect(live).toContain('pass = "env(RESEND_SMTP_PASSWORD)"');
-    expect(live).not.toMatch(/re_[A-Za-z0-9]/);
   });
 });

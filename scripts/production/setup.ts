@@ -2,7 +2,7 @@
  * `npm run setup:production`: fills the live DriveRush's settings, the ones
  * the native integrations do not (owner, 2026-12-08; docs/deploying.md).
  * Run it from the Terminal panel when setting up, and again whenever a
- * given value or the Auth settings change. Safe to run twice.
+ * given value changes. Safe to run twice.
  *
  *   Vercel (Production)  the random secrets the first time (then read back),
  *                        what the owner gives (asked once, then kept in
@@ -12,11 +12,14 @@
  *                        Vercel and Supabase integration's: written here
  *                        only if it has not yet.
  *   Supabase             once the first push to main has run the migrations:
- *                        Auth (supabase/config.toml with the live overrides,
- *                        `supabase config push`), Realtime private channels
- *                        only, the Edge Function's secrets, the catalog,
+ *                        Realtime private channels only, the project
+ *                        secrets (the Edge Function's, and Auth's for
+ *                        supabase/config.toml's remotes block), the catalog,
  *                        the Vault secrets and the database jobs
- *                        (scripts/catalog-push.ts).
+ *                        (scripts/catalog-push.ts); then a diff of the live
+ *                        Auth settings against config.toml. Auth itself
+ *                        comes from git: Supabase's GitHub integration
+ *                        applies config.toml on every push to main.
  *
  * It asks for a Supabase access token (supabase.com, Account, Access
  * Tokens) and a Vercel token (Account Settings, Tokens), each typed hidden
@@ -25,25 +28,16 @@
  */
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import {
-  cpSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { createClient } from "@supabase/supabase-js";
 
 import { parseServerEnv } from "../../app/lib/env/schema";
 import { supabaseApi, vercelApi } from "./api";
-import { ask, value } from "./ask";
+import { value } from "./ask";
 import {
   type ApiKeyRow,
-  AUTH_EMAIL_FROM,
-  authOverrides,
+  authSecrets,
   FROM_INTEGRATION,
   GENERATED,
   GENERATED_KEYS,
@@ -180,57 +174,6 @@ if (probe.error) {
   process.exit(0);
 }
 
-// Auth: config.toml with the live overrides, in a copy (never committed).
-const work = mkdtempSync(join(tmpdir(), "driverush-setup-"));
-try {
-  cpSync(
-    join(ROOT, "supabase/config.toml"),
-    join(work, "supabase/config.toml"),
-  );
-  cpSync(join(ROOT, "supabase/templates"), join(work, "supabase/templates"), {
-    recursive: true,
-  });
-  writeFileSync(
-    join(work, "supabase/config.toml"),
-    readFileSync(join(work, "supabase/config.toml"), "utf8") + authOverrides(),
-  );
-  const env = {
-    ...process.env,
-    SUPABASE_ACCESS_TOKEN: supabaseToken,
-    RESEND_SMTP_PASSWORD: given.RESEND_API_KEY,
-    AUTH_EMAIL_FROM,
-    GOOGLE_OAUTH_CLIENT_ID: given.GOOGLE_OAUTH_CLIENT_ID,
-    GOOGLE_OAUTH_SECRET: given.GOOGLE_OAUTH_SECRET,
-    // config.toml's own (local) Google entry reads these.
-    SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: given.GOOGLE_OAUTH_CLIENT_ID,
-    SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: given.GOOGLE_OAUTH_SECRET,
-  };
-  // The repo's own CLI: npx from the temp folder (outside the repo) would
-  // fetch the newest one instead, which had no darwin-arm64 build on
-  // 2026-12-08.
-  const cli = join(ROOT, "node_modules/.bin/supabase");
-  const diff = spawnSync(
-    cli,
-    ["config", "diff", `--remote=${REF}`, "--workdir", work],
-    { stdio: "inherit", env, cwd: work },
-  );
-  if (diff.status !== 0) throw new Error("supabase config diff failed.");
-  const sure = await ask(
-    "Push these Auth settings to the live project? [y/N] ",
-  );
-  if (/^y/i.test(sure)) {
-    const push = spawnSync(
-      cli,
-      ["config", "push", `--remote=${REF}`, "--workdir", work, "--yes"],
-      { stdio: "inherit", env, cwd: work },
-    );
-    if (push.status !== 0) throw new Error("supabase config push failed.");
-    console.log("Auth settings pushed.");
-  } else console.log("Auth settings left as they are.");
-} finally {
-  rmSync(work, { recursive: true, force: true });
-}
-
 await supabase(`/projects/${REF}/config/realtime`, {
   method: "PATCH",
   body: JSON.stringify({ private_only: true }),
@@ -246,10 +189,37 @@ await supabase(`/projects/${REF}/secrets`, {
       RESEND_API_KEY: given.RESEND_API_KEY,
       EMAIL_FROM: settings.EMAIL_FROM,
       SITE_URL: PROJECT.origin,
+      // Auth's, read by supabase/config.toml's remotes block (env()) when
+      // Supabase's GitHub integration applies it on a push to main.
+      ...authSecrets(given),
     }).map(([name, val]) => ({ name, value: val })),
   ),
 });
-console.log("Edge Function secrets set.");
+console.log("Project secrets set (the Edge Function's and Auth's).");
+
+// Auth comes from git (owner, 2026-12-08): Supabase's GitHub integration
+// applies supabase/config.toml and its remotes block on every push to main.
+// This only shows where the live project differs from the file: nothing,
+// or what the next push to main will change.
+const diff = spawnSync(
+  // The repo's own CLI: npx would fetch the newest, which had no
+  // darwin-arm64 build on 2026-12-08.
+  join(ROOT, "node_modules/.bin/supabase"),
+  ["config", "diff", `--remote=${REF}`, "--workdir", ROOT],
+  {
+    stdio: "inherit",
+    cwd: ROOT,
+    env: {
+      ...process.env,
+      SUPABASE_ACCESS_TOKEN: supabaseToken,
+      ...authSecrets(given),
+    },
+  },
+);
+if (diff.status !== 0) throw new Error("supabase config diff failed.");
+console.log(
+  "Above: the live project against supabase/config.toml. Anything that differs is applied by the next push to main.",
+);
 
 const push = spawnSync("npx", ["tsx", "scripts/catalog-push.ts"], {
   stdio: "inherit",

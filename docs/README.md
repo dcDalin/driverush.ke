@@ -75,11 +75,11 @@ root.
 
 ### Going live
 
-| Command                      | What it does                                                                                                 |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `npm run setup:production`   | Fills Vercel's Production settings and the live Supabase side (Auth, Realtime, the function's secrets, jobs) |
-| `npm run make-su -- <email>` | Makes the first su on the live project                                                                       |
-| `npm run vercel-build`       | Vercel's build: pushes the course catalog and notification kinds, then builds ([deploying.md](deploying.md)) |
+| Command                      | What it does                                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `npm run setup:production`   | Fills Vercel's Production settings and the live Supabase side (Realtime, the project secrets, jobs); Auth comes from git |
+| `npm run make-su -- <email>` | Makes the first su on the live project                                                                                   |
+| `npm run vercel-build`       | Vercel's build: pushes the course catalog and notification kinds, then builds ([deploying.md](deploying.md))             |
 
 ### The local database
 

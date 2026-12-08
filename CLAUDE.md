@@ -56,9 +56,13 @@ missing backticked path, a broken link or an em dash in the docs.
   `main` is driverush.ke (one Supabase project on Free, Vercel Production),
   deployed by the native integrations (Vercel's Git deploy of `main` only,
   `npm run vercel-build` pushing the catalog first; Supabase's GitHub
-  integration applying `supabase/migrations` and the Edge Function; the
+  integration applying `supabase/migrations`, the Edge Function and
+  `supabase/config.toml`'s Auth settings through its `[remotes.production]`
+  block (owner, 2026-12-08: git is the source of truth, push = deploy;
+  `scripts/production/config.test.ts` stops a local value going live); the
   Vercel and Supabase integration writing the Supabase keys). What they do
-  not set, `npm run setup:production` does (`scripts/production/`); the su
+  not set (secrets, one-time switches), `npm run setup:production` does
+  (`scripts/production/`); the su
   is `npm run make-su -- <email>`. Guide: `docs/deploying.md`. Tests run
   before a push instead: husky's pre-push runs `npm run prepush`
   (`scripts/prepush.ts`: migrations append-only, `check`, `db:diff:check`,
@@ -86,8 +90,11 @@ missing backticked path, a broken link or an em dash in the docs.
   `npm run db:gen-types`, `npm run db:sync` (the seed's view of the schema),
   `npm run test:db`, and `npm run db:diff:check` must pass.
   `npm run db:baseline` refuses. The functions' local secrets live in
-  `supabase/functions/.env`, and no `[remotes]` block is committed: the
-  integration would push both to the live project.
+  `supabase/functions/.env`, never `[edge_runtime.secrets]` (the
+  integration would push them live). `config.toml` is the local stack's
+  with one `[remotes.production]` block for every setting that differs
+  live; its secrets are `env()`, project secrets set by
+  `npm run setup:production`, never in the file.
 - Every new function or table gets a row in
   `supabase/tests/database/000_security_manifest.test.sql`, and client grants
   only in `supabase/schemas/_grants/`.
@@ -116,7 +123,8 @@ missing backticked path, a broken link or an em dash in the docs.
   `/sign-in/two-step`; local demo staff on the secret in
   `test/support/totp.ts`); a reset signs in again with the new password. Auth emails (codes, "password changed")
   are React Email built into `supabase/templates/` (`npm run emails:build`),
-  sent by Mailpit locally and Resend on hosted (`supabase config push`).
+  sent by Mailpit locally and Resend on hosted (a push to `main` applies
+  `config.toml`'s templates and SMTP).
 - Profiles (owner, 2026-12-04): right after sign-up `/welcome` asks a name,
   a username (`/<username>` is their profile) and public or private
   (`complete_onboarding`; settings `update_my_profile`; no client writes

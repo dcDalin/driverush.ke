@@ -41,8 +41,9 @@ Production (owner, 2026-12-08). Tick a box by editing this file on GitHub
 
 - [ ] Push `main`. Supabase's log shows the migrations and the Edge
       Function deployed; Vercel's Production deployment is Ready.
-- [ ] `npm run setup:production` again: Auth, Realtime, the Edge
-      Function's secrets, the catalog and the database jobs.
+- [ ] `npm run setup:production` again: Realtime, the project secrets
+      (the Edge Function's and Auth's), the catalog and the database
+      jobs. Auth's settings come with the push (`config.toml`).
 - [ ] https://driverush.ke opens the new site.
 - [ ] Sign up with your own email, finish `/welcome`.
 - [ ] `npm run make-su -- <your email>`; sign out and in again and set up

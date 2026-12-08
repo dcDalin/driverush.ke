@@ -81,9 +81,6 @@ export const DEFAULTS = {
   POSTHOG_HOST: "https://us.i.posthog.com",
 } as const;
 
-/** The address Supabase Auth sends its codes from (Resend, SMTP). */
-export const AUTH_EMAIL_FROM = "hello@driverush.ke";
-
 /**
  * Written into Vercel by the Vercel and Supabase integration, never by
  * setup: the site reads these names as the integration writes them.
@@ -173,41 +170,20 @@ export function productionRow(rows: readonly VercelEnvRow[], key: string) {
 }
 
 /**
- * The live project's Auth settings on top of supabase/config.toml, for
- * `supabase config push` (never committed: Supabase's GitHub integration
- * would push a committed remote block on every merge). Secrets stay
- * `env(...)`, read from setup's environment.
+ * The project secrets supabase/config.toml's remotes block reads (`env()`)
+ * when Supabase's GitHub integration applies it on a push to main (owner,
+ * 2026-12-08: Auth comes from git; its secrets never go in the public file).
+ * Setup sets them from the values Vercel holds.
  */
-export function authOverrides(ref: string = PROJECT.supabaseRef) {
-  return `
-[remotes.production]
-project_id = "${ref}"
-
-[remotes.production.auth]
-site_url = "${PROJECT.origin}"
-additional_redirect_urls = ["https://driverush.ke/**", "https://www.driverush.ke/**"]
-
-# One code email a minute per address (config.toml's 1s is for local tests).
-[remotes.production.auth.email]
-max_frequency = "60s"
-
-# Codes go through Resend, not Supabase's own sender (which only reaches the
-# project's team, a few an hour).
-[remotes.production.auth.email.smtp]
-enabled = true
-host = "smtp.resend.com"
-port = 465
-user = "resend"
-pass = "env(RESEND_SMTP_PASSWORD)"
-admin_email = "env(AUTH_EMAIL_FROM)"
-sender_name = "DriveRush"
-
-[remotes.production.auth.external.google]
-enabled = true
-client_id = "env(GOOGLE_OAUTH_CLIENT_ID)"
-secret = "env(GOOGLE_OAUTH_SECRET)"
-redirect_uri = ""
-url = ""
-skip_nonce_check = false
-`;
+export function authSecrets(
+  given: Pick<
+    Record<GivenKey, string>,
+    "RESEND_API_KEY" | "GOOGLE_OAUTH_CLIENT_ID" | "GOOGLE_OAUTH_SECRET"
+  >,
+) {
+  return {
+    RESEND_SMTP_PASSWORD: given.RESEND_API_KEY,
+    GOOGLE_OAUTH_CLIENT_ID: given.GOOGLE_OAUTH_CLIENT_ID,
+    GOOGLE_OAUTH_SECRET: given.GOOGLE_OAUTH_SECRET,
+  };
 }

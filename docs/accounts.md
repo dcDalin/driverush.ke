@@ -115,15 +115,15 @@ Learners and school owners and admins are never asked.
 ## Emails
 
 Supabase Auth sends the codes and the security notice: Mailpit locally
-(`http://127.0.0.1:54724`), Resend SMTP on the live project (set by
-`npm run setup:production` from `authOverrides` in
-`scripts/production/project.ts`, never committed). Every one is a React Email component
+(`http://127.0.0.1:54724`), Resend SMTP on the live project
+(`supabase/config.toml`'s `[remotes.production]` block, its password a
+project secret). Every one is a React Email component
 (`supabase/functions/_shared/emails/code.tsx`: `AUTH_EMAILS` for the codes,
 `AUTH_NOTICES` for "Your password was changed"), built into
 `supabase/templates/` by `npm run emails:build`; `app/emails/auth-templates.test.ts`
-fails if a file drifts. `npm run setup:production` carries them to the live
-project with `supabase config push`, after showing the difference
-([deploying.md](deploying.md)).
+fails if a file drifts. A push to `main` carries them to the live project
+(Supabase's GitHub integration applies `config.toml`;
+[deploying.md](deploying.md)).
 
 ## Onboarding and the profile
 
