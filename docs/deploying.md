@@ -21,8 +21,8 @@ checklist of its own: [launch-checklist.md](launch-checklist.md).
    filled the same way, nothing copied between dashboards):
    - `check`: stops at once, naming every value the owner has not given;
    - `supabase`: reads the project's URL, keys and session pooler from the
-     Management API with `SUPABASE_ACCESS_TOKEN`, and marks the database
-     with its environment (`app.environment`);
+     Management API with `SUPABASE_ACCESS_TOKEN`, and checks the database
+     password by connecting;
    - `vercel`: makes the random secrets the first time (then reads them
      back from Vercel), checks the site's whole set with
      `app/lib/env/schema.ts`, and writes it to Vercel for Preview on

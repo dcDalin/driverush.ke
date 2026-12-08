@@ -307,14 +307,10 @@ There is no bank and there are no payments. To try money, send a Paystack
 **test** bank as the owner, approve it as staff in the console, and pay
 with Paystack's test cards.
 
-**One-time setup on the staging project.** In its SQL editor:
-
-```sql
-alter database postgres set app.environment = 'staging';
-```
-
-The script refuses any database without that setting, so it cannot run on
-production by a mixed-up URL.
+**Only the staging project.** The script refuses unless its API and
+database addresses both carry the staging project's ref
+(`onStagingProject` in `scripts/deploy/hosted.ts`), so it cannot run on
+production by a mixed-up URL. Nothing to set up on the project.
 
 **Settings,** in `.env.staging` (ignored by git) or the shell:
 
@@ -337,7 +333,7 @@ to try it out.
 Seeds never reach production. `supabase db push` runs no seeds, so never
 pass `--include-seed`. `local_demo.sql` does nothing unless
 `is_local_stack()` is true, this folder's demo seed only knows `127.0.0.1`,
-and the staging seed only runs where `app.environment` is `staging`.
+and the staging seed only runs on the staging project's addresses.
 
 ## Troubleshooting
 

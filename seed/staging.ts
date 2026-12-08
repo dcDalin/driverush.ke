@@ -2,8 +2,8 @@
  * The staging seed (`npm run seed:staging`): a small, real-looking set of
  * people and schools on the hosted STAGING project, for trying the app end
  * to end before it reaches production. The demo seed (`npm run db:seed`)
- * only ever runs on the local stack; this one only ever runs on a database
- * marked staging.
+ * only ever runs on the local stack; this one only ever runs on the staging
+ * project.
  *
  * What it makes, through the app's own functions signed in as each person
  * (so every rule and guard applies), and nothing it does sends an email:
@@ -22,11 +22,10 @@
  * `--remove` takes out everything it made.
  *
  * Safety:
- *   - It refuses any database whose `app.environment` setting is not
- *     `staging`. Set it once on the staging project, in its SQL editor:
- *       alter database postgres set app.environment = 'staging';
- *     Production never has it, so the seed cannot run there by a mixed-up
- *     setting. (`--local` also accepts the local CLI stack, for trying it.)
+ *   - It refuses unless its API and database addresses are both the
+ *     staging project's (its ref, `HOSTED.staging` in
+ *     scripts/deploy/hosted.ts), so a production address cannot slip in.
+ *     (`--local` accepts the local CLI stack instead, for trying it.)
  *   - Passwords are not the public demo password (the repo is public and
  *     staging is on the internet): STAGING_SEED_PASSWORD, 12+ characters.
  *
@@ -52,6 +51,7 @@ import sharp from "sharp";
 
 import type { Database } from "~/database/types";
 
+import { HOSTED, onStagingProject } from "../scripts/deploy/hosted";
 import { totpCode } from "../test/support/totp";
 import { type UploadCount, uploadLivery, uploadLogos } from "./src/media";
 
@@ -181,7 +181,7 @@ async function main() {
   const s = await settings();
   const sql = postgres(s.dbUrl, { max: 1, onnotice: () => {} });
   try {
-    await assertStaging(sql);
+    await assertStaging(sql, s);
     const service = createClient<Database>(s.url, s.serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
@@ -196,18 +196,24 @@ async function main() {
   }
 }
 
-/** Only a database marked staging (or, with --local, the CLI stack). */
-async function assertStaging(sql: postgres.Sql) {
-  const [row] = await sql<{ env: string | null; local: boolean }[]>`
-    select current_setting('app.environment', true) as env,
-           private.is_local_stack() as local`;
-  if (row?.env === "staging") return;
-  if (LOCAL && row?.local) return;
+/**
+ * Only the staging project (both addresses carry its ref,
+ * scripts/deploy/hosted.ts), or with --local the CLI stack.
+ */
+async function assertStaging(
+  sql: postgres.Sql,
+  s: Awaited<ReturnType<typeof settings>>,
+) {
+  if (LOCAL) {
+    const [row] = await sql<{ local: boolean }[]>`
+      select private.is_local_stack() as local`;
+    if (row?.local) return;
+    throw new Error("--local, but this is not the local CLI stack: refusing.");
+  }
+  if (onStagingProject(s.url, s.dbUrl)) return;
   throw new Error(
-    LOCAL
-      ? "--local, but this is not the local CLI stack: refusing."
-      : `app.environment is ${JSON.stringify(row?.env ?? null)}, not "staging": refusing. ` +
-          "On the staging project only: alter database postgres set app.environment = 'staging';",
+    `STAGING_SUPABASE_URL and STAGING_DB_URL must both be the staging project ` +
+      `(${HOSTED.staging.supabaseRef}): refusing.`,
   );
 }
 

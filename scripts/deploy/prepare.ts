@@ -8,8 +8,7 @@
  *
  *   check     names every value still to give in GitHub, all at once
  *   supabase  reads the project's URL, keys and pooler from Supabase (the
- *             access token is enough), and marks the database with its
- *             environment (`app.environment`)
+ *             access token is enough), and checks the database password
  *   vercel    makes the random secrets the first time (then reads them
  *             back), checks the site's whole set against
  *             app/lib/env/schema.ts, and writes it to the Vercel project for
@@ -39,7 +38,6 @@ import {
   pickApiKeys,
   type PoolerRow,
   sessionPoolerUrl,
-  type Target,
   targetOf,
   VERCEL,
   type VercelEnvRow,
@@ -136,16 +134,14 @@ async function supabase() {
   exportValue("SUPABASE_SERVICE_ROLE_KEY", keys.serviceRoleKey);
   exportValue("DATABASE_URL", dbUrl);
 
-  // The staging seed only runs on a database marked staging (seed/staging.ts).
+  // The password is checked here, before anything is written anywhere.
   const sql = postgres(dbUrl, { max: 1, ssl: "require", onnotice: () => {} });
   try {
-    await sql.unsafe(
-      `alter database postgres set app.environment = '${target satisfies Target}'`,
-    );
+    await sql`select 1`;
   } finally {
     await sql.end();
   }
-  console.log(`Supabase ${ref}: keys read, database marked ${target}.`);
+  console.log(`Supabase ${ref} (${target}): keys read, database reached.`);
 }
 
 // ── vercel ─────────────────────────────────────────────────────────────

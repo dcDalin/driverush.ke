@@ -54,7 +54,8 @@ missing backticked path, a broken link or an em dash in the docs.
   `db:seed`. Guide: `seed/README.md`.
 - Staging: `npm run seed:staging` (`seed/staging.ts`) seeds the hosted
   staging project: a few schools and people, no payments. It only runs where
-  `app.environment = 'staging'`; settings in `.env.staging`, never committed.
+  its two addresses are the staging project's (`onStagingProject`,
+  `scripts/deploy/hosted.ts`); settings in `.env.staging`, never committed.
 - `npm run db:advisors` (Supabase's dashboard advisors; must stay clean at WARN),
   `npm run db:lint` (function bodies).
 - `npm run test:db` (pgTAP, database and route suites), `npm run test:e2e`

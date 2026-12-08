@@ -27,6 +27,28 @@ export const HOSTED = {
 
 export type Target = keyof typeof HOSTED;
 
+/**
+ * Whether both of a script's addresses lead to the staging project: the
+ * API at `<ref>.supabase.co`, the database directly (`db.<ref>.supabase.co`)
+ * or through the pooler (user `postgres.<ref>`). The staging seed's guard: a
+ * production address can never pass it. (A database setting cannot do this
+ * on hosted Supabase: `postgres` is not allowed to set `app.*` values.)
+ */
+export function onStagingProject(apiUrl: string, dbUrl: string) {
+  const ref = HOSTED.staging.supabaseRef;
+  try {
+    const api = new URL(apiUrl);
+    const db = new URL(dbUrl);
+    return (
+      api.hostname === `${ref}.supabase.co` &&
+      (db.hostname === `db.${ref}.supabase.co` ||
+        decodeURIComponent(db.username) === `postgres.${ref}`)
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function targetOf(value: string | undefined): Target {
   if (value === "staging" || value === "production") return value;
   throw new Error(`--target must be staging or production, not ${value}`);

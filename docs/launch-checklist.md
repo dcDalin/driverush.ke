@@ -24,7 +24,7 @@ below; the deploy (`scripts/deploy/prepare.ts`) does the rest, on every run:
 | Leaked password protection                                                                             | Switched on by the deploy where the plan allows it (Supabase Pro; a warning on Free)           |
 | The site's region                                                                                      | `dub1` (Dublin) in `vercel.json`, next to both projects in eu-west-1                           |
 | `staging.driverush.ke` on the Vercel project, and staging open without a Vercel login                  | Done by the staging deploy                                                                     |
-| The database marked `staging` or `production` (`app.environment`)                                      | Done by the deploy; the staging seed refuses any other database                                |
+| The staging seed kept off production                                                                   | It only runs on the staging project's addresses (`onStagingProject`)                           |
 | Making you su                                                                                          | Actions, "Make su" (no SQL editor)                                                             |
 
 The two Supabase projects, in the **DriveRush** organisation on

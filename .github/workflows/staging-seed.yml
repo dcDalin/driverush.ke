@@ -7,8 +7,8 @@
 #   remove  takes out only what the seed made.
 #
 # Runs in the `staging` environment on the staging project only
-# (scripts/deploy/hosted.ts); the seed itself refuses a database whose
-# app.environment is not 'staging' (docs/launch-checklist.md).
+# (scripts/deploy/hosted.ts); the seed itself refuses any address that is
+# not the staging project's (onStagingProject).
 name: Staging seed
 
 on:
@@ -45,8 +45,8 @@ jobs:
       - run: npm ci
 
       - name: The staging project's keys
-        # Always the staging project (scripts/deploy/hosted.ts), and marks
-        # its database staging, which the seed checks before it writes.
+        # Always the staging project (scripts/deploy/hosted.ts); the seed
+        # checks the addresses are its before it writes.
         run: |
           [ -n "$STAGING_SEED_PASSWORD" ] || {
             echo "::error::Give STAGING_SEED_PASSWORD (docs/launch-checklist.md)."
@@ -59,8 +59,6 @@ jobs:
         run: |
           npx supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
           npx supabase db reset --linked --no-seed --yes
-          # Marks the fresh database staging again.
-          npx tsx scripts/deploy/prepare.ts supabase --target staging
 
       - name: Seed
         if: inputs.action != 'remove'

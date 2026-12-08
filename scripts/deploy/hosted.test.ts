@@ -12,6 +12,7 @@ import {
   HOSTED,
   LOCAL_ONLY,
   missingGiven,
+  onStagingProject,
   pickApiKeys,
   sessionPoolerUrl,
   VERCEL_REGION,
@@ -82,6 +83,29 @@ describe("the hosted deploy's settings", () => {
     expect(remotes).toContain(
       `[remotes.production]\nproject_id = "${HOSTED.production.supabaseRef}"`,
     );
+  });
+
+  it("lets the staging seed reach only the staging project", () => {
+    const api = (ref: string) => `https://${ref}.supabase.co`;
+    const pooler = (ref: string) =>
+      `postgresql://postgres.${ref}:pw@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`;
+    const direct = (ref: string) =>
+      `postgresql://postgres:pw@db.${ref}.supabase.co:5432/postgres`;
+    const staging = HOSTED.staging.supabaseRef;
+    const production = HOSTED.production.supabaseRef;
+
+    expect(onStagingProject(api(staging), pooler(staging))).toBe(true);
+    expect(onStagingProject(api(staging), direct(staging))).toBe(true);
+    expect(onStagingProject(api(production), pooler(production))).toBe(false);
+    expect(onStagingProject(api(staging), pooler(production))).toBe(false);
+    expect(onStagingProject(api(production), direct(staging))).toBe(false);
+    expect(
+      onStagingProject(
+        "http://127.0.0.1:54721",
+        "postgresql://postgres:postgres@127.0.0.1:54722/postgres",
+      ),
+    ).toBe(false);
+    expect(onStagingProject("not a url", pooler(staging))).toBe(false);
   });
 
   it("runs the site's functions next to the database", () => {
