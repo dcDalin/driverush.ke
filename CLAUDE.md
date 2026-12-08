@@ -7,7 +7,7 @@ layout: flat guides, and `docs/schools/` for the schools platform with
 overview, how-it-works, reference, console, operations, changing-things,
 payments, media, glossary). Guides: `docs/forms-and-data.md`, `docs/ui.md`,
 `docs/database-access.md`, `docs/3d.md` (all 3D: React Three Fiber v9,
-drei, `@react-three/rapier`, test-renderer tests). `npm run docs:check` (in `check` and CI) fails on a
+drei, `@react-three/rapier`, test-renderer tests). `npm run docs:check` (in `check`) fails on a
 missing backticked path, a broken link or an em dash in the docs.
 
 ## Layout
@@ -52,14 +52,21 @@ missing backticked path, a broken link or an em dash in the docs.
   every state, progress; your own su from `SEED_SU_EMAIL` in `.env.local`,
   never committed: the repo is public). `npm run db:refresh` = `db:sync` +
   `db:seed`. Guide: `seed/README.md`.
-- Staging: `npm run seed:staging` (`seed/staging.ts`) seeds the hosted
-  staging project: a few schools and people, no payments. It only runs where
-  its two addresses are the staging project's (`onStagingProject`,
-  `scripts/deploy/hosted.ts`); settings in `.env.staging`, never committed.
+- One live environment, no staging and no CI (owner, 2026-12-08): git
+  `main` is driverush.ke (one Supabase project on Free, Vercel Production),
+  deployed by the native integrations (Vercel's Git deploy of `main` only,
+  `npm run vercel-build` pushing the catalog first; Supabase's GitHub
+  integration applying `supabase/migrations` and the Edge Function; the
+  Vercel and Supabase integration writing the Supabase keys). What they do
+  not set, `npm run setup:production` does (`scripts/production/`); the su
+  is `npm run make-su -- <email>`. Guide: `docs/deploying.md`. Tests run
+  before a push instead: husky's pre-push runs `npm run prepush`
+  (`scripts/prepush.ts`: migrations append-only, `check`, `db:diff:check`,
+  `test:db`, `e2e:smoke`, the journeys tagged `@smoke`).
 - `npm run db:advisors` (Supabase's dashboard advisors; must stay clean at WARN),
   `npm run db:lint` (function bodies).
 - `npm run test:db` (pgTAP, database and route suites), `npm run test:e2e`
-  (Playwright, on the full demo: `npm run db:seed -- --yes` first, as CI;
+  (Playwright, on the full demo: `npm run db:seed -- --yes` first;
   reuses the dev server on 5730; desktop and phone projects).
   The specs are narrated journeys per persona. `npm run e2e:all` reseeds
   and runs everything at full speed; `npm run e2e:tour` reseeds and walks
@@ -72,12 +79,15 @@ missing backticked path, a broken link or an em dash in the docs.
 - The database is defined in `supabase/schemas/` (source of truth) and loaded
   in the order of `supabase/config.toml` `schema_paths`. House rules:
   `supabase/schemas/README.md`.
-- No hosted database yet (owner, 2026-11-25): a schema change edits
-  `supabase/schemas/` only, then `npm run db:baseline` (rebuilds the one
-  baseline migration from the schemas), `npm run db:reset`,
+- The baseline is live (owner, 2026-12-08): a schema change edits
+  `supabase/schemas/`, then `npm run db:diff -- <name>` writes a new
+  migration (never edit one `main` has: Supabase's GitHub integration ran
+  it, and the pre-push hook refuses), `npm run db:reset`,
   `npm run db:gen-types`, `npm run db:sync` (the seed's view of the schema),
-  `npm run test:db`, and `npm run db:diff:check` must pass. From the first
-  hosted push on, every change is a new migration (`npm run db:diff <name>`).
+  `npm run test:db`, and `npm run db:diff:check` must pass.
+  `npm run db:baseline` refuses. The functions' local secrets live in
+  `supabase/functions/.env`, and no `[remotes]` block is committed: the
+  integration would push both to the live project.
 - Every new function or table gets a row in
   `supabase/tests/database/000_security_manifest.test.sql`, and client grants
   only in `supabase/schemas/_grants/`.
@@ -365,8 +375,8 @@ missing backticked path, a broken link or an em dash in the docs.
   `PAYSTACK_SECRET_KEY` (it also signs the webhooks; Paystack has no
   webhook secret). Payments are mocked locally (owner, 2026-12-05):
   `npm run dev` starts the stand-in Paystack (`e2e/support/fake-paystack.ts`)
-  beside the app; real Paystack test mode is tested on staging
-  (staging.driverush.ke), live mode is production.
+  beside the app; production runs on Paystack's test key until the live
+  account is approved (owner, 2026-12-08), then live mode.
 - Launch marketing (owner, 2026-12-06; `docs/analytics.md`): Meta and
   TikTok pixels (`app/lib/ad-pixels.ts`, `META_PIXEL_ID`, `TIKTOK_PIXEL_ID`)
   load only after Allow on the consent bar
@@ -440,13 +450,13 @@ missing backticked path, a broken link or an em dash in the docs.
   `process.env`; the browser reads `clientEnv()` (the page's `window.ENV`),
   never `import.meta.env`. No boolean switches and no `VITE_` settings
   (`app/lib/env/no-switches.test.ts`): what differs follows `APP_ENV`
-  (`sk_live_` only in production, Resend on staging and production, Mailpit
-  in development and test, no analytics from test, the stand-in Paystack in
-  development and test and Paystack itself on staging and production). Tests
-  start from `test/support/test-env.ts`. Vercel's Git deploys are off for
-  every branch; deploys go through `.github/workflows/deploy.yml`, which
-  reads the Supabase keys, makes the random secrets and writes every
-  Vercel setting itself (owner, 2026-12-06: staging and production set up
-  the same way; `scripts/deploy/`, the projects in `hosted.ts`); the owner
-  gives the rest in GitHub (`docs/launch-checklist.md`; how it runs:
-  `docs/deploying.md`).
+  (`APP_ENV` is development, test or production; `sk_live_` only in
+  production, Resend in production, Mailpit in development and test, no
+  analytics from test, the stand-in Paystack in development and test and
+  Paystack itself in production). The Supabase keys are `SUPABASE_URL`,
+  `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`, the names the
+  Vercel and Supabase integration writes. Tests start from
+  `test/support/test-env.ts`. Production's settings: the integration's
+  Supabase keys, the rest from `npm run setup:production` (random secrets
+  made once, given values asked once and kept in Vercel;
+  `docs/launch-checklist.md`, `docs/deploying.md`).

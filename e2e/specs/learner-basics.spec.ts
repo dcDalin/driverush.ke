@@ -34,54 +34,56 @@ async function readAndAnswer(page: Page) {
   await expect(done).toBeVisible();
 }
 
-test("a learner reads a level, answers on the board, and it counts", async ({
-  page,
-}) => {
-  const email = freshEmail("reads");
-  await page.goto("/model-town-board");
-  await say(page, "Learner", "Makes an account, so progress is kept");
-  await signUp(page, email);
+test(
+  "a learner reads a level, answers on the board, and it counts",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const email = freshEmail("reads");
+    await page.goto("/model-town-board");
+    await say(page, "Learner", "Makes an account, so progress is kept");
+    await signUp(page, email);
 
-  await say(
-    page,
-    "Learner",
-    "Opens level 3, the kerbs: a few cards to read, one at a time",
-  );
-  await page.goto("/model-town-board/play?level=kerbs");
-  await say(
-    page,
-    "Learner",
-    "Reads each card, then finds one of them on the board",
-  );
-  await readAndAnswer(page);
+    await say(
+      page,
+      "Learner",
+      "Opens level 3, the kerbs: a few cards to read, one at a time",
+    );
+    await page.goto("/model-town-board/play?level=kerbs");
+    await say(
+      page,
+      "Learner",
+      "Reads each card, then finds one of them on the board",
+    );
+    await readAndAnswer(page);
 
-  await say(
-    page,
-    "Learner",
-    "Level 3 done: kept on the phone, and in their progress for their school",
-  );
-  // Sent when the phone next sends (30 s after practice, or back online).
-  await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  const db = serviceDb();
-  await expect
-    .poll(
-      async () => {
-        const { data: user } = await db
-          .from("profiles")
-          .select("id")
-          .eq("email", email)
-          .single();
-        const { data } = await db
-          .from("learner_level_progress")
-          .select("status")
-          .eq("user_id", user!.id)
-          .eq("level_id", "kerbs");
-        return data?.[0]?.status ?? null;
-      },
-      { timeout: 30_000 },
-    )
-    .toBe("completed");
-});
+    await say(
+      page,
+      "Learner",
+      "Level 3 done: kept on the phone, and in their progress for their school",
+    );
+    // Sent when the phone next sends (30 s after practice, or back online).
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    const db = serviceDb();
+    await expect
+      .poll(
+        async () => {
+          const { data: user } = await db
+            .from("profiles")
+            .select("id")
+            .eq("email", email)
+            .single();
+          const { data } = await db
+            .from("learner_level_progress")
+            .select("status")
+            .eq("user_id", user!.id)
+            .eq("level_id", "kerbs");
+          return data?.[0]?.status ?? null;
+        },
+        { timeout: 30_000 },
+      )
+      .toBe("completed");
+  },
+);
 
 test("a learner who forgot their password sets a new one with an emailed code", async ({
   page,

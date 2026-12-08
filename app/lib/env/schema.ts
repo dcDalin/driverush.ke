@@ -1,6 +1,6 @@
 /**
  * Every setting DriveRush runs on, in one place (gonasi's `env.server.ts`,
- * owner 2026-12-05): local, CI, staging and production run the same code
+ * owner 2026-12-05): local, the tests and production run the same code
  * with different values, and none of them is optional. There are no
  * switches: a missing or malformed value stops the app before it serves
  * anything (`initEnv`), from `npm run dev`, `npm run build`
@@ -9,11 +9,12 @@
  * What differs between environments follows `APP_ENV`, never a flag:
  *   - payments (owner, 2026-12-05): development and test pay on the local
  *     stand-in Paystack (`e2e/support/fake-paystack.ts`, started by
- *     `npm run dev` and the end-to-end servers); staging pays on Paystack's
- *     real test mode, production on live mode (`sk_live_` there only);
- *   - email: Resend on staging and production, the local stack's Mailpit in
- *     development and test;
- *   - analytics: never sent from test (CI and the end-to-end servers).
+ *     `npm run dev` and the end-to-end servers); production pays on
+ *     Paystack itself, in test mode until the live account is approved
+ *     (owner, 2026-12-08), then live (`sk_live_` there only);
+ *   - email: Resend in production, the local stack's Mailpit in development
+ *     and test;
+ *   - analytics: never sent from test (the end-to-end servers).
  *
  * The browser gets only `CLIENT_KEYS` (`getClientEnv`), all public by
  * design. Every key is documented in `.env.example`; a test keeps the two
@@ -22,15 +23,10 @@
  */
 import { z } from "zod";
 
-/** Paystack's own API: staging (test mode) and production (live mode). */
+/** Paystack's own API, in test or live mode (production only). */
 export const PAYSTACK_API = "https://api.paystack.co";
 
-export const APP_ENVS = [
-  "development",
-  "test",
-  "staging",
-  "production",
-] as const;
+export const APP_ENVS = ["development", "test", "production"] as const;
 export type AppEnv = (typeof APP_ENVS)[number];
 
 const required = (name: string) =>
@@ -64,7 +60,7 @@ export const serverEnvSchema = z
     // ── Supabase ──────────────────────────────────────────────────────
     SUPABASE_URL: z.url({ error: "SUPABASE_URL must be a URL" }),
     SUPABASE_PUBLISHABLE_KEY: required("SUPABASE_PUBLISHABLE_KEY"),
-    SUPABASE_SERVICE_ROLE_KEY: required("SUPABASE_SERVICE_ROLE_KEY"),
+    SUPABASE_SECRET_KEY: required("SUPABASE_SECRET_KEY"),
 
     // ── Forms and cookies ─────────────────────────────────────────────
     SESSION_SECRET: secret("SESSION_SECRET"),
@@ -78,8 +74,8 @@ export const serverEnvSchema = z
         "PAYSTACK_SECRET_KEY must be a Paystack secret key (sk_test_… or sk_live_…)",
       ),
     /**
-     * Where payments go: Paystack itself on staging and production (left
-     * unset there), the local stand-in in development and test
+     * Where payments go: Paystack itself in production (left unset
+     * there), the local stand-in in development and test
      * (`e2e/support/fake-paystack.ts`, on this computer).
      */
     PAYSTACK_API_BASE: origin("PAYSTACK_API_BASE").default(PAYSTACK_API),
@@ -117,22 +113,17 @@ export const serverEnvSchema = z
       ),
   })
   .superRefine((env, ctx) => {
+    // Production runs on Paystack's test key until the live account is
+    // approved (owner, 2026-12-08); `env.server.ts` says so at start.
     const live = env.PAYSTACK_SECRET_KEY.startsWith("sk_live_");
-    if (env.APP_ENV === "production" && !live)
-      ctx.addIssue({
-        code: "custom",
-        path: ["PAYSTACK_SECRET_KEY"],
-        message: "Production takes real money: use the sk_live_ key",
-      });
     if (env.APP_ENV !== "production" && live)
       ctx.addIssue({
         code: "custom",
         path: ["PAYSTACK_SECRET_KEY"],
         message: `${env.APP_ENV} must never hold the sk_live_ key: use sk_test_`,
       });
-    const hosted = env.APP_ENV === "staging" || env.APP_ENV === "production";
-    // Payments: mocked locally, real on staging and production (owner,
-    // 2026-12-05). The stand-in answers on this computer only.
+    const hosted = env.APP_ENV === "production";
+    // Payments: mocked locally, real in production (owner, 2026-12-05). The stand-in answers on this computer only.
     const base = new URL(env.PAYSTACK_API_BASE);
     const loopback =
       base.protocol === "http:" &&

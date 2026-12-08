@@ -263,7 +263,7 @@ card's confetti come when first needed. A new scene or lab is added to
    and pick it: every block is open with the answer marked, and the preview
    follows each save.
 4. `npm run lessons:check` lists anything the lesson gets wrong. The same
-   check runs in `npm test`, so CI holds every lesson to it.
+   check runs in `npm test`, so the pre-push hook holds every lesson to it.
 
 ### The file
 

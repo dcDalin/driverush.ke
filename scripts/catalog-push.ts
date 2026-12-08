@@ -1,15 +1,16 @@
 /**
  * Pushes the committed course catalog (supabase/catalog/catalog.json) and
- * the notification kinds (supabase/catalog/notification-kinds.json) to a
- * hosted project through `public.sync_course_catalog` and
+ * the notification kinds (supabase/catalog/notification-kinds.json) to the
+ * live project through `public.sync_course_catalog` and
  * `public.sync_notification_kinds` (service role only), then sets up the
  * database jobs (pg_cron: the email kick, the daily notifications, the
- * prune) with the Vault secrets they call the Edge Function with.
- * The deploy workflow runs it after the migrations and the Edge Function,
- * before the site (`.github/workflows/deploy.yml`). Safe to run twice.
+ * prune) with the Vault secrets they call the Edge Function with. The
+ * Vercel build runs it on every production deploy (scripts/vercel-build.ts,
+ * catalog and kinds only); `npm run setup:production` runs it with the
+ * jobs. Safe to run twice.
  *
  *   SUPABASE_URL                the project's API URL
- *   SUPABASE_SERVICE_ROLE_KEY   its secret (service role) key
+ *   SUPABASE_SECRET_KEY         its secret (service role) key
  *   NOTIFICATION_EMAILS_SECRET  the Edge Function's bearer secret (optional:
  *                               without it the jobs are left as they are)
  */
@@ -19,9 +20,9 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.SUPABASE_URL;
-const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const key = process.env.SUPABASE_SECRET_KEY;
 if (!url || !key) {
-  console.error("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.");
+  console.error("Set SUPABASE_URL and SUPABASE_SECRET_KEY.");
   process.exit(1);
 }
 

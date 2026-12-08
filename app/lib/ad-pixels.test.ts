@@ -43,7 +43,7 @@ describe("ad pixels", () => {
     expect(pixelsAllowedHere("/start", "test")).toBe(false);
     expect(pixelsAllowedHere("/console/pricing", "production")).toBe(false);
     expect(pixelsAllowedHere("/school/abc", "production")).toBe(false);
-    expect(pixelsAllowedHere("/tools/og", "staging")).toBe(false);
+    expect(pixelsAllowedHere("/tools/og", "development")).toBe(false);
     expect(pixelsAllowedHere("/start", "production")).toBe(true);
   });
 

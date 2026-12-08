@@ -28,7 +28,8 @@ npm run seed:typecheck      # this folder's own typecheck (needs db:sync first)
 
 The seeds give the schools made-up Paystack subaccount codes
 (`ACCT_demo_…`), which the local stand-in Paystack accepts: payments are
-mocked locally and tested for real on staging (owner, 2026-12-05).
+mocked locally (owner, 2026-12-05) and tried for real on driverush.ke while
+it runs on Paystack's test key (owner, 2026-12-08).
 
 `db:seed` starts with Snaplet's `$resetDatabase`. It empties the app's tables
 and auth users without re-running migrations, so it takes about 6 seconds,
@@ -72,8 +73,9 @@ SEED_SU_PASSWORD=<a password, optional>
 `grant_platform_role`. Console roles count on a password or Google session, never on an
 emailed code. Without `SEED_SU_PASSWORD` the password is the demo one.
 
-On a hosted project nobody is seeded. Grant the first su by hand (SQL editor:
-insert into `public.user_roles`), with a password nobody else uses.
+On the live project nobody is seeded. Make the first su with
+`npm run make-su -- <email>` (`scripts/production/make-su.ts`), on an
+account signed up with a password nobody else uses.
 
 ## Who is in it
 
@@ -275,65 +277,12 @@ and with `--live` switches it on (the database's 5-livery cap decides).
 demo (`db:seed`) publishes every fixture, switched on, and removes the promo-media
 folders of promotions a reset left behind.
 
-## Staging
-
-`npm run seed:staging` (`seed/staging.ts`) gives the hosted **staging**
-project a small set of people and schools to try the app end to end. It is
-a separate script from the demo seed: no Snaplet, no reset, nothing deleted.
-It writes through the app's own functions, signed in as each person, and
-sends no email itself. It loads the notification kinds first, and each
-owner and admin accepts their invite as a person would. What those steps
-tell people (an admin who joined, say) is a notification like any other,
-so the database's queue may email it to the personas' addresses.
-
-Every staging account is onboarded (owner, 2026-12-04: accounts are
-required): a name, the username `stg_<who>` and a public profile, so it lands
-straight in the app.
-
-- DriveRush su and admin.
-- **Staging Driving School:** handed over and public (Heltz's livery and
-  logos from `seed/fixtures/liveries/heltz/`, published by the su as
-  `npm run livery:publish` does; profile, two branches), with a branch admin and learners invited with an account (they
-  join by paying with a Paystack test card once the school's test bank is
-  live), one invited with no account, and one invited by two schools.
-- **Staging Second School:** handed over, one branch, in Top Gear's livery
-  (`seed/fixtures/liveries/topgear/`). Its owner is also an
-  admin at the Staging Driving School (one person, two schools: the
-  switcher), and it has invited the first school's branch admin, whose
-  answer waits.
-- **Staging Setup School:** being set up, no owner, an admin held.
-
-There is no bank and there are no payments. To try money, send a Paystack
-**test** bank as the owner, approve it as staff in the console, and pay
-with Paystack's test cards.
-
-**Only the staging project.** The script refuses unless its API and
-database addresses both carry the staging project's ref
-(`onStagingProject` in `scripts/deploy/hosted.ts`), so it cannot run on
-production by a mixed-up URL. Nothing to set up on the project.
-
-**Settings,** in `.env.staging` (ignored by git) or the shell:
-
-| Setting                    | What                                                                                                                                                                                                           |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `STAGING_SUPABASE_URL`     | the staging project's API URL                                                                                                                                                                                  |
-| `STAGING_PUBLISHABLE_KEY`  | its publishable (anon) key                                                                                                                                                                                     |
-| `STAGING_SERVICE_ROLE_KEY` | its service role key                                                                                                                                                                                           |
-| `STAGING_DB_URL`           | its Postgres connection string                                                                                                                                                                                 |
-| `STAGING_SEED_PASSWORD`    | every staging persona's password: not the demo password, since the repo is public and staging is on the internet                                                                                               |
-| `STAGING_EMAIL`            | optional: `you@example.test` makes the personas `you+staging-owner@example.test` and so on, so invites and resets reach your inbox. Without it they are `@staging.driverush.test`, where nothing is delivered. |
-
-Run it again at any time: what is there already is left as it is.
-`npm run seed:staging -- --remove` takes out its schools (with their files
-and books) and its people. `--local` runs it on the local CLI stack instead,
-to try it out.
-
 ## Production
 
-Seeds never reach production. `supabase db push` runs no seeds, so never
-pass `--include-seed`. `local_demo.sql` does nothing unless
-`is_local_stack()` is true, this folder's demo seed only knows `127.0.0.1`,
-and the staging seed only runs on the staging project's addresses.
+Seeds never reach production. Supabase's GitHub integration applies the
+migrations and runs no seeds. `local_demo.sql` does nothing unless
+`is_local_stack()` is true, and this folder's demo seed only knows
+`127.0.0.1`.
 
 ## Troubleshooting
 

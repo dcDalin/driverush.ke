@@ -13,13 +13,9 @@ let cached: ReturnType<typeof createClient<Database>> | null = null;
 export function getSupabaseServiceClient() {
   if (!cached) {
     const env = getSupabaseServerEnv();
-    cached = createClient<Database>(
-      env.SUPABASE_URL,
-      env.SUPABASE_SERVICE_ROLE_KEY,
-      {
-        auth: { persistSession: false, autoRefreshToken: false },
-      },
-    );
+    cached = createClient<Database>(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
   }
   return cached;
 }

@@ -15,40 +15,45 @@ import { expect, say, test } from "../support/teach";
 const startFree = (page: Page) =>
   page.locator("#home-next").getByRole("link", { name: "Start free" });
 
-test("a first visit leads with the board; its button makes the account, then level 1", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await say(
-    page,
-    "Visitor",
-    "Lands on the home page: the board, one button, a free account",
-  );
-  await expect(
-    page.getByRole("heading", { level: 1, name: /Pass the Model Town Board/ }),
-  ).toBeVisible();
-  await expect(startFree(page)).toHaveAttribute(
-    "href",
-    /^\/sign-up\?next=%2Fmodel-town-board%2Fplay%3Flevel%3Dfirst-drive/,
-  );
-  await expect(
-    page.getByRole("link", { name: "I already have an account" }),
-  ).toHaveAttribute("href", "/sign-in?next=%2Fhome");
+test(
+  "a first visit leads with the board; its button makes the account, then level 1",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.goto("/");
+    await say(
+      page,
+      "Visitor",
+      "Lands on the home page: the board, one button, a free account",
+    );
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: /Pass the Model Town Board/,
+      }),
+    ).toBeVisible();
+    await expect(startFree(page)).toHaveAttribute(
+      "href",
+      /^\/sign-up\?next=%2Fmodel-town-board%2Fplay%3Flevel%3Dfirst-drive/,
+    );
+    await expect(
+      page.getByRole("link", { name: "I already have an account" }),
+    ).toHaveAttribute("href", "/sign-in?next=%2Fhome");
 
-  await say(page, "Visitor", "Scrolls on: the road signs come second");
-  const signs = page.getByRole("region", { name: /Then the signs/ });
-  await expect(signs.getByRole("link", { name: /^3D signs/ })).toBeVisible();
-  await expect(
-    signs.getByRole("link", { name: /^Pelican chart/ }),
-  ).toBeVisible();
+    await say(page, "Visitor", "Scrolls on: the road signs come second");
+    const signs = page.getByRole("region", { name: /Then the signs/ });
+    await expect(signs.getByRole("link", { name: /^3D signs/ })).toBeVisible();
+    await expect(
+      signs.getByRole("link", { name: /^Pelican chart/ }),
+    ).toBeVisible();
 
-  await say(page, "Visitor", "Starts: the account comes first");
-  await startFree(page).click();
-  await expect(page).toHaveURL(/\/sign-up\?next=/);
-  await expect(
-    page.getByRole("heading", { name: /Create your account/ }),
-  ).toBeVisible();
-});
+    await say(page, "Visitor", "Starts: the account comes first");
+    await startFree(page).click();
+    await expect(page).toHaveURL(/\/sign-up\?next=/);
+    await expect(
+      page.getByRole("heading", { name: /Create your account/ }),
+    ).toBeVisible();
+  },
+);
 
 test("theory comes third, its first question shown, answered after sign-up", async ({
   page,

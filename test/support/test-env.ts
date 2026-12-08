@@ -11,7 +11,7 @@ export const TEST_ENV = {
   APP_ORIGIN: "http://localhost:5730",
   SUPABASE_URL: "http://127.0.0.1:54721",
   SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_only",
-  SUPABASE_SERVICE_ROLE_KEY: "sb_secret_test_only",
+  SUPABASE_SECRET_KEY: "sb_secret_test_only",
   SESSION_SECRET: "test-session-secret-0123456789abcdef",
   HONEYPOT_SECRET: "test-honeypot-secret-0123456789abcdef",
   // Payments on the stand-in Paystack (e2e/support/fake-paystack.ts), as in

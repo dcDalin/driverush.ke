@@ -14,56 +14,57 @@ import { say } from "../../support/teach";
 const LOCKED = "/model-town-board/play?level=drive-left";
 const WALL = "Level 15 needs a pass";
 
-test("a free learner meets the paywall, buys DriveRush's own pass and goes straight back to the level", async ({
-  person,
-  db,
-}) => {
-  const learner = await person();
-  const email = freshEmail("buys-own");
-  await learner.goto("/model-town-board");
-  await say(learner, "Learner", "Makes a free account");
-  await signUp(learner, email);
+test(
+  "a free learner meets the paywall, buys DriveRush's own pass and goes straight back to the level",
+  { tag: "@smoke" },
+  async ({ person, db }) => {
+    const learner = await person();
+    const email = freshEmail("buys-own");
+    await learner.goto("/model-town-board");
+    await say(learner, "Learner", "Makes a free account");
+    await signUp(learner, email);
 
-  await say(
-    learner,
-    "Learner",
-    "Opens level 15, past the free levels: the paywall says what a pass opens",
-  );
-  await learner.goto(LOCKED);
-  await expect(learner.getByRole("heading", { name: WALL })).toBeVisible();
-  await learner.getByRole("link", { name: "Get a pass" }).click();
-  await expect(learner).toHaveURL(/\/pass\?level=drive-left/);
+    await say(
+      learner,
+      "Learner",
+      "Opens level 15, past the free levels: the paywall says what a pass opens",
+    );
+    await learner.goto(LOCKED);
+    await expect(learner.getByRole("heading", { name: WALL })).toBeVisible();
+    await learner.getByRole("link", { name: "Get a pass" }).click();
+    await expect(learner).toHaveURL(/\/pass\?level=drive-left/);
 
-  await say(
-    learner,
-    "Learner",
-    "Chooses DriveRush's own pass: KES 1,200 for a month, paid on Paystack",
-  );
-  await learner.getByRole("button", { name: "Pay KES 1,200" }).click();
-  await payOnPaystack(learner);
+    await say(
+      learner,
+      "Learner",
+      "Chooses DriveRush's own pass: KES 1,200 for a month, paid on Paystack",
+    );
+    await learner.getByRole("button", { name: "Pay KES 1,200" }).click();
+    await payOnPaystack(learner);
 
-  await say(
-    learner,
-    "Learner",
-    "Comes back to the level they wanted: open now, no wall",
-  );
-  await learner.getByRole("link", { name: /Go to level 15/ }).click();
-  await expect(
-    learner.getByText("Turn left").filter({ visible: true }).first(),
-  ).toBeVisible({ timeout: 60_000 });
-  await expect(learner.getByRole("heading", { name: WALL })).toHaveCount(0);
+    await say(
+      learner,
+      "Learner",
+      "Comes back to the level they wanted: open now, no wall",
+    );
+    await learner.getByRole("link", { name: /Go to level 15/ }).click();
+    await expect(
+      learner.getByText("Turn left").filter({ visible: true }).first(),
+    ).toBeVisible({ timeout: 60_000 });
+    await expect(learner.getByRole("heading", { name: WALL })).toHaveCount(0);
 
-  const { data: user } = await db
-    .from("profiles")
-    .select("id")
-    .eq("email", email)
-    .single();
-  const { data: passes } = await db
-    .from("learner_subscriptions")
-    .select("status, source")
-    .eq("user_id", user!.id);
-  expect(passes).toEqual([{ status: "active", source: "payment" }]);
-});
+    const { data: user } = await db
+      .from("profiles")
+      .select("id")
+      .eq("email", email)
+      .single();
+    const { data: passes } = await db
+      .from("learner_subscriptions")
+      .select("status, source")
+      .eq("user_id", user!.id);
+    expect(passes).toEqual([{ status: "active", source: "payment" }]);
+  },
+);
 
 test("a learner with a pass renews only once it ends", async ({ person }) => {
   const learner = await person();

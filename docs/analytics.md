@@ -467,19 +467,22 @@ No library: the gtag snippet is ours, in `app/lib/ga.ts`.
 
 Both live in the GA account **driverush** (417049674).
 
-| Property          | Property ID | Measurement ID | Gets                                   |
-| ----------------- | ----------- | -------------- | -------------------------------------- |
-| `driverush.ke`    | 565305500   | `G-JH6E8C5H1J` | Production only: the real numbers      |
-| `DriveRush (dev)` | 565373649   | `G-6D0HL2RW9R` | Localhost, Vercel previews, dev builds |
+| Property          | Property ID | Measurement ID | Gets                              |
+| ----------------- | ----------- | -------------- | --------------------------------- |
+| `driverush.ke`    | 565305500   | `G-JH6E8C5H1J` | Production only: the real numbers |
+| `DriveRush (dev)` | 565373649   | `G-6D0HL2RW9R` | Localhost and dev builds          |
 
 The page reads `GA_MEASUREMENT_ID` from its settings (`window.ENV`), required
-in every environment; the test environment (CI, end-to-end) loads no GA.
+in every environment; the test environment (the tests, end-to-end) loads no
+GA.
 
 ```
 .env (local)                GA_MEASUREMENT_ID=G-6D0HL2RW9R
 Vercel: Production          GA_MEASUREMENT_ID=G-JH6E8C5H1J
-Vercel: Preview (staging)   GA_MEASUREMENT_ID=G-6D0HL2RW9R
 ```
+
+Production is the only Vercel environment (owner, 2026-12-08); its value
+is given once to `npm run setup:production`.
 
 Outside a production build every hit is sent in debug mode, so local work
 shows up in the dev property's **DebugView** straight away. Only the
@@ -598,9 +601,9 @@ No library: the snippets are ours, in `app/lib/ad-pixels.ts`.
 
 | Piece                | Where                                                                                                                                                    |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The ids              | `META_PIXEL_ID`, `TIKTOK_PIXEL_ID`: required in every environment, browser values, set per environment ([deploying](deploying.md))                       |
+| The ids              | `META_PIXEL_ID`, `TIKTOK_PIXEL_ID`: required in every environment, browser values, given once to `npm run setup:production` ([deploying](deploying.md))  |
 | Consent              | Nothing loads until the visitor taps Allow on the consent bar (`app/components/consent/ad-consent-bar.tsx`), kept on the device; No thanks loads nothing |
-| Never                | in test (CI, the end-to-end servers), on `/tools`, `/school` or `/console`, or for a browser the server called a bot                                     |
+| Never                | in test (the tests and the end-to-end servers), on `/tools`, `/school` or `/console`, or for a browser the server called a bot                           |
 | PageView             | every page                                                                                                                                               |
 | CompleteRegistration | onboarding done (`/welcome`)                                                                                                                             |
 | InitiateCheckout     | a pass's Pay button                                                                                                                                      |

@@ -1,11 +1,17 @@
-// Rebuilds supabase/migrations/20261124080000_baseline.sql from
+// Rebuilt supabase/migrations/20261124080000_baseline.sql from
 // supabase/schemas, in config.toml schema_paths order (`npm run db:baseline`).
 //
-// Only while no hosted database exists: until the first `supabase db push`,
-// supabase/schemas is the whole truth and the baseline is just its copy, so
-// a schema change resets the local stack instead of adding a migration.
-// Once a hosted project has run the baseline, never run this again: every
-// change becomes a new migration (supabase/schemas/README.md).
+// Retired (owner, 2026-12-08): the baseline is the live project's first
+// migration (Supabase's GitHub integration applies supabase/migrations on
+// every push to main). Supabase never runs a recorded migration again, so a
+// rebuilt baseline would reach nobody. Every schema change is a new
+// migration: edit supabase/schemas, then `npm run db:diff -- <name>`
+// (supabase/schemas/README.md). The code below is kept for the history.
+console.error(
+  "db:baseline is retired: the baseline is live. Edit supabase/schemas, then `npm run db:diff -- <name>`.",
+);
+process.exit(1);
+
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 

@@ -12,17 +12,21 @@ The database is declared in `supabase/schemas/` and loaded in the order of
 `schema_paths` in `supabase/config.toml`. The house rules for every file are
 in `supabase/schemas/README.md`.
 
-**While there is no hosted database** (the case today), there is no migration
-history to keep. The baseline migration is a copy of the schema files:
+The baseline migration (`supabase/migrations/20261124080000_baseline.sql`)
+is live on driverush.ke (owner, 2026-12-08), so it is never rebuilt
+(`npm run db:baseline` refuses) and a migration already on `main` is never
+edited: Supabase's GitHub integration applies each new file once, on the
+push ([deploying.md](../deploying.md#a-schema-change)). Every change is a
+new migration:
 
 1. Edit the schema files, never the database by hand. A new file goes into
    `schema_paths` in its place: extensions and `private` first, then enums
    and tables, then functions, triggers and policies, then `_grants/`, then
    `storage/`.
-2. Rebuild `supabase/migrations/20261124080000_baseline.sql` from them:
+2. Write the migration from the difference, and read it:
 
    ```bash
-   npm run db:baseline
+   npm run db:diff -- <name>
    ```
 
 3. Rebuild the local database (it re-runs the migrations and the test
@@ -69,12 +73,8 @@ history to keep. The baseline migration is a copy of the schema files:
 Then bring the full demo back with `npm run db:seed -- --yes`; the console
 e2e needs it.
 
-**From the first hosted push on**, step 2 becomes a new migration, and the
-baseline is never rebuilt again:
-
-```bash
-npm run db:diff <name>
-```
+Commit the schema files and the migration together. The pre-push hook
+checks the migrations are append-only and build exactly the schema files.
 
 `db diff` writes tables, columns, indexes and policies. It misses function
 bodies, grants, comments and CHECK changes: copy each changed schema file's
@@ -300,8 +300,8 @@ are only the first values now: the month pass (`learner_pass`), the
 three-month pass (`learner_pass_3m`), the school pass and `staff_grant`
 (free time, not sold), with `learner_extension` switched off. A pass's
 length (`period`, a calendar month or three) is still changed there:
-before the hosted push, edit that file and run `npm run db:reset`; after
-it, a new idempotent `*_reference_*.sql` migration.
+that file ran on the live project, so a change is a new idempotent
+`*_reference_*.sql` migration.
 
 What DriveRush keeps of one school's passes is not a price rule but that
 school's deal (owner, 2026-12-03): staff change it in the console ("Change
@@ -342,7 +342,8 @@ and still counts when the course changes (owner, 2026-11-30).
    - a level **renamed or split** keeps its old id in `formerly` (on the
      level, in `curriculum.ts`), which becomes an alias: old progress and old
      links still find it.
-4. The deploy loads the new catalog (`scripts/catalog-push.ts`); locally,
+4. Vercel's build loads the new catalog on the push to `main`
+   (`npm run vercel-build`, `scripts/catalog-push.ts`); locally,
    `npm run db:reset` or `npm run db:seed` does.
 
 Never delete a level's old id without adding it to `formerly`.
@@ -476,7 +477,7 @@ npm run test:e2e
 npm run docs:check
 ```
 
-It runs in `npm run check` and in CI's static job
+It runs in `npm run check`, so in the pre-push hook too
 (`scripts/docs-check.ts`). For every page under `docs/`, plus
 `seed/README.md` and `supabase/schemas/README.md`, it fails when a
 backticked repo path no longer exists, a relative link does not resolve, or

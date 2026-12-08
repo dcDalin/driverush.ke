@@ -244,18 +244,16 @@ street scene, photographed in the lesson on the real GPU). After a redraw, bump 
   never by deleting `storage.objects` rows in SQL, which leaves the files
   behind.
 
-## The hosted cutover (one time)
+## Sending the liveries to the live project (one time)
 
-The board shows plain cars in production until these steps are done:
+The board shows plain cars on driverush.ke until these steps are done:
 
-1. Create the hosted project.
-2. Push the baseline.
-3. Set the Vercel env (every value in `.env.example`; [deploying](../deploying.md)).
-4. Create the six schools in the console.
-5. For each school, run `npm run livery:publish <slug> -- --hosted`, then
+1. Go live ([launch-checklist.md](../launch-checklist.md)).
+2. Create the six schools in the console.
+3. For each school, run `npm run livery:publish <slug> -- --hosted`, then
    **Publish**.
-6. Add each school's sponsorship.
-7. Check the board as a guest. The network panel should show school-media
+4. Add each school's sponsorship.
+5. Check the board as a guest. The network panel should show school-media
    URLs answering `cache-control: max-age=31536000`.
 
 ## Locally

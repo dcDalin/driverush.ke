@@ -127,7 +127,8 @@ compares self-joined learners per school (`app/routes/console/insights.tsx`).
    school, the action and what it is about (`p_branch_id`, `p_link_id`,
    `p_member_id`, `p_subject_user_id`, `p_detail`). Put ids and from/to
    values in `detail`, never free text.
-3. `npm run db:baseline`, `npm run db:reset`, `npm run db:gen-types`. The
+3. `npm run db:diff -- <name>` (the migration), `npm run db:reset`,
+   `npm run db:gen-types`. The
    app's `eventWords` (`app/lib/school/activity.ts`) then fails to compile
    until it has words for the new action; add a filter choice to
    `ACTIVITY_FILTERS` if people will look for it.

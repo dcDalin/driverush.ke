@@ -8,53 +8,53 @@ and the house rules for code.
 
 ## Where to start
 
-| You are...                              | Read, in order                                                                                                                                                |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product, staff or a school's owner      | [business-model.md](business-model.md), [schools/overview.md](schools/overview.md), then [schools/console.md](schools/console.md)                             |
-| A developer new to the repo             | [database-access.md](database-access.md), [forms-and-data.md](forms-and-data.md), [ui.md](ui.md), then [schools/README.md](schools/README.md)                 |
-| Working on schools, payments or media   | [schools/README.md](schools/README.md)                                                                                                                        |
-| On call, or something looks broken      | [schools/operations.md](schools/operations.md)                                                                                                                |
-| Deploying, or adding a setting          | [launch-checklist.md](launch-checklist.md), [deploying.md](deploying.md), then [schools/operations.md](schools/operations.md#3-going-live-the-hosted-cutover) |
-| Adding events or reading the numbers    | [analytics.md](analytics.md)                                                                                                                                  |
-| Learner progress, offline, Insights     | [progress.md](progress.md)                                                                                                                                    |
-| Writing or adding a theory lesson       | [lessons.md](lessons.md)                                                                                                                                      |
-| Writing a board lesson                  | [lessons.md](lessons.md#the-board-courses-lessons-owner-2026-12-04)                                                                                           |
-| Building anything in 3D                 | [3d.md](3d.md)                                                                                                                                                |
-| Changing the home page                  | [home.md](home.md)                                                                                                                                            |
-| Testing, or watching a journey          | [testing.md](testing.md)                                                                                                                                      |
-| Who did what in a school                | [audit.md](audit.md)                                                                                                                                          |
-| The bell, notification emails, settings | [notifications.md](notifications.md)                                                                                                                          |
-| Adding a school's art, a car or a sound | [asset-rights.md](asset-rights.md), then [schools/media.md](schools/media.md)                                                                                 |
-| Exclusive liveries and paid ads         | [schools/promotions.md](schools/promotions.md)                                                                                                                |
-| Making a school's or partner's livery   | [schools/livery-generation.md](schools/livery-generation.md)                                                                                                  |
-| Points and the leaderboards             | [leaderboards.md](leaderboards.md)                                                                                                                            |
-| Sign-in, onboarding, usernames, privacy | [accounts.md](accounts.md)                                                                                                                                    |
-| Learner invites and their free days     | [invites.md](invites.md)                                                                                                                                      |
+| You are...                              | Read, in order                                                                                                                                |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product, staff or a school's owner      | [business-model.md](business-model.md), [schools/overview.md](schools/overview.md), then [schools/console.md](schools/console.md)             |
+| A developer new to the repo             | [database-access.md](database-access.md), [forms-and-data.md](forms-and-data.md), [ui.md](ui.md), then [schools/README.md](schools/README.md) |
+| Working on schools, payments or media   | [schools/README.md](schools/README.md)                                                                                                        |
+| On call, or something looks broken      | [schools/operations.md](schools/operations.md)                                                                                                |
+| Deploying, or adding a setting          | [deploying.md](deploying.md), [launch-checklist.md](launch-checklist.md), then [schools/operations.md](schools/operations.md#3-going-live)    |
+| Adding events or reading the numbers    | [analytics.md](analytics.md)                                                                                                                  |
+| Learner progress, offline, Insights     | [progress.md](progress.md)                                                                                                                    |
+| Writing or adding a theory lesson       | [lessons.md](lessons.md)                                                                                                                      |
+| Writing a board lesson                  | [lessons.md](lessons.md#the-board-courses-lessons-owner-2026-12-04)                                                                           |
+| Building anything in 3D                 | [3d.md](3d.md)                                                                                                                                |
+| Changing the home page                  | [home.md](home.md)                                                                                                                            |
+| Testing, or watching a journey          | [testing.md](testing.md)                                                                                                                      |
+| Who did what in a school                | [audit.md](audit.md)                                                                                                                          |
+| The bell, notification emails, settings | [notifications.md](notifications.md)                                                                                                          |
+| Adding a school's art, a car or a sound | [asset-rights.md](asset-rights.md), then [schools/media.md](schools/media.md)                                                                 |
+| Exclusive liveries and paid ads         | [schools/promotions.md](schools/promotions.md)                                                                                                |
+| Making a school's or partner's livery   | [schools/livery-generation.md](schools/livery-generation.md)                                                                                  |
+| Points and the leaderboards             | [leaderboards.md](leaderboards.md)                                                                                                            |
+| Sign-in, onboarding, usernames, privacy | [accounts.md](accounts.md)                                                                                                                    |
+| Learner invites and their free days     | [invites.md](invites.md)                                                                                                                      |
 
 ## What is documented
 
-| Doc                                            | Kind      | What it covers                                                                              |
-| ---------------------------------------------- | --------- | ------------------------------------------------------------------------------------------- |
-| [schools/](schools/README.md)                  | Folder    | The schools platform: accounts, schools, students, dashboards, payments, media              |
-| [database-access.md](database-access.md)       | Patterns  | How the app reads and writes Supabase: clients, the typed data layer, results               |
-| [forms-and-data.md](forms-and-data.md)         | Patterns  | Loaders, actions, fetchers, zod forms on remix-hook-form, inline actions, toasts            |
-| [ui.md](ui.md)                                 | Patterns  | shadcn components in the house look, the few kept custom, icons and colour tokens           |
-| [business-model.md](business-model.md)         | Guide     | Who pays, the split, passes and tracks, the journeys, every edge case, decisions            |
-| [deploying.md](deploying.md)                   | Setup     | How staging and production deploy from GitHub, and where each setting comes from            |
-| [launch-checklist.md](launch-checklist.md)     | Setup     | The keys to give before staging and production deploy, ticked off one by one                |
-| [analytics.md](analytics.md)                   | Reference | PostHog and Google Analytics: events, properties, dashboards                                |
-| [progress.md](progress.md)                     | Guide     | Practice events, the outbox and offline, merging phones, what schools and staff read        |
-| [accounts.md](accounts.md)                     | Guide     | The sign-in wall, the account pages, emails, onboarding, usernames, who sees a name         |
-| [leaderboards.md](leaderboards.md)             | Guide     | Points, the weekly and all-time boards, who is listed, names, privacy, the tests            |
-| [invites.md](invites.md)                       | Guide     | Learner invite links, who counts as invited, the 7 free days, refunds, nudges, the tests    |
-| [lessons.md](lessons.md)                       | Guide     | Theory lessons: the MDX files, the blocks, the rules, the preview, adding a block           |
-| [3d.md](3d.md)                                 | Patterns  | 3D on React Three Fiber, drei and Rapier: the rules, offline, normal phones, tests          |
-| [home.md](home.md)                             | Guide     | The home page: a first visit's one question and button, a learner's Continue, why           |
-| [audit.md](audit.md)                           | Guide     | A school's audit trail: what is recorded, who reads it, how to add an action                |
-| [notifications.md](notifications.md)           | Guide     | Kinds, routing, preferences and scopes, the bell, the email pipeline, the stop link         |
-| [testing.md](testing.md)                       | Guide     | Who is tested end to end, the matrix, and watching a test live (teaching mode)              |
-| [schools/promotions.md](schools/promotions.md) | Guide     | Exclusive liveries (5 live at most) and paid ads: tables, rules, `active_promos()`, console |
-| [asset-rights.md](asset-rights.md)             | Record    | Where every picture, model, sound and school's art comes from, and on what terms            |
+| Doc                                            | Kind      | What it covers                                                                                  |
+| ---------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------- |
+| [schools/](schools/README.md)                  | Folder    | The schools platform: accounts, schools, students, dashboards, payments, media                  |
+| [database-access.md](database-access.md)       | Patterns  | How the app reads and writes Supabase: clients, the typed data layer, results                   |
+| [forms-and-data.md](forms-and-data.md)         | Patterns  | Loaders, actions, fetchers, zod forms on remix-hook-form, inline actions, toasts                |
+| [ui.md](ui.md)                                 | Patterns  | shadcn components in the house look, the few kept custom, icons and colour tokens               |
+| [business-model.md](business-model.md)         | Guide     | Who pays, the split, passes and tracks, the journeys, every edge case, decisions                |
+| [deploying.md](deploying.md)                   | Setup     | How a push to `main` goes live (no staging, no CI), the pre-push hook, where settings come from |
+| [launch-checklist.md](launch-checklist.md)     | Setup     | Putting driverush.ke live the first time, ticked off one by one                                 |
+| [analytics.md](analytics.md)                   | Reference | PostHog and Google Analytics: events, properties, dashboards                                    |
+| [progress.md](progress.md)                     | Guide     | Practice events, the outbox and offline, merging phones, what schools and staff read            |
+| [accounts.md](accounts.md)                     | Guide     | The sign-in wall, the account pages, emails, onboarding, usernames, who sees a name             |
+| [leaderboards.md](leaderboards.md)             | Guide     | Points, the weekly and all-time boards, who is listed, names, privacy, the tests                |
+| [invites.md](invites.md)                       | Guide     | Learner invite links, who counts as invited, the 7 free days, refunds, nudges, the tests        |
+| [lessons.md](lessons.md)                       | Guide     | Theory lessons: the MDX files, the blocks, the rules, the preview, adding a block               |
+| [3d.md](3d.md)                                 | Patterns  | 3D on React Three Fiber, drei and Rapier: the rules, offline, normal phones, tests              |
+| [home.md](home.md)                             | Guide     | The home page: a first visit's one question and button, a learner's Continue, why               |
+| [audit.md](audit.md)                           | Guide     | A school's audit trail: what is recorded, who reads it, how to add an action                    |
+| [notifications.md](notifications.md)           | Guide     | Kinds, routing, preferences and scopes, the bell, the email pipeline, the stop link             |
+| [testing.md](testing.md)                       | Guide     | Who is tested end to end, the matrix, and watching a test live (teaching mode)                  |
+| [schools/promotions.md](schools/promotions.md) | Guide     | Exclusive liveries (5 live at most) and paid ads: tables, rules, `active_promos()`, console     |
+| [asset-rights.md](asset-rights.md)             | Record    | Where every picture, model, sound and school's art comes from, and on what terms                |
 
 The database's own rules (how a schema file is laid out, grants, tests) are in
 `supabase/schemas/README.md`; the demo seed is described in `seed/README.md`.
@@ -73,6 +73,14 @@ root.
 | `npm run start`      | Serves the production build (`PORT` to choose the port)                                                                                      |
 | `npm run cold-start` | What one cold start of the built server costs, in modules and CPU (`:budget` fails over the limit; [deploying.md](deploying.md#cold-starts)) |
 
+### Going live
+
+| Command                      | What it does                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `npm run setup:production`   | Fills Vercel's Production settings and the live Supabase side (Auth, Realtime, the function's secrets, jobs) |
+| `npm run make-su -- <email>` | Makes the first su on the live project                                                                       |
+| `npm run vercel-build`       | Vercel's build: pushes the course catalog and notification kinds, then builds ([deploying.md](deploying.md)) |
+
 ### The local database
 
 | Command                                               | What it does                                                                                                                                              |
@@ -82,7 +90,7 @@ root.
 | `npm run db:seed`                                     | The full demo on top: six schools, about 45 learners in every state, with practice (`seed/README.md`)                                                     |
 | `npm run db:refresh`                                  | `db:sync` then `db:seed`                                                                                                                                  |
 | `npm run db:sync`                                     | Lets the seed read the current schema (after a schema change)                                                                                             |
-| `npm run db:baseline`                                 | Rebuilds the one baseline migration from `supabase/schemas/` (only until the first hosted push)                                                           |
+| `npm run db:baseline`                                 | Refuses: the baseline migration is live and never rebuilt; every change is `npm run db:diff -- <name>`                                                    |
 | `npm run db:gen-types`                                | Regenerates `app/database/types/database.ts` from the local database                                                                                      |
 | `npm run db:types:check`                              | Fails if those types are out of date                                                                                                                      |
 | `npm run db:diff -- <name>` / `npm run db:diff:check` | Writes a migration from the schema files / fails if one is needed                                                                                         |
@@ -90,13 +98,14 @@ root.
 | `npm run db:advisors`                                 | Supabase's security and performance advisors (must stay clean)                                                                                            |
 | `npm run db:lint`                                     | Type-checks the database functions' bodies                                                                                                                |
 | `npm run seed:typecheck`                              | Type-checks the seed                                                                                                                                      |
-| `npm run seed:staging`                                | Seeds the hosted staging project (only where it is staging; settings in `.env.staging`)                                                                   |
 
 ### Checking and tests
 
 | Command                                                       | What it does                                                                                              |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `npm run check`                                               | Everything quick, as CI runs it: types, lint, formatting, docs, unit tests                                |
+| `npm run check`                                               | Everything quick: types, lint, formatting, docs, unit tests                                               |
+| `npm run prepush`                                             | What the pre-push hook runs: migrations append-only, `check`, `db:diff:check`, `test:db`, `e2e:smoke`     |
+| `npm run e2e:smoke`                                           | The journeys tagged `@smoke` (in the pre-push hook)                                                       |
 | `npm run typecheck` / `npm run lint` / `npm run format:check` | Each of those on its own (`npm run lint:fix`, `npm run format` to fix)                                    |
 | `npm test`                                                    | The unit tests                                                                                            |
 | `npm run docs:check`                                          | Checks the docs (below)                                                                                   |
@@ -110,14 +119,14 @@ root.
 
 | Command                       | What it does                                                                                                                                                                                                            |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run e2e:all`             | All in one: checks the test ports are free, reseeds the database with the full demo, then runs every journey at full speed, desktop and phone (as CI)                                                                   |
+| `npm run e2e:all`             | All in one: checks the test ports are free, reseeds the database with the full demo, then runs every journey at full speed, desktop and phone (before a big change)                                                     |
 | `npm run e2e:tour`            | All in one, for people: the same checks and reseed, then every desktop journey at human speed in a real browser, each step captioned. `npm run e2e:tour -- <spec>` for one journey. The pace is set in `scripts/e2e.ts` |
 | `npm run e2e:teach -- <spec>` | Runs a journey in a real browser window, slowed down, with a caption for each step: who is acting and what they do. For example `npm run e2e:teach -- e2e/specs/personas/owner-gets-ready.spec.ts`                      |
 | `npm run e2e:ui`              | Playwright's own window: pick a test, run it, step back and forth through every screen                                                                                                                                  |
 
 `E2E_SLOWMO` (default 350) and `E2E_TEACH_PAUSE` (default 1600) slow
 `e2e:teach` down further, in milliseconds. Needs the local stack with the
-full demo (`npm run db:seed -- --yes`, as CI), and nothing else using ports
+full demo (`npm run db:seed -- --yes`), and nothing else using ports
 5730, 5738 and 5739. The
 matrix of who is covered is in [testing.md](testing.md).
 
@@ -158,7 +167,8 @@ npm run docs:check
 fails when a backticked repo path such as `app/lib/school/action.server.ts` no
 longer exists, a relative link is broken, or a doc contains an em dash. It
 reads every file under `docs/`, plus `seed/README.md` and
-`supabase/schemas/README.md`, and runs in `npm run check` and in CI. A path
+`supabase/schemas/README.md`, and runs in `npm run check` (so before every
+push). A path
 also counts when the same path with `.example` added exists, so a git-ignored
 local file passes through its checked-in example. The script is
 `scripts/docs-check.ts`.

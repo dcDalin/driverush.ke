@@ -9,7 +9,7 @@ import { getServerEnv } from "~/lib/env/env.server";
 export type SupabaseServerEnv = {
   SUPABASE_URL: string;
   SUPABASE_PUBLISHABLE_KEY: string;
-  SUPABASE_SERVICE_ROLE_KEY: string;
+  SUPABASE_SECRET_KEY: string;
 };
 
 export function getSupabaseServerEnv(): SupabaseServerEnv {
@@ -17,6 +17,6 @@ export function getSupabaseServerEnv(): SupabaseServerEnv {
   return {
     SUPABASE_URL: env.SUPABASE_URL,
     SUPABASE_PUBLISHABLE_KEY: env.SUPABASE_PUBLISHABLE_KEY,
-    SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY,
+    SUPABASE_SECRET_KEY: env.SUPABASE_SECRET_KEY,
   };
 }

@@ -109,20 +109,21 @@ Learners and school owners and admins are never asked.
   authenticator on a fixed secret, `DRIVERUSHLOCALSTAFFTWOSTEP234567`
   (`test/support/totp.ts`): add it to an app once to sign in by hand. The
   seeds, the tests and the e2e helpers make its codes
-  (`completeTwoStep`, `passTwoStep`). The staging seed gives its staff
-  session a factor of its own on a random secret and removes it at the end
-  of the run; nothing with a known secret is ever on a hosted project.
+  (`completeTwoStep`, `passTwoStep`). Nothing with a known secret is ever
+  on the live project.
 
 ## Emails
 
 Supabase Auth sends the codes and the security notice: Mailpit locally
-(`http://127.0.0.1:54724`), Resend SMTP on the hosted projects
-(`supabase/remotes.toml`). Every one is a React Email component
+(`http://127.0.0.1:54724`), Resend SMTP on the live project (set by
+`npm run setup:production` from `authOverrides` in
+`scripts/production/project.ts`, never committed). Every one is a React Email component
 (`supabase/functions/_shared/emails/code.tsx`: `AUTH_EMAILS` for the codes,
 `AUTH_NOTICES` for "Your password was changed"), built into
 `supabase/templates/` by `npm run emails:build`; `app/emails/auth-templates.test.ts`
-fails if a file drifts. `supabase config push` (in `deploy.yml`) carries them
-to the hosted projects.
+fails if a file drifts. `npm run setup:production` carries them to the live
+project with `supabase config push`, after showing the difference
+([deploying.md](deploying.md)).
 
 ## Onboarding and the profile
 
@@ -185,7 +186,7 @@ Every seeded account is onboarded, as real accounts are: the fixture's
 personas with the usernames in `supabase/seeds/local_demo.sql` (Esther is
 private; Gift is signed up but not onboarded, for `/welcome`), the demo
 seed's people by `seed/src/steps/profiles.ts` (about one learner in seven
-private), the staging people as `stg_<who>`, and test personas
+private), and test personas
 (`tests.make_persona`, `makeAccount`) unless a test asks otherwise.
 
 ## Tests

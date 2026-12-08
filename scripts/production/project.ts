@@ -1,0 +1,207 @@
+/**
+ * The one live DriveRush (owner, 2026-12-08): git `main` is driverush.ke,
+ * on one Supabase project and Vercel's Production, with the native
+ * integrations doing the deploys (docs/deploying.md). Plain data and pure
+ * functions for `npm run setup:production` (`setup.ts`) and
+ * `npm run make-su` (`make-su.ts`).
+ *
+ * The Supabase project is in eu-west-1 (Ireland), so Vercel's functions run
+ * in `dub1` (vercel.json `regions`). Project refs and Vercel ids are not
+ * secret: the ref is in every page's Supabase URL.
+ */
+
+export const PROJECT = {
+  supabaseRef: "uknkeasnhufgbpmxpcss",
+  origin: "https://driverush.ke",
+} as const;
+
+/** Vercel project `driverush-ke` on the "Dalin Oluoch's projects" team. */
+export const VERCEL = {
+  orgId: "team_FDJiV4BAZTQFzSgNu1PMT5H0",
+  projectId: "prj_ZPYqlPRH7Bw2XejSpBIhIJcEBYBV",
+} as const;
+
+/** Next to the Supabase project (eu-west-1): vercel.json `regions`. */
+export const VERCEL_REGION = "dub1";
+
+/**
+ * Random values the site needs, made the first time and kept in Vercel
+ * (never shown, never typed by anyone). The number is the length made.
+ * Changing one later has a cost, so setup never remakes a value that
+ * exists: SESSION_SECRET signs everyone out, EMAIL_TOKEN_SECRET breaks
+ * every "Stop these emails" link already sent.
+ */
+export const GENERATED = {
+  SESSION_SECRET: 48,
+  HONEYPOT_SECRET: 48,
+  EMAIL_TOKEN_SECRET: 48,
+  NOTIFICATION_EMAILS_SECRET: 32,
+  CRON_SECRET: 32,
+} as const;
+
+export type GeneratedKey = keyof typeof GENERATED;
+export const GENERATED_KEYS = Object.keys(GENERATED) as GeneratedKey[];
+
+/**
+ * What the owner gives once, asked for by setup and then kept in Vercel's
+ * Production settings (`secret`: typed hidden). Google's pair is for
+ * Supabase Auth, not the site; it is kept in Vercel all the same, so it is
+ * never asked twice.
+ */
+export const GIVEN = {
+  /** Paystack, Settings, API Keys: sk_test_ until the live account is approved. */
+  PAYSTACK_SECRET_KEY: "secret",
+  /** Resend, API Keys: a sending key for driverush.ke (re_…). */
+  RESEND_API_KEY: "secret",
+  /** Google Cloud `driverush`, Credentials, "DriveRush (prod)". */
+  GOOGLE_OAUTH_CLIENT_ID: "plain",
+  GOOGLE_OAUTH_SECRET: "secret",
+  /** PostHog project 755646, Settings, Project token (phc_…). */
+  POSTHOG_PROJECT_TOKEN: "plain",
+  /** Google Analytics, the "DriveRush" property (G-…). */
+  GA_MEASUREMENT_ID: "plain",
+  /** Meta Events Manager, the pixel's number. */
+  META_PIXEL_ID: "plain",
+  /** TikTok Events Manager, the pixel's code. */
+  TIKTOK_PIXEL_ID: "plain",
+} as const;
+
+export type GivenKey = keyof typeof GIVEN;
+export const GIVEN_KEYS = Object.keys(GIVEN) as GivenKey[];
+
+/** Settings with a sensible value (kept as is once in Vercel). */
+export const DEFAULTS = {
+  EMAIL_FROM: "DriveRush <hello@driverush.ke>",
+  POSTHOG_HOST: "https://us.i.posthog.com",
+} as const;
+
+/** The address Supabase Auth sends its codes from (Resend, SMTP). */
+export const AUTH_EMAIL_FROM = "hello@driverush.ke";
+
+/**
+ * Written into Vercel by the Vercel and Supabase integration, never by
+ * setup: the site reads these names as the integration writes them.
+ */
+export const FROM_INTEGRATION = [
+  "SUPABASE_URL",
+  "SUPABASE_PUBLISHABLE_KEY",
+  "SUPABASE_SECRET_KEY",
+] as const;
+
+/** Server settings the live site never has (local development only). */
+export const LOCAL_ONLY = ["NODE_ENV", "PAYSTACK_API_BASE", "MAILPIT_URL"];
+
+export type SupabaseKeys = {
+  url: string;
+  publishableKey: string;
+  secretKey: string;
+};
+
+/** Every setting the site runs on (app/lib/env/schema.ts), Supabase's included. */
+export function siteSettings(
+  given: Record<GivenKey, string>,
+  generated: Record<GeneratedKey, string>,
+  supabase: SupabaseKeys,
+  kept: Partial<Record<keyof typeof DEFAULTS, string>> = {},
+): Record<string, string> {
+  return {
+    APP_ENV: "production",
+    APP_ORIGIN: PROJECT.origin,
+    SUPABASE_URL: supabase.url,
+    SUPABASE_PUBLISHABLE_KEY: supabase.publishableKey,
+    SUPABASE_SECRET_KEY: supabase.secretKey,
+    SESSION_SECRET: generated.SESSION_SECRET,
+    HONEYPOT_SECRET: generated.HONEYPOT_SECRET,
+    PAYSTACK_SECRET_KEY: given.PAYSTACK_SECRET_KEY,
+    EMAIL_FROM: kept.EMAIL_FROM || DEFAULTS.EMAIL_FROM,
+    RESEND_API_KEY: given.RESEND_API_KEY,
+    EMAIL_TOKEN_SECRET: generated.EMAIL_TOKEN_SECRET,
+    CRON_SECRET: generated.CRON_SECRET,
+    POSTHOG_PROJECT_TOKEN: given.POSTHOG_PROJECT_TOKEN,
+    POSTHOG_HOST: kept.POSTHOG_HOST || DEFAULTS.POSTHOG_HOST,
+    GA_MEASUREMENT_ID: given.GA_MEASUREMENT_ID,
+    META_PIXEL_ID: given.META_PIXEL_ID,
+    TIKTOK_PIXEL_ID: given.TIKTOK_PIXEL_ID,
+  };
+}
+
+/** A project's API keys (Management API `api-keys?reveal=true`). */
+export type ApiKeyRow = {
+  name?: string | null;
+  type?: string | null;
+  api_key?: string | null;
+};
+
+/** The publishable and secret keys, else the legacy anon and service_role. */
+export function pickApiKeys(rows: readonly ApiKeyRow[]) {
+  const find = (test: (row: ApiKeyRow) => boolean) =>
+    rows.find((row) => test(row) && row.api_key)?.api_key ?? undefined;
+  const publishableKey =
+    find((row) => row.type === "publishable") ??
+    find((row) => row.name === "anon");
+  const secretKey =
+    find((row) => row.type === "secret") ??
+    find((row) => row.name === "service_role");
+  if (!publishableKey || !secretKey)
+    throw new Error(
+      "The Supabase project has no publishable and secret key to read: check the access token's account.",
+    );
+  return { publishableKey, secretKey };
+}
+
+/** Vercel's record of one setting (`GET /v10/projects/:id/env`). */
+export type VercelEnvRow = {
+  id: string;
+  key: string;
+  target?: string[] | string | null;
+  type?: string | null;
+};
+
+/** The record that serves Production. */
+export function productionRow(rows: readonly VercelEnvRow[], key: string) {
+  return rows.find((row) => {
+    if (row.key !== key) return false;
+    const targets = Array.isArray(row.target) ? row.target : [row.target];
+    return targets.includes("production");
+  });
+}
+
+/**
+ * The live project's Auth settings on top of supabase/config.toml, for
+ * `supabase config push` (never committed: Supabase's GitHub integration
+ * would push a committed remote block on every merge). Secrets stay
+ * `env(...)`, read from setup's environment.
+ */
+export function authOverrides(ref: string = PROJECT.supabaseRef) {
+  return `
+[remotes.production]
+project_id = "${ref}"
+
+[remotes.production.auth]
+site_url = "${PROJECT.origin}"
+additional_redirect_urls = ["https://driverush.ke/**", "https://www.driverush.ke/**"]
+
+# One code email a minute per address (config.toml's 1s is for local tests).
+[remotes.production.auth.email]
+max_frequency = "60s"
+
+# Codes go through Resend, not Supabase's own sender (which only reaches the
+# project's team, a few an hour).
+[remotes.production.auth.email.smtp]
+enabled = true
+host = "smtp.resend.com"
+port = 465
+user = "resend"
+pass = "env(RESEND_SMTP_PASSWORD)"
+admin_email = "env(AUTH_EMAIL_FROM)"
+sender_name = "DriveRush"
+
+[remotes.production.auth.external.google]
+enabled = true
+client_id = "env(GOOGLE_OAUTH_CLIENT_ID)"
+secret = "env(GOOGLE_OAUTH_SECRET)"
+redirect_uri = ""
+url = ""
+skip_nonce_check = false
+`;
+}

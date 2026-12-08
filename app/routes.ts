@@ -412,8 +412,8 @@ export default [
   // A Markdown map of the site for AI assistants (https://llmstxt.org).
   route("llms.txt", "routes/llms-txt.ts"),
 
-  // Internal authoring tools: open in development, test and on staging, a
-  // 404 in production (the gate layout, `lib/tools-gate.server.ts`).
+  // Internal authoring tools: open in development and test, a 404 in
+  // production (the gate layout, `lib/tools-gate.server.ts`).
   ...prefix("tools", [
     layout("routes/layouts/tools-gate.tsx", [
       layout("routes/layouts/tools-layout.tsx", [

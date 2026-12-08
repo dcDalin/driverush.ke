@@ -9,9 +9,9 @@
  *     against GA, PostHog, Supabase, the ads' pixels (Meta, TikTok, after
  *     the visitor allows them) and the inline head scripts. Switch the
  *     header name to enforce it once the browser console stays clean;
- *   - on any Vercel deploy that is not production (staging.driverush.ke,
- *     previews), `X-Robots-Tag: noindex`, so search engines never list it.
- *     `vercel.json` says the same for staging's prerendered files.
+ *   - anywhere that is not production (a local run, a production build
+ *     tested locally), `X-Robots-Tag: noindex`, so search engines never
+ *     list it.
  */
 import type { MiddlewareFunction } from "react-router";
 
@@ -47,7 +47,7 @@ export const SECURITY_HEADERS: Record<string, string> = {
   "Content-Security-Policy-Report-Only": CSP,
 };
 
-/** Every deploy but production (staging, a local run): kept out of search. */
+/** Everywhere but production (a local run): kept out of search. */
 export function notForSearch(appEnv: AppEnv = getServerEnv().APP_ENV): boolean {
   return appEnv !== "production";
 }

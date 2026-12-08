@@ -45,8 +45,9 @@ npm run catalog:build
 
 writes `supabase/catalog/catalog.json` (committed), `supabase/seeds/catalog.sql`
 and `app/lib/progress/catalog-revisions.gen.ts`. A unit test fails when the
-code and the file differ. Deploys load it (`scripts/catalog-push.ts`, a step in
-`deploy.yml`), as do `db:reset` and both seeds.
+code and the file differ. Vercel's build loads it on every push to `main`
+(`scripts/catalog-push.ts`, from `scripts/vercel-build.ts`), as do
+`db:reset` and both seeds.
 
 - A level's **revision** goes up only when what it teaches changes (a hash of
   its material fields). Old completions stay; the student page says "updated
@@ -146,8 +147,8 @@ In the browser: `e2e/specs/two-devices.spec.ts` (two phones, one offline:
 every graded sign arrives once, both phones end with both phones' signs) and
 `e2e/specs/offline.spec.ts` (the board and a level open offline, a running
 pass is not locked out, a dashboard keeps its screen and refuses a change).
-The service worker runs only in a build, so the board ones run in CI (or
-locally with `CI=1` after `npm run build`).
+The service worker runs only in a build, so the board ones run with `CI=1`
+after `npm run build`.
 
 ## 6. The tables and the summary
 

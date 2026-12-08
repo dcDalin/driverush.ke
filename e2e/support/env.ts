@@ -23,7 +23,7 @@ const {
   NODE_ENV: _node,
   SUPABASE_URL: _url,
   SUPABASE_PUBLISHABLE_KEY: _key,
-  SUPABASE_SERVICE_ROLE_KEY: _service,
+  SUPABASE_SECRET_KEY: _service,
   ...shared
 } = TEST_ENV;
 

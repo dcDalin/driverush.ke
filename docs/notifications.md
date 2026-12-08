@@ -66,9 +66,10 @@ still point at it; a retired kind is never sent. The sync runs:
 - locally, on every `npm run db:reset` (the seed is in `sql_paths` in
   `supabase/config.toml`) and after the demo seed's wipe
   (`seed/src/steps/reset.ts`);
-- on staging, from `seed/staging.ts`;
-- at every deploy, from `scripts/catalog-push.ts`
-  (`public.sync_notification_kinds`, service role only).
+- live, on every push to `main`: Vercel's build (`npm run vercel-build`,
+  `scripts/vercel-build.ts`) runs `scripts/catalog-push.ts`
+  (`public.sync_notification_kinds`, service role only), and so does
+  `npm run setup:production`.
 
 ## Who hears what (routing)
 
@@ -215,8 +216,8 @@ is `app/database/notifications.ts`.
 6. **Acknowledged.** `ack_notification_email` marks it `sent` and deletes
    the message, or leaves it (`retry`) to come back after the two minutes.
 
-Locally `npm run db:start` serves the function, with the local secrets in
-`[edge_runtime.secrets]` in `supabase/config.toml`, and
+Locally `npm run db:start` serves the function, with the local values in
+`supabase/functions/.env`, and
 `supabase/seeds/local_demo.sql` sets up the queue, the jobs and the Vault
 secrets, so notification emails land in Mailpit within a minute.
 
@@ -246,8 +247,8 @@ Unsubscribe button works too.
 
 `private.setup_jobs()` makes the queue and schedules three pg_cron jobs, by
 name, so running it again changes nothing. Queues, jobs and Vault secrets
-are data, not schema: the local seed and the deploy make them, and
-`db diff` never sees them.
+are data, not schema: the local seed and `npm run setup:production` make
+them, and `db diff` never sees them.
 
 | Job                   | When (UTC)               | Does                                                                                                                          |
 | --------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -259,8 +260,9 @@ The daily job reads only today's window through range indexes
 (`learner_subscriptions_ending_idx`, `learner_track_summary_school_quiet_idx`,
 `learner_track_summary_school_ready_idx`), never the whole history, and its
 dedupe keys make a second run a no-op. `private.set_job_secret` stores a
-Vault secret (replacing one of the same name); the deploy sets both
-(`scripts/catalog-push.ts`).
+Vault secret (replacing one of the same name); `npm run setup:production`
+sets both, through `scripts/catalog-push.ts` (Vercel's build runs it
+without the jobs).
 
 ## Settings
 
@@ -271,7 +273,8 @@ Vault secret (replacing one of the same name); the deploy sets both
 | `RESEND_API_KEY`, `EMAIL_FROM` | the Edge Function and the site                          | how emails are sent                                               |
 | `SITE_URL`                     | the Edge Function                                       | the site the email's links open                                   |
 
-Where each value comes from, per environment: [deploying.md](deploying.md).
+Locally they are in `supabase/functions/.env`; live, `npm run setup:production`
+sets them ([deploying.md](deploying.md)).
 
 ## Adding a kind
 
@@ -286,7 +289,7 @@ Where each value comes from, per environment: [deploying.md](deploying.md).
    in `private.notify_daily` for something time brings. Pass a `path` on the
    site, `params` with names and numbers only, and a dedupe key that is the
    same for the same thing.
-4. `npm run db:baseline`, `npm run db:reset`.
+4. `npm run db:diff -- <name>` for the new migration, then `npm run db:reset`.
 5. Tests: who hears and who does not in
    `supabase/tests/database/notifications.test.sql` (or
    `supabase/tests/database/notification_jobs.test.sql` for a daily one),

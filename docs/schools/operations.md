@@ -41,7 +41,7 @@ restarted. Check that none is running before you build.
 3. **The stack.** It reads `supabase/config.toml`: the schema files in
    `schema_paths`, the `school-media` bucket, Mailpit, Realtime, the email
    templates, the access token hook, and the Edge Functions
-   (`[edge_runtime]`, with local secrets in `[edge_runtime.secrets]`): it
+   (`[edge_runtime]`, with local values in `supabase/functions/.env`): it
    serves `supabase/functions/` on the API port.
 
    ```bash
@@ -50,7 +50,7 @@ restarted. Check that none is running before you build.
 
 4. **Settings.** Copy `.env.example` to `.env`, then copy `API_URL`,
    `PUBLISHABLE_KEY` and `SERVICE_ROLE_KEY` from the stack into
-   `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SERVICE_ROLE_KEY`
+   `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`
    (there are no `VITE_` settings: the browser is handed its public values
    by the server). Set `SESSION_SECRET` and `HONEYPOT_SECRET` to 32 or
    more random characters each: flash toasts and every server form need them.
@@ -132,13 +132,14 @@ hand-over (`emailHeldInvites` in `app/lib/school/action.server.ts`).
 
 ### 1.5 Passes locally
 
-Payments are mocked locally and tested for real on staging (owner,
-2026-12-05). `npm run dev` starts the stand-in Paystack beside the app
+Payments are mocked locally (owner, 2026-12-05). `npm run dev` starts the stand-in Paystack beside the app
 (`scripts/dev.ts`), on `PAYSTACK_API_BASE` (`http://127.0.0.1:5751` in
 `.env`), so passes are bought on its plain "Fake Paystack" page and its
 signed webhooks land at once. The seeds' made-up subaccount codes
 (`ACCT_demo_…`) work with it. Real test cards, test M-PESA and real
-subaccounts are for staging ([payments.md](payments.md#setting-it-up-for-real)).
+subaccounts are for driverush.ke, which runs on Paystack's test key until
+the live account is approved (owner, 2026-12-08;
+[payments.md](payments.md#setting-it-up-for-real)).
 
 - **The fake Paystack** (`e2e/support/fake-paystack.ts`) answers the few
   endpoints the app calls, with a checkout page that has Pay and Cancel, a
@@ -192,54 +193,51 @@ and Petanns a second bank waiting for a check.
   `sec-`, `e2e-` and the like, and accounts on `@routes.test`, `@vitest.test`,
   `@security.test` and `@e2e.test`. It refuses anything but the local stack.
 
-**CI** (`.github/workflows/ci.yml`) runs three jobs on every pull request and
-push to main:
+**There is no CI** (owner, 2026-12-08). The pre-push hook (`.husky/pre-push`,
+`scripts/prepush.ts`) runs `npm run check`, `db:diff:check`, `test:db` and
+the smoke journeys (`e2e:smoke`) on this computer before a push
+([deploying.md](../deploying.md#before-a-push-the-pre-push-hook)). The rest
+of the table (the pen test, the advisors, `db:lint`, `db:types:check`,
+every journey with `npm run e2e:all`) is run by hand before a big change.
 
-- **static:** typecheck, lint, format check, `docs:check`, unit tests.
-- **database:** starts the stack, then pgTAP, an empty `db diff`, current
-  types, the advisors, `db:lint`, the db and route suites, the pen test, the
-  full demo seed (`db:sync`, `seed:typecheck`, `db:seed -- --yes`), and pgTAP
-  with the db and route suites again on the seeded database.
-- **e2e:** starts the stack, seeds the full demo, builds and runs
-  `npm run test:e2e` against the build. A failed
-  run keeps the Playwright report for 7 days.
+## 3. Going live
 
-## 3. Going live (the hosted cutover)
-
-Staging first, then production, both deployed from GitHub (owner,
-2026-11-30): a push to `staging` or `main` that passes CI runs
-`.github/workflows/deploy.yml`, which pushes the migrations, then Auth's
-settings (`supabase/config.toml` with `supabase/remotes.toml`), then the
-Edge Function `notification-emails` and its secrets, then the course
-catalog, the notification kinds and the database jobs
-(`scripts/catalog-push.ts`), then the site. Every account, key and setting each environment needs, and where it
-goes, is in [launch-checklist.md](../launch-checklist.md). The parts for the pictures and
-the money have their own lists: [media.md](media.md#the-hosted-cutover-one-time)
+One live DriveRush (owner, 2026-12-08): git `main` is https://driverush.ke,
+one Supabase project and Vercel's Production. A push to `main` goes live
+through the native integrations: Supabase's GitHub integration applies the
+new migrations and deploys the Edge Function `notification-emails`;
+Vercel's Git deploy pushes the course catalog and the notification kinds
+(`scripts/catalog-push.ts`), then builds the site. `npm run setup:production`
+fills in what they do not set. How it runs: [deploying.md](../deploying.md);
+the first time, step by step: [launch-checklist.md](../launch-checklist.md).
+The parts for the pictures and the money have their own lists:
+[media.md](media.md#sending-the-liveries-to-the-live-project-one-time)
 and [payments.md](payments.md#setting-it-up-for-real).
 
-### 3.1 The Supabase projects
+### 3.1 The Supabase project
 
-`supabase db push` runs no seeds, and the deploy never passes
-`--include-seed`. The first push to a hosted project ends the one-baseline
-rule: from then on every schema change is a new migration
-([changing-things.md](changing-things.md#1-the-schema-change-loop)), and
-`npm run db:baseline` is never run again. A few switches are dashboard only
-(Realtime's public access off, leaked password protection on); the deploy
-switches them itself ([deploying.md](../deploying.md#how-a-deploy-runs)).
+Supabase's GitHub integration runs no seeds: nobody is seeded on the live
+project. The baseline migration is live, so every schema change is a new
+migration ([changing-things.md](changing-things.md#1-the-schema-change-loop))
+and `npm run db:baseline` refuses. Auth's live settings (site URL, Resend
+SMTP, Google), Realtime private channels only, the Edge Function's
+secrets, the Vault secrets and the database jobs are set by
+`npm run setup:production`
+([deploying.md](../deploying.md#the-settings-npm-run-setupproduction)).
 
 ### 3.2 Vercel and the nightly job
 
-The settings per environment are written by the deploy
-([deploying.md](../deploying.md#settings)). Nothing is
-read at build time, so a changed setting needs only a redeploy to restart
-the functions.
+The settings are in Vercel's Production: the Supabase keys from the Vercel
+and Supabase integration, the rest from `npm run setup:production`.
+Nothing is read at build time, so a changed setting needs only a redeploy
+to restart the functions.
 
 **The nightly job.** `vercel.json` has Vercel Cron call `/api/cron/nightly`
 at 03:00 UTC (06:00 in Nairobi) with `Authorization: Bearer <CRON_SECRET>`,
 on production only. It asks Paystack again about payments still pending
 after half an hour, imports Paystack's payouts of the last 7 days and earns
 each running pass's revenue for the day (`app/routes/api/cron.nightly.ts`).
-Every part can run twice safely. To run it by hand (staging has no cron):
+Every part can run twice safely. To run it by hand:
 
 ```bash
 curl -H "Authorization: Bearer $CRON_SECRET" https://driverush.ke/api/cron/nightly
@@ -247,23 +245,24 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://driverush.ke/api/cron/night
 
 ### 3.3 Paystack and Resend
 
-- **Paystack:** test keys and the staging webhook for staging, live keys and
-  the production webhook for production, M-PESA and card, then the
-  test-mode rehearsal on staging
+- **Paystack:** the test key and its webhook at
+  `https://driverush.ke/api/webhooks/paystack` until the live account is
+  approved (the server logs a warning at start), then the live key and the
+  live webhook; M-PESA and card
   ([payments.md](payments.md#setting-it-up-for-real)).
-- **Resend:** the `driverush.ke` domain is verified; each environment has its
+- **Resend:** the `driverush.ke` domain is verified; production has its
   key. Supabase's sign-up and password codes go through Resend's SMTP too. A
   failed email never undoes a change.
 
 ### 3.4 Staff
 
 1. Sign up on the live site with a password (or Google).
-2. Make that account the first su in the SQL editor: a row in
-   `public.user_roles` with role `driverush_su`. Then sign out and in again,
-   so the new token carries the role.
+2. Make that account the first su: `npm run make-su -- <email>`
+   (`scripts/production/make-su.ts`). Then sign out and in again, so the
+   new token carries the role, and set up the authenticator app.
 3. Grant every other staff member from `/console/staff` (su only).
 
-Nobody is seeded on a hosted project.
+Nobody is seeded on the live project.
 
 ### 3.5 Schools
 
@@ -287,15 +286,19 @@ For each school, from the console ([console.md](console.md)):
 A school is public only when it is active with a logo, a tagline or about
 text, and an open branch (`private.is_active_school`).
 
-### 3.6 Go-live checklist
+### 3.6 After going live
+
+The launch itself (integrations, settings, the su, the launch offer, the
+webhook, Google and Resend) is [launch-checklist.md](../launch-checklist.md).
+Then check:
 
 - [ ] The board as a guest shows school cars, and the network panel shows
       school-media files answering `cache-control: max-age=31536000`.
 - [ ] A new account confirms its email with a code from the live templates.
 - [ ] Staff sign in with a password and with Google and reach `/console`.
 - [ ] An owner's dashboard updates by itself when a student pays to join.
-- [ ] The test-mode rehearsal on staging settled one payment once, the
-      learner wore the school's cars, and Paystack shows the split.
+- [ ] One test-mode school pass settled once, the learner wore the
+      school's cars, and Paystack shows the split.
 - [ ] The first nightly run answers `{ ok: true }` in the Vercel logs.
 - [ ] Staff hear of a bank sent for review on the bell and by email, and
       the email's "Stop these emails" link opens the stop page.
@@ -303,18 +306,13 @@ text, and an open branch (`private.is_active_school`).
       `notify-daily` and `prune-notifications`.
 - [ ] The first live payout matches the bank statement (settlement units
       are read as subunits and are not yet confirmed).
-- [ ] You are su (Actions, Make su: [launch-checklist.md](../launch-checklist.md#5-production-only-after-a-smooth-rehearsal)),
-      and the launch offer exists in `/console/pricing` (`learner_pass`,
-      KES 10, last day 31 December): `/pass` shows KES 10 with KES 1,200
-      struck out. Without it a learner pays the list price.
-- [ ] One real own pass paid in live mode with M-PESA at the offer price
-      (Paystack's smallest KES charge is checked here, not in code).
-- [ ] Paystack: business verified (KYC), split payments on, the live
-      webhook URL set.
-- [ ] Google's OAuth app is published, so anyone can sign in with Google.
-- [ ] Supabase: Realtime "Allow public access" off and leaked password
-      protection on, in both projects.
-- [ ] The `production` GitHub environment has a required reviewer.
+- [ ] `/pass` shows KES 10 with KES 1,200 struck out (the launch offer
+      in `/console/pricing`). Without it a learner pays the list price.
+- [ ] Once the live key is in: one real own pass paid with M-PESA at the
+      offer price (Paystack's smallest KES charge is checked here, not in
+      code); business verified (KYC), split payments on, the live webhook
+      URL set.
+- [ ] Supabase: Realtime "Allow public access" off.
 - [ ] Vercel holds the real Meta and TikTok pixel ids.
 - [ ] The course catalog loaded: `select count(*) from public.catalog_levels;`
       matches `supabase/catalog/catalog.json`.
@@ -419,7 +417,7 @@ their answer.
   default)? Then the queue: `pgmq.metrics('notification_emails')`. A queue
   that grows means the minute job cannot reach the function: check the Vault
   secrets `functions_url` and `notification_emails_secret`
-  (`private.set_job_secret`, set by the deploy) and the function's logs. A
+  (`private.set_job_secret`, set by `npm run setup:production`) and the function's logs. A
   notification whose `email_state` is `failed` was tried five times.
 - **Admins of a school in set-up** are emailed only at hand-over, on purpose.
 - **Locally:** Mailpit at http://127.0.0.1:54724, and `MAILPIT_URL` in `.env`.
@@ -479,7 +477,7 @@ The session came from an emailed code (a password reset), which never
 counts for staff. Sign in with a password or Google.
 
 **A logo upload fails.**
-The server needs `SUPABASE_SERVICE_ROLE_KEY`. A file must be WebP, PNG or
+The server needs `SUPABASE_SECRET_KEY`. A file must be WebP, PNG or
 JPEG and at most 5 MB; SVG is refused.
 
 **The nightly job answers 401.**
@@ -487,7 +485,7 @@ JPEG and at most 5 MB; SVG is refused.
 one Vercel Cron sends.
 
 **`db:diff:check` reports changes, or `db:types:check` fails.**
-The baseline or the types are behind the schema files: run the loop in
+A migration or the types are behind the schema files: run the loop in
 [changing-things.md](changing-things.md#1-the-schema-change-loop).
 
 **The persona e2e fails to start.**

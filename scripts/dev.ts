@@ -1,7 +1,7 @@
 /**
  * `npm run dev`: the app, and the stand-in Paystack it pays on (owner,
- * 2026-12-05: payments are mocked in local development and tested for real
- * on staging). The settings are checked first (`app/lib/env/schema.ts`):
+ * 2026-12-05: payments are mocked in local development; production runs on
+ * Paystack itself). The settings are checked first (`app/lib/env/schema.ts`):
  * development must point PAYSTACK_API_BASE at this computer, and the
  * stand-in (`e2e/support/fake-paystack.ts`) is started there, sending its
  * webhooks to APP_ORIGIN, signed with PAYSTACK_SECRET_KEY as Paystack signs.
@@ -39,7 +39,7 @@ children.push(
   }),
 );
 console.log(
-  `Payments: the stand-in Paystack on ${paystack.origin} (real Paystack is tested on staging).`,
+  `Payments: the stand-in Paystack on ${paystack.origin} (production pays on Paystack itself).`,
 );
 
 const app = spawn("npx", ["react-router", "dev", ...process.argv.slice(2)], {

@@ -31,7 +31,7 @@ describe("the settings", () => {
   it("have no optional switches: each of them is required", () => {
     for (const key of [
       "APP_ORIGIN",
-      "SUPABASE_SERVICE_ROLE_KEY",
+      "SUPABASE_SECRET_KEY",
       "SESSION_SECRET",
       "HONEYPOT_SECRET",
       "PAYSTACK_SECRET_KEY",
@@ -64,8 +64,9 @@ describe("the settings", () => {
       MAILPIT_URL: undefined,
       PAYSTACK_API_BASE: undefined,
     };
-    expect(() => parseServerEnv({ ...hosted, APP_ENV: "production" })).toThrow(
-      /use the sk_live_ key/,
+    // Paystack's test key until the live account is approved (2026-12-08).
+    expect(parseServerEnv({ ...hosted, APP_ENV: "production" }).APP_ENV).toBe(
+      "production",
     );
     expect(
       parseServerEnv({
@@ -74,7 +75,7 @@ describe("the settings", () => {
         PAYSTACK_SECRET_KEY: "sk_live_1",
       }).APP_ENV,
     ).toBe("production");
-    for (const appEnv of ["development", "test", "staging"])
+    for (const appEnv of ["development", "test"])
       expect(() =>
         parseServerEnv({
           ...hosted,
@@ -84,7 +85,7 @@ describe("the settings", () => {
       ).toThrow(/never hold the sk_live_ key/);
   });
 
-  it("mock payments locally, and pay on Paystack itself on staging and production", () => {
+  it("mock payments locally, and pay on Paystack itself in production", () => {
     expect(parseServerEnv(ok).PAYSTACK_API_BASE).toBe("http://127.0.0.1:5738");
     expect(() =>
       parseServerEnv({
@@ -93,23 +94,23 @@ describe("the settings", () => {
         PAYSTACK_API_BASE: undefined,
       }),
     ).toThrow(/pays on the local stand-in/);
-    const staging = {
+    const production = {
       ...ok,
-      APP_ENV: "staging",
+      APP_ENV: "production",
       RESEND_API_KEY: "re_1",
       MAILPIT_URL: undefined,
     };
-    expect(() => parseServerEnv(staging)).toThrow(
+    expect(() => parseServerEnv(production)).toThrow(
       /pays on Paystack itself: leave PAYSTACK_API_BASE out/,
     );
     expect(
-      parseServerEnv({ ...staging, PAYSTACK_API_BASE: undefined })
+      parseServerEnv({ ...production, PAYSTACK_API_BASE: undefined })
         .PAYSTACK_API_BASE,
     ).toBe("https://api.paystack.co");
   });
 
-  it("send real email from staging and production only", () => {
-    expect(() => parseServerEnv({ ...ok, APP_ENV: "staging" })).toThrow(
+  it("send real email from production only", () => {
+    expect(() => parseServerEnv({ ...ok, APP_ENV: "production" })).toThrow(
       /RESEND_API_KEY/,
     );
     expect(() => parseServerEnv({ ...ok, RESEND_API_KEY: "re_1" })).toThrow(

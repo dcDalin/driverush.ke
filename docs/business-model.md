@@ -72,9 +72,10 @@ this budget the pixels should optimise on sign-ups: purchases are too few a
 week for the networks to learn from.
 
 **Risks.** The KES 10 learners may not renew at KES 1,200 (the su can step
-the price down); Paystack must accept a KES 10 charge (prove it on staging
-by M-Pesa and card); hosted deploys do not run yet (the staging GitHub
-environment has no settings), which blocks the launch itself.
+the price down); Paystack must accept a KES 10 charge (prove it on
+driverush.ke by M-Pesa and card, first in test mode); the live Paystack
+account is not approved yet, so production takes test payments only until
+it is (owner, 2026-12-08).
 
 ## 2. The people
 
@@ -429,13 +430,14 @@ Every row is enforced by the database or the server, and tested
 | 2026-12-03 | Own pass KES 1,200; DriveRush's share is a deal per school (KES 50 to 800, 6 months, emailed with the agreement); the paywall is always on (no switch); board free for units 1 and 2 and each later unit to its first drive; 3 sign rounds a day; leaderboards ("First L. · School", opt out); a friend's paid pass gives 7 days            |
 | 2026-12-06 | Every pass a calendar month; a 3-month own pass; the extension dropped; one pass at a time per track; the su runs prices, offers (KES 10 launch month) and free time from the console; school prices never discounted, self-enrolment the fallback; Meta and TikTok ads with pixels behind a consent bar, first-touch attribution, `/start` |
 | 2026-12-06 | DriveRush's cut of a school pass is a percentage of the school's price, 10% to 50% per school deal (25% by default), rounded down to the shilling; the lowest school price is a flat KES 100                                                                                                                                                |
+| 2026-12-08 | One live environment: no staging and no CI; `main` is driverush.ke, deployed by Vercel's and Supabase's own integrations; tests run before every push; production runs on Paystack's test key until the live account is approved                                                                                                            |
 
 ## 13. Open questions
 
-- **Paystack, for real.** No payment has gone through real Paystack yet. The
-  staging rehearsal in test mode must show the split, the fee coming out of
-  the school's share, and payouts read in the right units
-  ([launch-checklist.md](launch-checklist.md#4-rehearse-on-staging)).
+- **Paystack, for real.** No payment has gone through real Paystack yet.
+  Test mode on driverush.ke must show the split, the fee coming out of the
+  school's share, and payouts read in the right units, before the live key
+  goes in ([launch-checklist.md](launch-checklist.md#3-go-live)).
 - **Schools paid by M-PESA.** Only bank accounts can receive a school's share
   today.
 - **Sponsorship's price** is agreed outside the app, and the privacy policy

@@ -25,7 +25,7 @@ async function ask(appEnv: AppEnv) {
 }
 
 describe("the authoring tools' gate", () => {
-  it.each(["development", "test", "staging"] as const)(
+  it.each(["development", "test"] as const)(
     "opens the tools in %s",
     async (appEnv) => {
       expect(toolsOpenIn(appEnv)).toBe(true);

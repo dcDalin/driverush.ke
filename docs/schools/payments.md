@@ -414,36 +414,43 @@ The school dashboard and the console update themselves
   admins on their school, staff on everything, each person on their own
   `user:<id>` (progress and the notification bell).
 - **Fallback.** A slow poll while the tab is visible.
-- **Hosted:** Realtime settings, "Allow public access" off (private channels
-  only).
+- **Live:** Realtime settings, "Allow public access" off (private channels
+  only; `npm run setup:production` sets it).
 
 ## Setting it up for real
 
+Every setting below is kept in Vercel's Production and written by
+`npm run setup:production`, which asks once for the values the owner gives
+([deploying.md](../deploying.md)).
+
 1. **Paystack (Kenya).**
-   - Live key in Vercel Production: `PAYSTACK_SECRET_KEY` (`sk_live_…`); it
-     also signs the webhooks. The test key (`sk_test_…`) in Preview.
-   - Webhook URL: `https://driverush.ke/api/webhooks/paystack`.
+   - `PAYSTACK_SECRET_KEY`; it also signs the webhooks. Production runs on
+     the test key (`sk_test_…`) until the live account is approved (owner,
+     2026-12-08; the server logs a warning at start), then the live key
+     (`sk_live_…`, never anywhere else).
+   - Webhook URL: `https://driverush.ke/api/webhooks/paystack`, in test
+     mode first, then in live mode.
    - Channels: M-PESA and card.
 2. **Resend.**
    - Verify the sending domain (driverush.ke).
-   - Set `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and `EMAIL_TOKEN_SECRET`
-     (the same value the notification emails' Edge Function signs with). The
-     deploy gives the Edge Function its own copies ([../deploying.md](../deploying.md)).
+   - `RESEND_API_KEY` and `EMAIL_FROM`, and `EMAIL_TOKEN_SECRET` (the same
+     value the notification emails' Edge Function signs with). Setup gives
+     the Edge Function its own copies.
 3. **The site and the nightly job.**
-   - `APP_ORIGIN=https://driverush.ke` in Vercel Production: every link in
-     an email and Paystack's return address use it, never the request's
-     Host. It is required everywhere (`app/lib/env/schema.ts`): staging
-     sets `https://staging.driverush.ke`.
-   - `CRON_SECRET` (16+ characters) in Vercel: Vercel Cron sends it to
+   - `APP_ORIGIN=https://driverush.ke`: every link in an email and
+     Paystack's return address use it, never the request's Host. It is
+     required everywhere (`app/lib/env/schema.ts`).
+   - `CRON_SECRET` (16+ characters): Vercel Cron sends it to
      `/api/cron/nightly` (`vercel.json`, 03:00 UTC = 06:00 in Nairobi).
 4. **No launch switch** (owner, 2026-12-03). The paywall is on wherever
    accounts are; locked levels and lessons send learners to `/pass`.
-5. **A test-mode rehearsal on staging before going live** (owner,
-   2026-12-05: payments are mocked locally and tested on staging). The tests
-   never call Paystack for real (they use the stand-in).
-   - On staging.driverush.ke, with the DriveRush business's `sk_test_` key
-     and its test webhook at `https://staging.driverush.ke/api/webhooks/paystack`,
-     and a Paystack test bank account:
+5. **A test-mode run on driverush.ke before the live key** (owner,
+   2026-12-08: payments are mocked locally, and production runs on the
+   test key until Paystack approves the live account). The tests never
+   call Paystack for real (they use the stand-in).
+   - With the DriveRush business's `sk_test_` key, its test webhook at
+     `https://driverush.ke/api/webhooks/paystack`, and a Paystack test bank
+     account:
      - an owner sends a bank;
      - staff approve it;
      - a learner pays through the code with a Paystack test card or test
@@ -460,4 +467,5 @@ The school dashboard and the console update themselves
 - Petanns also has a new bank waiting, so the review shows in the console.
 - `npm run dev` pays on the stand-in Paystack (`e2e/support/fake-paystack.ts`,
   started beside the app): a "Fake Paystack" page with Pay and Cancel, signed
-  webhooks at once, payouts on demand. Real checkout is tried on staging.
+  webhooks at once, payouts on demand. Real checkout is tried on
+  driverush.ke while it runs on the test key.

@@ -22,7 +22,7 @@ checks nothing else is using the test ports, reseeds the database with the
 full demo, then walks every desktop journey at human speed in a real browser,
 each step captioned (`scripts/e2e.ts`). One journey only:
 `npm run e2e:tour -- e2e/specs/personas/owner-gets-ready.spec.ts`. The same
-from start to end at full speed, desktop and phone, as CI: `npm run e2e:all`.
+from start to end at full speed, desktop and phone: `npm run e2e:all`.
 
 Without reseeding, one spec:
 
@@ -60,37 +60,41 @@ Settings for `e2e:teach` (as environment variables before the command):
 | `E2E_TEACH_PAUSE` | `1600`  | Milliseconds each caption stays before the next action |
 | `E2E_HEADLESS`    | off     | Captions without a window (for screenshots)            |
 
-The specs run against the full demo, as in CI: start the local stack
+The specs run against the full demo: start the local stack
 (`npm run db:start`), then `npm run db:seed -- --yes` (it resets the database,
 adds the test personas and the demo schools). The specs start their own app
 servers, so nothing else may use ports 5730, 5738 and 5739. Run the seed
 again before a full run: journeys leave things behind (an approved bank, a
 released student) that the next run would trip on.
 
-In CI the suite runs on two runners (`.github/workflows/ci.yml`), each with
-its own stack and seed (one at a time, the whole suite outgrew a job's 30
-minutes), split with Playwright's `--shard`. The board lessons on a small
-phone (`--project iphone-se`) are the slowest part: they play every lesson on
-the 3D table, drawn without a GPU there. So they get a third runner only when
-something they cover changed (the lessons, the lesson player, the 3D table,
-board logic, styles, dependencies or the spec: CI's `plan` job decides), and
-every night on staging; a change elsewhere never waits on them (2026-12-05).
-They check the smaller screen only (375 x 548, Safari with its bars showing):
-a question that fits there fits the bare 375 x 667, which the roundabout
-journey walks. One half
-locally: `npx playwright test --project app --project personas --project phone --project phone-personas --shard=1/2`.
+There is no CI (owner, 2026-12-08): the tests run on this computer before a
+push. The pre-push hook (`.husky/pre-push`, `npm run prepush`,
+`scripts/prepush.ts`) runs `npm run e2e:smoke`, the journeys tagged
+`@smoke` (signing in, the landing page, a learner's basics and progress,
+buying a pass, notifications), on the local stack as it is. Every journey
+is `npm run e2e:all`, by hand, before a big change: it reseeds first. How a
+push goes live: [deploying.md](deploying.md).
+
+The board lessons on a small phone (`--project iphone-se`) are the slowest
+part: they play every lesson on the 3D table. Run them when something they
+cover changed (the lessons, the lesson player, the 3D table, board logic,
+styles, dependencies or the spec):
+`npx playwright test --project iphone-se`. They check the smaller screen
+only (375 x 548, Safari with its bars showing): a question that fits there
+fits the bare 375 x 667, which the roundabout journey walks. Half the rest:
+`npx playwright test --project app --project personas --project phone --project phone-personas --shard=1/2`.
 
 ## How the specs run
 
 Five Playwright projects (`playwright.config.ts`):
 
-| Project          | What                                                                                         | Server                                        |
-| ---------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `app`            | The core flows                                                                               | 5730: the dev server locally, the build in CI |
-| `personas`       | Each person's journey, start to finish, with passes on and Paystack answered by a local fake | 5739, its own server; fake Paystack on 5738   |
-| `phone`          | Key `app` journeys again on a phone (Pixel 7: touch, narrow screen, mobile browser)          | 5730                                          |
-| `phone-personas` | Key persona journeys again on a phone                                                        | 5739                                          |
-| `iphone-se`      | The board course's lessons on an iPhone SE (375 x 548 with Safari's bars; the journey 667)   | 5730                                          |
+| Project          | What                                                                                         | Server                                         |
+| ---------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `app`            | The core flows                                                                               | 5730: the dev server, or the build with `CI=1` |
+| `personas`       | Each person's journey, start to finish, with passes on and Paystack answered by a local fake | 5739, its own server; fake Paystack on 5738    |
+| `phone`          | Key `app` journeys again on a phone (Pixel 7: touch, narrow screen, mobile browser)          | 5730                                           |
+| `phone-personas` | Key persona journeys again on a phone                                                        | 5739                                           |
+| `iphone-se`      | The board course's lessons on an iPhone SE (375 x 548 with Safari's bars; the journey 667)   | 5730                                           |
 
 Emails are read from the local Mailpit; nothing a test needs is done in the
 database except moving time (a pass that ran out, ten minutes passing) and
@@ -99,7 +103,7 @@ schools `e2e-…`, promotions `e2e-…` and advertisers "E2E …") is removed
 after it (`e2e/support/global-teardown.ts`).
 
 The offline board specs need the service worker, which only runs in a
-build: they run in CI, or locally with `npm run build` and then
+build: run `npm run build`, then
 `CI=1 npx playwright test e2e/specs/offline.spec.ts --project app` (the
 same for `offline-3d.spec.ts`, the board's table and a lesson's 3D scene).
 

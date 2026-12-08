@@ -842,32 +842,35 @@ reads `getServerEnv()` (`app/lib/env/env.server.ts`); the browser reads its
 public part from the page's `window.ENV` (`clientEnv()`,
 `app/lib/env/client.ts`). There are no switches and no `VITE_` settings.
 
-| Variable                                                     | Used by                                                                               | Browser |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------- | ------- |
-| `APP_ENV`                                                    | what the rest must look like; analytics' `app_env`; noindex off production            | yes     |
-| `APP_ORIGIN`                                                 | links in emails, Paystack's return (`app/lib/server/app-origin.server.ts`)            |         |
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`                   | `app/database/env.server.ts`, `app/database/env.client.ts`                            | yes     |
-| `SUPABASE_SERVICE_ROLE_KEY`                                  | `app/database/supabase/service.server.ts`                                             |         |
-| `SESSION_SECRET`, `HONEYPOT_SECRET`                          | `app/lib/forms/toast.server.ts`, `app/lib/auth/auth-flow.server.ts`, honeypot         |         |
-| `PAYSTACK_SECRET_KEY`                                        | `app/lib/payments/env.server.ts` (`sk_live_` in production only; signs webhooks)      |         |
-| `PAYSTACK_API_BASE`                                          | the stand-in in development and test (loopback only); unset on staging and production |         |
-| `EMAIL_FROM`, `RESEND_API_KEY` / `MAILPIT_URL`               | `app/lib/email/send.server.ts` (Resend on staging and production, else Mailpit)       |         |
-| `EMAIL_TOKEN_SECRET`                                         | `app/lib/notifications/stop-token.server.ts`                                          |         |
-| `CRON_SECRET`                                                | `app/routes/api/cron.nightly.ts`                                                      |         |
-| `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST`, `GA_MEASUREMENT_ID` | `app/lib/posthog.ts`, `app/lib/ga.ts` (never sent from `test`)                        | yes     |
-| `META_PIXEL_ID`, `TIKTOK_PIXEL_ID`                           | `app/lib/ad-pixels.ts` (only after the visitor taps Allow; never from `test`)         | yes     |
+| Variable                                                     | Used by                                                                                                                            | Browser |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `APP_ENV`                                                    | what the rest must look like; analytics' `app_env`; noindex off production                                                         | yes     |
+| `APP_ORIGIN`                                                 | links in emails, Paystack's return (`app/lib/server/app-origin.server.ts`)                                                         |         |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`                   | `app/database/env.server.ts`, `app/database/env.client.ts`                                                                         | yes     |
+| `SUPABASE_SECRET_KEY`                                        | `app/database/supabase/service.server.ts`                                                                                          |         |
+| `SESSION_SECRET`, `HONEYPOT_SECRET`                          | `app/lib/forms/toast.server.ts`, `app/lib/auth/auth-flow.server.ts`, honeypot                                                      |         |
+| `PAYSTACK_SECRET_KEY`                                        | `app/lib/payments/env.server.ts` (`sk_live_` in production only, which runs on `sk_test_` until Paystack approves; signs webhooks) |         |
+| `PAYSTACK_API_BASE`                                          | the stand-in in development and test (loopback only); unset in production                                                          |         |
+| `EMAIL_FROM`, `RESEND_API_KEY` / `MAILPIT_URL`               | `app/lib/email/send.server.ts` (Resend in production, else Mailpit)                                                                |         |
+| `EMAIL_TOKEN_SECRET`                                         | `app/lib/notifications/stop-token.server.ts`                                                                                       |         |
+| `CRON_SECRET`                                                | `app/routes/api/cron.nightly.ts`                                                                                                   |         |
+| `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST`, `GA_MEASUREMENT_ID` | `app/lib/posthog.ts`, `app/lib/ga.ts` (never sent from `test`)                                                                     | yes     |
+| `META_PIXEL_ID`, `TIKTOK_PIXEL_ID`                           | `app/lib/ad-pixels.ts` (only after the visitor taps Allow; never from `test`)                                                      | yes     |
 
 Not read by the app: `SEED_SU_EMAIL`, `SEED_SU_PASSWORD` (`seed/seed.ts`),
 `LIVERY_SUPABASE_URL`, `LIVERY_SUPABASE_PUBLISHABLE_KEY`, `LIVERY_STAFF_EMAIL`
-(`seed/livery-publish.ts`), the staging seed's `STAGING_*`
-(`seed/staging.ts`), and the tools' and tests' own (`.env.example`).
+(`seed/livery-publish.ts`), and the tools' and tests' own (`.env.example`).
+In production the Supabase keys come from the Vercel and Supabase
+integration and the rest from `npm run setup:production`
+([deploying](../deploying.md)).
 
 The Edge Function `notification-emails` has its own settings, checked with
 zod at start (`supabase/functions/_shared/deno/env.ts`):
 `NOTIFICATION_EMAILS_SECRET`, `EMAIL_TOKEN_SECRET`, `SITE_URL`,
 `RESEND_API_KEY`, `EMAIL_FROM`, `MAILPIT_URL`. Locally they come from
-`[edge_runtime.secrets]` in `supabase/config.toml`; hosted, from
-`supabase secrets set` in the deploy ([deploying](../deploying.md)).
+`supabase/functions/.env`; live, from `npm run setup:production`
+([deploying](../deploying.md)). It reads Supabase's own injected
+`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, not the app's settings.
 
 Google's local keys (`SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and
 `_SECRET`) are read by `supabase/config.toml` from the supabase folder's own
@@ -880,24 +883,29 @@ From `package.json`.
 | Script                           | What it does                                                                                                                                         |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `db:start`, `db:stop`            | The local stack (ports 54720 to 54729)                                                                                                               |
-| `db:baseline`                    | Rebuilds the one baseline migration from `supabase/schemas/` (`scripts/db-baseline.mjs`)                                                             |
+| `db:baseline`                    | Refuses: the baseline migration is live and never rebuilt (`scripts/db-baseline.mjs`)                                                                |
 | `db:reset`                       | Migrations, plans and the test personas (`supabase/seeds/local_demo.sql`)                                                                            |
 | `db:gen-types`, `db:types:check` | Writes `app/database/types/database.ts`; checks it is current                                                                                        |
 | `db:sync`                        | Snaplet reads the schema for the seed                                                                                                                |
 | `db:seed`, `db:refresh`          | The full demo (`seed/README.md`); `db:refresh` is `db:sync` then `db:seed`                                                                           |
 | `db:diff:check`                  | Fails unless the schemas and the database agree                                                                                                      |
-| `db:diff <name>`                 | A new migration (only once a hosted database exists)                                                                                                 |
+| `db:diff -- <name>`              | A new migration from the schema files: every schema change                                                                                           |
 | `db:advisors`, `db:lint`         | Supabase's advisors at WARN; function bodies type-checked                                                                                            |
 | `test:pgtap`                     | The pgTAP suites                                                                                                                                     |
 | `test:db`                        | `test:pgtap`, then the `db` and `routes` Vitest projects                                                                                             |
 | `test:routes`, `test:security`   | The route suite alone; the pen test                                                                                                                  |
 | `test:e2e`                       | Playwright, reusing the dev server                                                                                                                   |
+| `e2e:smoke`, `e2e:all`           | The journeys tagged `@smoke` (in the pre-push hook); every journey on a fresh full demo                                                              |
+| `prepush`                        | The pre-push hook's checks (`scripts/prepush.ts`): migrations append-only, `check`, `db:diff:check`, `test:db`, `e2e:smoke`                          |
+| `setup:production`               | Vercel's Production settings and the live Supabase side (`scripts/production/setup.ts`): [deploying](../deploying.md)                                |
+| `make-su -- <email>`             | Makes the first su on the live project (`scripts/production/make-su.ts`)                                                                             |
+| `vercel-build`                   | Vercel's build: the catalog push, then the site (`scripts/vercel-build.ts`)                                                                          |
 | `livery:publish <slug>`          | Uploads a livery folder as a draft (`--live` publishes locally, `--hosted` targets the hosted project): [livery-generation.md](livery-generation.md) |
 | `promo:publish <slug>`           | Uploads a promotion folder (`seed/fixtures/promos/<slug>/`), the same flags                                                                          |
 | `build:sponsors <slug>`          | Draws a school's livery art into `seed/fixtures/liveries/`                                                                                           |
 | `build:car-thumbs`               | The car menu pictures for a livery                                                                                                                   |
 | `notifications:build`            | Writes the notification kinds from the code to `supabase/catalog/notification-kinds.json` and `supabase/seeds/notification_kinds.sql`                |
-| `fn:check`, `fn:lint`, `fn:test` | Type-checks, lints and tests the Edge Functions with Deno (in `npm run check` and CI)                                                                |
+| `fn:check`, `fn:lint`, `fn:test` | Type-checks, lints and tests the Edge Functions with Deno (in `npm run check`)                                                                       |
 | `docs:check`                     | This doc's paths, links and dashes (`scripts/docs-check.ts`)                                                                                         |
 
 ## 15. Tests

@@ -1,6 +1,6 @@
 /**
- * Around every `/tools` route: the authoring tools are open in development,
- * test and on staging, and answer 404 in production
+ * Around every `/tools` route: the authoring tools are open in development
+ * and test, and answer 404 in production
  * (`lib/tools-gate.server.ts`). The loader is empty on purpose: it makes a
  * move into a tool from the browser ask the server too, so the middleware
  * runs on data requests as well as documents.

@@ -1,6 +1,6 @@
 /**
  * The authoring tools (`/tools/*`) are for making the site, not for
- * learners (owner, 2026-12-06): open in development, test and on staging,
+ * learners (owner, 2026-12-06): open in development and test,
  * a 404 in production. One check, asked by the tools' gate layout
  * (`routes/layouts/tools-gate.tsx`) on every document and data request, so
  * no tool can be reached in production whatever its own route does.

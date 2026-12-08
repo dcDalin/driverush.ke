@@ -1,84 +1,121 @@
-# Deploying: staging and production
+# Deploying: how a change goes live
 
-**Audience: whoever changes how DriveRush deploys, or adds a setting.**
-GitHub is the source of truth (owner, 2026-11-30): a push to `staging` that
-passes CI deploys staging, and a push to `main` deploys production. Nothing
-is deployed by hand from a laptop. Setting up the keys the first time is a
-checklist of its own: [launch-checklist.md](launch-checklist.md).
+**Audience: whoever ships a change.** There is one live DriveRush and local
+development, nothing between (owner, 2026-12-08). Git `main` is
+https://driverush.ke: one Supabase project and Vercel's Production. The
+native integrations do the deploys; there is no CI and no staging. The
+first-time list is [launch-checklist.md](launch-checklist.md).
 
-| Branch    | Supabase project       | Site                         | Paystack mode |
-| --------- | ---------------------- | ---------------------------- | ------------- |
-| `staging` | `nozbnmicjigmjnxrtntb` | https://staging.driverush.ke | test          |
-| `main`    | `uknkeasnhufgbpmxpcss` | https://driverush.ke         | live          |
+| What         | Where                                                              |
+| ------------ | ------------------------------------------------------------------ |
+| The site     | Vercel project `driverush-ke`, Production, built from `main`       |
+| The database | Supabase project `PROD - driverush` (`uknkeasnhufgbpmxpcss`), Free |
+| Local        | `npm run dev` on the local stack (`npm run db:start`)              |
 
-## How a deploy runs
+## How a push to main goes live
 
-`.github/workflows/deploy.yml` starts when CI passes on a push to `staging` or
-`main` (or by hand: Actions, Deploy, Run workflow). In order:
+Pushing `main` starts two things at once, in no set order:
 
-0. The settings (`scripts/deploy/prepare.ts`, data in
-   `scripts/deploy/hosted.ts`; owner, 2026-12-06: staging and production
-   filled the same way, nothing copied between dashboards):
-   - `check`: stops at once, naming every value the owner has not given;
-   - `supabase`: reads the project's URL, keys and session pooler from the
-     Management API with `SUPABASE_ACCESS_TOKEN`, and checks the database
-     password by connecting;
-   - `vercel`: makes the random secrets the first time (then reads them
-     back from Vercel), checks the site's whole set with
-     `app/lib/env/schema.ts`, and writes it to Vercel for Preview on
-     `staging` or for Production; on staging it also adds
-     `staging.driverush.ke` to the project and leaves previews open (no
-     Vercel login, so Paystack's webhook and testers' phones get in);
-   - after Auth's settings, `switches`: Realtime private channels only,
-     and leaked password protection where the plan has it.
-1. `supabase db push`: the migrations the project has not run. Never seeds.
-2. `supabase config push`: Auth, the API and storage from
-   `supabase/config.toml`, with the hosted overrides in
-   `supabase/remotes.toml` (the two project refs, site URL, redirect URLs,
-   Resend as the email sender, Google). The three email templates, the 6-digit codes, password
-   rules and the access-token hook all come from `config.toml`.
-3. The notification emails' Edge Function: `supabase secrets set` gives it
-   `NOTIFICATION_EMAILS_SECRET`, `EMAIL_TOKEN_SECRET`, `RESEND_API_KEY`,
-   `EMAIL_FROM` (a default sender if the variable is empty) and `SITE_URL`
-   (the environment's site), then
-   `supabase functions deploy notification-emails --use-api` deploys
-   `supabase/functions/notification-emails/` ([notifications.md](notifications.md)).
-4. Data (`scripts/catalog-push.ts`):
-   - the course catalog: every level, driving task and sign from
-     `supabase/catalog/catalog.json`. Content is data, so a changed level
-     never needs a migration (`npm run catalog:build` writes the file;
-     [schools/changing-things.md](schools/changing-things.md));
-   - the notification kinds from `supabase/catalog/notification-kinds.json`
-     (`npm run notifications:build` writes it): new and changed kinds are
-     upserted, kinds taken out are retired, never deleted;
-   - the database jobs: the Vault secrets `functions_url` (the project's
-     `/functions/v1`) and `notification_emails_secret`, then
-     `setup_jobs()` (the pgmq queue and the pg_cron jobs). Safe to run
-     twice.
-5. The site: `vercel pull`, `vercel build`, `vercel deploy --prebuilt`, with
-   that environment's Vercel settings. Staging is aliased to
-   staging.driverush.ke. Vercel's own Git deploys are off for `staging` and
-   `main`, and for every other branch (`vercel.json`): the site never runs
-   ahead of its database, and a build without every setting fails
-   (`app/lib/env/schema.ts`), so there are no settings-less previews.
+1. **Supabase's GitHub integration** (project Settings, Integrations,
+   GitHub; production branch `main`) applies every new file in
+   `supabase/migrations`, deploys the Edge Function declared in
+   `supabase/config.toml` (`notification-emails`) and the storage buckets.
+   Its log: the project's Branches page, "View logs". It never reads
+   `supabase/schemas/`: only committed migrations reach the live database.
+2. **Vercel's Git deploy** (`vercel.json`: `main` only, no previews) runs
+   `npm run vercel-build` (`scripts/vercel-build.ts`): the course catalog
+   and notification kinds are pushed to the live database
+   (`scripts/catalog-push.ts`), then the site is built. The Supabase keys
+   are in Vercel through the Vercel and Supabase integration (Supabase,
+   organisation Integrations, Vercel; Production only, no public prefix).
 
-The production job waits for a reviewer you name in the `production`
-environment.
+A change whose code needs a new column: push the migration first, then the
+code, or Redeploy in Vercel once Supabase's log says the migration ran. A
+build that fails on the catalog push for the same reason is fixed the same
+way.
 
-`.github/workflows/staging-seed.yml` (by hand only) fills staging with its
-people and schools (`seed/staging.ts`), can wipe staging first ("reset and
-seed"), or take out what the seed made ("remove"). It reads the staging
-project's keys the same way and refuses any other database.
+## Before a push: the pre-push hook
 
-`.github/workflows/make-su.yml` (by hand only) makes an account su on
-staging or production (`scripts/deploy/make-su.ts`): the one role the site
-cannot grant. The account signs up first; its next sign-in asks for an
-authenticator app.
+`npm install` sets up husky; `.husky/pre-push` runs `npm run prepush`
+(`scripts/prepush.ts`), and the push stops on the first failure:
 
-**Migrations.** The schema is in one baseline migration until the first push
-to a hosted project. From then on every schema change is a new migration
-(`npm run db:diff <name>`), never `npm run db:baseline`
-([schools/changing-things.md](schools/changing-things.md)).
+1. the migrations are append-only (one `origin/main` has is never edited:
+   it ran on the live project, and Supabase never runs one twice);
+2. `npm run check`;
+3. on the local stack: `npm run db:diff:check` (the migrations build
+   exactly `supabase/schemas`), `npm run test:db`, and `npm run e2e:smoke`
+   (the journeys tagged `@smoke`).
+
+The full set of journeys is `npm run e2e:all`, by hand, before a big
+change. Who is covered: [testing.md](testing.md).
+
+## A schema change
+
+Edit `supabase/schemas/` (the source of truth), then
+`npm run db:diff -- <name>` writes the migration from the difference. Read
+it, `npm run db:reset`, `npm run db:gen-types`, `npm run db:sync`,
+`npm run test:db`. Commit both. The baseline
+(`supabase/migrations/20261124080000_baseline.sql`) is live and never
+rebuilt: `npm run db:baseline` refuses. House rules:
+`supabase/schemas/README.md`.
+
+## The settings: `npm run setup:production`
+
+What the integrations do not set, `scripts/production/setup.ts` does, from
+the Terminal panel. It asks for a Supabase access token and a Vercel token
+(typed hidden, never saved), then:
+
+- **Vercel, Production**: makes `SESSION_SECRET`, `HONEYPOT_SECRET`,
+  `EMAIL_TOKEN_SECRET`, `CRON_SECRET` and `NOTIFICATION_EMAILS_SECRET` the
+  first time (never remade: a new `SESSION_SECRET` signs everyone out, a
+  new `EMAIL_TOKEN_SECRET` breaks every "Stop these emails" link sent);
+  asks once for what the owner gives (Paystack, Resend, Google's client,
+  PostHog, GA, the two pixels: `GIVEN` in `scripts/production/project.ts`)
+  and keeps it in Vercel; sets `APP_ENV=production` and `APP_ORIGIN`. The
+  whole set passes `app/lib/env/schema.ts` before anything is written.
+- **Supabase**, once the first push has run the migrations: Auth
+  (`supabase/config.toml` plus the live overrides in `authOverrides`:
+  site URL, Resend SMTP, Google; shown with `supabase config diff` and
+  pushed only on a yes), Realtime private channels only, the Edge
+  Function's secrets, the catalog, the Vault secrets and the database jobs.
+
+Run it again whenever a given value or the Auth settings change. A value
+to replace: delete it in Vercel and run setup. A new setting the site reads
+goes in `app/lib/env/schema.ts`, `.env.example` and `siteSettings`
+(`scripts/production/project.test.ts` fails until it is there).
+
+The live project's settings never go in a committed `[remotes]` block, and
+the functions' local values live in `supabase/functions/.env`, never in
+`config.toml`'s `[edge_runtime.secrets]`: Supabase's GitHub integration
+pushes both to the live project on every merge.
+
+**Payments.** Production runs on Paystack's test key until the live account
+is approved (owner, 2026-12-08); the server logs it at start. Then run
+setup with `PAYSTACK_SECRET_KEY` deleted in Vercel, give the `sk_live_`
+key, and set the live webhook. Paystack signs webhooks with the secret key
+itself (`x-paystack-signature`). Local development never calls Paystack:
+`npm run dev` pays on the stand-in (`e2e/support/fake-paystack.ts`).
+
+**The first su**: sign up on driverush.ke, then `npm run make-su -- <email>`
+(`scripts/production/make-su.ts`). The next sign-in asks for an
+authenticator app, then the console opens.
+
+**The nightly job** (`vercel.json` `crons`):
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" https://driverush.ke/api/cron/nightly
+```
+
+**The authoring tools** (`/tools/*`) are a 404 in production and open
+locally (`app/routes/layouts/tools-gate.tsx`, `app/lib/tools-gate.server.ts`).
+
+**Plans.** Supabase is on Free: it pauses a project after a week with no
+database activity (live traffic keeps it up), keeps no backups (take one
+with `supabase db dump` now and then) and has no leaked-password check.
+Vercel is on Hobby, which is for non-commercial use; the owner chose to
+stay on it (2026-11-30), and Pro is the change if Vercel asks. The project
+and the site's functions are both in eu-west-1 (`dub1`, `vercel.json`
+`regions`): every page reads the database, so they stay in one region.
 
 ## Cold starts
 
@@ -95,72 +132,10 @@ loaded when a picture is saved) and React with React Router, which the
 server adapter loads from `node_modules` itself, so there is one copy of
 each. A start is now about 230 modules and a quarter of a second.
 
-`npm run cold-start` measures it on a build (`scripts/cold-start.mjs`), and
-CI runs `npm run cold-start:budget` after the end-to-end build: over 400
-modules or 1.2 s of CPU fails. If it fails, something heavy is loaded when
-the server starts: bundle it, or import it where it is used.
+`npm run cold-start` measures it on a build (`scripts/cold-start.mjs`);
+`npm run cold-start:budget` fails over 400 modules or 1.2 s of CPU. Run it
+after a change to what the server loads. If it fails, something heavy is
+loaded when the server starts: bundle it, or import it where it is used.
 
 `npm run start` sets `NODE_ENV=production` itself: `react-router-serve`
 loads React before it would set it, and React and react-dom must agree.
-
-## Settings
-
-The site's settings are checked by `app/lib/env/schema.ts` and described in
-`.env.example`. On staging and production every one is written to Vercel by
-the deploy; never edit them in Vercel's dashboard, since the next deploy
-writes them again. Where each comes from:
-
-- **Given by the owner in GitHub**: the access tokens, the database
-  password, Paystack, Resend, Google and the analytics ids (the list, with
-  where to find each: [launch-checklist.md](launch-checklist.md#1-values-to-give-github)).
-  The names are `GIVEN` in `scripts/deploy/hosted.ts`.
-- **Read**: the Supabase URL and keys, from the project.
-- **Made**: `SESSION_SECRET`, `HONEYPOT_SECRET`, `EMAIL_TOKEN_SECRET`,
-  `CRON_SECRET` and `NOTIFICATION_EMAILS_SECRET`, at random on the first
-  deploy, kept in Vercel and never remade (a new `SESSION_SECRET` signs
-  everyone out; a new `EMAIL_TOKEN_SECRET` breaks every "Stop these emails"
-  link sent). To replace one on purpose, delete it in Vercel and deploy.
-- **Fixed**: `APP_ENV`, `APP_ORIGIN`, and the defaults for the senders and
-  PostHog's host.
-
-**A new setting.** Add it to `app/lib/env/schema.ts` and `.env.example`,
-then to `appEnvFor` in `scripts/deploy/hosted.ts` (a value the owner gives
-also goes in `GIVEN`, the deploy's `env:` block and the checklist). A test
-(`scripts/deploy/hosted.test.ts`) fails until the deploy sends every
-setting the site reads.
-
-Never set `MAILPIT_URL` or `PAYSTACK_API_BASE` on a hosted environment:
-staging and production send email through Resend only, and
-`PAYSTACK_API_BASE` is for the end-to-end stand-in.
-
-**Supabase.** Both projects are in the DriveRush organisation on
-mcdalinoluoch@gmail.com's account, in eu-west-1; the site's functions run
-next to them in `dub1` (`vercel.json` `regions`). Every page reads the
-database, so the two must stay in one region.
-
-**Paystack** signs webhooks with the secret key itself
-(`x-paystack-signature`): there is no webhook secret. Local development
-never calls Paystack: `npm run dev` pays on the stand-in
-(`e2e/support/fake-paystack.ts`), as the end-to-end tests do.
-
-**The nightly job** (`vercel.json`) runs on production only; on staging,
-call it by hand with the `CRON_SECRET` from Vercel:
-
-```bash
-curl -H "Authorization: Bearer $CRON_SECRET" https://staging.driverush.ke/api/cron/nightly
-```
-
-**The authoring tools** (`/tools/*`, owner 2026-12-06) follow `APP_ENV`:
-open in development, test and on staging, a 404 in production
-(`app/routes/layouts/tools-gate.tsx`, `app/lib/tools-gate.server.ts`).
-
-**Vercel's plan.** The team is on Hobby, which is for non-commercial use.
-The owner chose to stay on it (2026-11-30); Pro is the change if Vercel
-asks.
-
-**GitHub environments.** `production` has a required reviewer. Leave both
-environments' deployment branches at "No restriction": a deploy starts from
-CI finishing (`workflow_run`), and GitHub runs that on the default branch
-(`staging`), so a rule limiting `production` to `main` would refuse every
-production deploy. The job picks the environment from the branch CI ran
-on, and the reviewer is the guard.

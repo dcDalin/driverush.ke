@@ -1,0 +1,96 @@
+/**
+ * The checks before anything reaches GitHub (`.husky/pre-push`, owner
+ * 2026-12-08): there is no CI. A push to main goes live at once (Vercel
+ * builds it, Supabase's GitHub integration applies its migrations), so it
+ * is tested here first:
+ *
+ *   1. the migrations are append-only: a migration main already has ran on
+ *      the live project, and Supabase never runs one twice, so an edit to
+ *      it would reach nobody (a schema change is a new migration:
+ *      `npm run db:diff -- <name>`);
+ *   2. `npm run check` (types, lint, format, docs, unit tests);
+ *   3. on the local stack (`npm run db:start`): the migrations build exactly
+ *      supabase/schemas (`db:diff:check`; the live project only ever sees
+ *      migrations), the database suites, and the smoke journeys
+ *      (`e2e:smoke`, the end-to-end tests tagged @smoke).
+ *
+ * Every journey: `npm run e2e:all`. Skipping the hook (`git push
+ * --no-verify`) is for a push that changes no code, such as docs only.
+ */
+import { spawnSync } from "node:child_process";
+import { connect } from "node:net";
+
+function run(command: string, args: string[]) {
+  const result = spawnSync(command, args, { stdio: "inherit" });
+  return result.status ?? 1;
+}
+
+function git(args: string[]) {
+  const result = spawnSync("git", args, { encoding: "utf8" });
+  return { ok: result.status === 0, out: result.stdout.trim() };
+}
+
+function up(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = connect({ port, host: "127.0.0.1" });
+    socket.setTimeout(1000);
+    socket.once("connect", () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once("timeout", () => {
+      socket.destroy();
+      resolve(false);
+    });
+    socket.once("error", () => resolve(false));
+  });
+}
+
+function step(title: string, ok: boolean, help = "") {
+  if (ok) return;
+  console.error(`\npre-push: ${title} failed. Nothing was pushed.${help}`);
+  process.exit(1);
+}
+
+// 1. Migrations main already has are never edited.
+if (git(["rev-parse", "--verify", "--quiet", "origin/main"]).ok) {
+  const changed = git([
+    "diff",
+    "--name-status",
+    "origin/main",
+    "HEAD",
+    "--",
+    "supabase/migrations",
+  ])
+    .out.split("\n")
+    .filter((line) => line && !line.startsWith("A"));
+  step(
+    "Migrations are append-only",
+    changed.length === 0,
+    `\n${changed.join("\n")}\nThese ran on the live project already. Put the change in a new migration: npm run db:diff -- <name>.`,
+  );
+}
+
+console.log("\npre-push 1/4  npm run check\n");
+step("npm run check", run("npm", ["run", "check"]) === 0);
+
+step(
+  "The local stack",
+  await up(54721),
+  "\nStart it (npm run db:start) and push again.",
+);
+
+console.log("\npre-push 2/4  The migrations build exactly supabase/schemas\n");
+step("db:diff:check", run("npm", ["run", "db:diff:check"]) === 0);
+
+console.log("\npre-push 3/4  The database suites\n");
+step("test:db", run("npm", ["run", "test:db"]) === 0);
+
+console.log("\npre-push 4/4  The smoke journeys\n");
+step(
+  "e2e:smoke",
+  run("npm", ["run", "e2e:smoke"]) === 0,
+  "\nA journey's own report: npx playwright show-report.",
+);
+
+console.log("\npre-push: all green.\n");
