@@ -1,32 +1,58 @@
 /**
- * The launch offer's bar (owner, 2026-12-06): under the site's top bar while
- * the su runs an offer on the month pass, "Launch month: your first month
- * for KES 10 (was KES 1,200). Ends in 3d 4h." with one link to /pass. The
- * price comes from `/api/pass-offer` in the browser (pages are prerendered),
- * so it shows nothing until it knows, nothing with no offer, nothing to a
- * learner whose pass already runs, and nothing once closed this visit.
+ * The launch offer's banner (owner, 2026-12-06; redrawn 2026-12-08): under
+ * the site's top bar while the su runs an offer on the month pass. A red
+ * card: "Launch offer", the price dropping from the list price to the
+ * offer's with a little burst, a live countdown to the offer's end, one
+ * line at a time of why ("Less than a chapati."), and "Pay 10 bob", which
+ * nudges every few seconds, to /pass. A shine crosses it now and then.
+ *
+ * The price comes from `/api/pass-offer` in the browser (pages are
+ * prerendered), so it shows nothing until it knows, nothing with no offer,
+ * nothing to a learner whose pass already runs, nothing on the pages that
+ * say the offer themselves, and nothing once closed this visit. Motion is
+ * CSS only (`offer-banner.css`), and still for reduced motion.
  */
+import "./offer-banner.css";
+
 import * as React from "react";
 import { Link, useLocation } from "react-router";
 
 import { kes } from "~/components/account/pass-offers";
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon, CloseIcon } from "~/components/brand/icons";
+import { OfferCountdown } from "~/components/pass/offer-countdown";
 import { Button } from "~/components/ui/button";
+import { analytics } from "~/lib/analytics";
 import { useEntitlement } from "~/lib/auth/entitlement";
-import { countdownSaid, usePassOffer } from "~/lib/pass/use-pass-offer";
+import { useSession } from "~/lib/auth/session";
+import { countdownParts, useNow } from "~/lib/pass/countdown";
+import { nudgeLines, payLabel } from "~/lib/pass/offer-banner";
+import { usePassOffer } from "~/lib/pass/use-pass-offer";
+import { cn } from "~/lib/utils";
 
 const CLOSED_KEY = "dr:offer-bar-closed";
 
 /** Pages that say the offer themselves. */
 const SAYS_IT = new Set(["/start", "/pass"]);
 
+/** The sparks the price throws as it lands: where each flies. */
+const SPARKS = [
+  [-26, -18],
+  [-8, -26],
+  [14, -24],
+  [30, -12],
+  [28, 12],
+  [-24, 14],
+] as const;
+
 export function OfferBanner() {
   const { pathname } = useLocation();
   const offer = usePassOffer();
   const entitlement = useEntitlement();
+  const session = useSession();
+  const signedIn = session.status === "signed-in";
   const [closed, setClosed] = React.useState(true);
-  const [now, setNow] = React.useState(() => Date.now());
+  const now = useNow(60_000);
   React.useEffect(() => {
     try {
       setClosed(sessionStorage.getItem(CLOSED_KEY) === offer?.offer_id);
@@ -34,14 +60,22 @@ export function OfferBanner() {
       setClosed(false);
     }
   }, [offer?.offer_id]);
+  const shows =
+    offer !== null &&
+    now !== null &&
+    !closed &&
+    !entitlement?.full_access &&
+    !SAYS_IT.has(pathname) &&
+    !(offer.offer_ends_at && Date.parse(offer.offer_ends_at) <= now);
+  // Once a visit (the frame stays mounted between pages).
+  const told = React.useRef(false);
   React.useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(id);
-  }, []);
-  if (!offer || closed || entitlement?.full_access || SAYS_IT.has(pathname))
-    return null;
-  if (offer.offer_ends_at && Date.parse(offer.offer_ends_at) <= now)
-    return null;
+    if (!shows || told.current) return;
+    told.current = true;
+    analytics.offerShown({ surface: "launch_bar", signed_in: signedIn });
+  }, [shows, signedIn]);
+  if (!shows || !offer || now === null) return null;
+
   const close = () => {
     setClosed(true);
     try {
@@ -50,47 +84,120 @@ export function OfferBanner() {
       // Private mode: closed for this page only.
     }
   };
+  const lastDay =
+    offer.offer_ends_at !== null &&
+    countdownParts(offer.offer_ends_at, now).lastDay;
+  const lines = nudgeLines(offer);
+
   return (
     <aside
-      aria-label="Offer"
+      aria-label="Launch offer"
       data-offer-banner
-      className="mx-auto mt-2 flex w-[calc(100%-1.5rem)] max-w-3xl items-center gap-2 rounded-2xl border border-rush/30 bg-rush/10 py-1.5 pr-1.5 pl-4 text-[14px] leading-snug text-ink sm:w-[calc(100%-3rem)]"
+      className="dr-offer-bar relative mx-auto mt-2 w-[calc(100%-1.5rem)] max-w-3xl overflow-hidden rounded-2xl bg-linear-to-br from-rush to-rush-deep text-white shadow-[0_3px_0_0_var(--rush-lip)] sm:w-[calc(100%-3rem)]"
     >
-      <p className="m-0 min-w-0 flex-1 text-pretty">
-        <strong className="font-semibold">{offer.offer_label}:</strong> your
-        first month for{" "}
-        <strong className="font-semibold tabular-nums">
-          {kes(offer.price_kes)}
-        </strong>{" "}
-        <s className="text-ink-3 tabular-nums">{kes(offer.list_price_kes)}</s>
-        {offer.offer_ends_at ? (
-          <span className="text-ink-2 tabular-nums">
-            {" "}
-            · ends in {countdownSaid(offer.offer_ends_at, now)}
+      <div className="relative z-[1] flex flex-wrap items-center gap-x-4 gap-y-2.5 py-2.5 pr-2.5 pl-4">
+        <div className="min-w-0 flex-1 basis-56 max-sm:pr-8">
+          <p className="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase ring-1 ring-white/25">
+              <span className="relative flex size-2">
+                <span className="dr-offer-ping absolute inline-flex size-full rounded-full bg-white/80" />
+                <span className="relative inline-flex size-2 rounded-full bg-white" />
+              </span>
+              {lastDay ? "Last day" : (offer.offer_label ?? "Launch offer")}
+            </span>
+            <span className="inline-flex items-baseline gap-2">
+              <span className="text-[14px] font-medium text-white/90">
+                Full course for
+              </span>
+              <strong className="relative inline-flex items-baseline font-display text-[22px] leading-none font-bold tabular-nums">
+                <span className="sr-only">{kes(offer.price_kes)}</span>
+                <span aria-hidden className="dr-offer-price">
+                  KES{" "}
+                  <span
+                    className="dr-offer-drop"
+                    style={
+                      {
+                        "--dr-from": offer.list_price_kes,
+                        "--dr-to": offer.price_kes,
+                      } as React.CSSProperties
+                    }
+                  />
+                </span>
+                <span aria-hidden className="dr-offer-sparks">
+                  {SPARKS.map(([x, y], i) => (
+                    <span
+                      key={i}
+                      className="dr-offer-spark"
+                      style={
+                        {
+                          "--dx": `${x}px`,
+                          "--dy": `${y}px`,
+                        } as React.CSSProperties
+                      }
+                    />
+                  ))}
+                </span>
+              </strong>
+              <s className="text-[13px] font-semibold text-white/65 tabular-nums">
+                <span className="sr-only">was </span>
+                {kes(offer.list_price_kes)}
+              </s>
+            </span>
+          </p>
+          <p className="dr-offer-lines m-0 mt-1 grid text-[13px] leading-snug text-white/85">
+            {lines.map((line, i) => (
+              <span
+                key={line}
+                className="dr-offer-line [grid-area:1/1]"
+                style={{ "--dr-line": i } as React.CSSProperties}
+                aria-hidden={i > 0}
+              >
+                {line}
+              </span>
+            ))}
+          </p>
+        </div>
+        <div className="flex items-center gap-2.5 max-sm:w-full max-sm:justify-between">
+          {offer.offer_ends_at ? (
+            <OfferCountdown endsAt={offer.offer_ends_at} tone="rush" />
+          ) : null}
+          <span className="dr-offer-nudge inline-flex">
+            <Button
+              asChild
+              variant="paper"
+              size="sm"
+              className="rounded-full border-white bg-white font-bold text-rush-deep hover:bg-white hover:brightness-95"
+            >
+              <Link
+                to="/pass"
+                prefetch="intent"
+                onClick={() =>
+                  analytics.offerClicked({
+                    surface: "launch_bar",
+                    signed_in: signedIn,
+                  })
+                }
+              >
+                {payLabel(offer.price_kes)}
+                <Icon icon={ArrowRightIcon} size={14} className="dr-arrow" />
+              </Link>
+            </Button>
           </span>
-        ) : null}
-      </p>
-      <Button
-        asChild
-        variant="rush"
-        size="sm"
-        className="shrink-0 rounded-full"
-      >
-        <Link to="/pass" prefetch="intent">
-          Get it
-          <Icon icon={ArrowRightIcon} size={14} />
-        </Link>
-      </Button>
-      <Button
-        type="button"
-        variant="quiet"
-        size="icon-sm"
-        className="shrink-0 rounded-full"
-        aria-label="Close the offer"
-        onClick={close}
-      >
-        <Icon icon={CloseIcon} size={16} />
-      </Button>
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className={cn(
+            "shrink-0 rounded-full text-white/80 hover:bg-white/15 hover:text-white",
+            "max-sm:absolute max-sm:top-1.5 max-sm:right-1.5",
+          )}
+          aria-label="Close the offer"
+          onClick={close}
+        >
+          <Icon icon={CloseIcon} size={16} />
+        </Button>
+      </div>
     </aside>
   );
 }

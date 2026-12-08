@@ -1,0 +1,213 @@
+/*
+ * The launch offer banner's motion (offer-banner.tsx). Transform and opacity
+ * only (and one registered number for the price), so it runs on the
+ * compositor and stays smooth on a cheap phone. Still for reduced motion.
+ */
+
+/* The card drops in under the top bar. */
+@keyframes dr-offer-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.97);
+  }
+}
+
+.dr-offer-bar {
+  animation: dr-offer-in 600ms var(--ease-snap) 150ms backwards;
+}
+
+/* Now and then a shine crosses it. */
+@keyframes dr-offer-shine {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+  }
+  22%,
+  100% {
+    transform: translate3d(110%, 0, 0);
+  }
+}
+
+.dr-offer-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgb(255 255 255 / 0.22) 50%,
+    transparent 65%
+  );
+  transform: translate3d(-110%, 0, 0);
+  animation: dr-offer-shine 7s ease-in-out 2.2s infinite;
+}
+
+/* The price drops from the list price to the offer's, then lands. */
+@property --dr-drop {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes dr-offer-drop {
+  from {
+    --dr-drop: var(--dr-from);
+  }
+}
+
+.dr-offer-drop {
+  --dr-drop: var(--dr-to);
+  counter-reset: dr-drop var(--dr-drop);
+  animation: dr-offer-drop 1100ms var(--ease-out-quart) 600ms backwards;
+}
+
+.dr-offer-drop::after {
+  content: counter(dr-drop);
+}
+
+@keyframes dr-offer-land {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.22) rotate(-3deg);
+  }
+}
+
+.dr-offer-price {
+  display: inline-block;
+  transform-origin: 60% 70%;
+  animation: dr-offer-land 420ms var(--ease-snap) 1650ms;
+}
+
+/* As it lands, a few sparks fly off it. */
+.dr-offer-sparks {
+  position: absolute;
+  top: 50%;
+  left: 70%;
+  pointer-events: none;
+}
+
+@keyframes dr-offer-spark {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.4);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx), var(--dy), 0) scale(1);
+  }
+}
+
+.dr-offer-spark {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 9999px;
+  background: #fff;
+  opacity: 0;
+  animation: dr-offer-spark 700ms var(--ease-out-quart) 1680ms backwards;
+}
+
+.dr-offer-spark:nth-child(even) {
+  background: var(--color-amber, #ffc53d);
+}
+
+/* The live dot. */
+@keyframes dr-offer-ping {
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+.dr-offer-ping {
+  animation: dr-offer-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Three lines take turns, four seconds each. */
+@keyframes dr-offer-line {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 70%, 0);
+  }
+  4%,
+  30% {
+    opacity: 1;
+    transform: none;
+  }
+  34%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -70%, 0);
+  }
+}
+
+.dr-offer-line {
+  opacity: 0;
+  animation: dr-offer-line 12s var(--ease-out-quart) infinite;
+  animation-delay: calc(var(--dr-line, 0) * 4s);
+}
+
+/* "Pay 10 bob" gives a little wiggle every few seconds. */
+@keyframes dr-offer-nudge {
+  0%,
+  16%,
+  100% {
+    transform: none;
+  }
+  3% {
+    transform: rotate(-5deg) scale(1.07);
+  }
+  6% {
+    transform: rotate(5deg) scale(1.07);
+  }
+  9% {
+    transform: rotate(-3deg) scale(1.04);
+  }
+  12% {
+    transform: rotate(1deg) scale(1.02);
+  }
+}
+
+.dr-offer-nudge {
+  animation: dr-offer-nudge 5s ease-in-out 3.2s infinite;
+}
+
+@media (hover: hover) {
+  .dr-offer-nudge:hover {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dr-offer-bar,
+  .dr-offer-bar::after,
+  .dr-offer-drop,
+  .dr-offer-price,
+  .dr-offer-spark,
+  .dr-offer-ping,
+  .dr-offer-nudge {
+    animation: none;
+  }
+
+  .dr-offer-bar::after {
+    display: none;
+  }
+
+  /* One line, still. */
+  .dr-offer-line {
+    animation: none;
+    opacity: 0;
+  }
+
+  .dr-offer-line:first-child {
+    opacity: 1;
+  }
+}

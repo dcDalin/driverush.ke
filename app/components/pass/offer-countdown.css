@@ -1,0 +1,38 @@
+/*
+ * The offer countdown's motion (offer-countdown.tsx). Transform and opacity
+ * only, so it stays smooth on a cheap phone.
+ */
+
+/* Each number drops in from above as it changes. */
+@keyframes dr-countdown-roll {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -70%, 0);
+  }
+}
+
+.dr-countdown-roll {
+  animation: dr-countdown-roll 320ms var(--ease-snap) backwards;
+}
+
+/* The last day: the tiles beat once a second. */
+@keyframes dr-countdown-beat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.08);
+  }
+}
+
+.dr-countdown-last .dr-countdown-tile {
+  animation: dr-countdown-beat 1s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dr-countdown-roll,
+  .dr-countdown-last .dr-countdown-tile {
+    animation: none;
+  }
+}

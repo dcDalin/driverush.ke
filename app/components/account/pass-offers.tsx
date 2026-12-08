@@ -15,6 +15,7 @@ import { HoneypotInputs } from "remix-utils/honeypot/react";
 
 import { Icon } from "~/components/brand/icon";
 import { CheckIcon } from "~/components/brand/icons";
+import { OfferCountdown } from "~/components/pass/offer-countdown";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -137,6 +138,7 @@ function OfferCard({
   price,
   listPrice,
   badge,
+  endsAt,
   terms,
   more,
   breakdown,
@@ -149,6 +151,8 @@ function OfferCard({
   listPrice?: number;
   /** The offer's name and how long it lasts ("Launch month · 3 days left"). */
   badge?: string;
+  /** When the offer in the badge ends: a live countdown beside it. */
+  endsAt?: string;
   /** The line under the price: "Once, for a month. No subscription." */
   terms: string;
   /** What paying means, in a quieter line. */
@@ -169,9 +173,10 @@ function OfferCard({
       <CardHeader className="gap-2 px-6 pt-6">
         <CardTitle className="text-[19px] font-bold">{title}</CardTitle>
         {badge ? (
-          <Badge variant="rush" className="self-start">
-            {badge}
-          </Badge>
+          <span className="flex flex-wrap items-center gap-2">
+            <Badge variant="rush">{badge}</Badge>
+            {endsAt ? <OfferCountdown endsAt={endsAt} tone="soft" /> : null}
+          </span>
         ) : null}
         <p className="m-0 flex items-baseline gap-3 font-display text-[34px] leading-none font-bold tracking-tight text-ink tabular-nums">
           {kes(price)}
@@ -240,6 +245,8 @@ export function OwnPass({
   lead?: boolean;
   now: number;
 }) {
+  const badge = offerBadge(pass, now);
+  const endsAt = badge ? (pass.offer_ends_at ?? undefined) : undefined;
   return (
     <OfferCard
       title={
@@ -249,7 +256,9 @@ export function OwnPass({
       }
       price={pass.price_kes}
       listPrice={pass.list_price_kes}
-      badge={offerBadge(pass, now)}
+      // With a live countdown beside it, the badge is just the offer's name.
+      badge={endsAt ? (pass.offer_label ?? badge) : badge}
+      endsAt={endsAt}
       terms={`Once, for ${passLength(pass.months)}. No subscription.`}
     >
       {runsTo ? (
@@ -426,6 +435,8 @@ export function OwnPassPreview({
   lead?: boolean;
   now: number;
 }) {
+  const badge = offerBadge(pass, now);
+  const endsAt = badge ? (pass.offer_ends_at ?? undefined) : undefined;
   return (
     <OfferCard
       title={
@@ -435,7 +446,8 @@ export function OwnPassPreview({
       }
       price={pass.price_kes}
       listPrice={pass.list_price_kes}
-      badge={offerBadge(pass, now)}
+      badge={endsAt ? (pass.offer_label ?? badge) : badge}
+      endsAt={endsAt}
       terms={`Once, for ${passLength(pass.months)}. No subscription.`}
       more={
         lead

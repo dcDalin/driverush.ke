@@ -32,7 +32,9 @@ export type OfferSurface =
   | "chapter_done"
   | "streak"
   /** Not a pass: "invite a friend" (owner, 2026-12-03), the session's card when no offer applies. */
-  | "invite";
+  | "invite"
+  /** The su's live offer in the banner under the top bar (owner, 2026-12-08; PostHog only). */
+  | "launch_bar";
 
 /** An offer card's words. */
 export type OfferMoment = {
