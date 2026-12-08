@@ -15,6 +15,9 @@ import {
   ownerEmail,
   studentEmail,
   studentReleasedEmail,
+  welcomeAdminEmail,
+  welcomeLearnerEmail,
+  welcomeOwnerEmail,
 } from "./messages";
 import { type Attachment, sendEmail } from "./send.server";
 
@@ -73,4 +76,33 @@ export function tellDeal(
   pdf: Attachment,
 ) {
   return sendEmail({ to, ...dealNoticeEmail(input), attachments: [pdf] });
+}
+
+/** A learner's welcome, once, after `/welcome` (keyed on the account). */
+export function welcomeLearner(
+  to: string,
+  userId: string,
+  input: Parameters<typeof welcomeLearnerEmail>[0],
+) {
+  return sendEmail({
+    to,
+    ...welcomeLearnerEmail(input),
+    idempotencyKey: `welcome-learner/${userId}`,
+  });
+}
+
+/** A school team's welcome, once, after the person accepts their invite. */
+export function welcomeToTeam(
+  to: string,
+  inviteId: string,
+  role: "owner" | "admin",
+  input: Parameters<typeof welcomeOwnerEmail>[0],
+) {
+  const message =
+    role === "owner" ? welcomeOwnerEmail(input) : welcomeAdminEmail(input);
+  return sendEmail({
+    to,
+    ...message,
+    idempotencyKey: `welcome-team/${inviteId}`,
+  });
 }

@@ -256,6 +256,12 @@ create index learner_track_summary_school_quiet_idx
   on public.learner_track_summary (last_active_at) where school_id is not null;
 create index learner_track_summary_school_ready_idx
   on public.learner_track_summary (ready_at) where school_id is not null;
+-- The follow-up emails (private.notify_follow_ups, owner 2026-12-08) read
+-- own tracks by the day they were last active, and test dates by the day.
+create index learner_track_summary_own_active_idx
+  on public.learner_track_summary (last_active_at) where school_id is null;
+create index learner_track_summary_test_date_idx
+  on public.learner_track_summary (test_date) where test_date is not null;
 
 comment on table public.learner_level_progress is 'Progress: one level on one track (opened, finished, revision, time).';
 comment on table public.learner_task_progress is 'Progress: one driving task on one track (attempts, passes, best stars and score, faults).';

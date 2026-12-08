@@ -21,6 +21,8 @@ create unique index school_members_one_owner_idx
 
 create index school_members_user_idx on public.school_members (user_id);
 create index school_members_added_by_idx on public.school_members (added_by);
+-- The owner's set-up follow-up (private.notify_follow_ups) reads one day.
+create index school_members_owner_since_idx on public.school_members (created_at) where role = 'owner';
 
 comment on table public.school_members is
   'A school''s owner (one) and admins (at most 50). Admin branch scope is in school_member_branches.';

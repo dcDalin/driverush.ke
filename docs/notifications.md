@@ -35,6 +35,8 @@ the bell and the email say the same words.
 | `school`  | `admin_joined`, `admin_declined`, `admin_left`, `bank_approved`, `bank_refused`, `deal_changed`, `deal_ending`                                                                                  | the owner                              |
 | `school`  | `price_changed`, `branch_changed`                                                                                                                                                               | the admins (the owner made the change) |
 | `learner` | `school_invited_you`, `pass_started`, `pass_ending_soon`, `released_by_school`, `moved_branch`, `enrolled_by_school`, `referral_rewarded` ([invites](invites.md))                               |                                        |
+| `learner` | follow-ups: `first_drive`, `free_road_done`, `invite_friends`, `come_back`, `test_countdown` ([below](#follow-up-emails))                                                                       | email only                             |
+| `school`  | follow-ups: `school_setup_left`, `school_week` ([below](#follow-up-emails))                                                                                                                     | the owner, email only                  |
 | `account` | `team_invite` (a school invites you onto its team)                                                                                                                                              |                                        |
 | `staff`   | `bank_to_check`, `school_handed_over`, `deal_ending_staff`                                                                                                                                      | DriveRush su and admins                |
 
@@ -254,6 +256,8 @@ them, and `db diff` never sees them.
 | --------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `notification-emails` | every minute             | `private.kick_notification_emails`: wakes the Edge Function when emails wait                                                  |
 | `notify-daily`        | 03:00 (06:00 in Nairobi) | `private.notify_daily`: passes ending in 7 and 1 days, students quiet a week, students now ready, deals ending within 30 days |
+| `notify-follow-ups`   | 15:00 (18:00 in Nairobi) | `private.notify_follow_ups`: the learners' and new owners' follow-up emails ([below](#follow-up-emails))                      |
+| `notify-weekly`       | Monday 05:00 (08:00)     | `private.notify_weekly`: each school owner's week                                                                             |
 | `prune-notifications` | 00:30                    | `private.prune_notifications`: read notifications after 90 days, unread after 180, in batches                                 |
 
 The daily job reads only today's window through range indexes
@@ -263,6 +267,53 @@ dedupe keys make a second run a no-op. `private.set_job_secret` stores a
 Vault secret (replacing one of the same name); `npm run setup:production`
 sets both, through `scripts/catalog-push.ts` (Vercel's build runs it
 without the jobs).
+
+## Follow-up emails
+
+Owner, 2026-12-08. After the welcome emails (`welcomeLearnerEmail`,
+`welcomeOwnerEmail`, `welcomeAdminEmail` in `app/lib/email/messages.ts`,
+sent once by `/welcome` and by accepting a team invite), a few emails follow
+what the person did, never a calendar drip. They are notification kinds
+with the email on and the bell off, so each has its switch on the settings
+page, its "Stop these emails" link and its dedupe key, and rides the same
+queue and Edge Function. `private.notify_follow_ups`
+(`supabase/schemas/notifications/functions/notification_follow_ups.sql`)
+picks them at 18:00 Nairobi, when learners are free to practise:
+
+| Kind                | Who                                                                                    | When                                                                     | Once?                   |
+| ------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------- |
+| `test_countdown`    | anyone with a test date on their test card, not yet passed                             | 7 days and 1 day before; the price only a week out, with no pass running | each day, per test date |
+| `free_road_done`    | a learner whose next board level needs a pass, active in the last day, no pass running | the aha: the pass at today's price, and their invite link                | once ever               |
+| `first_drive`       | onboarded 24 to 48 hours ago, never practised                                          | the day after sign-up                                                    | once ever               |
+| `come_back`         | practised before, quiet for exactly 7 days                                             | the day they cross a week                                                | per quiet spell         |
+| `invite_friends`    | three days in a row on their own track                                                 | a win: the referral ask (7 free days a friend's pass)                    | once ever               |
+| `school_setup_left` | a school's owner 2 to 3 days after taking it over, school not public                   | what is left, and an offer to set it up together                         | once per school         |
+
+Learner follow-ups skip DriveRush staff and people who run a school
+(`private.follow_up_learner`), and nobody gets more than one follow-up in
+two days (`private.follow_up_recent`), the most useful first, in the order
+above. A free level is `private.board_level_free`, which mirrors `levelFree`
+(`app/lib/board/paywall.ts`; parity test `test/db/board-level-free.test.ts`).
+`private.notify_weekly` sends `school_week` every Monday to the owner of
+each active school with students: how many practised, joined and became
+ready in the last seven days.
+
+Each part reads only its window through its own index
+(`learner_track_summary_own_active_idx`, `learner_track_summary_test_date_idx`,
+`profiles_onboarded_at_idx`, `school_members_owner_since_idx`).
+
+The emails are the welcome look (`supabase/functions/_shared/emails/welcome.tsx`:
+a hello, steps or numbers, a price box, one button, the invite card, a
+"Talk to us" card with the phone and email from
+`supabase/functions/_shared/contact.ts`), in the words of
+`supabase/functions/_shared/emails/follow-up-words.ts`; `notification.tsx`
+picks that look for a follow-up and the plain one for every other kind. A
+follow-up's reply goes to the contact email. Every notification email is
+tagged with its kind (Resend counts opens and clicks by tag), and the Edge
+Function sends each with the Resend idempotency key
+`notification/<id>`, so one whose acknowledgement was lost is not sent
+twice on the retry. It paces its sends under Resend's rate limit (2 a
+second). `npm run emails:preview` draws every one.
 
 ## Settings
 

@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { SITE } from "~/lib/site";
+
 import {
   adminEmail,
   adminRemovedEmail,
@@ -9,6 +11,9 @@ import {
   ownerEmail,
   studentEmail,
   studentReleasedEmail,
+  welcomeAdminEmail,
+  welcomeLearnerEmail,
+  welcomeOwnerEmail,
 } from "./messages";
 import { sendEmail } from "./send.server";
 
@@ -67,11 +72,120 @@ describe("email messages", () => {
       adminRemovedEmail({ school: "S", origin: "o" }),
       studentReleasedEmail({ school: "S", origin: "o" }),
       inviteWithdrawnEmail({ school: "S", origin: "o" }),
+      welcomeLearnerEmail({
+        fullName: "A B",
+        username: "a",
+        inviteCode: "K7MQ3XRA",
+        origin: "o",
+      }),
+      welcomeOwnerEmail({
+        fullName: "A",
+        school: "S",
+        schoolId: "s",
+        origin: "o",
+      }),
+      welcomeAdminEmail({
+        fullName: "A",
+        school: "S",
+        schoolId: "s",
+        origin: "o",
+      }),
     ];
     for (const m of all) {
       expect(m.text).not.toContain("—");
       expect(m.html).not.toContain("—");
     }
+  });
+});
+
+describe("welcome emails", () => {
+  it("greets a learner by first name and starts them at home", () => {
+    const m = welcomeLearnerEmail({
+      fullName: "Wanjiku Kamau",
+      username: "wanjiku",
+      inviteCode: "K7MQ3XRA",
+      origin: "https://driverush.ke",
+    });
+    expect(m.subject).toBe(
+      "Welcome to DriveRush, Wanjiku! Let's get you test-ready",
+    );
+    expect(m.text).toContain("Karibu, Wanjiku!");
+    expect(m.text).toContain("@wanjiku");
+    expect(m.text).toContain("1. Drive the Model Town Board");
+    expect(m.tags).toEqual([{ name: "kind", value: "welcome_learner" }]);
+    // Their own invite link, with what it earns and a WhatsApp message.
+    expect(m.text).toContain("https://driverush.ke/i/K7MQ3XRA");
+    expect(m.text).toContain("you get 7 days of the full course free");
+    expect(m.html).toContain(
+      encodeURIComponent("https://driverush.ke/i/K7MQ3XRA"),
+    );
+    // The button is the email's first link.
+    expect(m.html.match(/href="([^"]+)"/)?.[1]).toBe(
+      "https://driverush.ke/home",
+    );
+  });
+
+  it("still reads well with no name", () => {
+    const m = welcomeLearnerEmail({
+      fullName: null,
+      username: null,
+      inviteCode: null,
+      origin: "https://driverush.ke",
+    });
+    expect(m.subject).toBe("Welcome to DriveRush! Let's get you test-ready");
+    expect(m.text).toContain("Karibu! You're in.");
+    expect(m.text).toContain("Your account is ready. We");
+    expect(m.text).not.toContain("Share on WhatsApp");
+  });
+
+  it("asks everyone to get in touch, and a reply reaches a person", () => {
+    const all = [
+      welcomeLearnerEmail({
+        fullName: "A",
+        username: "a",
+        inviteCode: null,
+        origin: "o",
+      }),
+      welcomeOwnerEmail({
+        fullName: "A",
+        school: "S",
+        schoolId: "s",
+        origin: "o",
+      }),
+      welcomeAdminEmail({
+        fullName: "A",
+        school: "S",
+        schoolId: "s",
+        origin: "o",
+      }),
+    ];
+    for (const m of all) {
+      expect(m.replyTo).toBe(SITE.contact.email);
+      expect(m.text).toContain(SITE.contact.phoneDisplay);
+      expect(m.html).toContain(`tel:${SITE.contact.phone}`);
+      expect(m.html).toContain(`mailto:${SITE.contact.email}`);
+      expect(m.text).toContain("reply to this email");
+    }
+  });
+
+  it("opens the school's dashboard for its owner and admins", () => {
+    const owner = welcomeOwnerEmail({
+      fullName: "Peter Otieno",
+      school: "Heltz",
+      schoolId: "school-1",
+      origin: "https://driverush.ke",
+    });
+    expect(owner.subject).toBe("Welcome to DriveRush: Heltz is yours");
+    expect(owner.text).toContain("Get your school ready");
+    expect(owner.html).toContain('href="https://driverush.ke/school/school-1"');
+    const admin = welcomeAdminEmail({
+      fullName: "Achieng",
+      school: "Heltz",
+      schoolId: "school-1",
+      origin: "https://driverush.ke",
+    });
+    expect(admin.subject).toBe("Welcome to the Heltz team on DriveRush");
+    expect(admin.text).toContain("You're in, Achieng!");
   });
 });
 
@@ -90,6 +204,27 @@ describe("sendEmail", () => {
     expect(JSON.parse(String(init.body))).toMatchObject({
       from: "DR <x@y.test>",
       to: ["a@b.test"],
+    });
+  });
+
+  it("hands Resend the reply-to, tags and idempotency key", async () => {
+    const f = vi.fn(async () => new Response("{}", { status: 200 }));
+    await sendEmail(
+      {
+        ...email,
+        replyTo: "help@y.test",
+        tags: [{ name: "kind", value: "welcome_learner" }],
+        idempotencyKey: "welcome-learner/u1",
+      },
+      { source: { RESEND_API_KEY: "re_test1" }, fetchFn: f },
+    );
+    const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(new Headers(init.headers).get("Idempotency-Key")).toBe(
+      "welcome-learner/u1",
+    );
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      reply_to: ["help@y.test"],
+      tags: [{ name: "kind", value: "welcome_learner" }],
     });
   });
 

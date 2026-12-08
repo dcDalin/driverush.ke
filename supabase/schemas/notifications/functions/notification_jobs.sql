@@ -53,7 +53,10 @@ $$;
 
 -- Makes the email queue and schedules the jobs, by name, so running it
 -- again changes nothing (cron.schedule replaces a job of the same name).
--- Times are UTC: 03:00 is six in the morning in Nairobi.
+-- Times are UTC (Nairobi is three hours ahead): the daily notices at six in
+-- the morning; the learners' follow-ups at six in the evening, when they
+-- are free to practise; the owners' weekly report at eight on Monday
+-- (notification_follow_ups.sql, owner 2026-12-08).
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -70,6 +73,8 @@ begin
   end if;
   perform cron.schedule('notification-emails', '* * * * *', 'select private.kick_notification_emails()');
   perform cron.schedule('notify-daily', '0 3 * * *', 'select private.notify_daily()');
+  perform cron.schedule('notify-follow-ups', '0 15 * * *', 'select private.notify_follow_ups()');
+  perform cron.schedule('notify-weekly', '0 5 * * 1', 'select private.notify_weekly()');
   perform cron.schedule('prune-notifications', '30 0 * * *', 'select private.prune_notifications()');
 end;
 $$;

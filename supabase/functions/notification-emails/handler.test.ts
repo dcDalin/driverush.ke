@@ -35,6 +35,7 @@ function fakes(over: Partial<Deps> = {}) {
       sent.push(email);
       return Promise.resolve({ sent: true, via: "mailpit" });
     },
+    pauseMs: 0,
     ...over,
   };
   return { deps, sent, acks };
@@ -123,4 +124,52 @@ Deno.test("never writes HTML from a param", async () => {
   });
   await handle(post(), deps);
   assertEquals((sent[0]?.html ?? "").includes("<script>"), false);
+});
+
+Deno.test("keys each send on its notification and tags its kind", async () => {
+  const { deps, sent } = fakes();
+  await handle(post(), deps);
+  assertEquals(
+    sent[0]?.idempotencyKey,
+    "notification/11111111-1111-1111-1111-111111111111",
+  );
+  assertEquals(sent[0]?.tags, [{ name: "kind", value: "learner_joined" }]);
+  assertEquals(sent[0]?.replyTo, undefined);
+});
+
+Deno.test(
+  "sends a follow-up in the welcome look, a reply to a person",
+  async () => {
+    const followUp: Claimed = {
+      ...row,
+      name: "Wanjiku Kamau",
+      kind: "free_road_done",
+      school_name: null,
+      params: { count: 22, price: 10, list: 1200, code: "K7MQ3XRA" },
+      path: "/pass",
+    };
+    const { deps, sent } = fakes({ claim: () => Promise.resolve([followUp]) });
+    await handle(post(), deps);
+    const mail = sent[0]!;
+    assertEquals(mail.subject, "Wanjiku, you've finished the free levels!");
+    assertStringIncludes(mail.text, "KES 10");
+    assertStringIncludes(mail.text, "Was KES 1,200");
+    assertStringIncludes(mail.text, "https://driverush.ke/i/K7MQ3XRA");
+    assertStringIncludes(mail.text, "Stop these emails.");
+    assertStringIncludes(mail.html, 'href="https://driverush.ke/pass"');
+    assertEquals(typeof mail.replyTo, "string");
+    assertEquals(mail.tags, [{ name: "kind", value: "free_road_done" }]);
+  },
+);
+
+Deno.test("paces its sends under the provider's rate limit", async () => {
+  const { deps } = fakes({
+    claim: () =>
+      Promise.resolve([row, { ...row, msg_id: 8 }, { ...row, msg_id: 9 }]),
+    pauseMs: 40,
+  });
+  const start = Date.now();
+  await handle(post(), deps);
+  // Two pauses between three sends.
+  assertEquals(Date.now() - start >= 80, true);
 });

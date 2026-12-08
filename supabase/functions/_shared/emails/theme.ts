@@ -13,6 +13,8 @@ export const EMAIL = {
   paper: "#f6f5f2",
   card: "#ffffff",
   codeBg: "#fef2f4",
+  /** WhatsApp's own green, only on "Share on WhatsApp". */
+  whatsapp: "#1f8f4e",
   font: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
   /**
    * The logo, always from the live site: an inbox fetches images itself

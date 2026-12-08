@@ -9,6 +9,12 @@
  *   3. it claims waiting emails, renders each with the same words as the
  *      bell, sends it (Resend, or Mailpit locally) and acknowledges it:
  *      sent, or left for another try (the database gives up after five).
+ *
+ * Sending well (owner, 2026-12-08): one Resend idempotency key per
+ * notification, so a send that worked but whose ack was lost is never sent
+ * twice on the retry; sends paced under Resend's rate limit (`pauseMs`
+ * between them, 2 a second by default); a 429 or any failure is left in the
+ * queue, to come back after its visibility time.
  */
 import { z } from "zod";
 
@@ -43,7 +49,11 @@ export type Deps = {
     state: "sent" | "retry",
   ) => Promise<void>;
   send: (email: Email) => Promise<SendResult>;
+  /** Milliseconds between two sends (Resend allows 2 a second); 0 in tests. */
+  pauseMs?: number;
 };
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const Body = z
   .object({ batch: z.number().int().min(1).max(100).optional() })
@@ -84,7 +94,9 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   const rows = await deps.claim(batch);
   let sent = 0;
   let retry = 0;
-  for (const row of rows) {
+  const pause = deps.pauseMs ?? 550;
+  for (const [i, row] of rows.entries()) {
+    if (i > 0 && pause > 0) await sleep(pause);
     try {
       const token = await signStopToken(
         { user: row.recipient_id, kind: row.kind },
@@ -98,10 +110,15 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
         params: row.params,
         path: row.path,
         schoolName: row.school_name,
+        name: row.name,
         origin: deps.siteUrl,
         stopHref: `${deps.siteUrl.replace(/\/$/, "")}/account/notifications/stop?t=${encodeURIComponent(token)}`,
       });
-      const result = await deps.send({ to: row.email, ...mail });
+      const result = await deps.send({
+        to: row.email,
+        ...mail,
+        idempotencyKey: `notification/${row.notification_id}`,
+      });
       if (!result.sent) throw new Error(`not sent (${result.via})`);
       await deps.ack(row.msg_id, row.notification_id, "sent");
       sent += 1;

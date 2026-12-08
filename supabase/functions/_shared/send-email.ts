@@ -39,6 +39,18 @@ export type Email = {
   html: string;
   /** Extra headers, such as List-Unsubscribe for one-click stops. */
   headers?: Record<string, string>;
+  /** Where a reply goes, when not the sender (the welcome emails: a person). */
+  replyTo?: string;
+  /**
+   * Resend's tags (ASCII letters, digits, `_` and `-`): its dashboard and
+   * webhooks count sends, opens and clicks by them, e.g. `kind: welcome_learner`.
+   */
+  tags?: { name: string; value: string }[];
+  /**
+   * Resend sends one email per key for 24 hours, so a retried request does
+   * not send twice (e.g. `welcome-learner/<user id>`).
+   */
+  idempotencyKey?: string;
   attachments?: Attachment[];
 };
 
@@ -82,6 +94,9 @@ export async function sendEmail(
         headers: {
           Authorization: `Bearer ${env.RESEND_API_KEY}`,
           "Content-Type": "application/json",
+          ...(email.idempotencyKey
+            ? { "Idempotency-Key": email.idempotencyKey }
+            : {}),
         },
         body: JSON.stringify({
           from,
@@ -89,6 +104,8 @@ export async function sendEmail(
           subject: email.subject,
           text: email.text,
           html: email.html,
+          ...(email.replyTo ? { reply_to: [email.replyTo] } : {}),
+          ...(email.tags?.length ? { tags: email.tags } : {}),
           ...(email.headers ? { headers: email.headers } : {}),
           ...(email.attachments?.length
             ? {
@@ -117,6 +134,10 @@ export async function sendEmail(
             Subject: email.subject,
             Text: email.text,
             HTML: email.html,
+            ...(email.replyTo ? { ReplyTo: [{ Email: email.replyTo }] } : {}),
+            ...(email.tags?.length
+              ? { Tags: email.tags.map((t) => `${t.name}:${t.value}`) }
+              : {}),
             ...(email.headers ? { Headers: email.headers } : {}),
             ...(email.attachments?.length
               ? {

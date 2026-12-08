@@ -130,6 +130,26 @@
     "description": "An admin left the school themselves."
   },
   {
+    "key": "school_setup_left",
+    "audience": "school",
+    "category": "Your school",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": ["owner"],
+    "label": "Finish setting up",
+    "description": "Two days after you take over a school that is not ready yet."
+  },
+  {
+    "key": "school_week",
+    "audience": "school",
+    "category": "Your school",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": ["owner"],
+    "label": "Your week",
+    "description": "Every Monday: who practised, joined and became ready."
+  },
+  {
     "key": "bank_approved",
     "audience": "school",
     "category": "Money",
@@ -268,6 +288,56 @@
     "roles": [],
     "label": "You moved branch",
     "description": "Your school moved you to another branch."
+  },
+  {
+    "key": "first_drive",
+    "audience": "learner",
+    "category": "Tips and reminders",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "Your first drive",
+    "description": "The day after you join, if you have not practised yet."
+  },
+  {
+    "key": "free_road_done",
+    "audience": "learner",
+    "category": "Tips and reminders",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "Free levels done",
+    "description": "When you finish the free part of the board."
+  },
+  {
+    "key": "invite_friends",
+    "audience": "learner",
+    "category": "Tips and reminders",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "Invite your friends",
+    "description": "Once, after a few days of practice in a row."
+  },
+  {
+    "key": "come_back",
+    "audience": "learner",
+    "category": "Tips and reminders",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "Keep practising",
+    "description": "When you have not practised for a week."
+  },
+  {
+    "key": "test_countdown",
+    "audience": "learner",
+    "category": "Tips and reminders",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "Your NTSA test is coming",
+    "description": "A week and a day before the test date you set."
   },
   {
     "key": "team_invite",

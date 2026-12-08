@@ -48,6 +48,8 @@ create index profiles_email_trgm_idx on public.profiles using gin ((email::text)
 create index profiles_full_name_trgm_idx on public.profiles using gin (full_name extensions.gin_trgm_ops);
 -- The inviter's friends (my_referrals), and the foreign key.
 create index profiles_referred_by_idx on public.profiles (referred_by);
+-- The day-after-sign-up follow-up (private.notify_follow_ups) reads one day.
+create index profiles_onboarded_at_idx on public.profiles (onboarded_at) where onboarded_at is not null;
 
 comment on table public.profiles is
   'One row per account. email mirrors auth.users; the name, username and public or private are set at onboarding (complete_onboarding) and in settings (update_my_profile). invite_code and referred_by are the learner invites (claim_referral).';

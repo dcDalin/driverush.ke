@@ -3,6 +3,8 @@
  * this file the single source of truth for anything that gets serialized
  * into <head> across routes.
  */
+import { CONTACT } from "~shared/contact.ts";
+
 import { OG_HEIGHT, OG_WIDTH, ogCardAlt, ogCardPath } from "./og-cards";
 
 export const SITE = {
@@ -25,11 +27,7 @@ export const SITE = {
    * `mailto:` links and the Organization JSON-LD `contactPoint`. `phone` is
    * E.164 (what links and schema want), `phoneDisplay` is how it reads on page.
    */
-  contact: {
-    phone: "+254715973838",
-    phoneDisplay: "+254 715 973 838",
-    email: "mcdalinoluoch@gmail.com",
-  },
+  contact: CONTACT,
   /**
    * Social profiles for Organization JSON-LD `sameAs`. Only list profiles that
    * really exist and are ours: search engines use these to confirm who we are,

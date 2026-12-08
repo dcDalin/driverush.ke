@@ -39,6 +39,16 @@ export type NotificationParams = {
    * were given the school's first open branch (owner, 2026-12-05).
    */
   assigned?: boolean;
+  /** A pass's list price, when an offer makes `price` lower (follow-ups). */
+  list?: number;
+  /** The learner's own invite code, for their link `/i/<code>` (follow-ups). */
+  code?: string;
+  /** A pass is running, so a follow-up offers no pass (the test countdown). */
+  full?: boolean;
+  /** A school's week (`school_week`): students who practised, joined, became ready. */
+  active?: number;
+  joined?: number;
+  ready?: number;
 };
 
 export type KindDef = {
@@ -238,6 +248,31 @@ export const KINDS: readonly KindDef[] = [
     body: () => "Their students stay with the school.",
   },
   {
+    key: "school_setup_left",
+    audience: "school",
+    category: "Your school",
+    inApp: false,
+    email: true,
+    roles: ["owner"],
+    label: "Finish setting up",
+    description: "Two days after you take over a school that is not ready yet.",
+    title: (p) => `A few steps and ${p.school ?? "your school"} is live`,
+    body: () => "Your overview shows what is left. We can do it with you.",
+  },
+  {
+    key: "school_week",
+    audience: "school",
+    category: "Your school",
+    inApp: false,
+    email: true,
+    roles: ["owner"],
+    label: "Your week",
+    description: "Every Monday: who practised, joined and became ready.",
+    title: (p) => `${p.school ?? "Your school"}: your week on DriveRush`,
+    body: (p) =>
+      `${p.active ?? 0} of your ${p.count ?? 0} students practised, ${p.joined ?? 0} joined, ${p.ready ?? 0} became ready for the test.`,
+  },
+  {
     key: "bank_approved",
     audience: "school",
     category: "Money",
@@ -419,6 +454,73 @@ export const KINDS: readonly KindDef[] = [
     description: "Your school moved you to another branch.",
     title: (p) => `You are now at ${p.branch ?? "another branch"}`,
     body: (p) => `${p.school ?? "Your school"} moved you.`,
+  },
+  // ── Follow-up emails (owner, 2026-12-08) ─────────────────────────────
+  // Made by private.notify_follow_ups from what the learner did; email
+  // only, never on the bell. The emails themselves are richer than these
+  // lines: `emails/follow-up-words.ts`.
+  {
+    key: "first_drive",
+    audience: "learner",
+    category: "Tips and reminders",
+    inApp: false,
+    email: true,
+    label: "Your first drive",
+    description: "The day after you join, if you have not practised yet.",
+    title: () => "Your first drive takes two minutes",
+    body: () => "Open the Model Town Board and drive level 1.",
+  },
+  {
+    key: "free_road_done",
+    audience: "learner",
+    category: "Tips and reminders",
+    inApp: false,
+    email: true,
+    label: "Free levels done",
+    description: "When you finish the free part of the board.",
+    title: (p) =>
+      `You've done ${p.count ?? "the free"} levels. The rest of the board is next`,
+    body: (p) =>
+      `Get the full course${p.price ? ` for ${kes(p.price)}` : ""}, or invite a friend for free days.`,
+  },
+  {
+    key: "invite_friends",
+    audience: "learner",
+    category: "Tips and reminders",
+    inApp: false,
+    email: true,
+    label: "Invite your friends",
+    description: "Once, after a few days of practice in a row.",
+    title: (p) => `${p.days ?? 3} days in a row! Bring a friend along`,
+    body: () => "When a friend you invite gets a pass, you get 7 days free.",
+  },
+  {
+    key: "come_back",
+    audience: "learner",
+    category: "Tips and reminders",
+    inApp: false,
+    email: true,
+    label: "Keep practising",
+    description: "When you have not practised for a week.",
+    title: () => "Your board is waiting for you",
+    body: (p) =>
+      p.level
+        ? `Pick up where you left off: ${p.level}.`
+        : "Pick up where you left off.",
+  },
+  {
+    key: "test_countdown",
+    audience: "learner",
+    category: "Tips and reminders",
+    inApp: false,
+    email: true,
+    label: "Your NTSA test is coming",
+    description: "A week and a day before the test date you set.",
+    title: (p) =>
+      p.days === 1
+        ? "Your NTSA test is tomorrow"
+        : `Your NTSA test is in ${p.days ?? 7} days`,
+    body: () => "A mock test today shows you what to practise.",
   },
   // ── For anyone: a school invites them onto its team ──────────────────
   {

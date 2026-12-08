@@ -141,6 +141,7 @@ schema_paths = [
   './schemas/schools/functions/school_invites.sql',
   './schemas/notifications/functions/notify.sql',
   './schemas/notifications/functions/notification_jobs.sql',
+  './schemas/notifications/functions/notification_follow_ups.sql',
   './schemas/schools/functions/school_members_list.sql',
   './schemas/schools/functions/school_profiles.sql',
   './schemas/schools/functions/school_liveries.sql',

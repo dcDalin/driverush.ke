@@ -24,6 +24,9 @@ import {
   ownerEmail,
   studentEmail,
   studentReleasedEmail,
+  welcomeAdminEmail,
+  welcomeLearnerEmail,
+  welcomeOwnerEmail,
 } from "../app/lib/email/messages";
 import { notificationEmail } from "../supabase/functions/_shared/emails/notification.tsx";
 
@@ -61,6 +64,25 @@ if (mode === "build") {
       linkId: "sample",
       origin,
     }),
+    // The welcomes (owner, 2026-12-08): once, on joining.
+    "welcome-learner": welcomeLearnerEmail({
+      fullName: "Wanjiku Kamau",
+      username: "wanjiku",
+      inviteCode: "K7MQ3XRA",
+      origin,
+    }),
+    "welcome-owner": welcomeOwnerEmail({
+      fullName: "Peter Otieno",
+      school,
+      schoolId: "sample",
+      origin,
+    }),
+    "welcome-admin": welcomeAdminEmail({
+      fullName: "Achieng Odhiambo",
+      school,
+      schoolId: "sample",
+      origin,
+    }),
     "admin-removed": adminRemovedEmail({ school, origin }),
     "student-released": studentReleasedEmail({ school, origin }),
     "invite-withdrawn": inviteWithdrawnEmail({ school, origin }),
@@ -91,6 +113,74 @@ if (mode === "build") {
       schoolId: "sample",
       origin,
     }),
+    // The follow-ups (owner, 2026-12-08): the Edge Function's, from the
+    // daily and weekly jobs (notification_follow_ups.sql).
+    ...Object.fromEntries(
+      (
+        [
+          ["follow-up-first-drive", "first_drive", {}, "/home"],
+          [
+            "follow-up-free-road-done",
+            "free_road_done",
+            {
+              count: 22,
+              price: 10,
+              list: 1200,
+              ends: "2026-12-31T20:59:00Z",
+              code: "K7MQ3XRA",
+            },
+            "/pass",
+          ],
+          [
+            "follow-up-invite-friends",
+            "invite_friends",
+            { days: 3, code: "K7MQ3XRA" },
+            "/account/invites",
+          ],
+          [
+            "follow-up-come-back",
+            "come_back",
+            { count: 9, level: "Lane options: turning right" },
+            "/home",
+          ],
+          [
+            "follow-up-test-7-days",
+            "test_countdown",
+            { days: 7, starts: "2026-12-15", price: 1200 },
+            "/home",
+          ],
+          [
+            "follow-up-test-tomorrow",
+            "test_countdown",
+            { days: 1, starts: "2026-12-15", full: true },
+            "/home",
+          ],
+          [
+            "follow-up-school-setup",
+            "school_setup_left",
+            { school },
+            "/school/sample",
+          ],
+          [
+            "follow-up-school-week",
+            "school_week",
+            { school, count: 14, active: 9, joined: 3, ready: 2 },
+            "/school/sample/students",
+          ],
+        ] as const
+      ).map(([file, kind, params, path]) => [
+        file,
+        notificationEmail({
+          kind,
+          params,
+          path,
+          schoolName: null,
+          name: "Wanjiku Kamau",
+          origin,
+          stopHref: `${origin}/account/notifications/stop?t=sample`,
+        }),
+      ]),
+    ),
     // A notification email (the Edge Function's): the bell's words.
     "notification-bank-to-check": notificationEmail({
       kind: "bank_to_check",

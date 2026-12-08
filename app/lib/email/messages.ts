@@ -7,7 +7,9 @@
  */
 import { createElement } from "react";
 
+import { REWARD_DAYS } from "~/lib/invites/code";
 import { INVITE_DAYS, inviteDay } from "~/lib/school/invites";
+import { SITE } from "~/lib/site";
 import { DealNotice, type DealNoticeProps } from "~emails/deal-notice.tsx";
 import {
   daySaid,
@@ -20,6 +22,12 @@ import {
 } from "~emails/deal-words.ts";
 import { NoticeEmail } from "~emails/notice.tsx";
 import { renderEmail } from "~emails/render.ts";
+import {
+  WelcomeEmail,
+  type WelcomeProps,
+  type WelcomeStep,
+  welcomeText,
+} from "~emails/welcome.tsx";
 
 import type { Email } from "./send.server";
 
@@ -306,4 +314,208 @@ export function dealNoticeEmail(
   const props: DealNoticeProps = { ...input, href, footer };
   const html = renderEmail(createElement(DealNotice, props));
   return { subject: dealSubject(input, input.first), text, html };
+}
+
+/**
+ * The welcome emails (owner, 2026-12-08): once, when someone makes their
+ * account or joins a school's team. Excited, three first steps, one button,
+ * and real people to reach for anything (`SITE.contact`, the footer's);
+ * a reply goes to the same inbox.
+ */
+const HELP_LINES = [
+  "We are a small team in Kenya and we read every message. A level that will not click, a payment, your school, an idea: tell us. No question is too small.",
+];
+
+const SIGN_OFF = "Karibu sana,\nThe DriveRush team";
+
+/** "Wanjiku" from "Wanjiku Kamau"; nothing when there is no name. */
+export function firstName(fullName: string | null | undefined) {
+  return fullName?.trim().split(/\s+/)[0] ?? "";
+}
+
+function welcome({
+  subject,
+  kind,
+  ...props
+}: Omit<WelcomeProps, "contact" | "signOff" | "origin"> & {
+  subject: string;
+  /** Resend's tag, to count opens and clicks of each welcome. */
+  kind: "welcome_learner" | "welcome_owner" | "welcome_admin";
+}): Message {
+  let origin = "https://driverush.ke";
+  try {
+    origin = new URL(props.button.href).origin;
+  } catch {
+    // A relative link (tests): the public site.
+  }
+  const full = { ...props, contact: SITE.contact, signOff: SIGN_OFF };
+  return {
+    subject,
+    text: welcomeText(full),
+    html: renderEmail(createElement(WelcomeEmail, { ...full, origin })),
+    replyTo: SITE.contact.email,
+    tags: [{ name: "kind", value: kind }],
+  };
+}
+
+/** A learner who just made their account and picked a name (`/welcome`). */
+export function welcomeLearnerEmail({
+  fullName,
+  username,
+  inviteCode,
+  origin,
+}: {
+  fullName: string | null;
+  username: string | null;
+  /** Their own invite code (`profiles.invite_code`), for the share card. */
+  inviteCode: string | null;
+  origin: string;
+}): Message {
+  const name = firstName(fullName);
+  const inviteHref = inviteCode ? `${origin}/i/${inviteCode}` : null;
+  const steps: WelcomeStep[] = [
+    {
+      title: "Drive the Model Town Board",
+      body: "Short drives on a real 3D board, the same moves the examiner asks for. Units 1 and 2 are free.",
+    },
+    {
+      title: "Learn the road signs",
+      body: "A few quick rounds a day on the Pelican chart and you will know all 83.",
+    },
+    {
+      title: "Read the theory",
+      body: "Short lessons you answer as you go, with 3D scenes on Kenyan roads. The first three chapters are free.",
+    },
+  ];
+  return welcome({
+    kind: "welcome_learner",
+    subject: name
+      ? `Welcome to DriveRush, ${name}! Let's get you test-ready`
+      : "Welcome to DriveRush! Let's get you test-ready",
+    kicker: "Welcome to DriveRush",
+    heading: name ? `Karibu, ${name}! You're in.` : "Karibu! You're in.",
+    lines: [
+      username
+        ? `Your account is ready, @${username}. We are so glad you are here.`
+        : "Your account is ready. We are so glad you are here.",
+      "DriveRush is where you practise for the NTSA test on your phone, a few minutes at a time, until the board and the signs feel easy. Here is where to start:",
+    ],
+    steps,
+    button: { label: "Start practising", href: `${origin}/home` },
+    ...(inviteHref
+      ? {
+          invite: {
+            heading: "Learning with a friend? Bring them along.",
+            lines: [
+              `Send them your link. When they get a pass, you get ${REWARD_DAYS} days of the full course free, for every friend.`,
+              "At a driving school? Tell them about DriveRush too: they can run their own students on it and earn from every pass. Ask them to call us.",
+            ],
+            href: inviteHref,
+            whatsappHref: `https://wa.me/?text=${encodeURIComponent(
+              `I'm practising the Model Town Board and road signs for my NTSA test on DriveRush. Practise with me: ${inviteHref}`,
+            )}`,
+          },
+        }
+      : {}),
+    help: {
+      heading: "Stuck, or got a question? Talk to us.",
+      lines: HELP_LINES,
+    },
+    footer:
+      "You get this once, because you just made a DriveRush account. We will not fill your inbox.",
+  });
+}
+
+/** Someone who just accepted an invite to run a school: its owner. */
+export function welcomeOwnerEmail({
+  fullName,
+  school,
+  schoolId,
+  origin,
+}: {
+  fullName: string | null;
+  school: string;
+  schoolId: string;
+  origin: string;
+}): Message {
+  const name = firstName(fullName);
+  return welcome({
+    kind: "welcome_owner",
+    subject: `Welcome to DriveRush: ${school} is yours`,
+    kicker: "Welcome to DriveRush",
+    heading: name
+      ? `Welcome aboard, ${name}! ${school} is yours.`
+      : `Welcome aboard! ${school} is yours.`,
+    lines: [
+      `Thank you for bringing ${school} to DriveRush. We are excited to work with you.`,
+      "Your students practise the Model Town Board, road signs and theory on their phones, in your school's colours, and you see how each one is doing before the NTSA test. Here is how to get going:",
+    ],
+    steps: [
+      {
+        title: "Get your school ready",
+        body: "Your overview lists what is left: your logo, profile, branches and bank. Each takes a few minutes.",
+      },
+      {
+        title: "Set your pass price",
+        body: "You choose what your students pay. Paystack sends your share straight to your bank after each payment.",
+      },
+      {
+        title: "Add your students",
+        body: "Invite them by email. They join by getting your pass, and their progress shows on your dashboard.",
+      },
+    ],
+    button: {
+      label: "Open your dashboard",
+      href: `${origin}/school/${schoolId}`,
+    },
+    help: {
+      heading: "Need a hand setting up? We will walk you through it.",
+      lines: [
+        "Call us and we can set your school up together, step by step. We are a small team in Kenya and we answer every message, about anything.",
+      ],
+    },
+    footer: `You get this once, because you joined ${school} on DriveRush as its owner.`,
+  });
+}
+
+/** Someone who just accepted an invite to be one of a school's admins. */
+export function welcomeAdminEmail({
+  fullName,
+  school,
+  schoolId,
+  origin,
+}: {
+  fullName: string | null;
+  school: string;
+  schoolId: string;
+  origin: string;
+}): Message {
+  const name = firstName(fullName);
+  return welcome({
+    kind: "welcome_admin",
+    subject: `Welcome to the ${school} team on DriveRush`,
+    kicker: `Welcome to ${school}`,
+    heading: name ? `You're in, ${name}!` : "You're in!",
+    lines: [
+      `You are now one of ${school}'s admins on DriveRush. Welcome to the team.`,
+      "You help its students get ready for the NTSA test and see how each one is doing, in every branch. Here is where to start:",
+    ],
+    steps: [
+      {
+        title: "Meet your students",
+        body: "The Students page shows every learner, how far they are on the course and who needs a push.",
+      },
+      {
+        title: "Add students",
+        body: "Invite a learner by email from any branch. They join by getting the school's pass.",
+      },
+      {
+        title: "Try the course yourself",
+        body: "Drive a few levels of the Model Town Board so you know exactly what your students see.",
+      },
+    ],
+    button: { label: `Open ${school}`, href: `${origin}/school/${schoolId}` },
+    help: { heading: "Questions? We are right here.", lines: HELP_LINES },
+    footer: `You get this once, because you joined ${school} on DriveRush as an admin.`,
+  });
 }
