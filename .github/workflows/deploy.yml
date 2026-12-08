@@ -102,7 +102,9 @@ jobs:
       - name: Link the Supabase project
         run: npx supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
       - name: Run new migrations
-        run: npx supabase db push --password "$SUPABASE_DB_PASSWORD"
+        # Supabase CLI 3: commands target the local stack unless given
+        # --remote (the linked project).
+        run: npx supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
 
       # ── 2. Auth, the API and storage ─────────────────────────────────
       - name: Add the hosted overrides
@@ -123,12 +125,12 @@ jobs:
             "RESEND_API_KEY=$RESEND_API_KEY" \
             "EMAIL_FROM=${EMAIL_FROM:-DriveRush <hello@driverush.ke>}" \
             "SITE_URL=$SITE_URL" > "$RUNNER_TEMP/functions.env"
-          npx supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" --env-file "$RUNNER_TEMP/functions.env"
+          npx supabase secrets set --env-file "$RUNNER_TEMP/functions.env" --yes
           rm -f "$RUNNER_TEMP/functions.env"
       - name: Deploy the Edge Function
         run: >-
           npx supabase functions deploy notification-emails
-          --project-ref "$SUPABASE_PROJECT_REF"
+          --yes
           --import-map supabase/functions/deno.json
           --use-api
 

@@ -2,7 +2,7 @@
 # (`seed/staging.ts`), by hand: Actions, "Staging seed", "Run workflow".
 #
 #   reset   first wipes the staging database and runs every migration again
-#           (`supabase db reset --linked`): every account and payment there
+#           (`supabase db reset --remote`): every account and payment there
 #           goes. For when the schema was rebuilt rather than migrated.
 #   remove  takes out only what the seed made.
 #
@@ -58,7 +58,7 @@ jobs:
         if: inputs.action == 'reset and seed'
         run: |
           npx supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
-          npx supabase db reset --linked --no-seed --yes
+          npx supabase db reset --remote --no-seed --yes
 
       - name: Seed
         if: inputs.action != 'remove'
