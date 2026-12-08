@@ -205,9 +205,13 @@ try {
     SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: given.GOOGLE_OAUTH_CLIENT_ID,
     SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: given.GOOGLE_OAUTH_SECRET,
   };
+  // The repo's own CLI: npx from the temp folder (outside the repo) would
+  // fetch the newest one instead, which had no darwin-arm64 build on
+  // 2026-12-08.
+  const cli = join(ROOT, "node_modules/.bin/supabase");
   const diff = spawnSync(
-    "npx",
-    ["supabase", "config", "diff", `--remote=${REF}`, "--workdir", work],
+    cli,
+    ["config", "diff", `--remote=${REF}`, "--workdir", work],
     { stdio: "inherit", env, cwd: work },
   );
   if (diff.status !== 0) throw new Error("supabase config diff failed.");
@@ -216,16 +220,8 @@ try {
   );
   if (/^y/i.test(sure)) {
     const push = spawnSync(
-      "npx",
-      [
-        "supabase",
-        "config",
-        "push",
-        `--remote=${REF}`,
-        "--workdir",
-        work,
-        "--yes",
-      ],
+      cli,
+      ["config", "push", `--remote=${REF}`, "--workdir", work, "--yes"],
       { stdio: "inherit", env, cwd: work },
     );
     if (push.status !== 0) throw new Error("supabase config push failed.");
