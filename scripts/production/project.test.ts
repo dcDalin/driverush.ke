@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { parseServerEnv, SERVER_KEYS } from "../../app/lib/env/schema";
 import {
+  backupDbUrl,
+  backupStamp,
   GENERATED,
   GENERATED_KEYS,
   type GeneratedKey,
@@ -96,5 +98,21 @@ describe("the live site's settings", () => {
     ];
     expect(productionRow(rows, "CRON_SECRET")?.id).toBe("2");
     expect(productionRow(rows, "SESSION_SECRET")).toBeUndefined();
+  });
+});
+
+describe("db:backup", () => {
+  it("reaches the live database through its IPv4 pooler, no password in the address", () => {
+    const url = new URL(backupDbUrl());
+    expect(url.hostname).toBe(PROJECT.pooler);
+    expect(url.port).toBe("5432");
+    expect(url.username).toBe(`postgres.${PROJECT.supabaseRef}`);
+    expect(url.password).toBe("");
+  });
+
+  it("names a backup by when it was taken, in UTC", () => {
+    expect(backupStamp(new Date("2026-12-09T03:07:41Z"))).toBe(
+      "2026-12-09-0307",
+    );
   });
 });

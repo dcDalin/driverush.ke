@@ -63,7 +63,9 @@ missing backticked path, a broken link or an em dash in the docs.
   Vercel and Supabase integration writing the Supabase keys). What they do
   not set (secrets, one-time switches), `npm run setup:production` does
   (`scripts/production/`); the su
-  is `npm run make-su -- <email>`. Guide: `docs/deploying.md`. Tests run
+  is `npm run make-su -- <email>`. Backups are ours (Free keeps none):
+  `npm run db:backup` weekly and before a risky migration, to
+  `~/Backups/driverush/` (restore: `docs/deploying.md`, Backups). Guide: `docs/deploying.md`. Tests run
   before a push instead: husky's pre-push runs `npm run prepush`
   (`scripts/prepush.ts`: migrations append-only, `check`, `db:diff:check`,
   `test:db`, `e2e:smoke`, the journeys tagged `@smoke`).

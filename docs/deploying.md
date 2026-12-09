@@ -141,12 +141,91 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://driverush.ke/api/cron/night
 locally (`app/routes/layouts/tools-gate.tsx`, `app/lib/tools-gate.server.ts`).
 
 **Plans.** Supabase is on Free: it pauses a project after a week with no
-database activity (live traffic keeps it up), keeps no backups (take one
-with `supabase db dump` now and then) and has no leaked-password check.
+database activity (live traffic keeps it up), keeps no backups (we take
+our own: [Backups](#backups)) and has no leaked-password check.
 Vercel is on Hobby, which is for non-commercial use; the owner chose to
 stay on it (2026-11-30), and Pro is the change if Vercel asks. The project
 and the site's functions are both in eu-west-1 (`dub1`, `vercel.json`
 `regions`): every page reads the database, so they stay in one region.
+
+## Backups
+
+Supabase's Free plan keeps no backups, and the live database holds every
+account, payment and the books. Take one every week and before any risky
+migration:
+
+```bash
+npm run db:backup
+```
+
+`scripts/production/backup.ts` asks for the database password (typed
+hidden; Supabase, Project Settings, Database; "Reset database password" if
+nobody has it, since nothing of the site uses it) and needs Docker running.
+It saves Supabase's own recipe to `~/Backups/driverush/<UTC time>/`, a
+folder only you can read:
+
+- `roles.sql`: the database roles' settings;
+- `schema.sql`: every table, function, policy and grant;
+- `data.sql`: the rows of `public` (the app) and `auth` (the accounts,
+  passwords and authenticators included);
+- `backup.json`: when, and each file's size and checksum.
+
+The files hold people's personal data: never put them in the repo (it is
+public; the command refuses a folder inside it) or anywhere shared.
+
+**Not in a backup**, and where each comes from instead:
+
+| What                                      | Comes back from                                                                                          |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Storage's files (school logos, liveries)  | the owners upload logos again; liveries from `seed/fixtures/liveries/` (`npm run livery:publish <slug>`) |
+| Auth settings, the Edge Function, buckets | git (`supabase/config.toml`), on the next push                                                           |
+| Project secrets, Vault secrets            | `npm run setup:production`                                                                               |
+| The queue and the scheduled jobs          | `private.setup_jobs()`, run by setup and every Vercel build                                              |
+| Which migrations have run                 | `supabase migration repair` (below)                                                                      |
+
+`npm run db:backup -- --local` backs up the local stack instead, to try
+the command or practise a restore (`-- --to <folder>` picks the folder).
+A restore was tried on 2026-12-09: a backup of the local demo restored into
+an empty Supabase stack with every table, count and policy the same, and a
+restored account signed in with its old password.
+
+### Restoring
+
+Into a new, empty Supabase project (in eu-west-1, Postgres 17), when the
+live one is lost or broken beyond a fix. From the backup's folder, with the
+new project's database password in `PGPASSWORD` (`read -s PGPASSWORD`,
+then `export PGPASSWORD`) and its pooler address from the project's
+Connect button (session mode, port 5432):
+
+```bash
+docker run --rm -e PGPASSWORD -v "$PWD":/backup public.ecr.aws/supabase/postgres:17.12.0.002 psql "postgresql://postgres.<new-ref>@<pooler-host>:5432/postgres" --single-transaction --variable ON_ERROR_STOP=1 --file /backup/roles.sql --file /backup/schema.sql --command 'SET session_replication_role = replica' --file /backup/data.sql
+```
+
+It runs as one transaction: any error leaves the project empty again.
+Then:
+
+1. Tell Supabase the migrations have run, so the GitHub integration does
+   not run them again, from the repo:
+
+   ```bash
+   npx supabase migration repair --status applied $(ls supabase/migrations | cut -c1-14) --remote="postgresql://postgres.<new-ref>@<pooler-host>:5432/postgres"
+   ```
+
+2. Point the repo at the new project: `supabaseRef` and `pooler` in
+   `scripts/production/project.ts`, `project_id` in `supabase/config.toml`'s
+   `[remotes.production]` block. Connect the new project's GitHub and
+   Vercel integrations (as in [How a push to main goes live](#how-a-push-to-main-goes-live)).
+3. `npm run setup:production`: project secrets, Realtime, the catalog, the
+   Vault and the jobs.
+4. Push `main`: Auth settings, the Edge Function and the buckets.
+5. Google's client (Google Cloud `driverush`): the new project's
+   `https://<new-ref>.supabase.co/auth/v1/callback` as a redirect URI.
+6. Upload the liveries again; ask school owners for their logos.
+
+To get back a few rows instead (a mistaken delete), restore into a
+throwaway local Supabase stack (its own `project_id` and ports, never the
+shared one), find the rows, and put them back on the live project with a
+small migration or the SQL editor.
 
 ## Cold starts
 

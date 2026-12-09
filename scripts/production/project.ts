@@ -2,8 +2,8 @@
  * The one live DriveRush (owner, 2026-12-08): git `main` is driverush.ke,
  * on one Supabase project and Vercel's Production, with the native
  * integrations doing the deploys (docs/deploying.md). Plain data and pure
- * functions for `npm run setup:production` (`setup.ts`) and
- * `npm run make-su` (`make-su.ts`).
+ * functions for `npm run setup:production` (`setup.ts`),
+ * `npm run make-su` (`make-su.ts`) and `npm run db:backup` (`backup.ts`).
  *
  * The Supabase project is in eu-west-1 (Ireland), so Vercel's functions run
  * in `dub1` (vercel.json `regions`). Project refs and Vercel ids are not
@@ -13,7 +13,25 @@
 export const PROJECT = {
   supabaseRef: "uknkeasnhufgbpmxpcss",
   origin: "https://driverush.ke",
+  /**
+   * The database's pooler, over IPv4 (the direct address is IPv6 only on
+   * Free). Port 5432 is session mode, which pg_dump needs.
+   */
+  pooler: "aws-1-eu-west-1.pooler.supabase.com",
 } as const;
+
+/**
+ * The live database's address for `npm run db:backup`, without the
+ * password: that goes in PGPASSWORD, so it is never in an argument list.
+ */
+export function backupDbUrl() {
+  return `postgresql://postgres.${PROJECT.supabaseRef}@${PROJECT.pooler}:5432/postgres`;
+}
+
+/** One backup's folder name: when it was taken, in UTC, sortable. */
+export function backupStamp(at: Date) {
+  return at.toISOString().slice(0, 16).replace("T", "-").replace(":", "");
+}
 
 /** Vercel project `driverush-ke` on the "Dalin Oluoch's projects" team. */
 export const VERCEL = {

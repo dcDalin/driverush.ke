@@ -20,6 +20,7 @@
     "vercel-build": "tsx scripts/vercel-build.ts",
     "setup:production": "tsx scripts/production/setup.ts",
     "make-su": "tsx scripts/production/make-su.ts",
+    "db:backup": "tsx scripts/production/backup.ts",
     "prepare": "husky",
     "prepush": "tsx scripts/prepush.ts",
     "dev": "tsx scripts/dev.ts",
