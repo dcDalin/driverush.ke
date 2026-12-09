@@ -19,7 +19,6 @@ import {
   BlockContext,
   type BlockStatus,
   LessonScopeContext,
-  SceneParkedContext,
   useLesson,
 } from "./lesson-runtime";
 import { Explanation, said } from "./why";
@@ -57,8 +56,6 @@ export function LessonBlock({
   // (a pick not yet checked) is still there on the way back.
   const paged = actions?.step.paged ?? false;
   const offscreen = paged && index !== actions?.step.index;
-  // Finished and out of sight: its scene gives back its canvas until shown.
-  const parked = offscreen && status === "done";
   const card = info?.type !== "Read" && !paged;
   // A question's own teaching, read off the block as written: its hint
   // before an answer, its reason (`why`) after one. A road test holds both.
@@ -126,9 +123,7 @@ export function LessonBlock({
           <React.Suspense fallback={<div className="min-h-48" aria-busy />}>
             {/* Done is looked at, not answered again; revising, its scene
                 still plays and its words can still be tapped. */}
-            <div inert={status === "done" && !lesson.revise}>
-              <SceneParkedContext value={parked}>{children}</SceneParkedContext>
-            </div>
+            <div inert={status === "done" && !lesson.revise}>{children}</div>
           </React.Suspense>
           {hint ? <Hint text={hint} /> : null}
           {/* One step on screen: its buttons are the bar at the foot of

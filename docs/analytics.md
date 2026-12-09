@@ -66,7 +66,7 @@ Configured in `app/lib/posthog.ts`, no call sites needed:
 - `$rageclick` and `$dead_click`: where the UI looks tappable and isn't
 - `$web_vitals`: LCP/CLS/INP per route
 - `$exception`: uncaught errors and unhandled rejections, from production only (owner, 2026-12-09: a dev server's hot reloads and half-saved files buried the real issues and set off the Discord alerts). The error boundaries send render errors through `reportError` (`lib/posthog.ts`), which follows the same rule and skips a 4xx. A page from an older build (a missing script file, a missing page, the back button after a deploy) is loaded whole instead (`lib/fresh-build.ts`), and an `$exception` raised while it reloads is dropped in `before_send`. A move cut short by a lost connection shows "No connection" and sends `navigation_offline` (`path`) instead.
-- Session replay and heatmaps (both must also be enabled in PostHog project settings)
+- Session replay and heatmaps (both must also be enabled in PostHog project settings). Replays leave 3D canvases out (owner, 2026-12-09): reading one stalled the GPU, so a replay shows an empty box where the board or a scene was
 
 Two filters are applied at the source:
 
@@ -167,6 +167,10 @@ get wrong" report.
 | `board_loaded`           | The 3D board is drawn (PostHog only)                                      | `ms` (from the viewer opening), `tier`, `start_rung`, `weak_gpu`                                                            |
 | `board_load_failed`      | The board can't be shown as it should                                     | `reason` (`no_webgl`, `download`, `models`), `tier`                                                                         |
 | `board_quality_dropped`  | A slow phone gives up a rung of picture (PostHog only)                    | `tier`, `from`, `to`                                                                                                        |
+| `board_quality_climbed`  | A fast device takes back a rung of picture (PostHog only)                 | `tier`, `from`, `to`                                                                                                        |
+| `scene_loaded`           | A lesson's 3D scene is drawn (PostHog only)                               | `ms` (from the block asking), `tier`, `rung`, `first` (the lesson's first scene), `retried`                                 |
+| `scene_load_failed`      | A lesson's 3D scene shows its still instead (PostHog only)                | `reason` (`timeout`, `error`, `context_lost`, `no_webgl`), `tier`, `url` (a file that failed)                               |
+| `frames_measured`        | How smoothly 3D drew while it played, once it stops (PostHog only)        | `surface` (`scene`, `board`), `tier`, `fps_p50`, `fps_p10`, `rung_start`, `rung_end`, `seconds`                             |
 | `board_setting_changed`  | A setting is changed in the board's sheet (PostHog only)                  | `setting` (`assist`, `seat`, `quality`, `sound`, `car`), `value`                                                            |
 
 ### Driving schools

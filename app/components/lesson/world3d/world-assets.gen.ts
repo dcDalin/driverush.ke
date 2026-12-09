@@ -137,15 +137,15 @@ export const PROP_FILES = {
 
 export const SKY_FILES = {
   day: {
-    src: "/assets/lesson/world/sky-day.fe0d56709d.hdr",
+    src: "/assets/lesson/world/sky-day.ee69e8dd97.hdr",
     credit: "Poly Haven, rural_asphalt_road (CC0)",
   },
   dusk: {
-    src: "/assets/lesson/world/sky-dusk.39a9c6b391.hdr",
+    src: "/assets/lesson/world/sky-dusk.1a8bb732e9.hdr",
     credit: "Poly Haven, sunset_jhbcentral (CC0)",
   },
   night: {
-    src: "/assets/lesson/world/sky-night.d7e5a72a53.hdr",
+    src: "/assets/lesson/world/sky-night.0deec0dafd.hdr",
     credit: "Poly Haven, preller_drive (CC0)",
   },
 } as const;

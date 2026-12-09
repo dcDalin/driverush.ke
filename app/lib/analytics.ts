@@ -365,12 +365,62 @@ export const analytics = {
     tier?: "low" | "high";
   }) => emit("board_load_failed", args),
 
+  /**
+   * A lesson's 3D scene is drawn and on screen: `ms` from the block asking
+   * for it, so it covers code, files, shader compiling and the first frame.
+   * `first`: the lesson's first scene (the canvas was made for it); later
+   * scenes reuse the lesson's one canvas. PostHog only.
+   */
+  sceneLoaded: (args: {
+    ms: number;
+    tier: "low" | "high";
+    rung: number;
+    first: boolean;
+    retried: boolean;
+  }) => emit("scene_loaded", args, false),
+
+  /**
+   * A lesson's 3D scene could not be shown, so its still picture was.
+   * `timeout`: its files stopped arriving for 20 s. `error`: a file or its
+   * code failed even after asking again (`url` when a file). `context_lost`:
+   * the phone took the drawing surface back. `no_webgl`: this browser can't
+   * draw 3D (or saves data). PostHog only.
+   */
+  sceneLoadFailed: (args: {
+    reason: "timeout" | "error" | "context_lost" | "no_webgl";
+    tier?: "low" | "high";
+    url?: string;
+  }) => emit("scene_load_failed", args, false),
+
+  /**
+   * How smoothly 3D drew while it played, sent once when it stops: frames
+   * a second (the median and the worst tenth) and where the picture's ladder
+   * started and ended. `surface`: a lesson scene or a board drive. PostHog
+   * only.
+   */
+  framesMeasured: (args: {
+    surface: "scene" | "board";
+    tier: "low" | "high";
+    fps_p50: number;
+    fps_p10: number;
+    rung_start: number;
+    rung_end: number;
+    seconds: number;
+  }) => emit("frames_measured", args, false),
+
   /** A slow phone gave up some picture quality, one rung down. PostHog only. */
   boardQualityDropped: (args: {
     tier: "low" | "high";
     from: number;
     to: number;
   }) => emit("board_quality_dropped", args, false),
+
+  /** A fast device took back some picture quality, one rung up. PostHog only. */
+  boardQualityClimbed: (args: {
+    tier: "low" | "high";
+    from: number;
+    to: number;
+  }) => emit("board_quality_climbed", args, false),
 
   /** A board setting was changed in the settings sheet. PostHog only. */
   boardSettingChanged: (args: { setting: string; value: string }) =>

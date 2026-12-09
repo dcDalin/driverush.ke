@@ -17,6 +17,20 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 /** How long to wait before the second ask. */
 const RETRY_AFTER_MS = 1500;
 
+/**
+ * Files that failed even after the second ask, by kind. R3F's cache keeps a
+ * failure for good, so a scene that tries again first forgets these
+ * (`forgetFailedFiles` in `scene-host.tsx`).
+ */
+const failed = new Map<string, "model" | "texture">();
+
+/** The files that failed since the last call, forgotten here as they go. */
+export function takeFailedFiles(): Array<[string, "model" | "texture"]> {
+  const out = [...failed];
+  failed.clear();
+  return out;
+}
+
 export class SturdyGLTFLoader extends GLTFLoader {
   override load(
     url: string,
@@ -26,7 +40,11 @@ export class SturdyGLTFLoader extends GLTFLoader {
   ): void {
     super.load(url, onLoad, onProgress, () => {
       window.setTimeout(
-        () => super.load(url, onLoad, onProgress, onError),
+        () =>
+          super.load(url, onLoad, onProgress, (error) => {
+            failed.set(url, "model");
+            onError?.(error);
+          }),
         RETRY_AFTER_MS,
       );
     });
@@ -66,7 +84,10 @@ export class SturdyTextureLoader extends THREE.TextureLoader {
           },
           onProgress,
           // The image loader fails with a DOM event, which has no message.
-          () => onError?.(new Error(`Could not load ${url}`)),
+          () => {
+            failed.set(url, "texture");
+            onError?.(new Error(`Could not load ${url}`));
+          },
         );
       }, RETRY_AFTER_MS);
     });

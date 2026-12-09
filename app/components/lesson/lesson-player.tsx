@@ -48,6 +48,7 @@ import { lessonReady, preloadLesson } from "./lazy-blocks";
 import { LESSON_COMPONENTS } from "./lesson-components";
 import { LottieMoment, warmMoment } from "./lottie-moment";
 import { SCENE_TAGS, sceneFiles } from "./world3d/scene-files";
+import { SceneHost } from "./world3d/scene-host";
 
 export type LessonPlayerProps = {
   /** The course the lesson is in: its progress, events and next stop. */
@@ -95,7 +96,12 @@ export function LessonPlayer(props: LessonPlayerProps) {
     };
   }, [ready, blocks, uses]);
   if (!mounted || !ready) return <LoadingPanel label="Opening the lesson" />;
-  return <LessonEntry {...props} />;
+  // One 3D canvas for every scene in the lesson (`scene-host.tsx`).
+  return (
+    <SceneHost>
+      <LessonEntry {...props} />
+    </SceneHost>
+  );
 }
 
 /**

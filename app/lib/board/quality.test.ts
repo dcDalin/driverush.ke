@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { fullBoardSvg, laneNumbers } from "./full-board";
 import {
+  antialiasFor,
   deviceClass,
   floorRung,
+  fpsSummary,
+  isStrongGpu,
   isWeakGpu,
   LADDER,
   MID_RUNG,
-  newPace,
-  paceFrame,
   parseRung,
   PIXEL_BUDGET,
   pixelRatio,
@@ -18,8 +19,9 @@ import {
   sceneRungFromBoard,
   sceneStartFrom,
   sceneStepDown,
-  SLOW_FRAME,
+  sceneStepUp,
   stepDown,
+  stepUp,
   tierFor,
 } from "./quality";
 
@@ -95,23 +97,72 @@ describe("the picture a device starts on", () => {
     expect(deviceClass({ memory: 8, renderer: "Mali-G52 MC2" })).toBe("mid");
     expect(deviceClass({ memory: 8, renderer: "Mali-G57 MC2" })).toBe("mid");
     expect(deviceClass({ memory: 8, renderer: "Adreno (TM) 610" })).toBe("mid");
-    expect(deviceClass({ memory: 8, cores: 8 })).toBe("high");
-    expect(deviceClass({ cores: 6, renderer: "Apple GPU" })).toBe("high");
     expect(deviceClass({ memory: 2 })).toBe("low");
     // The full picture, from its second step; never when asked for "Sharp".
     expect(tierFor("auto", { memory: 4 })).toBe("high");
     expect(floorRung("auto", { memory: 4 })).toBe(MID_RUNG);
     expect(floorRung("high", { memory: 4 })).toBe(0);
-    expect(floorRung("auto", { memory: 8 })).toBe(0);
     expect(rungAt("high", MID_RUNG).shadow).toBeLessThan(2048);
+  });
+
+  it("starts a device it doesn't plainly know a step down", () => {
+    for (const device of [
+      {},
+      { memory: 8, cores: 8 },
+      // Safari hides the chip, and the browser may only say "WebKit WebGL".
+      { cores: 6, renderer: "Apple GPU" },
+      { memory: 8, renderer: "WebKit WebGL" },
+      // A laptop's built-in graphics.
+      {
+        memory: 8,
+        renderer:
+          "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      },
+      { memory: 8, renderer: "ANGLE (AMD, AMD Radeon(TM) Graphics, D3D11)" },
+    ]) {
+      expect(deviceClass(device), JSON.stringify(device)).toBe("mid");
+      expect(tierFor("auto", device)).toBe("high");
+      expect(floorRung("auto", device)).toBe(MID_RUNG);
+    }
+  });
+
+  it("starts a chip it knows to be strong at the top", () => {
+    for (const chip of [
+      "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "NVIDIA GeForce GTX 980, or similar",
+      "ANGLE (AMD, AMD Radeon RX 6700 XT Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+      "Adreno (TM) 740",
+      "Adreno (TM) 650",
+      "Mali-G710 MC10",
+      "Immortalis-G715",
+      "Samsung Xclipse 920",
+    ]) {
+      expect(isStrongGpu(chip), chip).toBe(true);
+      expect(deviceClass({ memory: 8, renderer: chip }), chip).toBe("high");
+      expect(floorRung("auto", { memory: 8, renderer: chip })).toBe(0);
+    }
+    for (const chip of ["Adreno (TM) 618", "Mali-G76 MC4", "Apple GPU"]) {
+      expect(isStrongGpu(chip), chip).toBe(false);
+    }
+    // Short of memory comes first, whatever the chip.
+    expect(deviceClass({ memory: 4, renderer: "Adreno (TM) 740" })).toBe("mid");
   });
 });
 
 describe("how sharp the scene is drawn", () => {
   const phone = { native: 3, width: 390, height: 844 };
 
-  it("draws a 3x phone at its own resolution", () => {
-    expect(pixelRatio(rungAt("high", 0), phone)).toBe(3);
+  it("draws a 3x phone at 2 pixels per pixel, never more", () => {
+    expect(pixelRatio(rungAt("high", 0), phone)).toBe(2);
+    expect(Math.max(...LADDER.high.map((s) => s.dpr))).toBeLessThanOrEqual(2);
+  });
+
+  it("smooths edges only on a screen where they show", () => {
+    expect(antialiasFor(1)).toBe(true);
+    expect(antialiasFor(1.5)).toBe(true);
+    expect(antialiasFor(2)).toBe(false);
+    expect(antialiasFor(3)).toBe(false);
   });
 
   it("never asks for more than the screen has", () => {
@@ -160,9 +211,31 @@ describe("the ladder", () => {
     // 0 to 1 halves the shadow picture, 1 to 2 drops it.
     expect(stepDown("high", 0, twoX)).toBe(1);
     expect(stepDown("high", 1, twoX)).toBe(2);
-    // Capping at 2 does nothing for a 2x screen: straight to 1.5.
-    expect(stepDown("high", 2, twoX)).toBe(4);
+    expect(stepDown("high", 2, twoX)).toBe(3);
     expect(stepDown("high", 4, twoX)).toBe(5);
+    // On a 1.5x screen, capping at 1.75 changes nothing: straight to 1.25.
+    const oneHalf = { native: 1.5, width: 390, height: 844 };
+    expect(stepDown("high", 2, oneHalf)).toBe(5);
+  });
+
+  it("climbs back the way it came, passing over what changes nothing", () => {
+    const twoX = { native: 2, width: 390, height: 844 };
+    expect(stepUp("high", 5, twoX)).toBe(4);
+    expect(stepUp("high", 3, twoX)).toBe(2);
+    expect(stepUp("high", 2, twoX)).toBe(1);
+    expect(stepUp("high", MID_RUNG, twoX)).toBe(0);
+    expect(stepUp("high", 0, twoX)).toBe(0);
+    const oneHalf = { native: 1.5, width: 390, height: 844 };
+    // 1.75 and 2 draw no sharper than 1.5 here: up to the shadows.
+    expect(stepUp("high", 4, oneHalf)).toBe(1);
+    // A 1x screen has nothing to take back on the lighter picture.
+    expect(stepUp("low", 1, { native: 1, width: 800, height: 600 })).toBe(1);
+    expect(stepUp("low", 1, { native: 2, width: 390, height: 844 })).toBe(0);
+    for (let rung = 0; rung < LADDER.high.length; rung += 1) {
+      const up = stepUp("high", rung, twoX);
+      if (up !== rung)
+        expect(stepDown("high", up, twoX)).toBeLessThanOrEqual(rung);
+    }
   });
 
   it("stops at the bottom", () => {
@@ -178,38 +251,21 @@ describe("the ladder", () => {
   });
 });
 
-describe("noticing a slow device", () => {
-  const run = (seconds: number, frames: number, pace = newPace()) => {
-    let stepped = 0;
-    for (let i = 0; i < frames; i += 1) {
-      if (paceFrame(pace, seconds)) stepped += 1;
-    }
-    return stepped;
-  };
-
-  it("leaves a smooth drive alone", () => {
-    expect(run(1 / 60, 2000)).toBe(0);
-    expect(run(1 / 30, 2000)).toBe(0);
+describe("how smooth it ran", () => {
+  it("says the median and the 10th percentile", () => {
+    const samples = [60, 58, 59, 61, 30, 60, 57, 59, 60, 20, 60];
+    const { p50, p10 } = fpsSummary(samples);
+    expect(p50).toBe(59);
+    expect(p10).toBe(30);
+    expect(fpsSummary([40, 50])).toEqual({ p50: 45, p10: 41 });
+    expect(fpsSummary([33.33])).toEqual({ p50: 33.3, p10: 33.3 });
   });
 
-  it("steps down when the drive stays slow", () => {
-    expect(run(SLOW_FRAME * 1.3, 45 + 120)).toBe(1);
-  });
-
-  it("forgives the scene settling and one bad stretch", () => {
-    const pace = newPace();
-    // Slow while it settles, and for one stretch after: no step.
-    expect(run(0.08, 45 + 60, pace)).toBe(0);
-    expect(run(1 / 60, 60, pace)).toBe(0);
-    expect(run(0.08, 60, pace)).toBe(0);
-  });
-
-  it("does not count the tab being away", () => {
-    expect(run(2, 500)).toBe(0);
-  });
-
-  it("keeps stepping while it stays slow, with a pause between", () => {
-    expect(run(0.06, 45 + 120 + 45 + 120)).toBe(2);
+  it("says 0 for nothing measured, and leaves the samples alone", () => {
+    expect(fpsSummary([])).toEqual({ p50: 0, p10: 0 });
+    const samples = [3, 1, 2];
+    fpsSummary(samples);
+    expect(samples).toEqual([3, 1, 2]);
   });
 });
 
@@ -261,8 +317,12 @@ describe("a lesson scene's ladder", () => {
     expect(SCENE_LADDER.low[0]!.dpr).toBeLessThanOrEqual(1.25);
   });
 
-  it("steps one at a time and stops at the bottom", () => {
+  it("steps one at a time and stops at the bottom and the top", () => {
     expect(sceneStepDown("high", 0)).toBe(1);
+    expect(sceneStepUp("high", MID_RUNG)).toBe(0);
+    expect(sceneStepUp("high", 0)).toBe(0);
+    expect(sceneStepUp("high", 99)).toBe(SCENE_LADDER.high.length - 2);
+    expect(sceneStepUp("low", 1)).toBe(0);
     const last = SCENE_LADDER.high.length - 1;
     expect(sceneStepDown("high", last)).toBe(last);
     expect(sceneRungAt("high", 99)).toEqual(SCENE_LADDER.high[last]);
@@ -282,7 +342,9 @@ describe("a lesson scene's ladder", () => {
 
   it("starts at the lowest of the scenes', the board's and the floor", () => {
     const none = { board: null, scene: null };
-    expect(sceneStartFrom("high", { memory: 8 }, none, now)).toBe(0);
+    const strong = { memory: 8, renderer: "Adreno (TM) 740" };
+    expect(sceneStartFrom("high", strong, none, now)).toBe(0);
+    expect(sceneStartFrom("high", { memory: 8 }, none, now)).toBe(MID_RUNG);
     expect(sceneStartFrom("high", { memory: 4 }, none, now)).toBe(MID_RUNG);
     expect(
       sceneStartFrom(

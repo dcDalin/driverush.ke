@@ -18,7 +18,7 @@
  * goes through refs and the module-scope state in `runtime.ts` and
  * `stage.ts`.
  */
-import { PerformanceMonitor, useFBO } from "@react-three/drei";
+import { useFBO } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import type * as THREE from "three";
@@ -90,6 +90,7 @@ import {
   Ribbons,
 } from "./marks";
 import { MIRROR_PX, MirrorCamera, MirrorInset } from "./mirror";
+import { type Adapt, QualityWatch } from "./quality-watch";
 import { Quietly } from "./quietly";
 import { Reflections } from "./reflections";
 import { Room } from "./room";
@@ -138,8 +139,11 @@ export type SceneProps = {
   extraCars?: readonly ExtraCar[];
   /** The shadow picture's size, or 0 for none: the ladder's say. */
   shadow: number;
-  /** The drive has been running slowly: go down a step. */
-  onSlow: () => void;
+  /**
+   * Steps the quality ladder while the board draws without stopping
+   * (`QualityWatch`). Left out on a still, which never adapts.
+   */
+  adapt?: Adapt;
   /** A still (`/tools/og`): sharp, and with the promotions off. */
   still: boolean;
 };
@@ -590,6 +594,7 @@ export function BoardScene(props: SceneProps) {
     }),
     [],
   );
+  const paused = React.useCallback(() => viewFrame.showing, [viewFrame]);
 
   // ---- -4: the drive's frame ----
   useFrame((_, delta) => {
@@ -912,19 +917,12 @@ export function BoardScene(props: SceneProps) {
           invalidate={invalidate}
         />
         <ViewKeys driving={driving} seat={seat} />
-        {driving && (
-          // A drive that stays under about 26 frames a second goes down a
-          // step: shadows first, sharpness last (`quality.ts`). Smooth driving
-          // matters more than either. The opening close-up is not the drive:
-          // it does not count.
-          <PerformanceMonitor
-            ms={500}
-            iterations={6}
-            bounds={() => [26, 1000]}
-            onDecline={() => {
-              if (!viewFrame.showing) props.onSlow();
-            }}
-          />
+        {props.adapt && (
+          // Whenever the board draws without stopping, a stretch under about
+          // 26 frames a second goes down a step (shadows first, sharpness
+          // last) and one over 50 climbs back (`quality.ts`). The opening
+          // close-up is not the board's work: it does not count.
+          <QualityWatch adapt={props.adapt} paused={paused} />
         )}
         {high && <MirrorCamera target={mirrorTarget} enabled={driving} />}
         <DriveHud simple={simple} calm={calm} onGrab={onGrab}>

@@ -59,17 +59,24 @@ const MIRROR_PIXELS = 192;
 
 /**
  * A mirror's eye: a camera at the glass, looking back along its aim,
- * drawing the scene (layer 0: not the cones) into its own target before
- * each frame of the picture, as the board's rear-view mirror does
- * (`board/table/mirror.tsx`). Hands its picture up (`onPicture`).
+ * drawing the scene (layer 0: not the cones) into its own target. While
+ * the scene runs it draws every other frame, as the board's rear-view
+ * mirror skips frames (`board/table/mirror.tsx`): a mirror is small, and
+ * half the rate does not show, where three extra scenes a frame would. The
+ * mirrors take turns (`turn`), so a frame draws at most two of three. Hands
+ * its picture up (`onPicture`).
  */
 function MirrorEye({
   rig,
+  turn,
   onPicture,
 }: {
   rig: MirrorRig;
+  /** Which frames it draws on: even or odd. */
+  turn: number;
   onPicture: (id: string, picture: THREE.Texture | null) => void;
 }) {
+  const frames = React.useRef(0);
   const camera = React.useRef<THREE.PerspectiveCamera>(null!);
   // Made in the effect that frees it, so React's second run in
   // development (mount, unmount, mount) never frees the one in use.
@@ -103,8 +110,16 @@ function MirrorEye({
     onPicture(rig.id, target.texture);
     return () => onPicture(rig.id, null);
   }, [rig.id, target, onPicture]);
-  useFrame(({ gl, scene }) => {
+  useFrame(({ gl, scene, frameloop }) => {
     if (!target) return;
+    const count = frames.current;
+    frames.current += 1;
+    // Only a scene that is running skips: one drawn on demand draws few
+    // frames, each of which may be its last, so each one draws the mirror.
+    // Its first frame always draws, so a picture is there at once.
+    if (frameloop === "always" && count > 0 && (count + turn) % 2 !== 0) {
+      return;
+    }
     // The sun's shadow picture from this frame is good enough here.
     const auto = gl.shadowMap.autoUpdate;
     gl.shadowMap.autoUpdate = false;
@@ -215,8 +230,13 @@ export function MirrorHud({
       {/* Only the mirrors looked in draw anything. */}
       {views
         .filter((v) => shown.includes(v.rig.id))
-        .map((v) => (
-          <MirrorEye key={v.rig.id} rig={v.rig} onPicture={onPicture} />
+        .map((v, i) => (
+          <MirrorEye
+            key={v.rig.id}
+            rig={v.rig}
+            turn={i % 2}
+            onPicture={onPicture}
+          />
         ))}
       <Hud renderPriority={1}>
         <OrthographicCamera

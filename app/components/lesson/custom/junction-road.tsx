@@ -19,6 +19,7 @@ import "./scenes.css";
 import * as React from "react";
 
 import { LoadingPanel } from "~/components/brand/traffic-loader";
+import { importWithRetry } from "~/lib/import-with-retry";
 
 import type { JunctionStageProps } from "../world3d/junction-world";
 import { SceneFlag } from "../world3d/scene-flag";
@@ -29,7 +30,7 @@ export type JunctionSign = "stop" | "give-way";
 
 /** The 3D, fetched in the browser once the page is up. */
 const LazyStage = React.lazy(() =>
-  import("../world3d/junction-world").then((m) => ({
+  importWithRetry(() => import("../world3d/junction-world")).then((m) => ({
     default: m.JunctionStage,
   })),
 );

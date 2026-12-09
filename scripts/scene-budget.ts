@@ -11,8 +11,13 @@
  *   npm run scenes:budget [name...]      checks against it; exits 1 when a
  *                                        canvas draws more than its budget
  *                                        (plus 10%) or runs under 30 fps
+ *   npm run scenes:budget -- --high      the same for the full picture a
+ *                                        strong device gets: the high tier,
+ *                                        a laptop-sized screen at 2x, the
+ *                                        CPU at full speed, at least 50 fps
+ *                                        (`scripts/scene-budget-high.json`)
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { type Browser, chromium, type Page } from "@playwright/test";
@@ -21,11 +26,19 @@ import { STREET_SCENES } from "../app/lib/lesson/street/scenes";
 import type { CanvasCost } from "../app/lib/three/dev-probe";
 
 const DEV_URL = process.env.DEV_URL ?? "http://localhost:5730";
-const BUDGET_FILE = join(import.meta.dirname, "scene-budget.json");
+const HIGH = process.argv.includes("--high");
+const TIER = HIGH ? "high" : "low";
+const BUDGET_FILE = join(
+  import.meta.dirname,
+  HIGH ? "scene-budget-high.json" : "scene-budget.json",
+);
 const RECORD = process.argv.includes("--record");
 const wanted = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-/** Frames a second the low tier must hold on a slowed CPU. */
-const MIN_FPS = 30;
+/**
+ * Frames a second a canvas must hold: the low tier on a slowed CPU, the
+ * high tier (what a strong device starts on) at full speed.
+ */
+const MIN_FPS = HIGH ? 50 : 30;
 /** Room over the recorded numbers before a canvas is over budget. */
 const SLACK = 1.1;
 
@@ -34,7 +47,7 @@ type Job = { name: string; url: string; canvas: string; board?: boolean };
 const jobs: Job[] = [
   ...Object.keys(STREET_SCENES).map((name) => ({
     name,
-    url: `/tools/world?scene=${name}&run=story&tier=low&promos=off`,
+    url: `/tools/world?scene=${name}&run=story&tier=${TIER}&promos=off`,
     canvas: "scene",
   })),
   {
@@ -47,7 +60,7 @@ const jobs: Job[] = [
 
 async function measure(browser: Browser, job: Job): Promise<CanvasCost> {
   const context = await browser.newContext({
-    viewport: { width: 412, height: 860 },
+    viewport: HIGH ? { width: 1440, height: 900 } : { width: 412, height: 860 },
     deviceScaleFactor: 2,
   });
   if (job.board) {
@@ -55,7 +68,7 @@ async function measure(browser: Browser, job: Job): Promise<CanvasCost> {
     // started first: a new tab's first page would otherwise wipe these as a
     // new guest visit (`app/lib/progress/guest-visit.ts`), and the board
     // would run on the tier this Mac gets (high, with shadows).
-    await context.addInitScript(() => {
+    await context.addInitScript((quality) => {
       sessionStorage.setItem("driverush:visit", "1");
       localStorage.setItem(
         "driverush:board",
@@ -63,7 +76,7 @@ async function measure(browser: Browser, job: Job): Promise<CanvasCost> {
           state: {
             settings: {
               sound: false,
-              quality: "low",
+              quality,
               coached: true,
               car: "saloon",
             },
@@ -71,11 +84,11 @@ async function measure(browser: Browser, job: Job): Promise<CanvasCost> {
           version: 1,
         }),
       );
-    });
+    }, TIER);
   }
   const page: Page = await context.newPage();
   const cdp = await context.newCDPSession(page);
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: HIGH ? 1 : 6 });
   try {
     await page.goto(`${DEV_URL}${job.url}`, {
       waitUntil: "domcontentloaded",
@@ -116,12 +129,14 @@ async function measure(browser: Browser, job: Job): Promise<CanvasCost> {
   }
 }
 
-const budget: Record<string, CanvasCost> = RECORD
-  ? {}
-  : (JSON.parse(readFileSync(BUDGET_FILE, "utf8")) as Record<
-      string,
-      CanvasCost
-    >);
+// No budget recorded yet (the first `--high` run): frames are still checked.
+const budget: Record<string, CanvasCost> =
+  RECORD || !existsSync(BUDGET_FILE)
+    ? {}
+    : (JSON.parse(readFileSync(BUDGET_FILE, "utf8")) as Record<
+        string,
+        CanvasCost
+      >);
 
 const browser = await chromium.launch({
   args: ["--use-angle=metal", "--ignore-gpu-blocklist", "--enable-gpu"],
