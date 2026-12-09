@@ -10,11 +10,13 @@
  *                        checked against app/lib/env/schema.ts before
  *                        anything is written. The Supabase keys are the
  *                        Vercel and Supabase integration's: written here
- *                        only if it has not yet.
+ *                        only if it has not yet. Settings the site no
+ *                        longer reads are removed (RETIRED_FROM_VERCEL).
  *   Supabase             once the first push to main has run the migrations:
  *                        Realtime private channels only, the project
  *                        secrets (the Edge Functions', Paystack's key for
- *                        the payments function among them, and Auth's for
+ *                        the payments function among them: asked each run,
+ *                        Enter keeps Supabase's; and Auth's for
  *                        supabase/config.toml's remotes block), the catalog,
  *                        the Vault secrets and the database jobs
  *                        (scripts/catalog-push.ts); then a diff of the live
@@ -35,7 +37,7 @@ import { createClient } from "@supabase/supabase-js";
 
 import { parseServerEnv } from "../../app/lib/env/schema";
 import { supabaseApi, vercelApi } from "./api";
-import { value } from "./ask";
+import { ask, value } from "./ask";
 import {
   type ApiKeyRow,
   authSecrets,
@@ -49,7 +51,9 @@ import {
   pickApiKeys,
   productionRow,
   PROJECT,
+  RETIRED_FROM_VERCEL,
   siteSettings,
+  SUPABASE_ONLY,
   VERCEL,
   type VercelEnvRow,
 } from "./project";
@@ -125,8 +129,24 @@ const kept = {
 };
 const settings = siteSettings(given, generated, supabaseKeys, kept);
 // The site's own check, before anything is written: a wrong value stops here.
-const checked = parseServerEnv({ ...settings, NODE_ENV: "production" });
-if (checked.PAYSTACK_SECRET_KEY.startsWith("sk_test_"))
+parseServerEnv({ ...settings, NODE_ENV: "production" });
+
+// Paystack's key is the payments function's alone (owner, 2026-12-09).
+// Supabase cannot show it back: from the shell, from Vercel while it still
+// holds the old copy (moved over, then removed below), else asked; Enter
+// keeps the one Supabase has.
+const paystackKey =
+  process.env.PAYSTACK_SECRET_KEY?.trim() ||
+  (await held("PAYSTACK_SECRET_KEY")) ||
+  (await ask(
+    "PAYSTACK_SECRET_KEY (Paystack, Settings, API Keys; Enter keeps the key Supabase has): ",
+    true,
+  ));
+if (paystackKey && !SUPABASE_ONLY.PAYSTACK_SECRET_KEY.test(paystackKey)) {
+  console.error("PAYSTACK_SECRET_KEY must be a sk_live_ or sk_test_ key.");
+  process.exit(1);
+}
+if (paystackKey.startsWith("sk_test_"))
   console.log("Paystack: a test key (no real money moves).");
 
 // The integration's Supabase keys stay its own; written only if missing.
@@ -190,7 +210,7 @@ await supabase(`/projects/${REF}/secrets`, {
     Object.entries({
       NOTIFICATION_EMAILS_SECRET: generated.NOTIFICATION_EMAILS_SECRET,
       PAYMENT_JOBS_SECRET: paymentJobsSecret,
-      PAYSTACK_SECRET_KEY: given.PAYSTACK_SECRET_KEY,
+      ...(paystackKey ? { PAYSTACK_SECRET_KEY: paystackKey } : {}),
       EMAIL_TOKEN_SECRET: generated.EMAIL_TOKEN_SECRET,
       RESEND_API_KEY: given.RESEND_API_KEY,
       EMAIL_FROM: settings.EMAIL_FROM,
@@ -202,6 +222,17 @@ await supabase(`/projects/${REF}/secrets`, {
   ),
 });
 console.log("Project secrets set (the Edge Functions' and Auth's).");
+
+// Supabase holds them now: Vercel keeps no copy of what the site stopped
+// reading (Paystack's key among them).
+for (const key of RETIRED_FROM_VERCEL) {
+  const row = productionRow(envs, key);
+  if (!row) continue;
+  await vercel(`/v9/projects/${VERCEL.projectId}/env/${row.id}`, {
+    method: "DELETE",
+  });
+  console.log(`Vercel: ${key} removed (the site no longer reads it).`);
+}
 
 // Auth comes from git (owner, 2026-12-08): Supabase's GitHub integration
 // applies supabase/config.toml and its remotes block on every push to main.

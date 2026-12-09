@@ -1,8 +1,9 @@
 /**
- * The few Paystack calls DriveRush makes, over plain fetch (no SDK), shared
- * by the Edge Function `payments` (Deno) and, until it hands them all over,
- * the site (Node, `app/lib/payments/paystack.server.ts`). Plain TypeScript:
- * no `node:*`, no Buffer; the webhook signature is checked with Web Crypto.
+ * The few Paystack calls DriveRush makes, over plain fetch (no SDK), all of
+ * them from the Edge Function `payments` (owner, 2026-12-09: the key lives
+ * only in Supabase). Plain TypeScript, no `node:*` and no Buffer (the
+ * webhook signature is checked with Web Crypto), so the route tests run it
+ * in Node too.
  *
  * Money flow: a learner pays on Paystack's checkout page (M-PESA prompt or
  * card). A school pass carries the school's subaccount and a

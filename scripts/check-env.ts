@@ -16,9 +16,7 @@ try {
     ...loadEnv(mode, process.cwd(), ""),
     ...process.env,
   });
-  console.log(
-    `Every setting is here (${mode} files, APP_ENV=${env.APP_ENV}, Paystack ${env.PAYSTACK_SECRET_KEY.slice(0, 8)}…).`,
-  );
+  console.log(`Every setting is here (${mode} files, APP_ENV=${env.APP_ENV}).`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exit(1);

@@ -49,6 +49,14 @@ function paystack(
           (references[refs[1] ?? ""] ?? []).map((reference) => ({ reference })),
         ),
       );
+    if (url.pathname === "/bank")
+      return Promise.resolve(
+        envelope([
+          { name: "KCB Bank", code: "01", type: "kepss", active: true },
+          { name: "Equity Bank", code: "68", type: "kepss", active: true },
+          { name: "M-PESA", code: "MPESA", type: "mobile_money", active: true },
+        ]),
+      );
     if (url.pathname === "/settlement")
       return Promise.resolve(
         envelope(payouts[url.searchParams.get("subaccount") ?? ""] ?? []),
@@ -62,11 +70,13 @@ function deps(over: Partial<JobDeps> & { fetchFn: typeof fetch }): JobDeps & {
   settled: string[];
   failed: string[];
   recorded: SettlementRecord[];
+  banks: Json[];
   lines: string[];
 } {
   const settled: string[] = [];
   const failed: string[] = [];
   const recorded: SettlementRecord[] = [];
+  const banks: Json[] = [];
   const lines: string[] = [];
   const { fetchFn, ...rest } = over;
   return {
@@ -86,12 +96,17 @@ function deps(over: Partial<JobDeps> & { fetchFn: typeof fetch }): JobDeps & {
       recorded.push(record);
       return Promise.resolve(null);
     },
+    replaceBanks: (list) => {
+      banks.push(list);
+      return Promise.resolve(Array.isArray(list) ? list.length : 0);
+    },
     now: () => Date.parse("2026-12-09T03:00:00Z"),
     log: (line) => lines.push(line),
     ...rest,
     settled,
     failed,
     recorded,
+    banks,
     lines,
   };
 }
@@ -172,9 +187,9 @@ Deno.test(
       payoutAccounts: () => Promise.resolve(["ACCT_school"]),
     });
     await importPayouts(d);
-    const subaccounts = asked.map((a) =>
-      new URLSearchParams(a.split("?")[1]).get("subaccount"),
-    );
+    const subaccounts = asked
+      .filter((a) => a.startsWith("/settlement"))
+      .map((a) => new URLSearchParams(a.split("?")[1]).get("subaccount"));
     assertEquals(subaccounts, ["none", "ACCT_school"]);
     assertEquals(
       new URLSearchParams(asked[0]?.split("?")[1]).get("from"),
@@ -204,7 +219,13 @@ Deno.test(
     );
     const d = deps({ fetchFn });
     const result = await importPayouts(d);
-    assertEquals(result, { task: "daily", imported: 2, known: 0, problems: 0 });
+    assertEquals(result, {
+      task: "daily",
+      imported: 2,
+      known: 0,
+      problems: 0,
+      banks: 2,
+    });
     const paid = d.recorded[0];
     assertEquals(paid?.paystackId, "11");
     assertEquals(paid?.subaccount, "");
@@ -238,7 +259,13 @@ Deno.test(
       recordedSettlements: (ids) => Promise.resolve(ids),
     });
     const result = await importPayouts(d);
-    assertEquals(result, { task: "daily", imported: 0, known: 1, problems: 0 });
+    assertEquals(result, {
+      task: "daily",
+      imported: 0,
+      known: 1,
+      problems: 0,
+      banks: 2,
+    });
     assertEquals(d.recorded, []);
     assertEquals(asked.filter((a) => a.includes("/transactions")).length, 0);
   },
@@ -258,6 +285,39 @@ Deno.test(
     });
     const result = await importPayouts(d);
     assertEquals(result.problems, 1);
+  },
+);
+
+Deno.test(
+  "daily: Paystack's Kenyan banks replace the forms' list, mobile money left out",
+  async () => {
+    const { fetchFn } = paystack({});
+    const d = deps({ fetchFn });
+    const result = await importPayouts(d);
+    assertEquals(result.banks, 2);
+    assertEquals(d.banks, [
+      [
+        { code: "68", name: "Equity Bank" },
+        { code: "01", name: "KCB Bank" },
+      ],
+    ]);
+  },
+);
+
+Deno.test(
+  "daily: Paystack not listing its banks is a problem; the list stays",
+  async () => {
+    const { fetchFn } = paystack({});
+    const d = deps({
+      fetchFn: (input, init) =>
+        String(input).includes("/bank")
+          ? Promise.resolve(new Response("down", { status: 502 }))
+          : fetchFn(input, init),
+    });
+    const result = await importPayouts(d);
+    assertEquals(result.banks, 0);
+    assertEquals(result.problems, 1);
+    assertEquals(d.banks, []);
   },
 );
 

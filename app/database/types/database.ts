@@ -2210,6 +2210,25 @@ export type Database = {
           },
         ];
       };
+      paystack_banks: {
+        Row: {
+          code: string;
+          name: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          name: string;
+          updated_at?: string;
+        };
+        Update: {
+          code?: string;
+          name?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       paystack_settlements: {
         Row: {
           amount_kes: number;
@@ -4116,6 +4135,7 @@ export type Database = {
         Args: { p_raw: Json; p_reference: string };
         Returns: undefined;
       };
+      replace_paystack_banks: { Args: { p_banks: Json }; Returns: number };
       revoke_platform_role: {
         Args: {
           p_role: Database["public"]["Enums"]["app_role"];

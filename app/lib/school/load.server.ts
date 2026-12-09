@@ -14,6 +14,7 @@
  * Their read-only look inside is in the console (`school-inside.tsx`).
  */
 import { listSchoolDeals } from "~/database/billing/deals";
+import { listPaystackBanks } from "~/database/billing/paystack-changes";
 import {
   type EarningRow,
   getSchoolPassInfo,
@@ -29,7 +30,6 @@ import type { RequestContext } from "~/lib/auth/require.server";
 import { mediaUrl } from "~/lib/board/school-catalog";
 import { getServerEnv } from "~/lib/env/env.server";
 import { nairobiStart, previousMonth, today } from "~/lib/ledger/dates";
-import { kenyanBanks } from "~/lib/payments/banks.server";
 import { stream, unwrap } from "~/lib/stream";
 
 export async function loadSchool(
@@ -64,7 +64,7 @@ export async function loadSchool(
       stream(getSchoolPassInfo(supabase, schoolId)),
       // The school's deals with DriveRush (owner, 2026-12-03): a few rows.
       stream(listSchoolDeals(supabase, schoolId)),
-      kenyanBanks(),
+      listPaystackBanks(supabase),
     ]);
   if (!dashboard) return { state: "not-member" as const };
   const { role, ...school } = dashboard;

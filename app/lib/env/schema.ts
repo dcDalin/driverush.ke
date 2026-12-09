@@ -24,9 +24,6 @@
  */
 import { z } from "zod";
 
-/** Paystack's own API, in test or live mode (production only). */
-export const PAYSTACK_API = "https://api.paystack.co";
-
 export const APP_ENVS = ["development", "test", "production"] as const;
 export type AppEnv = (typeof APP_ENVS)[number];
 
@@ -80,20 +77,6 @@ export const serverEnvSchema = z
     SESSION_SECRET: secret("SESSION_SECRET"),
     HONEYPOT_SECRET: secret("HONEYPOT_SECRET"),
 
-    // ── Payments (Paystack) ───────────────────────────────────────────
-    PAYSTACK_SECRET_KEY: z
-      .string({ error: "PAYSTACK_SECRET_KEY is required" })
-      .regex(
-        /^sk_(test|live)_\w+$/,
-        "PAYSTACK_SECRET_KEY must be a Paystack secret key (sk_test_… or sk_live_…)",
-      ),
-    /**
-     * Where payments go: Paystack itself in production (left unset
-     * there), the local stand-in in development and test
-     * (`e2e/support/fake-paystack.ts`, on this computer).
-     */
-    PAYSTACK_API_BASE: origin("PAYSTACK_API_BASE").default(PAYSTACK_API),
-
     // ── Email ─────────────────────────────────────────────────────────
     EMAIL_FROM: required("EMAIL_FROM"),
     RESEND_API_KEY: z.string().trim().optional(),
@@ -123,34 +106,10 @@ export const serverEnvSchema = z
       ),
   })
   .superRefine((env, ctx) => {
-    // Production takes real money on a live key (owner, 2026-12-08), and
-    // still accepts a test key (`env.server.ts` warns at start); a live key
-    // anywhere else is refused.
-    const live = env.PAYSTACK_SECRET_KEY.startsWith("sk_live_");
-    if (env.APP_ENV !== "production" && live)
-      ctx.addIssue({
-        code: "custom",
-        path: ["PAYSTACK_SECRET_KEY"],
-        message: `${env.APP_ENV} must never hold the sk_live_ key: use sk_test_`,
-      });
     const hosted = env.APP_ENV === "production";
-    // Payments: mocked locally, real in production (owner, 2026-12-05). The stand-in answers on this computer only.
-    const base = new URL(env.PAYSTACK_API_BASE);
-    const loopback =
-      base.protocol === "http:" &&
-      ["127.0.0.1", "localhost", "[::1]"].includes(base.hostname);
-    if (hosted && env.PAYSTACK_API_BASE !== PAYSTACK_API)
-      ctx.addIssue({
-        code: "custom",
-        path: ["PAYSTACK_API_BASE"],
-        message: `${env.APP_ENV} pays on Paystack itself: leave PAYSTACK_API_BASE out`,
-      });
-    if (!hosted && !loopback)
-      ctx.addIssue({
-        code: "custom",
-        path: ["PAYSTACK_API_BASE"],
-        message: `${env.APP_ENV} pays on the local stand-in Paystack: PAYSTACK_API_BASE=http://127.0.0.1:5751`,
-      });
+    // Paystack's key and address are Supabase's alone (owner, 2026-12-09):
+    // the Edge Function `payments` holds them (supabase/functions/.env
+    // locally, a project secret live), never the site.
     if (hosted && !env.RESEND_API_KEY?.startsWith("re_"))
       ctx.addIssue({
         code: "custom",

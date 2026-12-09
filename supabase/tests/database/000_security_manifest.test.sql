@@ -171,6 +171,8 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('claim_payment_checks(integer)', 'service_role', 'none', 'the grant is the gate', 'Edge Function payments (/jobs)'),
   ('private.payout_accounts()', 'service_role', 'none', 'the grant is the gate', 'payout_accounts'),
   ('payout_accounts()', 'service_role', 'none', 'the grant is the gate', 'Edge Function payments (/jobs)'),
+  ('private.replace_paystack_banks(jsonb)', 'service_role', 'none', 'the grant is the gate', 'replace_paystack_banks'),
+  ('replace_paystack_banks(jsonb)', 'service_role', 'none', 'the grant is the gate', 'Edge Function payments (/jobs, daily)'),
   ('private.recorded_settlements(text[])', 'service_role', 'none', 'the grant is the gate', 'recorded_settlements'),
   ('recorded_settlements(text[])', 'service_role', 'none', 'the grant is the gate', 'Edge Function payments (/jobs)'),
   ('private.prune_job_history(interval)', 'service_role', 'none', 'the grant is the gate', 'pg_cron prune-job-history'),
@@ -562,6 +564,7 @@ insert into tests.table_access (tbl, anon, authenticated, reads, writes) values
   ('ledger_periods', '', 'SELECT', 'staff', 'admin_close_period, admin_reopen_period'),
   ('revenue_schedules', '', 'SELECT', 'staff', 'ledger_open_schedule, ledger_recognise, ledger_post_refund'),
   ('paystack_settlements', '', 'SELECT', 'staff; the school''s owner', 'ledger_record_settlement (payments function, daily)'),
+  ('paystack_banks', '', 'SELECT', 'anyone signed in', 'replace_paystack_banks (payments function, daily)'),
   ('user_roles', '', 'SELECT', 'own; su', 'handle_new_user; grant/revoke_platform_role');
 
 create table tests.policy_access (
@@ -652,6 +655,7 @@ insert into tests.policy_access (tbl, policy, cmd, roles) values
   ('ledger_periods', 'ledger_periods: staff read', 'SELECT', 'authenticated'),
   ('revenue_schedules', 'revenue_schedules: staff read', 'SELECT', 'authenticated'),
   ('paystack_settlements', 'paystack_settlements: staff or the school''s owner read', 'SELECT', 'authenticated'),
+  ('paystack_banks', 'paystack_banks: signed in read', 'SELECT', 'authenticated'),
   ('learner_point_items', 'learner_point_items: clients no access', 'ALL', 'anon,authenticated'),
   ('learner_points', 'learner_points: clients no access', 'ALL', 'anon,authenticated'),
   ('learner_points_week', 'learner_points_week: clients no access', 'ALL', 'anon,authenticated'),

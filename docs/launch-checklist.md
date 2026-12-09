@@ -72,8 +72,8 @@ Production (owner, 2026-12-08). Tick a box by editing this file on GitHub
       `driverush.ke`. Then Audience, Publish app.
 - [ ] **Resend**: `driverush.ke` Verified.
 - [ ] **DriveRush's own Paystack business** (2142058), once approved:
-      delete `PAYSTACK_SECRET_KEY` in Vercel, run
-      `npm run setup:production` with its `sk_live_` key, set its webhook
+      run `npm run setup:production` and give its `sk_live_` key when
+      asked (Supabase alone holds it), set its webhook
       (the `payments` function's, as above) and callback URL, and
       make every school's subaccount again there (a subaccount belongs to
       one business).

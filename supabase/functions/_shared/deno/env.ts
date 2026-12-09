@@ -39,6 +39,8 @@ export const PaymentsEnv = z
     SUPABASE_ANON_KEY: z.string().min(20),
     PAYSTACK_SECRET_KEY: z.string().regex(/^sk_(test|live)_\w+$/),
     PAYMENT_JOBS_SECRET: z.string().min(16),
+    /** The site (https://driverush.ke): Paystack sends learners back there. */
+    SITE_URL: z.url(),
     PAYSTACK_API_BASE: z.url().optional(),
   })
   .refine(

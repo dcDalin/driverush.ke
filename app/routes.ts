@@ -403,7 +403,6 @@ export default [
   // the per-visitor answers the prerendered pages can't carry.
   route("api/visit", "routes/api/visit.ts"),
   route("api/flash", "routes/api/flash.ts"),
-  route("api/webhooks/paystack", "routes/api/webhooks.paystack.ts"),
   // Retired pages, permanently redirected. See the route file for the targets.
   route("courses/*", "routes/legacy-redirects.ts", { id: "legacy-courses" }),
   route("practice", "routes/legacy-redirects.ts", { id: "legacy-practice" }),

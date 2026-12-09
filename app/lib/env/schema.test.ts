@@ -23,7 +23,6 @@ describe("the settings", () => {
     const run = () =>
       parseServerEnv({ NODE_ENV: "development", APP_ENV: "development" });
     expect(run).toThrow(/SUPABASE_URL/);
-    expect(run).toThrow(/PAYSTACK_SECRET_KEY/);
     expect(run).toThrow(/SESSION_SECRET/);
     expect(run).toThrow(/\.env\.example/);
   });
@@ -34,7 +33,6 @@ describe("the settings", () => {
       "SUPABASE_SECRET_KEY",
       "SESSION_SECRET",
       "HONEYPOT_SECRET",
-      "PAYSTACK_SECRET_KEY",
       "EMAIL_TOKEN_SECRET",
       "POSTHOG_PROJECT_TOKEN",
       "GA_MEASUREMENT_ID",
@@ -50,62 +48,8 @@ describe("the settings", () => {
     );
   });
 
-  it("refuse a public key in the secret key's place", () => {
-    expect(() =>
-      parseServerEnv({ ...ok, PAYSTACK_SECRET_KEY: "pk_test_1" }),
-    ).toThrow(/Paystack secret key/);
-  });
-
-  it("take real money only in production, and nowhere else", () => {
-    const hosted = {
-      ...ok,
-      RESEND_API_KEY: "re_1",
-      MAILPIT_URL: undefined,
-      PAYSTACK_API_BASE: undefined,
-    };
-    // Production still accepts Paystack's test key (live since 2026-12-08).
-    expect(parseServerEnv({ ...hosted, APP_ENV: "production" }).APP_ENV).toBe(
-      "production",
-    );
-    expect(
-      parseServerEnv({
-        ...hosted,
-        APP_ENV: "production",
-        PAYSTACK_SECRET_KEY: "sk_live_1",
-      }).APP_ENV,
-    ).toBe("production");
-    for (const appEnv of ["development", "test"])
-      expect(() =>
-        parseServerEnv({
-          ...hosted,
-          APP_ENV: appEnv,
-          PAYSTACK_SECRET_KEY: "sk_live_1",
-        }),
-      ).toThrow(/never hold the sk_live_ key/);
-  });
-
-  it("mock payments locally, and pay on Paystack itself in production", () => {
-    expect(parseServerEnv(ok).PAYSTACK_API_BASE).toBe("http://127.0.0.1:5738");
-    expect(() =>
-      parseServerEnv({
-        ...ok,
-        APP_ENV: "development",
-        PAYSTACK_API_BASE: undefined,
-      }),
-    ).toThrow(/pays on the local stand-in/);
-    const production = {
-      ...ok,
-      APP_ENV: "production",
-      RESEND_API_KEY: "re_1",
-      MAILPIT_URL: undefined,
-    };
-    expect(() => parseServerEnv(production)).toThrow(
-      /pays on Paystack itself: leave PAYSTACK_API_BASE out/,
-    );
-    expect(
-      parseServerEnv({ ...production, PAYSTACK_API_BASE: undefined })
-        .PAYSTACK_API_BASE,
-    ).toBe("https://api.paystack.co");
+  it("hold no Paystack setting: the key is Supabase's alone", () => {
+    expect(SERVER_KEYS.filter((key) => key.startsWith("PAYSTACK"))).toEqual([]);
   });
 
   it("send real email from production only", () => {

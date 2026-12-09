@@ -121,6 +121,43 @@ as $$
      and s.status = 'success';
 $$;
 
+-- Replaces Paystack's Kenyan banks with today's list (the daily job). An
+-- empty or malformed list changes nothing: the forms keep yesterday's.
+-- Answers how many banks the list now holds.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: Edge Function payments (/jobs, daily)
+create or replace function private.replace_paystack_banks(p_banks jsonb)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_rows integer;
+begin
+  if jsonb_typeof(p_banks) is distinct from 'array' then
+    return (select count(*)::integer from public.paystack_banks);
+  end if;
+  select count(distinct btrim(b ->> 'code'))::integer into v_rows
+    from jsonb_array_elements(p_banks) as b
+   where coalesce(btrim(b ->> 'code'), '') <> '' and coalesce(btrim(b ->> 'name'), '') <> '';
+  if v_rows = 0 then
+    return (select count(*)::integer from public.paystack_banks);
+  end if;
+  delete from public.paystack_banks as pb
+   where not exists (select 1 from jsonb_array_elements(p_banks) as b
+                      where btrim(b ->> 'code') = pb.code and coalesce(btrim(b ->> 'name'), '') <> '');
+  insert into public.paystack_banks (code, name, updated_at)
+    select distinct on (btrim(b ->> 'code')) btrim(b ->> 'code'), btrim(b ->> 'name'), now()
+      from jsonb_array_elements(p_banks) as b
+     where coalesce(btrim(b ->> 'code'), '') <> '' and coalesce(btrim(b ->> 'name'), '') <> ''
+  on conflict (code) do update set name = excluded.name, updated_at = excluded.updated_at;
+  return v_rows;
+end;
+$$;
+
 -- Wakes the Edge Function `payments` for a job, with the secret from Vault.
 -- `reconcile` only when a payment is due a check; `daily` always. Not set up
 -- (no secret, a stack without functions): nothing, quietly. The answer
@@ -219,6 +256,18 @@ as $$
   select private.recorded_settlements(p_ids);
 $$;
 
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: Edge Function payments (/jobs, daily)
+create or replace function public.replace_paystack_banks(p_banks jsonb)
+returns integer
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.replace_paystack_banks(p_banks);
+$$;
+
 revoke all on function private.claim_payment_checks(integer, timestamptz) from public;
 revoke all on function private.payment_check_due(timestamptz) from public;
 revoke all on function private.payout_accounts() from public;
@@ -228,6 +277,8 @@ revoke all on function private.prune_job_history(interval) from public;
 revoke all on function public.claim_payment_checks(integer) from public;
 revoke all on function public.payout_accounts() from public;
 revoke all on function public.recorded_settlements(text[]) from public;
+revoke all on function private.replace_paystack_banks(jsonb) from public;
+revoke all on function public.replace_paystack_banks(jsonb) from public;
 grant execute on function private.claim_payment_checks(integer, timestamptz) to service_role;
 grant execute on function private.payment_check_due(timestamptz) to service_role;
 grant execute on function private.payout_accounts() to service_role;
@@ -237,6 +288,8 @@ grant execute on function private.prune_job_history(interval) to service_role;
 grant execute on function public.claim_payment_checks(integer) to service_role;
 grant execute on function public.payout_accounts() to service_role;
 grant execute on function public.recorded_settlements(text[]) to service_role;
+grant execute on function private.replace_paystack_banks(jsonb) to service_role;
+grant execute on function public.replace_paystack_banks(jsonb) to service_role;
 
 comment on function private.claim_payment_checks(integer, timestamptz) is
   'Pending payments due a check with Paystack, claimed: each one''s next check moves along the back-off.';
@@ -256,3 +309,7 @@ comment on function public.payout_accounts() is
   'The Edge Function''s way in to payout_accounts (service role only).';
 comment on function public.recorded_settlements(text[]) is
   'The Edge Function''s way in to recorded_settlements (service role only).';
+comment on function private.replace_paystack_banks(jsonb) is
+  'Replaces Paystack''s Kenyan banks with today''s list (an empty list changes nothing).';
+comment on function public.replace_paystack_banks(jsonb) is
+  'The Edge Function''s way in to replace_paystack_banks (service role only).';

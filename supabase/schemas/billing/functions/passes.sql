@@ -646,7 +646,7 @@ revoke all on function public.pass_school_by_code(text) from public;
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: /api/webhooks/paystack, /pass/done (server, service role); the seed
+-- Callers: Edge Function payments (/webhook, /confirm, /jobs); the seed
 create or replace function public.settle_payment(
   p_reference text,
   p_amount_kes integer,
@@ -663,7 +663,7 @@ $$;
 
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: /api/webhooks/paystack, /pass/done (server, service role)
+-- Callers: Edge Function payments (/webhook, /confirm, /jobs, /checkout)
 create or replace function public.fail_payment(p_reference text, p_raw jsonb)
 returns void
 language sql
@@ -675,7 +675,7 @@ $$;
 
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: /api/webhooks/paystack (server, service role)
+-- Callers: Edge Function payments (/webhook)
 create or replace function public.refund_payment(p_reference text, p_raw jsonb)
 returns void
 language sql

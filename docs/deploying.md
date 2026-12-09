@@ -119,14 +119,14 @@ live too.
 key (`sk_live_`) of the owner's other Paystack business, "Gonasi"
 (business 1556840), already approved and handed over to DriveRush. Its
 live webhook is `https://uknkeasnhufgbpmxpcss.supabase.co/functions/v1/payments/webhook` (the Edge Function `payments`, owner
-2026-12-09; `https://driverush.ke/api/webhooks/paystack` only hands an
-event over to it, for one release while the dashboard moves), its live
+2026-12-09: every Paystack call is Supabase's, and its key is a Supabase
+project secret only, never in Vercel), its live
 callback URL `https://driverush.ke/pass/done`, its checkout logo the
 DriveRush icon, and a trading-name change to "DriveRush" is in Paystack's
 review. It is a Starter Business: it collects at most KES 600,000 without
 registration documents. DriveRush's own business (2142058) still awaits
-approval. Once approved: delete `PAYSTACK_SECRET_KEY` in Vercel, run
-`npm run setup:production` with that business's `sk_live_` key, set its
+approval. Once approved: run `npm run setup:production` and give that
+business's `sk_live_` key when asked (Enter keeps the one Supabase has), set its
 webhook, and make every school's subaccount again there (a subaccount
 belongs to one business). The app still takes a `sk_test_` key in
 production (the server logs it at start: no real money moves) and refuses

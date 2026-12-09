@@ -3,9 +3,10 @@
  * puts back what every database has: the reference rows, by re-running their
  * migrations (`*_reference_*.sql`, idempotent), so the migration stays their
  * one source; the course catalog (`supabase/seeds/catalog.sql`, written
- * by `npm run catalog:build`) and the notification kinds
- * (`supabase/seeds/notification_kinds.sql`, `npm run notifications:build`),
- * before anything happens that tells someone.
+ * by `npm run catalog:build`), the notification kinds
+ * (`supabase/seeds/notification_kinds.sql`, `npm run notifications:build`)
+ * and the stand-in Paystack's banks (as `local_demo.sql` has them), before
+ * anything happens that tells someone.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -30,5 +31,10 @@ export async function resetDatabase(root: string) {
       readFileSync(join(root, "supabase", "seeds", file), "utf8"),
     );
   }
+  // The stand-in Paystack's banks (e2e/support/fake-paystack.ts, GET /bank).
+  await sql`
+    insert into public.paystack_banks (code, name)
+    values ('68', 'Equity Bank'), ('01', 'KCB Bank')
+    on conflict (code) do update set name = excluded.name`;
   return reference;
 }

@@ -11,14 +11,15 @@ import { createHmac } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { action as webhook } from "~/routes/api/webhooks.paystack";
 import { action as passAction, loader as passLoader } from "~/routes/pass";
 import { loader as doneLoader } from "~/routes/pass-done";
 
 import { seededBranchId, serviceClient } from "../db/helpers";
 import { withSchools } from "../support/pass-page";
-import { answerAsPaymentsFunction } from "../support/payments-function";
-import { setTestEnv } from "../support/set-test-env";
+import {
+  answerAsPaymentsFunction,
+  postPaystackWebhook,
+} from "../support/payments-function";
 import { TEST_PAYSTACK } from "../support/test-env";
 import {
   doneOf,
@@ -32,7 +33,6 @@ import {
 } from "./harness";
 
 const SECRET = "sk_test_routes123";
-setTestEnv({ PAYSTACK_SECRET_KEY: SECRET });
 
 /** What the stub says when asked to verify a reference. */
 const verdicts = new Map<string, { status: string; amount: number }>();
@@ -118,6 +118,14 @@ beforeAll(() => {
 afterAll(() => {
   vi.unstubAllGlobals();
 });
+
+/** Paystack's webhook, posted to the Edge Function `payments` (/webhook). */
+const webhook = async ({ request }: { request: Request }) =>
+  postPaystackWebhook(
+    await request.text(),
+    request.headers.get("x-paystack-signature"),
+    { secretKey: SECRET, base: TEST_PAYSTACK },
+  );
 
 const signed = (body: string, key = SECRET) =>
   new Request("http://localhost/api/webhooks/paystack", {

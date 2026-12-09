@@ -384,13 +384,14 @@ missing backticked path, a broken link or an em dash in the docs.
   (`school_student_links.branch_choice`: `picked`/`assigned`, cleared by a
   move). `/pass` (offers, "you already have a pass",
   renewals, `rejoin`), `/pass/done`,
-  Paystack's webhook and the return page's check are Supabase's (owner,
-  2026-12-09: the Edge Function `payments`, `/webhook` signature-gated and
-  `/confirm` with the learner's session; `/api/webhooks/paystack` only
-  hands events over for one release), the dashboard's Passes tab, the
-  console's Payments page (every payment, month totals, banks to check). Env:
-  `PAYSTACK_SECRET_KEY` (it also signs the webhooks; Paystack has no
-  webhook secret; the function holds its own copy). Payments are mocked
+  every Paystack call is Supabase's (owner, 2026-12-09: the Edge Function
+  `payments`; `/webhook` signature-gated, `/confirm`, `/checkout`,
+  `/bank-request`, `/bank-set`, `/bank-review`, `/refund` with the caller's
+  session, from `app/database/billing/paystack-changes.ts`; the bank list in
+  `paystack_banks`, refreshed daily), the dashboard's Passes tab, the
+  console's Payments page (every payment, month totals, banks to check).
+  `PAYSTACK_SECRET_KEY` is a Supabase project secret only, never in Vercel
+  (it also signs the webhooks; Paystack has no webhook secret). Payments are mocked
   locally (owner, 2026-12-05): `npm run dev` starts the one stand-in
   Paystack (`e2e/support/fake-paystack.ts`, 5751, shared with the e2e and
   the local function) beside the app; production takes real money on the `sk_live_` key of

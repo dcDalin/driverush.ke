@@ -278,12 +278,16 @@ The order is bank first, then price:
 
 1. **The owner sends the bank** from `/school/:schoolId/passes/bank`
    (`app/routes/school/pass-bank.tsx`, `request-bank`, `RequestBankSchema`).
-   `schoolAction` checks the caller owns the school (`canManageSchool`),
-   refuses a second bank while one waits (`bankWaiting`), makes a Paystack
-   subaccount (`makeSubaccount`, `app/lib/payments/subaccounts.server.ts`) and
-   records it with the service role through `requestSchoolBank`
-   (`app/database/billing/bank.server.ts`), which is `school_request_bank`
-   (`supabase/schemas/billing/functions/school_passes.sql`). The first
+   `schoolAction` checks the caller owns the school (`canManageSchool`) and
+   hands the bank to Supabase (`sendSchoolBank`,
+   `app/database/billing/paystack-changes.ts`): the Edge Function `payments`
+   (`/bank-request`, `supabase/functions/payments/changes.ts`, owner
+   2026-12-09) checks the owner again as the caller, refuses a second bank
+   while one waits, makes the Paystack subaccount, labels it from
+   `public.paystack_banks` and records it with the service role through
+   `school_request_bank`
+   (`supabase/schemas/billing/functions/school_passes.sql`), which checks
+   the owner once more; the bank it replaced is switched off at Paystack. The first
    request also creates the school's `school_payment_settings` row: a code
    made from the slug (`private.new_pass_code`: its first ten letters and digits, so UPENDODRIV) and a starting
    price. The audit row (`bank_sent`) tells every staff member through the
@@ -433,8 +437,10 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    `app/database/learner/tracks.ts`). On the track where a pass runs there
    is no Pay button: "runs to <date>, you can renew from that day" (one pass
    at a time, owner 2026-12-06).
-2. **The checkout starts in the database.** The action calls `beginCheckout`
-   (`app/lib/payments/pass-flow.server.ts`), whose `startPassCheckout` is
+2. **The checkout starts in the database.** The action calls `startCheckout`
+   (`app/database/billing/paystack-changes.ts`), which asks the Edge
+   Function `payments` (`/checkout`, `supabase/functions/payments/changes.ts`,
+   owner 2026-12-09) with the learner's session; it calls
    `start_pass_checkout(p_plan_code, p_school_code, p_branch_id, p_link_id)`
    (`supabase/schemas/billing/functions/passes.sql`): a school pass needs the
    learner's own invite or enrolment (`p_link_id`; `bad_invite` otherwise)
@@ -464,8 +470,8 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    pass costs `private.current_price`: a live offer, else the list price. A try of the last 30 minutes still waiting is answered again;
    otherwise a new `dr_` reference, at most `private.checkout_hourly_cap()`
    an hour.
-3. **Paystack with the split.** `initializeTransaction`
-   (`app/lib/payments/paystack.server.ts`) sends the school's subaccount,
+3. **Paystack with the split.** The function's `initializeTransaction`
+   (`supabase/functions/_shared/paystack/client.ts`) sends the school's subaccount,
    `transaction_charge` (DriveRush's cut in KES from checkout: KES 175 on a
    KES 700 price at the usual 25%; with a self-enrolment fee, the cut plus
    KES 194 of the fee, the other KES 6 left with the school for Paystack's

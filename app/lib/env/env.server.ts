@@ -18,13 +18,6 @@ export function initEnv(
   source: Record<string, string | undefined> = process.env,
 ): ServerEnv {
   cached = parseServerEnv(source);
-  if (
-    cached.APP_ENV === "production" &&
-    cached.PAYSTACK_SECRET_KEY.startsWith("sk_test_")
-  )
-    console.warn(
-      "Paystack is in test mode: no real money moves until PAYSTACK_SECRET_KEY is the sk_live_ key.",
-    );
   globalThis.ENV = pickClientEnv(cached);
   return cached;
 }

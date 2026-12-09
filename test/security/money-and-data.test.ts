@@ -16,7 +16,6 @@ import { crc32, deflateSync } from "node:zlib";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { action as webhook } from "~/routes/api/webhooks.paystack";
 import { action as passAction } from "~/routes/pass";
 import { loader as doneLoader } from "~/routes/pass-done";
 
@@ -29,6 +28,8 @@ import {
   run,
   signInCookies,
 } from "../routes/harness";
+import { postPaystackWebhook } from "../support/payments-function";
+import { TEST_PAYSTACK } from "../support/test-env";
 import {
   makeAccount,
   newSchool,
@@ -60,6 +61,14 @@ const signed = (body: string, key = SECRET) =>
         .digest("hex"),
     },
   });
+
+/** Paystack's webhook, posted to the Edge Function `payments` (/webhook). */
+const webhook = async ({ request }: { request: Request }) =>
+  postPaystackWebhook(
+    await request.text(),
+    request.headers.get("x-paystack-signature"),
+    { secretKey: SECRET, base: TEST_PAYSTACK },
+  );
 
 const hook = (request: Request) =>
   run(() => webhook(routeArgs({ request, params: {} }) as never));

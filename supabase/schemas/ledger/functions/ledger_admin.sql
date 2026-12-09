@@ -158,7 +158,7 @@ $$;
 --
 -- Access:  authenticated (DriveRush su)
 -- Guard:   su (private.is_su)
--- Callers: DriveRush console's Refund (session), then Paystack
+-- Callers: Edge Function payments (/refund, as the console's su), then Paystack
 create or replace function private.admin_refund_reference(p_payment_id uuid)
 returns text
 language plpgsql

@@ -8,7 +8,11 @@
  */
 import { isSuRole } from "~/database/auth/roles";
 import { setSchoolDeal } from "~/database/billing/deals";
-import { reviewBank, setSchoolPayments } from "~/database/billing/school";
+import {
+  decideSchoolBank,
+  setSchoolBank,
+} from "~/database/billing/paystack-changes";
+import { setSchoolPayments } from "~/database/billing/school";
 import * as consoleDb from "~/database/console/mutations";
 import {
   findAccountIdByEmail,
@@ -34,10 +38,6 @@ import {
 import { validateForm } from "~/lib/forms/validate-form.server";
 import { ledgerAction } from "~/lib/ledger/action.server";
 import { sendDealNotice } from "~/lib/payments/deal-notice.server";
-import {
-  makeSubaccount,
-  switchOffSubaccount,
-} from "~/lib/payments/subaccounts.server";
 import { emailHeldInvites, notSentProperly } from "~/lib/school/action.server";
 import { afterResponse } from "~/lib/server/after-response.server";
 import {
@@ -223,23 +223,14 @@ export async function consoleAction(
       SetUpPaymentsSchema,
     );
     if (errors || !v) return invalid(errors);
-    const made = await makeSubaccount(v);
-    if (!made.ok) {
-      return dataWithError({ ok: false as const }, made.message, {
-        status: 400,
-        headers,
-      });
-    }
-    const result = await setSchoolPayments(supabase, {
-      schoolId: v.schoolId,
-      code: v.code,
-      subaccountCode: made.code,
-      bankLabel: made.label,
-      accountName: v.accountName,
-    });
-    await switchOffSubaccount(result.error ? made.code : result.data);
     return reply(
-      result,
+      await setSchoolBank(supabase, {
+        schoolId: v.schoolId,
+        code: v.code,
+        bankCode: v.bankCode,
+        accountNumber: v.accountNumber,
+        accountName: v.accountName,
+      }),
       "Bank live. The school's learners can pay through it now.",
     );
   }
@@ -298,13 +289,12 @@ export async function consoleAction(
     if (errors || !v) return invalid(errors);
     const approve = v.decision === "approve";
     const before = await getConsoleSchool(supabase, v.schoolId);
-    const result = await reviewBank(supabase, {
+    const result = await decideSchoolBank(supabase, {
       schoolId: v.schoolId,
       approve,
       note: v.note || null,
     });
     if (!result.error) {
-      await switchOffSubaccount(result.data);
       const to = before?.ownerEmail;
       const bank = before?.payments?.pending_bank_label;
       if (to && before && bank) {
