@@ -17,6 +17,7 @@ import { loader as doneLoader } from "~/routes/pass-done";
 
 import { seededBranchId, serviceClient } from "../db/helpers";
 import { withSchools } from "../support/pass-page";
+import { answerAsPaymentsFunction } from "../support/payments-function";
 import { setTestEnv } from "../support/set-test-env";
 import { TEST_PAYSTACK } from "../support/test-env";
 import {
@@ -57,6 +58,11 @@ beforeAll(() => {
     "fetch",
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input instanceof Request ? input.url : input);
+      const fn = answerAsPaymentsFunction(url, init, {
+        secretKey: SECRET,
+        base: TEST_PAYSTACK,
+      });
+      if (fn) return fn;
       if (!url.startsWith(TEST_PAYSTACK)) {
         return realFetch(input, init);
       }

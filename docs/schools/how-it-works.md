@@ -472,13 +472,16 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    fee on it: KES 369, sent as 36900 subunits, on Heltz's KES 700) and
    `bearer: "subaccount"`, so Paystack's fee comes out of the school's share.
    The learner pays by M-PESA or card on Paystack's page.
-4. **Settling.** Paystack calls `/api/webhooks/paystack`
-   (`app/routes/api/webhooks.paystack.ts`; the gate is the signature,
-   `readSignedPaystackEvent` in `app/lib/payments/webhook.server.ts`) and
-   sends the learner back to `/pass/done` (`app/routes/pass-done.tsx`). Both
-   call `confirmPayment`, which asks Paystack (`verifyTransaction`) and then
-   `settlePayment` (`app/database/billing/settle.server.ts`), that is
-   `settle_payment`. It is idempotent, so whichever comes first wins. It
+4. **Settling** is Supabase's (owner, 2026-12-09). Paystack calls the
+   Edge Function `payments` at `/webhook`
+   (`supabase/functions/payments/webhook.ts`; the gate is the signature)
+   and sends the learner back to `/pass/done` (`app/routes/pass-done.tsx`),
+   which asks the same function at `/confirm` with the learner's session
+   (`app/database/billing/confirm.ts`). Both run `confirmPayment`
+   (`supabase/functions/_shared/payments/confirm.ts`), which asks Paystack
+   (`verifyTransaction`) and then `settle_payment`, as the reconcile job
+   does for a webhook that never came. It is idempotent, so whichever
+   comes first wins. It
    marks the payment `succeeded` and adds a pass in
    `learner_subscriptions` for the length fixed at checkout (a calendar
    month, or three) on the learner's track for that school (made now if it

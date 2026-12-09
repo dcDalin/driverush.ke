@@ -127,7 +127,7 @@ root.
 `E2E_SLOWMO` (default 350) and `E2E_TEACH_PAUSE` (default 1600) slow
 `e2e:teach` down further, in milliseconds. Needs the local stack with the
 full demo (`npm run db:seed -- --yes`), and nothing else using ports
-5730, 5738 and 5739. The
+5730 and 5739. The
 matrix of who is covered is in [testing.md](testing.md).
 
 ### Course content and emails

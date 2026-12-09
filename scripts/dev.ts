@@ -4,7 +4,9 @@
  * Paystack itself). The settings are checked first (`app/lib/env/schema.ts`):
  * development must point PAYSTACK_API_BASE at this computer, and the
  * stand-in (`e2e/support/fake-paystack.ts`) is started there, sending its
- * webhooks to APP_ORIGIN, signed with PAYSTACK_SECRET_KEY as Paystack signs.
+ * webhooks to the local Supabase's `payments` function (as Paystack sends
+ * them to the hosted one), signed with PAYSTACK_SECRET_KEY as Paystack
+ * signs. The function holds the same key (supabase/functions/.env).
  *
  * Every argument goes to `react-router dev` (`npm run dev -- --port 5731`).
  */
@@ -34,7 +36,7 @@ children.push(
       ...process.env,
       FAKE_PAYSTACK_PORT: paystack.port,
       PAYSTACK_SECRET_KEY: env.PAYSTACK_SECRET_KEY,
-      APP_WEBHOOK_URL: `${env.APP_ORIGIN}/api/webhooks/paystack`,
+      APP_WEBHOOK_URL: `${env.SUPABASE_URL}/functions/v1/payments/webhook`,
     },
   }),
 );

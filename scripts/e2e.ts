@@ -13,8 +13,9 @@
  *                               arguments: a spec, `-g "renews"`, ...)
  *
  * Each run:
- *   1. checks the test ports are free (5730 the app, 5738 the fake Paystack,
- *      5739 the persona app): an earlier run or `npm run dev` would clash;
+ *   1. checks the test ports are free (5730 the app, 5739 the persona app):
+ *      an earlier run or `npm run dev` would clash (the stand-in Paystack
+ *      on 5751 is shared: `npm run dev`'s is used when it runs);
  *   2. reseeds the local database with the full demo
  *      (`npm run db:seed -- --yes`: reset, the test personas, the demo
  *      schools), as CI does, so every journey starts from the same place;
@@ -40,7 +41,6 @@ if (mode !== "all" && mode !== "tour") {
 
 const PORTS = [
   [5730, "the app (or `npm run dev`)"],
-  [5738, "the fake Paystack"],
   [5739, "the persona app"],
 ] as const;
 

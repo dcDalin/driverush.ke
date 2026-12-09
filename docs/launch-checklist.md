@@ -52,7 +52,8 @@ Production (owner, 2026-12-08). Tick a box by editing this file on GitHub
       day 31 December). Nothing else creates it.
 - [ ] **Paystack**, the "Gonasi" business (1556840), live mode, Settings,
       API Keys and Webhooks: webhook
-      `https://driverush.ke/api/webhooks/paystack`, callback URL
+      `https://uknkeasnhufgbpmxpcss.supabase.co/functions/v1/payments/webhook`
+      (owner, 2026-12-09: Supabase's `payments` function), callback URL
       `https://driverush.ke/pass/done`; the checkout logo is the DriveRush
       icon. Pay once for real (the KES 10 offer): the pass starts once. A
       Starter Business collects at most KES 600,000 without registration
@@ -73,7 +74,7 @@ Production (owner, 2026-12-08). Tick a box by editing this file on GitHub
 - [ ] **DriveRush's own Paystack business** (2142058), once approved:
       delete `PAYSTACK_SECRET_KEY` in Vercel, run
       `npm run setup:production` with its `sk_live_` key, set its webhook
-      (`https://driverush.ke/api/webhooks/paystack`) and callback URL, and
+      (the `payments` function's, as above) and callback URL, and
       make every school's subaccount again there (a subaccount belongs to
       one business).
 

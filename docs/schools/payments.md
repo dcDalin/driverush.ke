@@ -435,7 +435,9 @@ Every setting below is kept in Vercel's Production and written by
      is the DriveRush icon. It is a Starter Business: at most KES 600,000
      without registration documents. A `sk_test_` key still works in
      production (the server logs a warning at start: no real money moves).
-   - Webhook URL: `https://driverush.ke/api/webhooks/paystack`; callback
+   - Webhook URL: `https://uknkeasnhufgbpmxpcss.supabase.co/functions/v1/payments/webhook`
+     (the Edge Function `payments`, owner 2026-12-09; the site's old
+     `/api/webhooks/paystack` hands events to it for one release); callback
      URL: `https://driverush.ke/pass/done` (both live mode).
    - DriveRush's own business (2142058) awaits approval. Once approved:
      delete `PAYSTACK_SECRET_KEY` in Vercel, run `npm run setup:production`
@@ -461,8 +463,7 @@ Every setting below is kept in Vercel's Production and written by
    mocked locally, and production takes real money on the Gonasi
    business's live key). The tests never call Paystack for real (they use
    the stand-in).
-   - With the live key and its webhook at
-     `https://driverush.ke/api/webhooks/paystack`:
+   - With the live key and its webhook at the `payments` function:
      - an owner sends a real bank;
      - staff approve it (the subaccount is made on the Gonasi business);
      - a learner pays through the code by M-PESA or card.

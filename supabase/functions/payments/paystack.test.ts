@@ -3,7 +3,9 @@ import { assertEquals } from "@std/assert";
 import {
   PAYSTACK_API,
   paystackBase,
+  refundProcessed,
   verifySignature,
+  verifyTransaction,
 } from "../_shared/paystack/client.ts";
 
 const SECRET = "sk_test_abc123";
@@ -61,3 +63,70 @@ Deno.test("a stand-in Paystack only on this computer", () => {
   assertEquals(paystackBase("http://evil.example"), PAYSTACK_API);
   assertEquals(paystackBase("not a url"), PAYSTACK_API);
 });
+
+function answering(...bodies: unknown[]) {
+  const asked: string[] = [];
+  const fetch = (input: RequestInfo | URL) => {
+    asked.push(String(input));
+    const body = bodies[Math.min(asked.length - 1, bodies.length - 1)];
+    return Promise.resolve(new Response(JSON.stringify(body)));
+  };
+  return {
+    asked,
+    config: { secretKey: SECRET, base: "http://127.0.0.1:1", fetch },
+  };
+}
+
+const verified = (status: string, extra: Record<string, unknown> = {}) => ({
+  status: true,
+  message: "Verification successful",
+  data: {
+    id: 42,
+    reference: "dr_1",
+    status,
+    amount: 70000,
+    currency: "KES",
+    fees: 1050,
+    channel: "mobile_money",
+    ...extra,
+  },
+});
+
+Deno.test("verify: a successful KES payment, in shillings", async () => {
+  const { asked, config } = answering(verified("success"));
+  const v = await verifyTransaction(config, "dr_1");
+  assertEquals(
+    [v.succeeded, v.amountKes, v.feeKes, v.channel],
+    [true, 700, 10.5, "mobile_money"],
+  );
+  assertEquals(asked, ["http://127.0.0.1:1/transaction/verify/dr_1"]);
+});
+
+Deno.test("verify: an abandoned payment is not paid", async () => {
+  const { config } = answering(verified("abandoned"));
+  assertEquals((await verifyTransaction(config, "dr_1")).succeeded, false);
+});
+
+Deno.test(
+  "refund: only a refund Paystack lists as processed counts",
+  async () => {
+    const done = answering(verified("reversed"), {
+      status: true,
+      message: "Refunds retrieved",
+      data: [{ status: "processed" }],
+    });
+    assertEquals(await refundProcessed(done.config, "dr_1"), true);
+    assertEquals(done.asked[1], "http://127.0.0.1:1/refund?transaction=42");
+
+    const pending = answering(verified("reversed"), {
+      status: true,
+      message: "Refunds retrieved",
+      data: [{ status: "pending" }],
+    });
+    assertEquals(await refundProcessed(pending.config, "dr_1"), false);
+
+    // Paystack's answer is about another payment: not ours to stop.
+    const other = answering(verified("reversed", { reference: "dr_2" }));
+    assertEquals(await refundProcessed(other.config, "dr_1"), false);
+  },
+);

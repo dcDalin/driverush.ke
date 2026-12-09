@@ -35,6 +35,8 @@ export type NotificationEmailsEnv = z.infer<typeof NotificationEmailsEnv>;
 export const PaymentsEnv = z
   .object({
     ...platform,
+    /** Given by the platform: the return page's reads run as the learner. */
+    SUPABASE_ANON_KEY: z.string().min(20),
     PAYSTACK_SECRET_KEY: z.string().regex(/^sk_(test|live)_\w+$/),
     PAYMENT_JOBS_SECRET: z.string().min(16),
     PAYSTACK_API_BASE: z.url().optional(),

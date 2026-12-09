@@ -113,7 +113,9 @@ live too.
 **Payments.** Production takes real money (owner, 2026-12-08) on the live
 key (`sk_live_`) of the owner's other Paystack business, "Gonasi"
 (business 1556840), already approved and handed over to DriveRush. Its
-live webhook is `https://driverush.ke/api/webhooks/paystack`, its live
+live webhook is `https://uknkeasnhufgbpmxpcss.supabase.co/functions/v1/payments/webhook` (the Edge Function `payments`, owner
+2026-12-09; `https://driverush.ke/api/webhooks/paystack` only hands an
+event over to it, for one release while the dashboard moves), its live
 callback URL `https://driverush.ke/pass/done`, its checkout logo the
 DriveRush icon, and a trading-name change to "DriveRush" is in Paystack's
 review. It is a Starter Business: it collects at most KES 600,000 without

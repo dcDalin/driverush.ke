@@ -83,7 +83,7 @@ const FAKE = PERSONAS_ENV.PAYSTACK_API_BASE;
  * Runs a payment job now, as the database's jobs do (pg_cron, then the Edge
  * Function `payments`), so a spec need not wait for the schedule. The
  * secret is the local stack's (supabase/functions/.env); the function asks
- * the stand-in Paystack on 5738.
+ * the one stand-in Paystack (5751).
  */
 export function runPaymentJobs(task: "daily"): Promise<DailyResult>;
 export function runPaymentJobs(task: "reconcile"): Promise<ReconcileResult>;

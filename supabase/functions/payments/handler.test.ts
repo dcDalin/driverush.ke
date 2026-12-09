@@ -1,6 +1,8 @@
 import { assertEquals } from "@std/assert";
 
 import {
+  type ConfirmRequest,
+  ConfirmResult,
   JobsResult,
   type JobsRequest,
   Refusal,
@@ -11,7 +13,21 @@ const SECRET = "a-long-enough-jobs-secret";
 
 function fakes() {
   const asked: JobsRequest[] = [];
+  const hooks: string[] = [];
+  const confirms: Array<{ token: string; request: ConfirmRequest }> = [];
   const deps: Deps = {
+    webhook: (raw) => {
+      hooks.push(raw);
+      return Promise.resolve(200);
+    },
+    confirm: (token, request) => {
+      confirms.push({ token, request });
+      if (token === "refused") return Promise.resolve("unauthorised");
+      if (request.reference === "dr_not_mine") {
+        return Promise.resolve("not_found");
+      }
+      return Promise.resolve({ outcome: "paid" });
+    },
     jobsSecret: SECRET,
     jobs: (job) => {
       asked.push(job);
@@ -29,7 +45,7 @@ function fakes() {
       );
     },
   };
-  return { deps, asked };
+  return { deps, asked, hooks, confirms };
 }
 
 const post = (body: string, secret = SECRET, path = "/payments/jobs") =>
@@ -94,4 +110,76 @@ Deno.test("jobs: runs the task asked for and answers its result", async () => {
   const body = JobsResult.parse(await res.json());
   assertEquals(body.task, "reconcile");
   assertEquals(asked, [{ task: "reconcile" }]);
+});
+
+Deno.test(
+  "webhook: hands the raw body over and answers its status",
+  async () => {
+    const { deps, hooks } = fakes();
+    const res = await handle(
+      new Request("http://x/payments/webhook", {
+        method: "POST",
+        body: "{raw}",
+      }),
+      deps,
+    );
+    assertEquals(res.status, 200);
+    assertEquals(await res.text(), "");
+    assertEquals(hooks, ["{raw}"]);
+    const get = await handle(new Request("http://x/payments/webhook"), deps);
+    assertEquals(get.status, 405);
+  },
+);
+
+const confirmPost = (body: string, token?: string) =>
+  new Request("http://x/payments/confirm", {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body,
+  });
+
+Deno.test(
+  "confirm: the learner's payment, asked with their session",
+  async () => {
+    const { deps, confirms } = fakes();
+    const res = await handle(
+      confirmPost('{"reference":"dr_mine1"}', "jwt"),
+      deps,
+    );
+    assertEquals(res.status, 200);
+    assertEquals(ConfirmResult.parse(await res.json()), { outcome: "paid" });
+    assertEquals(confirms, [
+      { token: "jwt", request: { reference: "dr_mine1" } },
+    ]);
+  },
+);
+
+Deno.test("confirm: no session, a refused one, or not theirs", async () => {
+  const { deps } = fakes();
+  const none = await handle(confirmPost('{"reference":"dr_a1"}'), deps);
+  assertEquals(none.status, 401);
+  const refused = await handle(
+    confirmPost('{"reference":"dr_a1"}', "refused"),
+    deps,
+  );
+  assertEquals(refused.status, 401);
+  const other = await handle(
+    confirmPost('{"reference":"dr_not_mine"}', "jwt"),
+    deps,
+  );
+  assertEquals(other.status, 404);
+});
+
+Deno.test("confirm: only one of our references", async () => {
+  const { deps, confirms } = fakes();
+  for (const body of [
+    '{"reference":"T123"}',
+    '{"reference":"dr_a;b"}',
+    "{}",
+    '{"reference":"dr_a","x":1}',
+  ]) {
+    const res = await handle(confirmPost(body, "jwt"), deps);
+    assertEquals(res.status, 400, body);
+  }
+  assertEquals(confirms, []);
 });

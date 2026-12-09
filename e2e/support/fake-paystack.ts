@@ -14,7 +14,8 @@
  *   GET  /settlement, GET /settlement/:id/transactions
  *
  * The checkout page has Pay and Cancel. Pay marks the payment a success,
- * posts a `charge.success` webhook to the app, signed as Paystack signs
+ * posts a `charge.success` webhook to the local Supabase's `payments`
+ * function (as Paystack posts to the hosted one), signed as Paystack signs
  * (`x-paystack-signature`, with the secret key), then sends the browser to the
  * callback URL, as Paystack does. A split that is not DriveRush's (a
  * subaccount, a flat charge below the total, `bearer: subaccount`) is
@@ -24,7 +25,8 @@
  * main account, each school's share (less the fee) to its subaccount.
  *
  * Run: `npx tsx e2e/support/fake-paystack.ts` (port FAKE_PAYSTACK_PORT,
- * 5738; the app's webhook at APP_WEBHOOK_URL).
+ * 5751; the webhook at APP_WEBHOOK_URL). One runs on this computer, for
+ * `npm run dev` and the e2e alike, because the local function asks it too.
  */
 import { createHmac } from "node:crypto";
 import {
@@ -33,10 +35,11 @@ import {
   type ServerResponse,
 } from "node:http";
 
-const PORT = Number(process.env.FAKE_PAYSTACK_PORT ?? 5738);
-const SECRET = process.env.PAYSTACK_SECRET_KEY ?? "sk_test_e2e_fake";
+const PORT = Number(process.env.FAKE_PAYSTACK_PORT ?? 5751);
+const SECRET = process.env.PAYSTACK_SECRET_KEY ?? "sk_test_local_dev";
 const WEBHOOK =
-  process.env.APP_WEBHOOK_URL ?? "http://localhost:5739/api/webhooks/paystack";
+  process.env.APP_WEBHOOK_URL ??
+  "http://127.0.0.1:54721/functions/v1/payments/webhook";
 const FEE_RATE = 0.015;
 
 type Transaction = {
