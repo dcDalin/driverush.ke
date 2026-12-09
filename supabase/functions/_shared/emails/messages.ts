@@ -231,6 +231,12 @@ export function studentEmail({
       label: `Join ${school}`,
       href: `${origin}/pass?invite=${linkId}`,
     },
+    // The help centre's guide for learners (owner, 2026-12-09).
+    aside: {
+      text: "Not sure how? Our guide walks you through each step.",
+      label: "How to join your school",
+      href: `${origin}${HELP_PATH}/how-your-students-join`,
+    },
   });
 }
 

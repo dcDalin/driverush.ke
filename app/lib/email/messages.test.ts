@@ -82,6 +82,19 @@ describe("email messages", () => {
     expect(m.text).toContain("https://driverush.ke/pass?invite=link-1");
   });
 
+  it("points a student at the help centre's guide to joining", () => {
+    const m = studentEmail({
+      school: "Heltz",
+      branch: null,
+      linkId: "link-1",
+      origin: "https://driverush.ke",
+    });
+    const guide = "https://driverush.ke/help/how-your-students-join";
+    expect(m.html).toContain(`href="${guide}"`);
+    expect(m.html).toContain("How to join your school");
+    expect(m.text).toContain(`How to join your school: ${guide}`);
+  });
+
   it("escapes school names in the HTML", () => {
     const m = bankDecisionEmail({
       school: "A&B <Drivers>",
