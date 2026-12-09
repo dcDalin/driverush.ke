@@ -18,7 +18,6 @@ import {
   signInCookies,
 } from "../routes/harness";
 import { answerAsPaymentsFunction } from "../support/payments-function";
-import { setTestEnv } from "../support/set-test-env";
 import { TEST_PAYSTACK } from "../support/test-env";
 
 export const SECRET = "sk_test_security123";
@@ -52,7 +51,6 @@ export function rawPost(
   });
 }
 
-export type SentEmail = { to: string; subject: string; html: string };
 export type PaystackVerdict = {
   status: string;
   amount: number;
@@ -64,8 +62,6 @@ export type PaystackVerdict = {
  * goes through. Each test file calls this once in `beforeAll`.
  */
 export function stubNetwork() {
-  setTestEnv({ MAILPIT_URL: "http://mailpit.stub" });
-  const emails: SentEmail[] = [];
   const initialized: Record<string, unknown>[] = [];
   const verdicts = new Map<string, PaystackVerdict>();
   const refunds = new Map<string, { status: string }>();
@@ -88,19 +84,6 @@ export function stubNetwork() {
     "fetch",
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input instanceof Request ? input.url : input);
-      if (url.startsWith("http://mailpit.stub")) {
-        const body = JSON.parse(String(init?.body)) as {
-          To: { Email: string }[];
-          Subject: string;
-          HTML: string;
-        };
-        emails.push({
-          to: body.To[0]!.Email,
-          subject: body.Subject,
-          html: body.HTML,
-        });
-        return json({ ID: "stub" });
-      }
       const fn = answerAsPaymentsFunction(url, init, {
         secretKey: SECRET,
         base: TEST_PAYSTACK,
@@ -187,7 +170,7 @@ export function stubNetwork() {
       return json({ status: false, message: `Unstubbed ${path}` }, 404);
     },
   );
-  return { emails, initialized, verdicts, refunds, paystackCalls };
+  return { initialized, verdicts, refunds, paystackCalls };
 }
 
 export const postSchool = (

@@ -27,7 +27,7 @@ import {
 
 import { acceptInvite, serviceClient } from "../db/helpers";
 import { answerAsPaymentsFunction } from "../support/payments-function";
-import { setTestEnv } from "../support/set-test-env";
+import { queuedEmails } from "../support/queued-emails";
 import { TEST_PAYSTACK } from "../support/test-env";
 import {
   consoleArgs,
@@ -41,10 +41,7 @@ import {
   signInCookies,
 } from "./harness";
 
-setTestEnv({ MAILPIT_URL: "http://mailpit.stub" });
-
 const realFetch = globalThis.fetch;
-const emails: { to: string; subject: string; text: string }[] = [];
 const switchedOff: string[] = [];
 let made = 0;
 
@@ -60,19 +57,6 @@ beforeAll(() => {
     "fetch",
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input instanceof Request ? input.url : input);
-      if (url.startsWith("http://mailpit.stub")) {
-        const body = JSON.parse(String(init?.body)) as {
-          To: { Email: string }[];
-          Subject: string;
-          Text?: string;
-        };
-        emails.push({
-          to: body.To[0]!.Email,
-          subject: body.Subject,
-          text: body.Text ?? "",
-        });
-        return json({ ID: "x" });
-      }
       const fn = answerAsPaymentsFunction(url, init);
       if (fn) return fn;
       if (!url.startsWith(TEST_PAYSTACK)) {
@@ -114,7 +98,8 @@ afterAll(() => {
   vi.unstubAllGlobals();
 });
 
-const sent = (to: string) => emails.filter((e) => e.to === to);
+// The emails the database queued to one address (Supabase sends them).
+const sent = (to: string) => queuedEmails(to);
 
 describe("a school end to end", () => {
   const slug = `journey-${crypto.randomUUID().slice(0, 6)}`;
@@ -198,7 +183,7 @@ describe("a school end to end", () => {
     });
     expect(handed.data.ok).toBe(true);
     // The invite, and the school's deal with DriveRush (owner, 2026-12-03).
-    expect(sent(owner.email).map((e) => e.subject)).toEqual([
+    expect((await sent(owner.email)).map((e) => e.subject)).toEqual([
       "Run Journey Driving School on DriveRush: accept your invite",
       "Your agreement with DriveRush: 25% of each pass",
     ]);
@@ -226,7 +211,7 @@ describe("a school end to end", () => {
       branchIds: [branchId],
     });
     expect(added.data.ok).toBe(true);
-    expect(sent(admin.email)[0]?.subject).toBe(
+    expect((await sent(admin.email))[0]?.subject).toBe(
       "Journey Driving School invites you to be an admin on DriveRush",
     );
     // An account already, and still an invite they accept.
@@ -245,7 +230,7 @@ describe("a school end to end", () => {
       branchId,
     });
     expect(added.data.ok).toBe(true);
-    expect(sent(student)).toHaveLength(1);
+    expect(await sent(student)).toHaveLength(1);
     const linkId = (await loadSchool(adminCookie)).data.students[0].id;
     // An inline action: plain values, as useInlineAction posts them.
     const resend = () =>
@@ -266,7 +251,7 @@ describe("a school end to end", () => {
     const tooSoon = await resend();
     expect(tooSoon.data.ok).toBe(false);
     expect(await flashOf(tooSoon.headers)).toMatch(/Wait 10 minutes/);
-    expect(sent(student)).toHaveLength(1);
+    expect(await sent(student)).toHaveLength(1);
 
     // Ten minutes later (and lapsed): sent, renewed for 30 days.
     await serviceClient()
@@ -281,7 +266,7 @@ describe("a school end to end", () => {
     );
     const again = await resend();
     expect(again.data.ok).toBe(true);
-    expect(sent(student)).toHaveLength(2);
+    expect(await sent(student)).toHaveLength(2);
     const row = (await loadSchool(adminCookie)).data.students[0];
     expect(row.inviteExpired).toBe(false);
     expect(row.sentCount).toBe(2);
@@ -334,7 +319,7 @@ describe("a school end to end", () => {
     const info = (await loadSchool(ownerCookie)).data.passInfo;
     expect(info.ready).toBe(true);
     expect(info.bank_label).toBe("Equity Bank ••6789");
-    expect(sent(owner.email).at(-1)?.subject).toBe(
+    expect((await sent(owner.email)).at(-1)?.subject).toBe(
       "Journey Driving School can take payments now",
     );
   });
@@ -464,7 +449,7 @@ describe("a school set up for its owner by DriveRush", () => {
       branchIds: [branch.data!.id],
     });
     expect(added.data.ok).toBe(true);
-    expect(sent(adminEmail)).toEqual([]);
+    expect(await sent(adminEmail)).toEqual([]);
   });
 
   it("staff may not add its students", async () => {
@@ -500,10 +485,10 @@ describe("a school set up for its owner by DriveRush", () => {
       ),
     );
     expect(handed.data.ok).toBe(true);
-    expect(sent(adminEmail).map((e) => e.subject)).toEqual([
+    expect((await sent(adminEmail)).map((e) => e.subject)).toEqual([
       "Held Driving School invites you to be an admin on DriveRush",
     ]);
-    const [toOwner] = sent(ownerEmail);
+    const [toOwner] = await sent(ownerEmail);
     expect(toOwner?.subject).toBe(
       "Run Held Driving School on DriveRush: accept your invite",
     );

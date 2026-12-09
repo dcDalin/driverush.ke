@@ -13,7 +13,8 @@ import { SITE } from "~/lib/site";
 export const INVITE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 export const INVITE_CODE_LENGTH = 8;
 /** The free days an inviter earns when a friend buys a pass. */
-export const REWARD_DAYS = 7;
+export { REWARD_DAYS } from "~shared/invite-days.ts";
+import { REWARD_DAYS } from "~shared/invite-days.ts";
 /** How long after sign-up a friend's invite may still be recorded. */
 export const CLAIM_HOURS = 24;
 

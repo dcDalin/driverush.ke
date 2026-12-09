@@ -80,7 +80,7 @@ export async function loader({
 
 export async function action({ request }: Route.ActionArgs) {
   const staff = await requireStaff(request);
-  return consoleAction(staff, await request.formData(), request);
+  return consoleAction(staff, await request.formData());
 }
 
 type JournalPage = Awaited<ReturnType<typeof listJournal>>;

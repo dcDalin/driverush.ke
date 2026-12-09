@@ -1,16 +1,19 @@
 /**
- * Edge Function `notification-emails` (owner, 2026-11-30): sends the
- * notification emails waiting in the queue. pg_cron calls it every minute,
- * only when something waits (private.kick_notification_emails), with a
- * bearer secret from Vault; `verify_jwt = false` in supabase/config.toml,
- * since the secret is the gate. The work is in handler.ts.
+ * Edge Function `notification-emails` (owner, 2026-11-30): sends every
+ * email DriveRush sends itself, the notification emails and (2026-12-09)
+ * the invites, hand-overs, deals, bank decisions and welcomes the database
+ * queues. pg_cron calls it every minute when something waits
+ * (private.kick_notification_emails), and a change that queues an email
+ * wakes it once it commits (private.queue_email), with a bearer secret from
+ * Vault; `verify_jwt = false` in supabase/config.toml, since the secret is
+ * the gate. The work is in handler.ts.
  */
 import { createClient } from "@supabase/supabase-js";
 
 import type { Database } from "../_shared/database.types.ts";
 import { NotificationEmailsEnv, readEnv } from "../_shared/deno/env.ts";
 import { sendEmail } from "../_shared/send-email.ts";
-import { type Claimed, handle } from "./handler.ts";
+import { type Claimed, type ClaimedOutbound, handle } from "./handler.ts";
 
 const settings = readEnv(NotificationEmailsEnv, Deno.env.toObject());
 
@@ -47,6 +50,21 @@ Deno.serve((request) => {
         p_state: state,
       });
       if (error) console.error(`[notification-emails] ack: ${error.message}`);
+    },
+    claimOutbound: async (batch) => {
+      const { data, error } = await db.rpc("claim_outbound_emails", {
+        p_batch: batch,
+      });
+      if (error) throw new Error(error.message);
+      return (data ?? []) as ClaimedOutbound[];
+    },
+    ackOutbound: async (msgId, emailId, state) => {
+      const { error } = await db.rpc("ack_outbound_email", {
+        p_msg_id: msgId,
+        p_email_id: emailId,
+        p_state: state,
+      });
+      if (error) console.error(`[emails] ack: ${error.message}`);
     },
     send: (email) =>
       sendEmail(email, {

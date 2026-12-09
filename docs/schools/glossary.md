@@ -151,7 +151,7 @@ how much) are left out on purpose: they live in
   emailed; for a live school it is a change of owner.
   [How it works](how-it-works.md).
 - **Held invite:** An admin invite staff added while the school is in set-up.
-  Nobody is emailed until the hand-over (`emailHeldInvites`).
+  Nobody is emailed until the hand-over (`admin_hand_over_school` queues their invites).
 - **Hi and lo (wraps):** The two sizes of each car's paint in a livery. The
   board picks by quality tier; the line-up always wears lo.
   [Media](media.md#graphics-memory).

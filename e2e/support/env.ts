@@ -35,7 +35,6 @@ function serverEnv(port: number) {
   return {
     ...shared,
     APP_ORIGIN: `http://localhost:${port}`,
-    MAILPIT_URL: process.env.MAILPIT_URL ?? shared.MAILPIT_URL,
   };
 }
 

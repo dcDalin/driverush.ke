@@ -146,11 +146,11 @@ set by DriveRush staff for that school (`supabase/schemas/billing/`:
   sum in `cutOf` (`supabase/functions/_shared/emails/deal-words.ts`), kept
   equal by `test/db/deal-cut.test.ts`.
 - **Told to the owner.** The audit row (`deal_set`) tells the owner on the
-  bell (`deal_changed`). The console emails the owner the DealNotice with
-  the agreement as a PDF (`sendDealNotice`, `app/lib/payments/deal-notice.server.ts`)
-  when a school is created with its owner's email, at every hand-over, and
-  on every change (a school in set-up gets its newest deal at the hand-over),
-  then marks it sent (`admin_mark_deal_notified`).
+  bell (`deal_changed`). The database queues the DealNotice with the
+  agreement as a PDF (`deal_notice`, `private.email_deal_notice`) when a
+  school is created with its owner's email, at every hand-over, and on every
+  change (a school in set-up gets its newest deal at the hand-over); the
+  email function marks it sent once it went (`notified_at`).
 - **Read on the dashboard.** `/school/:schoolId/agreement` (owner and admins;
   in the owner's menu, linked from Passes): the deal in force in plain
   words, one set to start later, every deal before it, "I've read this" for
@@ -162,7 +162,9 @@ set by DriveRush staff for that school (`supabase/schemas/billing/`:
   (`deal_ending`) and every staff member (`deal_ending_staff`) once, within
   30 days of the end of the school's latest deal.
 - **The PDF** is made on the server with no library
-  (`app/lib/pdf/simple-pdf.ts`: A4, the PDF's own Helvetica, wrapped text):
+  (`supabase/functions/_shared/pdf/simple-pdf.ts`: A4, the PDF's own
+  Helvetica, wrapped text; the email function and the site's
+  `agreement.pdf` share it):
   one page of text needs nothing heavier.
 
 ## Self-enrolment (owner, 2026-12-05)
@@ -363,7 +365,7 @@ amount. **Check the first live payout against the bank statement.**
 A school is not taking payments until it has a live bank. Its set-up
 checklist in the console says so.
 
-## Emails (`app/lib/email/`)
+## Emails (`supabase/functions/_shared/emails/`)
 
 | Who gets it | When                                                               |
 | ----------- | ------------------------------------------------------------------ |
@@ -392,16 +394,13 @@ ending (`deal_ending`, `deal_ending_staff`). The bank decision's own kinds
 (`bank_approved`, `bank_refused`) have their email off by default, since
 the email above says more. See [notifications](../notifications.md).
 
-How they are sent:
-
-- **`RESEND_API_KEY`:** Resend, from `EMAIL_FROM`, which must be on a domain
-  verified in Resend.
-- **No key, `MAILPIT_URL` set:** the local Mailpit (http://127.0.0.1:54724),
-  next to the sign-in codes.
-- **Neither:** nothing is sent; the server logs one line.
-
-A failed email never undoes the change: the person also finds everything in
-the app.
+How they are sent (owner, 2026-12-09): the database function that makes the
+change queues the email in the same transaction, and the Edge Function
+`notification-emails` sends it seconds later
+([../notifications.md](../notifications.md#driverushs-own-emails)), through
+Resend live (its `RESEND_API_KEY` and `EMAIL_FROM`, on a domain verified in
+Resend) and the local Mailpit (http://127.0.0.1:54724) locally. A failed
+send is tried again, and never undoes the change.
 
 ## Live dashboards (realtime)
 
@@ -449,9 +448,10 @@ asked each run, Enter keeps Supabase's).
    - Channels: M-PESA and card.
 2. **Resend.**
    - Verify the sending domain (driverush.ke).
-   - `RESEND_API_KEY` and `EMAIL_FROM`, and `EMAIL_TOKEN_SECRET` (the same
-     value the notification emails' Edge Function signs with). Setup gives
-     the Edge Function its own copies.
+   - `RESEND_API_KEY` and `EMAIL_FROM` are the email function's alone, as
+     Supabase project secrets (the site sends no email; setup asks the key
+     each run, Enter keeps Supabase's). `EMAIL_TOKEN_SECRET` is in both
+     (the function signs stop links, the site checks them).
 3. **The site and the jobs.**
    - `APP_ORIGIN=https://driverush.ke`: every link in an email and
      Paystack's return address use it, never the request's Host. It is

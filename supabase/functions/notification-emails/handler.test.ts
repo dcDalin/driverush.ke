@@ -2,7 +2,12 @@ import { assertEquals, assertStringIncludes } from "@std/assert";
 
 import { readStopToken } from "../_shared/email-token.ts";
 import type { Email } from "../_shared/send-email.ts";
-import { type Claimed, type Deps, handle } from "./handler.ts";
+import {
+  type Claimed,
+  type ClaimedOutbound,
+  type Deps,
+  handle,
+} from "./handler.ts";
 
 const SECRET = "a-long-enough-bearer-secret";
 const TOKEN_SECRET = "a-token-secret-that-is-long-enough-1234";
@@ -19,9 +24,22 @@ const row: Claimed = {
   path: "/school/abc/students/def",
 };
 
+const invite: ClaimedOutbound = {
+  msg_id: 9,
+  email_id: "5b1f0c3e-2d4a-4c8e-9f7a-1e2d3c4b5a69",
+  kind: "student_invite",
+  to_email: "wanjiru@learner.test",
+  params: {
+    school: "Heltz Driving Academy",
+    branch: "Westlands",
+    linkId: "8c2e1d4f-3b5a-4d9e-8a7b-2f3e4d5c6b7a",
+  },
+};
+
 function fakes(over: Partial<Deps> = {}) {
   const sent: Email[] = [];
   const acks: [number, string, string][] = [];
+  const outboundAcks: [number, string, string][] = [];
   const deps: Deps = {
     secret: SECRET,
     tokenSecret: TOKEN_SECRET,
@@ -31,6 +49,11 @@ function fakes(over: Partial<Deps> = {}) {
       acks.push([msgId, id, state]);
       return Promise.resolve();
     },
+    claimOutbound: () => Promise.resolve([]),
+    ackOutbound: (msgId, id, state) => {
+      outboundAcks.push([msgId, id, state]);
+      return Promise.resolve();
+    },
     send: (email) => {
       sent.push(email);
       return Promise.resolve({ sent: true, via: "mailpit" });
@@ -38,7 +61,7 @@ function fakes(over: Partial<Deps> = {}) {
     pauseMs: 0,
     ...over,
   };
-  return { deps, sent, acks };
+  return { deps, sent, acks, outboundAcks };
 }
 
 const post = (body = "", secret = SECRET) =>
@@ -172,4 +195,71 @@ Deno.test("paces its sends under the provider's rate limit", async () => {
   await handle(post(), deps);
   // Two pauses between three sends.
   assertEquals(Date.now() - start >= 80, true);
+});
+
+Deno.test("sends DriveRush's own emails the database queued", async () => {
+  const { deps, sent, outboundAcks } = fakes({
+    claim: () => Promise.resolve([]),
+    claimOutbound: () => Promise.resolve([invite]),
+  });
+  const res = await handle(post(), deps);
+  assertEquals(await res.json(), { claimed: 1, sent: 1, retry: 0 });
+  assertEquals(sent[0]?.to, "wanjiru@learner.test");
+  assertEquals(
+    sent[0]?.subject,
+    "Heltz Driving Academy added you on DriveRush",
+  );
+  assertStringIncludes(
+    sent[0]?.text ?? "",
+    "https://driverush.ke/pass?invite=8c2e1d4f-3b5a-4d9e-8a7b-2f3e4d5c6b7a",
+  );
+  assertEquals(sent[0]?.idempotencyKey, `outbound/${invite.email_id}`);
+  assertEquals(outboundAcks, [[9, invite.email_id, "sent"]]);
+});
+
+Deno.test(
+  "leaves one whose params do not fit for another try, unsent",
+  async () => {
+    const { deps, sent, outboundAcks } = fakes({
+      claim: () => Promise.resolve([]),
+      claimOutbound: () =>
+        Promise.resolve([{ ...invite, params: { school: "Heltz" } }]),
+    });
+    const res = await handle(post(), deps);
+    assertEquals(await res.json(), { claimed: 1, sent: 0, retry: 1 });
+    assertEquals(sent.length, 0);
+    assertEquals(outboundAcks, [[9, invite.email_id, "retry"]]);
+  },
+);
+
+Deno.test("attaches the agreement to a deal notice", async () => {
+  const { deps, sent } = fakes({
+    claim: () => Promise.resolve([]),
+    claimOutbound: () =>
+      Promise.resolve([
+        {
+          ...invite,
+          kind: "deal_notice",
+          to_email: "owner@heltz.test",
+          params: {
+            school: "Heltz Driving Academy",
+            dealId: "9d3f2e5a-4c6b-4e0f-9b8c-3a4f5e6d7c8b",
+            schoolId: "ae4a3f6b-5d7c-4f1a-ac9d-4b5a6f7e8d9c",
+            slug: "heltz",
+            percent: 25,
+            startsOn: "2026-12-09",
+            endsOn: "2027-06-08",
+            note: null,
+            createdAt: "2026-12-09T08:00:00Z",
+            first: true,
+            minPriceKes: 100,
+            priceKes: 700,
+          },
+        },
+      ]),
+  });
+  await handle(post(), deps);
+  const pdf = sent[0]?.attachments?.[0];
+  assertEquals(pdf?.contentType, "application/pdf");
+  assertStringIncludes(atob(pdf?.contentBase64 ?? "").slice(0, 8), "%PDF");
 });

@@ -24,11 +24,6 @@ import {
   PRICING_INTENTS,
   pricingAction,
 } from "~/lib/console/pricing-action.server";
-import {
-  originOf,
-  tellBankDecision,
-  tellOwner,
-} from "~/lib/email/notify.server";
 import { formFields, readFormIntent } from "~/lib/forms/form-intent";
 import {
   dataWithError,
@@ -37,9 +32,7 @@ import {
 } from "~/lib/forms/toast.server";
 import { validateForm } from "~/lib/forms/validate-form.server";
 import { ledgerAction } from "~/lib/ledger/action.server";
-import { sendDealNotice } from "~/lib/payments/deal-notice.server";
-import { emailHeldInvites, notSentProperly } from "~/lib/school/action.server";
-import { afterResponse } from "~/lib/server/after-response.server";
+import { notSentProperly } from "~/lib/school/action.server";
 import {
   ReviewBankSchema,
   SetDealSchema,
@@ -55,15 +48,10 @@ import {
   SetSponsorshipSchema,
 } from "~/schemas/console";
 
-export async function consoleAction(
-  staff: SignedIn,
-  formData: FormData,
-  request: Request,
-) {
+export async function consoleAction(staff: SignedIn, formData: FormData) {
   const { supabase, headers } = staff;
   const intent = readFormIntent(formData);
   if (!intent) return notSentProperly(headers);
-  const origin = originOf(request);
 
   const reply = (result: Result<unknown>, message: string) =>
     result.error
@@ -104,23 +92,8 @@ export async function consoleAction(
         headers,
       });
     }
-    const ownerEmail = v.ownerEmail;
-    const schoolId = result.data;
-    if (ownerEmail && schoolId) {
-      await afterResponse(async () => {
-        await tellOwner(ownerEmail, {
-          school: v.name,
-          origin,
-        });
-        // Their deal with DriveRush, with the agreement attached.
-        await sendDealNotice(supabase, {
-          schoolId,
-          to: ownerEmail,
-          origin,
-          first: true,
-        });
-      });
-    }
+    // With an owner's email, the database queued their invite and their
+    // deal with the agreement attached (admin_create_school).
     // Straight to the new school, to set it up or check it.
     return redirectWithSuccess(
       `/console/schools/${result.data}`,
@@ -134,38 +107,16 @@ export async function consoleAction(
   if (intent === "hand-over") {
     const { errors, data: v } = await validateForm(formData, HandOverSchema);
     if (errors || !v) return invalid(errors);
-    const before = await getConsoleSchool(supabase, v.schoolId);
+    // The database queues the emails in the same change: the admins staff
+    // added while setting it up, the owner's invite (with what is done and
+    // left) and the school's deal with its agreement
+    // (admin_hand_over_school).
     const result = await consoleDb.handOverSchool(
       supabase,
       v.schoolId,
       v.email,
       v.keepPrevious,
     );
-    const handedOver = result.data;
-    if (handedOver) {
-      await afterResponse(async () => {
-        const firstHandOver = before?.school.status === "setup";
-        // The admins staff added while setting it up hear about it now.
-        const admins = firstHandOver
-          ? await emailHeldInvites(supabase, v.schoolId, origin)
-          : 0;
-        await tellOwner(v.email, {
-          school: before?.school.name ?? "your driving school",
-          origin,
-          ...(firstHandOver && before
-            ? handOverLists(before.setup, admins)
-            : {}),
-        });
-        // The school's deal with DriveRush, as agreed when it was set up
-        // (or changed since), with the agreement attached.
-        await sendDealNotice(supabase, {
-          schoolId: v.schoolId,
-          to: v.email,
-          origin,
-          first: true,
-        });
-      });
-    }
     return reply(
       result,
       result.data === "invited"
@@ -261,21 +212,10 @@ export async function consoleAction(
       months: v.months,
       note: v.note || null,
     });
-    // The owner gets the new deal with its agreement. A school still being
-    // set up gets its newest deal at the hand-over instead.
+    // The owner gets the new deal with its agreement, queued by the
+    // database (admin_set_school_deal). A school still being set up gets
+    // its newest deal at the hand-over instead.
     const to = before?.ownerEmail ?? before?.invitedOwnerEmail ?? null;
-    const dealId = result.data;
-    if (dealId && to && before && before.school.status !== "setup") {
-      await afterResponse(() =>
-        sendDealNotice(supabase, {
-          schoolId: v.schoolId,
-          dealId,
-          to,
-          origin,
-          first: false,
-        }).then(() => undefined),
-      );
-    }
     return reply(
       result,
       to && before?.school.status !== "setup"
@@ -288,27 +228,13 @@ export async function consoleAction(
     const { errors, data: v } = await validateForm(formData, ReviewBankSchema);
     if (errors || !v) return invalid(errors);
     const approve = v.decision === "approve";
-    const before = await getConsoleSchool(supabase, v.schoolId);
+    // The owner hears the decision by email, queued by the database
+    // (admin_review_bank).
     const result = await decideSchoolBank(supabase, {
       schoolId: v.schoolId,
       approve,
       note: v.note || null,
     });
-    if (!result.error) {
-      const to = before?.ownerEmail;
-      const bank = before?.payments?.pending_bank_label;
-      if (to && before && bank) {
-        await afterResponse(() =>
-          tellBankDecision(to, {
-            school: before.school.name,
-            approved: approve,
-            bank,
-            note: v.note || null,
-            origin,
-          }),
-        );
-      }
-    }
     return reply(
       result,
       approve
@@ -408,29 +334,4 @@ export async function consoleAction(
       );
     }
   }
-}
-
-/** What DriveRush set up before the hand-over, and what is left: for the owner's email. */
-function handOverLists(
-  setup: {
-    logo: boolean;
-    profile: boolean;
-    branches: number;
-    livery: "live" | "draft" | "none";
-  },
-  admins: number,
-) {
-  const done: string[] = [];
-  const left: string[] = [];
-  (setup.logo ? done : left).push("your logo");
-  (setup.profile ? done : left).push("your profile");
-  if (setup.branches > 0)
-    done.push(
-      `${setup.branches} ${setup.branches === 1 ? "branch" : "branches"}`,
-    );
-  else left.push("your first branch");
-  if (admins > 0) done.push(`${admins} ${admins === 1 ? "admin" : "admins"}`);
-  if (setup.livery === "live") done.push("your cars on the board");
-  left.push("your bank", "your students");
-  return { done, left };
 }

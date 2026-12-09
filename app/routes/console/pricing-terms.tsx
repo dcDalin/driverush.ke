@@ -29,7 +29,7 @@ const CLOSE_TO = "/console/pricing";
 
 export async function action({ request }: Route.ActionArgs) {
   const staff = await requireStaff(request);
-  return consoleAction(staff, await request.formData(), request);
+  return consoleAction(staff, await request.formData());
 }
 
 const NUMBER = { type: "number", inputMode: "numeric" } as const;

@@ -210,6 +210,18 @@ begin
     raise exception 'missing_field' using errcode = 'P0001';
   end if;
   perform private.write_my_profile(p_full_name, p_username, p_is_private, true);
+  -- The welcome, once (owner, 2026-12-08). Someone a school's team is
+  -- waiting for gets the team's welcome when they accept instead.
+  if not exists (select 1 from public.school_member_invites as i
+                  where i.email = private.my_confirmed_email() and i.status = 'pending'
+                    and i.expires_at > now()) then
+    perform private.queue_email('welcome_learner',
+      (select u.email::text from auth.users as u where u.id = auth.uid()),
+      (select jsonb_build_object('userId', p.id, 'fullName', nullif(btrim(p.full_name), ''),
+                                 'username', p.username::text, 'inviteCode', p.invite_code)
+         from public.profiles as p where p.id = auth.uid()),
+      null, 'welcome-learner/' || auth.uid());
+  end if;
 end;
 $$;
 

@@ -92,6 +92,10 @@ begin
            sent_count = sent_count + 1,
            last_sent_at = now()
      where id = v_invite.id;
+    -- Emailed, unless the school is being set up: then at its hand-over.
+    if (select s.status from public.schools as s where s.id = p_school_id) <> 'setup' then
+      perform private.email_member_invite(v_invite.id);
+    end if;
     return 'invited';
   end if;
 
@@ -101,6 +105,10 @@ begin
   returning id into v_invite_id;
   perform private.audit(p_school_id, 'admin_invited', p_branch_ids[1],
                         p_detail => jsonb_build_object('invite_id', v_invite_id, 'email', v_email::text));
+  -- Emailed, unless the school is being set up: then at its hand-over.
+  if (select s.status from public.schools as s where s.id = p_school_id) <> 'setup' then
+    perform private.email_member_invite(v_invite_id);
+  end if;
   return 'invited';
 end;
 $$;
@@ -156,6 +164,13 @@ begin
   end if;
   -- The person, not the membership, is the subject: it is gone after this.
   perform private.audit(v_member.school_id, 'admin_removed', p_subject_user_id => v_member.user_id);
+  -- Told by email, unless the school is being set up (nobody is, then).
+  if (select s.status from public.schools as s where s.id = v_member.school_id) <> 'setup' then
+    perform private.queue_email('admin_removed',
+      (select u.email::text from auth.users as u where u.id = v_member.user_id),
+      jsonb_build_object('school', (select s.name from public.schools as s where s.id = v_member.school_id)),
+      v_member.school_id);
+  end if;
   delete from public.school_members where id = p_member_id;
 end;
 $$;
@@ -186,6 +201,12 @@ begin
   if found then
     perform private.audit(v_invite.school_id, 'admin_invite_withdrawn',
                           p_detail => jsonb_build_object('invite_id', p_invite_id, 'email', v_invite.email::text));
+    -- Its person is told, unless it was never sent (held during set-up).
+    if (select s.status from public.schools as s where s.id = v_invite.school_id) <> 'setup' then
+      perform private.queue_email('invite_withdrawn', v_invite.email::text,
+        jsonb_build_object('school', (select s.name from public.schools as s where s.id = v_invite.school_id)),
+        v_invite.school_id);
+    end if;
   end if;
 end;
 $$;

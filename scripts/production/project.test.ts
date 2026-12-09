@@ -33,7 +33,6 @@ const generated = Object.fromEntries(
   GENERATED_KEYS.map((key) => [key, "g".repeat(GENERATED[key])]),
 ) as Record<GeneratedKey, string>;
 const given = (): Record<GivenKey, string> => ({
-  RESEND_API_KEY: "re_abc",
   GOOGLE_OAUTH_CLIENT_ID: "id.apps.googleusercontent.com",
   GOOGLE_OAUTH_SECRET: "GOCSPX-x",
   POSTHOG_PROJECT_TOKEN: "phc_abc",

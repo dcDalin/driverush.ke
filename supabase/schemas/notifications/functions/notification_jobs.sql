@@ -76,6 +76,9 @@ begin
   if not exists (select 1 from pgmq.list_queues() as q where q.queue_name = 'notification_emails') then
     perform pgmq.create('notification_emails');
   end if;
+  if not exists (select 1 from pgmq.list_queues() as q where q.queue_name = 'outbound_emails') then
+    perform pgmq.create('outbound_emails');
+  end if;
   perform cron.schedule('notification-emails', '* * * * *', 'select private.kick_notification_emails()');
   perform cron.schedule('notify-daily', '0 3 * * *', 'select private.notify_daily()');
   perform cron.schedule('notify-follow-ups', '0 15 * * *', 'select private.notify_follow_ups()');
@@ -101,9 +104,10 @@ as $$
   select private.setup_jobs();
 $$;
 
--- Every minute (pg_cron): if emails wait, wakes the Edge Function that
--- sends them, with the secret from Vault. Nothing waiting, nothing called.
--- Not set up (no secret, a stack without functions): nothing, quietly.
+-- Every minute (pg_cron): if emails wait (notifications, or DriveRush's own
+-- emails left by the wake on commit, outbound_emails.sql), wakes the Edge
+-- Function that sends them. Nothing waiting, nothing called. Not set up (no
+-- secret, a stack without functions): nothing, quietly.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -114,25 +118,12 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  v_url text;
-  v_secret text;
 begin
-  if not exists (select 1 from pgmq.list_queues() as q where q.queue_name = 'notification_emails')
-     or (select m.queue_length from pgmq.metrics('notification_emails') as m) = 0 then
+  if coalesce((select sum(m.queue_length) from pgmq.metrics_all() as m
+                where m.queue_name in ('notification_emails', 'outbound_emails')), 0) = 0 then
     return null;
   end if;
-  select decrypted_secret into v_url from vault.decrypted_secrets where name = 'functions_url';
-  select decrypted_secret into v_secret from vault.decrypted_secrets where name = 'notification_emails_secret';
-  if v_url is null or v_secret is null then
-    return null;
-  end if;
-  return net.http_post(
-    url := rtrim(v_url, '/') || '/notification-emails',
-    headers := jsonb_build_object('Authorization', 'Bearer ' || v_secret, 'Content-Type', 'application/json'),
-    body := '{}'::jsonb,
-    timeout_milliseconds := 10000
-  );
+  return private.post_email_function();
 end;
 $$;
 

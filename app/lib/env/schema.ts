@@ -41,94 +41,66 @@ const origin = (name: string) =>
     .url({ error: `${name} must be a URL, like https://driverush.ke` })
     .transform((value) => new URL(value).origin);
 
-export const serverEnvSchema = z
-  .object({
-    /** Set by the runtime (Vite, react-router-serve, Vercel), never by hand. */
-    NODE_ENV: z
-      .enum(["development", "production", "test"], {
-        error: "NODE_ENV must be development, production or test",
-      })
-      .default("development"),
-    APP_ENV: z.enum(APP_ENVS, {
-      error: `APP_ENV must be one of ${APP_ENVS.join(", ")}`,
-    }),
-    /** The site's own address: links in emails, Paystack's return page. */
-    APP_ORIGIN: origin("APP_ORIGIN"),
+export const serverEnvSchema = z.object({
+  /** Set by the runtime (Vite, react-router-serve, Vercel), never by hand. */
+  NODE_ENV: z
+    .enum(["development", "production", "test"], {
+      error: "NODE_ENV must be development, production or test",
+    })
+    .default("development"),
+  APP_ENV: z.enum(APP_ENVS, {
+    error: `APP_ENV must be one of ${APP_ENVS.join(", ")}`,
+  }),
+  /** The site's own address: links in emails, Paystack's return page. */
+  APP_ORIGIN: origin("APP_ORIGIN"),
 
-    // ── Supabase ──────────────────────────────────────────────────────
-    SUPABASE_URL: z.url({ error: "SUPABASE_URL must be a URL" }),
-    SUPABASE_PUBLISHABLE_KEY: required("SUPABASE_PUBLISHABLE_KEY"),
-    SUPABASE_SECRET_KEY: required("SUPABASE_SECRET_KEY"),
+  // ── Supabase ──────────────────────────────────────────────────────
+  SUPABASE_URL: z.url({ error: "SUPABASE_URL must be a URL" }),
+  SUPABASE_PUBLISHABLE_KEY: required("SUPABASE_PUBLISHABLE_KEY"),
+  SUPABASE_SECRET_KEY: required("SUPABASE_SECRET_KEY"),
 
-    // ── Google sign-in ────────────────────────────────────────────────
-    // The site runs Google's round trip itself (owner, 2026-12-09:
-    // `lib/auth/google.server.ts`), so Google's page names driverush.ke,
-    // not the Supabase project. The one "DriveRush" client, the same pair
-    // Supabase Auth checks the ID token against.
-    GOOGLE_OAUTH_CLIENT_ID: z
-      .string({ error: "GOOGLE_OAUTH_CLIENT_ID is required" })
-      .regex(
-        /^[\w-]+\.apps\.googleusercontent\.com$/,
-        "GOOGLE_OAUTH_CLIENT_ID must be a Google client id (….apps.googleusercontent.com)",
-      ),
-    GOOGLE_OAUTH_SECRET: required("GOOGLE_OAUTH_SECRET"),
+  // ── Google sign-in ────────────────────────────────────────────────
+  // The site runs Google's round trip itself (owner, 2026-12-09:
+  // `lib/auth/google.server.ts`), so Google's page names driverush.ke,
+  // not the Supabase project. The one "DriveRush" client, the same pair
+  // Supabase Auth checks the ID token against.
+  GOOGLE_OAUTH_CLIENT_ID: z
+    .string({ error: "GOOGLE_OAUTH_CLIENT_ID is required" })
+    .regex(
+      /^[\w-]+\.apps\.googleusercontent\.com$/,
+      "GOOGLE_OAUTH_CLIENT_ID must be a Google client id (….apps.googleusercontent.com)",
+    ),
+  GOOGLE_OAUTH_SECRET: required("GOOGLE_OAUTH_SECRET"),
 
-    // ── Forms and cookies ─────────────────────────────────────────────
-    SESSION_SECRET: secret("SESSION_SECRET"),
-    HONEYPOT_SECRET: secret("HONEYPOT_SECRET"),
+  // ── Forms and cookies ─────────────────────────────────────────────
+  SESSION_SECRET: secret("SESSION_SECRET"),
+  HONEYPOT_SECRET: secret("HONEYPOT_SECRET"),
 
-    // ── Email ─────────────────────────────────────────────────────────
-    EMAIL_FROM: required("EMAIL_FROM"),
-    RESEND_API_KEY: z.string().trim().optional(),
-    MAILPIT_URL: z.string().trim().optional(),
-    /** Signs "Stop these emails" links; the Edge Function's own value. */
-    EMAIL_TOKEN_SECRET: secret("EMAIL_TOKEN_SECRET"),
+  // ── Email ─────────────────────────────────────────────────────────
+  // The site sends no email (owner, 2026-12-09): the database queues them
+  // and the Edge Function `notification-emails` sends them with its own
+  // Resend key and sender (Mailpit locally).
+  /** Checks "Stop these emails" links; the Edge Function signs them. */
+  EMAIL_TOKEN_SECRET: secret("EMAIL_TOKEN_SECRET"),
 
-    // ── Analytics (sent to the browser) ───────────────────────────────
-    POSTHOG_PROJECT_TOKEN: required("POSTHOG_PROJECT_TOKEN"),
-    POSTHOG_HOST: z.url({ error: "POSTHOG_HOST must be a URL" }),
-    GA_MEASUREMENT_ID: z
-      .string({ error: "GA_MEASUREMENT_ID is required" })
-      .regex(/^G-[A-Z0-9]+$/, "GA_MEASUREMENT_ID must look like G-XXXXXXXXXX"),
-    // Ad measurement (owner, 2026-12-06): loaded only after the visitor
-    // allows it (`app/lib/ad-pixels.ts`), never in test.
-    META_PIXEL_ID: z
-      .string({ error: "META_PIXEL_ID is required" })
-      .regex(
-        /^\d{10,20}$/,
-        "META_PIXEL_ID is the pixel's number (digits only)",
-      ),
-    TIKTOK_PIXEL_ID: z
-      .string({ error: "TIKTOK_PIXEL_ID is required" })
-      .regex(
-        /^[A-Z0-9]{10,30}$/,
-        "TIKTOK_PIXEL_ID is the pixel's code (capital letters and digits)",
-      ),
-  })
-  .superRefine((env, ctx) => {
-    const hosted = env.APP_ENV === "production";
-    // Paystack's key and address are Supabase's alone (owner, 2026-12-09):
-    // the Edge Function `payments` holds them (supabase/functions/.env
-    // locally, a project secret live), never the site.
-    if (hosted && !env.RESEND_API_KEY?.startsWith("re_"))
-      ctx.addIssue({
-        code: "custom",
-        path: ["RESEND_API_KEY"],
-        message: `${env.APP_ENV} sends email through Resend: RESEND_API_KEY (re_…) is required`,
-      });
-    if (!hosted && !z.url().safeParse(env.MAILPIT_URL).success)
-      ctx.addIssue({
-        code: "custom",
-        path: ["MAILPIT_URL"],
-        message: `${env.APP_ENV} sends email to the local stack's Mailpit: MAILPIT_URL is required`,
-      });
-    if (!hosted && env.RESEND_API_KEY)
-      ctx.addIssue({
-        code: "custom",
-        path: ["RESEND_API_KEY"],
-        message: `${env.APP_ENV} must not send real email: leave RESEND_API_KEY out`,
-      });
-  });
+  // ── Analytics (sent to the browser) ───────────────────────────────
+  POSTHOG_PROJECT_TOKEN: required("POSTHOG_PROJECT_TOKEN"),
+  POSTHOG_HOST: z.url({ error: "POSTHOG_HOST must be a URL" }),
+  GA_MEASUREMENT_ID: z
+    .string({ error: "GA_MEASUREMENT_ID is required" })
+    .regex(/^G-[A-Z0-9]+$/, "GA_MEASUREMENT_ID must look like G-XXXXXXXXXX"),
+  // Ad measurement (owner, 2026-12-06): loaded only after the visitor
+  // allows it (`app/lib/ad-pixels.ts`), never in test.
+  META_PIXEL_ID: z
+    .string({ error: "META_PIXEL_ID is required" })
+    .regex(/^\d{10,20}$/, "META_PIXEL_ID is the pixel's number (digits only)"),
+  TIKTOK_PIXEL_ID: z
+    .string({ error: "TIKTOK_PIXEL_ID is required" })
+    .regex(
+      /^[A-Z0-9]{10,30}$/,
+      "TIKTOK_PIXEL_ID is the pixel's code (capital letters and digits)",
+    ),
+});
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 

@@ -118,10 +118,11 @@ Two kinds of email land in Mailpit at http://127.0.0.1:54724:
 
 - **Sign-in codes** (confirm an email, replace a password): Supabase Auth
   sends them, from `supabase/templates/`.
-- **DriveRush's own emails** (invites, hand-overs, bank decisions):
-  `app/lib/email/send.server.ts` sends them to `MAILPIT_URL`
-  while `RESEND_API_KEY` is empty. With neither set, nothing is sent and the
-  server logs `[email] not sent (no RESEND_API_KEY)`.
+- **DriveRush's own emails** (invites, hand-overs, deals, bank decisions,
+  welcomes): the database queues them with the change and wakes the local
+  Edge Function `notification-emails`, which sends them to Mailpit within
+  seconds (`MAILPIT_URL` in `supabase/functions/.env`). What was queued:
+  `select kind, to_email, state from outbound_emails order by created_at desc;`
 
 - **Notification emails** (a student joined, a bank to check, a pass
   ending): the database queues them, the minute job wakes the local Edge
@@ -130,7 +131,7 @@ Two kinds of email land in Mailpit at http://127.0.0.1:54724:
   SQL editor. See [notifications](../notifications.md).
 
 While a school is in set-up, its admins are not emailed; they hear at
-hand-over (`emailHeldInvites` in `app/lib/school/action.server.ts`).
+hand-over (`admin_hand_over_school` queues their invites).
 
 ### 1.5 Passes locally
 
@@ -343,14 +344,14 @@ Then check:
   that, and a late event posts in the open one.
 - **Vercel function logs.** The lines worth a search:
 
-| Line                                                     | Means                                                                |
-| -------------------------------------------------------- | -------------------------------------------------------------------- |
-| `[email] not sent (no RESEND_API_KEY)`                   | the server has no email settings                                     |
-| `[email] failed:`                                        | Resend or Mailpit refused one email; the change was still saved      |
-| `[webhook] settle refused` (the `payments` function)     | Paystack says paid, our side refused (an amount mismatch, say)       |
-| `[webhook] refund not found at Paystack`                 | a refund event Paystack's own list does not confirm; nothing changed |
-| `[payouts] …`, `[reconcile] …` (the `payments` function) | the payment jobs met something they could not record or settle       |
-| `board_schools could not be read`                        | the server's school list failed; pages show plain cars               |
+| Line                                                         | Means                                                                |
+| ------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `[email] failed:` (the `notification-emails` function)       | Resend or Mailpit refused one email; it is tried again               |
+| `[emails] <kind> <id>:` (the `notification-emails` function) | one of DriveRush's own emails was not sent; tried again, five times  |
+| `[webhook] settle refused` (the `payments` function)         | Paystack says paid, our side refused (an amount mismatch, say)       |
+| `[webhook] refund not found at Paystack`                     | a refund event Paystack's own list does not confirm; nothing changed |
+| `[payouts] …`, `[reconcile] …` (the `payments` function)     | the payment jobs met something they could not record or settle       |
+| `board_schools could not be read`                            | the server's school list failed; pages show plain cars               |
 
 - **Postgres logs.** `[school-broadcast]` warnings mean a realtime message
   failed; the write that caused it still went through. `[notify] email
@@ -424,9 +425,12 @@ their answer.
 
 - **Sign-in codes:** Supabase Auth sends these, not DriveRush. Check the
   project's SMTP settings and templates, and Auth's own rate limits.
-- **DriveRush's emails:** search the logs for `[email]`. No key means
-  nothing is sent; a refusal usually means `EMAIL_FROM` is not on a domain
-  verified in Resend.
+- **DriveRush's emails:** `select kind, state, created_at, sent_at from
+outbound_emails where to_email = '<address>'` (the SQL editor). `queued`
+  means the function has not sent it yet: its logs (`[emails]`, `[email]`)
+  and `pgmq.metrics('outbound_emails')`; a refusal usually means
+  `EMAIL_FROM` is not on a domain verified in Resend. `failed` was tried
+  five times.
 - **Notification emails:** is the person's email switch on for that kind
   (`/account/notifications/settings`; several kinds are in the app only by
   default)? Then the queue: `pgmq.metrics('notification_emails')`. A queue
@@ -435,7 +439,8 @@ their answer.
   (`private.set_job_secret`, set by `npm run setup:production`) and the function's logs. A
   notification whose `email_state` is `failed` was tried five times.
 - **Admins of a school in set-up** are emailed only at hand-over, on purpose.
-- **Locally:** Mailpit at http://127.0.0.1:54724, and `MAILPIT_URL` in `.env`.
+- **Locally:** Mailpit at http://127.0.0.1:54724, and `MAILPIT_URL` in
+  `supabase/functions/.env`.
 
 **Paystack's webhook answers 401 or 503.**
 401: the signature did not match. `x-paystack-signature` is checked against

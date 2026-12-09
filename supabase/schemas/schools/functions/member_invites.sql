@@ -136,6 +136,15 @@ begin
                         v_invite.branch_ids[1], p_member_id => v_member_id,
                         p_subject_user_id => v_uid,
                         p_detail => jsonb_build_object('invite_id', p_invite_id));
+  -- The team's welcome, once (owner, 2026-12-08).
+  perform private.queue_email(
+    case when v_invite.role = 'owner' then 'welcome_owner' else 'welcome_admin' end,
+    v_invite.email::text,
+    jsonb_build_object(
+      'inviteId', p_invite_id, 'schoolId', v_invite.school_id,
+      'school', (select s.name from public.schools as s where s.id = v_invite.school_id),
+      'fullName', (select nullif(btrim(p.full_name), '') from public.profiles as p where p.id = v_uid)),
+    v_invite.school_id, 'welcome-team/' || p_invite_id);
   return v_invite.school_id;
 end;
 $$;

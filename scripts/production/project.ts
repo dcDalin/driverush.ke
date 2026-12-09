@@ -66,8 +66,6 @@ export const GENERATED_KEYS = Object.keys(GENERATED) as GeneratedKey[];
  * (which checks the ID token against it).
  */
 export const GIVEN = {
-  /** Resend, API Keys: a sending key for driverush.ke (re_…). */
-  RESEND_API_KEY: "secret",
   /**
    * Google Cloud `driverush`, Google Auth Platform, Clients, "DriveRush"
    * (the one client, also used locally).
@@ -87,7 +85,10 @@ export const GIVEN = {
 export type GivenKey = keyof typeof GIVEN;
 export const GIVEN_KEYS = Object.keys(GIVEN) as GivenKey[];
 
-/** Settings with a sensible value (kept as is once in Vercel). */
+/**
+ * Settings with a sensible value (kept as is once in Vercel; EMAIL_FROM is
+ * the email function's, a Supabase secret only).
+ */
 export const DEFAULTS = {
   EMAIL_FROM: "DriveRush <hello@driverush.ke>",
   POSTHOG_HOST: "https://us.i.posthog.com",
@@ -104,7 +105,7 @@ export const FROM_INTEGRATION = [
 ] as const;
 
 /** Server settings the live site never has (local development only). */
-export const LOCAL_ONLY = ["NODE_ENV", "MAILPIT_URL"];
+export const LOCAL_ONLY = ["NODE_ENV"];
 
 /**
  * Given values only Supabase holds (owner, 2026-12-09: Supabase does the
@@ -119,6 +120,11 @@ export const SUPABASE_ONLY = {
    * the payments function holds it.
    */
   PAYSTACK_SECRET_KEY: /^sk_(live|test)_\w+$/,
+  /**
+   * Resend, API Keys: a sending key for driverush.ke (re_…), for the email
+   * function (owner, 2026-12-09: the site sends no email) and Auth's SMTP.
+   */
+  RESEND_API_KEY: /^re_\w+$/,
 } as const;
 
 /**
@@ -129,6 +135,8 @@ export const RETIRED_FROM_VERCEL = [
   "CRON_SECRET",
   "PAYSTACK_SECRET_KEY",
   "PAYSTACK_API_BASE",
+  "RESEND_API_KEY",
+  "EMAIL_FROM",
 ] as const;
 
 export type SupabaseKeys = {
@@ -142,7 +150,7 @@ export function siteSettings(
   given: Record<GivenKey, string>,
   generated: Record<GeneratedKey, string>,
   supabase: SupabaseKeys,
-  kept: Partial<Record<keyof typeof DEFAULTS, string>> = {},
+  kept: Partial<Record<"POSTHOG_HOST", string>> = {},
 ): Record<string, string> {
   return {
     APP_ENV: "production",
@@ -154,8 +162,6 @@ export function siteSettings(
     GOOGLE_OAUTH_SECRET: given.GOOGLE_OAUTH_SECRET,
     SESSION_SECRET: generated.SESSION_SECRET,
     HONEYPOT_SECRET: generated.HONEYPOT_SECRET,
-    EMAIL_FROM: kept.EMAIL_FROM || DEFAULTS.EMAIL_FROM,
-    RESEND_API_KEY: given.RESEND_API_KEY,
     EMAIL_TOKEN_SECRET: generated.EMAIL_TOKEN_SECRET,
     POSTHOG_PROJECT_TOKEN: given.POSTHOG_PROJECT_TOKEN,
     POSTHOG_HOST: kept.POSTHOG_HOST || DEFAULTS.POSTHOG_HOST,
@@ -210,16 +216,18 @@ export function productionRow(rows: readonly VercelEnvRow[], key: string) {
  * The project secrets supabase/config.toml's remotes block reads (`env()`)
  * when Supabase's GitHub integration applies it on a push to main (owner,
  * 2026-12-08: Auth comes from git; its secrets never go in the public file).
- * Setup sets them from the values Vercel holds.
+ * Setup sets them from the values Vercel holds, and Resend's key when it
+ * was given this run (empty: Supabase keeps the one it has).
  */
 export function authSecrets(
   given: Pick<
     Record<GivenKey, string>,
-    "RESEND_API_KEY" | "GOOGLE_OAUTH_CLIENT_ID" | "GOOGLE_OAUTH_SECRET"
+    "GOOGLE_OAUTH_CLIENT_ID" | "GOOGLE_OAUTH_SECRET"
   >,
+  resendKey: string,
 ) {
   return {
-    RESEND_SMTP_PASSWORD: given.RESEND_API_KEY,
+    ...(resendKey ? { RESEND_SMTP_PASSWORD: resendKey } : {}),
     GOOGLE_OAUTH_CLIENT_ID: given.GOOGLE_OAUTH_CLIENT_ID,
     GOOGLE_OAUTH_SECRET: given.GOOGLE_OAUTH_SECRET,
   };

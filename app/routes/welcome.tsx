@@ -22,7 +22,6 @@ import {
   completeOnboarding,
   syncSessionName,
 } from "~/database/profiles/profile";
-import { getMyReferrals } from "~/database/referrals/referrals";
 import {
   CLEAR_ACQUISITION_COOKIE,
   firstTouchFromCookies,
@@ -34,11 +33,9 @@ import { readSignedIn } from "~/lib/auth/gate.server";
 import { forgetMe } from "~/lib/auth/me-cookie.server";
 import { privatePage } from "~/lib/auth/private-page.server";
 import { safeNext } from "~/lib/auth/safe-next";
-import { originOf, welcomeLearner } from "~/lib/email/notify.server";
 import { useServerForm } from "~/lib/forms/use-server-form";
 import { validateForm } from "~/lib/forms/validate-form.server";
 import { suggestUsername } from "~/lib/profile/username";
-import { afterResponse } from "~/lib/server/after-response.server";
 import { OnboardingSchema } from "~/schemas/profile";
 
 import type { Route } from "./+types/welcome";
@@ -69,7 +66,7 @@ export async function loader({ request, url }: Route.LoaderArgs) {
 }
 
 export async function action({ request, url }: Route.ActionArgs) {
-  const { supabase, headers, profile } = await readSignedIn(request, url, {
+  const { supabase, headers } = await readSignedIn(request, url, {
     onboarding: false,
   });
   const { errors, data: values } = await validateForm(
@@ -95,23 +92,9 @@ export async function action({ request, url }: Route.ActionArgs) {
     await recordAcquisition(supabase, touch);
     headers.append("Set-Cookie", CLEAR_ACQUISITION_COOKIE);
   }
-  // The welcome email, once (complete_onboarding refuses a second time).
-  // Someone on their way to a school's invite gets the team's welcome when
-  // they accept it instead (owner, 2026-12-08).
-  const email = profile.email;
-  if (email && !values.next?.startsWith("/school")) {
-    await afterResponse(async () => {
-      // Their own invite link rides along; the email goes without it if the
-      // read fails.
-      const referrals = await getMyReferrals(supabase).catch(() => null);
-      await welcomeLearner(email, profile.id, {
-        fullName: values.fullName,
-        username: values.username,
-        inviteCode: referrals?.code ?? null,
-        origin: originOf(),
-      });
-    });
-  }
+  // The welcome email, once, is queued by complete_onboarding (owner,
+  // 2026-12-08/09); someone a school's team waits for gets the team's
+  // welcome when they accept instead.
   forgetMe(headers);
   // The whole page loads again, so the browser's session has the new name.
   throw redirectDocument(afterSignIn(values.next), { headers });

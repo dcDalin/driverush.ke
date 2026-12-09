@@ -12,10 +12,10 @@ rather than repeating them.
 ```
 console (staff) ──consoleAction──▶ admin_create_school (status setup)
                                    school_create_branch, school_add_admin (held), livery draft
-                ──hand-over──────▶ admin_hand_over_school ─▶ emailHeldInvites, tellOwner
+                ──hand-over──────▶ admin_hand_over_school ─▶ queues held invites, owner_invite
 dashboard (owner) ──schoolAction─▶ school_update_profile, school_set_logo, school_request_bank
 console (staff) ──review-bank────▶ admin_review_bank ─▶ public once private.is_active_school
-dashboard (admin) ──add-student──▶ school_add_student (pending link) ─▶ tellStudent
+dashboard (admin) ──add-student──▶ school_add_student (pending link) ─▶ queues student_invite
 learner ──/pass?invite=──────────▶ start_pass_checkout ─▶ Paystack (split) ─▶ settle_payment
                                    ─▶ the school's track, the link active (enrolled)
                                    ─▶ ledger_post_sale, ledger_open_schedule (triggers)
@@ -47,11 +47,13 @@ any change ─▶ private.audit ─▶ school_audit_events ─▶ route_audit_ev
   validates the intent with its zod schema (`app/schemas/school.ts`,
   `app/schemas/console.ts`, `app/schemas/billing.ts`, `app/schemas/ledger.ts`)
   and calls one data function.
-- **Emails after the answer.** Every email the app sends itself goes
-  through `app/lib/email/notify.server.ts` inside `afterResponse`
-  (`app/lib/server/after-response.server.ts`). A failed email never undoes the
-  change. Notification emails go another way: a queue in the database and
-  an Edge Function ([../notifications.md](../notifications.md)).
+- **Emails from the database.** The site sends no email (owner,
+  2026-12-09). The database function that makes a change queues its email
+  in the same transaction (`private.queue_email`), and the Edge Function
+  `notification-emails` sends it seconds after the commit, as it does the
+  notification emails
+  ([../notifications.md](../notifications.md#driverushs-own-emails)). A
+  failed send is tried again and never undoes the change.
 
 ## 2. A running example
 
@@ -76,8 +78,9 @@ optional owner's email (`CreateSchoolSchema`). `consoleAction` calls
   learners, the board and the site; nobody is emailed. This is Upendo.
 - **An email:** the school is `active` at once, and `private.set_school_owner`
   leaves an owner invite in `school_member_invites` that the person accepts
-  (section 4), whether or not the email has an account. `tellOwner` emails
-  them.
+  (section 4), whether or not the email has an account. The same
+  transaction queues their invite (`owner_invite`) and the deal
+  (`deal_notice`).
 
 Either way the action redirects to `/console/schools/:schoolId`.
 
@@ -194,12 +197,14 @@ admin of every branch" (`HandOverSchema`). In `consoleAction`:
    it makes it `active` and
    renews every pending admin invite to 7 days from now (set-up may have
    taken longer than an invite lasts).
-3. After the answer: on a first hand-over, `emailHeldInvites`
-   (`app/lib/school/action.server.ts`) emails every admin and admin invite
-   staff invited during set-up, each with their branch names (`tellAdmin`).
-   Then `tellOwner` sends "Run Upendo Driving School on DriveRush: accept
-   your invite", whose button opens `/school`, with two lists built by `handOverLists`: what DriveRush did (its profile,
-   2 branches, 2 admins) and what is left (its logo, its bank, its students).
+3. In the same transaction, on a first hand-over, it queues an
+   `admin_invite` to every admin and admin invite staff invited during
+   set-up, each with their branch names. Then the owner's `owner_invite`,
+   "Run Upendo Driving School on DriveRush: accept your invite", whose
+   button opens `/school`, with two lists built by `handOverLists` from what
+   the database counted: what DriveRush did (its profile, 2 branches, 2
+   admins) and what is left (its logo, its bank, its students); and the
+   deal (`deal_notice`).
 
 The status modal (`app/routes/console/school-status.tsx`, `set-status`) cannot
 do this: `admin_set_school_status` refuses `setup` as a target
@@ -296,8 +301,8 @@ The order is bank first, then price:
    (`app/routes/console/school-bank-review.tsx`, `review-bank`):
    `reviewBank` is `admin_review_bank`, which makes the waiting subaccount
    live (or clears it with a note the owner reads) and returns the one to
-   switch off on Paystack (`switchOffSubaccount`). `tellBankDecision` emails
-   the owner.
+   switch off on Paystack (`switchOffSubaccount`). The same transaction
+   queues the owner's email (`bank_decision`).
 3. **The owner checks the price** at `/school/:schoolId/passes/price`
    (`app/routes/school/pass-price.tsx`, `set-pass-price`): `setPassPrice` is
    `school_set_pass_price`, owner only, at least `private.school_min_price(school)` (the `school_pass` plan's
@@ -331,7 +336,7 @@ that is `school_add_student`
   (`student_invited`) tells the school's people whose scope covers it, and a
   learner who already has an account with that email hears in the app.
 
-After the answer, `emailStudent` reads the link back and `tellStudent` sends
+In the same transaction `private.email_student_invite` queues
 "Upendo Driving School added you on DriveRush" with a "Join Upendo Driving
 School" button to `/pass?invite=<linkId>`: the school's checkout. "Add many"
 (`app/routes/school/students-add-many.tsx`, `add-students`) sends up to 200
@@ -357,8 +362,8 @@ emails to `school_add_students`, which runs each one through
   code had no invite and are not listed. The emails, the learner's invite
   card and `/school` all say until when an invite is open.
 - A learner who said no is never emailed again. The school is not told:
-  the send counts and the toast says it was sent (`inviteDeclined`,
-  `app/database/learner/declines.server.ts`, asked with the service role).
+  the send counts and the toast says it was sent (`private.email_student_invite`
+  queues nothing for a link in `school_invite_declines`).
 - The same rules hold for admin invites (`resend-invite`,
   `school_resend_member_invite`). Sending one again never joins anyone: the
   person still accepts it.

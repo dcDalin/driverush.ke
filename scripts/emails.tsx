@@ -27,7 +27,7 @@ import {
   welcomeAdminEmail,
   welcomeLearnerEmail,
   welcomeOwnerEmail,
-} from "../app/lib/email/messages";
+} from "../supabase/functions/_shared/emails/messages.ts";
 import { notificationEmail } from "../supabase/functions/_shared/emails/notification.tsx";
 
 const ROOT = join(import.meta.dirname, "..");

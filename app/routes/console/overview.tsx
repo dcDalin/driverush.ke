@@ -88,7 +88,7 @@ export async function loader({ request, context: router }: Route.LoaderArgs) {
 
 export async function action({ request }: Route.ActionArgs) {
   const staff = await requireStaff(request);
-  return consoleAction(staff, await request.formData(), request);
+  return consoleAction(staff, await request.formData());
 }
 
 function plural(n: number, one: string, many: string) {

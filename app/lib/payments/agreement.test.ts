@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { wrap } from "~/lib/pdf/simple-pdf";
-
-import { agreementPdf } from "./agreement";
+import { agreementPdf } from "~shared/pdf/agreement.ts";
+import { wrap } from "~shared/pdf/simple-pdf.ts";
 
 const input = {
   school: "Heltz Driving Academy",

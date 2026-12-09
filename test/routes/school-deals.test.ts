@@ -18,7 +18,6 @@ import { action as agreementAction } from "~/routes/school/agreement";
 import { loader as pdfLoader } from "~/routes/school/agreement-pdf";
 
 import { acceptInvite, serviceClient } from "../db/helpers";
-import { setTestEnv } from "../support/set-test-env";
 import {
   flashOf,
   getRequest,
@@ -30,8 +29,20 @@ import {
   signInCookies,
 } from "./harness";
 
+// The deal's email is queued by the database and sent by the local stack's
+// Edge Function `notification-emails` a moment after the change commits
+// (owner, 2026-12-09): it lands in the local Mailpit.
 const MAILPIT = "http://127.0.0.1:54724";
-setTestEnv({ MAILPIT_URL: MAILPIT });
+
+/** Waits for something the email function does after the change. */
+async function until<T>(read: () => Promise<T>, ok: (value: T) => boolean) {
+  let value = await read();
+  for (let i = 0; i < 60 && !ok(value); i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    value = await read();
+  }
+  return value;
+}
 
 type MailpitSummary = { ID: string; Subject: string; Attachments: number };
 type MailpitMessage = {
@@ -126,9 +137,13 @@ describe("a school's deal, end to end", () => {
     const deals = await dealsOf(schoolId);
     expect(deals).toHaveLength(1);
     expect(deals[0]!.driverush_percent).toBe(30);
-    expect(deals[0]!.notified_at).not.toBeNull();
 
-    const mails = await inbox(owner.email);
+    const mails = await until(
+      () => inbox(owner.email),
+      (all) =>
+        all.some((m) => m.Subject.startsWith("Your agreement")) &&
+        all.some((m) => m.Subject.includes("accept your invite")),
+    );
     const notice = mails.find((m) =>
       m.Subject.startsWith("Your agreement with DriveRush"),
     );
@@ -153,6 +168,12 @@ describe("a school's deal, end to end", () => {
     });
     const pdf = await part(notice!.ID, full.Attachments[0]!.PartID);
     expect(Buffer.from(pdf.slice(0, 8)).toString("latin1")).toBe("%PDF-1.4");
+    // Marked sent once it went.
+    const marked = await until(
+      () => dealsOf(schoolId),
+      (all) => all[0]?.notified_at != null,
+    );
+    expect(marked[0]!.notified_at).not.toBeNull();
   });
 
   it("changes the deal: a new one, and the owner is emailed again", async () => {
@@ -181,12 +202,21 @@ describe("a school's deal, end to end", () => {
     expect(await flashOf(out.headers)).toBe(
       "Deal saved. The owner is emailed the agreement.",
     );
-    const deals = await dealsOf(schoolId);
+    const deals = await until(
+      () => dealsOf(schoolId),
+      (all) => all[1]?.notified_at != null,
+    );
     expect(deals.map((d) => d.driverush_percent)).toEqual([30, 40]);
     expect(deals[1]!.notified_at).not.toBeNull();
-    const change = (await inbox(owner.email)).find((m) =>
-      m.Subject.startsWith("Your deal with DriveRush changes"),
-    );
+    const change = (
+      await until(
+        () => inbox(owner.email),
+        (all) =>
+          all.some((m) =>
+            m.Subject.startsWith("Your deal with DriveRush changes"),
+          ),
+      )
+    ).find((m) => m.Subject.startsWith("Your deal with DriveRush changes"));
     expect(change?.Subject).toMatch(
       /^Your deal with DriveRush changes: 40% of each pass from /,
     );

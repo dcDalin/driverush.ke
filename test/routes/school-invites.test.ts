@@ -19,9 +19,9 @@ import {
   newSchool,
   postSchool,
   rawPost,
-  type SentEmail,
   stubNetwork,
 } from "../security/support";
+import { queuedEmails } from "../support/queued-emails";
 import {
   getRequest,
   remixFields,
@@ -30,11 +30,10 @@ import {
   signInCookies,
 } from "./harness";
 
-let emails: SentEmail[] = [];
 let school: Awaited<ReturnType<typeof newSchool>>;
 
 beforeAll(async () => {
-  ({ emails } = stubNetwork());
+  stubNetwork();
   school = await newSchool("invites");
 });
 
@@ -100,7 +99,7 @@ describe("a school's add is an invite, joined by paying", () => {
     const link = await linkOf(learner.email);
     expect(link.status).toBe("pending");
     expect(link.user_id).toBeNull();
-    const mail = emails.find((e) => e.to === learner.email);
+    const [mail] = await queuedEmails(learner.email);
     expect(mail?.html).toContain(`/pass?invite=${link.id}`);
 
     const listed = await asLearner(cookie);
@@ -151,12 +150,11 @@ describe("a school's add is an invite, joined by paying", () => {
         last_sent_at: new Date(Date.now() - 11 * 60_000).toISOString(),
       })
       .eq("id", link.id);
-    const before = emails.filter((e) => e.to === learner.email).length;
+    const before = (await queuedEmails(learner.email)).length;
     const resent = await inline({ intent: "resend-student", linkId: link.id });
     expect(resent.status).toBe(200);
     expect((await linkOf(learner.email)).sent_count).toBe(2);
-    await new Promise((r) => setTimeout(r, 200));
-    expect(emails.filter((e) => e.to === learner.email)).toHaveLength(before);
+    expect(await queuedEmails(learner.email)).toHaveLength(before);
   });
 });
 
@@ -174,7 +172,8 @@ describe("a class at once", () => {
       { email: a, outcome: "invited", reason: null },
       { email: b, outcome: "invited", reason: null },
     ]);
-    expect(emails.filter((e) => e.to === a || e.to === b)).toHaveLength(2);
+    expect(await queuedEmails(a)).toHaveLength(1);
+    expect(await queuedEmails(b)).toHaveLength(1);
   });
 });
 

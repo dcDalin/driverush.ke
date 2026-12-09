@@ -731,8 +731,8 @@ school's own people are refused every intent.
 
 | Intent                                                                                            | Kind   | Calls                                                                                                                                                                                         | Who   |
 | ------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `create-school`                                                                                   | form   | `admin_create_school` (with its first deal), then `sendDealNotice`                                                                                                                            | staff |
-| `hand-over`                                                                                       | form   | `admin_hand_over_school`, then `emailHeldInvites`                                                                                                                                             | staff |
+| `create-school`                                                                                   | form   | `admin_create_school` (with its first deal; it queues the owner's invite and the deal)                                                                                                        | staff |
+| `hand-over`                                                                                       | form   | `admin_hand_over_school` (it queues the held invites, the owner's and the deal)                                                                                                               | staff |
 | `set-status`                                                                                      | inline | `admin_set_school_status`                                                                                                                                                                     | staff |
 | `save-livery-draft`                                                                               | form   | insert into `school_liveries` (a draft, under RLS); answers its id                                                                                                                            | staff |
 | `publish-livery`                                                                                  | inline | `admin_publish_livery`                                                                                                                                                                        | staff |
@@ -742,7 +742,7 @@ school's own people are refused every intent.
 | `end-sponsorship`                                                                                 | inline | `admin_end_sponsorship`                                                                                                                                                                       | staff |
 | `set-pass-code`                                                                                   | form   | `admin_set_school_payments` with no subaccount                                                                                                                                                | staff |
 | `review-bank`                                                                                     | form   | `admin_review_bank`, then the old subaccount switched off                                                                                                                                     | staff |
-| `set-deal`                                                                                        | form   | `admin_set_school_deal`, then `sendDealNotice` to the owner                                                                                                                                   | staff |
+| `set-deal`                                                                                        | form   | `admin_set_school_deal` (it queues the deal to the owner)                                                                                                                                     | staff |
 | `set-up-payments`                                                                                 | form   | Paystack subaccount, then `admin_set_school_payments`                                                                                                                                         | su    |
 | `refund-payment`                                                                                  | form   | Paystack refund (`ledgerAction`, `app/lib/ledger/action.server.ts`)                                                                                                                           | su    |
 | `post-adjustment`                                                                                 | form   | `admin_post_adjustment`                                                                                                                                                                       | su    |
@@ -770,29 +770,31 @@ branches, team): those go to `schoolAction`, limited by `STAFF_INTENTS`.
 
 ## 10. Emails
 
-Three kinds of email go out:
+Three kinds of email go out, none from the site (owner, 2026-12-09):
 
-- **The app's own**, below: sent by the functions in
-  `app/lib/email/notify.server.ts`, worded in `app/lib/email/messages.ts`,
-  delivered by `sendEmail` (`app/lib/email/send.server.ts` over the shared
-  `supabase/functions/_shared/send-email.ts`: Resend, else Mailpit, else a
-  log line). A failed email never undoes the change. Actions send through
-  `afterResponse`.
-- **Notification emails**, sent from a queue by the Edge Function
-  `notification-emails` when a person's email switch is on: a bank to check,
-  a student who joined, a pass ending and the rest
-  ([notifications](../notifications.md)).
+- **DriveRush's own**, below: queued by the database function that makes
+  the change (`private.queue_email`, in the same transaction), sent seconds
+  later by the Edge Function `notification-emails`, worded in
+  `supabase/functions/_shared/emails/messages.ts` and rendered by
+  `outbound.ts` ([notifications](../notifications.md#driverushs-own-emails)).
+  A failed send is tried again and never undoes the change.
+- **Notification emails**, sent from a queue by the same function when a
+  person's email switch is on: a bank to check, a student who joined, a
+  pass ending and the rest ([notifications](../notifications.md)).
 - **Sign-in and reset codes**, Supabase Auth's (`supabase/templates/`).
 
-| Function              | To                   | When                                                                                                                                      | Sent from                                                             |
-| --------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `tellOwner`           | the new owner        | a school created with an owner email; a hand-over (with what is done and left, the first time); "Email again" on an owner invite          | `app/lib/console/action.server.ts`, `app/lib/school/action.server.ts` |
-| `tellAdmin`           | the admin            | invited (not while in set-up): the email asks them to accept; "Email again"; every held admin at the first hand-over (`emailHeldInvites`) | `app/lib/school/action.server.ts`                                     |
-| `tellAdminRemoved`    | the admin            | removed (not while in set-up)                                                                                                             | same                                                                  |
-| `tellInviteWithdrawn` | the student or admin | a waiting invite withdrawn (an admin's only if it was sent)                                                                               | same                                                                  |
-| `tellStudent`         | the student          | added, in a class, or "Email again"; never to a learner who said no. Its button is `/pass?invite=<linkId>`                                | same                                                                  |
-| `tellStudentReleased` | the student          | released                                                                                                                                  | same                                                                  |
-| `tellBankDecision`    | the owner            | staff approved or turned down the bank (its notification kinds' email is off by default, so this is the one email)                        | `app/lib/console/action.server.ts`                                    |
+| Kind                             | To                   | When                                                                                                                             | Queued by                                                                      |
+| -------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `owner_invite`                   | the new owner        | a school created with an owner email; a hand-over (with what is done and left, the first time); "Email again" on an owner invite | `admin_create_school`, `admin_hand_over_school`, `school_resend_member_invite` |
+| `admin_invite`                   | the admin            | invited (not while in set-up): the email asks them to accept; "Email again"; every held admin at the first hand-over             | `school_add_admin`, `school_resend_member_invite`, `admin_hand_over_school`    |
+| `admin_removed`                  | the admin            | removed (not while in set-up)                                                                                                    | `school_remove_admin`                                                          |
+| `invite_withdrawn`               | the student or admin | a waiting invite withdrawn (an admin's only if it was sent)                                                                      | `school_cancel_student_invite`, `school_cancel_member_invite`                  |
+| `student_invite`                 | the student          | added, in a class, or "Email again"; never to a learner who said no. Its button is `/pass?invite=<linkId>`                       | `school_add_student`, `school_resend_student_invite`                           |
+| `student_released`               | the student          | released                                                                                                                         | `school_release_student`                                                       |
+| `bank_decision`                  | the owner            | staff approved or turned down the bank (its notification kinds' email is off by default, so this is the one email)               | `admin_review_bank`                                                            |
+| `deal_notice`                    | the owner            | the school's first deal and every change, the agreement PDF attached                                                             | `admin_create_school`, `admin_hand_over_school`, `admin_set_school_deal`       |
+| `welcome_learner`                | the learner          | onboarded (not when a team invite waits for them)                                                                                | `complete_onboarding`                                                          |
+| `welcome_owner`, `welcome_admin` | the new member       | accepted a team invite                                                                                                           | `school_accept_member_invite`                                                  |
 
 Staff hear about a bank to check through the `bank_to_check` notification
 kind (in the app and by email), not a fixed address.
@@ -856,7 +858,6 @@ public part from the page's `window.ENV` (`clientEnv()`,
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`                   | `app/database/env.server.ts`, `app/database/env.client.ts`                    | yes     |
 | `SUPABASE_SECRET_KEY`                                        | `app/database/supabase/service.server.ts`                                     |         |
 | `SESSION_SECRET`, `HONEYPOT_SECRET`                          | `app/lib/forms/toast.server.ts`, `app/lib/auth/auth-flow.server.ts`, honeypot |         |
-| `EMAIL_FROM`, `RESEND_API_KEY` / `MAILPIT_URL`               | `app/lib/email/send.server.ts` (Resend in production, else Mailpit)           |         |
 | `EMAIL_TOKEN_SECRET`                                         | `app/lib/notifications/stop-token.server.ts`                                  |         |
 | `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST`, `GA_MEASUREMENT_ID` | `app/lib/posthog.ts`, `app/lib/ga.ts` (never sent from `test`)                | yes     |
 | `META_PIXEL_ID`, `TIKTOK_PIXEL_ID`                           | `app/lib/ad-pixels.ts` (only after the visitor taps Allow; never from `test`) | yes     |

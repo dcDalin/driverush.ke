@@ -15,6 +15,7 @@ export {
   dealLines,
   exampleLine,
   kesSaid,
+  momentSaid,
   percentSaid,
 } from "~emails/deal-words.ts";
 
@@ -83,13 +84,3 @@ export const DEAL_STATE_LABEL: Record<DealState, string> = {
   ended: "Past its end, still in force",
   replaced: "Replaced",
 };
-
-/** A moment (timestamptz) as its Kenyan day: "3 December 2026". */
-export function momentSaid(iso: string): string {
-  return new Intl.DateTimeFormat("en-KE", {
-    timeZone: "Africa/Nairobi",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(iso));
-}

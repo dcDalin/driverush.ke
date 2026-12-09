@@ -16,8 +16,6 @@ export const TEST_ENV = {
   GOOGLE_OAUTH_SECRET: "GOCSPX-test-only",
   SESSION_SECRET: "test-session-secret-0123456789abcdef",
   HONEYPOT_SECRET: "test-honeypot-secret-0123456789abcdef",
-  EMAIL_FROM: "DriveRush <hello@driverush.ke>",
-  MAILPIT_URL: "http://127.0.0.1:54724",
   // The local stack's own (`supabase/config.toml`, `[edge_runtime.secrets]`).
   EMAIL_TOKEN_SECRET: "local-email-token-secret-not-for-production-use",
   POSTHOG_PROJECT_TOKEN: "phc_test_only",

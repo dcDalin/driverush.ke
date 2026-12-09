@@ -224,8 +224,8 @@ Every change on `/school/:schoolId` goes through one function,
    button with `useInlineAction` (`app/lib/forms/use-inline-action.ts`),
    posting plain fields. If staff may do it too, register the same file under
    the console school as well, with its own route `id`.
-7. **Emails** go through `afterResponse`, and never while the school is in
-   set-up (`inSetup`). See section 8.
+7. **Emails** are queued by the database function itself, never while the
+   school is in set-up. See section 8.
 8. **The trail.** The database function writes its audit row
    (section 2, step 7), so the Activity page and the notifications follow
    with no app code.
@@ -358,22 +358,28 @@ queue, with a "Stop these emails" link and a switch on the settings page
 sends itself is for something a person must get whatever their switches
 say: an invitation, a hand-over, a bank decision.
 
-1. **Words.** A function in `app/lib/email/messages.ts` that returns the
-   subject, text and HTML through `message()`, with one button. The frame is
-   the shared React Email component in `supabase/functions/_shared/emails/`.
-   Plain sentences, no em dashes.
-2. **Sending.** A `tell...` function in `app/lib/email/notify.server.ts`.
-   Links use `originOf(request)`, which is `APP_ORIGIN` in production, never
-   the request's Host.
-3. **Calling.** From the action, inside `afterResponse`
-   (`app/lib/server/after-response.server.ts`): on Vercel it runs after the
-   answer has gone, elsewhere it is awaited, so tests see the email in
-   Mailpit. Skip it while the school is in set-up, unless it is the
-   hand-over itself.
-4. **Tests.** The words in `app/lib/email/messages.test.ts`; the email
-   arriving in Mailpit in a route test (as `test/routes/school-journey.test.ts`
-   does).
-5. **Docs.** The emails table in [payments.md](payments.md#emails-applibemail).
+1. **Words.** A function in `supabase/functions/_shared/emails/messages.ts`
+   that returns the subject, text and HTML through `message()`, with one
+   button. The frame is the shared React Email component beside it. Plain
+   sentences, no em dashes.
+2. **Its kind.** A zod schema for its params and a case in
+   `supabase/functions/_shared/emails/outbound.ts` (`OUTBOUND`,
+   `renderOutbound`), and the kind in `public.outbound_emails`' check
+   (`supabase/schemas/notifications/tables/outbound_emails.sql`). Params
+   hold what the email says, never an address: links are built from the
+   function's `SITE_URL`.
+3. **Queuing.** The database function that makes the change calls
+   `private.queue_email(kind, to, params, school, key)` in its own
+   transaction (`supabase/schemas/notifications/functions/outbound_emails.sql`).
+   Skip it while the school is in set-up, unless it is the hand-over itself.
+   The Edge Function `notification-emails` sends it seconds after the
+   commit ([../notifications.md](../notifications.md#driverushs-own-emails)).
+4. **Tests.** The words in `app/lib/email/messages.test.ts`; that the
+   change queues exactly its email in
+   `supabase/tests/database/outbound_emails.test.sql`; a route test reads it
+   with `queuedEmails` (`test/support/queued-emails.ts`).
+5. **Docs.** The emails table in [payments.md](payments.md#emails-applibemail)
+   and the list in [../notifications.md](../notifications.md#driverushs-own-emails).
 
 An email never fails the change that sent it.
 
@@ -443,7 +449,7 @@ npm run db:seed -- --yes
 | Money                          | `supabase/tests/database/passes.test.sql`, `supabase/tests/database/ledger.test.sql`, `test/routes/passes.test.ts`, `test/security/money-and-data.test.ts`                             |
 | Media and the bucket           | `supabase/tests/database/school_media.test.sql`, `test/db/school-media.test.ts`                                                                                                        |
 | A person's journey             | its spec in `e2e/specs/personas/`, with flows in `e2e/support/school-flows.ts`                                                                                                         |
-| An email                       | `app/lib/email/messages.test.ts` and a route test that reads Mailpit                                                                                                                   |
+| An email                       | `app/lib/email/messages.test.ts`, `supabase/tests/database/outbound_emails.test.sql`, a route test (`queuedEmails`)                                                                    |
 | An audit action                | `supabase/tests/database/audit.test.sql`: one row with the right actor, role and subject, none for a refused change                                                                    |
 | A notification kind or route   | `supabase/tests/database/notifications.test.sql` (who hears, who does not), `app/lib/notifications/kinds.test.ts` (the catalogue matches the code)                                     |
 | A daily job or the email queue | `supabase/tests/database/notification_jobs.test.sql`; the Edge Function's `supabase/functions/notification-emails/handler.test.ts` (`npm run fn:test`)                                 |

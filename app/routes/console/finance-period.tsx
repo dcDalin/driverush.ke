@@ -21,7 +21,7 @@ import type { Route } from "./+types/finance-period";
 
 export async function action({ request }: Route.ActionArgs) {
   const staff = await requireStaff(request);
-  return consoleAction(staff, await request.formData(), request);
+  return consoleAction(staff, await request.formData());
 }
 
 export default function FinancePeriod() {

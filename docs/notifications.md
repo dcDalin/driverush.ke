@@ -47,12 +47,12 @@ the self-enrolment fee when they paid one), `enrolled_by_school`,
 `pass_ending_soon`, `referral_rewarded`, `bank_to_check`,
 `deal_ending` and `deal_ending_staff`. A new deal (`deal_changed`) has its email off: the owner
 gets the DealNotice with the agreement attached instead
-(`sendDealNotice`, `app/lib/payments/deal-notice.server.ts`). On the bell it
+(`deal_notice`, queued by the database: [DriveRush's own emails](#driverushs-own-emails)). On the bell it
 names the new percentage from its `percent` param ("DriveRush keeps 25% of
 each pass"). The bank decision
 (`bank_approved`, `bank_refused`) has its email off because the owner
-already gets a fuller direct email (`tellBankDecision`,
-`app/lib/email/notify.server.ts`). The values live in `KINDS`; the list
+already gets a fuller direct email (`bank_decision`, queued by
+`admin_review_bank`). The values live in `KINDS`; the list
 above is a guide.
 
 **Keeping the database in step.** `npm run notifications:build`
@@ -212,9 +212,8 @@ is `app/database/notifications.ts`.
    fakes: `handler.test.ts`) renders each with the shared React Email
    component `supabase/functions/_shared/emails/notification.tsx`, in the
    same words as the bell, and sends it through
-   `supabase/functions/_shared/send-email.ts`, the sender the app uses too
-   (Resend with `RESEND_API_KEY` and `EMAIL_FROM`, else Mailpit with
-   `MAILPIT_URL`).
+   `supabase/functions/_shared/send-email.ts` (Resend with the function's
+   `RESEND_API_KEY` and `EMAIL_FROM`, else Mailpit with `MAILPIT_URL`).
 6. **Acknowledged.** `ack_notification_email` marks it `sent` and deletes
    the message, or leaves it (`retry`) to come back after the two minutes.
 
@@ -222,6 +221,56 @@ Locally `npm run db:start` serves the function, with the local values in
 `supabase/functions/.env`, and
 `supabase/seeds/local_demo.sql` sets up the queue, the jobs and the Vault
 secrets, so notification emails land in Mailpit within a minute.
+
+## DriveRush's own emails
+
+Owner, 2026-12-09: the site sends no email. Every email DriveRush sends
+itself (not a notification, not an Auth code) is queued by the database
+function that makes the change, in the same transaction, so a change that
+rolls back emails nobody, and one that commits always emails.
+
+| Kind                             | Queued by                                                                                             | To                  |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------- |
+| `student_invite`                 | `school_add_student` (one or a class), `school_resend_student_invite`; never to a learner who said no | the student         |
+| `student_released`               | `school_release_student`                                                                              | the student         |
+| `invite_withdrawn`               | `school_cancel_student_invite`, `school_cancel_member_invite`                                         | the invited person  |
+| `owner_invite`                   | `admin_create_school` with an owner email, `admin_hand_over_school` (with what is done and left)      | the new owner       |
+| `admin_invite`                   | `school_add_admin`, `school_resend_member_invite`, the held invites at hand-over                      | the admin           |
+| `admin_removed`                  | `school_remove_admin`                                                                                 | the admin           |
+| `deal_notice`                    | `admin_create_school`, `admin_hand_over_school`, `admin_set_school_deal` (the agreement PDF attached) | the owner           |
+| `bank_decision`                  | `admin_review_bank`                                                                                   | the owner           |
+| `welcome_learner`                | `complete_onboarding` (not when a team invite waits for them)                                         | the new learner     |
+| `welcome_owner`, `welcome_admin` | `school_accept_member_invite`                                                                         | the new team member |
+
+Nothing goes while a school is in set-up; its admins hear at hand-over.
+
+1. **Queued.** `private.queue_email(kind, to, params, school, key)`
+   (`supabase/schemas/notifications/functions/outbound_emails.sql`) writes
+   a row in `public.outbound_emails` (no client reads it) and sends its id
+   to the pgmq queue `outbound_emails`. `params` are worked out in SQL when
+   it is queued (`private.email_student_invite`, `email_member_invite`,
+   `email_deal_notice`), so the email says what was true at that moment and
+   holds no address: the function puts its own `SITE_URL` in the links. A
+   `key` makes it once only (the welcomes).
+2. **Woken.** The first email of a transaction also posts to the function
+   (`private.post_email_function`, pg_net), which only sends once the change
+   commits: the email arrives in seconds. The every-minute job
+   (`kick_notification_emails`, which checks both queues) is the fallback.
+3. **Sent.** The same Edge Function `notification-emails`, after the
+   notifications, claims up to 50 (`claim_outbound_emails`), checks each
+   kind's params with zod and renders it
+   (`supabase/functions/_shared/emails/outbound.ts`, the words in
+   `_shared/emails/messages.ts`; the deal's PDF from
+   `_shared/pdf/agreement.ts`), sends it with the idempotency key
+   `outbound/<id>`, and acknowledges it (`ack_outbound_email`: `sent`, or
+   `retry` after two minutes; given up after five reads as `failed`). A sent
+   `deal_notice` sets the deal's `notified_at`.
+
+Tests: `supabase/tests/database/outbound_emails.test.sql` (each change
+queues exactly its email), `handler.test.ts` (rendering and sending), and
+the route tests read the queued rows rendered with the function's own words
+(`test/support/queued-emails.ts`); `test/routes/school-deals.test.ts` waits
+for the real email in Mailpit.
 
 ## "Stop these emails"
 
@@ -270,9 +319,9 @@ without the jobs).
 
 ## Follow-up emails
 
-Owner, 2026-12-08. After the welcome emails (`welcomeLearnerEmail`,
-`welcomeOwnerEmail`, `welcomeAdminEmail` in `app/lib/email/messages.ts`,
-sent once by `/welcome` and by accepting a team invite), a few emails follow
+Owner, 2026-12-08. After the welcome emails (`welcome_learner`,
+`welcome_owner`, `welcome_admin`, queued once by `complete_onboarding` and
+by accepting a team invite), a few emails follow
 what the person did, never a calendar drip. They are notification kinds
 with the email on and the bell off, so each has its switch on the settings
 page, its "Stop these emails" link and its dedupe key, and rides the same
@@ -321,7 +370,7 @@ second). `npm run emails:preview` draws every one.
 | ------------------------------ | ------------------------------------------------------- | ----------------------------------------------------------------- |
 | `NOTIFICATION_EMAILS_SECRET`   | the Edge Function (secrets) and Vault                   | the bearer secret pg_cron sends                                   |
 | `EMAIL_TOKEN_SECRET`           | the Edge Function and the site (Vercel), the same value | signs and checks stop links; change it and old links stop working |
-| `RESEND_API_KEY`, `EMAIL_FROM` | the Edge Function and the site                          | how emails are sent                                               |
+| `RESEND_API_KEY`, `EMAIL_FROM` | the Edge Function only (the site sends no email)        | how emails are sent                                               |
 | `SITE_URL`                     | the Edge Function                                       | the site the email's links open                                   |
 
 Locally they are in `supabase/functions/.env`; live, `npm run setup:production`

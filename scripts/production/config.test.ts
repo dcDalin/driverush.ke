@@ -97,11 +97,10 @@ describe("the live project's config, as the integration applies it", () => {
 
   it("reads only secrets setup sets, and holds none itself", () => {
     const set = Object.keys(
-      authSecrets({
-        RESEND_API_KEY: "x",
-        GOOGLE_OAUTH_CLIENT_ID: "x",
-        GOOGLE_OAUTH_SECRET: "x",
-      }),
+      authSecrets(
+        { GOOGLE_OAUTH_CLIENT_ID: "x", GOOGLE_OAUTH_SECRET: "x" },
+        "re_x",
+      ),
     );
     const read = strings(production).flatMap(([, value]) =>
       [...value.matchAll(/env\((\w+)\)/g)].map((m) => m[1]),

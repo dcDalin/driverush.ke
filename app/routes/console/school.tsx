@@ -105,7 +105,7 @@ export const shouldRevalidate = frameShouldRevalidate;
 
 export async function action({ request }: Route.ActionArgs) {
   const staff = await requireStaff(request);
-  return consoleAction(staff, await request.formData(), request);
+  return consoleAction(staff, await request.formData());
 }
 
 /** The schools list, with the filters it had when the school was opened. */

@@ -127,6 +127,13 @@ begin
 
   if nullif(btrim(coalesce(p_owner_email, '')), '') is not null then
     perform private.set_school_owner(v_school_id, lower(btrim(p_owner_email))::extensions.citext, auth.uid());
+    -- The owner's invite, then their deal with the agreement attached.
+    perform private.email_member_invite(i.id)
+       from public.school_member_invites as i
+      where i.school_id = v_school_id and i.status = 'pending' and i.role = 'owner';
+    perform private.email_deal_notice(d.id, p_owner_email, true)
+       from public.school_deals as d where d.school_id = v_school_id
+      order by d.created_at desc limit 1;
   end if;
   return v_school_id;
 end;
@@ -184,6 +191,9 @@ as $$
 declare
   v_status public.school_status;
   v_result text;
+  v_setup jsonb;
+  v_admins integer := 0;
+  v_email extensions.citext := lower(btrim(p_owner_email))::extensions.citext;
 begin
   if not private.is_staff() then
     raise exception 'forbidden' using errcode = '42501';
@@ -195,9 +205,7 @@ begin
   if v_status = 'archived' then
     raise exception 'school_inactive' using errcode = 'P0001';
   end if;
-  v_result := private.set_school_owner(
-    p_school_id, lower(btrim(p_owner_email))::extensions.citext, auth.uid(), p_keep_previous_owner
-  );
+  v_result := private.set_school_owner(p_school_id, v_email, auth.uid(), p_keep_previous_owner);
   if v_status = 'setup' then
     update public.schools set status = 'active' where id = p_school_id;
     -- The admins staff added during set-up are emailed now: their invites
@@ -206,7 +214,46 @@ begin
     update public.school_member_invites
        set expires_at = now() + private.invite_lifetime(), last_sent_at = now()
      where school_id = p_school_id and status = 'pending' and role = 'admin';
+    with held as (
+      select private.email_member_invite(i.id) as id
+        from public.school_member_invites as i
+       where i.school_id = p_school_id and i.status = 'pending' and i.role = 'admin'
+      union all
+      select private.queue_email('admin_invite', u.email::text,
+               jsonb_build_object('school', s.name, 'branches', coalesce((
+                 select jsonb_agg(b.name order by b.name)
+                   from public.school_member_branches as mb
+                   join public.school_branches as b on b.id = mb.branch_id
+                  where mb.member_id = m.id), '[]'::jsonb)),
+               p_school_id)
+        from public.school_members as m
+        join auth.users as u on u.id = m.user_id
+        join public.schools as s on s.id = m.school_id
+       where m.school_id = p_school_id and m.role = 'admin'
+    )
+    select count(*) filter (where id is not null) into v_admins from held;
+    -- The owner hears what DriveRush set up and what is left for them.
+    v_setup := jsonb_build_object(
+      'logo', exists (select 1 from public.school_profiles as p
+                       where p.school_id = p_school_id and p.logo is not null),
+      'profile', exists (select 1 from public.school_profiles as p
+                          where p.school_id = p_school_id and (p.tagline is not null or p.about is not null)),
+      'branches', (select count(*) from public.school_branches as b
+                    where b.school_id = p_school_id and b.is_active),
+      'admins', v_admins,
+      'livery', case
+        when exists (select 1 from public.school_liveries as l where l.school_id = p_school_id and l.status = 'live') then 'live'
+        when exists (select 1 from public.school_liveries as l where l.school_id = p_school_id and l.status = 'draft') then 'draft'
+        else 'none' end);
   end if;
+  -- The owner's invite, then the school's deal with DriveRush (as agreed
+  -- when it was set up, or changed since) with the agreement attached.
+  perform private.email_member_invite(i.id, v_setup)
+     from public.school_member_invites as i
+    where i.school_id = p_school_id and i.status = 'pending' and i.role = 'owner' and i.email = v_email;
+  perform private.email_deal_notice(d.id, v_email::text, true)
+     from public.school_deals as d where d.school_id = p_school_id
+    order by d.created_at desc limit 1;
   return v_result;
 end;
 $$;

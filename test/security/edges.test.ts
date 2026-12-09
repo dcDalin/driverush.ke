@@ -23,19 +23,13 @@ import { action as passAction } from "~/routes/pass";
 import vercel from "../../vercel.json";
 import { seededBranchId } from "../db/helpers";
 import { remixFields, routeArgs, run, signInCookies } from "../routes/harness";
-import {
-  makeAccount,
-  postSchool,
-  rawPost,
-  type SentEmail,
-  stubNetwork,
-} from "./support";
+import { queuedEmails } from "../support/queued-emails";
+import { makeAccount, postSchool, rawPost, stubNetwork } from "./support";
 
-let emails: SentEmail[] = [];
 let initialized: Record<string, unknown>[] = [];
 
 beforeAll(() => {
-  ({ emails, initialized } = stubNetwork());
+  ({ initialized } = stubNetwork());
 });
 
 afterAll(() => {
@@ -75,7 +69,9 @@ describe("the site links point at", () => {
     expect(appOrigin()).toBe(new URL(process.env.APP_ORIGIN!).origin);
   });
 
-  it("an invite sent through a spoofed host links to the real site", async () => {
+  // The invite is queued by the database with no address in it at all: the
+  // email function puts its own SITE_URL in the links (owner, 2026-12-09).
+  it("an invite sent through a spoofed host carries no address of it", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("APP_ORIGIN", "https://driverush.ke");
     vi.stubEnv("SESSION_SECRET", "s".repeat(32));
@@ -105,10 +101,10 @@ describe("the site links point at", () => {
           { host: "evil.test" },
         ),
       );
-      const sent = emails.find((e) => e.to === email);
+      const [sent] = await queuedEmails(email);
       expect(sent, "the student was emailed").toBeDefined();
+      expect(JSON.stringify(sent!.params)).not.toMatch(/evil\.test|https?:/);
       expect(sent!.html).not.toContain("evil.test");
-      expect(sent!.html).toContain("https://driverush.ke/");
     } finally {
       vi.unstubAllEnvs();
       forgetServerEnv();

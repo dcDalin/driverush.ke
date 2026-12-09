@@ -14,9 +14,9 @@
  *                        longer reads are removed (RETIRED_FROM_VERCEL).
  *   Supabase             once the first push to main has run the migrations:
  *                        Realtime private channels only, the project
- *                        secrets (the Edge Functions', Paystack's key for
- *                        the payments function among them: asked each run,
- *                        Enter keeps Supabase's; and Auth's for
+ *                        secrets (the Edge Functions', Paystack's and
+ *                        Resend's keys among them: asked each run, Enter
+ *                        keeps Supabase's; and Auth's for
  *                        supabase/config.toml's remotes block), the catalog,
  *                        the Vault secrets and the database jobs
  *                        (scripts/catalog-push.ts); then a diff of the live
@@ -41,6 +41,7 @@ import { ask, value } from "./ask";
 import {
   type ApiKeyRow,
   authSecrets,
+  DEFAULTS,
   FROM_INTEGRATION,
   GENERATED,
   GENERATED_KEYS,
@@ -123,10 +124,8 @@ for (const key of GIVEN_KEYS) {
     (await value(key, "not in Vercel yet", GIVEN[key] === "secret"));
 }
 
-const kept = {
-  EMAIL_FROM: await held("EMAIL_FROM"),
-  POSTHOG_HOST: await held("POSTHOG_HOST"),
-};
+const kept = { POSTHOG_HOST: await held("POSTHOG_HOST") };
+const emailFrom = (await held("EMAIL_FROM")) || DEFAULTS.EMAIL_FROM;
 const settings = siteSettings(given, generated, supabaseKeys, kept);
 // The site's own check, before anything is written: a wrong value stops here.
 parseServerEnv({ ...settings, NODE_ENV: "production" });
@@ -148,6 +147,20 @@ if (paystackKey && !SUPABASE_ONLY.PAYSTACK_SECRET_KEY.test(paystackKey)) {
 }
 if (paystackKey.startsWith("sk_test_"))
   console.log("Paystack: a test key (no real money moves).");
+
+// Resend's key is Supabase's alone too (the email function and Auth's SMTP;
+// the site sends no email): the same way as Paystack's.
+const resendKey =
+  process.env.RESEND_API_KEY?.trim() ||
+  (await held("RESEND_API_KEY")) ||
+  (await ask(
+    "RESEND_API_KEY (Resend, API Keys; Enter keeps the key Supabase has): ",
+    true,
+  ));
+if (resendKey && !SUPABASE_ONLY.RESEND_API_KEY.test(resendKey)) {
+  console.error("RESEND_API_KEY must be a re_ key.");
+  process.exit(1);
+}
 
 // The integration's Supabase keys stay its own; written only if missing.
 const fromIntegration = new Set<string>(FROM_INTEGRATION);
@@ -212,12 +225,12 @@ await supabase(`/projects/${REF}/secrets`, {
       PAYMENT_JOBS_SECRET: paymentJobsSecret,
       ...(paystackKey ? { PAYSTACK_SECRET_KEY: paystackKey } : {}),
       EMAIL_TOKEN_SECRET: generated.EMAIL_TOKEN_SECRET,
-      RESEND_API_KEY: given.RESEND_API_KEY,
-      EMAIL_FROM: settings.EMAIL_FROM,
+      ...(resendKey ? { RESEND_API_KEY: resendKey } : {}),
+      EMAIL_FROM: emailFrom,
       SITE_URL: PROJECT.origin,
       // Auth's, read by supabase/config.toml's remotes block (env()) when
       // Supabase's GitHub integration applies it on a push to main.
-      ...authSecrets(given),
+      ...authSecrets(given, resendKey),
     }).map(([name, val]) => ({ name, value: val })),
   ),
 });
@@ -249,7 +262,10 @@ const diff = spawnSync(
     env: {
       ...process.env,
       SUPABASE_ACCESS_TOKEN: supabaseToken,
-      ...authSecrets(given),
+      // Only to fill env() for the comparison: a key kept in Supabase is
+      // not shown back, so the SMTP password may show as differing.
+      RESEND_SMTP_PASSWORD: resendKey || "kept-in-supabase",
+      ...authSecrets(given, resendKey),
     },
   },
 );

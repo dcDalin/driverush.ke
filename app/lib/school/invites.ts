@@ -5,7 +5,9 @@
  * `private.invite_lifetime()` (supabase/schemas/_private/limits.sql; a
  * parity test holds them together). Sending it again opens it again.
  */
-export const INVITE_DAYS = 7;
+import { inviteDay } from "~shared/invite-days.ts";
+
+export { INVITE_DAYS, inviteDay } from "~shared/invite-days.ts";
 
 export type InviteStatus =
   "waiting" | "expired" | "accepted" | "declined" | "withdrawn";
@@ -43,17 +45,6 @@ export function statusBadge(status: string): {
     default:
       return { label: "Withdrawn", variant: "outline" };
   }
-}
-
-const DAY = new Intl.DateTimeFormat("en-KE", {
-  day: "numeric",
-  month: "short",
-  timeZone: "Africa/Nairobi",
-});
-
-/** "8 Dec": a day as the school reads it. */
-export function inviteDay(iso: string) {
-  return DAY.format(new Date(iso));
 }
 
 /**

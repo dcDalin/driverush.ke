@@ -86,7 +86,7 @@ export const clientLoader = (args: Route.ClientLoaderArgs) =>
 
 export async function action({ request }: Route.ActionArgs) {
   const staff = await requireStaff(request);
-  return consoleAction(staff, await request.formData(), request);
+  return consoleAction(staff, await request.formData());
 }
 
 /** Moving about inside the frame reads nothing again (`frameShouldRevalidate`). */

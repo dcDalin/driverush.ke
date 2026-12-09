@@ -5,34 +5,20 @@
  *
  * It validates each intent with its zod schema and calls the matching
  * `~/database/schools` function as the signed-in person, so row level
- * security and the functions' guards decide what they may do.
+ * security and the functions' guards decide what they may do. The emails a
+ * change causes (invites, removals, withdrawals) are queued by that same
+ * function in its own transaction (owner, 2026-12-09; `private.queue_email`)
+ * and sent by Supabase: nothing here sends one.
  */
 import { isStaffRole } from "~/database/auth/roles";
 import { acknowledgeDeal } from "~/database/billing/deals";
 import { sendSchoolBank } from "~/database/billing/paystack-changes";
 import { setPassPrice } from "~/database/billing/school";
-import { inviteDeclined } from "~/database/learner/declines.server";
 import { reasonFor, type Result } from "~/database/result";
 import { uploadSchoolLogo } from "~/database/schools/logo.server";
 import * as schools from "~/database/schools/mutations";
-import {
-  getMySchoolRole,
-  getSchool,
-  getStudentLink,
-  listBranches,
-  listPendingMemberInvites,
-  listSchoolMembers,
-} from "~/database/schools/queries";
+import { getMySchoolRole, getSchool } from "~/database/schools/queries";
 import type { SignedIn } from "~/lib/auth/require.server";
-import {
-  originOf,
-  tellAdmin,
-  tellAdminRemoved,
-  tellInviteWithdrawn,
-  tellOwner,
-  tellStudent,
-  tellStudentReleased,
-} from "~/lib/email/notify.server";
 import { formFields, readFormIntent } from "~/lib/forms/form-intent";
 import { checkHoneypot } from "~/lib/forms/honeypot.server";
 import {
@@ -42,7 +28,6 @@ import {
 } from "~/lib/forms/toast.server";
 import { validateForm } from "~/lib/forms/validate-form.server";
 import { INVITE_DAYS } from "~/lib/school/invites";
-import { afterResponse } from "~/lib/server/after-response.server";
 import {
   DealActionSchema,
   RequestBankSchema,
@@ -163,10 +148,8 @@ export async function schoolAction(
     );
   }
   // While a school is being set up, nobody is emailed: its admins hear
-  // about it when it is handed over (`emailHeldInvites`).
+  // about it when it is handed over (`private.admin_hand_over_school`).
   const inSetup = school?.status === "setup";
-  const origin = originOf(request);
-  const schoolName = async () => school?.name ?? "Your driving school";
 
   const reply = (result: Result<unknown>, message: string) =>
     result.error
@@ -196,12 +179,7 @@ export async function schoolAction(
     case "add-student":
       return form(
         await validateForm(formData, AddStudentSchema),
-        async (v) => {
-          const added = await schools.addStudent(supabase, v.branchId, v.email);
-          const linkId = added.data;
-          if (linkId) await afterResponse(() => emailStudent(linkId));
-          return added;
-        },
+        (v) => schools.addStudent(supabase, v.branchId, v.email),
         DONE[intent],
       );
     case "add-students": {
@@ -236,11 +214,6 @@ export async function schoolAction(
               : reasonFor({ message: row.outcome }),
       }));
       const invited = added.data.filter((row) => row.linkId);
-      if (invited.length) {
-        await afterResponse(() =>
-          Promise.all(invited.map((row) => emailStudent(row.linkId!))),
-        );
-      }
       const refused = rows.length - invited.length;
       return dataWithSuccess(
         { ok: true as const, rows },
@@ -267,29 +240,9 @@ export async function schoolAction(
     case "add-admin":
       return form(
         await validateForm(formData, AddAdminSchema),
-        async (v) => {
-          const added = await schools.addAdmin(
-            supabase,
-            schoolId,
-            v.email,
-            v.branchIds,
-          );
-          // "updated": on the team already, branches changed; nothing to
-          // send. Otherwise an invite they accept (owner, 2026-11-30).
-          if (!inSetup && added.data === "invited") {
-            await afterResponse(async () => {
-              const branches = await listBranches(supabase, schoolId);
-              await tellAdmin(v.email, {
-                school: await schoolName(),
-                branches: branches
-                  .filter((b) => v.branchIds.includes(b.id))
-                  .map((b) => b.name),
-                origin,
-              });
-            });
-          }
-          return added;
-        },
+        // "updated": on the team already, branches changed; nothing to
+        // send. Otherwise an invite they accept (owner, 2026-11-30).
+        (v) => schools.addAdmin(supabase, schoolId, v.email, v.branchIds),
         DONE[intent],
       );
     case "add-branch":
@@ -428,18 +381,13 @@ export async function schoolAction(
   const student = StudentActionSchema.safeParse(fields);
   if (student.success) {
     const v = student.data;
+    // Each tells the learner by email, queued by the database (the release,
+    // a withdrawn invite, an invite sent again unless the learner said no).
     if (v.intent === "release-student") {
-      const link = await getStudentLink(supabase, v.linkId);
-      const released = await schools.releaseStudent(supabase, v.linkId);
-      if (!released.error && link) {
-        await afterResponse(async () =>
-          tellStudentReleased(link.email, {
-            school: await schoolName(),
-            origin,
-          }),
-        );
-      }
-      return reply(released, DONE[v.intent]);
+      return reply(
+        await schools.releaseStudent(supabase, v.linkId),
+        DONE[v.intent],
+      );
     }
     if (v.intent === "enrol-student") {
       // The database checks the branch and that they joined by themselves;
@@ -450,36 +398,18 @@ export async function schoolAction(
       );
     }
     if (v.intent === "cancel-student") {
-      const link = await getStudentLink(supabase, v.linkId);
-      const cancelled = await schools.cancelStudentInvite(supabase, v.linkId);
-      if (!cancelled.error && link) {
-        await afterResponse(async () =>
-          tellInviteWithdrawn(link.email, {
-            school: await schoolName(),
-            origin,
-          }),
-        );
-      }
-      return reply(cancelled, DONE[v.intent]);
+      return reply(
+        await schools.cancelStudentInvite(supabase, v.linkId),
+        DONE[v.intent],
+      );
     }
     if (v.intent === "resend-student") {
       // The database checks the branch, the 10 minutes and the 5 sends, and
       // renews the invite for INVITE_DAYS; then the email goes.
-      const sent = await schools.resendStudentInvite(supabase, v.linkId);
-      const invite = sent.data;
-      if (invite) {
-        // A learner who said no is not emailed; to the school it was sent.
-        await afterResponse(async () => {
-          if (await inviteDeclined(v.linkId).catch(() => false)) return;
-          await tellStudent(invite.email, {
-            school: invite.school_name,
-            branch: invite.branch_name,
-            linkId: v.linkId,
-            origin,
-          });
-        });
-      }
-      return reply(sent, DONE[v.intent]);
+      return reply(
+        await schools.resendStudentInvite(supabase, v.linkId),
+        DONE[v.intent],
+      );
     }
     return reply(
       await schools.moveStudent(supabase, v.linkId, v.branchId),
@@ -494,19 +424,16 @@ export async function schoolAction(
       DONE["acknowledge-deal"],
     );
   }
+  // The person is told by email, queued by the database (never while the
+  // school is being set up: its invites go out at the hand-over).
   const member = MemberActionSchema.safeParse(fields);
   if (member.success) {
     const v = member.data;
     if (v.intent === "remove-admin") {
-      const members = await listSchoolMembers(supabase, schoolId);
-      const gone = members.find((m) => m.member_id === v.memberId);
-      const removed = await schools.removeAdmin(supabase, v.memberId);
-      if (!removed.error && !inSetup && gone?.email) {
-        await afterResponse(async () =>
-          tellAdminRemoved(gone.email!, { school: await schoolName(), origin }),
-        );
-      }
-      return reply(removed, DONE[v.intent]);
+      return reply(
+        await schools.removeAdmin(supabase, v.memberId),
+        DONE[v.intent],
+      );
     }
     if (v.intent === "resend-invite") {
       if (inSetup) {
@@ -516,43 +443,15 @@ export async function schoolAction(
           { status: 400, headers },
         );
       }
-      const sent = await schools.resendMemberInvite(supabase, v.inviteId);
-      if (sent.data) {
-        const { email, role, branch_ids, school_name } = sent.data;
-        // Sent again, never joined: they accept it themselves.
-        await afterResponse(async () => {
-          if (role === "owner") {
-            await tellOwner(email, { school: school_name, origin });
-          } else {
-            const branches = await listBranches(supabase, schoolId);
-            await tellAdmin(email, {
-              school: school_name,
-              branches: branches
-                .filter((b) => branch_ids.includes(b.id))
-                .map((b) => b.name),
-              origin,
-            });
-          }
-        });
-      }
-      return reply(sent, DONE[v.intent]);
-    }
-    // Withdrawing an invite: its person is told, unless it was never sent
-    // (held while the school was being set up).
-    const invites = inSetup
-      ? []
-      : await listPendingMemberInvites(supabase, schoolId);
-    const withdrawn = invites.find((i) => i.id === v.inviteId);
-    const cancelled = await schools.cancelMemberInvite(supabase, v.inviteId);
-    if (!cancelled.error && withdrawn) {
-      await afterResponse(async () =>
-        tellInviteWithdrawn(withdrawn.email, {
-          school: await schoolName(),
-          origin,
-        }),
+      return reply(
+        await schools.resendMemberInvite(supabase, v.inviteId),
+        DONE[v.intent],
       );
     }
-    return reply(cancelled, DONE[v.intent]);
+    return reply(
+      await schools.cancelMemberInvite(supabase, v.inviteId),
+      DONE[v.intent],
+    );
   }
 
   return dataWithError(
@@ -560,23 +459,6 @@ export async function schoolAction(
     "Something is missing. Reload and try again.",
     { status: 400, headers },
   );
-
-  /** Tells a student their school added them; false if the link is gone. */
-  async function emailStudent(linkId: string) {
-    const link = await getStudentLink(supabase, linkId);
-    if (!link || link.school_id !== schoolId || link.status !== "pending") {
-      return false;
-    }
-    // A learner who said no is not emailed again; the school is not told.
-    if (await inviteDeclined(linkId).catch(() => false)) return false;
-    await tellStudent(link.email, {
-      school: await schoolName(),
-      branch: link.school_branches?.name ?? null,
-      linkId,
-      origin,
-    });
-    return true;
-  }
 }
 
 /** A form the app did not send: two intents, a field twice, none at all. */
@@ -601,46 +483,4 @@ async function canManageSchool(
 ) {
   if (staffToo && isStaffRole(caller.role)) return true;
   return (await getMySchoolRole(supabase, schoolId, caller.userId)) === "owner";
-}
-
-/**
- * At hand-over of a school that was being set up: email the admins staff
- * added meanwhile (held until now), each with their branches.
- */
-export async function emailHeldInvites(
-  supabase: SignedIn["supabase"],
-  schoolId: string,
-  origin: string,
-) {
-  const [school, branches, members, invites] = await Promise.all([
-    getSchool(supabase, schoolId),
-    listBranches(supabase, schoolId),
-    listSchoolMembers(supabase, schoolId),
-    listPendingMemberInvites(supabase, schoolId),
-  ]);
-  const name = school?.name ?? "your driving school";
-  const names = (ids: string[]) =>
-    branches.filter((b) => ids.includes(b.id)).map((b) => b.name);
-  const sends = [
-    ...members
-      .filter((m) => m.role === "admin" && m.email)
-      .map((m) =>
-        tellAdmin(m.email!, {
-          school: name,
-          branches: names(m.branch_ids),
-          origin,
-        }),
-      ),
-    ...invites
-      .filter((i) => i.role === "admin")
-      .map((i) =>
-        tellAdmin(i.email, {
-          school: name,
-          branches: names(i.branch_ids),
-          origin,
-        }),
-      ),
-  ];
-  await Promise.all(sends);
-  return sends.length;
 }

@@ -8,7 +8,12 @@
  *   2. the body is optional: `{ "batch": 1..100 }`, checked with zod;
  *   3. it claims waiting emails, renders each with the same words as the
  *      bell, sends it (Resend, or Mailpit locally) and acknowledges it:
- *      sent, or left for another try (the database gives up after five).
+ *      sent, or left for another try (the database gives up after five);
+ *   4. then the same for DriveRush's own emails (owner, 2026-12-09: invites,
+ *      hand-overs, deals, bank decisions, welcomes), queued by the change
+ *      that causes them (`outbound_emails`) and rendered from their params
+ *      (`_shared/emails/outbound.ts`). Their queue wakes this function the
+ *      moment the change commits.
  *
  * Sending well (owner, 2026-12-08): one Resend idempotency key per
  * notification, so a send that worked but whose ack was lost is never sent
@@ -24,6 +29,7 @@ import {
   signStopToken,
 } from "../_shared/email-token.ts";
 import { notificationEmail } from "../_shared/emails/notification.tsx";
+import { renderOutbound } from "../_shared/emails/outbound.ts";
 import type { Email, SendResult } from "../_shared/send-email.ts";
 
 export type Claimed = {
@@ -38,6 +44,15 @@ export type Claimed = {
   path: string | null;
 };
 
+/** One of DriveRush's own emails, claimed (`claim_outbound_emails`). */
+export type ClaimedOutbound = {
+  msg_id: number;
+  email_id: string;
+  kind: string;
+  to_email: string;
+  params: unknown;
+};
+
 export type Deps = {
   secret: string;
   tokenSecret: string;
@@ -46,6 +61,12 @@ export type Deps = {
   ack: (
     msgId: number,
     notificationId: string,
+    state: "sent" | "retry",
+  ) => Promise<void>;
+  claimOutbound: (batch: number) => Promise<ClaimedOutbound[]>;
+  ackOutbound: (
+    msgId: number,
+    emailId: string,
     state: "sent" | "retry",
   ) => Promise<void>;
   send: (email: Email) => Promise<SendResult>;
@@ -94,9 +115,13 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   const rows = await deps.claim(batch);
   let sent = 0;
   let retry = 0;
+  let sends = 0;
   const pause = deps.pauseMs ?? 550;
-  for (const [i, row] of rows.entries()) {
-    if (i > 0 && pause > 0) await sleep(pause);
+  const paced = async () => {
+    if (sends++ > 0 && pause > 0) await sleep(pause);
+  };
+  for (const row of rows) {
+    await paced();
     try {
       const token = await signStopToken(
         { user: row.recipient_id, kind: row.kind },
@@ -128,5 +153,34 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
       retry += 1;
     }
   }
-  return json(200, { claimed: rows.length, sent, retry });
+
+  // Then DriveRush's own emails, a batch of their own.
+  const own = await deps.claimOutbound(batch);
+  for (const row of own) {
+    try {
+      const mail = renderOutbound(
+        {
+          id: row.email_id,
+          kind: row.kind,
+          to: row.to_email,
+          params: row.params,
+        },
+        deps.siteUrl,
+      );
+      // Words the params do not fit: never sent, given up after five tries.
+      if (!mail) throw new Error(`cannot render ${row.kind}`);
+      await paced();
+      const result = await deps.send(mail);
+      if (!result.sent) throw new Error(`not sent (${result.via})`);
+      await deps.ackOutbound(row.msg_id, row.email_id, "sent");
+      sent += 1;
+    } catch (error) {
+      console.error(
+        `[emails] ${row.kind} ${row.email_id}: ${error instanceof Error ? error.message : error}`,
+      );
+      await deps.ackOutbound(row.msg_id, row.email_id, "retry");
+      retry += 1;
+    }
+  }
+  return json(200, { claimed: rows.length + own.length, sent, retry });
 }

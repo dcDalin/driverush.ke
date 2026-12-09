@@ -268,7 +268,7 @@ missing backticked path, a broken link or an em dash in the docs.
   `schoolAction` allows staff only its `STAFF_INTENTS`. The console reuses
   the owner's own pages and modals through `SchoolScopeProvider`
   (`lib/school/use-school.tsx`). Admins staff invite while a school is in
-  set-up are emailed at hand-over (`emailHeldInvites`), and the owner's
+  set-up are emailed at hand-over (`admin_hand_over_school` queues them), and the owner's
   email says what is done and left. Staff never enter `/school/:schoolId`:
   its loader answers staff with `staff`. The owner does the
   rest, led by "Get your school ready" on their overview. A school is public
@@ -357,7 +357,7 @@ missing backticked path, a broken link or an em dash in the docs.
   default, the plan's `default_percent`), set by staff at "New school" and
   changed with "Change deal" on its console Payments tab, for a term (6
   months), emailed to the owner as the DealNotice with the agreement PDF
-  (`sendDealNotice`), read on `/school/:schoolId/agreement` (and
+  (`deal_notice`, queued by the database), read on `/school/:schoolId/agreement` (and
   `agreement.pdf`) where the owner says they read it; the owner and staff
   hear 30 days before it ends. The checkout fixes the cut in shillings,
   rounded down (`private.deal_cut_kes`, `percent_of`; the app's `cutOf`,
@@ -416,9 +416,14 @@ missing backticked path, a broken link or an em dash in the docs.
   change to a school page, its buttons, limits or rules updates its guide
   (`HELP_FOR_PAGE` names it) in the same change.
 - Emails DriveRush sends itself (student and team invites, hand-overs,
-  removals, bank decisions): `app/lib/email/`, Resend with `RESEND_API_KEY` and
-  `EMAIL_FROM`, else the local Mailpit (`MAILPIT_URL`), through the shared
-  sender `supabase/functions/_shared/send-email.ts`. Every email is a React Email
+  removals, deals, bank decisions, welcomes; owner, 2026-12-09: the site
+  sends no email): the database function that makes the change queues it in
+  the same transaction (`private.queue_email`, `public.outbound_emails`, pgmq
+  `outbound_emails`, `docs/notifications.md`), and the Edge Function
+  `notification-emails` renders (`_shared/emails/outbound.ts`) and sends it
+  seconds after the commit through `supabase/functions/_shared/send-email.ts`
+  (Resend live with its own `RESEND_API_KEY` and `EMAIL_FROM`, Supabase
+  secrets only; Mailpit locally). Every email is a React Email
   component (`supabase/functions/_shared/emails/`, shared with the Edge Functions); the Auth code emails in `supabase/templates/`
   are built from them (`npm run emails:build`; a test catches drift,
   `npm run emails:preview` to look).

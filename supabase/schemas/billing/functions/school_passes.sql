@@ -334,6 +334,11 @@ begin
      where school_id = p_school_id;
     perform private.audit(p_school_id, 'bank_reviewed',
                           p_detail => jsonb_build_object('approved', true));
+    perform private.queue_email('bank_decision', (select u.email::text from public.school_members as m join auth.users as u on u.id = m.user_id
+        where m.school_id = p_school_id and m.role = 'owner' limit 1),
+      jsonb_build_object('school', (select s.name from public.schools as s where s.id = p_school_id),
+                         'approved', true, 'bank', v_settings.pending_bank_label, 'note', null),
+      p_school_id);
     return v_settings.paystack_subaccount_code;
   end if;
   update public.school_payment_settings
@@ -345,6 +350,12 @@ begin
    where school_id = p_school_id;
   perform private.audit(p_school_id, 'bank_reviewed',
                         p_detail => jsonb_build_object('approved', false));
+  perform private.queue_email('bank_decision', (select u.email::text from public.school_members as m join auth.users as u on u.id = m.user_id
+        where m.school_id = p_school_id and m.role = 'owner' limit 1),
+    jsonb_build_object('school', (select s.name from public.schools as s where s.id = p_school_id),
+                       'approved', false, 'bank', v_settings.pending_bank_label,
+                       'note', nullif(btrim(coalesce(p_note, '')), '')),
+    p_school_id);
   return v_settings.pending_subaccount_code;
 end;
 $$;

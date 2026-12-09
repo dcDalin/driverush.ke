@@ -15,10 +15,10 @@ import {
 import { getSchoolPassInfo } from "~/database/billing/school";
 import { getSchool } from "~/database/schools/queries";
 import { getRequestClient } from "~/lib/auth/require.server";
-import { agreementPdf } from "~/lib/payments/agreement";
 import { agreementFileName, currentDeal } from "~/lib/payments/deal";
 import { appOrigin } from "~/lib/server/app-origin.server";
 import { IdSchema } from "~/schemas/fields";
+import { agreementPdf } from "~shared/pdf/agreement.ts";
 
 import type { Route } from "./+types/agreement-pdf";
 

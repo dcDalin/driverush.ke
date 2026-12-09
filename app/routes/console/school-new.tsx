@@ -52,7 +52,7 @@ export function meta() {
 
 export async function action({ request }: Route.ActionArgs) {
   const staff = await requireStaff(request);
-  return consoleAction(staff, await request.formData(), request);
+  return consoleAction(staff, await request.formData());
 }
 
 /** "Top Gear Driving School" → "top-gear-driving-school". */

@@ -24,7 +24,7 @@ import type { loader as journalLoader } from "./finance-journal";
 
 export async function action({ request }: Route.ActionArgs) {
   const staff = await requireStaff(request);
-  return consoleAction(staff, await request.formData(), request);
+  return consoleAction(staff, await request.formData());
 }
 
 /** DriveRush's chart and a school's (supabase/schemas/ledger/functions/ledger_core.sql). */

@@ -13,7 +13,6 @@ import { NeedsSignIn, NothingHere } from "~/components/school/signed-out";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
-import { getMyProfile } from "~/database/profiles/profile";
 import {
   acceptMemberInvite,
   declineMemberInvite,
@@ -24,7 +23,6 @@ import {
   type MyMemberInvite,
 } from "~/database/schools/queries";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
-import { originOf, welcomeToTeam } from "~/lib/email/notify.server";
 import { formFields } from "~/lib/forms/form-intent";
 import {
   dataWithError,
@@ -33,7 +31,6 @@ import {
 } from "~/lib/forms/toast.server";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
 import { lastSchoolFrom } from "~/lib/school/last-school.server";
-import { afterResponse } from "~/lib/server/after-response.server";
 import { IdSchema } from "~/schemas/fields";
 
 import type { Route } from "./+types/school-home";
@@ -83,10 +80,8 @@ export async function action({ request }: Route.ActionArgs) {
   }
   const { intent, inviteId } = parsed.data;
   if (intent === "accept") {
-    // Read before the yes: once accepted the invite is no longer listed.
-    const invite = (await listMyMemberInvites(supabase)).find(
-      (i) => i.id === inviteId,
-    );
+    // The team's welcome, once, is queued by the database with the yes
+    // (school_accept_member_invite; owner, 2026-12-08).
     const joined = await acceptMemberInvite(supabase, inviteId);
     if (joined.error || !joined.data) {
       return dataWithError(
@@ -94,20 +89,6 @@ export async function action({ request }: Route.ActionArgs) {
         joined.error ?? "That did not work.",
         { headers },
       );
-    }
-    const schoolId = joined.data;
-    if (invite) {
-      // The team's welcome, once (owner, 2026-12-08).
-      await afterResponse(async () => {
-        const me = await getMyProfile(supabase);
-        if (!me?.email) return;
-        await welcomeToTeam(me.email, invite.id, invite.role, {
-          fullName: me.fullName,
-          school: invite.schoolName,
-          schoolId,
-          origin: originOf(),
-        });
-      });
     }
     return redirectWithSuccess(
       `/school/${joined.data}`,

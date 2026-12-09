@@ -106,3 +106,13 @@ export function agreementFileName(slug: string, startsOn: string) {
   const safe = slug.replace(/[^a-z0-9-]/gi, "").toLowerCase() || "school";
   return `${safe}-driverush-deal-${startsOn.slice(0, 10)}.pdf`;
 }
+
+/** A moment (timestamptz) as its Kenyan day: "3 December 2026". */
+export function momentSaid(iso: string): string {
+  return new Intl.DateTimeFormat("en-KE", {
+    timeZone: "Africa/Nairobi",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(iso));
+}

@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { SITE } from "~/lib/site";
-
 import {
   adminEmail,
   adminRemovedEmail,
@@ -14,8 +13,8 @@ import {
   welcomeAdminEmail,
   welcomeLearnerEmail,
   welcomeOwnerEmail,
-} from "./messages";
-import { sendEmail } from "./send.server";
+} from "~emails/messages.ts";
+import { sendEmail } from "~shared/send-email.ts";
 
 describe("email messages", () => {
   it("invites an owner to sign in with this email and accept", () => {

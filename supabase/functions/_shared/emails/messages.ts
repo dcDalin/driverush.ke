@@ -1,17 +1,18 @@
 /**
  * The words of DriveRush's own emails, as plain functions (no sending here),
  * so they can be tested and read in one place. Each gives a subject, a text
- * body and the HTML of a React Email component (`supabase/functions/_shared/emails/notice.tsx`,
- * the house frame and one button). Links use the site the action ran on, so
- * local emails open the local app. Server only.
+ * body and the HTML of a React Email component (`notice.tsx`, the house
+ * frame and one button). The Edge Function `notification-emails` sends them
+ * (`outbound.ts`); links use its SITE_URL, so local emails open the local
+ * app. Plain TypeScript, for Deno and Node.
  */
 import { createElement } from "react";
 
-import { HELP_PATH } from "~/lib/help-sections";
-import { REWARD_DAYS } from "~/lib/invites/code";
-import { INVITE_DAYS, inviteDay } from "~/lib/school/invites";
-import { SITE } from "~/lib/site";
-import { DealNotice, type DealNoticeProps } from "~emails/deal-notice.tsx";
+import { CONTACT } from "../contact.ts";
+import { HELP_PATH } from "../help-path.ts";
+import { INVITE_DAYS, inviteDay, REWARD_DAYS } from "../invite-days.ts";
+import type { Email } from "../send-email.ts";
+import { DealNotice, type DealNoticeProps } from "./deal-notice.tsx";
 import {
   daySaid,
   type DealFacts,
@@ -20,17 +21,15 @@ import {
   exampleLine,
   kesSaid,
   percentSaid,
-} from "~emails/deal-words.ts";
-import { type NoticeAside, NoticeEmail } from "~emails/notice.tsx";
-import { renderEmail } from "~emails/render.ts";
+} from "./deal-words.ts";
+import { type NoticeAside, NoticeEmail } from "./notice.tsx";
+import { renderEmail } from "./render.ts";
 import {
   WelcomeEmail,
   type WelcomeProps,
   type WelcomeStep,
   welcomeText,
-} from "~emails/welcome.tsx";
-
-import type { Email } from "./send.server";
+} from "./welcome.tsx";
 
 /**
  * Every invite says how long it is open (owner, 2026-12-01): INVITE_DAYS
@@ -140,6 +139,34 @@ export function ownerEmail({
       href: `${origin}${HELP_PATH}`,
     },
   });
+}
+
+/**
+ * What DriveRush set up before a first hand-over and what is left for the
+ * owner, for their invite (`ownerEmail`): from the facts the hand-over
+ * queued (`private.admin_hand_over_school`).
+ */
+export function handOverLists(setup: {
+  logo: boolean;
+  profile: boolean;
+  branches: number;
+  admins: number;
+  livery: "live" | "draft" | "none";
+}) {
+  const done: string[] = [];
+  const left: string[] = [];
+  (setup.logo ? done : left).push("your logo");
+  (setup.profile ? done : left).push("your profile");
+  if (setup.branches > 0)
+    done.push(
+      `${setup.branches} ${setup.branches === 1 ? "branch" : "branches"}`,
+    );
+  else left.push("your first branch");
+  if (setup.admins > 0)
+    done.push(`${setup.admins} ${setup.admins === 1 ? "admin" : "admins"}`);
+  if (setup.livery === "live") done.push("your cars on the board");
+  left.push("your bank", "your students");
+  return { done, left };
 }
 
 /**
@@ -337,7 +364,7 @@ export function dealNoticeEmail(
 /**
  * The welcome emails (owner, 2026-12-08): once, when someone makes their
  * account or joins a school's team. Excited, three first steps, one button,
- * and real people to reach for anything (`SITE.contact`, the footer's);
+ * and real people to reach for anything (`CONTACT`, the footer's);
  * a reply goes to the same inbox.
  */
 const HELP_LINES = [
@@ -366,12 +393,12 @@ function welcome({
   } catch {
     // A relative link (tests): the public site.
   }
-  const full = { ...props, contact: SITE.contact, signOff: SIGN_OFF };
+  const full = { ...props, contact: CONTACT, signOff: SIGN_OFF };
   return {
     subject,
     text: welcomeText(full),
     html: renderEmail(createElement(WelcomeEmail, { ...full, origin })),
-    replyTo: SITE.contact.email,
+    replyTo: CONTACT.email,
     tags: [{ name: "kind", value: kind }],
   };
 }

@@ -10,11 +10,19 @@
 --                           set_notification_preference.
 -- notification_scopes:      the person reads their own; writes through
 --                           set_notification_scope.
--- Grants: anon: none; authenticated: SELECT on all four.
+-- outbound_emails:          no client reads or writes (queued by the SQL
+--                           that makes a change; sent by the Edge Function
+--                           with the service role).
+-- Grants: anon: none; authenticated: SELECT on the first four.
 alter table public.notification_kinds enable row level security;
+alter table public.outbound_emails enable row level security;
 alter table public.notifications enable row level security;
 alter table public.notification_preferences enable row level security;
 alter table public.notification_scopes enable row level security;
+
+create policy "outbound_emails: clients no access"
+  on public.outbound_emails for all to anon, authenticated
+  using (false) with check (false);
 
 create policy "notification_kinds: signed-in read"
   on public.notification_kinds for select to authenticated

@@ -164,6 +164,7 @@ set search_path = ''
 as $$
 declare
   v_status public.school_status;
+  v_deal_id uuid;
 begin
   if not private.is_staff() then
     raise exception 'forbidden' using errcode = '42501';
@@ -175,7 +176,18 @@ begin
   if v_status = 'archived' then
     raise exception 'school_inactive' using errcode = 'P0001';
   end if;
-  return private.set_school_deal(p_school_id, p_percent, p_starts_on, p_months, p_note);
+  v_deal_id := private.set_school_deal(p_school_id, p_percent, p_starts_on, p_months, p_note);
+  -- The owner gets the new deal with its agreement; a school still being
+  -- set up gets its newest deal at the hand-over instead.
+  if v_status <> 'setup' then
+    perform private.email_deal_notice(v_deal_id, coalesce(
+      (select u.email::text from public.school_members as m join auth.users as u on u.id = m.user_id
+        where m.school_id = p_school_id and m.role = 'owner' limit 1),
+      (select i.email::text from public.school_member_invites as i
+        where i.school_id = p_school_id and i.role = 'owner' and i.status = 'pending' and i.expires_at > now()
+        order by i.last_sent_at desc limit 1)), false);
+  end if;
+  return v_deal_id;
 end;
 $$;
 

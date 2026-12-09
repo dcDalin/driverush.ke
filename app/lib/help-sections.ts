@@ -9,7 +9,9 @@
  * (`docs/help-centre.md`).
  */
 
-export const HELP_PATH = "/help";
+import { HELP_PATH } from "~shared/help-path.ts";
+
+export { HELP_PATH } from "~shared/help-path.ts";
 
 export const HELP_SECTIONS = [
   {

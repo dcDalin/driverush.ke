@@ -58,6 +58,7 @@ begin
          last_sent_at = now()
    where id = p_link_id;
   perform private.audit(v_link.school_id, 'invite_resent', v_link.branch_id, p_link_id);
+  perform private.email_student_invite(p_link_id);
   return query
     select v_link.email::text, b.name, s.name
       from public.school_branches as b
@@ -102,6 +103,9 @@ begin
          sent_count = sent_count + 1,
          last_sent_at = now()
    where id = p_invite_id;
+  if (select s.status from public.schools as s where s.id = v_invite.school_id) <> 'setup' then
+    perform private.email_member_invite(p_invite_id);
+  end if;
   return query
     select v_invite.email::text, v_invite.role, v_invite.branch_ids, s.name
       from public.schools as s

@@ -177,6 +177,15 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('recorded_settlements(text[])', 'service_role', 'none', 'the grant is the gate', 'Edge Function payments (/jobs)'),
   ('private.prune_job_history(interval)', 'service_role', 'none', 'the grant is the gate', 'pg_cron prune-job-history'),
   ('claim_notification_emails(integer)', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
+  ('claim_outbound_emails(integer)', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
+  ('private.claim_outbound_emails(integer)', 'service_role', 'none', 'the grant is the gate', 'claim_outbound_emails'),
+  ('ack_outbound_email(bigint, uuid, text)', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
+  ('private.ack_outbound_email(bigint, uuid, text)', 'service_role', 'none', 'the grant is the gate', 'ack_outbound_email'),
+  ('private.post_email_function()', 'service_role', 'none', 'the grant is the gate', 'kick_notification_emails, queue_email'),
+  ('private.queue_email(text, text, jsonb, uuid, text)', 'service_role', 'none', 'callers are guarded', 'the functions that make a change worth an email'),
+  ('private.email_student_invite(uuid)', 'service_role', 'none', 'callers are guarded', 'school_add_student, school_resend_student_invite'),
+  ('private.email_member_invite(uuid, jsonb)', 'service_role', 'none', 'callers are guarded', 'school_add_admin, school_resend_member_invite, admin_create_school, admin_hand_over_school'),
+  ('private.email_deal_notice(uuid, text, boolean)', 'service_role', 'none', 'callers are guarded', 'admin_create_school, admin_hand_over_school, admin_set_school_deal'),
   ('private.claim_notification_emails(integer)', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
   ('ack_notification_email(bigint, uuid, text)', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
   ('private.ack_notification_email(bigint, uuid, text)', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
@@ -565,6 +574,7 @@ insert into tests.table_access (tbl, anon, authenticated, reads, writes) values
   ('revenue_schedules', '', 'SELECT', 'staff', 'ledger_open_schedule, ledger_recognise, ledger_post_refund'),
   ('paystack_settlements', '', 'SELECT', 'staff; the school''s owner', 'ledger_record_settlement (payments function, daily)'),
   ('paystack_banks', '', 'SELECT', 'anyone signed in', 'replace_paystack_banks (payments function, daily)'),
+  ('outbound_emails', '', '', 'no client; the email function (service role)', 'private.queue_email (the changes that send an email); claim/ack_outbound_email'),
   ('user_roles', '', 'SELECT', 'own; su', 'handle_new_user; grant/revoke_platform_role');
 
 create table tests.policy_access (
@@ -658,6 +668,7 @@ insert into tests.policy_access (tbl, policy, cmd, roles) values
   ('paystack_banks', 'paystack_banks: signed in read', 'SELECT', 'authenticated'),
   ('learner_point_items', 'learner_point_items: clients no access', 'ALL', 'anon,authenticated'),
   ('learner_points', 'learner_points: clients no access', 'ALL', 'anon,authenticated'),
+  ('outbound_emails', 'outbound_emails: clients no access', 'ALL', 'anon,authenticated'),
   ('learner_points_week', 'learner_points_week: clients no access', 'ALL', 'anon,authenticated'),
   ('referral_rewards', 'referral_rewards: inviter or staff read', 'SELECT', 'authenticated'),
   ('user_roles', 'user_roles: read own or su', 'SELECT', 'authenticated');

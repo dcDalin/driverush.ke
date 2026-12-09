@@ -1,22 +1,22 @@
 /**
  * A school's agreement with DriveRush as a document (owner, 2026-12-03): the
  * deal in the same words as the email and the Agreement page
- * (`~emails/deal-words.ts`), as a PDF made on the server
- * (`~/lib/pdf/simple-pdf.ts`). The email attaches it; the dashboard serves
- * it at `/school/:schoolId/agreement.pdf`.
+ * (`../emails/deal-words.ts`), as a PDF made with no library
+ * (`simple-pdf.ts`). The deal notice email attaches it (sent by the Edge
+ * Function `notification-emails`); the dashboard serves it at
+ * `/school/:schoolId/agreement.pdf`. Plain TypeScript, for Deno and Node.
  */
-import { renderPdf } from "~/lib/pdf/simple-pdf";
 import {
   agreementTitle,
   daySaid,
   dealLines,
   exampleLine,
   kesSaid,
+  momentSaid,
   percentSaid,
-} from "~emails/deal-words.ts";
-import { EMAIL } from "~emails/theme.ts";
-
-import { momentSaid } from "./deal";
+} from "../emails/deal-words.ts";
+import { EMAIL } from "../emails/theme.ts";
+import { renderPdf } from "./simple-pdf.ts";
 
 export type AgreementInput = {
   school: string;
@@ -90,7 +90,11 @@ export function agreementPdf(input: AgreementInput): Uint8Array<ArrayBuffer> {
   });
 }
 
-/** Bytes as base64, for an email attachment (server only: Node's Buffer). */
+/** Bytes as base64, for an email attachment (Web APIs: Deno and Node). */
 export function toBase64(bytes: Uint8Array): string {
-  return Buffer.from(bytes).toString("base64");
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
 }

@@ -52,16 +52,12 @@ describe("the settings", () => {
     expect(SERVER_KEYS.filter((key) => key.startsWith("PAYSTACK"))).toEqual([]);
   });
 
-  it("send real email from production only", () => {
-    expect(() => parseServerEnv({ ...ok, APP_ENV: "production" })).toThrow(
-      /RESEND_API_KEY/,
-    );
-    expect(() => parseServerEnv({ ...ok, RESEND_API_KEY: "re_1" })).toThrow(
-      /must not send real email/,
-    );
-    expect(() => parseServerEnv(without("MAILPIT_URL"))).toThrow(
-      /MAILPIT_URL is required/,
-    );
+  it("hold no email sender: Supabase sends every email", () => {
+    expect(
+      SERVER_KEYS.filter((key) =>
+        ["RESEND_API_KEY", "EMAIL_FROM", "MAILPIT_URL"].includes(key),
+      ),
+    ).toEqual([]);
   });
 
   it("give the browser public values only", () => {

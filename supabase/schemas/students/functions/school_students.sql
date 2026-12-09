@@ -58,6 +58,7 @@ begin
            last_sent_at = now()
      where id = v_open.id;
     perform private.audit(v_branch.school_id, 'invite_resent', v_open.branch_id, v_open.id);
+    perform private.email_student_invite(v_open.id);
     return v_open.id;
   end if;
 
@@ -81,6 +82,7 @@ begin
                then 'bulk'::public.enrolment_source else 'invite' end)
   returning id into v_link_id;
   perform private.audit(v_branch.school_id, 'student_invited', p_branch_id, v_link_id);
+  perform private.email_student_invite(v_link_id);
 
   return v_link_id;
 end;
@@ -108,6 +110,9 @@ begin
   perform private.end_link(p_link_id, 'released');
   perform private.audit(v_link.school_id, 'student_released', v_link.branch_id, p_link_id,
                         p_subject_user_id => v_link.user_id);
+  perform private.queue_email('student_released', v_link.email::text,
+    jsonb_build_object('school', (select s.name from public.schools as s where s.id = v_link.school_id)),
+    v_link.school_id);
 end;
 $$;
 
@@ -136,6 +141,9 @@ begin
     raise exception 'not_pending' using errcode = 'P0001';
   end if;
   perform private.audit(v_link.school_id, 'invite_withdrawn', v_link.branch_id, p_link_id);
+  perform private.queue_email('invite_withdrawn', v_link.email::text,
+    jsonb_build_object('school', (select s.name from public.schools as s where s.id = v_link.school_id)),
+    v_link.school_id);
 end;
 $$;
 

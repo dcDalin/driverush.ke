@@ -2,7 +2,7 @@
  * A small PDF of plain text, made on the server with no library: A4 pages,
  * the PDF's own Helvetica (nothing to embed), a coloured band, headings,
  * paragraphs wrapped to the page and small print. Enough for a one-page
- * document like a school's agreement (`~/lib/payments/agreement.ts`); a
+ * document like a school's agreement (`agreement.ts`); a
  * picture or a table needs a real library.
  *
  * Text is WinAnsi (Latin-1 plus curly quotes and the like): a character

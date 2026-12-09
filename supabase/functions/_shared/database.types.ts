@@ -2096,6 +2096,51 @@ export type Database = {
           },
         ];
       };
+      outbound_emails: {
+        Row: {
+          created_at: string;
+          dedupe_key: string | null;
+          id: string;
+          kind: string;
+          params: NonNullable<Json>;
+          school_id: string | null;
+          sent_at: string | null;
+          state: string;
+          to_email: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          dedupe_key?: string | null;
+          id?: string;
+          kind: string;
+          params?: NonNullable<Json>;
+          school_id?: string | null;
+          sent_at?: string | null;
+          state?: string;
+          to_email: string;
+        };
+        Update: {
+          created_at?: string;
+          dedupe_key?: string | null;
+          id?: string;
+          kind?: string;
+          params?: NonNullable<Json>;
+          school_id?: string | null;
+          sent_at?: string | null;
+          state?: string;
+          to_email?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "outbound_emails_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       payments: {
         Row: {
           amount_kes: number;
@@ -3486,6 +3531,10 @@ export type Database = {
         Args: { p_msg_id: number; p_notification_id: string; p_state: string };
         Returns: undefined;
       };
+      ack_outbound_email: {
+        Args: { p_email_id: string; p_msg_id: number; p_state: string };
+        Returns: undefined;
+      };
       active_promos: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_close_period: {
         Args: { p_month: string; p_reason: string };
@@ -3779,6 +3828,16 @@ export type Database = {
           path: string;
           recipient_id: string;
           school_name: string;
+        }[];
+      };
+      claim_outbound_emails: {
+        Args: { p_batch?: number };
+        Returns: {
+          email_id: string;
+          kind: string;
+          msg_id: number;
+          params: Json;
+          to_email: string;
         }[];
       };
       claim_payment_checks: { Args: { p_limit?: number }; Returns: string[] };
