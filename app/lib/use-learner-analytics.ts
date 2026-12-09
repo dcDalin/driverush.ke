@@ -47,8 +47,20 @@ const FIRST_SEEN_KEY = "driverush:first-seen";
 /** Where `board-store.ts` keeps the board course's saved state. */
 const BOARD_KEY = "driverush:board";
 
+/**
+ * Storage some browsers refuse outright (a blocked in-app browser, storage
+ * switched off): read as nothing saved, never an error.
+ */
+function readStored(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 function readProgress(key: string): SignProgress {
-  return parsePersistedProgress(window.localStorage.getItem(key));
+  return parsePersistedProgress(readStored(key));
 }
 
 function readCourse(): CourseProgress {
@@ -176,7 +188,7 @@ function buildProfile(): LearnerProfile {
 
 /** Stable stamp for `$set_once`, so "days since first visit" is answerable. */
 function firstSeenAt(): string {
-  const existing = window.localStorage.getItem(FIRST_SEEN_KEY);
+  const existing = readStored(FIRST_SEEN_KEY);
   if (existing) return existing;
   const now = new Date().toISOString();
   try {

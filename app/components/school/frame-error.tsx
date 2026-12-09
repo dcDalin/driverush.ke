@@ -14,13 +14,13 @@ import {
   Notice,
 } from "~/components/school/signed-out";
 import { Button } from "~/components/ui/button";
-import { withPostHog } from "~/lib/analytics";
+import { reportError } from "~/lib/analytics";
 
 export function FrameError({ error }: { error: unknown }) {
   const known = isRouteErrorResponse(error);
   React.useEffect(() => {
     if (known && error.status < 500) return;
-    withPostHog((posthog) => posthog.captureException(error));
+    reportError(error);
   }, [error, known]);
 
   if (known && error.status === 401) {

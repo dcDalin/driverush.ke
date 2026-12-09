@@ -18,6 +18,7 @@ import type { PostHog } from "posthog-js";
 
 import { clientEnv } from "~/lib/env/client";
 
+import { isLeaving } from "./fresh-build";
 import { pageMetaForPath } from "./page-meta";
 
 /**
@@ -93,9 +94,11 @@ async function load(): Promise<PostHog | undefined> {
     // learner intent. Retention and cohorts still work for everyone who
     // matters, without paying for bounces.
     person_profiles: "identified_only",
-    // Error tracking for uncaught errors + unhandled rejections. The root
-    // ErrorBoundary additionally reports React render errors.
-    capture_exceptions: true,
+    // Error tracking for uncaught errors + unhandled rejections, from
+    // production only (owner, 2026-12-09): a dev server's half-saved files
+    // and hot reloads filled the issue list and the Discord alerts. The error
+    // boundaries report render errors through `reportError`, the same way.
+    capture_exceptions: env.APP_ENV === "production",
     capture_dead_clicks: true,
     enable_heatmaps: true,
     capture_performance: { web_vitals: true },
@@ -127,6 +130,9 @@ async function load(): Promise<PostHog | undefined> {
       // Drop internal-tool traffic entirely rather than filtering it in every
       // insight later.
       if (INTERNAL_PATH_RE.test(path)) return null;
+      // The page is reloading onto a newer build (`fresh-build.ts`): what
+      // breaks on the way out is the old build's, and already fixed.
+      if (event.event === "$exception" && isLeaving()) return null;
       // The page's type ("Sign page", "Board game") on every event, as GA
       // has it, so content can be compared with content. Worked out from the
       // path, because PostHog sends a page view before React draws the page.
@@ -151,6 +157,17 @@ async function load(): Promise<PostHog | undefined> {
   client = posthog;
   for (const run of waiting.splice(0)) run(posthog);
   return client;
+}
+
+/**
+ * Reports an error an error boundary caught, to PostHog's error tracking.
+ * Production only, like `capture_exceptions`: in development the error is
+ * already on screen and in the console.
+ */
+export function reportError(error: unknown) {
+  if (typeof window === "undefined") return;
+  if (clientEnv().APP_ENV !== "production") return;
+  withPostHog((posthog) => posthog.captureException(error));
 }
 
 /** The client if it has loaded, else `undefined`. Prefer {@link withPostHog}. */
