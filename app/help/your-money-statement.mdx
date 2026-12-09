@@ -1,0 +1,43 @@
+---
+title: "Your money statement"
+description: "The Money page: every pass sold, the fees taken, each payout to your bank and what Paystack still owes you, month by month."
+section: money
+order: 5
+role: owner
+updated: "2026-12-09"
+keywords: [statement, money, accounts, books, payouts, paystack owes you, fees, csv, tax, accountant]
+---
+
+import { Note, Tip, Where } from "~/components/help/help-mdx";
+
+<Where path="Money" />
+
+Pick a month (any of the last 12). At the top:
+
+- **Passes sold**: how many, and what learners paid.
+- **Yours**: after DriveRush's and Paystack's fees.
+- **Paid to your bank**: what reached your account this month.
+- **Paystack owes you**: what Paystack holds for you that it has not paid yet, at the month's end.
+
+## The statement
+
+Every line, newest first: **Day**, **What**, **Your price**, **Fees** and **Yours**.
+
+| Line | Means |
+| --- | --- |
+| **Sale** | A student paid your pass |
+| **Payout** | *Paystack paid KES ... to your bank* |
+| **Refund**, **Chargeback** | Money that went back to a payer |
+| **Adjustment**, **Reversal** | A correction by DriveRush |
+
+With more than one branch, **By branch** shows what each sold.
+
+**CSV** downloads the month for your accountant: date, what, learner, branch, what the learner paid, DriveRush's fee, Paystack's fee, yours, paid to your bank and any self-enrolment fee.
+
+<Tip>
+  Match the **Payout** lines with your bank statement. Each is one deposit from Paystack.
+</Tip>
+
+<Note>
+  The statement starts with the first pass a learner buys through you. Only the owner sees this page.
+</Note>

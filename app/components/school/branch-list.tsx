@@ -188,7 +188,7 @@ export function BranchList({
                   {count(r.waiting, toStudents(r.branch.id, "pending"))}
                 </TableCell>
                 <TableCell className="hidden text-right sm:table-cell">
-                  {count(r.paid, toStudents(r.branch.id, "paid"))}
+                  {count(r.paid, toStudents(r.branch.id, "active"))}
                 </TableCell>
                 <TableCell className="text-right">
                   {readOnly ? null : (

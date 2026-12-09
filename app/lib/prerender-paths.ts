@@ -65,11 +65,23 @@ export function blogPaths(root: string): string[] {
     });
 }
 
+/** Every help article for schools, by its file name (`help.ts`). */
+export function helpPaths(root: string): string[] {
+  return readdirSync(join(root, "app/help"))
+    .filter((file) => file.endsWith(".mdx"))
+    .map((file) => `/help/${file.replace(/\.mdx$/, "")}`);
+}
+
 /**
  * The pages to build: React Router's routes without parameters, plus every
- * sign and post, less the ones that are rendered on request.
+ * sign, post and help article, less the ones rendered on request.
  */
 export function prerenderPaths(staticPaths: readonly string[], root: string) {
-  const all = [...staticPaths, ...signPaths(root), ...blogPaths(root)];
+  const all = [
+    ...staticPaths,
+    ...signPaths(root),
+    ...blogPaths(root),
+    ...helpPaths(root),
+  ];
   return [...new Set(all)].filter(isPrerendered).sort();
 }

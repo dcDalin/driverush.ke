@@ -112,6 +112,7 @@ export function SiteFooter() {
               { label: "NTSA test", href: "/ntsa-test" },
               { label: "NTSA questions", href: "/ntsa-test/questions" },
               { label: "Driving schools", href: "/driving-schools-kenya" },
+              { label: "Help for schools", href: "/help" },
               { label: "Blog", href: "/blogs" },
             ]}
           />

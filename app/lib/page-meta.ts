@@ -131,6 +131,13 @@ const ROUTES: Record<string, Entry> = {
     template: "/blogs/:slug",
     path: "/blogs/:slug",
   },
+  // Help for driving schools (owner, 2026-12-09).
+  "routes/help": { group: "School help", path: "/help" },
+  "routes/help-article": {
+    group: "School help",
+    template: "/help/:slug",
+    path: "/help/:slug",
+  },
   "routes/share-landing": { group: "Share landing", path: "/s" },
   "routes/auth-callback": { group: "Account", path: "/auth/callback" },
   // The account pages and the profile (owner, 2026-12-04).

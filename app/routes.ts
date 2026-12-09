@@ -56,6 +56,10 @@ export default [
     route("privacy", "routes/privacy.tsx"),
     route("terms", "routes/terms.tsx"),
     route("credits", "routes/credits.tsx"),
+    // Help for driving schools (owner, 2026-12-09): guides to every page of
+    // the dashboard, so schools unblock themselves. MDX in `app/help/`.
+    route("help", "routes/help.tsx"),
+    route("help/:slug", "routes/help-article.tsx"),
     // The ads' landing (owner, 2026-12-06): public, prerendered, not indexed.
     route("start", "routes/start.tsx"),
 

@@ -19,6 +19,8 @@ import {
   BOARD_QUESTIONS_PDF,
 } from "~/lib/board-guides";
 import { DRIVING_SCHOOL_PAGES } from "~/lib/driving-school-pages";
+import { getAllHelp, helpUpdated } from "~/lib/help";
+import { HELP_PATH, helpPath } from "~/lib/help-sections";
 import {
   NTSA_QUESTIONS_CHECKED,
   NTSA_QUESTIONS_PATH,
@@ -98,6 +100,16 @@ function signEntries(): Entry[] {
   }));
 }
 
+/** The help centre for schools: each guide dated by its last check. */
+function helpEntries(): Entry[] {
+  return [
+    page(HELP_PATH, "0.5", "weekly", helpUpdated()),
+    ...getAllHelp().map((a) =>
+      page(helpPath(a.slug), "0.4", "monthly", a.updated),
+    ),
+  ];
+}
+
 function blogEntries(): Entry[] {
   return getAllPosts().map((p) => {
     const isCornerstone = CORNERSTONE_SLUGS.has(p.slug);
@@ -118,7 +130,12 @@ function escapeXml(text: string): string {
 }
 
 export function loader() {
-  const entries = [...STATIC_PAGES, ...signEntries(), ...blogEntries()];
+  const entries = [
+    ...STATIC_PAGES,
+    ...signEntries(),
+    ...blogEntries(),
+    ...helpEntries(),
+  ];
 
   const urls = entries
     .map(

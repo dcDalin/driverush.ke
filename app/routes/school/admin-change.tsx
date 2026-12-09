@@ -54,7 +54,7 @@ export default function AdminChange() {
         closeTo={closeTo}
         label="Team"
         title={`${who}'s branches`}
-        description="They add students to these branches and see only these branches' students."
+        description="Where their add and move forms start. They still work in every branch."
         submit="Save branches"
       >
         <CheckboxGroupField

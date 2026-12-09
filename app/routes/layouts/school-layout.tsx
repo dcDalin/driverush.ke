@@ -22,6 +22,7 @@ import { data, Link, Outlet } from "react-router";
 
 import { SiteFrame } from "~/components/brand/site-frame";
 import { DashShell } from "~/components/console/shell";
+import { SchoolHelpButton } from "~/components/help/help-button";
 import { NotificationBell } from "~/components/notifications/notification-bell";
 import { FrameError } from "~/components/school/frame-error";
 import { SchoolSwitcher } from "~/components/school/school-switcher";
@@ -165,7 +166,12 @@ function SchoolFrame({
           <SchoolSwitcher schoolId={school.id} schoolName={school.name} />
         )
       }
-      actions={<NotificationBell schoolId={school.id} />}
+      actions={
+        <>
+          <SchoolHelpButton />
+          <NotificationBell schoolId={school.id} />
+        </>
+      }
     >
       {school.status === "suspended" || school.status === "archived" ? (
         <Alert variant="warn">

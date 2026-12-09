@@ -15,6 +15,8 @@ import {
   BOARD_PATH,
 } from "~/lib/board-guides";
 import { DRIVING_SCHOOL_PAGES } from "~/lib/driving-school-pages";
+import { getAllHelp } from "~/lib/help";
+import { HELP_PATH, helpPath } from "~/lib/help-sections";
 import {
   NTSA_QUESTIONS_DESCRIPTION,
   NTSA_QUESTIONS_PATH,
@@ -86,6 +88,15 @@ export function buildLlmsTxt(): string {
     ...DRIVING_SCHOOL_PAGES.map((school) =>
       link(school.path, school.title, school.description),
     ),
+    "",
+    "## Help for driving schools",
+    "",
+    link(
+      HELP_PATH,
+      "Help for driving schools",
+      "guides for school owners and admins on DriveRush",
+    ),
+    ...getAllHelp().map((a) => link(helpPath(a.slug), a.title, a.description)),
     "",
     "## Road signs",
     "",

@@ -653,7 +653,10 @@ export const analytics = {
    * it's a direct-intent signal, so worth its own event rather than digging
    * it out of autocaptured link clicks.
    */
-  contactClicked: (args: { channel: "phone" | "email"; location: string }) =>
+  contactClicked: (args: {
+    channel: "phone" | "email" | "whatsapp";
+    location: string;
+  }) =>
     emit("contact_clicked", args, {
       name: "generate_lead",
       params: { method: args.channel, location: args.location },

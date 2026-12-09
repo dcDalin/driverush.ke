@@ -69,6 +69,10 @@ missing backticked path, a broken link or an em dash in the docs.
   before a push instead: husky's pre-push runs `npm run prepush`
   (`scripts/prepush.ts`: migrations append-only, `check`, `db:diff:check`,
   `test:db`, `e2e:smoke`, the journeys tagged `@smoke`).
+- Main only (owner, 2026-12-09): work is committed on `main` and pushed
+  to `main`; small fixes go straight there. There is no `staging` branch
+  and none is made again. A bigger piece of work may branch off `main`,
+  merges back into `main` and its branch is deleted.
 - `npm run db:advisors` (Supabase's dashboard advisors; must stay clean at WARN),
   `npm run db:lint` (function bodies).
 - `npm run test:db` (pgTAP, database and route suites), `npm run test:e2e`
@@ -401,6 +405,11 @@ missing backticked path, a broken link or an em dash in the docs.
   campaigns; the ads land on `/start` (noindex); the su's live offer shows
   in the bar under the top bar (`components/pass/offer-banner.tsx`, from
   `/api/pass-offer`).
+- Help for schools (owner, 2026-12-09; `docs/help-centre.md`): `/help`,
+  public and prerendered, one MDX guide per task in `app/help/`, sections
+  and the dashboard's Help button map in `app/lib/help-sections.ts`. A
+  change to a school page, its buttons, limits or rules updates its guide
+  (`HELP_FOR_PAGE` names it) in the same change.
 - Emails DriveRush sends itself (student and team invites, hand-overs,
   removals, bank decisions): `app/lib/email/`, Resend with `RESEND_API_KEY` and
   `EMAIL_FROM`, else the local Mailpit (`MAILPIT_URL`), through the shared

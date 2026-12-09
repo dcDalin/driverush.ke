@@ -30,6 +30,7 @@ and the house rules for code.
 | Points and the leaderboards             | [leaderboards.md](leaderboards.md)                                                                                                            |
 | Sign-in, onboarding, usernames, privacy | [accounts.md](accounts.md)                                                                                                                    |
 | Learner invites and their free days     | [invites.md](invites.md)                                                                                                                      |
+| Writing or updating a guide for schools | [help-centre.md](help-centre.md)                                                                                                              |
 
 ## What is documented
 
@@ -54,6 +55,7 @@ and the house rules for code.
 | [notifications.md](notifications.md)           | Guide     | Kinds, routing, preferences and scopes, the bell, the email pipeline, the stop link             |
 | [testing.md](testing.md)                       | Guide     | Who is tested end to end, the matrix, and watching a test live (teaching mode)                  |
 | [schools/promotions.md](schools/promotions.md) | Guide     | Exclusive liveries (5 live at most) and paid ads: tables, rules, `active_promos()`, console     |
+| [help-centre.md](help-centre.md)               | Guide     | `/help`, the public guides for schools: the files, writing a guide, keeping it true             |
 | [asset-rights.md](asset-rights.md)             | Record    | Where every picture, model, sound and school's art comes from, and on what terms                |
 
 The database's own rules (how a schema file is laid out, grants, tests) are in
