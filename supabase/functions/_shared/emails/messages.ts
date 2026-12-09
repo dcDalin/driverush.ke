@@ -12,7 +12,12 @@ import { CONTACT } from "../contact.ts";
 import { HELP_PATH } from "../help-path.ts";
 import { INVITE_DAYS, inviteDay, REWARD_DAYS } from "../invite-days.ts";
 import type { Email } from "../send-email.ts";
-import { DealNotice, type DealNoticeProps } from "./deal-notice.tsx";
+import {
+  DEAL_GUIDE_LABEL,
+  DEAL_GUIDE_TEXT,
+  DealNotice,
+  type DealNoticeProps,
+} from "./deal-notice.tsx";
 import {
   daySaid,
   type DealFacts,
@@ -341,6 +346,8 @@ export function dealNoticeEmail(
   },
 ): Message {
   const href = `${input.origin}/school/${input.schoolId}/agreement`;
+  // The help centre (owner, 2026-12-09): schools unblock themselves.
+  const guideHref = `${input.origin}${HELP_PATH}/your-deal-with-driverush`;
   const example = exampleLine(input.percent, input.priceKes);
   const footer =
     "You get this because you run a driving school on DriveRush, or were invited to.";
@@ -359,10 +366,12 @@ export function dealNoticeEmail(
     "",
     `Read your agreement: ${href}`,
     "",
+    `${DEAL_GUIDE_TEXT} ${DEAL_GUIDE_LABEL}: ${guideHref}`,
+    "",
     "DriveRush",
     footer,
   ].join("\n");
-  const props: DealNoticeProps = { ...input, href, footer };
+  const props: DealNoticeProps = { ...input, href, guideHref, footer };
   const html = renderEmail(createElement(DealNotice, props));
   return { subject: dealSubject(input, input.first), text, html };
 }

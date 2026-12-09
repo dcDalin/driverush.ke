@@ -328,6 +328,9 @@ describe("a school's deal (DealNotice)", () => {
       "https://driverush.ke/school/school-1/agreement",
     );
     expect(m.text).not.toContain("—");
+    const guide = "https://driverush.ke/help/your-deal-with-driverush";
+    expect(m.html).toContain(`href="${guide}"`);
+    expect(m.text).toContain(`Your deal with DriveRush: ${guide}`);
   });
 
   it("names a change and when it starts", () => {

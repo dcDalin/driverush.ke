@@ -5,7 +5,7 @@
  * at a glance, and one button to the agreement on the dashboard. The
  * agreement itself rides along as a PDF attachment (the sender's job).
  */
-import { Button, Heading, Section, Text } from "react-email";
+import { Button, Heading, Link, Section, Text } from "react-email";
 
 import {
   type DealFacts,
@@ -18,6 +18,11 @@ import {
 import { EmailLayout } from "./layout.tsx";
 import { EMAIL } from "./theme.ts";
 
+/** The line under the button that leads to the help centre's guide. */
+export const DEAL_GUIDE_TEXT =
+  "Questions about your deal? Our guide explains each part in plain words.";
+export const DEAL_GUIDE_LABEL = "Your deal with DriveRush";
+
 export type DealNoticeProps = DealFacts & {
   /** The first deal (the hand-over) or a change. */
   first: boolean;
@@ -25,6 +30,8 @@ export type DealNoticeProps = DealFacts & {
   priceKes: number | null;
   /** The Agreement page on the dashboard. */
   href: string;
+  /** The help centre's guide to the deal (`/help/your-deal-with-driverush`). */
+  guideHref: string;
   origin: string;
   footer: string;
 };
@@ -131,6 +138,22 @@ export function DealNotice(props: DealNoticeProps) {
         }}
       >
         Or open this link: {props.href}
+      </Text>
+      <Text
+        style={{
+          fontSize: 14,
+          lineHeight: "22px",
+          margin: "18px 0 0",
+          color: EMAIL.ink2,
+        }}
+      >
+        {DEAL_GUIDE_TEXT}{" "}
+        <Link
+          href={props.guideHref}
+          style={{ color: EMAIL.rush, fontWeight: 700 }}
+        >
+          {DEAL_GUIDE_LABEL}
+        </Link>
       </Text>
     </EmailLayout>
   );
