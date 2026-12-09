@@ -1,8 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { localStack } from "./e2e/support/db";
 import {
   APP_SERVER_ENV,
   FAKE_PAYSTACK_PORT,
+  LOCAL_PAYSTACK_KEY,
   PERSONAS_ENV,
   PERSONAS_PORT,
   PORT,
@@ -17,9 +19,11 @@ import {
 //             dev server if it is up, else started; in CI the build
 //   personas  each person's journey from start to finish
 //             (`e2e/specs/personas/`), on 5739 with passes on, Paystack
-//             answered by a local fake on 5738 (`e2e/support/fake-paystack.ts`)
-//             and the nightly job's secret. Always its own server: a dev
-//             server started for something else would not have these.
+//             answered by the local stand-in on 5751
+//             (`e2e/support/fake-paystack.ts`; `npm run dev`'s when it runs),
+//             whose webhooks go to the local Supabase's `payments` function.
+//             Always its own server: a dev server started for something
+//             else would not have these.
 //   iphone-se the board course's lessons on an iPhone SE (375 x 548 as
 //             Safari shows it; the journey at 667): every question fits between
 //             the bars, every answer is a thumb's target
@@ -116,11 +120,12 @@ export default defineConfig({
     {
       command: "npx tsx e2e/support/fake-paystack.ts",
       url: `http://127.0.0.1:${FAKE_PAYSTACK_PORT}/__test/state`,
-      reuseExistingServer: false,
+      // One stand-in on this computer: `npm run dev`'s when it runs.
+      reuseExistingServer: true,
       env: {
         FAKE_PAYSTACK_PORT: String(FAKE_PAYSTACK_PORT),
-        PAYSTACK_SECRET_KEY: PERSONAS_ENV.PAYSTACK_SECRET_KEY,
-        APP_WEBHOOK_URL: `http://localhost:${PERSONAS_PORT}/api/webhooks/paystack`,
+        PAYSTACK_SECRET_KEY: LOCAL_PAYSTACK_KEY,
+        APP_WEBHOOK_URL: `${localStack().url}/functions/v1/payments/webhook`,
       },
       timeout: 30_000,
     },

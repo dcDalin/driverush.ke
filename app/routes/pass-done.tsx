@@ -18,6 +18,7 @@ import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
 import { SkeletonCard, SkeletonGroup } from "~/components/ui/skeleton";
 import { getMyPayment } from "~/database/billing/checkout";
+import { confirmMyPayment } from "~/database/billing/confirm";
 import { getMyEntitlement } from "~/database/entitlement/get-my-entitlement";
 import { adEvent } from "~/lib/ad-pixels";
 import { refreshEntitlement } from "~/lib/auth/entitlement";
@@ -25,7 +26,6 @@ import { getRequestClient } from "~/lib/auth/require.server";
 import { useSession } from "~/lib/auth/session";
 import { levelById } from "~/lib/board/curriculum";
 import { BOARD_PATH, levelHref } from "~/lib/board-guides";
-import { confirmPayment } from "~/lib/payments/pass-flow.server";
 import { SITE } from "~/lib/site";
 import { stream } from "~/lib/stream";
 
@@ -54,15 +54,21 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   const payment = await getMyPayment(supabase, reference);
   if (!payment) return data({ state: "missing" as const, back }, { headers });
 
-  // Paystack is asked only when our side has not heard yet: that call is
-  // the slow part, so it streams in behind "Confirming your payment".
+  // Paystack is asked (by Supabase) only when our side has not heard yet:
+  // that call is the slow part, so it streams in behind "Confirming your
+  // payment".
   const retry = `/pass${back ? `?level=${back}` : ""}`;
   const outcome = stream(
     (async (): Promise<Outcome> => {
       let state: Outcome["state"];
       if (payment.status === "succeeded") state = "paid";
       else if (payment.status === "refunded") state = "refunded";
-      else state = (await confirmPayment(reference)).outcome;
+      else {
+        // Supabase asks Paystack (the function `payments`); if it cannot
+        // be reached, the page says we are still waiting.
+        const confirmed = await confirmMyPayment(supabase, reference);
+        state = confirmed.error === null ? confirmed.data.outcome : "waiting";
+      }
       const entitlement =
         state === "paid" ? await getMyEntitlement(supabase) : null;
       return {

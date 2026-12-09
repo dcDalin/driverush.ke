@@ -33,11 +33,15 @@ const PUBLIC = new Set([
   "api/flash.ts",
 ]);
 /**
- * No session, so a different gate first: the caller's signature over the raw
- * body (Paystack's webhook), before anything is read or written.
+ * No session, so a different gate first: the caller's signature (Paystack's
+ * old webhook address hands it to Supabase's `payments` function, which
+ * checks it; no signature, no call), before anything is read or written.
  */
 const SIGNED = new Map([
-  ["api/webhooks.paystack.ts", /await readSignedPaystackEvent\(request\)/],
+  [
+    "api/webhooks.paystack.ts",
+    /const signature = request\.headers\.get\("x-paystack-signature"\)/,
+  ],
   // "Stop these emails": the signed link in the address says who, read
   // before anything else (`readStopLink`); it works signed out.
   ["account-notification-stop.tsx", /StopSchema\.safeParse/],

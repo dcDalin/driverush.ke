@@ -384,12 +384,16 @@ missing backticked path, a broken link or an em dash in the docs.
   (`school_student_links.branch_choice`: `picked`/`assigned`, cleared by a
   move). `/pass` (offers, "you already have a pass",
   renewals, `rejoin`), `/pass/done`,
-  `/api/webhooks/paystack` (signature-gated), the dashboard's Passes tab, the
+  Paystack's webhook and the return page's check are Supabase's (owner,
+  2026-12-09: the Edge Function `payments`, `/webhook` signature-gated and
+  `/confirm` with the learner's session; `/api/webhooks/paystack` only
+  hands events over for one release), the dashboard's Passes tab, the
   console's Payments page (every payment, month totals, banks to check). Env:
   `PAYSTACK_SECRET_KEY` (it also signs the webhooks; Paystack has no
-  webhook secret). Payments are mocked locally (owner, 2026-12-05):
-  `npm run dev` starts the stand-in Paystack (`e2e/support/fake-paystack.ts`)
-  beside the app; production takes real money on the `sk_live_` key of
+  webhook secret; the function holds its own copy). Payments are mocked
+  locally (owner, 2026-12-05): `npm run dev` starts the one stand-in
+  Paystack (`e2e/support/fake-paystack.ts`, 5751, shared with the e2e and
+  the local function) beside the app; production takes real money on the `sk_live_` key of
   the owner's approved Paystack business "Gonasi" (1556840, handed over to
   DriveRush; trading name "DriveRush" in review; a Starter Business, so
   at most KES 600,000 until its documents are in) until DriveRush's own

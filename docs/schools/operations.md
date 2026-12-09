@@ -16,7 +16,8 @@ projects' stacks.
 | --------------------- | ---------------------------------------------------------------------------------------- |
 | 5730                  | the dev server (`npm run dev`; pinned with `strictPort` in `vite.config.ts`)             |
 | 5731, 5732            | second dev servers (`dev-alt`, `dev-cars`)                                               |
-| 5738, 5739            | the persona e2e run: the fake Paystack and its own app server, started by Playwright     |
+| 5739                  | the persona e2e run's own app server, started by Playwright                              |
+| 5751                  | the one local stand-in Paystack (`npm run dev`'s, or the e2e run's when dev is off)      |
 | 5740 to 5742          | built previews (`built`, `built-alt`, `built-3`), serving `./build`                      |
 | 54721                 | Supabase API (the `SUPABASE_URL` locally)                                                |
 | 54722                 | Postgres                                                                                 |
@@ -147,8 +148,12 @@ DriveRush's own is approved (owner, 2026-12-08;
   endpoints the app calls, with a checkout page that has Pay and Cancel, a
   signed webhook and payouts on demand. The app talks to it only through
   `PAYSTACK_API_BASE`, which `app/lib/payments/paystack.server.ts` honours
-  for a loopback address alone. The persona e2e starts it on 5738; the
-  `personas` launch configuration runs the matching app on 5739.
+  for a loopback address alone. There is one, on 5751, with one key
+  (`sk_test_local_dev`): the local stack's `payments` function asks it
+  too (`supabase/functions/.env`), and its webhooks go to that function, as
+  Paystack's go to the hosted one. The persona e2e uses `npm run dev`'s
+  when it runs, else starts it; the `personas` launch configuration runs
+  the matching app on 5739.
 
 The full demo gives every demo school a made-up live bank (`ACCT_demo_…`),
 and Petanns a second bank waiting for a check.
@@ -187,10 +192,10 @@ and Petanns a second bank waiting for a check.
 | `npm run db:types:check` | regenerates `app/database/types/database.ts` and fails if git sees a change                                 | the stack         |
 
 - The `app` e2e project reuses a dev server already on 5730. The `personas`
-  project always starts its own server on 5739 with passes on, the fake
-  Paystack on 5738 (`e2e/support/env.ts`), which the local stack's
-  `payments` function also asks (`supabase/functions/.env`), so two e2e
-  runs at once collide.
+  project always starts its own server on 5739 with passes on, and the
+  stand-in Paystack on 5751 unless `npm run dev`'s runs
+  (`e2e/support/env.ts`); the local stack's `payments` function asks the
+  same one (`supabase/functions/.env`). Two e2e runs at once collide.
 - Every suite removes the schools and accounts it made at the end
   (`test/support/leftovers.ts`): schools whose short names start `route-`,
   `sec-`, `e2e-` and the like, and accounts on `@routes.test`, `@vitest.test`,
@@ -253,8 +258,8 @@ select private.kick_payment_jobs('reconcile');  -- or 'daily'
 
 - **Paystack:** the live key of the owner's "Gonasi" business (1556840,
   handed over to DriveRush; a Starter Business, at most KES 600,000
-  without registration documents), its live webhook at
-  `https://driverush.ke/api/webhooks/paystack` and callback URL
+  without registration documents), its live webhook at the Edge Function
+  `payments` (`/functions/v1/payments/webhook`) and callback URL
   `https://driverush.ke/pass/done`, until DriveRush's own business
   (2142058) is approved; then its live key, its webhook and every school's
   subaccount made again there. A test key in production logs a warning at
@@ -343,8 +348,8 @@ Then check:
 | -------------------------------------------------------- | -------------------------------------------------------------------- |
 | `[email] not sent (no RESEND_API_KEY)`                   | the server has no email settings                                     |
 | `[email] failed:`                                        | Resend or Mailpit refused one email; the change was still saved      |
-| `paystack webhook: settle refused`                       | Paystack says paid, our side refused (an amount mismatch, say)       |
-| `paystack webhook: refund not found at Paystack`         | a refund event Paystack's own list does not confirm; nothing changed |
+| `[webhook] settle refused` (the `payments` function)     | Paystack says paid, our side refused (an amount mismatch, say)       |
+| `[webhook] refund not found at Paystack`                 | a refund event Paystack's own list does not confirm; nothing changed |
 | `[payouts] …`, `[reconcile] …` (the `payments` function) | the payment jobs met something they could not record or settle       |
 | `board_schools could not be read`                        | the server's school list failed; pages show plain cars               |
 
@@ -437,13 +442,16 @@ their answer.
 401: the signature did not match. `x-paystack-signature` is checked against
 the secret key (Paystack has no separate webhook secret). A test key on a
 live webhook, or the reverse, or one business's key on the other's
-webhook, fails every time
-(`verifySignature` in `app/lib/payments/paystack.server.ts`). A missed
-webhook is not lost: `/pass/done` asks Paystack too, and settling is
+webhook, fails every time (`verifySignature` in
+`supabase/functions/_shared/paystack/client.ts`, run by the `payments`
+function with its own `PAYSTACK_SECRET_KEY`). A missed webhook is not
+lost: `/pass/done` asks too, the reconcile job within the quarter hour,
+and settling is
 idempotent.
 
 **A learner paid but the pass did not open.**
-Look for `paystack webhook: settle refused` with the `dr_` reference. The
+Look for `[webhook] settle refused` with the `dr_` reference in the
+`payments` function's logs. The
 amounts are fixed when the checkout starts, so a mismatch means the
 payment's amount at Paystack differs from ours. The payment shows on the
 console's Payments page.
@@ -503,5 +511,6 @@ A migration or the types are behind the schema files: run the loop in
 [changing-things.md](changing-things.md#1-the-schema-change-loop).
 
 **The persona e2e fails to start.**
-Something else holds 5738 or 5739 (another e2e run, or the `personas`
-launch configuration). Stop it and run again.
+Something else holds 5739 (another e2e run, or the `personas` launch
+configuration), or 5751 is held by something that is not the stand-in
+Paystack. Stop it and run again.

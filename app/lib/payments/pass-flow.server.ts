@@ -5,9 +5,11 @@
  *      a pending payment with the amounts fixed; we start the payment on
  *      Paystack with our reference, the school's subaccount and DriveRush's
  *      cut (the database's, in shillings); the learner goes to Paystack's page (M-PESA prompt or card).
- *   2. `confirmPayment` (the return page and the webhook): we ask Paystack how
- *      it ended and settle or fail the payment with the service role. Settling
- *      twice changes nothing, so whichever comes first wins.
+ *   2. Confirming is Supabase's (owner, 2026-12-09): the Edge Function
+ *      `payments` asks Paystack how it ended and settles or fails the
+ *      payment, from Paystack's webhook (`/webhook`), the return page
+ *      (`/confirm`) and the reconcile job. Settling twice changes nothing,
+ *      so whichever comes first wins.
  *
  * Nothing here trusts the browser or the webhook body for an amount: Paystack's
  * verify answer and the payment row are the only sources.
@@ -17,23 +19,14 @@ import {
   failPayment,
   getSchoolSubaccount,
   recordCheckoutUrl,
-  settlePayment,
 } from "~/database/billing/settle.server";
 import { fail, ok, type Result } from "~/database/result";
 import { getSupabaseServiceClient } from "~/database/supabase/service.server";
-import type { Json, TypedSupabaseClient } from "~/database/types";
+import type { TypedSupabaseClient } from "~/database/types";
 import type { BuyPassSchemaTypes } from "~/schemas/billing";
-import {
-  type Confirmed,
-  confirmPayment as confirmWith,
-} from "~shared/payments/confirm.ts";
 
 import { getPaystackEnv } from "./env.server";
-import {
-  initializeTransaction,
-  PaystackError,
-  verifyTransaction,
-} from "./paystack.server";
+import { initializeTransaction, PaystackError } from "./paystack.server";
 
 export const PASS_DONE_PATH = "/pass/done";
 
@@ -128,29 +121,4 @@ export async function beginCheckout(
     }
     throw error;
   }
-}
-
-export type { Confirmed } from "~shared/payments/confirm.ts";
-
-/** Paystack's last word on a payment, written to the database. */
-export function confirmPayment(
-  reference: string,
-  fetchFn?: Fetch,
-): Promise<Confirmed> {
-  const { secretKey } = getPaystackEnv();
-  return confirmWith(reference, {
-    verify: (ref) => verifyTransaction(secretKey, ref, fetchFn),
-    settle: async ({ reference: ref, amountKes, feeKes, raw }) =>
-      (
-        await settlePayment({
-          reference: ref,
-          amountKes,
-          feeKes,
-          raw: raw as Json,
-        })
-      ).error,
-    fail: async (ref, raw) => {
-      await failPayment(ref, raw as Json);
-    },
-  });
 }

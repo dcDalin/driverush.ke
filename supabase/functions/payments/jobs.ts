@@ -16,8 +16,6 @@
  * Plain functions of their dependencies, so `deno test` runs them with a
  * fake Paystack and fake database calls.
  */
-import { z } from "zod";
-
 import type {
   DailyResult,
   ReconcileResult,
@@ -34,6 +32,7 @@ import {
   settlementReferences,
   verifyTransaction,
 } from "../_shared/paystack/client.ts";
+import { toJson } from "./json.ts";
 
 /** How many payments one run checks (the rest wait for the next quarter hour). */
 export const RECONCILE_BATCH = 25;
@@ -110,13 +109,6 @@ export function nairobiDaysAgo(now: number, days: number): string {
     month: "2-digit",
     day: "2-digit",
   }).format(new Date(now - days * 864e5));
-}
-
-const JsonValue = z.json();
-
-/** A Paystack answer as the database's Json (it came from JSON, so it is). */
-function toJson(value: unknown): Json {
-  return JsonValue.parse(JSON.parse(JSON.stringify(value ?? null)));
 }
 
 export async function importPayouts(deps: JobDeps): Promise<DailyResult> {

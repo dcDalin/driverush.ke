@@ -63,7 +63,8 @@ Settings for `e2e:teach` (as environment variables before the command):
 The specs run against the full demo: start the local stack
 (`npm run db:start`), then `npm run db:seed -- --yes` (it resets the database,
 adds the test personas and the demo schools). The specs start their own app
-servers, so nothing else may use ports 5730, 5738 and 5739. Run the seed
+servers, so nothing else may use ports 5730 and 5739 (the stand-in
+Paystack on 5751 is shared with `npm run dev`). Run the seed
 again before a full run: journeys leave things behind (an approved bank, a
 released student) that the next run would trip on.
 
@@ -88,13 +89,13 @@ fits the bare 375 x 667, which the roundabout journey walks. Half the rest:
 
 Five Playwright projects (`playwright.config.ts`):
 
-| Project          | What                                                                                         | Server                                         |
-| ---------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `app`            | The core flows                                                                               | 5730: the dev server, or the build with `CI=1` |
-| `personas`       | Each person's journey, start to finish, with passes on and Paystack answered by a local fake | 5739, its own server; fake Paystack on 5738    |
-| `phone`          | Key `app` journeys again on a phone (Pixel 7: touch, narrow screen, mobile browser)          | 5730                                           |
-| `phone-personas` | Key persona journeys again on a phone                                                        | 5739                                           |
-| `iphone-se`      | The board course's lessons on an iPhone SE (375 x 548 with Safari's bars; the journey 667)   | 5730                                           |
+| Project          | What                                                                                         | Server                                              |
+| ---------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `app`            | The core flows                                                                               | 5730: the dev server, or the build with `CI=1`      |
+| `personas`       | Each person's journey, start to finish, with passes on and Paystack answered by a local fake | 5739, its own server; the stand-in Paystack on 5751 |
+| `phone`          | Key `app` journeys again on a phone (Pixel 7: touch, narrow screen, mobile browser)          | 5730                                                |
+| `phone-personas` | Key persona journeys again on a phone                                                        | 5739                                                |
+| `iphone-se`      | The board course's lessons on an iPhone SE (375 x 548 with Safari's bars; the journey 667)   | 5730                                                |
 
 Emails are read from the local Mailpit; nothing a test needs is done in the
 database except moving time (a pass that ran out, ten minutes passing) and

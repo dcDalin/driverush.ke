@@ -15,8 +15,6 @@ import {
   listKenyanBanks as listKenyanBanksWith,
   paystackBase,
   type PaystackConfig,
-  refundProcessed as refundProcessedWith,
-  verifyTransaction as verifyTransactionWith,
 } from "~shared/paystack/client.ts";
 
 export {
@@ -24,10 +22,7 @@ export {
   type InitializeInput,
   type KenyanBank,
   PaystackError,
-  type SignatureCheck,
   toSubunits,
-  type VerifiedTransaction,
-  verifySignature,
 } from "~shared/paystack/client.ts";
 
 type Fetch = typeof fetch;
@@ -56,12 +51,6 @@ export const initializeTransaction = (
   fetchFn?: Fetch,
 ) => initializeTransactionWith(config(secretKey, fetchFn), input);
 
-export const verifyTransaction = (
-  secretKey: string,
-  reference: string,
-  fetchFn?: Fetch,
-) => verifyTransactionWith(config(secretKey, fetchFn), reference);
-
 export const listKenyanBanks = (secretKey: string, fetchFn?: Fetch) =>
   listKenyanBanksWith(config(secretKey, fetchFn));
 
@@ -76,12 +65,6 @@ export const deactivateSubaccount = (
   subaccountCode: string,
   fetchFn?: Fetch,
 ) => deactivateSubaccountWith(config(secretKey, fetchFn), subaccountCode);
-
-export const refundProcessed = (
-  secretKey: string,
-  reference: string,
-  fetchFn?: Fetch,
-) => refundProcessedWith(config(secretKey, fetchFn), reference);
 
 export const createRefund = (
   secretKey: string,

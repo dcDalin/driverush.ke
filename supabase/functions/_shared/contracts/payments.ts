@@ -2,7 +2,8 @@
  * What the Edge Function `payments` takes and answers, route by route
  * (owner, 2026-12-09): one zod schema each, used by the function to check
  * what comes in and by every caller (the site, the end-to-end tests) to read
- * what comes back. pg_cron's calls send the jobs body as JSON.
+ * what comes back. pg_cron's calls send the jobs body as JSON; the site
+calls /confirm with the learner's session; Paystack calls /webhook.
  */
 import { z } from "zod";
 
@@ -40,6 +41,28 @@ export const JobsResult = z.discriminatedUnion("task", [
   DailyResult,
 ]);
 export type JobsResult = z.infer<typeof JobsResult>;
+
+// ── /confirm (the return page, as the learner) ────────────────────────
+
+/** Our payment references: dr_ then letters, digits and underscores. */
+export const PaymentReference = z.string().regex(/^dr_[A-Za-z0-9_]{1,64}$/);
+
+export const ConfirmRequest = z
+  .object({ reference: PaymentReference })
+  .strict();
+export type ConfirmRequest = z.infer<typeof ConfirmRequest>;
+
+/**
+ * How the learner's payment stands once Paystack was asked: paid (the pass
+ * runs), failed (try again), waiting (Paystack has not decided, or could not
+ * be asked), problem (paid, but our side refused it: staff look), refunded.
+ */
+export const ConfirmResult = z.object({
+  outcome: z.enum(["paid", "failed", "waiting", "problem", "refunded"]),
+});
+export type ConfirmResult = z.infer<typeof ConfirmResult>;
+
+// ── /webhook (Paystack, signed) answers with a status and no body ─────
 
 /** Every refusal the function gives: a word, never a detail. */
 export const Refusal = z.object({

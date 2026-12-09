@@ -17,6 +17,7 @@ import {
   run,
   signInCookies,
 } from "../routes/harness";
+import { answerAsPaymentsFunction } from "../support/payments-function";
 import { setTestEnv } from "../support/set-test-env";
 import { TEST_PAYSTACK } from "../support/test-env";
 
@@ -103,6 +104,11 @@ export function stubNetwork() {
         });
         return json({ ID: "stub" });
       }
+      const fn = answerAsPaymentsFunction(url, init, {
+        secretKey: SECRET,
+        base: TEST_PAYSTACK,
+      });
+      if (fn) return fn;
       if (!url.startsWith(TEST_PAYSTACK)) {
         return realFetch(input, init);
       }

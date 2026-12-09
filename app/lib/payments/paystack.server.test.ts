@@ -1,5 +1,3 @@
-import { createHmac } from "node:crypto";
-
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -10,19 +8,9 @@ import {
   paystackApi,
   PaystackError,
   toSubunits,
-  verifySignature,
-  verifyTransaction,
 } from "./paystack.server";
 
 const SECRET = "sk_test_abc123";
-const BODY = JSON.stringify({
-  event: "charge.success",
-  data: { reference: "dr_1" },
-});
-
-const sign = (key: string, payload: string) =>
-  createHmac("sha512", key).update(payload).digest("hex");
-
 function jsonFetch(body: unknown, status = 200) {
   return vi.fn(
     async (..._args: Parameters<typeof fetch>) =>
@@ -38,32 +26,6 @@ describe("amounts", () => {
   it("refuses fractions and negatives", () => {
     expect(() => toSubunits(10.5)).toThrow(RangeError);
     expect(() => toSubunits(-1)).toThrow(RangeError);
-  });
-});
-
-describe("verifySignature", () => {
-  it("accepts Paystack's signature: the body keyed with the secret key", async () => {
-    const headers = new Headers({ "x-paystack-signature": sign(SECRET, BODY) });
-    expect(await verifySignature(BODY, headers, SECRET)).toEqual({ ok: true });
-  });
-
-  it("refuses a tampered body", async () => {
-    const headers = new Headers({ "x-paystack-signature": sign(SECRET, BODY) });
-    expect(await verifySignature(`${BODY} `, headers, SECRET)).toEqual({
-      ok: false,
-      reason: "mismatch",
-    });
-  });
-
-  it("refuses no signature and a signature from the wrong key", async () => {
-    expect(await verifySignature(BODY, new Headers(), SECRET)).toEqual({
-      ok: false,
-      reason: "missing",
-    });
-    const headers = new Headers({
-      "x-paystack-signature": sign("sk_test_other", BODY),
-    });
-    expect((await verifySignature(BODY, headers, SECRET)).ok).toBe(false);
   });
 });
 
@@ -151,47 +113,6 @@ describe("initializeTransaction", () => {
         f,
       ),
     ).rejects.toEqual(new PaystackError("Invalid key", 401));
-  });
-});
-
-describe("verifyTransaction", () => {
-  it("reads a successful KES payment in shillings", async () => {
-    const f = jsonFetch({
-      status: true,
-      message: "Verification successful",
-      data: {
-        reference: "dr_1",
-        status: "success",
-        amount: 70000,
-        currency: "KES",
-        fees: 1050,
-        channel: "mobile_money",
-      },
-    });
-    const v = await verifyTransaction(SECRET, "dr_1", f);
-    expect(v).toMatchObject({
-      succeeded: true,
-      amountKes: 700,
-      feeKes: 10.5,
-      channel: "mobile_money",
-    });
-    expect(f.mock.calls[0]![0]).toBe(
-      `${paystackApi()}/transaction/verify/dr_1`,
-    );
-  });
-
-  it("does not count an abandoned payment", async () => {
-    const f = jsonFetch({
-      status: true,
-      message: "Verification successful",
-      data: {
-        reference: "dr_1",
-        status: "abandoned",
-        amount: 70000,
-        currency: "KES",
-      },
-    });
-    expect((await verifyTransaction(SECRET, "dr_1", f)).succeeded).toBe(false);
   });
 });
 

@@ -683,15 +683,15 @@ with console route ids, fed through `SchoolScopeProvider`.
 
 ### 8.4 Resource routes
 
-| Path                     | File                                  | What                                                                                                                  |
-| ------------------------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `/api/board-schools`     | `app/routes/api/board-schools.ts`     | GET the manifest, CDN-cached                                                                                          |
-| `/api/webhooks/paystack` | `app/routes/api/webhooks.paystack.ts` | POST from Paystack, signature-gated: `charge.success` and `refund.processed`, always re-verified                      |
-| `/api/me/school-invites` | `app/routes/api/me.school-invites.ts` | GET the learner's invites and enrolments; POST `decline`, `leave`                                                     |
-| `/api/me/tracks`         | `app/routes/api/me.tracks.ts`         | POST `choose` (`ChooseTrackSchema`): the track the app loads                                                          |
-| `/api/pass-offer`        | `app/routes/api/pass-offer.ts`        | GET today's own pass prices and live offer (`pass_prices()`), for the offer banner                                    |
-| `/api/me/places`         | `app/routes/api/me.places.ts`         | The account menu's and the switcher's list: the console, the person's schools with unread counts, invitations waiting |
-| `/api/me/notifications`  | `app/routes/api/me.notifications.ts`  | GET the bell's page and unread counts; POST marks read                                                                |
+| Path                     | File                                  | What                                                                                                                                          |
+| ------------------------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/board-schools`     | `app/routes/api/board-schools.ts`     | GET the manifest, CDN-cached                                                                                                                  |
+| `/api/webhooks/paystack` | `app/routes/api/webhooks.paystack.ts` | POST from Paystack, kept one release: hands the raw event to the `payments` function's `/webhook`, which checks the signature and re-verifies |
+| `/api/me/school-invites` | `app/routes/api/me.school-invites.ts` | GET the learner's invites and enrolments; POST `decline`, `leave`                                                                             |
+| `/api/me/tracks`         | `app/routes/api/me.tracks.ts`         | POST `choose` (`ChooseTrackSchema`): the track the app loads                                                                                  |
+| `/api/pass-offer`        | `app/routes/api/pass-offer.ts`        | GET today's own pass prices and live offer (`pass_prices()`), for the offer banner                                                            |
+| `/api/me/places`         | `app/routes/api/me.places.ts`         | The account menu's and the switcher's list: the console, the person's schools with unread counts, invitations waiting                         |
+| `/api/me/notifications`  | `app/routes/api/me.notifications.ts`  | GET the bell's page and unread counts; POST marks read                                                                                        |
 
 ## 9. Action intents
 

@@ -5,13 +5,23 @@
  * few, larger functions, so one stays warm), routed by path, each route
  * with its own gate checked first:
  *
- *   POST /payments/jobs   pg_cron, with the jobs bearer secret from Vault
- *                         (`verify_jwt = false`: the secret is the gate),
- *                         compared in constant time. Body: JobsRequest.
+ *   POST /payments/jobs     pg_cron, with the jobs bearer secret from Vault,
+ *                           compared in constant time. Body: JobsRequest.
+ *   POST /payments/webhook  Paystack, signed over the raw body with the
+ *                           secret key (webhook.ts). Answers a status only.
+ *   POST /payments/confirm  the site's return page, with the learner's own
+ *                           session as the bearer: their payment is read
+ *                           through RLS (return-page.ts). Body:
+ *                           ConfirmRequest; answer: ConfirmResult.
+ *
+ * `verify_jwt = false` (config.toml): pg_cron and Paystack carry no user
+ * JWT, so each route's own gate is the gate.
  *
  * Kept apart from Deno.serve so `deno test` runs it with fakes.
  */
 import {
+  ConfirmRequest,
+  type ConfirmResult,
   JobsRequest,
   type JobsResult,
   type Refusal,
@@ -21,9 +31,16 @@ import { sameBytes } from "../_shared/email-token.ts";
 export type Deps = {
   jobsSecret: string;
   jobs: (request: JobsRequest) => Promise<JobsResult>;
+  /** Paystack's event, raw: the status to answer with. */
+  webhook: (raw: string, headers: Headers) => Promise<number>;
+  /** The learner's payment, asked with their session (the bearer). */
+  confirm: (
+    token: string,
+    request: ConfirmRequest,
+  ) => Promise<ConfirmResult | "unauthorised" | "not_found">;
 };
 
-const json = (status: number, body: JobsResult | Refusal) =>
+const json = (status: number, body: JobsResult | ConfirmResult | Refusal) =>
   new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json" },
@@ -32,9 +49,13 @@ const json = (status: number, body: JobsResult | Refusal) =>
 const refuse = (status: number, error: Refusal["error"]) =>
   json(status, { error });
 
-function bearerIs(request: Request, secret: string): boolean {
+function bearerOf(request: Request): string {
   const header = request.headers.get("Authorization") ?? "";
-  const given = header.startsWith("Bearer ") ? header.slice(7) : "";
+  return header.startsWith("Bearer ") ? header.slice(7) : "";
+}
+
+function bearerIs(request: Request, secret: string): boolean {
+  const given = bearerOf(request);
   const encoder = new TextEncoder();
   return (
     given.length > 0 && sameBytes(encoder.encode(given), encoder.encode(secret))
@@ -63,6 +84,22 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
     const body = JobsRequest.safeParse(await readJson(request));
     if (!body.success) return refuse(400, "body");
     return json(200, await deps.jobs(body.data));
+  }
+  if (route === "webhook") {
+    if (request.method !== "POST") return refuse(405, "method");
+    const status = await deps.webhook(await request.text(), request.headers);
+    return new Response(null, { status });
+  }
+  if (route === "confirm") {
+    if (request.method !== "POST") return refuse(405, "method");
+    const token = bearerOf(request);
+    if (!token) return refuse(401, "unauthorised");
+    const body = ConfirmRequest.safeParse(await readJson(request));
+    if (!body.success) return refuse(400, "body");
+    const answer = await deps.confirm(token, body.data);
+    if (answer === "unauthorised") return refuse(401, "unauthorised");
+    if (answer === "not_found") return refuse(404, "not_found");
+    return json(200, answer);
   }
   return refuse(404, "not_found");
 }
