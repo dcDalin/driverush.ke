@@ -51,6 +51,10 @@ describe("help articles", () => {
     expect(String(fm.updated)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(pageTitle(String(fm.title)).length).toBeLessThanOrEqual(60);
     expect(String(fm.description).length).toBeLessThanOrEqual(160);
+    // A bare number in YAML (500) broke the prerender's meta keywords.
+    for (const word of (fm.keywords as unknown[] | undefined) ?? []) {
+      expect(typeof word, `keyword ${String(word)}`).toBe("string");
+    }
   });
 
   it("each has its own place in its section", () => {

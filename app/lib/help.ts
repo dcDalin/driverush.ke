@@ -52,7 +52,9 @@ function check(path: string, fm: Partial<HelpArticle> | undefined) {
   if (!SECTION_IDS.includes(fm.section!)) {
     throw new Error(`Help article ${path} has no section ${fm.section}`);
   }
-  return { ...fm, slug, keywords: fm.keywords ?? [] } as HelpArticle;
+  // YAML reads a bare 500 as a number; meta keywords need words.
+  const keywords = (fm.keywords ?? []).map(String);
+  return { ...fm, slug, keywords } as HelpArticle;
 }
 
 const sectionIndex = (id: HelpSectionId) => SECTION_IDS.indexOf(id);
