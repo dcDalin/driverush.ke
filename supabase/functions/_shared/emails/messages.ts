@@ -278,6 +278,13 @@ export function studentReleasedEmail({
       "Your progress is still yours, and the pass you paid for goes on until it ends.",
     ],
     button: { label: "Keep practising", href: `${origin}/model-town-board` },
+    // The help centre (owner, 2026-12-09): its Release section says what
+    // stays theirs and how to rejoin.
+    aside: {
+      text: "What changes for you? Our guide explains it.",
+      label: "When a school releases a student",
+      href: `${origin}${HELP_PATH}/move-or-release-a-student`,
+    },
   });
 }
 

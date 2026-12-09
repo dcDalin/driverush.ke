@@ -112,6 +112,16 @@ describe("email messages", () => {
     expect(no.text).toContain(`Add your bank: ${bank}`);
   });
 
+  it("points a released student at the guide to a release", () => {
+    const m = studentReleasedEmail({
+      school: "Heltz",
+      origin: "https://driverush.ke",
+    });
+    const guide = "https://driverush.ke/help/move-or-release-a-student";
+    expect(m.html).toContain(`href="${guide}"`);
+    expect(m.text).toContain(`When a school releases a student: ${guide}`);
+  });
+
   it("escapes school names in the HTML", () => {
     const m = bankDecisionEmail({
       school: "A&B <Drivers>",
