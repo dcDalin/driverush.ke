@@ -57,21 +57,20 @@ above is a guide.
 
 **Keeping the database in step.** `npm run notifications:build`
 (`scripts/notifications-build.ts`) writes `KINDS` as
-`supabase/catalog/notification-kinds.json` and as the seed
-`supabase/seeds/notification_kinds.sql`. Both are committed;
+`supabase/catalog/notification-kinds.json` and, when they changed, as
+a migration `supabase/migrations/<version>_notification_kinds.sql` (owner,
+2026-12-09: no build writes to the database). Both are committed;
 `app/lib/notifications/kinds.test.ts` fails when they differ from the code.
 `private.notification_kinds_sync` upserts the kinds into
 `public.notification_kinds` and retires (`retired_at`) any kind no longer in
 the list. A kind is never deleted, so old notifications and preferences
 still point at it; a retired kind is never sent. The sync runs:
 
-- locally, on every `npm run db:reset` (the seed is in `sql_paths` in
-  `supabase/config.toml`) and after the demo seed's wipe
-  (`seed/src/steps/reset.ts`);
-- live, on every push to `main`: Vercel's build (`npm run vercel-build`,
-  `scripts/vercel-build.ts`) runs `scripts/catalog-push.ts`
-  (`public.sync_notification_kinds`, service role only), and so does
-  `npm run setup:production`.
+- live, when Supabase's GitHub integration applies the migration on the
+  push to `main`;
+- locally, on every `npm run db:reset` (the migrations) and after the demo
+  seed's wipe (`seed/src/steps/reset.ts` runs the kinds' and the catalog's
+  migrations again).
 
 ## Who hears what (routing)
 
@@ -314,8 +313,7 @@ The daily job reads only today's window through range indexes
 `learner_track_summary_school_ready_idx`), never the whole history, and its
 dedupe keys make a second run a no-op. `private.set_job_secret` stores a
 Vault secret (replacing one of the same name); `npm run setup:production`
-sets both, through `scripts/catalog-push.ts` (Vercel's build runs it
-without the jobs).
+sets both, through `scripts/jobs-push.ts`.
 
 ## Follow-up emails
 

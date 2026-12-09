@@ -28,16 +28,16 @@ Pushing `main` starts two things at once, in no set order:
    Its log: the project's Branches page, "View logs". It never reads
    `supabase/schemas/`: only committed migrations reach the live database.
 2. **Vercel's Git deploy** (`vercel.json`: `main` only, no previews) runs
-   `npm run vercel-build` (`scripts/vercel-build.ts`): the course catalog
-   and notification kinds are pushed to the live database
-   (`scripts/catalog-push.ts`), then the site is built. The Supabase keys
-   are in Vercel through the Vercel and Supabase integration (Supabase,
-   organisation Integrations, Vercel; Production only, no public prefix).
+   `npm run vercel-build`, which only builds the site: it writes nothing to
+   the database (owner, 2026-12-09). The course catalog and the
+   notification kinds are migrations
+   (`supabase/migrations/*_catalog.sql`, `*_notification_kinds.sql`),
+   applied by step 1. The Supabase keys are in Vercel through the Vercel
+   and Supabase integration (Supabase, organisation Integrations, Vercel;
+   Production only, no public prefix).
 
 A change whose code needs a new column: push the migration first, then the
-code, or Redeploy in Vercel once Supabase's log says the migration ran. A
-build that fails on the catalog push for the same reason is fixed the same
-way.
+code, or Redeploy in Vercel once Supabase's log says the migration ran.
 
 ## Before a push: the pre-push hook
 

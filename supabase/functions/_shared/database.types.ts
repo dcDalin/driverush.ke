@@ -4662,8 +4662,6 @@ export type Database = {
         Args: { p_kind: string; p_user: string };
         Returns: undefined;
       };
-      sync_course_catalog: { Args: { p_catalog: Json }; Returns: Json };
-      sync_notification_kinds: { Args: { p_kinds: Json }; Returns: Json };
       update_my_profile: {
         Args: {
           p_full_name?: string;

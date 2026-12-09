@@ -13,7 +13,7 @@
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: supabase/seeds/notification_kinds.sql, public.sync_notification_kinds (deploy)
+-- Callers: the *_notification_kinds.sql migrations (npm run notifications:build), the full seed's reset
 create or replace function private.notification_kinds_sync(p_kinds jsonb)
 returns jsonb
 language plpgsql
@@ -47,18 +47,6 @@ begin
   get diagnostics v_retired = row_count;
   return jsonb_build_object('kinds', v_upserted, 'retired', v_retired);
 end;
-$$;
-
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: scripts/catalog-push.ts (the deploy workflow)
-create or replace function public.sync_notification_kinds(p_kinds jsonb)
-returns jsonb
-language sql
-security invoker
-set search_path = ''
-as $$
-  select private.notification_kinds_sync(p_kinds);
 $$;
 
 -- Whether a kind is on for a person in the app and by email: their switch
@@ -710,7 +698,6 @@ as $$
 $$;
 
 revoke all on function private.notification_kinds_sync(jsonb) from public;
-revoke all on function public.sync_notification_kinds(jsonb) from public;
 revoke all on function private.notification_switches(uuid, text, uuid) from public;
 revoke all on function private.notify_school_people(uuid, uuid, uuid, public.school_role[]) from public;
 revoke all on function private.notify(uuid, text, uuid, jsonb, text, text, uuid, uuid, uuid) from public;
@@ -730,7 +717,6 @@ revoke all on function public.my_notification_settings() from public;
 revoke all on function public.set_notification_preference(text, uuid, boolean, boolean) from public;
 revoke all on function public.set_notification_scope(uuid, text) from public;
 grant execute on function private.notification_kinds_sync(jsonb) to service_role;
-grant execute on function public.sync_notification_kinds(jsonb) to service_role;
 grant execute on function private.notification_switches(uuid, text, uuid) to service_role;
 grant execute on function private.notify_school_people(uuid, uuid, uuid, public.school_role[]) to service_role;
 grant execute on function private.notify(uuid, text, uuid, jsonb, text, text, uuid, uuid, uuid) to service_role;
@@ -752,8 +738,6 @@ grant execute on function public.set_notification_scope(uuid, text) to service_r
 
 comment on function private.notification_kinds_sync(jsonb) is
   'Keeps notification_kinds in step with the code: upserts, retires those taken out (never deletes).';
-comment on function public.sync_notification_kinds(jsonb) is
-  'The deploy''s way in to notification_kinds_sync (service role only).';
 comment on function private.notification_switches(uuid, text, uuid) is
   'In-app and email for a person and kind: their school switch, else everywhere, else the default.';
 comment on function private.notify_school_people(uuid, uuid, uuid, public.school_role[]) is

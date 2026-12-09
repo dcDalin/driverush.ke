@@ -55,7 +55,10 @@ missing backticked path, a broken link or an em dash in the docs.
 - One live environment, no staging and no CI (owner, 2026-12-08): git
   `main` is driverush.ke (one Supabase project on Free, Vercel Production),
   deployed by the native integrations (Vercel's Git deploy of `main` only,
-  `npm run vercel-build` pushing the catalog first; Supabase's GitHub
+  `npm run vercel-build` only building (it writes nothing to the
+  database; the course catalog and notification kinds are migrations
+  `npm run catalog:build`/`notifications:build` write, owner 2026-12-09);
+  Supabase's GitHub
   integration applying `supabase/migrations`, the Edge Function and
   `supabase/config.toml`'s Auth settings through its `[remotes.production]`
   block (owner, 2026-12-08: git is the source of truth, push = deploy;

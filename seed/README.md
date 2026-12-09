@@ -167,9 +167,9 @@ show empty rows too. Every run gives the same people and the same numbers.
    project. The keys come from `supabase status`.
 2. **Reset** (`src/steps/reset.ts`). Snaplet `$resetDatabase`, then the
    reference-rows migrations (`supabase/migrations/*_reference_*.sql`) run
-   again, and the course catalog and the notification kinds
-   (`supabase/seeds/catalog.sql`, `supabase/seeds/notification_kinds.sql`)
-   are loaded again, before anything tells anyone. The migration stays the
+   again, and so do the course catalog's and the notification kinds'
+   (`supabase/migrations/*_catalog.sql`, `*_notification_kinds.sql`),
+   before anything tells anyone. The migration stays the
    one source for the plans.
 3. **Fixture** (`src/steps/fixture.ts`) re-runs `local_demo.sql` (it also
    sets up the email queue, the jobs and their local Vault secrets).

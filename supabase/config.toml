@@ -223,7 +223,7 @@ enabled = true
 # local_demo.sql is local only: it
 # refuses to run anywhere but a CLI stack (private.is_local_stack). Reference
 # rows every database needs (the plans) are a migration, not a seed.
-sql_paths = ["./seeds/catalog.sql", "./seeds/notification_kinds.sql", "./seeds/local_demo.sql"]
+sql_paths = ["./seeds/local_demo.sql"]
 
 [db.network_restrictions]
 enabled = false

@@ -2,7 +2,8 @@
 -- FUNCTIONS: loading the course catalog (owner, 2026-11-30)
 -- ===================================================
 
--- Loads a catalog (supabase/catalog/catalog.json): upserts every course,
+-- Loads a catalog (supabase/catalog/catalog.json), or the part of one that
+-- changed (a *_catalog.sql migration): upserts every course,
 -- unit, task, level, sign, theory block and skill, sets or clears retired_at from the file, and
 -- replaces the aliases. Nothing is ever deleted: a level that left the course
 -- arrives marked retired. Returns what changed:
@@ -12,7 +13,7 @@
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: supabase/seeds/catalog.sql (db:reset), the demo and staging seeds, scripts/catalog-push.ts (deploy), tests
+-- Callers: the *_catalog.sql migrations (npm run catalog:build), the full seed's reset, tests
 create or replace function private.catalog_sync(p_catalog jsonb)
 returns jsonb
 language plpgsql
@@ -192,24 +193,8 @@ begin
 end;
 $$;
 
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: scripts/catalog-push.ts (deploy)
-create or replace function public.sync_course_catalog(p_catalog jsonb)
-returns jsonb
-language sql
-security invoker
-set search_path = ''
-as $$
-  select private.catalog_sync(p_catalog);
-$$;
-
 revoke all on function private.catalog_sync(jsonb) from public;
-revoke all on function public.sync_course_catalog(jsonb) from public;
 grant execute on function private.catalog_sync(jsonb) to service_role;
-grant execute on function public.sync_course_catalog(jsonb) to service_role;
 
 comment on function private.catalog_sync(jsonb) is
   'Loads the course catalog: upserts courses, units, tasks, levels, aliases, signs, theory blocks and skills; never deletes. Idempotent.';
-comment on function public.sync_course_catalog(jsonb) is
-  'Deploy: loads the course catalog (service role only).';

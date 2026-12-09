@@ -331,9 +331,11 @@ database keeps a copy, the course catalog, so progress is stored per level
 and still counts when the course changes (owner, 2026-11-30).
 
 1. Change the code.
-2. Run `npm run catalog:build`. It rewrites `supabase/catalog/catalog.json`,
-   `supabase/seeds/catalog.sql` and `app/lib/progress/catalog-revisions.gen.ts`.
-   Commit all three; `app/lib/progress/catalog.test.ts` fails until you do.
+2. Run `npm run catalog:build`. It rewrites `supabase/catalog/catalog.json`
+   and `app/lib/progress/catalog-revisions.gen.ts`, and writes a migration
+   with what changed (`supabase/migrations/<version>_catalog.sql`). Commit
+   them all; `app/lib/progress/catalog.test.ts` and
+   `scripts/lib/data-migrations.test.ts` fail until you do.
 3. What the builder does for you:
    - a level whose task, lesson, slides or lanes changed gets the next
      **revision**; a new title or note does not;
@@ -342,9 +344,9 @@ and still counts when the course changes (owner, 2026-11-30).
    - a level **renamed or split** keeps its old id in `formerly` (on the
      level, in `curriculum.ts`), which becomes an alias: old progress and old
      links still find it.
-4. Vercel's build loads the new catalog on the push to `main`
-   (`npm run vercel-build`, `scripts/catalog-push.ts`); locally,
-   `npm run db:reset` or `npm run db:seed` does.
+4. Supabase's GitHub integration applies the migration on the push to
+   `main`; locally, `npm run db:reset`, `npm run db:seed` or
+   `supabase migration up` does.
 
 Never delete a level's old id without adding it to `formerly`.
 
