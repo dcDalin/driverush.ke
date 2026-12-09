@@ -17,9 +17,9 @@
  *                        secrets (the Edge Functions', Paystack's and
  *                        Resend's keys among them: asked each run, Enter
  *                        keeps Supabase's; and Auth's for
- *                        supabase/config.toml's remotes block), the catalog,
- *                        the Vault secrets and the database jobs
- *                        (scripts/catalog-push.ts); then a diff of the live
+ *                        supabase/config.toml's remotes block), the Vault
+ *                        secrets and the database jobs
+ *                        (scripts/jobs-push.ts); then a diff of the live
  *                        Auth settings against config.toml. Auth itself
  *                        comes from git: Supabase's GitHub integration
  *                        applies config.toml on every push to main.
@@ -274,7 +274,7 @@ console.log(
   "Above: the live project against supabase/config.toml. Anything that differs is applied by the next push to main.",
 );
 
-const push = spawnSync("npx", ["tsx", "scripts/catalog-push.ts"], {
+const push = spawnSync("npx", ["tsx", "scripts/jobs-push.ts"], {
   stdio: "inherit",
   cwd: ROOT,
   env: {

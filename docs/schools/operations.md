@@ -213,9 +213,9 @@ every journey with `npm run e2e:all`) is run by hand before a big change.
 One live DriveRush (owner, 2026-12-08): git `main` is https://driverush.ke,
 one Supabase project and Vercel's Production. A push to `main` goes live
 through the native integrations: Supabase's GitHub integration applies the
-new migrations and deploys the Edge Function `notification-emails`;
-Vercel's Git deploy pushes the course catalog and the notification kinds
-(`scripts/catalog-push.ts`), then builds the site. `npm run setup:production`
+new migrations (the course catalog and the notification kinds among
+them) and deploys the Edge Functions; Vercel's Git deploy builds the site
+and writes nothing to the database. `npm run setup:production`
 fills in what they do not set. How it runs: [deploying.md](../deploying.md);
 the first time, step by step: [launch-checklist.md](../launch-checklist.md).
 The parts for the pictures and the money have their own lists:

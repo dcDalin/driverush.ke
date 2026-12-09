@@ -42,12 +42,14 @@ to `main`, Supabase's GitHub integration applies the new migration
   `*_reference_*.sql`, idempotent, so the full seed can re-run it after its
   reset. `seeds/local_demo.sql` is the test personas and refuses to run
   anywhere but a CLI stack (`private.is_local_stack()`).
-- Content from the code is data too, loaded by a seed locally and by
-  `scripts/catalog-push.ts` in Vercel's build (`scripts/vercel-build.ts`)
-  and `npm run setup:production`: the course catalog
-  (`seeds/catalog.sql`) and the notification kinds
-  (`seeds/notification_kinds.sql`, through
-  `private.notification_kinds_sync`).
+- Content from the code is data too, and a migration like the reference
+  rows (owner, 2026-12-09): `npm run catalog:build` writes
+  `migrations/<version>_catalog.sql` (through `private.catalog_sync`, only
+  the rows that changed) and `npm run notifications:build`
+  `migrations/<version>_notification_kinds.sql` (through
+  `private.notification_kinds_sync`) whenever they change
+  (`scripts/lib/data-migrations.ts`). The full seed runs them again after
+  its reset.
 - Queues, pg_cron jobs and Vault secrets are data as well, never schema:
   `private.setup_jobs()` and `private.set_job_secret()`
   (`notifications/functions/notification_jobs.sql`) make them, run by

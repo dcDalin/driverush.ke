@@ -66,6 +66,9 @@ Deno.serve((request) => {
       });
       if (error) console.error(`[emails] ack: ${error.message}`);
     },
+    // Paced only for Resend's rate limit: the local Mailpit has none, and a
+    // paced backlog there outlives the local runtime's wall clock.
+    pauseMs: env.RESEND_API_KEY ? 550 : 0,
     send: (email) =>
       sendEmail(email, {
         source: {

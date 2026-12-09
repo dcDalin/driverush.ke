@@ -2,10 +2,11 @@
  * Empties the app's tables and auth users (Snaplet `$resetDatabase`), then
  * puts back what every database has: the reference rows, by re-running their
  * migrations (`*_reference_*.sql`, idempotent), so the migration stays their
- * one source; the course catalog (`supabase/seeds/catalog.sql`, written
- * by `npm run catalog:build`), the notification kinds
- * (`supabase/seeds/notification_kinds.sql`, `npm run notifications:build`)
- * and the stand-in Paystack's banks (as `local_demo.sql` has them), before
+ * one source; the course catalog and the notification kinds, by re-running
+ * theirs in order (`*_catalog.sql`, `*_notification_kinds.sql`, written by
+ * `npm run catalog:build` and `npm run notifications:build`; each loads
+ * what changed, so all of them in order load the whole), and the stand-in
+ * Paystack's banks (as `local_demo.sql` has them), before
  * anything happens that tells someone.
  */
 import { readdirSync, readFileSync } from "node:fs";
@@ -23,13 +24,11 @@ export async function resetDatabase(root: string) {
   const reference = readdirSync(migrations)
     .filter((file) => /_reference_.*\.sql$/.test(file))
     .sort();
-  for (const file of reference) {
+  const data = readdirSync(migrations)
+    .filter((file) => /_(catalog|notification_kinds)\.sql$/.test(file))
+    .sort();
+  for (const file of [...reference, ...data]) {
     await sql.unsafe(readFileSync(join(migrations, file), "utf8"));
-  }
-  for (const file of ["catalog.sql", "notification_kinds.sql"]) {
-    await sql.unsafe(
-      readFileSync(join(root, "supabase", "seeds", file), "utf8"),
-    );
   }
   // The stand-in Paystack's banks (e2e/support/fake-paystack.ts, GET /bank).
   await sql`

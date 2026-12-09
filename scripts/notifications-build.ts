@@ -3,11 +3,12 @@
  * (`supabase/functions/_shared/notification-kinds.ts`, which the app re-exports from `app/lib/notifications/kinds.ts`):
  *
  *   supabase/catalog/notification-kinds.json   the kinds (committed)
- *   supabase/seeds/notification_kinds.sql      loads them on `db:reset`
+ *   supabase/migrations/<version>_notification_kinds.sql
+ *                                              when they changed
  *
  * Run it after adding or changing a kind, and commit both. `kinds.test.ts`
- * fails until you do. Hosted projects get them from the deploy workflow
- * (`scripts/catalog-push.ts`).
+ * fails until you do. Supabase's GitHub integration applies the migration on
+ * the push to `main` (scripts/lib/data-migrations.ts).
  */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,6 +16,12 @@ import { join } from "node:path";
 import { format } from "prettier";
 
 import { kindsCatalog } from "../app/lib/notifications/kinds";
+import {
+  jsonHash,
+  kindsStatement,
+  latestDataHash,
+  writeDataMigration,
+} from "./lib/data-migrations";
 
 const root = join(import.meta.dirname, "..");
 const kinds = kindsCatalog();
@@ -23,15 +30,18 @@ writeFileSync(
   join(root, "supabase/catalog/notification-kinds.json"),
   await format(JSON.stringify(kinds), { parser: "json" }),
 );
-const quote = "$kinds$";
-writeFileSync(
-  join(root, "supabase/seeds/notification_kinds.sql"),
-  [
-    "-- The notification kinds (supabase/catalog/notification-kinds.json),",
-    "-- loaded on every `db:reset`. Written by `npm run notifications:build`;",
-    "-- never edit by hand. Hosted projects get them from the deploy workflow.",
-    `select private.notification_kinds_sync(${quote}${JSON.stringify(kinds)}${quote}::jsonb);`,
-    "",
-  ].join("\n"),
-);
+const hash = jsonHash(kinds);
+if (latestDataHash("notification_kinds") !== hash) {
+  // Always the whole list: the sync retires every kind not in it.
+  const path = writeDataMigration(
+    "notification_kinds",
+    hash,
+    [
+      "The notification kinds, whole.",
+      "Written by `npm run notifications:build`; never edit by hand.",
+    ],
+    kindsStatement(kinds),
+  );
+  console.log(`Wrote ${path.slice(root.length + 1)}.`);
+}
 console.log(`Wrote ${kinds.length} notification kinds.`);

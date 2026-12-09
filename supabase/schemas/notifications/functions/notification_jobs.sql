@@ -17,7 +17,7 @@
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: the deploy workflow (scripts/catalog-push.ts), the local seed (local_demo.sql)
+-- Callers: npm run setup:production (scripts/jobs-push.ts), the local seed (local_demo.sql)
 create or replace function private.set_job_secret(p_name text, p_value text)
 returns void
 language plpgsql
@@ -41,7 +41,7 @@ $$;
 
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: the deploy workflow (scripts/catalog-push.ts)
+-- Callers: npm run setup:production (scripts/jobs-push.ts)
 create or replace function public.set_job_secret(p_name text, p_value text)
 returns void
 language sql
@@ -94,7 +94,7 @@ $$;
 
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: the deploy workflow (scripts/catalog-push.ts)
+-- Callers: npm run setup:production (scripts/jobs-push.ts)
 create or replace function public.setup_jobs()
 returns void
 language sql

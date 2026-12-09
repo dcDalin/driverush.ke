@@ -4,13 +4,16 @@
  * committed, so revisions and retirements carry over:
  *
  *   supabase/catalog/catalog.json              the catalog (committed)
- *   supabase/seeds/catalog.sql                 loads it on `db:reset`
+ *   supabase/migrations/<version>_catalog.sql  what changed, when it did
+ *                                              (scripts/lib/data-migrations.ts)
  *   app/lib/progress/catalog-revisions.gen.ts  each level's revision, for events
  *   app/lib/lesson/review-blocks.gen.ts        the questions a review may ask
  *   app/lib/lesson/lesson-blocks.gen.ts        each lesson's blocks and weights
  *
- * Run it after changing a level, a driving task or a sign, and commit all
- * three. `catalog.test.ts` fails until you do.
+ * Run it after changing a level, a driving task or a sign, and commit what
+ * it writes. `catalog.test.ts` and `data-migrations.test.ts` fail until you
+ * do. Supabase's GitHub integration applies the migration on the push to
+ * `main`; no build writes to the database (owner, 2026-12-09).
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,6 +24,12 @@ import {
   lessonBlocks,
   reviewBlocks,
 } from "../app/lib/progress/catalog-build.server";
+import {
+  catalogChange,
+  catalogStatement,
+  latestDataHash,
+  writeDataMigration,
+} from "./lib/data-migrations";
 
 const root = join(import.meta.dirname, "..");
 const jsonPath = join(root, "supabase/catalog/catalog.json");
@@ -31,17 +40,22 @@ const previous: Catalog | null = existsSync(jsonPath)
 const catalog = buildCatalog(previous);
 writeFileSync(jsonPath, `${JSON.stringify(catalog, null, 2)}\n`);
 
-const quote = "$catalog$";
-writeFileSync(
-  join(root, "supabase/seeds/catalog.sql"),
-  [
-    "-- The course catalog (supabase/catalog/catalog.json), loaded on every",
-    "-- `db:reset` before the demo people. Written by `npm run catalog:build`;",
-    "-- never edit by hand. Hosted projects get it from the deploy workflow.",
-    `select private.catalog_sync(${quote}${JSON.stringify(catalog)}${quote}::jsonb);`,
-    "",
-  ].join("\n"),
-);
+// A migration when the catalog changed: only what changed since the one the
+// newest migration brings, or all of it when there is none to go from.
+const applied = latestDataHash("catalog");
+if (applied !== catalog.hash) {
+  const from = previous && previous.hash === applied ? previous : null;
+  const path = writeDataMigration(
+    "catalog",
+    catalog.hash,
+    [
+      `The course catalog ${catalog.hash}${from ? `, changed since ${from.hash}` : ", whole"}.`,
+      "Written by `npm run catalog:build`; never edit by hand.",
+    ],
+    catalogStatement(catalogChange(from ?? {}, catalog)),
+  );
+  console.log(`Wrote ${path.slice(root.length + 1)}.`);
+}
 
 const revisions = Object.fromEntries(
   catalog.levels.filter((l) => !l.retired).map((l) => [l.id, l.revision]),

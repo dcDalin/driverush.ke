@@ -4,7 +4,7 @@
  *
  * Two kinds of statement are data, not schema, and are left out on purpose
  * (owner, 2026-11-30): the pg_cron jobs and the pgmq queue, which
- * `private.setup_jobs()` makes at deploy (scripts/catalog-push.ts) and in
+ * `private.setup_jobs()` makes at set-up (scripts/jobs-push.ts) and in
  * the local seed. The diff engine reads them from the database, so they
  * would otherwise show up here. Anything else fails the check.
  */

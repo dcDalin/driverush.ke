@@ -43,11 +43,18 @@ driving tasks and signs. It is built from the code, never typed by hand:
 npm run catalog:build
 ```
 
-writes `supabase/catalog/catalog.json` (committed), `supabase/seeds/catalog.sql`
-and `app/lib/progress/catalog-revisions.gen.ts`. A unit test fails when the
-code and the file differ. Vercel's build loads it on every push to `main`
-(`scripts/catalog-push.ts`, from `scripts/vercel-build.ts`), as do
-`db:reset` and both seeds.
+writes `supabase/catalog/catalog.json` (committed),
+`app/lib/progress/catalog-revisions.gen.ts` and, when the catalog changed, a
+migration `supabase/migrations/<version>_catalog.sql` (owner, 2026-12-09:
+no build writes to the database). The migration carries the small lists
+whole and only the rows that are new or changed
+(`scripts/lib/data-migrations.ts`, `catalogChange`): `private.catalog_sync`
+upserts and never deletes, so the database ends up with the whole catalog.
+Supabase's GitHub integration applies it on the push to `main`, in order
+with the schema it needs; `db:reset` and the full seed run it too. A unit
+test fails when the code and the file differ, and
+`scripts/lib/data-migrations.test.ts` when the file is ahead of its newest
+migration.
 
 - A level's **revision** goes up only when what it teaches changes (a hash of
   its material fields). Old completions stay; the student page says "updated
