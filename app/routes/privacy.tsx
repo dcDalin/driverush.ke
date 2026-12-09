@@ -10,10 +10,10 @@ import { breadcrumbLd, graphLd, guideLd, pageMeta } from "~/lib/site";
 import type { Route } from "./+types/privacy";
 
 const PATH = "/privacy";
-const CHECKED = "2026-12-06";
+const CHECKED = "2026-12-09";
 const TITLE = "Privacy: what DriveRush stores and measures";
 const DESCRIPTION =
-  "Accounts are optional. What DriveRush keeps, what the leaderboards and your driving school see, what our analytics use, who else is involved, and how to delete your data.";
+  "You practise with a free account. What DriveRush keeps, what the leaderboards and your driving school see, what our analytics use, who else is involved, and how to delete your data.";
 
 export function meta(_: Route.MetaArgs) {
   return [
@@ -43,7 +43,7 @@ export default function Privacy() {
           Privacy. <em>In plain words.</em>
         </>
       }
-      lede="Accounts are optional. Here's what we keep, what others see and what we measure."
+      lede="You practise with a free account. Here's what we keep, what others see and what we measure."
       checked={CHECKED}
       dateLabel="Updated"
     >
