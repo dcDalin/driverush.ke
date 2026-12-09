@@ -235,7 +235,7 @@ $$;
 -- Guard:   owner (p_actor must own the school: the server checks the owner
 --          first, and the database again, so no caller of the service role
 --          records a bank for someone else's school)
--- Callers: school dashboard bank form (server, service role)
+-- Callers: Edge Function payments (/bank-request, service role, after its owner check)
 create or replace function private.school_request_bank(
   p_school_id uuid,
   p_actor uuid,
@@ -646,7 +646,7 @@ $$;
 
 -- Access:  service_role
 -- Guard:   none (the grant is the gate; the server checks the owner first)
--- Callers: school dashboard bank form (server, service role)
+-- Callers: Edge Function payments (/bank-request, service role, after its owner check)
 create or replace function public.school_request_bank(
   p_school_id uuid,
   p_actor uuid,

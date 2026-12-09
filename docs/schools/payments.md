@@ -422,26 +422,28 @@ The school dashboard and the console update themselves
 
 ## Setting it up for real
 
-Every setting below is kept in Vercel's Production and written by
-`npm run setup:production`, which asks once for the values the owner gives
-([deploying.md](../deploying.md)).
+Every setting below is written by `npm run setup:production`
+([deploying.md](../deploying.md)): the site's in Vercel's Production
+(asked once, then kept), Paystack's key as a Supabase project secret only
+(owner, 2026-12-09: every Paystack call is the Edge Function `payments`'s;
+asked each run, Enter keeps Supabase's).
 
 1. **Paystack (Kenya).**
-   - `PAYSTACK_SECRET_KEY`; it also signs the webhooks. Production takes
+   - `PAYSTACK_SECRET_KEY`, the `payments` function's alone; it also signs
+     the webhooks. Production takes
      real money (owner, 2026-12-08) on the live key (`sk_live_…`, never
      anywhere else) of the owner's other, already approved Paystack
      business "Gonasi" (1556840), handed over to DriveRush: a trading-name
      change to "DriveRush" is in Paystack's review, and the checkout logo
      is the DriveRush icon. It is a Starter Business: at most KES 600,000
-     without registration documents. A `sk_test_` key still works in
-     production (the server logs a warning at start: no real money moves).
+     without registration documents. A `sk_test_` key still works (setup
+     says so: no real money moves).
    - Webhook URL: `https://uknkeasnhufgbpmxpcss.supabase.co/functions/v1/payments/webhook`
-     (the Edge Function `payments`, owner 2026-12-09; the site's old
-     `/api/webhooks/paystack` hands events to it for one release); callback
+     (the Edge Function `payments`, owner 2026-12-09); callback
      URL: `https://driverush.ke/pass/done` (both live mode).
    - DriveRush's own business (2142058) awaits approval. Once approved:
-     delete `PAYSTACK_SECRET_KEY` in Vercel, run `npm run setup:production`
-     with its `sk_live_` key, set its webhook and callback URL, and make
+     run `npm run setup:production` and give its `sk_live_` key when asked,
+     set its webhook and callback URL, and make
      every school's subaccount again there (a subaccount belongs to one
      business).
    - Channels: M-PESA and card.
@@ -454,9 +456,12 @@ Every setting below is kept in Vercel's Production and written by
    - `APP_ORIGIN=https://driverush.ke`: every link in an email and
      Paystack's return address use it, never the request's Host. It is
      required everywhere (`app/lib/env/schema.ts`).
-   - The `payments` function's `PAYSTACK_SECRET_KEY` and
-     `PAYMENT_JOBS_SECRET`, and the latter in Vault for pg_cron: setup sets
-     all three.
+   - The `payments` function's `PAYMENT_JOBS_SECRET` and `SITE_URL`
+     (where Paystack sends learners back), and the jobs secret in Vault for
+     pg_cron: setup sets them all.
+   - The bank forms list Paystack's Kenyan banks from
+     `public.paystack_banks`, which the daily job refreshes; no page asks
+     Paystack.
 4. **No launch switch** (owner, 2026-12-03). The paywall is on wherever
    accounts are; locked levels and lessons send learners to `/pass`.
 5. **A first real run on driverush.ke** (owner, 2026-12-08: payments are

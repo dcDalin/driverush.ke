@@ -30,7 +30,7 @@ import {
   JobsResult,
   type ReconcileResult,
 } from "../../supabase/functions/_shared/contracts/payments.ts";
-import { PERSONAS_ENV } from "./env";
+import { FAKE_PAYSTACK_PORT, PERSONAS_ENV } from "./env";
 import { signInWithPassword } from "./flows";
 import { test as base } from "./teach";
 
@@ -77,7 +77,7 @@ export function forgetSession(email: string) {
 }
 
 export const PERSONAS_BASE = PERSONAS_ENV.APP_ORIGIN;
-const FAKE = PERSONAS_ENV.PAYSTACK_API_BASE;
+const FAKE = `http://127.0.0.1:${FAKE_PAYSTACK_PORT}`;
 
 /**
  * Runs a payment job now, as the database's jobs do (pg_cron, then the Edge

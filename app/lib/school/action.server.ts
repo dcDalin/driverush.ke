@@ -8,8 +8,8 @@
  * security and the functions' guards decide what they may do.
  */
 import { isStaffRole } from "~/database/auth/roles";
-import { bankWaiting, requestSchoolBank } from "~/database/billing/bank.server";
 import { acknowledgeDeal } from "~/database/billing/deals";
+import { sendSchoolBank } from "~/database/billing/paystack-changes";
 import { setPassPrice } from "~/database/billing/school";
 import { inviteDeclined } from "~/database/learner/declines.server";
 import { reasonFor, type Result } from "~/database/result";
@@ -41,10 +41,6 @@ import {
   redirectWithSuccess,
 } from "~/lib/forms/toast.server";
 import { validateForm } from "~/lib/forms/validate-form.server";
-import {
-  makeSubaccount,
-  switchOffSubaccount,
-} from "~/lib/payments/subaccounts.server";
 import { INVITE_DAYS } from "~/lib/school/invites";
 import { afterResponse } from "~/lib/server/after-response.server";
 import {
@@ -364,7 +360,8 @@ export async function schoolAction(
         );
       }
       const v = validated.data;
-      // The owner gate first: the service role records the request.
+      // The owner gate first, for its own words; Supabase checks it again,
+      // and that one bank waits at a time, before Paystack is asked.
       if (!(await canManageSchool(supabase, schoolId, caller))) {
         return dataWithError(
           { ok: false as const },
@@ -372,36 +369,18 @@ export async function schoolAction(
           { status: 403, headers },
         );
       }
-      // One bank waits at a time (each try is a Paystack subaccount): said
-      // before Paystack is asked. The database refuses it too.
-      if (await bankWaiting(supabase, schoolId)) {
-        return dataWithError(
-          { ok: false as const },
-          reasonFor({ message: "bank_waiting" }),
-          { status: 400, headers },
-        );
-      }
-      const made = await makeSubaccount(v);
-      if (!made.ok) {
-        return dataWithError({ ok: false as const }, made.message, {
+      const sent = await sendSchoolBank(supabase, {
+        schoolId,
+        bankCode: v.bankCode,
+        accountNumber: v.accountNumber,
+        accountName: v.accountName,
+      });
+      if (sent.error !== null) {
+        return dataWithError({ ok: false as const }, sent.error, {
           status: 400,
           headers,
         });
       }
-      const recorded = await requestSchoolBank({
-        schoolId,
-        actorId: caller.userId,
-        subaccountCode: made.code,
-        bankLabel: made.label,
-        accountName: v.accountName,
-      });
-      if (recorded.error) {
-        await switchOffSubaccount(made.code);
-        return dataWithError({ ok: false as const }, recorded.error, {
-          headers,
-        });
-      }
-      await switchOffSubaccount(recorded.data);
       // Staff hear through the `bank_to_check` notification (audited above).
       return dataWithSuccess({ ok: true as const }, DONE[intent], { headers });
     }

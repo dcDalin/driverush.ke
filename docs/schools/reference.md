@@ -683,15 +683,14 @@ with console route ids, fed through `SchoolScopeProvider`.
 
 ### 8.4 Resource routes
 
-| Path                     | File                                  | What                                                                                                                                          |
-| ------------------------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/board-schools`     | `app/routes/api/board-schools.ts`     | GET the manifest, CDN-cached                                                                                                                  |
-| `/api/webhooks/paystack` | `app/routes/api/webhooks.paystack.ts` | POST from Paystack, kept one release: hands the raw event to the `payments` function's `/webhook`, which checks the signature and re-verifies |
-| `/api/me/school-invites` | `app/routes/api/me.school-invites.ts` | GET the learner's invites and enrolments; POST `decline`, `leave`                                                                             |
-| `/api/me/tracks`         | `app/routes/api/me.tracks.ts`         | POST `choose` (`ChooseTrackSchema`): the track the app loads                                                                                  |
-| `/api/pass-offer`        | `app/routes/api/pass-offer.ts`        | GET today's own pass prices and live offer (`pass_prices()`), for the offer banner                                                            |
-| `/api/me/places`         | `app/routes/api/me.places.ts`         | The account menu's and the switcher's list: the console, the person's schools with unread counts, invitations waiting                         |
-| `/api/me/notifications`  | `app/routes/api/me.notifications.ts`  | GET the bell's page and unread counts; POST marks read                                                                                        |
+| Path                     | File                                  | What                                                                                                                  |
+| ------------------------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `/api/board-schools`     | `app/routes/api/board-schools.ts`     | GET the manifest, CDN-cached                                                                                          |
+| `/api/me/school-invites` | `app/routes/api/me.school-invites.ts` | GET the learner's invites and enrolments; POST `decline`, `leave`                                                     |
+| `/api/me/tracks`         | `app/routes/api/me.tracks.ts`         | POST `choose` (`ChooseTrackSchema`): the track the app loads                                                          |
+| `/api/pass-offer`        | `app/routes/api/pass-offer.ts`        | GET today's own pass prices and live offer (`pass_prices()`), for the offer banner                                    |
+| `/api/me/places`         | `app/routes/api/me.places.ts`         | The account menu's and the switcher's list: the console, the person's schools with unread counts, invitations waiting |
+| `/api/me/notifications`  | `app/routes/api/me.notifications.ts`  | GET the bell's page and unread counts; POST marks read                                                                |
 
 ## 9. Action intents
 
@@ -759,15 +758,15 @@ branches, team): those go to `schoolAction`, limited by `STAFF_INTENTS`.
 
 ### 9.3 Learner and account
 
-| Where                             | Intent                                                                   | Calls                                                                                          |
-| --------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `/pass`                           | `buy` (`BuyPassSchema`, with `linkId` or `schoolCode` for a school pass) | `start_pass_checkout`, then Paystack (`beginCheckout`, `app/lib/payments/pass-flow.server.ts`) |
-| `/pass`                           | `rejoin`                                                                 | `learner_accept_school_link`                                                                   |
-| `/api/me/school-invites`          | `decline`, `leave`                                                       | `learner_decline_school_link`, `learner_leave_school`                                          |
-| `/api/me/tracks`                  | `choose`                                                                 | `choose_track`                                                                                 |
-| `/school`                         | `accept`, `decline`                                                      | `school_accept_member_invite`, `school_decline_member_invite`                                  |
-| `/account/notifications/settings` | `set-pref`, `set-scope`                                                  | `set_notification_preference`, `set_notification_scope`                                        |
-| `/account/notifications/stop`     | `stop-email` (or a mail app's one-click POST)                            | `stop_notification_email` (service role, after the signed token is checked)                    |
+| Where                             | Intent                                                                   | Calls                                                                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `/pass`                           | `buy` (`BuyPassSchema`, with `linkId` or `schoolCode` for a school pass) | the `payments` function's `/checkout` (`startCheckout`, `app/database/billing/paystack-changes.ts`): `start_pass_checkout`, then Paystack |
+| `/pass`                           | `rejoin`                                                                 | `learner_accept_school_link`                                                                                                              |
+| `/api/me/school-invites`          | `decline`, `leave`                                                       | `learner_decline_school_link`, `learner_leave_school`                                                                                     |
+| `/api/me/tracks`                  | `choose`                                                                 | `choose_track`                                                                                                                            |
+| `/school`                         | `accept`, `decline`                                                      | `school_accept_member_invite`, `school_decline_member_invite`                                                                             |
+| `/account/notifications/settings` | `set-pref`, `set-scope`                                                  | `set_notification_preference`, `set_notification_scope`                                                                                   |
+| `/account/notifications/stop`     | `stop-email` (or a mail app's one-click POST)                            | `stop_notification_email` (service role, after the signed token is checked)                                                               |
 
 ## 10. Emails
 
@@ -850,19 +849,17 @@ reads `getServerEnv()` (`app/lib/env/env.server.ts`); the browser reads its
 public part from the page's `window.ENV` (`clientEnv()`,
 `app/lib/env/client.ts`). There are no switches and no `VITE_` settings.
 
-| Variable                                                     | Used by                                                                                                                                              | Browser |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `APP_ENV`                                                    | what the rest must look like; analytics' `app_env`; noindex off production                                                                           | yes     |
-| `APP_ORIGIN`                                                 | links in emails, Paystack's return (`app/lib/server/app-origin.server.ts`)                                                                           |         |
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`                   | `app/database/env.server.ts`, `app/database/env.client.ts`                                                                                           | yes     |
-| `SUPABASE_SECRET_KEY`                                        | `app/database/supabase/service.server.ts`                                                                                                            |         |
-| `SESSION_SECRET`, `HONEYPOT_SECRET`                          | `app/lib/forms/toast.server.ts`, `app/lib/auth/auth-flow.server.ts`, honeypot                                                                        |         |
-| `PAYSTACK_SECRET_KEY`                                        | `app/lib/payments/env.server.ts` (`sk_live_` in production only: the "Gonasi" business's live key until DriveRush's own is approved; signs webhooks) |         |
-| `PAYSTACK_API_BASE`                                          | the stand-in in development and test (loopback only); unset in production                                                                            |         |
-| `EMAIL_FROM`, `RESEND_API_KEY` / `MAILPIT_URL`               | `app/lib/email/send.server.ts` (Resend in production, else Mailpit)                                                                                  |         |
-| `EMAIL_TOKEN_SECRET`                                         | `app/lib/notifications/stop-token.server.ts`                                                                                                         |         |
-| `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST`, `GA_MEASUREMENT_ID` | `app/lib/posthog.ts`, `app/lib/ga.ts` (never sent from `test`)                                                                                       | yes     |
-| `META_PIXEL_ID`, `TIKTOK_PIXEL_ID`                           | `app/lib/ad-pixels.ts` (only after the visitor taps Allow; never from `test`)                                                                        | yes     |
+| Variable                                                     | Used by                                                                       | Browser |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------- | ------- |
+| `APP_ENV`                                                    | what the rest must look like; analytics' `app_env`; noindex off production    | yes     |
+| `APP_ORIGIN`                                                 | links in emails, Paystack's return (`app/lib/server/app-origin.server.ts`)    |         |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`                   | `app/database/env.server.ts`, `app/database/env.client.ts`                    | yes     |
+| `SUPABASE_SECRET_KEY`                                        | `app/database/supabase/service.server.ts`                                     |         |
+| `SESSION_SECRET`, `HONEYPOT_SECRET`                          | `app/lib/forms/toast.server.ts`, `app/lib/auth/auth-flow.server.ts`, honeypot |         |
+| `EMAIL_FROM`, `RESEND_API_KEY` / `MAILPIT_URL`               | `app/lib/email/send.server.ts` (Resend in production, else Mailpit)           |         |
+| `EMAIL_TOKEN_SECRET`                                         | `app/lib/notifications/stop-token.server.ts`                                  |         |
+| `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST`, `GA_MEASUREMENT_ID` | `app/lib/posthog.ts`, `app/lib/ga.ts` (never sent from `test`)                | yes     |
+| `META_PIXEL_ID`, `TIKTOK_PIXEL_ID`                           | `app/lib/ad-pixels.ts` (only after the visitor taps Allow; never from `test`) | yes     |
 
 Not read by the app: `SEED_SU_EMAIL`, `SEED_SU_PASSWORD` (`seed/seed.ts`),
 `LIVERY_SUPABASE_URL`, `LIVERY_SUPABASE_PUBLISHABLE_KEY`, `LIVERY_STAFF_EMAIL`

@@ -135,9 +135,8 @@ hand-over (`emailHeldInvites` in `app/lib/school/action.server.ts`).
 ### 1.5 Passes locally
 
 Payments are mocked locally (owner, 2026-12-05). `npm run dev` starts the stand-in Paystack beside the app
-(`scripts/dev.ts`), on `PAYSTACK_API_BASE` (`http://127.0.0.1:5751` in
-`.env`), so passes are bought on its plain "Fake Paystack" page and its
-signed webhooks land at once. The seeds' made-up subaccount codes
+(`scripts/dev.ts`), on `http://127.0.0.1:5751`, so passes are bought on
+its plain "Fake Paystack" page and its signed webhooks land at once. The seeds' made-up subaccount codes
 (`ACCT_demo_…`) work with it. Real test cards, test M-PESA and real
 subaccounts are for Paystack's own test mode; driverush.ke takes real
 money on the live key of the owner's approved "Gonasi" business until
@@ -145,12 +144,12 @@ DriveRush's own is approved (owner, 2026-12-08;
 [payments.md](payments.md#setting-it-up-for-real)).
 
 - **The fake Paystack** (`e2e/support/fake-paystack.ts`) answers the few
-  endpoints the app calls, with a checkout page that has Pay and Cancel, a
-  signed webhook and payouts on demand. The app talks to it only through
-  `PAYSTACK_API_BASE`, which `app/lib/payments/paystack.server.ts` honours
-  for a loopback address alone. There is one, on 5751, with one key
-  (`sk_test_local_dev`): the local stack's `payments` function asks it
-  too (`supabase/functions/.env`), and its webhooks go to that function, as
+  endpoints the `payments` function calls, with a checkout page that has
+  Pay and Cancel, a signed webhook and payouts on demand. The site never
+  calls it (nor Paystack): the local stack's `payments` function does, at
+  `PAYSTACK_API_BASE` in `supabase/functions/.env`, honoured for a
+  loopback address alone (`paystackBase`). There is one, on 5751, with one
+  key (`sk_test_local_dev`), and its webhooks go to that function, as
   Paystack's go to the hosted one. The persona e2e uses `npm run dev`'s
   when it runs, else starts it; the `personas` launch configuration runs
   the matching app on 5739.
@@ -504,7 +503,15 @@ JPEG and at most 5 MB; SVG is refused.
 `payments` function's logs). 401: the Vault's `payment_jobs_secret` and
 the function's `PAYMENT_JOBS_SECRET` differ; run `npm run setup:production`,
 which sets both. 500 with `settings`: a project secret is missing
-(`PAYSTACK_SECRET_KEY`, `PAYMENT_JOBS_SECRET`); the log names it.
+(`PAYSTACK_SECRET_KEY`, `PAYMENT_JOBS_SECRET`, `SITE_URL`); the log names
+it.
+
+**A checkout, bank or refund says "Something went wrong" or "Paystack did
+not answer".** The site asks the `payments` function (`/checkout`,
+`/bank-request`, `/bank-set`, `/bank-review`, `/refund`) with the person's
+session; its logs say what Paystack answered. A bank form with no banks to
+pick: `public.paystack_banks` is empty until the daily job has run once
+(`select private.kick_payment_jobs('daily')` fills it).
 
 **`db:diff:check` reports changes, or `db:types:check` fails.**
 A migration or the types are behind the schema files: run the loop in

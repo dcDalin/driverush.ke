@@ -2,8 +2,8 @@
  * What the Edge Function `payments` takes and answers, route by route
  * (owner, 2026-12-09): one zod schema each, used by the function to check
  * what comes in and by every caller (the site, the end-to-end tests) to read
- * what comes back. pg_cron's calls send the jobs body as JSON; the site
-calls /confirm with the learner's session; Paystack calls /webhook.
+ * what comes back. pg_cron's calls send the jobs body as JSON; Paystack
+ * calls /webhook; the site calls the rest with the person's own session.
  */
 import { z } from "zod";
 
@@ -33,6 +33,8 @@ export const DailyResult = z.object({
   /** Payouts already recorded as paid out, left alone. */
   known: z.number().int().nonnegative(),
   problems: z.number().int().nonnegative(),
+  /** Paystack's Kenyan banks the bank forms now list (0: not refreshed). */
+  banks: z.number().int().nonnegative(),
 });
 export type DailyResult = z.infer<typeof DailyResult>;
 
@@ -61,6 +63,94 @@ export const ConfirmResult = z.object({
   outcome: z.enum(["paid", "failed", "waiting", "problem", "refunded"]),
 });
 export type ConfirmResult = z.infer<typeof ConfirmResult>;
+
+// ── The site's changes, each with the person's own session ────────────
+
+/**
+ * Why a change did not happen, for the site to say in its own words: a
+ * database refusal (its message and code, as `reasonFor` reads them), or
+ * `paystack` (Paystack refused, with what it said, or did not answer).
+ */
+export const ChangeRefusal = z.object({
+  message: z.string().max(500),
+  code: z.string().max(10).optional(),
+  /** What Paystack said, when it refused. */
+  detail: z.string().max(500).optional(),
+});
+export type ChangeRefusal = z.infer<typeof ChangeRefusal>;
+
+/** Every change route's answer: done, or refused and why. */
+export const ChangeResult = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true) }),
+  z.object({ ok: z.literal(false), refusal: ChangeRefusal }),
+]);
+export type ChangeResult = z.infer<typeof ChangeResult>;
+
+const Id = z.uuid();
+const Optional = <T extends z.ZodType>(schema: T) =>
+  z.union([z.literal(""), schema]).optional();
+
+/**
+ * /checkout (the learner): the pass they chose, and the site's origin for
+ * Paystack's way back (the function's SITE_URL; any loopback origin only
+ * when SITE_URL is one too, for the local stacks).
+ */
+export const CheckoutRequest = z
+  .object({
+    plan: z.enum(["learner_pass", "learner_pass_3m", "school_pass"]),
+    linkId: Optional(Id),
+    schoolCode: Optional(z.string().trim().min(2).max(20)),
+    branchId: Optional(Id),
+    /** The level to go back to once paid (`/pass/done?level=`). */
+    level: Optional(z.string().max(80)),
+    origin: z.url(),
+  })
+  .strict();
+export type CheckoutRequest = z.infer<typeof CheckoutRequest>;
+
+export const CheckoutResult = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true), url: z.url(), reference: PaymentReference }),
+  z.object({ ok: z.literal(false), refusal: ChangeRefusal }),
+]);
+export type CheckoutResult = z.infer<typeof CheckoutResult>;
+
+/** A Kenyan bank account, as the school's bank letter gives it. */
+const BankAccount = {
+  bankCode: z.string().trim().min(1).max(20),
+  accountNumber: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{6,20}$/),
+  accountName: z.string().trim().min(2).max(100),
+};
+
+/** /bank-request (the school's owner): their bank, for DriveRush's check. */
+export const BankRequest = z.object({ schoolId: Id, ...BankAccount }).strict();
+export type BankRequest = z.infer<typeof BankRequest>;
+
+/** /bank-set (DriveRush su): a school's bank and code, live at once. */
+export const BankSet = z
+  .object({
+    schoolId: Id,
+    code: z.string().trim().min(2).max(20),
+    ...BankAccount,
+  })
+  .strict();
+export type BankSet = z.infer<typeof BankSet>;
+
+/** /bank-review (DriveRush staff): the owner's bank, approved or not. */
+export const BankReview = z
+  .object({
+    schoolId: Id,
+    approve: z.boolean(),
+    note: z.string().max(500).nullable(),
+  })
+  .strict();
+export type BankReview = z.infer<typeof BankReview>;
+
+/** /refund (DriveRush su): a settled payment of DriveRush's own pass. */
+export const RefundRequest = z.object({ paymentId: Id }).strict();
+export type RefundRequest = z.infer<typeof RefundRequest>;
 
 // ── /webhook (Paystack, signed) answers with a status and no body ─────
 

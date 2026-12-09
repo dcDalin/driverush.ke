@@ -1,10 +1,10 @@
 /**
  * A learner buying a pass, as the learner (row level security and the
- * functions' guards apply): the offers they can take, starting a payment, and
- * reading their own payment back. The money itself is Paystack's
- * (`~/lib/payments/`). Reads throw, writes return a `Result`.
+ * functions' guards apply): the offers they can take and reading their own
+ * payment back. Starting a payment is Supabase's (`paystack-changes.ts`,
+ * the Edge Function `payments`). Reads throw.
  */
-import { fail, ok, orThrow, type Result, toResult } from "../result";
+import { orThrow } from "../result";
 import type { TypedSupabaseClient } from "../types";
 
 export type OwnPassPlan = "learner_pass" | "learner_pass_3m";
@@ -130,42 +130,6 @@ export async function listMyPassOffers(
   supabase: TypedSupabaseClient,
 ): Promise<MyPassOffer[]> {
   return orThrow(await supabase.rpc("my_pass_offers")) as MyPassOffer[];
-}
-
-export type StartedCheckout = {
-  payment_id: string;
-  reference: string;
-  amount_kes: number;
-  email: string;
-  school_id: string | null;
-  school_name: string | null;
-  /** Set when this is a try of the last 30 minutes, still waiting: its page. */
-  checkout_url: string | null;
-};
-
-/** A pending payment for the caller, amounts worked out by the database. */
-export async function startPassCheckout(
-  supabase: TypedSupabaseClient,
-  input: {
-    plan: PassPlan;
-    linkId?: string;
-    schoolCode?: string;
-    branchId?: string;
-  },
-): Promise<Result<StartedCheckout>> {
-  const result = toResult(
-    await supabase.rpc("start_pass_checkout", {
-      p_plan_code: input.plan,
-      p_link_id: input.linkId || undefined,
-      p_school_code: input.schoolCode || undefined,
-      p_branch_id: input.branchId || undefined,
-    }),
-  );
-  if (result.error !== null) return fail(result.error);
-  const row = result.data?.[0];
-  return row
-    ? ok(row as StartedCheckout)
-    : fail("Something went wrong. Try again.");
 }
 
 export type MyPayment = {

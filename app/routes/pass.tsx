@@ -20,8 +20,9 @@
  * they can renew instead of a button. A school that released a learner whose
  * pass with it still runs can invite them back: they rejoin free (`rejoin`).
  *
- * Paying starts a payment in the database and sends the learner to Paystack
- * (`~/lib/payments/pass-flow.server.ts`); they come back to /pass/done.
+ * Paying starts a payment in Supabase (the Edge Function `payments`,
+ * `startCheckout`), which sends the learner to Paystack; they come back to
+ * /pass/done.
  * `?level=` is the level they were on, to go back to.
  */
 import type * as React from "react";
@@ -65,6 +66,7 @@ import {
   passSchoolByCode,
   percentOf,
 } from "~/database/billing/checkout";
+import { startCheckout } from "~/database/billing/paystack-changes";
 import { getSupabaseServerEnv } from "~/database/env.server";
 import { acceptSchoolInvite } from "~/database/learner/school-invites";
 import { listMyTracks } from "~/database/learner/tracks";
@@ -77,7 +79,6 @@ import { readFormIntent } from "~/lib/forms/form-intent";
 import { dataWithError, dataWithSuccess } from "~/lib/forms/toast.server";
 import { validateForm } from "~/lib/forms/validate-form.server";
 import { daysLeftSaid } from "~/lib/pass/months";
-import { beginCheckout } from "~/lib/payments/pass-flow.server";
 import { appOrigin } from "~/lib/server/app-origin.server";
 import { stream } from "~/lib/stream";
 import { cn } from "~/lib/utils";
@@ -243,7 +244,21 @@ export async function action({ request }: Route.ActionArgs) {
   }
   // Paystack sends the learner back to the configured site, never to the
   // request's Host (`appOrigin`).
-  const started = await beginCheckout(supabase, values, appOrigin());
+  const started = await startCheckout(
+    supabase,
+    {
+      plan: values.plan,
+      level: values.level,
+      ...(values.plan === "school_pass"
+        ? {
+            linkId: values.linkId,
+            schoolCode: values.schoolCode,
+            branchId: values.branchId,
+          }
+        : {}),
+    },
+    appOrigin(),
+  );
   if (started.error !== null) {
     return dataWithError({ ok: false as const }, started.error, { headers });
   }

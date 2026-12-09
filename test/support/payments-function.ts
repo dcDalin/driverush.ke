@@ -1,100 +1,71 @@
 /**
  * The Edge Function `payments` run in the test's own process (owner,
- * 2026-12-09: Paystack's webhook and the return page's question are
- * Supabase's). The route tests stub `fetch`; a call to
- * `<SUPABASE_URL>/functions/v1/payments/...` is answered here by the
- * function's own router and routes (`supabase/functions/payments/`), with
- * the same shared code (`confirmPayment`, the Paystack client) against the
- * local database and the test's stubbed Paystack. So a route test still
- * walks the whole path, site to function to database, without the local
- * stack's edge runtime (which serves the main checkout's code, with its own
- * Paystack).
+ * 2026-12-09: every Paystack call is Supabase's). The route tests stub
+ * `fetch`; a call to `<SUPABASE_URL>/functions/v1/payments/...` is answered
+ * here by the function's own router and wiring
+ * (`supabase/functions/payments/handler.ts`, `routes.ts`) against the local
+ * database and the test's stubbed Paystack. So a route test still walks the
+ * whole path, site to function to database to Paystack, without the local
+ * stack's edge runtime (which may serve another checkout's code).
  */
-import { createClient } from "@supabase/supabase-js";
-
-import type { Database, Json } from "~/database/types";
-import { confirmPayment } from "~shared/payments/confirm.ts";
-import { refundProcessed, verifyTransaction } from "~shared/paystack/client.ts";
-
 import { handle } from "../../supabase/functions/payments/handler";
-import { confirmMine } from "../../supabase/functions/payments/return-page";
-import { paystackWebhook } from "../../supabase/functions/payments/webhook";
-import { serviceClient } from "../db/helpers";
+import { buildRoutes } from "../../supabase/functions/payments/routes";
+import { TEST_PAYSTACK, TEST_PAYSTACK_KEY } from "./test-env";
 
 const PATH = "/functions/v1/payments/";
+
+/** The stubbed fetch, read when called (the test may stub it again). */
+const stubbedFetch: typeof fetch = (...a) => fetch(...a);
+
+function routes(secretKey: string, base: string) {
+  return buildRoutes(
+    {
+      SUPABASE_URL: process.env.SUPABASE_URL ?? "",
+      SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SECRET_KEY ?? "",
+      SUPABASE_ANON_KEY: process.env.SUPABASE_PUBLISHABLE_KEY ?? "",
+      PAYSTACK_SECRET_KEY: secretKey,
+      PAYMENT_JOBS_SECRET: "route-tests-jobs-secret",
+      // The function's SITE_URL is the site's own address, as live.
+      SITE_URL: process.env.APP_ORIGIN ?? "http://localhost:5730",
+      PAYSTACK_API_BASE: base,
+    },
+    { fetch: stubbedFetch, log: () => {} },
+  );
+}
 
 /** The function's answer when `url` is one of its routes, else null. */
 export function answerAsPaymentsFunction(
   url: string,
   init: RequestInit | undefined,
-  paystack: { secretKey: string; base: string },
+  paystack: { secretKey: string; base: string } = {
+    secretKey: TEST_PAYSTACK_KEY,
+    base: TEST_PAYSTACK,
+  },
 ): Promise<Response> | null {
   const supabaseUrl = process.env.SUPABASE_URL ?? "";
   if (!url.startsWith(`${supabaseUrl}${PATH}`)) return null;
-  const db = serviceClient();
-  // The stubbed fetch, read when called (the test may stub it again).
-  const config = {
-    ...paystack,
-    fetch: (...a: Parameters<typeof fetch>) => fetch(...a),
-  };
-  const confirm = (reference: string) =>
-    confirmPayment(reference, {
-      verify: (ref) => verifyTransaction(config, ref),
-      settle: async ({ reference: ref, amountKes, feeKes, raw }) => {
-        const { error } = await db.rpc("settle_payment", {
-          p_reference: ref,
-          p_amount_kes: amountKes,
-          p_fee_kes: feeKes,
-          p_raw: raw as Json,
-        });
-        return error ? error.message : null;
-      },
-      fail: async (ref, raw) => {
-        const { error } = await db.rpc("fail_payment", {
-          p_reference: ref,
-          p_raw: raw as Json,
-        });
-        if (error) throw new Error(`fail_payment: ${error.message}`);
-      },
-    });
-  return handle(new Request(url, init), {
-    jobsSecret: crypto.randomUUID(),
-    jobs: () => Promise.reject(new Error("no jobs in route tests")),
-    webhook: (raw, headers) =>
-      paystackWebhook(raw, headers, {
-        secretKey: paystack.secretKey,
-        confirm,
-        refundProcessed: (reference) => refundProcessed(config, reference),
-        refund: async (reference, raw) => {
-          const { error } = await db.rpc("refund_payment", {
-            p_reference: reference,
-            p_raw: raw,
-          });
-          return error ? error.message : null;
-        },
-        log: () => {},
-      }),
-    confirm: (token, { reference }) =>
-      confirmMine(token, reference, {
-        myPayment: async (t, ref) => {
-          const asThem = createClient<Database>(
-            supabaseUrl,
-            process.env.SUPABASE_PUBLISHABLE_KEY ?? "",
-            {
-              auth: { persistSession: false, autoRefreshToken: false },
-              global: { headers: { Authorization: `Bearer ${t}` } },
-            },
-          );
-          const { data, error } = await asThem
-            .from("payments")
-            .select("status")
-            .eq("provider", "paystack")
-            .eq("provider_ref", ref)
-            .maybeSingle();
-          if (error) return "unauthorised";
-          return data;
-        },
-        confirm,
-      }),
-  });
+  return handle(
+    new Request(url, init),
+    routes(paystack.secretKey, paystack.base),
+  );
+}
+
+/** Paystack's webhook, as Paystack posts it, to the function. */
+export function postPaystackWebhook(
+  body: string,
+  signature: string | null,
+  paystack?: { secretKey: string; base: string },
+): Promise<Response> {
+  const url = `${process.env.SUPABASE_URL ?? ""}${PATH}webhook`;
+  const answer = answerAsPaymentsFunction(
+    url,
+    {
+      method: "POST",
+      headers: signature ? { "x-paystack-signature": signature } : {},
+      body,
+    },
+    paystack,
+  );
+  if (!answer) throw new Error("SUPABASE_URL is not set");
+  return answer;
 }

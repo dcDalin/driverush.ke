@@ -66,11 +66,6 @@ export const GENERATED_KEYS = Object.keys(GENERATED) as GeneratedKey[];
  * (which checks the ID token against it).
  */
 export const GIVEN = {
-  /**
-   * Paystack, Settings, API Keys: the live key (sk_live_) of the "Gonasi"
-   * business until DriveRush's own is approved (owner, 2026-12-08).
-   */
-  PAYSTACK_SECRET_KEY: "secret",
   /** Resend, API Keys: a sending key for driverush.ke (re_…). */
   RESEND_API_KEY: "secret",
   /**
@@ -109,7 +104,32 @@ export const FROM_INTEGRATION = [
 ] as const;
 
 /** Server settings the live site never has (local development only). */
-export const LOCAL_ONLY = ["NODE_ENV", "PAYSTACK_API_BASE", "MAILPIT_URL"];
+export const LOCAL_ONLY = ["NODE_ENV", "MAILPIT_URL"];
+
+/**
+ * Given values only Supabase holds (owner, 2026-12-09: Supabase does the
+ * work, Vercel presents): project secrets for the Edge Functions, never in
+ * Vercel. Supabase cannot show a secret back, so setup asks each run, and
+ * Enter keeps the one Supabase has.
+ */
+export const SUPABASE_ONLY = {
+  /**
+   * Paystack, Settings, API Keys: the live key (sk_live_) of the "Gonasi"
+   * business until DriveRush's own is approved (owner, 2026-12-08). Only
+   * the payments function holds it.
+   */
+  PAYSTACK_SECRET_KEY: /^sk_(live|test)_\w+$/,
+} as const;
+
+/**
+ * Settings the site once had and no longer reads: setup removes them from
+ * Vercel once Supabase holds what replaced them.
+ */
+export const RETIRED_FROM_VERCEL = [
+  "CRON_SECRET",
+  "PAYSTACK_SECRET_KEY",
+  "PAYSTACK_API_BASE",
+] as const;
 
 export type SupabaseKeys = {
   url: string;
@@ -134,7 +154,6 @@ export function siteSettings(
     GOOGLE_OAUTH_SECRET: given.GOOGLE_OAUTH_SECRET,
     SESSION_SECRET: generated.SESSION_SECRET,
     HONEYPOT_SECRET: generated.HONEYPOT_SECRET,
-    PAYSTACK_SECRET_KEY: given.PAYSTACK_SECRET_KEY,
     EMAIL_FROM: kept.EMAIL_FROM || DEFAULTS.EMAIL_FROM,
     RESEND_API_KEY: given.RESEND_API_KEY,
     EMAIL_TOKEN_SECRET: generated.EMAIL_TOKEN_SECRET,

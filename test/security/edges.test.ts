@@ -271,7 +271,7 @@ describe("posts from another site (CSRF)", () => {
     expect(res.status).toBe(403);
   });
 
-  it("lets the site's own posts and Paystack's webhook through", async () => {
+  it("lets the site's own posts through, and makes no exception", async () => {
     expect(
       (await post("/school/x", { Origin: "https://driverush.ke" })).status,
     ).toBe(200);
@@ -281,7 +281,7 @@ describe("posts from another site (CSRF)", () => {
     expect(
       (await post("/api/webhooks/paystack", { Origin: "https://paystack.com" }))
         .status,
-    ).toBe(200);
+    ).toBe(403);
   });
 });
 

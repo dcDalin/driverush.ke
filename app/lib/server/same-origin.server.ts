@@ -4,13 +4,12 @@
  * from (`Origin`, and `Sec-Fetch-Site` on every modern one); a request from
  * another site is turned away with a 403 before any action runs. A request
  * that says neither did not come from a browser page, so it carries no
- * victim's cookies by accident. Paystack's webhook comes from Paystack: its
- * signature is its gate (the pen test, 2026-11-28).
+ * victim's cookies by accident. No exceptions: Paystack's webhook goes to
+ * Supabase's `payments` function (owner, 2026-12-09), not the site.
  */
 import type { MiddlewareFunction } from "react-router";
 
 const SAFE = new Set(["GET", "HEAD", "OPTIONS"]);
-const SIGNED_ELSEWHERE = ["/api/webhooks/"];
 
 export const sameOriginPosts: MiddlewareFunction<Response> = async (
   { request },
@@ -18,9 +17,6 @@ export const sameOriginPosts: MiddlewareFunction<Response> = async (
 ) => {
   if (SAFE.has(request.method)) return next();
   const url = new URL(request.url);
-  if (SIGNED_ELSEWHERE.some((path) => url.pathname.startsWith(path))) {
-    return next();
-  }
   const origin = request.headers.get("Origin");
   const site = request.headers.get("Sec-Fetch-Site");
   const foreign =

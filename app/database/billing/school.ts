@@ -1,10 +1,9 @@
 /**
  * A school's side of the passes, as the signed-in team member: its code and
  * price, setting the price (owner), and what it earned (by branch for
- * admins). Staff set up a school's payments (`setSchoolPayments`), review the
- * bank an owner asked for (`reviewBank`) and see every payment. The owner's
- * bank request goes through the server (`bank.server.ts`). Reads throw,
- * writes return a `Result`.
+ * admins). Staff change a school's code (`setSchoolPayments`) and see every
+ * payment; a bank (sent, set or reviewed) is a Paystack change, Supabase's
+ * (`paystack-changes.ts`). Reads throw, writes return a `Result`.
  */
 import { capCount, type CappedCount } from "~/lib/list-count";
 
@@ -103,23 +102,6 @@ export async function setSchoolPayments(
       p_bank_label: input.bankLabel ?? "",
       p_account_name: input.accountName ?? "",
       p_is_active: true,
-    }),
-  );
-}
-
-/**
- * Staff: approve or turn down the bank an owner asked for. Returns the
- * subaccount to switch off on Paystack (the old live one, or the refused one).
- */
-export async function reviewBank(
-  supabase: TypedSupabaseClient,
-  input: { schoolId: string; approve: boolean; note: string | null },
-) {
-  return toResult(
-    await supabase.rpc("admin_review_bank", {
-      p_school_id: input.schoolId,
-      p_approve: input.approve,
-      p_note: input.note ?? "",
     }),
   );
 }

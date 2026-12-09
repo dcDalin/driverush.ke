@@ -226,6 +226,13 @@ begin
   -- and daily jobs, and where the local stack serves the Edge Function
   -- (`supabase start` runs it; the database reaches the API through the
   -- host). The secrets are local ones: supabase/functions/.env has the same.
+  -- The stand-in Paystack's banks (e2e/support/fake-paystack.ts, GET
+  -- /bank) for the bank forms; hosted, the payments function's daily job
+  -- fills public.paystack_banks from Paystack itself.
+  insert into public.paystack_banks (code, name)
+  values ('68', 'Equity Bank'), ('01', 'KCB Bank')
+  on conflict (code) do update set name = excluded.name;
+
   perform private.setup_jobs();
   perform private.set_job_secret('functions_url', 'http://host.docker.internal:54721/functions/v1');
   perform private.set_job_secret('notification_emails_secret', 'local-notification-emails-secret');

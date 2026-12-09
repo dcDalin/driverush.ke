@@ -11,12 +11,12 @@ import { createHmac } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { action as webhook } from "~/routes/api/webhooks.paystack";
 import { action as passAction } from "~/routes/pass";
 import { loader as doneLoader } from "~/routes/pass-done";
 
 import { serviceClient } from "../db/helpers";
 import { makeAccount, rawPost, SECRET, stubNetwork } from "../security/support";
+import { postPaystackWebhook } from "../support/payments-function";
 import { TEST_PAYSTACK } from "../support/test-env";
 import {
   doneOf,
@@ -67,6 +67,14 @@ const legacySigned = (body: string) =>
 
 const charged = (reference: string) =>
   JSON.stringify({ event: "charge.success", data: { reference } });
+
+/** Paystack's webhook, posted to the Edge Function `payments` (/webhook). */
+const webhook = async ({ request }: { request: Request }) =>
+  postPaystackWebhook(
+    await request.text(),
+    request.headers.get("x-paystack-signature"),
+    { secretKey: SECRET, base: TEST_PAYSTACK },
+  );
 
 const hook = (request: Request) =>
   run(() => webhook(routeArgs({ request }) as never));

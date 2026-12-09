@@ -13,6 +13,14 @@
  *                           session as the bearer: their payment is read
  *                           through RLS (return-page.ts). Body:
  *                           ConfirmRequest; answer: ConfirmResult.
+ *   POST /payments/checkout     the learner's checkout (CheckoutRequest).
+ *   POST /payments/bank-request the school owner's bank (BankRequest).
+ *   POST /payments/bank-set     su sets a school's bank (BankSet).
+ *   POST /payments/bank-review  staff decide on an owner's bank (BankReview).
+ *   POST /payments/refund       su refunds a payment (RefundRequest).
+ *                           These five run as the session that called them
+ *                           (changes.ts) and answer CheckoutResult or
+ *                           ChangeResult: done, or the refusal to say.
  *
  * `verify_jwt = false` (config.toml): pg_cron and Paystack carry no user
  * JWT, so each route's own gate is the gate.
@@ -20,13 +28,30 @@
  * Kept apart from Deno.serve so `deno test` runs it with fakes.
  */
 import {
+  BankRequest,
+  BankReview,
+  BankSet,
+  type ChangeResult,
+  CheckoutRequest,
+  type CheckoutResult,
   ConfirmRequest,
   type ConfirmResult,
   JobsRequest,
   type JobsResult,
   type Refusal,
+  RefundRequest,
 } from "../_shared/contracts/payments.ts";
 import { sameBytes } from "../_shared/email-token.ts";
+import type { Caller } from "./changes.ts";
+
+/** The changes the site asks for, each run as the caller. */
+export type ChangeRoutes = {
+  checkout: (request: CheckoutRequest) => Promise<CheckoutResult>;
+  requestBank: (request: BankRequest) => Promise<ChangeResult>;
+  setBank: (request: BankSet) => Promise<ChangeResult>;
+  reviewBank: (request: BankReview) => Promise<ChangeResult>;
+  refund: (request: RefundRequest) => Promise<ChangeResult>;
+};
 
 export type Deps = {
   jobsSecret: string;
@@ -38,9 +63,43 @@ export type Deps = {
     token: string,
     request: ConfirmRequest,
   ) => Promise<ConfirmResult | "unauthorised" | "not_found">;
+  /** Who the session is (verified), or null for none or a forged one. */
+  caller: (token: string) => Promise<Caller | null>;
+  /** The change routes, acting as this session. */
+  changes: (token: string, caller: Caller) => ChangeRoutes;
 };
 
-const json = (status: number, body: JobsResult | ConfirmResult | Refusal) =>
+/** Each change route: its body's schema, and what it runs. */
+const CHANGES = {
+  checkout: (routes: ChangeRoutes, body: unknown) => {
+    const parsed = CheckoutRequest.safeParse(body);
+    return parsed.success ? routes.checkout(parsed.data) : null;
+  },
+  "bank-request": (routes: ChangeRoutes, body: unknown) => {
+    const parsed = BankRequest.safeParse(body);
+    return parsed.success ? routes.requestBank(parsed.data) : null;
+  },
+  "bank-set": (routes: ChangeRoutes, body: unknown) => {
+    const parsed = BankSet.safeParse(body);
+    return parsed.success ? routes.setBank(parsed.data) : null;
+  },
+  "bank-review": (routes: ChangeRoutes, body: unknown) => {
+    const parsed = BankReview.safeParse(body);
+    return parsed.success ? routes.reviewBank(parsed.data) : null;
+  },
+  refund: (routes: ChangeRoutes, body: unknown) => {
+    const parsed = RefundRequest.safeParse(body);
+    return parsed.success ? routes.refund(parsed.data) : null;
+  },
+} as const;
+
+const isChange = (route: string): route is keyof typeof CHANGES =>
+  Object.hasOwn(CHANGES, route);
+
+const json = (
+  status: number,
+  body: JobsResult | ConfirmResult | CheckoutResult | ChangeResult | Refusal,
+) =>
   new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json" },
@@ -100,6 +159,19 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
     if (answer === "unauthorised") return refuse(401, "unauthorised");
     if (answer === "not_found") return refuse(404, "not_found");
     return json(200, answer);
+  }
+  if (route !== null && isChange(route)) {
+    if (request.method !== "POST") return refuse(405, "method");
+    const token = bearerOf(request);
+    if (!token) return refuse(401, "unauthorised");
+    const caller = await deps.caller(token);
+    if (!caller) return refuse(401, "unauthorised");
+    const answer = CHANGES[route](
+      deps.changes(token, caller),
+      await readJson(request),
+    );
+    if (!answer) return refuse(400, "body");
+    return json(200, await answer);
   }
   return refuse(404, "not_found");
 }

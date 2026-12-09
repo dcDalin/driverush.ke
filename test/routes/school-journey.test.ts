@@ -26,6 +26,7 @@ import {
 } from "~/routes/layouts/school-layout";
 
 import { acceptInvite, serviceClient } from "../db/helpers";
+import { answerAsPaymentsFunction } from "../support/payments-function";
 import { setTestEnv } from "../support/set-test-env";
 import { TEST_PAYSTACK } from "../support/test-env";
 import {
@@ -40,10 +41,7 @@ import {
   signInCookies,
 } from "./harness";
 
-setTestEnv({
-  PAYSTACK_SECRET_KEY: "sk_test_journey123",
-  MAILPIT_URL: "http://mailpit.stub",
-});
+setTestEnv({ MAILPIT_URL: "http://mailpit.stub" });
 
 const realFetch = globalThis.fetch;
 const emails: { to: string; subject: string; text: string }[] = [];
@@ -75,6 +73,8 @@ beforeAll(() => {
         });
         return json({ ID: "x" });
       }
+      const fn = answerAsPaymentsFunction(url, init);
+      if (fn) return fn;
       if (!url.startsWith(TEST_PAYSTACK)) {
         return realFetch(input, init);
       }

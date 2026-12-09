@@ -11,7 +11,9 @@
  *              school's subaccount: each recorded once and posted from "at
  *              Paystack" to the bank when paid (ledger_record_settlement),
  *              checked against the sales it pays out. A payout already
- *              recorded as paid is not asked about again.
+ *              recorded as paid is not asked about again. Then
+ *              Paystack's Kenyan banks, for the bank forms (one call a day
+ *              keeps public.paystack_banks current; no page asks Paystack).
  *
  * Plain functions of their dependencies, so `deno test` runs them with a
  * fake Paystack and fake database calls.
@@ -26,6 +28,7 @@ import {
   confirmPayment,
 } from "../_shared/payments/confirm.ts";
 import {
+  listKenyanBanks,
   listSettlements,
   type PaystackConfig,
   type PaystackSettlement,
@@ -63,6 +66,8 @@ export type JobDeps = {
   recordedSettlements: (ids: string[]) => Promise<string[]>;
   /** `ledger_record_settlement`: null when recorded, else why not. */
   recordSettlement: (record: SettlementRecord) => Promise<string | null>;
+  /** `replace_paystack_banks`: how many banks the forms now list. */
+  replaceBanks: (banks: Json) => Promise<number>;
   now: () => number;
   log: (line: string) => void;
 };
@@ -119,6 +124,7 @@ export async function importPayouts(deps: JobDeps): Promise<DailyResult> {
     imported: 0,
     known: 0,
     problems: 0,
+    banks: 0,
   };
   for (const subaccount of accounts) {
     let payouts: PaystackSettlement[];
@@ -164,6 +170,15 @@ export async function importPayouts(deps: JobDeps): Promise<DailyResult> {
         deps.log(`[payouts] ${payout.id}: ${refused}`);
       }
     }
+  }
+  try {
+    const banks = await listKenyanBanks(deps.paystack);
+    result.banks = await deps.replaceBanks(
+      banks.map((b) => ({ code: b.code, name: b.name })),
+    );
+  } catch (error) {
+    result.problems += 1;
+    deps.log(`[banks] ${messageOf(error)}`);
   }
   return result;
 }

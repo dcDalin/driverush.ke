@@ -16,7 +16,9 @@ import {
   pickApiKeys,
   productionRow,
   PROJECT,
+  RETIRED_FROM_VERCEL,
   siteSettings,
+  SUPABASE_ONLY,
   VERCEL_REGION,
 } from "./project";
 
@@ -30,8 +32,7 @@ const SUPABASE = {
 const generated = Object.fromEntries(
   GENERATED_KEYS.map((key) => [key, "g".repeat(GENERATED[key])]),
 ) as Record<GeneratedKey, string>;
-const given = (paystack: string): Record<GivenKey, string> => ({
-  PAYSTACK_SECRET_KEY: paystack,
+const given = (): Record<GivenKey, string> => ({
   RESEND_API_KEY: "re_abc",
   GOOGLE_OAUTH_CLIENT_ID: "id.apps.googleusercontent.com",
   GOOGLE_OAUTH_SECRET: "GOCSPX-x",
@@ -43,20 +44,30 @@ const given = (paystack: string): Record<GivenKey, string> => ({
 
 describe("the live site's settings", () => {
   it("gives the site every setting it reads, except local-only ones", () => {
-    const env = siteSettings(given("sk_test_1"), generated, SUPABASE);
+    const env = siteSettings(given(), generated, SUPABASE);
     expect(Object.keys(env).sort()).toEqual(
       SERVER_KEYS.filter((key) => !LOCAL_ONLY.includes(key)).sort(),
     );
   });
 
-  it("passes the site's own check, on Paystack's test key or the live one", () => {
-    for (const key of ["sk_test_1", "sk_live_1"])
-      expect(
-        parseServerEnv({
-          ...siteSettings(given(key), generated, SUPABASE),
-          NODE_ENV: "production",
-        }).APP_ENV,
-      ).toBe("production");
+  it("passes the site's own check", () => {
+    expect(
+      parseServerEnv({
+        ...siteSettings(given(), generated, SUPABASE),
+        NODE_ENV: "production",
+      }).APP_ENV,
+    ).toBe("production");
+  });
+
+  it("keeps Paystack's key in Supabase only, and takes it out of Vercel", () => {
+    const env = siteSettings(given(), generated, SUPABASE);
+    expect(Object.keys(env).some((key) => key.startsWith("PAYSTACK"))).toBe(
+      false,
+    );
+    expect(SUPABASE_ONLY.PAYSTACK_SECRET_KEY.test("sk_live_abc")).toBe(true);
+    expect(SUPABASE_ONLY.PAYSTACK_SECRET_KEY.test("pk_live_abc")).toBe(false);
+    expect(RETIRED_FROM_VERCEL).toContain("PAYSTACK_SECRET_KEY");
+    expect(RETIRED_FROM_VERCEL).toContain("CRON_SECRET");
   });
 
   it("asks for each given value once, by its own name", () => {

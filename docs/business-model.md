@@ -202,7 +202,7 @@ working days. A school can only sell passes once its bank is live:
    bank is switched off at Paystack.
 
 Today a school's bank must be a bank account: Paystack's Kenyan mobile-money
-accounts are left out of the list (`app/lib/payments/paystack.server.ts`).
+accounts are left out of the list (`supabase/functions/_shared/paystack/client.ts`).
 
 ## 6. How DriveRush earns
 

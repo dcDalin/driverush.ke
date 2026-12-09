@@ -20,7 +20,7 @@ export const PERSONAS_PORT = Number(process.env.E2E_PERSONAS_PORT ?? 5739);
 export const FAKE_PAYSTACK_PORT = Number(
   process.env.E2E_FAKE_PAYSTACK_PORT ?? 5751,
 );
-/** The local key: the app's (.env.example) and the local function's. */
+/** The stand-in's key: the local payments function's (supabase/functions/.env). */
 export const LOCAL_PAYSTACK_KEY = "sk_test_local_dev";
 
 const {
@@ -35,8 +35,6 @@ function serverEnv(port: number) {
   return {
     ...shared,
     APP_ORIGIN: `http://localhost:${port}`,
-    PAYSTACK_SECRET_KEY: LOCAL_PAYSTACK_KEY,
-    PAYSTACK_API_BASE: `http://127.0.0.1:${FAKE_PAYSTACK_PORT}`,
     MAILPIT_URL: process.env.MAILPIT_URL ?? shared.MAILPIT_URL,
   };
 }

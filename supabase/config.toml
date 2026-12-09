@@ -77,6 +77,7 @@ schema_paths = [
   './schemas/billing/tables/school_subscriptions.sql',
   './schemas/billing/tables/school_payment_settings.sql',
   './schemas/billing/tables/school_deals.sql',
+  './schemas/billing/tables/paystack_banks.sql',
 
   # students: a school's invite to a learner, by email; enrolled once paid
   './schemas/students/enums/student_enums.sql',

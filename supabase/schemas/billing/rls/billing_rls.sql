@@ -117,3 +117,15 @@ alter table public.price_offers enable row level security;
 create policy "price_offers: staff read"
   on public.price_offers for select to authenticated
   using ((select private.is_staff()));
+
+-- ===================================================
+-- ACCESS: public.paystack_banks
+-- ===================================================
+-- Reads:  Anyone signed in (Paystack's public list of banks; the bank forms).
+-- Writes: No client: private.replace_paystack_banks (the payments function).
+-- Grants: anon: none; authenticated: SELECT
+alter table public.paystack_banks enable row level security;
+
+create policy "paystack_banks: signed in read"
+  on public.paystack_banks for select to authenticated
+  using (true);

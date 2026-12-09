@@ -64,10 +64,7 @@ export type PaystackVerdict = {
  * goes through. Each test file calls this once in `beforeAll`.
  */
 export function stubNetwork() {
-  setTestEnv({
-    PAYSTACK_SECRET_KEY: SECRET,
-    MAILPIT_URL: "http://mailpit.stub",
-  });
+  setTestEnv({ MAILPIT_URL: "http://mailpit.stub" });
   const emails: SentEmail[] = [];
   const initialized: Record<string, unknown>[] = [];
   const verdicts = new Map<string, PaystackVerdict>();

@@ -4,10 +4,10 @@
  * reversal, closing and reopening a month, and asking Paystack to refund
  * one of DriveRush's own passes. Everything else in the books posts itself.
  */
+import { refundPayment } from "~/database/billing/paystack-changes";
 import {
   closePeriod,
   postAdjustment,
-  refundReference,
   reopenPeriod,
   reverseEntry,
 } from "~/database/ledger/mutations";
@@ -16,8 +16,6 @@ import type { SignedIn } from "~/lib/auth/require.server";
 import { formFields } from "~/lib/forms/form-intent";
 import { dataWithError, dataWithSuccess } from "~/lib/forms/toast.server";
 import { validateForm } from "~/lib/forms/validate-form.server";
-import { getPaystackEnv } from "~/lib/payments/env.server";
-import { createRefund, PaystackError } from "~/lib/payments/paystack.server";
 import {
   AdjustmentSchema,
   PeriodSchema,
@@ -89,27 +87,10 @@ export async function ledgerAction(
   const parsed = RefundSchema.safeParse(formFields(formData));
   if (!parsed.success)
     return reply(fail("Something is missing. Reload and try again."), "");
-  // The database says whether this is su's to refund, and gives Paystack's
-  // reference only then (su read live; DriveRush's own pass only).
-  const reference = await refundReference(supabase, parsed.data.paymentId);
-  if (reference.error !== null || !reference.data) {
-    return reply(
-      fail(reference.error ?? "Only a settled payment can be refunded."),
-      "",
-    );
-  }
-  try {
-    await createRefund(getPaystackEnv().secretKey, reference.data);
-  } catch (error) {
-    return reply(
-      fail(
-        error instanceof PaystackError
-          ? `Paystack said: ${error.message}`
-          : "Paystack did not answer. Try again.",
-      ),
-      "",
-    );
-  }
+  // Supabase asks the database whether this is su's to refund (DriveRush's
+  // own pass only), and Paystack only then.
+  const refunded = await refundPayment(supabase, parsed.data.paymentId);
+  if (refunded.error !== null) return reply(refunded, "");
   return reply(
     { data: null, error: null },
     "Refund asked of Paystack. The pass ends and the books post it once Paystack confirms.",

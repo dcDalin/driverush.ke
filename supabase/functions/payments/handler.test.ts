@@ -1,6 +1,8 @@
 import { assertEquals } from "@std/assert";
 
 import {
+  ChangeResult,
+  CheckoutResult,
   type ConfirmRequest,
   ConfirmResult,
   JobsResult,
@@ -15,7 +17,30 @@ function fakes() {
   const asked: JobsRequest[] = [];
   const hooks: string[] = [];
   const confirms: Array<{ token: string; request: ConfirmRequest }> = [];
+  const changes: Array<{ token: string; route: string; body: unknown }> = [];
+  const record = (token: string, route: string, body: unknown) => {
+    changes.push({ token, route, body });
+    return Promise.resolve({ ok: true as const });
+  };
   const deps: Deps = {
+    caller: (token) =>
+      Promise.resolve(
+        token === "forged" ? null : { userId: "u1", role: "user" },
+      ),
+    changes: (token) => ({
+      checkout: (body) => {
+        changes.push({ token, route: "checkout", body });
+        return Promise.resolve({
+          ok: true,
+          url: "https://checkout.paystack.com/x",
+          reference: "dr_x1",
+        });
+      },
+      requestBank: (body) => record(token, "bank-request", body),
+      setBank: (body) => record(token, "bank-set", body),
+      reviewBank: (body) => record(token, "bank-review", body),
+      refund: (body) => record(token, "refund", body),
+    }),
     webhook: (raw) => {
       hooks.push(raw);
       return Promise.resolve(200);
@@ -41,11 +66,11 @@ function fakes() {
               waiting: 0,
               problems: 0,
             }
-          : { task: "daily", imported: 0, known: 0, problems: 0 },
+          : { task: "daily", imported: 0, known: 0, problems: 0, banks: 0 },
       );
     },
   };
-  return { deps, asked, hooks, confirms };
+  return { deps, asked, hooks, confirms, changes };
 }
 
 const post = (body: string, secret = SECRET, path = "/payments/jobs") =>
@@ -182,4 +207,89 @@ Deno.test("confirm: only one of our references", async () => {
     assertEquals(res.status, 400, body);
   }
   assertEquals(confirms, []);
+});
+
+const change = (route: string, body: unknown, token?: string) =>
+  new Request(`http://x/payments/${route}`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: JSON.stringify(body),
+  });
+
+const SCHOOL = "8c1f2a34-5b6c-4d7e-8f90-a1b2c3d4e5f6";
+const BANK = {
+  schoolId: SCHOOL,
+  bankCode: "68",
+  accountNumber: "0123456789",
+  accountName: "Heltz Driving School",
+};
+
+Deno.test("changes: each runs as the session that asked", async () => {
+  const { deps, changes } = fakes();
+  const checkout = await handle(
+    change(
+      "checkout",
+      { plan: "learner_pass", origin: "https://driverush.ke" },
+      "jwt",
+    ),
+    deps,
+  );
+  assertEquals(checkout.status, 200);
+  assertEquals(CheckoutResult.parse(await checkout.json()).ok, true);
+  for (const [route, body] of [
+    ["bank-request", BANK],
+    ["bank-set", { ...BANK, code: "HELTZ" }],
+    ["bank-review", { schoolId: SCHOOL, approve: true, note: null }],
+    ["refund", { paymentId: SCHOOL }],
+  ] as const) {
+    const res = await handle(change(route, body, "jwt"), deps);
+    assertEquals(res.status, 200, route);
+    assertEquals(ChangeResult.parse(await res.json()), { ok: true });
+  }
+  assertEquals(
+    changes.map((c) => `${c.token} ${c.route}`),
+    [
+      "jwt checkout",
+      "jwt bank-request",
+      "jwt bank-set",
+      "jwt bank-review",
+      "jwt refund",
+    ],
+  );
+});
+
+Deno.test(
+  "changes: no session or a forged one is a 401, and nothing runs",
+  async () => {
+    const { deps, changes } = fakes();
+    assertEquals(
+      (await handle(change("refund", { paymentId: SCHOOL }), deps)).status,
+      401,
+    );
+    assertEquals(
+      (await handle(change("refund", { paymentId: SCHOOL }, "forged"), deps))
+        .status,
+      401,
+    );
+    assertEquals(changes, []);
+  },
+);
+
+Deno.test("changes: a body that is not the route's is a 400", async () => {
+  const { deps, changes } = fakes();
+  for (const [route, body] of [
+    ["checkout", { plan: "free_month", origin: "https://driverush.ke" }],
+    ["checkout", { plan: "learner_pass" }],
+    ["bank-request", { ...BANK, accountNumber: "12ab" }],
+    ["bank-set", BANK],
+    ["bank-review", { schoolId: SCHOOL, approve: "yes", note: null }],
+    ["refund", { paymentId: "1; drop" }],
+    ["refund", { paymentId: SCHOOL, extra: 1 }],
+  ] as const) {
+    const res = await handle(change(route, body, "jwt"), deps);
+    assertEquals(res.status, 400, `${route} ${JSON.stringify(body)}`);
+  }
+  assertEquals(changes, []);
+  const get = await handle(new Request("http://x/payments/refund"), deps);
+  assertEquals(get.status, 405);
 });

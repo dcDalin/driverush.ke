@@ -1,0 +1,133 @@
+/**
+ * The changes that need Paystack, asked of Supabase (owner, 2026-12-09:
+ * the Paystack key lives only in Supabase; Vercel presents). Each goes to
+ * the Edge Function `payments` with the caller's own session, so the
+ * database's checks and RLS decide as they would for the caller; the
+ * function answers done or a refusal, said here in the site's words.
+ * Writes, so each answers a `Result`.
+ */
+import type { z } from "zod";
+
+import {
+  type BankRequest,
+  type BankReview,
+  type BankSet,
+  type ChangeRefusal,
+  ChangeResult,
+  type CheckoutRequest,
+  CheckoutResult,
+  type RefundRequest,
+} from "~shared/contracts/payments.ts";
+
+import { fail, ok, reasonFor, type Result } from "../result";
+import type { TypedSupabaseClient } from "../types";
+
+const NO_ANSWER = "Something went wrong. Try again.";
+
+/** A refusal in the site's words; `paystack` is what to say when Paystack said no. */
+function said(
+  refusal: ChangeRefusal,
+  paystack: (detail?: string) => string,
+): string {
+  switch (refusal.message) {
+    case "paystack":
+      return paystack(refusal.detail);
+    case "no_subaccount":
+      return "That school code does not take payments. Check it with your school.";
+    case "not_refundable":
+      return "Only a settled payment can be refunded.";
+    case "origin":
+      return NO_ANSWER;
+    default:
+      return reasonFor(refusal);
+  }
+}
+
+const paystackSaid = (detail?: string) =>
+  detail ? `Paystack said: ${detail}` : "Paystack did not answer. Try again.";
+
+async function ask<S extends z.ZodType>(
+  supabase: TypedSupabaseClient,
+  route: string,
+  body: unknown,
+  answer: S,
+): Promise<z.infer<S> | null> {
+  const { data, error } = await supabase.functions.invoke<unknown>(
+    `payments/${route}`,
+    { body: body as Record<string, unknown> },
+  );
+  if (error) return null;
+  const parsed = answer.safeParse(data);
+  return parsed.success ? parsed.data : null;
+}
+
+async function change(
+  supabase: TypedSupabaseClient,
+  route: string,
+  body: BankRequest | BankSet | BankReview | RefundRequest,
+): Promise<Result<null>> {
+  const answer = await ask(supabase, route, body, ChangeResult);
+  if (!answer) return fail(NO_ANSWER);
+  return answer.ok ? ok(null) : fail(said(answer.refusal, paystackSaid));
+}
+
+/**
+ * The learner's checkout: a pending payment with the amounts fixed by the
+ * database, then Paystack's page to send them to (it sends them back to
+ * `/pass/done` on `origin`, the configured site).
+ */
+export async function startCheckout(
+  supabase: TypedSupabaseClient,
+  input: Omit<CheckoutRequest, "origin">,
+  origin: string,
+): Promise<Result<{ url: string; reference: string }>> {
+  const body: CheckoutRequest = { ...input, origin: new URL(origin).origin };
+  const answer = await ask(supabase, "checkout", body, CheckoutResult);
+  if (!answer) return fail("Paystack could not start the payment. Try again.");
+  if (!answer.ok) {
+    return fail(
+      said(
+        answer.refusal,
+        () => "Paystack could not start the payment. Try again.",
+      ),
+    );
+  }
+  return ok({ url: answer.url, reference: answer.reference });
+}
+
+/** The school's owner sends their bank for DriveRush's check. */
+export const sendSchoolBank = (
+  supabase: TypedSupabaseClient,
+  input: BankRequest,
+) => change(supabase, "bank-request", input);
+
+/** DriveRush su set a school's bank and code, live at once. */
+export const setSchoolBank = (supabase: TypedSupabaseClient, input: BankSet) =>
+  change(supabase, "bank-set", input);
+
+/** DriveRush staff approve or turn down the bank an owner sent. */
+export const decideSchoolBank = (
+  supabase: TypedSupabaseClient,
+  input: BankReview,
+) => change(supabase, "bank-review", input);
+
+/**
+ * su refunds a settled payment of DriveRush's own pass at Paystack; the
+ * pass ends and the books post it once Paystack confirms.
+ */
+export const refundPayment = (
+  supabase: TypedSupabaseClient,
+  paymentId: string,
+) => change(supabase, "refund", { paymentId });
+
+/** Paystack's Kenyan banks, for the bank forms (refreshed daily in Supabase). */
+export async function listPaystackBanks(
+  supabase: TypedSupabaseClient,
+): Promise<Array<{ name: string; code: string }>> {
+  const { data, error } = await supabase
+    .from("paystack_banks")
+    .select("code, name")
+    .order("name");
+  if (error) throw error;
+  return data;
+}

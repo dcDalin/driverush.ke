@@ -5,12 +5,13 @@
 -- checkout, then two hours later, then daily for a week, and never twice
 -- in one go; the quarter-hour job calls nothing when nothing is due and
 -- nothing without its secret. Payouts first seen on their way are brought
--- up to date and posted once paid. The jobs are scheduled, and pg_cron's
--- log is pruned. Everything runs in one rolled-back transaction.
+-- up to date and posted once paid. Paystack's banks are replaced by the
+-- daily list (an empty one changes nothing). The jobs are scheduled, and
+-- pg_cron's log is pruned. Everything runs in one rolled-back transaction.
 -- ===================================================
 begin;
 
-select plan(24);
+select plan(29);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -83,6 +84,17 @@ select is((select status from public.paystack_settlements where paystack_id = 'j
   'seen again once paid, it is brought up to date');
 select isnt((select entry_id from public.paystack_settlements where paystack_id = 'jobs-1'), null, '...and posted');
 select is(private.recorded_settlements(array['jobs-1', 'jobs-2']), array['jobs-1'], 'a paid payout is not asked about again');
+
+-- ── Paystack's banks ───────────────────────────────────────────────────
+delete from public.paystack_banks;
+select is(private.replace_paystack_banks('[{"code": "68", "name": "Equity Bank"}, {"code": "01", "name": "KCB"}, {"code": "", "name": "No code"}]'::jsonb),
+  2, 'the daily list replaces the banks (one without a code left out)');
+select is(private.replace_paystack_banks('[{"code": "68", "name": "Equity Bank Kenya"}]'::jsonb), 1, 'a newer list');
+select is(array(select name from public.paystack_banks order by code), array['Equity Bank Kenya'],
+  '...renames a bank and drops one Paystack no longer lists');
+select is(private.replace_paystack_banks('[]'::jsonb), 1, 'an empty list changes nothing');
+select throws_ok($$ set local role authenticated; select public.replace_paystack_banks('[]'::jsonb) $$, '42501', null,
+  'no client may replace them');
 
 -- ── The schedule ───────────────────────────────────────────────────────
 select private.setup_jobs();
