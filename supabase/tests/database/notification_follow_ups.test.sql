@@ -10,7 +10,7 @@
 -- ===================================================
 begin;
 
-select plan(19);
+select plan(20);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -106,12 +106,19 @@ select is((select count(*)::integer from public.notifications
   'one follow-up a day at most: the test first');
 select is(pg_temp.got(pg_temp.w('owner_a')::uuid, 'school_setup_left'), 1,
   'a school''s owner hears what is left two days after taking it over');
+-- Only this run's follow-ups (made at the transaction's now()): the local
+-- stack's own daily job (15:00 UTC) makes and sends real ones beside them.
 select is((select count(*)::integer from public.notifications
-            where kind = any (private.follow_up_kinds()) and archived_at is null), 0,
+            where kind = any (private.follow_up_kinds()) and created_at >= now()
+              and archived_at is null), 0,
   'follow-ups are email only, never on the bell');
 select is((select count(*)::integer from public.notifications
-            where kind = any (private.follow_up_kinds()) and email_state <> 'queued'), 0,
+            where kind = any (private.follow_up_kinds()) and created_at >= now()
+              and email_state <> 'queued'), 0,
   '...and every one is queued to send');
+select ok((select count(*) from public.notifications
+            where kind = any (private.follow_up_kinds()) and created_at >= now()) > 0,
+  '...of the ones this run made');
 
 -- ── Once, and two days apart ───────────────────────────────────────────
 select private.notify_follow_ups();
