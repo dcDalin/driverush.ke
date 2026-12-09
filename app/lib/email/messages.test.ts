@@ -29,6 +29,13 @@ describe("email messages", () => {
     expect(m.html).toContain('href="https://driverush.ke/school"');
   });
 
+  it("points a new owner at the help centre for schools", () => {
+    const m = ownerEmail({ school: "Heltz", origin: "https://driverush.ke" });
+    expect(m.html).toContain('href="https://driverush.ke/help"');
+    expect(m.html).toContain("Help for schools");
+    expect(m.text).toContain("Help for schools: https://driverush.ke/help");
+  });
+
   it("invites an admin to accept, naming where they start", () => {
     const m = adminEmail({
       school: "Heltz",

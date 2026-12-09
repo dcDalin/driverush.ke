@@ -7,6 +7,7 @@
  */
 import { createElement } from "react";
 
+import { HELP_PATH } from "~/lib/help-sections";
 import { REWARD_DAYS } from "~/lib/invites/code";
 import { INVITE_DAYS, inviteDay } from "~/lib/school/invites";
 import { SITE } from "~/lib/site";
@@ -20,7 +21,7 @@ import {
   kesSaid,
   percentSaid,
 } from "~emails/deal-words.ts";
-import { NoticeEmail } from "~emails/notice.tsx";
+import { type NoticeAside, NoticeEmail } from "~emails/notice.tsx";
 import { renderEmail } from "~emails/render.ts";
 import {
   WelcomeEmail,
@@ -50,6 +51,7 @@ function message({
   heading = subject,
   lines,
   button,
+  aside,
   footer = FOR_YOU,
 }: {
   subject: string;
@@ -57,6 +59,8 @@ function message({
   heading?: string;
   lines: string[];
   button: { label: string; href: string };
+  /** A quiet link under the button (the help centre, for schools). */
+  aside?: NoticeAside;
   footer?: string;
 }): Message {
   const text = [
@@ -65,6 +69,7 @@ function message({
     ...lines,
     "",
     `${button.label}: ${button.href}`,
+    ...(aside ? ["", `${aside.text} ${aside.label}: ${aside.href}`] : []),
     "",
     "DriveRush",
     footer,
@@ -77,7 +82,14 @@ function message({
     // A relative link (tests): the public site.
   }
   const html = renderEmail(
-    createElement(NoticeEmail, { heading, lines, button, origin, footer }),
+    createElement(NoticeEmail, {
+      heading,
+      lines,
+      button,
+      aside,
+      origin,
+      footer,
+    }),
   );
   return { subject, text, html };
 }
@@ -121,6 +133,12 @@ export function ownerEmail({
       openUntil(),
     ],
     button: { label: "See the invite", href: `${origin}/school` },
+    // The help centre (owner, 2026-12-09): schools unblock themselves.
+    aside: {
+      text: "Stuck on a step? Our guides walk you through each one.",
+      label: "Help for schools",
+      href: `${origin}${HELP_PATH}`,
+    },
   });
 }
 

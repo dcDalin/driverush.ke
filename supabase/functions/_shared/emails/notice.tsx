@@ -1,8 +1,9 @@
 /**
  * The shape of DriveRush's own emails: a heading, a few short paragraphs and
- * one button (one main action per screen, as in the app).
+ * one button (one main action per screen, as in the app), then at most one
+ * quiet link under it (`aside`), such as the help centre for schools.
  */
-import { Button, Heading, Text } from "react-email";
+import { Button, Heading, Link, Text } from "react-email";
 
 import { EmailLayout } from "./layout.tsx";
 import { EMAIL } from "./theme.ts";
@@ -14,7 +15,11 @@ export type NoticeProps = {
   origin: string;
   footer: string;
   stop?: { href: string; label: string };
+  /** A quiet line under the button: `text`, then a link (`label`). */
+  aside?: NoticeAside;
 };
+
+export type NoticeAside = { text: string; label: string; href: string };
 
 export function NoticeEmail({
   heading,
@@ -23,6 +28,7 @@ export function NoticeEmail({
   origin,
   footer,
   stop,
+  aside,
 }: NoticeProps) {
   return (
     <EmailLayout
@@ -83,6 +89,24 @@ export function NoticeEmail({
       >
         Or open this link: {button.href}
       </Text>
+      {aside ? (
+        <Text
+          style={{
+            fontSize: 14,
+            lineHeight: "22px",
+            color: EMAIL.ink2,
+            margin: "18px 0 0",
+          }}
+        >
+          {aside.text}{" "}
+          <Link
+            href={aside.href}
+            style={{ color: EMAIL.rush, fontWeight: 700 }}
+          >
+            {aside.label}
+          </Link>
+        </Text>
+      ) : null}
     </EmailLayout>
   );
 }
