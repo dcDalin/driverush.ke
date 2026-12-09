@@ -320,6 +320,12 @@ export function bankDecisionEmail({
           "Learners who pay through your code now pay you: Paystack sends your share to this bank two working days after each payment.",
         ],
         button: { label: "Share your code", href: `${origin}/school` },
+        // The help centre (owner, 2026-12-09): schools unblock themselves.
+        aside: {
+          text: "When does the money land? Our guide explains each payment.",
+          label: "How you get paid",
+          href: `${origin}${HELP_PATH}/how-you-get-paid`,
+        },
       })
     : message({
         subject: `${school}: we could not approve that bank`,
@@ -328,6 +334,11 @@ export function bankDecisionEmail({
           note ?? "Check the details and send them again.",
         ],
         button: { label: "Check your bank details", href: `${origin}/school` },
+        aside: {
+          text: "Not sure what to send? Our guide walks you through it.",
+          label: "Add your bank",
+          href: `${origin}${HELP_PATH}/add-your-bank`,
+        },
       });
 }
 

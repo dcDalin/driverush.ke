@@ -95,6 +95,23 @@ describe("email messages", () => {
     expect(m.text).toContain(`How to join your school: ${guide}`);
   });
 
+  it("points a school at the right guide for its bank decision", () => {
+    const base = {
+      school: "Heltz",
+      bank: "Equity ••1",
+      note: null,
+      origin: "https://driverush.ke",
+    };
+    const yes = bankDecisionEmail({ ...base, approved: true });
+    const paid = "https://driverush.ke/help/how-you-get-paid";
+    expect(yes.html).toContain(`href="${paid}"`);
+    expect(yes.text).toContain(`How you get paid: ${paid}`);
+    const no = bankDecisionEmail({ ...base, approved: false });
+    const bank = "https://driverush.ke/help/add-your-bank";
+    expect(no.html).toContain(`href="${bank}"`);
+    expect(no.text).toContain(`Add your bank: ${bank}`);
+  });
+
   it("escapes school names in the HTML", () => {
     const m = bankDecisionEmail({
       school: "A&B <Drivers>",
