@@ -38,8 +38,6 @@ const PUBLIC = new Set([
  */
 const SIGNED = new Map([
   ["api/webhooks.paystack.ts", /await readSignedPaystackEvent\(request\)/],
-  // Vercel Cron: the CRON_SECRET bearer, before anything is read.
-  ["api/cron.nightly.ts", /if \(!authorised\(request\)\)/],
   // "Stop these emails": the signed link in the address says who, read
   // before anything else (`readStopLink`); it works signed out.
   ["account-notification-stop.tsx", /StopSchema\.safeParse/],

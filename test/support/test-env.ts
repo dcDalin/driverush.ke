@@ -22,7 +22,6 @@ export const TEST_ENV = {
   MAILPIT_URL: "http://127.0.0.1:54724",
   // The local stack's own (`supabase/config.toml`, `[edge_runtime.secrets]`).
   EMAIL_TOKEN_SECRET: "local-email-token-secret-not-for-production-use",
-  CRON_SECRET: "e2e-cron-secret-0123456789",
   POSTHOG_PROJECT_TOKEN: "phc_test_only",
   POSTHOG_HOST: "https://us.i.posthog.com",
   GA_MEASUREMENT_ID: "G-TEST000000",

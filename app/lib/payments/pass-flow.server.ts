@@ -23,6 +23,10 @@ import { fail, ok, type Result } from "~/database/result";
 import { getSupabaseServiceClient } from "~/database/supabase/service.server";
 import type { Json, TypedSupabaseClient } from "~/database/types";
 import type { BuyPassSchemaTypes } from "~/schemas/billing";
+import {
+  type Confirmed,
+  confirmPayment as confirmWith,
+} from "~shared/payments/confirm.ts";
 
 import { getPaystackEnv } from "./env.server";
 import {
@@ -126,44 +130,27 @@ export async function beginCheckout(
   }
 }
 
-export type Confirmed =
-  | { outcome: "paid" }
-  | { outcome: "failed"; status: string }
-  | { outcome: "waiting"; status: string }
-  | { outcome: "problem"; message: string };
+export type { Confirmed } from "~shared/payments/confirm.ts";
 
 /** Paystack's last word on a payment, written to the database. */
-export async function confirmPayment(
+export function confirmPayment(
   reference: string,
   fetchFn?: Fetch,
 ): Promise<Confirmed> {
   const { secretKey } = getPaystackEnv();
-  let verified;
-  try {
-    verified = await verifyTransaction(secretKey, reference, fetchFn);
-  } catch (error) {
-    if (error instanceof PaystackError) {
-      return { outcome: "waiting", status: "unknown" };
-    }
-    throw error;
-  }
-
-  if (verified.succeeded) {
-    const settled = await settlePayment({
-      reference,
-      amountKes: verified.amountKes,
-      feeKes: verified.feeKes,
-      raw: verified.raw as Json,
-    });
-    return settled.error
-      ? { outcome: "problem", message: settled.error }
-      : { outcome: "paid" };
-  }
-
-  if (["failed", "abandoned", "reversed"].includes(verified.status)) {
-    // A failed payment can still settle later if Paystack says so.
-    await failPayment(reference, verified.raw as Json);
-    return { outcome: "failed", status: verified.status };
-  }
-  return { outcome: "waiting", status: verified.status };
+  return confirmWith(reference, {
+    verify: (ref) => verifyTransaction(secretKey, ref, fetchFn),
+    settle: async ({ reference: ref, amountKes, feeKes, raw }) =>
+      (
+        await settlePayment({
+          reference: ref,
+          amountKes,
+          feeKes,
+          raw: raw as Json,
+        })
+      ).error,
+    fail: async (ref, raw) => {
+      await failPayment(ref, raw as Json);
+    },
+  });
 }

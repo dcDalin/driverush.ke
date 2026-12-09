@@ -2,21 +2,21 @@
  * When a payment's news goes wrong: Paystack down when the webhook asks it
  * (500, so Paystack sends the event again), a reference that is not in our
  * books, an amount that does not match, the webhook and the return page
- * both settling, and the nightly job settling a payment whose webhook never
- * came. Paystack and Mailpit are stubbed; fresh accounts only.
+ * both settling. (The reconcile job that settles a payment whose webhook
+ * never came is the Edge Function `payments`: its Deno tests and
+ * supabase/tests/database/payment_jobs.test.sql.) Paystack and Mailpit are
+ * stubbed; fresh accounts only.
  */
 import { createHmac } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { loader as nightly } from "~/routes/api/cron.nightly";
 import { action as webhook } from "~/routes/api/webhooks.paystack";
 import { action as passAction } from "~/routes/pass";
 import { loader as doneLoader } from "~/routes/pass-done";
 
 import { serviceClient } from "../db/helpers";
 import { makeAccount, rawPost, SECRET, stubNetwork } from "../security/support";
-import { setTestEnv } from "../support/set-test-env";
 import { TEST_PAYSTACK } from "../support/test-env";
 import {
   doneOf,
@@ -26,10 +26,6 @@ import {
   run,
   signInCookies,
 } from "./harness";
-
-// Read once per test file (env.server caches it): set before any request.
-const CRON = "cron-secret-for-the-routes-suite";
-setTestEnv({ CRON_SECRET: CRON });
 
 let net: ReturnType<typeof stubNetwork>;
 /** Paystack answers 502 to every verify while this is on. */
@@ -47,9 +43,6 @@ beforeAll(() => {
         url.startsWith(`${TEST_PAYSTACK}/transaction/verify/`)
       ) {
         return new Response("Bad gateway", { status: 502 });
-      }
-      if (url.startsWith(`${TEST_PAYSTACK}/settlement`)) {
-        return Response.json({ status: true, message: "ok", data: [] });
       }
       return stubbed(input, init);
     },
@@ -170,60 +163,5 @@ describe("the webhook when something is off", () => {
     expect((await hook(legacySigned(charged(reference)))).status).toBe(200);
     expect((await doneOf((await done()).data)).state).toBe("paid");
     expect(await passCount(learner.id)).toBe(1);
-  });
-});
-
-describe("/api/cron/nightly", () => {
-  const call = (secret: string) =>
-    nightly(
-      routeArgs({
-        request: new Request("http://localhost/api/cron/nightly", {
-          headers: { Authorization: `Bearer ${secret}` },
-        }),
-      }) as never,
-    ) as Promise<Response>;
-
-  async function startedMinutesAgo(reference: string, minutes: number) {
-    const { error } = await serviceClient()
-      .from("payments")
-      .update({
-        created_at: new Date(Date.now() - minutes * 60_000).toISOString(),
-      })
-      .eq("provider_ref", reference);
-    if (error) throw error;
-  }
-
-  it("refuses a caller without the cron secret", async () => {
-    expect((await call("not-the-secret")).status).toBe(401);
-  });
-
-  it("settles a payment pending over 30 minutes that Paystack says succeeded, and leaves a 5-minute one", async () => {
-    const stale = await startCheckout("rec-stale-pay");
-    const fresh = await startCheckout("rec-fresh-pay");
-    net.verdicts.set(stale.reference, { status: "success", amount: 120_000 });
-    net.verdicts.set(fresh.reference, { status: "success", amount: 120_000 });
-    await startedMinutesAgo(stale.reference, 45);
-    await startedMinutesAgo(fresh.reference, 5);
-
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    let res: Response;
-    try {
-      res = await call(CRON);
-    } finally {
-      error.mockRestore();
-    }
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as {
-      ok: boolean;
-      pending: { checked: number; paid: number };
-    };
-    expect(body.ok).toBe(true);
-    expect(body.pending.checked).toBeGreaterThanOrEqual(1);
-    expect(body.pending.paid).toBeGreaterThanOrEqual(1);
-
-    expect(await paymentStatus(stale.reference)).toBe("succeeded");
-    expect(await passCount(stale.learner.id)).toBe(1);
-    expect(await paymentStatus(fresh.reference)).toBe("pending");
-    expect(await passCount(fresh.learner.id)).toBe(0);
   });
 });

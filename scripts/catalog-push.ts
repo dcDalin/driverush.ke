@@ -11,8 +11,9 @@
  *
  *   SUPABASE_URL                the project's API URL
  *   SUPABASE_SECRET_KEY         its secret (service role) key
- *   NOTIFICATION_EMAILS_SECRET  the Edge Function's bearer secret (optional:
+ *   NOTIFICATION_EMAILS_SECRET  the email function's bearer secret (optional:
  *                               without it the jobs are left as they are)
+ *   PAYMENT_JOBS_SECRET         the payments function's jobs secret (with it)
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -68,6 +69,9 @@ if (!emailsSecret) {
     ["functions_url", `${url.replace(/\/$/, "")}/functions/v1`],
     ["notification_emails_secret", emailsSecret],
   ];
+  const paymentJobsSecret = process.env.PAYMENT_JOBS_SECRET;
+  if (paymentJobsSecret)
+    secrets.push(["payment_jobs_secret", paymentJobsSecret]);
   for (const [name, value] of secrets) {
     const set = await client.rpc("set_job_secret", {
       p_name: name,
@@ -83,5 +87,7 @@ if (!emailsSecret) {
     console.error("Setting up the jobs failed:", jobs.error.message);
     process.exit(1);
   }
-  console.log("Jobs set up: the email kick, daily notifications, the prune.");
+  console.log(
+    "Jobs set up: the email kick, daily notifications, the payment jobs, the nightly SQL, the prunes.",
+  );
 }

@@ -66,7 +66,7 @@ the Terminal panel. It asks for a Supabase access token and a Vercel token
 (typed hidden, never saved), then:
 
 - **Vercel, Production**: makes `SESSION_SECRET`, `HONEYPOT_SECRET`,
-  `EMAIL_TOKEN_SECRET`, `CRON_SECRET` and `NOTIFICATION_EMAILS_SECRET` the
+  `EMAIL_TOKEN_SECRET` and `NOTIFICATION_EMAILS_SECRET` the
   first time (never remade: a new `SESSION_SECRET` signs everyone out, a
   new `EMAIL_TOKEN_SECRET` breaks every "Stop these emails" link sent);
   asks once for what the owner gives (Paystack, Resend, Google's client,
@@ -131,10 +131,33 @@ itself (`x-paystack-signature`). Local development never calls Paystack:
 (`scripts/production/make-su.ts`). The next sign-in asks for an
 authenticator app, then the console opens.
 
-**The nightly job** (`vercel.json` `crons`):
+**The scheduled jobs** are Supabase's, not Vercel's (owner, 2026-12-09:
+Supabase does the work, Vercel presents). pg_cron runs them
+(`private.setup_jobs`, which the migration that added them also runs);
+their address and bearer secrets are in Vault, set by
+`npm run setup:production`. Times are UTC:
 
-```bash
-curl -H "Authorization: Bearer $CRON_SECRET" https://driverush.ke/api/cron/nightly
+| Job                   | When         | What                                                                                                                              |
+| --------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `notification-emails` | every minute | wakes the `notification-emails` function, only when emails wait                                                                   |
+| `payment-reconcile`   | every 15 min | wakes the `payments` function (`/jobs`, reconcile) only when a pending payment is due a check: 30 min, 2 h, then daily for a week |
+| `payment-daily`       | 02:40        | the `payments` function imports Paystack's payouts of the last week                                                               |
+| `ledger-recognise`    | 02:50        | SQL: the day's revenue (`private.ledger_recognise`)                                                                               |
+| `notify-daily`        | 03:00        | SQL: passes ending, quiet and ready students                                                                                      |
+| `progress-nightly`    | 03:10        | SQL: stale summaries, old events (in batches), yesterday's numbers                                                                |
+| `prune-job-history`   | 03:20        | SQL: pg_cron's run log past a week                                                                                                |
+| `notify-follow-ups`   | 15:00        | SQL: the learners' and owners' follow-ups                                                                                         |
+| `notify-weekly`       | Monday 05:00 | SQL: the owners' weekly report                                                                                                    |
+| `prune-notifications` | 00:30        | SQL: old notifications                                                                                                            |
+
+Only the two kicks call an Edge Function, and only when there is work, so
+the free plan's invocations go on real payments and emails. Each run is in
+Integrations, Cron (or `cron.job_run_details`); each call's answer is in
+`net._http_response` for six hours and in the function's logs. To run a
+payment job by hand, in the SQL editor:
+
+```sql
+select private.kick_payment_jobs('daily');  -- or 'reconcile'
 ```
 
 **The authoring tools** (`/tools/*`) are a 404 in production and open

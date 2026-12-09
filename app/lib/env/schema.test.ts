@@ -24,7 +24,7 @@ describe("the settings", () => {
       parseServerEnv({ NODE_ENV: "development", APP_ENV: "development" });
     expect(run).toThrow(/SUPABASE_URL/);
     expect(run).toThrow(/PAYSTACK_SECRET_KEY/);
-    expect(run).toThrow(/CRON_SECRET/);
+    expect(run).toThrow(/SESSION_SECRET/);
     expect(run).toThrow(/\.env\.example/);
   });
 
@@ -36,7 +36,6 @@ describe("the settings", () => {
       "HONEYPOT_SECRET",
       "PAYSTACK_SECRET_KEY",
       "EMAIL_TOKEN_SECRET",
-      "CRON_SECRET",
       "POSTHOG_PROJECT_TOKEN",
       "GA_MEASUREMENT_ID",
       "META_PIXEL_ID",

@@ -140,6 +140,7 @@ schema_paths = [
   './schemas/schools/functions/member_invites.sql',
   './schemas/schools/functions/school_invites.sql',
   './schemas/notifications/functions/notify.sql',
+  './schemas/billing/functions/payment_jobs.sql',
   './schemas/notifications/functions/notification_jobs.sql',
   './schemas/notifications/functions/notification_follow_ups.sql',
   './schemas/schools/functions/school_members_list.sql',
@@ -386,6 +387,13 @@ deno_version = 2
 # pg_cron calls it with its own bearer secret (from Vault), not a user's JWT.
 # Supabase's GitHub integration deploys it on every push to main.
 [functions.notification-emails]
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+# DriveRush's Paystack calls (owner, 2026-12-09). Each route checks its own
+# caller first (pg_cron's bearer secret from Vault, Paystack's signature, a
+# signed-in user's token), so the platform's JWT check is off.
+[functions.payments]
 verify_jwt = false
 import_map = "./functions/deno.json"
 

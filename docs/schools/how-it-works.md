@@ -20,7 +20,8 @@ learner ──/pass?invite=──────────▶ start_pass_checkout
                                    ─▶ the school's track, the link active (enrolled)
                                    ─▶ ledger_post_sale, ledger_open_schedule (triggers)
 learner ──account menu───────────▶ choose_track (which pass the app loads)
-/api/cron/nightly ───────────────▶ ledger_record_settlement, ledger_recognise
+pg_cron ─▶ Edge Function payments ▶ settle_payment (missed), ledger_record_settlement
+pg_cron (SQL) ───────────────────▶ ledger_recognise, progress_nightly
 any write ─▶ broadcast_school_change ─▶ school:<id>, console ─▶ useLiveRevalidate
 any change ─▶ private.audit ─▶ school_audit_events ─▶ route_audit_event ─▶ private.notify
                                    ─▶ the bell (user:<id>), the email queue ─▶ Edge Function
@@ -626,14 +627,15 @@ time. `linkIsCurrent` in the same filters file mirrors the rule, and
 
 ## 9. The books
 
-- **Every night** `/api/cron/nightly` (`app/routes/api/cron.nightly.ts`,
-  Vercel Cron with `CRON_SECRET`) runs `importPayouts` and then
-  `recogniseRevenue` (`app/lib/cron/ledger.server.ts`). `ledger_recognise`
-  moves what each running pass earned up to today from unearned to revenue;
-  a missed night is caught up. `ledger_record_settlement` records each
-  Paystack payout once, DriveRush's own and each school subaccount's, posts
-  it from "at Paystack" to the bank in that book, and checks it against the
-  sales it paid out.
+- **Every day** (pg_cron, `private.setup_jobs`) the Edge Function
+  `payments` imports Paystack's payouts (`supabase/functions/payments/jobs.ts`,
+  `payment-daily`), then plain SQL earns the day's revenue
+  (`ledger-recognise`). `ledger_recognise` moves what each running pass
+  earned up to today from unearned to revenue; a missed day is caught up.
+  `ledger_record_settlement` records each Paystack payout, DriveRush's own
+  and each school subaccount's, brings one first seen on its way up to
+  date, posts it from "at Paystack" to the bank in that book once paid,
+  and checks it against the sales it paid out.
 - **Closing a month.** DriveRush su closes a month that is over from
   `/console/finance/periods` (`app/routes/console/finance-period.tsx`,
   `close-period`): `admin_close_period`

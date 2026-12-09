@@ -2102,12 +2102,14 @@ export type Database = {
           branch_id: string | null;
           branch_picked: boolean;
           checkout_url: string | null;
+          checks: number;
           created_at: string;
           deal_percent: number | null;
           driverush_share_kes: number;
           fee_kes: number | null;
           id: string;
           list_price_kes: number | null;
+          next_check_at: string | null;
           payer_user_id: string | null;
           period: string | null;
           plan_id: string | null;
@@ -2128,12 +2130,14 @@ export type Database = {
           branch_id?: string | null;
           branch_picked?: boolean;
           checkout_url?: string | null;
+          checks?: number;
           created_at?: string;
           deal_percent?: number | null;
           driverush_share_kes: number;
           fee_kes?: number | null;
           id?: string;
           list_price_kes?: number | null;
+          next_check_at?: string | null;
           payer_user_id?: string | null;
           period?: string | null;
           plan_id?: string | null;
@@ -2153,12 +2157,14 @@ export type Database = {
           branch_id?: string | null;
           branch_picked?: boolean;
           checkout_url?: string | null;
+          checks?: number;
           created_at?: string;
           deal_percent?: number | null;
           driverush_share_kes?: number;
           fee_kes?: number | null;
           id?: string;
           list_price_kes?: number | null;
+          next_check_at?: string | null;
           payer_user_id?: string | null;
           period?: string | null;
           plan_id?: string | null;
@@ -3756,6 +3762,7 @@ export type Database = {
           school_name: string;
         }[];
       };
+      claim_payment_checks: { Args: { p_limit?: number }; Returns: string[] };
       claim_referral: { Args: { p_code: string }; Returns: string };
       complete_onboarding: {
         Args: {
@@ -3815,7 +3822,6 @@ export type Database = {
           type: Database["public"]["Enums"]["ledger_account_type"];
         }[];
       };
-      ledger_recognise: { Args: { p_as_of: string }; Returns: number };
       ledger_record_settlement: {
         Args: {
           p_amount_kes: number;
@@ -4071,6 +4077,7 @@ export type Database = {
           towns: string[];
         }[];
       };
+      payout_accounts: { Args: Record<PropertyKey, never>; Returns: string[] };
       profile_by_username: {
         Args: { p_username: string };
         Returns: {
@@ -4088,7 +4095,6 @@ export type Database = {
           week_rank: number;
         }[];
       };
-      progress_nightly: { Args: Record<PropertyKey, never>; Returns: Json };
       record_acquisition: {
         Args: {
           p_campaign?: string;
@@ -4105,6 +4111,7 @@ export type Database = {
         Args: { p_events: Json; p_sent_at: string };
         Returns: Json;
       };
+      recorded_settlements: { Args: { p_ids: string[] }; Returns: string[] };
       refund_payment: {
         Args: { p_raw: Json; p_reference: string };
         Returns: undefined;

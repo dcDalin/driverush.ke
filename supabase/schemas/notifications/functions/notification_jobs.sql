@@ -12,8 +12,8 @@
 -- makes them (idempotent), run by the seeds and the deploy, so `db diff`
 -- never sees them.
 
--- Sets a secret the jobs read (the Edge Functions' address, the email
--- function's bearer secret). In Vault, encrypted; replaced if it exists.
+-- Sets a secret the jobs read (the Edge Functions' address, the email and
+-- payments functions' bearer secrets). In Vault, encrypted; replaced if it exists.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -27,7 +27,7 @@ as $$
 declare
   v_id uuid;
 begin
-  if p_name not in ('functions_url', 'notification_emails_secret') then
+  if p_name not in ('functions_url', 'notification_emails_secret', 'payment_jobs_secret') then
     raise exception 'bad_secret' using errcode = '22023';
   end if;
   select id into v_id from vault.secrets where name = p_name;
@@ -56,7 +56,12 @@ $$;
 -- Times are UTC (Nairobi is three hours ahead): the daily notices at six in
 -- the morning; the learners' follow-ups at six in the evening, when they
 -- are free to practise; the owners' weekly report at eight on Monday
--- (notification_follow_ups.sql, owner 2026-12-08).
+-- (notification_follow_ups.sql, owner 2026-12-08). The payment and nightly
+-- jobs (owner, 2026-12-09, billing/functions/payment_jobs.sql): a missed
+-- payment checked within the quarter hour; before dawn in Nairobi, a few
+-- minutes apart, Paystack's payouts, the day's revenue, the progress
+-- numbers and the job log's prune. The migration that brought them runs
+-- this too, so a push to main schedules them.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -76,6 +81,11 @@ begin
   perform cron.schedule('notify-follow-ups', '0 15 * * *', 'select private.notify_follow_ups()');
   perform cron.schedule('notify-weekly', '0 5 * * 1', 'select private.notify_weekly()');
   perform cron.schedule('prune-notifications', '30 0 * * *', 'select private.prune_notifications()');
+  perform cron.schedule('payment-reconcile', '*/15 * * * *', 'select private.kick_payment_jobs(''reconcile'')');
+  perform cron.schedule('payment-daily', '40 2 * * *', 'select private.kick_payment_jobs(''daily'')');
+  perform cron.schedule('ledger-recognise', '50 2 * * *', 'select private.ledger_recognise(private.nairobi_date(now()))');
+  perform cron.schedule('progress-nightly', '10 3 * * *', 'select private.progress_nightly()');
+  perform cron.schedule('prune-job-history', '20 3 * * *', 'select private.prune_job_history()');
 end;
 $$;
 
@@ -489,7 +499,7 @@ grant execute on function public.stop_notification_email(uuid, text) to service_
 grant execute on function private.notify_daily(timestamptz) to service_role;
 grant execute on function private.prune_notifications(timestamptz, integer) to service_role;
 
-comment on function private.set_job_secret(text, text) is 'Sets a jobs secret in Vault (functions_url, notification_emails_secret).';
+comment on function private.set_job_secret(text, text) is 'Sets a jobs secret in Vault (functions_url, notification_emails_secret, payment_jobs_secret).';
 comment on function public.set_job_secret(text, text) is 'The deploy''s way in to set_job_secret (service role only).';
 comment on function private.setup_jobs() is 'Makes the email queue and schedules the jobs, idempotently.';
 comment on function public.setup_jobs() is 'The deploy''s way in to setup_jobs (service role only).';

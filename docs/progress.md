@@ -216,11 +216,11 @@ what each figure means is on the page beside it and in
 
 ## 8. Nightly
 
-`GET /api/cron/nightly` (Vercel Cron) runs `progress_nightly()`: refreshes
-summaries a course change left stale, prunes raw events past 180 days, and
-writes yesterday's numbers to `platform_daily_stats`. Safe to run twice. A
-Supabase Edge Function is not needed for it: the job only touches the
-database, and the app already has one nightly route.
+pg_cron's `progress-nightly` (03:10 UTC, `private.setup_jobs`) runs
+`private.progress_nightly()`: refreshes summaries a course change left
+stale, prunes raw events past 180 days (in batches), and writes yesterday's
+numbers to `platform_daily_stats`. Safe to run twice. Plain SQL: no Edge
+Function is called ([deploying](deploying.md), The scheduled jobs).
 
 ## 9. Seeds
 

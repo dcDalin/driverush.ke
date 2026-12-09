@@ -21,7 +21,7 @@ import { freshEmail, signUp } from "../../support/flows";
 import {
   expect,
   payout,
-  runNightly,
+  runPaymentJobs,
   schoolId,
   test,
 } from "../../support/personas";
@@ -182,15 +182,16 @@ test("an existing learner joins by paying the school's price, and the books foll
   await su.goto("/console/finance/statements");
   await expect(su.getByText("Debits equal credits")).toBeVisible();
 
-  // Paystack pays out; the nightly job brings it into both books.
+  // Paystack pays out; the daily payouts job brings it into both books.
   await say(
     su,
     "Time",
-    "Paystack pays out; the nightly job brings it into both books",
+    "Paystack pays out; the daily payouts job brings it into both books",
   );
   await payout();
-  const night = await runNightly();
-  expect(night.ok).toBe(true);
+  const payouts = await runPaymentJobs("daily");
+  expect(payouts).toMatchObject({ task: "daily", problems: 0 });
+  expect(payouts.imported).toBeGreaterThan(0);
   await owner.goto(`${base}/money`);
   await expect(
     owner.getByText(/Paystack paid KES .* to your bank/).first(),

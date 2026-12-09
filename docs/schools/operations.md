@@ -188,8 +188,9 @@ and Petanns a second bank waiting for a check.
 
 - The `app` e2e project reuses a dev server already on 5730. The `personas`
   project always starts its own server on 5739 with passes on, the fake
-  Paystack on 5738 and a nightly job secret (`e2e/support/env.ts`), so two
-  e2e runs at once collide.
+  Paystack on 5738 (`e2e/support/env.ts`), which the local stack's
+  `payments` function also asks (`supabase/functions/.env`), so two e2e
+  runs at once collide.
 - Every suite removes the schools and accounts it made at the end
   (`test/support/leftovers.ts`): schools whose short names start `route-`,
   `sec-`, `e2e-` and the like, and accounts on `@routes.test`, `@vitest.test`,
@@ -227,22 +228,25 @@ secrets, the Vault secrets and the database jobs are set by
 `npm run setup:production`
 ([deploying.md](../deploying.md#the-settings-npm-run-setupproduction)).
 
-### 3.2 Vercel and the nightly job
+### 3.2 Vercel and the scheduled jobs
 
 The settings are in Vercel's Production: the Supabase keys from the Vercel
 and Supabase integration, the rest from `npm run setup:production`.
 Nothing is read at build time, so a changed setting needs only a redeploy
 to restart the functions.
 
-**The nightly job.** `vercel.json` has Vercel Cron call `/api/cron/nightly`
-at 03:00 UTC (06:00 in Nairobi) with `Authorization: Bearer <CRON_SECRET>`,
-on production only. It asks Paystack again about payments still pending
-after half an hour, imports Paystack's payouts of the last 7 days and earns
-each running pass's revenue for the day (`app/routes/api/cron.nightly.ts`).
-Every part can run twice safely. To run it by hand:
+**The scheduled jobs** run in Supabase (pg_cron), not Vercel (owner,
+2026-12-09; the table is in [deploying](../deploying.md), The scheduled
+jobs). A payment still pending is asked about again by the Edge Function
+`payments` half an hour after its checkout, two hours later, then daily
+for a week (`payment-reconcile`, every quarter hour, calling only when one
+is due); Paystack's payouts of the last 7 days are imported at 02:40 UTC
+(`payment-daily`); each running pass's revenue for the day is earned at
+02:50 (`ledger-recognise`, plain SQL). Every part can run twice safely. To
+run a payment job by hand, in the SQL editor:
 
-```bash
-curl -H "Authorization: Bearer $CRON_SECRET" https://driverush.ke/api/cron/nightly
+```sql
+select private.kick_payment_jobs('reconcile');  -- or 'daily'
 ```
 
 ### 3.3 Paystack and Resend
@@ -305,7 +309,8 @@ Then check:
 - [ ] An owner's dashboard updates by itself when a student pays to join.
 - [ ] One test-mode school pass settled once, the learner wore the
       school's cars, and Paystack shows the split.
-- [ ] The first nightly run answers `{ ok: true }` in the Vercel logs.
+- [ ] The first `payment-daily` run answers 200 with `problems: 0`
+      (`net._http_response`, or the `payments` function's logs).
 - [ ] Staff hear of a bank sent for review on the bell and by email, and
       the email's "Stop these emails" link opens the stop page.
 - [ ] `select jobname, schedule from cron.job;` lists `notification-emails`,
@@ -334,14 +339,14 @@ Then check:
   that, and a late event posts in the open one.
 - **Vercel function logs.** The lines worth a search:
 
-| Line                                             | Means                                                                |
-| ------------------------------------------------ | -------------------------------------------------------------------- |
-| `[email] not sent (no RESEND_API_KEY)`           | the server has no email settings                                     |
-| `[email] failed:`                                | Resend or Mailpit refused one email; the change was still saved      |
-| `paystack webhook: settle refused`               | Paystack says paid, our side refused (an amount mismatch, say)       |
-| `paystack webhook: refund not found at Paystack` | a refund event Paystack's own list does not confirm; nothing changed |
-| `[ledger] payouts:`                              | the nightly payout import found something it could not match         |
-| `board_schools could not be read`                | the server's school list failed; pages show plain cars               |
+| Line                                                     | Means                                                                |
+| -------------------------------------------------------- | -------------------------------------------------------------------- |
+| `[email] not sent (no RESEND_API_KEY)`                   | the server has no email settings                                     |
+| `[email] failed:`                                        | Resend or Mailpit refused one email; the change was still saved      |
+| `paystack webhook: settle refused`                       | Paystack says paid, our side refused (an amount mismatch, say)       |
+| `paystack webhook: refund not found at Paystack`         | a refund event Paystack's own list does not confirm; nothing changed |
+| `[payouts] …`, `[reconcile] …` (the `payments` function) | the payment jobs met something they could not record or settle       |
+| `board_schools could not be read`                        | the server's school list failed; pages show plain cars               |
 
 - **Postgres logs.** `[school-broadcast]` warnings mean a realtime message
   failed; the write that caused it still went through. `[notify] email
@@ -487,9 +492,11 @@ counts for staff. Sign in with a password or Google.
 The server needs `SUPABASE_SECRET_KEY`. A file must be WebP, PNG or
 JPEG and at most 5 MB; SVG is refused.
 
-**The nightly job answers 401.**
-`CRON_SECRET` is missing, shorter than 16 characters, or different from the
-one Vercel Cron sends.
+**A payment job answers 401 or 500** (`net._http_response`, or the
+`payments` function's logs). 401: the Vault's `payment_jobs_secret` and
+the function's `PAYMENT_JOBS_SECRET` differ; run `npm run setup:production`,
+which sets both. 500 with `settings`: a project secret is missing
+(`PAYSTACK_SECRET_KEY`, `PAYMENT_JOBS_SECRET`); the log names it.
 
 **`db:diff:check` reports changes, or `db:types:check` fails.**
 A migration or the types are behind the schema files: run the loop in

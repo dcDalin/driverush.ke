@@ -17,6 +17,7 @@
     // stays in: it is plain TypeScript. Add each new function's folder here.
     "supabase/functions/_shared/deno",
     "supabase/functions/notification-emails",
+    "supabase/functions/payments",
     "playwright-report",
     "test-results"
   ],

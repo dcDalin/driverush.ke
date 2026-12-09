@@ -2,7 +2,7 @@
 
 **Audience: developers.** Everything you look up rather than read: roles,
 statuses, limits, tables, SQL functions, routes, intents, emails, realtime,
-the nightly job, environment and tests. Every section names the file its
+the payment jobs, environment and tests. Every section names the file its
 facts live in; when the two disagree, the file is right. The story of how
 the pieces fit is [how-it-works.md](how-it-works.md); the terms are in
 [glossary.md](glossary.md).
@@ -23,7 +23,7 @@ the pieces fit is [how-it-works.md](how-it-works.md); the terms are in
 | Emails                 | `app/lib/email/`; notification emails in `supabase/functions/` ([notifications](../notifications.md))                                 |
 | Audit trail            | `supabase/schemas/audit/`, `app/database/schools/activity.ts`, `app/lib/school/activity.ts` ([audit](../audit.md))                    |
 | Notifications          | `supabase/schemas/notifications/`, `app/database/notifications.ts`, `app/lib/notifications/`, `app/components/notifications/`         |
-| Nightly job            | `app/routes/api/cron.nightly.ts`, `app/lib/cron/`                                                                                     |
+| Payment jobs           | `supabase/functions/payments/`, `supabase/schemas/billing/functions/payment_jobs.sql`                                                 |
 
 ## 2. Roles
 
@@ -349,7 +349,7 @@ manifest.
 | `journal_lines`        | debit or credit to one account                                      |
 | `ledger_periods`       | month that was ever closed                                          |
 | `revenue_schedules`    | pass's DriveRush share being earned day by day                      |
-| `paystack_settlements` | Paystack payout to a bank, imported nightly                         |
+| `paystack_settlements` | Paystack payout to a bank, imported daily                           |
 
 ### 5.6 Audit trail and notifications
 
@@ -566,7 +566,7 @@ reads is `reasonFor` in `app/database/result.ts`; change the wording there.
 | `bank_waiting`, `nothing_to_review`                                                                                                                                                  | a bank already waiting; none to review                                                                                          |
 | `amount_mismatch`, `not_settled`, `no_payer`, `refunded`                                                                                                                             | the payment flow and refunds                                                                                                    |
 | `ledger_unbalanced`, `ledger_immutable`, `period_closed`, `month_not_over`, `not_closed`, `reason_required`, `future_date`, `unknown_account`, `bad_line`, `cannot_reverse_reversal` | the books                                                                                                                       |
-| `unknown_subaccount`                                                                                                                                                                 | the nightly payout import met a subaccount that is no school's                                                                  |
+| `unknown_subaccount`                                                                                                                                                                 | the daily payout import met a subaccount that is no school's                                                                    |
 | `invalid_kind`                                                                                                                                                                       | a logo that is neither `logo` nor `logo_mono`                                                                                   |
 
 ## 8. Routes
@@ -687,7 +687,6 @@ with console route ids, fed through `SchoolScopeProvider`.
 | ------------------------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `/api/board-schools`     | `app/routes/api/board-schools.ts`     | GET the manifest, CDN-cached                                                                                          |
 | `/api/webhooks/paystack` | `app/routes/api/webhooks.paystack.ts` | POST from Paystack, signature-gated: `charge.success` and `refund.processed`, always re-verified                      |
-| `/api/cron/nightly`      | `app/routes/api/cron.nightly.ts`      | GET from Vercel Cron with `CRON_SECRET` (section 12)                                                                  |
 | `/api/me/school-invites` | `app/routes/api/me.school-invites.ts` | GET the learner's invites and enrolments; POST `decline`, `leave`                                                     |
 | `/api/me/tracks`         | `app/routes/api/me.tracks.ts`         | POST `choose` (`ChooseTrackSchema`): the track the app loads                                                          |
 | `/api/pass-offer`        | `app/routes/api/pass-offer.ts`        | GET today's own pass prices and live offer (`pass_prices()`), for the offer banner                                    |
@@ -816,17 +815,26 @@ message carries the notification's id, kind and school, and the bell reads
 again. No client may broadcast. Liveries,
 sponsorships, profiles and branches send nothing.
 
-## 12. The nightly job
+## 12. The payment jobs
 
-`/api/cron/nightly` (`app/routes/api/cron.nightly.ts`), scheduled in
-`vercel.json`, refuses anything without `Authorization: Bearer <CRON_SECRET>`.
-It does the books only (owner, 2026-11-30: a pass that ends needs no job,
-its track turns read-only by itself). In order, each safe to run twice:
+Supabase runs them, not Vercel (owner, 2026-12-09): pg_cron
+(`private.setup_jobs`) calls `private.kick_payment_jobs`
+(`supabase/schemas/billing/functions/payment_jobs.sql`), which wakes the
+Edge Function `payments` (`supabase/functions/payments/`, route `/jobs`,
+the Vault's `payment_jobs_secret` as its bearer) only when there is work.
+A pass that ends needs no job (owner, 2026-11-30: its track turns
+read-only by itself). Each is safe to run twice:
 
-1. **Payouts:** `importPayouts` (`app/lib/cron/ledger.server.ts`) lists
-   Paystack's settlements for DriveRush and each school's subaccount and
-   records each with `ledger_record_settlement`.
-2. **Revenue:** `recogniseRevenue` calls `ledger_recognise` for today.
+1. **Reconcile** (every quarter hour, when one is due):
+   `claim_payment_checks` hands the function the pending payments due a
+   check (30 minutes after the checkout, 2 hours later, then daily for a
+   week, `payments.next_check_at`), each asked about with the same
+   `confirmPayment` as the webhook (`supabase/functions/_shared/payments/confirm.ts`).
+2. **Payouts** (02:40 UTC): Paystack's settlements for DriveRush and each
+   school's subaccount (`payout_accounts`), each recorded with
+   `ledger_record_settlement`; one already paid out (`recorded_settlements`)
+   is not asked about again.
+3. **Revenue** (02:50 UTC, plain SQL): `ledger_recognise` for today.
 
 The notifications have their own jobs in the database (pg_cron: the email
 kick every minute, the daily notifications, the prune), described in
@@ -853,7 +861,6 @@ public part from the page's `window.ENV` (`clientEnv()`,
 | `PAYSTACK_API_BASE`                                          | the stand-in in development and test (loopback only); unset in production                                                                            |         |
 | `EMAIL_FROM`, `RESEND_API_KEY` / `MAILPIT_URL`               | `app/lib/email/send.server.ts` (Resend in production, else Mailpit)                                                                                  |         |
 | `EMAIL_TOKEN_SECRET`                                         | `app/lib/notifications/stop-token.server.ts`                                                                                                         |         |
-| `CRON_SECRET`                                                | `app/routes/api/cron.nightly.ts`                                                                                                                     |         |
 | `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST`, `GA_MEASUREMENT_ID` | `app/lib/posthog.ts`, `app/lib/ga.ts` (never sent from `test`)                                                                                       | yes     |
 | `META_PIXEL_ID`, `TIKTOK_PIXEL_ID`                           | `app/lib/ad-pixels.ts` (only after the visitor taps Allow; never from `test`)                                                                        | yes     |
 
