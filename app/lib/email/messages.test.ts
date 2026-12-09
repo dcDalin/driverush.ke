@@ -40,6 +40,18 @@ describe("email messages", () => {
     expect(m.text).toContain("Step-by-step guides: https://driverush.ke/help");
   });
 
+  it("welcomes a new admin with the guides for schools", () => {
+    const m = welcomeAdminEmail({
+      fullName: "Achieng Otieno",
+      school: "Heltz",
+      schoolId: "s1",
+      origin: "https://driverush.ke",
+    });
+    expect(m.html).toContain('href="https://driverush.ke/help"');
+    expect(m.html).toContain("Help for schools");
+    expect(m.text).toContain("Step-by-step guides: https://driverush.ke/help");
+  });
+
   it("points a new owner at the help centre for schools", () => {
     const m = ownerEmail({ school: "Heltz", origin: "https://driverush.ke" });
     expect(m.html).toContain('href="https://driverush.ke/help"');

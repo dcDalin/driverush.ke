@@ -562,7 +562,15 @@ export function welcomeAdminEmail({
       },
     ],
     button: { label: `Open ${school}`, href: `${origin}/school/${schoolId}` },
-    help: { heading: "Questions? We are right here.", lines: HELP_LINES },
+    help: {
+      heading: "Questions? We are right here.",
+      lines: [
+        "Our guides walk you through every page of the dashboard: adding students, invites, reports and more.",
+        ...HELP_LINES,
+      ],
+      // The help centre (owner, 2026-12-09): schools unblock themselves.
+      guides: { label: "Help for schools", href: `${origin}${HELP_PATH}` },
+    },
     footer: `You get this once, because you joined ${school} on DriveRush as an admin.`,
   });
 }
