@@ -170,6 +170,7 @@ schema_paths = [
   './schemas/ledger/functions/ledger_core.sql',
   './schemas/ledger/functions/ledger_postings.sql',
   './schemas/ledger/functions/ledger_admin.sql',
+  './schemas/ledger/functions/money_reads.sql',
   './schemas/promos/functions/promos.sql',
   './schemas/leaderboards/functions/points.sql',
   './schemas/leaderboards/functions/leaderboards.sql',

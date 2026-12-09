@@ -33,7 +33,7 @@ import {
   CardTitle,
 } from "~/components/ui/card";
 import type { SchoolDeal } from "~/database/billing/deals";
-import type { EarningRow, SchoolPassInfo } from "~/database/billing/school";
+import type { Earnings, SchoolPassInfo } from "~/database/billing/school";
 import {
   useConsoleSchoolPath,
   useConsoleSu,
@@ -66,7 +66,7 @@ export function SchoolPaymentsBlock({
   schoolId: string;
   payments: SchoolPassInfo | null;
   deals: SchoolDeal[];
-  earnings: Promise<EarningRow[]>;
+  earnings: Promise<Earnings>;
   /** The learners who paid, so the waiting list holds their rows. */
   expectedPayments: number;
 }) {

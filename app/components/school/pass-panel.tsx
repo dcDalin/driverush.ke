@@ -34,11 +34,7 @@ import {
   CardTitle,
 } from "~/components/ui/card";
 import { SkeletonGroup } from "~/components/ui/skeleton";
-import {
-  type EarningRow,
-  earningsTotals,
-  type SchoolPassInfo,
-} from "~/database/billing/school";
+import { type Earnings, type SchoolPassInfo } from "~/database/billing/school";
 import { schoolPath } from "~/lib/school/nav";
 import { SITE } from "~/lib/site";
 
@@ -242,7 +238,7 @@ export function StreamedEarnings({
   staff = false,
   expected = 5,
 }: {
-  rows: Promise<EarningRow[]>;
+  rows: Promise<Earnings>;
   ready: boolean;
   /** Staff read it in the console: it speaks of the school, not "you". */
   staff?: boolean;
@@ -273,7 +269,7 @@ export function StreamedEarnings({
         }
       >
         {(loaded) => (
-          <EarningsPanel rows={loaded} ready={ready} staff={staff} />
+          <EarningsPanel earnings={loaded} ready={ready} staff={staff} />
         )}
       </Await>
     </React.Suspense>
@@ -354,16 +350,15 @@ function EarningsSkeleton({ rows, staff }: { rows: number; staff: boolean }) {
 }
 
 export function EarningsPanel({
-  rows,
+  earnings: { rows, totals },
   ready,
   staff = false,
 }: {
-  rows: EarningRow[];
+  earnings: Earnings;
   ready: boolean;
   staff?: boolean;
 }) {
   if (!ready && rows.length === 0) return null;
-  const totals = earningsTotals(rows);
   return (
     <section className="flex flex-col gap-4">
       <h2 className={EARNINGS_HEADING}>Earnings</h2>

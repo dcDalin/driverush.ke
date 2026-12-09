@@ -665,9 +665,12 @@ time. `linkIsCurrent` in the same filters file mirrors the rule, and
   reversal (`admin_reverse_entry`), and only `private.post_entry` writes.
 - **Statements.** The owner reads the school's book month by month at
   `/school/:schoolId/money` (`app/routes/school/money.tsx`, its own loader,
-  owner only): `getSchoolBook`, `getTrialBalance` and `listJournal` from
-  `app/database/ledger/queries.ts`. Staff read every book in the console's
-  Finance pages ([console.md](console.md)).
+  owner only): one read, `school_statement` (`getSchoolStatement` in
+  `app/database/ledger/statements.ts`), which works the month out in
+  Postgres (owner, 2026-12-09): the balance due from Paystack before and
+  after, a row per entry, the totals and the sales by branch. Staff read
+  every book in the console's Finance pages ([console.md](console.md)),
+  whose overview is one read too (`finance_overview`).
 - **Payouts.** Paystack pays the school's share to its bank itself, about two
   working days after each payment; DriveRush never holds a school's money.
   The import's caveats are in [payments.md](payments.md).

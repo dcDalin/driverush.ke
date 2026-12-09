@@ -289,6 +289,11 @@ grant execute on function public.custom_access_token_hook(jsonb) to supabase_aut
 grant execute on function private.owns_ledger_book(uuid) to authenticated;
 grant execute on function public.ledger_trial_balance(uuid, date) to authenticated;
 grant execute on function public.ledger_monthly(uuid, date, date) to authenticated;
+-- The money pages' reads (owner, 2026-12-09: worked out in Postgres), each
+-- security invoker over the reports above and school_earnings.
+grant execute on function public.school_statement(uuid, text) to authenticated;
+grant execute on function public.finance_overview(text) to authenticated;
+grant execute on function public.school_earnings_totals(uuid) to authenticated;
 grant execute on function public.admin_post_adjustment(uuid, date, text, jsonb) to authenticated;
 grant execute on function private.admin_post_adjustment(uuid, date, text, jsonb) to authenticated;
 grant execute on function public.admin_reverse_entry(uuid, text) to authenticated;

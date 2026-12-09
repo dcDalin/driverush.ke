@@ -65,6 +65,19 @@ export async function getMySchoolRole(
   return row?.role ?? null;
 }
 
+/** The active schools by name (staff read every one): a filter's choices. */
+export async function listActiveSchools(
+  supabase: TypedSupabaseClient,
+): Promise<{ id: string; name: string }[]> {
+  return orThrow(
+    await supabase
+      .from("schools")
+      .select("id, name")
+      .eq("status", "active")
+      .order("name"),
+  );
+}
+
 export async function getSchool(
   supabase: TypedSupabaseClient,
   schoolId: string,

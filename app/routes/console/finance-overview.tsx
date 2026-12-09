@@ -11,77 +11,44 @@ import { Section, StatTile } from "~/components/console/shell";
 import { Streamed } from "~/components/data/streamed";
 import { Badge } from "~/components/ui/badge";
 import { SkeletonGhost } from "~/components/ui/skeleton";
+import { type JournalEntry, listJournal } from "~/database/ledger/queries";
 import {
-  getMonthly,
-  getTrialBalance,
-  listJournal,
-  listSettlements,
-} from "~/database/ledger/queries";
+  type FinanceFigures,
+  getFinanceOverview,
+} from "~/database/ledger/statements";
 import type { TypedSupabaseClient } from "~/database/types";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { consoleGateOf, GATED } from "~/lib/console/gate.server";
-import { monthParam, monthRange, monthSaid, today } from "~/lib/ledger/dates";
+import { monthParam, monthRange, monthSaid } from "~/lib/ledger/dates";
 import { financeContext } from "~/lib/ledger/load.server";
-import { trialBalanceTotals } from "~/lib/ledger/reports";
 import { money } from "~/lib/money";
 import { stream } from "~/lib/stream";
 
 import type { Route } from "./+types/finance-overview";
 
-/** The month's figures and what needs someone, from the books. */
+/**
+ * The month's figures and what needs someone: the figures from one
+ * database function (owner, 2026-12-09), the year's latest chargebacks
+ * beside them.
+ */
 async function readOverview(
   supabase: TypedSupabaseClient,
-  platformId: string,
   month: string,
-) {
-  const { first, last } = monthRange(month);
-  const [tb, monthly, chargebacks, settlements] = await Promise.all([
-    getTrialBalance(supabase, platformId, today()),
-    getMonthly(supabase, platformId, first, last),
+): Promise<FinanceOverview> {
+  const [overview, chargebacks] = await Promise.all([
+    getFinanceOverview(supabase, month),
     listJournal(supabase, {
       kind: "chargeback",
       from: `${monthRange(month).first.slice(0, 4)}-01-01`,
+      pageSize: 10,
     }),
-    listSettlements(supabase),
   ]);
-  const balance = (code: string) =>
-    tb.find((r) => r.code === code)?.balance_kes ?? 0;
-  const moved = (code: string, side: "debit" | "credit") =>
-    monthly
-      .filter((r) => r.code === code)
-      .reduce(
-        (t, r) =>
-          t +
-          (side === "debit"
-            ? r.debit_kes - r.credit_kes
-            : r.credit_kes - r.debit_kes),
-        0,
-      );
-  return {
-    balanced: trialBalanceTotals(tb).balanced,
-    figures: {
-      sold: monthly
-        .filter((r) => r.code === "2010")
-        .reduce((t, r) => t + r.credit_kes, 0),
-      earnedPasses: moved("4010", "credit"),
-      earnedFees: moved("4020", "credit"),
-      refunds: moved("4090", "debit"),
-      fees: moved("5010", "debit"),
-      chargebacks: moved("5020", "debit"),
-      unearned: balance("2010"),
-      atPaystack: balance("1020"),
-      bank: balance("1010"),
-    },
-    chargebacks: chargebacks.entries.slice(0, 10),
-    mismatched: settlements.filter(
-      (s) =>
-        s.expected_kes !== null &&
-        Math.abs(s.expected_kes - s.amount_kes) >= 0.01,
-    ),
-  };
+  // No book yet is caught by the loader: nothing to add up then.
+  if (!overview) throw new Error("DriveRush's book is missing");
+  return { ...overview, chargebacks: chargebacks.entries.slice(0, 10) };
 }
 
-export type FinanceOverview = Awaited<ReturnType<typeof readOverview>>;
+export type FinanceOverview = FinanceFigures & { chargebacks: JournalEntry[] };
 
 export async function loader({
   request,
@@ -102,7 +69,7 @@ export async function loader({
     {
       empty: false as const,
       month,
-      read: stream(readOverview(supabase, f.platform.id, month)),
+      read: stream(readOverview(supabase, month)),
     },
     { headers },
   );

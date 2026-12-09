@@ -4,8 +4,8 @@
  * school, the caller's place in it, branches, team, invites, students with
  * their progress, the pass set-up, its deals with DriveRush and earnings,
  * and (owner and staff) the
- * profile and logos. Earnings (up to 1,000 payments) and the class at a
- * glance are promises the pages show with `<Await>`: the frame draws
+ * profile and logos. Earnings (the latest 50 payments and the database's
+ * totals) and the class at a glance are promises the pages show with `<Await>`: the frame draws
  * without waiting for them. `signed-out`, `not-member` and `staff` are drawn by the
  * frame.
  *
@@ -16,9 +16,9 @@
 import { listSchoolDeals } from "~/database/billing/deals";
 import { listPaystackBanks } from "~/database/billing/paystack-changes";
 import {
-  type EarningRow,
+  type Earnings,
+  getSchoolEarnings,
   getSchoolPassInfo,
-  listSchoolEarnings,
 } from "~/database/billing/school";
 import { getSchoolDashboard } from "~/database/schools/dashboard";
 import {
@@ -48,9 +48,11 @@ export async function loadSchool(
   // From the start of last month: the two months' totals are whole however
   // many paid (and the latest 50 come too, for the list).
   const earningsRead = stream(
-    listSchoolEarnings(supabase, schoolId, {
-      from: nairobiStart(`${previousMonth(today().slice(0, 7))}-01`),
-    }),
+    getSchoolEarnings(
+      supabase,
+      schoolId,
+      nairobiStart(`${previousMonth(today().slice(0, 7))}-01`),
+    ),
   );
   const classRead = stream(getClassOverview(supabase, schoolId));
   const [dashboard, profileRead, passInfoRead, dealsRead, bankList] =
@@ -82,7 +84,7 @@ export async function loadSchool(
   const profile = canManage ? unwrap(profileRead) : null;
   const passInfo = unwrap(passInfoRead);
   const deals = unwrap(dealsRead);
-  const earnings: Promise<EarningRow[]> = earningsRead.then(unwrap);
+  const earnings: Promise<Earnings> = earningsRead.then(unwrap);
   const classOverview: Promise<ClassOverview> = classRead.then(unwrap);
   const banks = canManage ? bankList : [];
   // Logos are shown from Storage by their public URL.

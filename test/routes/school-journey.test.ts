@@ -295,9 +295,15 @@ describe("a school end to end", () => {
     const info = loaded.passInfo;
     expect(info.ready).toBe(false);
     expect(info.pending_bank_label).toBe("Equity Bank ••6789");
-    // Earnings are streamed: a promise of rows, not the rows.
+    // Earnings are streamed: a promise of the rows and the database's totals.
     expect(loaded.earnings).toBeInstanceOf(Promise);
-    await expect(loaded.earnings).resolves.toEqual([]);
+    await expect(loaded.earnings).resolves.toEqual({
+      rows: [],
+      totals: {
+        thisMonth: { kes: 0, learners: 0 },
+        lastMonth: { kes: 0, learners: 0 },
+      },
+    });
     // Staff hear in the console's bell (and by email, through the queue).
     const told = await serviceClient()
       .from("notifications")

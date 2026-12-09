@@ -29,22 +29,17 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/ui/table";
-import { listSchoolEarnings } from "~/database/billing/school";
+import { getSchoolBook } from "~/database/ledger/queries";
 import {
-  getSchoolBook,
-  getTrialBalance,
-  listJournal,
-} from "~/database/ledger/queries";
+  getSchoolStatement,
+  type Statement,
+} from "~/database/ledger/statements";
 import { getMySchoolRole } from "~/database/schools/queries";
-import type { TypedSupabaseClient } from "~/database/types";
 import { getRequestClient } from "~/lib/auth/require.server";
 import {
   daySaid,
   monthParam,
-  monthRange,
   monthSaid,
-  nairobiEnd,
-  nairobiStart,
   previousMonth,
   today,
 } from "~/lib/ledger/dates";
@@ -55,109 +50,22 @@ import { Seen, useSeen } from "~/lib/ui/seen";
 
 import type { Route } from "./+types/money";
 
-const dayBefore = (day: string) => {
-  const d = new Date(`${day}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
+export type { Statement };
+
+const EMPTY_STATEMENT: Statement = {
+  opening: 0,
+  closing: 0,
+  rows: [],
+  totals: {
+    sold: 0,
+    paid: 0,
+    driverushFee: 0,
+    paystackFee: 0,
+    toYou: 0,
+    toBank: 0,
+  },
+  byBranch: [],
 };
-
-type Row = {
-  id: string;
-  date: string;
-  kind: keyof typeof KIND_LABEL;
-  learner: string;
-  branchId: string | null;
-  paid: number;
-  driverushFee: number;
-  paystackFee: number;
-  toYou: number;
-  toBank: number;
-  /** A learner who joined by themselves also paid DriveRush this (owner, 2026-12-05). */
-  selfEnrolFee: number;
-};
-
-/** The month's statement from the school's book: what streams in. */
-async function readStatement(
-  supabase: TypedSupabaseClient,
-  bookId: string,
-  schoolId: string,
-  month: string,
-) {
-  const { first, last } = monthRange(month);
-  const [opening, closing, journal, earnings] = await Promise.all([
-    getTrialBalance(supabase, bookId, dayBefore(first)),
-    getTrialBalance(supabase, bookId, last),
-    listJournal(supabase, {
-      bookId: bookId,
-      from: first,
-      to: last,
-      pageSize: 2000,
-    }),
-    listSchoolEarnings(supabase, schoolId, {
-      from: nairobiStart(first),
-      to: nairobiEnd(last),
-    }),
-  ]);
-  const email = new Map(earnings.map((e) => [e.payment_id, e.learner_email]));
-  const selfFee = new Map(
-    earnings.map((e) => [e.payment_id, e.self_enrol_fee_kes]),
-  );
-  const due = (rows: typeof opening) =>
-    rows.find((r) => r.code === "1020")?.balance_kes ?? 0;
-  const rows: Row[] = journal.entries
-    .map((e) => {
-      const line = (code: string) => e.lines.find((l) => l.code === code);
-      const paymentId = e.lines.find((l) => l.payment_id)?.payment_id ?? null;
-      const dueLine = line("1020");
-      return {
-        id: e.id,
-        date: e.entry_date,
-        kind: e.kind,
-        learner: (paymentId && email.get(paymentId)) || "",
-        branchId: e.lines.find((l) => l.branch_id)?.branch_id ?? null,
-        paid: line("4010")?.credit_kes ?? 0,
-        driverushFee: line("5010")?.debit_kes ?? 0,
-        // Paystack's fee less the part of a self-enrolment fee DriveRush
-        // left for it (4020): what the school's share bore.
-        paystackFee:
-          (line("5020")?.debit_kes ?? 0) - (line("4020")?.credit_kes ?? 0),
-        toYou: (dueLine?.debit_kes ?? 0) - (dueLine?.credit_kes ?? 0),
-        toBank: line("1010")?.debit_kes ?? 0,
-        selfEnrolFee:
-          e.kind === "sale" && paymentId ? (selfFee.get(paymentId) ?? 0) : 0,
-      };
-    })
-    .reverse();
-  const sales = rows.filter((r) => r.kind === "sale");
-  const sum = (
-    list: Row[],
-    key: "paid" | "driverushFee" | "paystackFee" | "toYou" | "toBank",
-  ) => Math.round(list.reduce((t, r) => t + r[key], 0) * 100) / 100;
-  return {
-    opening: due(opening),
-    closing: due(closing),
-    rows,
-    totals: {
-      sold: sales.length,
-      paid: sum(sales, "paid"),
-      driverushFee: sum(sales, "driverushFee"),
-      paystackFee: sum(sales, "paystackFee"),
-      toYou: sum(sales, "toYou"),
-      toBank: sum(rows, "toBank"),
-    },
-    byBranch: [...new Set(sales.map((r) => r.branchId))].map((branchId) => {
-      const here = sales.filter((r) => r.branchId === branchId);
-      return {
-        branchId,
-        sold: here.length,
-        paid: sum(here, "paid"),
-        toYou: sum(here, "toYou"),
-      };
-    }),
-  };
-}
-
-export type Statement = Awaited<ReturnType<typeof readStatement>>;
 
 export async function loader({ request, params, url }: Route.LoaderArgs) {
   const { supabase, headers, caller } = await getRequestClient(request);
@@ -183,7 +91,12 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
     {
       state: "ok" as const,
       month,
-      statement: stream(readStatement(supabase, book.id, schoolId, month)),
+      // One read: the database works the month out (owner, 2026-12-09).
+      statement: stream(
+        getSchoolStatement(supabase, schoolId, month).then(
+          (s) => s ?? EMPTY_STATEMENT,
+        ),
+      ),
     },
     { headers },
   );

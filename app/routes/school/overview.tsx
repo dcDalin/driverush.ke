@@ -50,7 +50,7 @@ import {
 } from "~/components/ui/alert-dialog";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
-import { type EarningRow, earningsTotals } from "~/database/billing/school";
+import type { Earnings } from "~/database/billing/school";
 import { getLeaderboard } from "~/database/leaderboards/queries";
 import { schoolReadiness } from "~/database/schools/readiness";
 import {
@@ -172,7 +172,7 @@ function EarnedThisMonth({
   rows,
   to,
 }: {
-  rows: Promise<EarningRow[]>;
+  rows: Promise<Earnings>;
   to: string;
 }) {
   const tile = (value: React.ReactNode, note: React.ReactNode) => (
@@ -200,7 +200,7 @@ function EarnedThisMonth({
         errorElement={tile("?", "Did not load. Reload to try again")}
       >
         {(loaded) => {
-          const earned = earningsTotals(loaded).thisMonth;
+          const earned = loaded.totals.thisMonth;
           // Whole shillings at a glance; Passes has the exact figure.
           return tile(
             kes(Math.round(earned.kes)),

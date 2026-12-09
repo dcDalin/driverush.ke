@@ -30,7 +30,7 @@ import {
   LEARNERS_PAGE_SIZE,
   listLearners,
 } from "~/database/console/learners";
-import { orThrow } from "~/database/result";
+import { listActiveSchools } from "~/database/schools/queries";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { consoleGateOf, GATED } from "~/lib/console/gate.server";
 import { countLabel } from "~/lib/list-count";
@@ -72,12 +72,7 @@ export async function loader({
       page: f.page,
     }).then((read) => ({ ...read, page: Math.min(f.page, read.pages) })),
   );
-  const schools = await supabase
-    .from("schools")
-    .select("id, name")
-    .eq("status", "active")
-    .order("name")
-    .then(orThrow);
+  const schools = await listActiveSchools(supabase);
   return data({ list, schools }, { headers });
 }
 

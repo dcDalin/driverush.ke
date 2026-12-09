@@ -47,26 +47,6 @@ export type EarningRow = {
   self_enrol_fee_kes: number;
 };
 
-/**
- * Settled payments through the school, newest first, in a window on when
- * they settled (ISO instants, `to` not included). With only `from` (the
- * dashboard: the start of last month) the latest 50 come too, so the list
- * is never empty.
- */
-export async function listSchoolEarnings(
-  supabase: TypedSupabaseClient,
-  schoolId: string,
-  window: { from?: string; to?: string } = {},
-): Promise<EarningRow[]> {
-  return orThrow(
-    await supabase.rpc("school_earnings", {
-      p_school_id: schoolId,
-      ...(window.from ? { p_from: window.from } : {}),
-      ...(window.to ? { p_to: window.to } : {}),
-    }),
-  );
-}
-
 export async function setPassPrice(
   supabase: TypedSupabaseClient,
   schoolId: string,
@@ -179,27 +159,49 @@ export async function listSchoolPaymentSettings(
 }
 
 /** This month and last month's earnings, in Nairobi's calendar. */
-export function earningsTotals(rows: EarningRow[], now = Date.now()) {
-  const month = (iso: string | number) =>
-    new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Africa/Nairobi",
-      year: "numeric",
-      month: "2-digit",
-    }).format(new Date(iso));
-  const thisMonth = month(now);
-  const [y, m] = thisMonth.split("-").map(Number) as [number, number];
-  const lastMonth =
-    m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
-  const paid = rows.filter((r) => r.status === "succeeded");
-  const sum = (key: string) =>
-    paid
-      .filter((r) => month(r.paid_at) === key)
-      .reduce(
-        (total, r) => ({
-          kes: total.kes + r.net_kes,
-          learners: total.learners + 1,
-        }),
-        { kes: 0, learners: 0 },
-      );
-  return { thisMonth: sum(thisMonth), lastMonth: sum(lastMonth) };
+export type EarningsTotals = {
+  thisMonth: { kes: number; learners: number };
+  lastMonth: { kes: number; learners: number };
+};
+
+/** What a school's earnings panel shows: its latest payments and the totals. */
+export type Earnings = { rows: EarningRow[]; totals: EarningsTotals };
+
+/** The most payments the list shows. */
+export const EARNINGS_SHOWN = 50;
+
+/**
+ * A school's earnings panel in two small reads at once: its latest payments
+ * (since the start of last month, at most `EARNINGS_SHOWN`) and this month's
+ * and last month's totals, added up by the database
+ * (`school_earnings_totals`; owner, 2026-12-09).
+ */
+export async function getSchoolEarnings(
+  supabase: TypedSupabaseClient,
+  schoolId: string,
+  from: string,
+): Promise<Earnings> {
+  const [rows, totals] = await Promise.all([
+    supabase
+      .rpc("school_earnings", { p_school_id: schoolId, p_from: from })
+      .limit(EARNINGS_SHOWN)
+      .then(orThrow),
+    supabase
+      .rpc("school_earnings_totals", { p_school_id: schoolId })
+      .single()
+      .then(orThrow),
+  ]);
+  return {
+    rows,
+    totals: {
+      thisMonth: {
+        kes: Number(totals.this_month_kes),
+        learners: totals.this_month_learners,
+      },
+      lastMonth: {
+        kes: Number(totals.last_month_kes),
+        learners: totals.last_month_learners,
+      },
+    },
+  };
 }

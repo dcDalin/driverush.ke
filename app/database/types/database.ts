@@ -3855,6 +3855,7 @@ export type Database = {
         Args: { p_raw: Json; p_reference: string };
         Returns: undefined;
       };
+      finance_overview: { Args: { p_month: string }; Returns: Json };
       grant_platform_role: {
         Args: {
           p_role: Database["public"]["Enums"]["app_role"];
@@ -4308,6 +4309,15 @@ export type Database = {
           status: Database["public"]["Enums"]["payment_status"];
         }[];
       };
+      school_earnings_totals: {
+        Args: { p_school_id: string };
+        Returns: {
+          last_month_kes: number;
+          last_month_learners: number;
+          this_month_kes: number;
+          this_month_learners: number;
+        }[];
+      };
       school_enrol_self_joined: {
         Args: { p_link_id: string };
         Returns: undefined;
@@ -4496,6 +4506,10 @@ export type Database = {
       school_set_pass_price: {
         Args: { p_price_kes: number; p_school_id: string };
         Returns: undefined;
+      };
+      school_statement: {
+        Args: { p_month: string; p_school_id: string };
+        Returns: Json;
       };
       school_student_detail: {
         Args: { p_link_id: string; p_school_id: string };

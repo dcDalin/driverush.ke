@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(185);
+select plan(186);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -34,7 +34,7 @@ insert into probed values
   ('school_update_profile'), ('school_update_branch_details'),
   ('admin_livery_draft_get'), ('admin_publish_livery'), ('admin_retire_livery'),
   ('admin_set_sponsorship'), ('admin_end_sponsorship'),
-  ('start_pass_checkout'), ('school_pass_info'), ('school_set_pass_price'), ('school_earnings'),
+  ('start_pass_checkout'), ('school_pass_info'), ('school_set_pass_price'), ('school_earnings'), ('school_earnings_totals'),
   ('admin_set_school_payments'), ('my_pass_offers'),
   ('admin_set_school_deal'), ('admin_mark_deal_notified'), ('school_acknowledge_deal'),
   ('admin_hand_over_school'), ('admin_list_schools'), ('admin_school_counts'),
@@ -271,6 +271,8 @@ select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select count(*) fro
   'a learner cannot read a school''s earnings');
 select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select count(*) from public.school_earnings(%L)', pg_temp.w('school_a'))), '42501',
   'another school''s owner cannot read them');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select count(*) from public.school_earnings_totals(%L)', pg_temp.w('school_a'))), '42501',
+  'nor a learner a school''s earnings totals');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format($$select public.admin_set_school_payments(%L, 'TESTA', 'ACCT_x', null, null, true)$$, pg_temp.w('school_a'))), '42501',
   'a school owner cannot set up their own payments (bank details are staff-only)');
 select is(tests.sqlstate_as(pg_temp.w('staff'), format($$select public.admin_set_school_payments(%L, 'TESTA', 'ACCT_x', 'Bank ••1', 'Test School', true)$$, pg_temp.w('school_a'))), '42501',
