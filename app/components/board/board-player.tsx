@@ -1218,13 +1218,14 @@ export function BoardGame() {
         />
       )}
 
-      {/* While the table loads, under the loader: the school sponsoring the board. */}
+      {/* While the table loads, top centre and clear of the corner buttons
+          and the level's panel: the school sponsoring the board. */}
       {!unsupported && !painted && (
         <SponsorCredit
           sponsor={sponsor}
           lead="Board by"
           place="loader"
-          className="pointer-events-auto absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-30 mx-auto w-fit max-w-[calc(100%-2rem)] rounded-2xl border border-line bg-surface px-3 py-2 text-ink"
+          className="pointer-events-auto absolute inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-30 mx-auto w-fit max-w-[calc(100%-8rem)] rounded-2xl border border-line bg-surface px-3 py-2 text-ink sm:top-5"
         />
       )}
 
