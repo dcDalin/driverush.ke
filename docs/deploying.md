@@ -6,6 +6,11 @@ https://driverush.ke: one Supabase project and Vercel's Production. The
 native integrations do the deploys; there is no CI and no staging. The
 first-time list is [launch-checklist.md](launch-checklist.md).
 
+`main` is also the only branch kept (owner, 2026-12-09): work is committed
+on `main` and pushed to `main`, small fixes straight there. There is no
+`staging` branch. A bigger piece of work may branch off `main`; it merges
+back into `main` and the branch is deleted, here and on GitHub.
+
 | What         | Where                                                              |
 | ------------ | ------------------------------------------------------------------ |
 | The site     | Vercel project `driverush-ke`, Production, built from `main`       |
