@@ -9,6 +9,13 @@
 :root {
   --lt-board-h: min(16rem, 38dvh);
 }
+/* A tall phone (an iPhone 15 Pro Max, 430 x 932) has the room: the table
+   grows to the column's width rather than leave the room under the step. */
+@media (min-height: 820px) {
+  :root {
+    --lt-board-h: min(19rem, 38dvh);
+  }
+}
 @media (max-height: 740px) {
   :root {
     --lt-board-h: min(13rem, 31dvh);
@@ -26,6 +33,11 @@
  */
 .board-look {
   --lt-board-h: min(13rem, 30dvh);
+}
+@media (min-height: 820px) {
+  .board-look {
+    --lt-board-h: min(15rem, 30dvh);
+  }
 }
 @media (max-height: 740px) {
   .board-look {

@@ -66,14 +66,17 @@ export function BoardSheet({
   }, []);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-8">
+    // On a phone the popup is a sheet: edge to edge and down to the bottom of
+    // the glass, the home bar's room inside it, so no strip of table shows
+    // under it on a tall phone. From `sm` up it is a card clear of the edges.
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center sm:px-3 sm:pb-8">
       <div
         {...props}
         ref={card}
         className={cn(
           // Every popup in the game is one card, as a lesson's: the page's
           // surface on its paper lip, light or dark with the site.
-          "dr-sheet pointer-events-auto flex max-h-[62dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-line bg-surface text-ink shadow-[0_4px_0_0_var(--color-paper-lip)]",
+          "dr-sheet pointer-events-auto flex max-h-[62dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] text-ink sm:max-w-md sm:rounded-3xl sm:border sm:pb-0 sm:shadow-[0_4px_0_0_var(--color-paper-lip)]",
           className,
         )}
       >
