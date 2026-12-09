@@ -3,8 +3,8 @@
  * goes from a product page to sign up, confirms the email with a code,
  * answers /welcome (name, username, public), and lands on the page they
  * wanted; signs out; signs back in with the password; forgets it and sets a
- * new one with a code. Google's button sends the browser to Google with
- * our callback (the real round trip needs a person).
+ * new one with a code. Google's button sends the browser straight to Google
+ * with our own callback (the real round trip needs a person).
  */
 import {
   accountButton,
@@ -110,16 +110,18 @@ test("an email that already has an account is told so", async ({ page }) => {
 
 test("Google's button sends the browser to Google with our callback", async ({
   page,
+  baseURL,
 }) => {
   await page.goto("/sign-in?next=%2Flearn");
   await ready(page);
   const leaving = page.waitForRequest((r) =>
-    /\/authorize\?provider=google/.test(r.url()),
+    r.url().startsWith("https://accounts.google.com/o/oauth2/v2/auth"),
   );
   await page.getByRole("button", { name: "Continue with Google" }).click();
-  const request = await leaving;
-  const url = new URL(request.url());
-  expect(url.searchParams.get("redirect_to")).toMatch(
-    /\/auth\/callback\?next=%2Flearn/,
+  const url = new URL((await leaving).url());
+  // Google names the callback's site on its page: ours, never Supabase's.
+  expect(url.searchParams.get("redirect_uri")).toBe(
+    `${new URL(baseURL!).origin}/auth/callback`,
   );
+  expect(url.searchParams.get("code_challenge_method")).toBe("S256");
 });

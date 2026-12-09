@@ -140,8 +140,6 @@ if (missingSupabase.length)
 const records = Object.entries({
   ...settings,
   NOTIFICATION_EMAILS_SECRET: generated.NOTIFICATION_EMAILS_SECRET,
-  GOOGLE_OAUTH_CLIENT_ID: given.GOOGLE_OAUTH_CLIENT_ID,
-  GOOGLE_OAUTH_SECRET: given.GOOGLE_OAUTH_SECRET,
 })
   .filter(
     ([key]) =>

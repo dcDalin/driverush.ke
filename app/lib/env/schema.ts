@@ -63,6 +63,19 @@ export const serverEnvSchema = z
     SUPABASE_PUBLISHABLE_KEY: required("SUPABASE_PUBLISHABLE_KEY"),
     SUPABASE_SECRET_KEY: required("SUPABASE_SECRET_KEY"),
 
+    // ── Google sign-in ────────────────────────────────────────────────
+    // The site runs Google's round trip itself (owner, 2026-12-09:
+    // `lib/auth/google.server.ts`), so Google's page names driverush.ke,
+    // not the Supabase project. The one "DriveRush" client, the same pair
+    // Supabase Auth checks the ID token against.
+    GOOGLE_OAUTH_CLIENT_ID: z
+      .string({ error: "GOOGLE_OAUTH_CLIENT_ID is required" })
+      .regex(
+        /^[\w-]+\.apps\.googleusercontent\.com$/,
+        "GOOGLE_OAUTH_CLIENT_ID must be a Google client id (….apps.googleusercontent.com)",
+      ),
+    GOOGLE_OAUTH_SECRET: required("GOOGLE_OAUTH_SECRET"),
+
     // ── Forms and cookies ─────────────────────────────────────────────
     SESSION_SECRET: secret("SESSION_SECRET"),
     HONEYPOT_SECRET: secret("HONEYPOT_SECRET"),

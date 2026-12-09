@@ -62,9 +62,9 @@ export const GENERATED_KEYS = Object.keys(GENERATED) as GeneratedKey[];
 
 /**
  * What the owner gives once, asked for by setup and then kept in Vercel's
- * Production settings (`secret`: typed hidden). Google's pair is for
- * Supabase Auth, not the site; it is kept in Vercel all the same, so it is
- * never asked twice.
+ * Production settings (`secret`: typed hidden). Google's pair is read
+ * by the site (it runs Google's round trip itself) and by Supabase Auth
+ * (which checks the ID token against it).
  */
 export const GIVEN = {
   /**
@@ -131,6 +131,8 @@ export function siteSettings(
     SUPABASE_URL: supabase.url,
     SUPABASE_PUBLISHABLE_KEY: supabase.publishableKey,
     SUPABASE_SECRET_KEY: supabase.secretKey,
+    GOOGLE_OAUTH_CLIENT_ID: given.GOOGLE_OAUTH_CLIENT_ID,
+    GOOGLE_OAUTH_SECRET: given.GOOGLE_OAUTH_SECRET,
     SESSION_SECRET: generated.SESSION_SECRET,
     HONEYPOT_SECRET: generated.HONEYPOT_SECRET,
     PAYSTACK_SECRET_KEY: given.PAYSTACK_SECRET_KEY,

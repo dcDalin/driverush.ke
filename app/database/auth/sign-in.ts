@@ -151,28 +151,20 @@ export async function signInWithPassword(
 }
 
 /**
- * Google's address to send the browser to, started on the server (PKCE: the
- * code's verifier rides in a cookie the server client sets). Google sends
- * them back to `redirectTo` (`/auth/callback`), which swaps the code.
+ * Google's return trip: the ID token the server got from Google for the
+ * code (`lib/auth/google.server.ts`) becomes a session. Supabase Auth checks
+ * the token is Google's, for our client, and carries this trip's nonce.
  */
-export async function googleSignInUrl(
+export async function signInWithGoogleToken(
   supabase: TypedSupabaseClient,
-  redirectTo: string,
-): Promise<Result<string>> {
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo, skipBrowserRedirect: true },
-  });
-  if (error) return settle(error) as Result<never>;
-  return data.url ? ok(data.url) : fail(signInErrorMessage(null));
-}
-
-/** Google's return trip: the code in the address becomes a session. */
-export async function exchangeSignInCode(
-  supabase: TypedSupabaseClient,
-  code: string,
+  google: { idToken: string; accessToken?: string; nonce: string },
 ) {
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { error } = await supabase.auth.signInWithIdToken({
+    provider: "google",
+    token: google.idToken,
+    access_token: google.accessToken,
+    nonce: google.nonce,
+  });
   return settle(error);
 }
 

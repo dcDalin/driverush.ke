@@ -77,14 +77,25 @@ the browser's Supabase client reads the new session.
 | `/forgot-password`  | Emails a code; says the same whether or not the email has an account                        |
 | `/reset-password`   | The code and the new password in one step, then a password sign-in (staff keep their roles) |
 | `/sign-in/two-step` | Staff only: the authenticator's 6-digit code, set up first time with a QR code              |
-| `/auth/google`      | Starts Google's round trip on the server (PKCE)                                             |
-| `/auth/callback`    | Swaps Google's code for a session on the server, then `next`                                |
+| `/auth/google`      | Starts Google's round trip on the server (state, nonce, PKCE)                               |
+| `/auth/callback`    | Swaps Google's code for an ID token, and that for a session, then `next`                    |
 | `/sign-out`         | Ends the session, then `/`; the phone's progress and saved pages are cleared                |
 | `/welcome`          | Onboarding: name, username, public or private                                               |
 
 The address a code went to rides between pages in a signed, httpOnly cookie
 (`dr_pending_email`, an hour; `app/lib/auth/auth-flow.server.ts`), never the
 URL. `next` is always made safe (`safe-next.ts`).
+
+Google's round trip is the site's own (owner, 2026-12-09;
+`app/lib/auth/google.server.ts`): the browser goes to Google and comes back
+to `/auth/callback` on our address, so Google's page says "to continue to
+driverush.ke", not the Supabase project's address. The trip's state, nonce,
+PKCE verifier and `next` ride in a signed, httpOnly cookie (`dr_google`, ten
+minutes, one try). The server swaps the code for Google's ID token with
+`GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_SECRET`, and Supabase Auth makes
+the session from it (`signInWithGoogleToken`; the same `oauth` session as
+before, so staff roles count). The Google client needs
+`<origin>/auth/callback` as a redirect URI for every origin that signs in.
 
 ## Two-step sign-in for staff (owner, 2026-12-06)
 

@@ -6,8 +6,8 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { newGoogleTrip } from "~/lib/auth/google.server";
 import { safeNext } from "~/lib/auth/safe-next";
-import { callbackUrl as googleCallback } from "~/lib/auth/sign-in";
 import { forgetServerEnv } from "~/lib/env/env.server";
 import { isDevWriteEnabled as signs3dWrites } from "~/lib/road-signs-3d-data.server";
 import { isDevWriteEnabled as pelicanWrites } from "~/lib/road-signs-data.server";
@@ -60,9 +60,7 @@ describe("where sign-in sends you next", () => {
   ];
   it.each(evil)("never leaves the site for %j", (next) => {
     expect(safeNext(next)).toBe("/");
-    expect(googleCallback("https://driverush.ke", next ?? "")).toBe(
-      "https://driverush.ke/auth/callback?next=%2F",
-    );
+    expect(newGoogleTrip(next ?? "").next).toBe("/");
   });
 
   it("keeps a path on the site", () => {

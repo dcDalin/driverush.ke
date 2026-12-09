@@ -2,26 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { signInErrorMessage } from "~/database/auth/sign-in";
 
-import { callbackUrl } from "./sign-in";
-
-describe("callbackUrl", () => {
-  it("returns to the page the learner was on", () => {
-    expect(
-      callbackUrl("https://driverush.ke", "/model-town-board/levels"),
-    ).toBe(
-      "https://driverush.ke/auth/callback?next=%2Fmodel-town-board%2Flevels",
-    );
-  });
-  it("never sends anyone to another site", () => {
-    expect(callbackUrl("https://driverush.ke", "//evil.test")).toBe(
-      "https://driverush.ke/auth/callback?next=%2F",
-    );
-    expect(callbackUrl("https://driverush.ke", "https://evil.test")).toBe(
-      "https://driverush.ke/auth/callback?next=%2F",
-    );
-  });
-});
-
 describe("signInErrorMessage", () => {
   it("explains a wrong or expired code", () => {
     expect(

@@ -12,6 +12,8 @@ export const TEST_ENV = {
   SUPABASE_URL: "http://127.0.0.1:54721",
   SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_only",
   SUPABASE_SECRET_KEY: "sb_secret_test_only",
+  GOOGLE_OAUTH_CLIENT_ID: "test-only.apps.googleusercontent.com",
+  GOOGLE_OAUTH_SECRET: "GOCSPX-test-only",
   SESSION_SECRET: "test-session-secret-0123456789abcdef",
   HONEYPOT_SECRET: "test-honeypot-secret-0123456789abcdef",
   // Payments on the stand-in Paystack (e2e/support/fake-paystack.ts), as in

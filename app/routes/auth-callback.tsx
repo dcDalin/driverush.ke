@@ -1,16 +1,22 @@
 /**
  * Where Google sends a learner back after they sign in (`/auth/callback`).
- * The loader swaps the code in the address for a session on the server
- * (the verifier is in the cookie `/auth/google` set), then the whole page
- * loads again at `next`; the wall sends a new account to /welcome first.
+ * The loader checks the trip is the one `/auth/google` started (its signed
+ * cookie), swaps the code for Google's ID token and that for a session, then
+ * the whole page loads again at the trip's `next`; the wall sends a new
+ * account to /welcome first.
  * A refused or broken return shows why, with a way back.
  */
 import { data, Link, redirectDocument } from "react-router";
 
 import { AuthFrame } from "~/components/account/auth-frame";
 import { Button } from "~/components/ui/button";
-import { exchangeSignInCode } from "~/database/auth/sign-in";
+import { signInWithGoogleToken } from "~/database/auth/sign-in";
 import { nextAfterSignIn } from "~/lib/auth/auth-flow.server";
+import {
+  exchangeGoogleCode,
+  forgetGoogleTrip,
+  readGoogleTrip,
+} from "~/lib/auth/google.server";
 import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient } from "~/lib/auth/require.server";
 
@@ -26,28 +32,29 @@ export function meta() {
   ];
 }
 
+const NOT_FINISHED = "Google did not finish signing you in.";
+
 export async function loader({ request, url }: Route.LoaderArgs) {
   const { supabase, headers } = await getRequestClient(request);
-  const next = url.searchParams.get("next");
   const code = url.searchParams.get("code");
-  const refused =
-    url.searchParams.get("error_description") ?? url.searchParams.get("error");
-  if (code && !refused) {
-    const result = await exchangeSignInCode(supabase, code);
-    if (!result.error)
-      throw redirectDocument(await nextAfterSignIn(supabase, next), {
-        headers,
-      });
+  const refused = url.searchParams.get("error");
+  const trip = await readGoogleTrip(request);
+  // One try per trip: the cookie goes whatever happens next.
+  await forgetGoogleTrip(headers);
+  if (refused) return data({ failure: NOT_FINISHED }, { headers });
+  if (!code || !trip || url.searchParams.get("state") !== trip.state)
+    return data({ failure: "That sign-in link is not complete." }, { headers });
+  const tokens = await exchangeGoogleCode(code, trip, url.origin);
+  if (!tokens) return data({ failure: NOT_FINISHED }, { headers });
+  const result = await signInWithGoogleToken(supabase, {
+    ...tokens,
+    nonce: trip.nonce,
+  });
+  if (result.error !== null)
     return data({ failure: result.error }, { headers });
-  }
-  return data(
-    {
-      failure: refused
-        ? "Google did not finish signing you in."
-        : "That sign-in link is not complete.",
-    },
-    { headers },
-  );
+  throw redirectDocument(await nextAfterSignIn(supabase, trip.next), {
+    headers,
+  });
 }
 
 export default function AuthCallback({ loaderData }: Route.ComponentProps) {

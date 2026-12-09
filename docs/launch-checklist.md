@@ -63,9 +63,12 @@ Production (owner, 2026-12-08). Tick a box by editing this file on GitHub
 - [ ] **Google Cloud**, project `driverush`, Google Auth Platform, Clients,
       "DriveRush" (one client for driverush.ke and the local stack):
       origins `https://driverush.ke` and `http://localhost:5730`, redirect
-      URIs `https://uknkeasnhufgbpmxpcss.supabase.co/auth/v1/callback` and
-      `http://127.0.0.1:54721/auth/v1/callback`. Then Audience, Publish
-      app.
+      URIs `https://driverush.ke/auth/callback` (the site runs Google's
+      round trip itself, so Google says "to continue to driverush.ke"),
+      `http://localhost:5730/auth/callback` and
+      `http://localhost:5731/auth/callback`. Branding: app name
+      "DriveRush", home page `https://driverush.ke`, authorised domain
+      `driverush.ke`. Then Audience, Publish app.
 - [ ] **Resend**: `driverush.ke` Verified.
 - [ ] **DriveRush's own Paystack business** (2142058), once approved:
       delete `PAYSTACK_SECRET_KEY` in Vercel, run

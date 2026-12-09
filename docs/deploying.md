@@ -218,8 +218,8 @@ Then:
 3. `npm run setup:production`: project secrets, Realtime, the catalog, the
    Vault and the jobs.
 4. Push `main`: Auth settings, the Edge Function and the buckets.
-5. Google's client (Google Cloud `driverush`): the new project's
-   `https://<new-ref>.supabase.co/auth/v1/callback` as a redirect URI.
+5. Google's client (Google Cloud `driverush`): nothing to change, its
+   redirect URI is the site's own `https://driverush.ke/auth/callback`.
 6. Upload the liveries again; ask school owners for their logos.
 
 To get back a few rows instead (a mistaken delete), restore into a
