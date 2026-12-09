@@ -336,6 +336,9 @@ export default function AccountSettings({ loaderData }: Route.ComponentProps) {
             <Button asChild variant="paper" size="sm" className="rounded-full">
               <Link to="/privacy">Privacy</Link>
             </Button>
+            <Button asChild variant="paper" size="sm" className="rounded-full">
+              <Link to="/terms">Terms</Link>
+            </Button>
           </div>
           <Form method="post" action="/sign-out" reloadDocument>
             <Button

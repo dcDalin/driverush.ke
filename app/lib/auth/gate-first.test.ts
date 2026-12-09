@@ -164,6 +164,7 @@ describe("the sign-in wall (owner, 2026-12-04)", async () => {
     "/blogs/:slug",
     "/about",
     "/privacy",
+    "/terms",
     "/s",
     "/i/:code",
     "/sign-in",

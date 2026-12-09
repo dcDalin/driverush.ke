@@ -36,6 +36,7 @@ const OPEN = [
   "/ntsa-test",
   "/blogs",
   "/privacy",
+  "/terms",
 ];
 
 test("a visitor is sent to sign in from every product page, and back after", async ({

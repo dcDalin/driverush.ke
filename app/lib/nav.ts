@@ -112,6 +112,7 @@ export function activeTab(pathname: string): SiteTabId | null {
       "/blogs",
       "/about",
       "/privacy",
+      "/terms",
       "/credits",
     ].some((href) => isNavLinkActive(href, path, ""))
   ) {

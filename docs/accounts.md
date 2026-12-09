@@ -28,7 +28,7 @@ username and privacy.
 
 | Behind the wall                                       | Public                                                                                 |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `/home`, `/learn`, `/theory` and its lessons          | `/` (the landing page), `/about`, `/privacy`, `/credits`                               |
+| `/home`, `/learn`, `/theory` and its lessons          | `/` (the landing page), `/about`, `/privacy`, `/terms`, `/credits`                     |
 | `/model-town-board/play`, `/levels`, `/learn/:lesson` | `/model-town-board` and its guides                                                     |
 | `/road-signs/pelican`, `/road-signs/3d`               | `/road-signs`, its class pages and every sign's page                                   |
 | `/leaderboard`, `/pass`, `/account/*`, `/school`      | `/guides`, `/ntsa-test`, `/driving-schools-kenya`, `/blogs`, `/derevaprep-alternative` |

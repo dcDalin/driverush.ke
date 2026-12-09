@@ -54,6 +54,7 @@ export default [
     route("derevaprep-alternative", "routes/derevaprep-alternative.tsx"),
     route("about", "routes/about.tsx"),
     route("privacy", "routes/privacy.tsx"),
+    route("terms", "routes/terms.tsx"),
     route("credits", "routes/credits.tsx"),
     // The ads' landing (owner, 2026-12-06): public, prerendered, not indexed.
     route("start", "routes/start.tsx"),

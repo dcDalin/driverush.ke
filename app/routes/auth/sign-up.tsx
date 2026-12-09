@@ -140,6 +140,17 @@ export default function SignUp({ loaderData }: Route.ComponentProps) {
           {failure && <FieldError>{failure}</FieldError>}
         </fetcher.Form>
       </ServerFormProvider>
+      <p className="m-0 text-center text-[13px] leading-relaxed text-pretty text-ink-3">
+        By making an account you agree to our{" "}
+        <Link to="/terms" className="underline underline-offset-4">
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link to="/privacy" className="underline underline-offset-4">
+          Privacy
+        </Link>
+        .
+      </p>
     </AuthFrame>
   );
 }

@@ -121,6 +121,7 @@ export function SiteFooter() {
               { label: "About", href: "/about" },
               { label: "How we compare", href: "/derevaprep-alternative" },
               { label: "Privacy", href: "/privacy" },
+              { label: "Terms", href: "/terms" },
               { label: "Credits", href: "/credits" },
             ]}
           />

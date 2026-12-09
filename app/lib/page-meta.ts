@@ -122,6 +122,7 @@ const ROUTES: Record<string, Entry> = {
   },
   "routes/about": { group: "Info", path: "/about" },
   "routes/privacy": { group: "Info", path: "/privacy" },
+  "routes/terms": { group: "Info", path: "/terms" },
   "routes/credits": { group: "Info", path: "/credits" },
   "routes/start": { group: "Info", path: "/start" },
   "routes/blogs": { group: "Blog", path: "/blogs" },

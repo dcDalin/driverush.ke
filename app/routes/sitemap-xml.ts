@@ -81,6 +81,7 @@ const STATIC_PAGES: Entry[] = [
   page("/derevaprep-alternative", "0.5"),
   page("/about", "0.4", "yearly"),
   page("/privacy", "0.2", "yearly"),
+  page("/terms", "0.2", "yearly"),
 ];
 
 /**
