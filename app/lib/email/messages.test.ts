@@ -29,6 +29,18 @@ describe("email messages", () => {
     expect(m.html).toContain('href="https://driverush.ke/school"');
   });
 
+  it("welcomes a new owner with the guides for schools", () => {
+    const m = welcomeOwnerEmail({
+      fullName: "Wanjiru Kamau",
+      school: "Heltz",
+      schoolId: "s1",
+      origin: "https://driverush.ke",
+    });
+    expect(m.html).toContain('href="https://driverush.ke/help"');
+    expect(m.html).toContain("Help for schools");
+    expect(m.text).toContain("Step-by-step guides: https://driverush.ke/help");
+  });
+
   it("points a new owner at the help centre for schools", () => {
     const m = ownerEmail({ school: "Heltz", origin: "https://driverush.ke" });
     expect(m.html).toContain('href="https://driverush.ke/help"');

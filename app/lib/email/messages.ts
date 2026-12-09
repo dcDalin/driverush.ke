@@ -489,8 +489,10 @@ export function welcomeOwnerEmail({
     help: {
       heading: "Need a hand setting up? We will walk you through it.",
       lines: [
-        "Call us and we can set your school up together, step by step. We are a small team in Kenya and we answer every message, about anything.",
+        "Our guides walk you through every page of your dashboard. Or call us and we can set your school up together, step by step. We are a small team in Kenya and we answer every message, about anything.",
       ],
+      // The help centre (owner, 2026-12-09): schools unblock themselves.
+      guides: { label: "Help for schools", href: `${origin}${HELP_PATH}` },
     },
     footer: `You get this once, because you joined ${school} on DriveRush as its owner.`,
   });

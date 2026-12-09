@@ -35,8 +35,15 @@ export type WelcomeProps = {
   /** A price box ("The full course, one month": KES 1,200, was ...). */
   price?: { label: string; value: string; note: string };
   button: { label: string; href: string };
-  /** The help card: its heading and a line or two. */
-  help: { heading: string; lines: string[] };
+  /**
+   * The help card: its heading, a line or two, and optionally a link to
+   * guides (the help centre for schools) above the phone and email.
+   */
+  help: {
+    heading: string;
+    lines: string[];
+    guides?: { label: string; href: string };
+  };
   contact: WelcomeContact;
   /**
    * The learner's own invite link and what it earns (`docs/invites.md`),
@@ -87,6 +94,9 @@ export function welcomeText(
       : []),
     props.help.heading,
     ...props.help.lines,
+    ...(props.help.guides
+      ? [`Step-by-step guides: ${props.help.guides.href}`]
+      : []),
     `Call us: ${contact.phoneDisplay}`,
     `Email: ${contact.email}`,
     "",
@@ -400,6 +410,18 @@ export function WelcomeEmail(props: WelcomeProps) {
           </Text>
         ))}
         <Text style={{ ...body, fontSize: 14, lineHeight: "22px" }}>
+          {props.help.guides ? (
+            <>
+              Step-by-step guides:{" "}
+              <Link
+                href={props.help.guides.href}
+                style={{ color: EMAIL.rush, fontWeight: 700 }}
+              >
+                {props.help.guides.label}
+              </Link>
+              <br />
+            </>
+          ) : null}
           Call us:{" "}
           <Link
             href={`tel:${contact.phone}`}
