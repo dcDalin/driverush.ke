@@ -37,9 +37,16 @@ export type SignedInContext = SignedIn & { profile: MyProfile };
 
 const signedInContext = createContext<SignedInContext | null>(null);
 
-/** The page someone asked for, as a `next` (the clean address, no `.data`). */
+/**
+ * The page someone asked for, as a `next`: the clean address, without the
+ * `.data` (taken off by the caller) or the router's own `_routes` (a data
+ * request names the routes it wants), so sign-in returns to the page itself.
+ */
 export function nextFrom(url: URL) {
-  return safeNext(`${url.pathname}${url.search}`);
+  const search = new URLSearchParams(url.search);
+  search.delete("_routes");
+  const query = search.toString();
+  return safeNext(`${url.pathname}${query ? `?${query}` : ""}`);
 }
 
 /**

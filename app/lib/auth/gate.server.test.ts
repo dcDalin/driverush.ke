@@ -14,7 +14,7 @@ vi.mock("~/database/auth/sign-in", () => ({ signOut }));
 vi.mock("~/database/profiles/profile", () => ({ getMyProfile }));
 vi.mock("~/lib/auth/require.server", () => ({ getRequestClient }));
 
-const { readSignedIn } = await import("./gate.server");
+const { nextFrom, readSignedIn } = await import("./gate.server");
 
 const signedIn = {
   supabase: {},
@@ -51,5 +51,19 @@ describe("readSignedIn", () => {
     const url = new URL("http://localhost/home");
     await readSignedIn(new Request(url), url);
     expect(signOut).not.toHaveBeenCalled();
+  });
+});
+
+describe("nextFrom", () => {
+  it("returns to the page, not the router's data request", () => {
+    // A client move to /pass asks /pass.data?_routes=…; the middleware has
+    // already taken off the `.data`.
+    const url = new URL(
+      "https://driverush.ke/pass?_routes=signed-in-site%2Croutes%2Fpass",
+    );
+    expect(nextFrom(url)).toBe("/pass");
+    expect(
+      nextFrom(new URL("https://driverush.ke/pass?invite=abc&_routes=x")),
+    ).toBe("/pass?invite=abc");
   });
 });
