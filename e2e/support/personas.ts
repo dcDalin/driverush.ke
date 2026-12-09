@@ -10,7 +10,8 @@
  *     sends a bank, staff approve it, the owner's page updates.
  *   - `db`: the local stack with the service role, only to look at what a
  *     step did or to move time (a month's end), never to do a person's step.
- *   - `runNightly()`: the nightly job, called the way Vercel Cron calls it.
+ *   - `runPaymentJobs(task)`: a payment job now, as pg_cron asks the Edge
+ *     Function `payments` for it (reconcile, or the daily payouts).
  *   - `payout()`: the fake Paystack pays out what it holds.
  *
  * Everything a test makes is named for the clean-up (`test/support/leftovers.ts`):
@@ -23,6 +24,12 @@ import type {
   Page,
 } from "@playwright/test";
 
+import {
+  type DailyResult,
+  type JobsRequest,
+  JobsResult,
+  type ReconcileResult,
+} from "../../supabase/functions/_shared/contracts/payments.ts";
 import { PERSONAS_ENV } from "./env";
 import { signInWithPassword } from "./flows";
 import { test as base } from "./teach";
@@ -72,12 +79,27 @@ export function forgetSession(email: string) {
 export const PERSONAS_BASE = PERSONAS_ENV.APP_ORIGIN;
 const FAKE = PERSONAS_ENV.PAYSTACK_API_BASE;
 
-export async function runNightly() {
-  const res = await fetch(`${PERSONAS_BASE}/api/cron/nightly`, {
-    headers: { Authorization: `Bearer ${PERSONAS_ENV.CRON_SECRET}` },
+/**
+ * Runs a payment job now, as the database's jobs do (pg_cron, then the Edge
+ * Function `payments`), so a spec need not wait for the schedule. The
+ * secret is the local stack's (supabase/functions/.env); the function asks
+ * the stand-in Paystack on 5738.
+ */
+export function runPaymentJobs(task: "daily"): Promise<DailyResult>;
+export function runPaymentJobs(task: "reconcile"): Promise<ReconcileResult>;
+export async function runPaymentJobs(
+  task: JobsRequest["task"],
+): Promise<JobsResult> {
+  const res = await fetch(`${localStack().url}/functions/v1/payments/jobs`, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer local-payment-jobs-secret",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ task } satisfies JobsRequest),
   });
-  if (!res.ok) throw new Error(`The nightly job answered ${res.status}`);
-  return (await res.json()) as Record<string, unknown>;
+  if (!res.ok) throw new Error(`The payments function answered ${res.status}`);
+  return JobsResult.parse(await res.json());
 }
 
 /**

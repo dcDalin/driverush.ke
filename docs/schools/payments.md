@@ -264,10 +264,12 @@ learner ──pays──▶ Paystack checkout (M-PESA or card)
  DriveRush's bank              the school's bank
 ```
 
-Each night `/api/cron/nightly` (Vercel Cron, `CRON_SECRET`) earns what
-every running pass used that day and imports Paystack's payouts. That is
-all it does: a pass that ends needs no job (its track turns read-only by
-itself).
+Supabase's jobs (pg_cron, owner 2026-12-09) ask Paystack again about a
+payment still pending (the Edge Function `payments`, from half an hour
+after its checkout), import Paystack's payouts each day and earn what every
+running pass used that day (plain SQL). That is all they do: a pass that
+ends needs no job (its track turns read-only by itself). The schedule is in
+[deploying](../deploying.md), The scheduled jobs.
 
 ## The books (owner, 2026-11-28)
 
@@ -325,7 +327,8 @@ Where to read them:
 
 ### Payouts
 
-Paystack sends no webhook for payouts, so the nightly job asks
+Paystack sends no webhook for payouts, so the daily payouts job (the
+`payments` function's `/jobs`, `payment-daily` at 02:40 UTC) asks
 `GET /settlement` for DriveRush (`subaccount=none`) and each school's
 subaccount over the last 7 days, and `GET /settlement/:id/transactions` for
 the references each one paid. Paystack's docs do not say whether settlement
@@ -445,12 +448,13 @@ Every setting below is kept in Vercel's Production and written by
    - `RESEND_API_KEY` and `EMAIL_FROM`, and `EMAIL_TOKEN_SECRET` (the same
      value the notification emails' Edge Function signs with). Setup gives
      the Edge Function its own copies.
-3. **The site and the nightly job.**
+3. **The site and the jobs.**
    - `APP_ORIGIN=https://driverush.ke`: every link in an email and
      Paystack's return address use it, never the request's Host. It is
      required everywhere (`app/lib/env/schema.ts`).
-   - `CRON_SECRET` (16+ characters): Vercel Cron sends it to
-     `/api/cron/nightly` (`vercel.json`, 03:00 UTC = 06:00 in Nairobi).
+   - The `payments` function's `PAYSTACK_SECRET_KEY` and
+     `PAYMENT_JOBS_SECRET`, and the latter in Vault for pg_cron: setup sets
+     all three.
 4. **No launch switch** (owner, 2026-12-03). The paywall is on wherever
    accounts are; locked levels and lessons send learners to `/pass`.
 5. **A first real run on driverush.ke** (owner, 2026-12-08: payments are

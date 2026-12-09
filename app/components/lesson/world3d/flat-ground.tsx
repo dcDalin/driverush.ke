@@ -13,10 +13,11 @@
  *
  * Grass runs on to the horizon beyond everything.
  */
-import { useTexture } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
+
+import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
 
 import { along, hashOf, wearPaint, weatherTar } from "./road-wear";
 import { GroundPatches } from "./verge-life";
@@ -82,33 +83,41 @@ const isRect = (s: Shape): s is Rect => "w" in s;
 /** One surface's texture set, tiled by the metre in world space. */
 function useSurfaceMaps() {
   const names = GROUND_NAMES;
-  const urls = names.flatMap((n) => {
-    const t = TEXTURES[n];
-    return t.normal ? [t.colour, t.normal] : [t.colour];
-  });
-  const loaded = useTexture(urls);
+  // The sturdy loader's cache, which the warm-up fills (`warm.ts`): the
+  // colours as colours, the normals kept linear. Tiled on clones (a clone
+  // shares the picture on the GPU), so the cached ones stay as loaded.
+  const colours = useSturdyTexture(names.map((n) => TEXTURES[n].colour));
+  const normals = useSturdyTexture(
+    names.flatMap((n) => TEXTURES[n].normal ?? []),
+    { data: true },
+  );
   const gl = useThree((s) => s.gl);
   return React.useMemo(() => {
     const out = {} as Record<
       GroundName,
       { map: THREE.Texture; normalMap: THREE.Texture | null; metres: number }
     >;
-    let i = 0;
-    for (const n of names) {
-      const t = TEXTURES[n];
-      const map = loaded[i++]!;
-      const normal = t.normal ? loaded[i++]! : null;
-      for (const tex of [map, normal]) {
-        if (!tex) continue;
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-        tex.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
-      }
-      map.colorSpace = THREE.SRGBColorSpace;
-      out[n] = { map, normalMap: normal, metres: t.metres };
-    }
+    const anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
+    const tiled = (tex: THREE.Texture) => {
+      const c = tex.clone();
+      c.wrapS = c.wrapT = THREE.RepeatWrapping;
+      c.anisotropy = anisotropy;
+      c.needsUpdate = true;
+      return c;
+    };
+    let n = 0;
+    names.forEach((name, i) => {
+      const t = TEXTURES[name];
+      const normal = t.normal ? normals[n++]! : null;
+      out[name] = {
+        map: tiled(colours[i]!),
+        normalMap: normal ? tiled(normal) : null,
+        metres: t.metres,
+      };
+    });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, gl]);
+  }, [colours, normals, gl]);
 }
 
 /** A flat shape's geometry, in metres, with UVs of one per `metres`. */

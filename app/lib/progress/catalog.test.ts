@@ -28,7 +28,9 @@ const committed = JSON.parse(
   ),
 ) as Catalog;
 
-describe("the course catalog", () => {
+// Whole-course checks: a second or two alone, longer on a busy machine
+// (a pre-push beside other test runs). 30 s, as the database suites.
+describe("the course catalog", { timeout: 30_000 }, () => {
   it("matches the code (run `npm run catalog:build` and commit when this fails)", () => {
     expect(buildCatalog(committed, "2026-11-30")).toEqual(committed);
   });
@@ -106,7 +108,9 @@ describe("the course catalog", () => {
   });
 });
 
-describe("buildCatalog when the course changes", () => {
+// Whole-course checks: a second or two alone, longer on a busy machine
+// (a pre-push beside other test runs). 30 s, as the database suites.
+describe("buildCatalog when the course changes", { timeout: 30_000 }, () => {
   it("bumps a level's revision only when what it asks changes", () => {
     const level = committed.levels.find((l) => l.kind === "drive")!;
     const changed: Catalog = {

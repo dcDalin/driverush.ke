@@ -19,7 +19,7 @@ export async function readSignedPaystackEvent(
   request: Request,
 ): Promise<SignedEvent> {
   const raw = await request.text();
-  const check = verifySignature(
+  const check = await verifySignature(
     raw,
     request.headers,
     getPaystackEnv().secretKey,

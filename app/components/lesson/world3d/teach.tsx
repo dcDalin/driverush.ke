@@ -166,11 +166,19 @@ export function SceneCaption({
 }) {
   const box = React.useRef<HTMLDivElement>(null);
   const reached = useReached();
+  // Watched each frame only while the scene is active: an inactive one is
+  // hidden once and costs nothing after.
   React.useEffect(() => {
+    if (!active) {
+      if (box.current) box.current.style.opacity = "0";
+      return;
+    }
     let frame = 0;
+    let was = "";
     const tick = () => {
-      const on = active && reached(clock.now(), shown);
-      if (box.current) box.current.style.opacity = on ? "1" : "0";
+      const opacity = reached(clock.now(), shown) ? "1" : "0";
+      if (box.current && opacity !== was) box.current.style.opacity = opacity;
+      was = opacity;
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);

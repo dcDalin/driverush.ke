@@ -11,7 +11,9 @@ import {
   checkLessonSource,
 } from "./lessons-check";
 
-describe("the theory lessons", () => {
+// Whole-course checks: a second or two alone, longer on a busy machine
+// (a pre-push beside other test runs). 30 s, as the database suites.
+describe("the theory lessons", { timeout: 30_000 }, () => {
   it("have no problems (npm run lessons:check)", () => {
     expect(checkLessons(join(import.meta.dirname, "..", ".."))).toEqual([]);
   });

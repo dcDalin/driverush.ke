@@ -12,6 +12,7 @@
  */
 import * as React from "react";
 
+import { importWithRetry } from "~/lib/import-with-retry";
 import { loadLesson } from "~/lib/lesson/lesson-modules";
 import type { LessonModule } from "~/lib/lesson/lesson-types";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
@@ -79,7 +80,7 @@ function load(tag: LazyTag): Promise<Piece> {
   let promise = loading.get(tag);
   if (!promise) {
     const pending: Promise<Piece> & { status?: string; value?: Piece } =
-      LOADERS[tag]().then((piece: Piece) => {
+      importWithRetry(LOADERS[tag]).then((piece: Piece) => {
         ready.set(tag, piece);
         // React reads these on a thenable: `use()` of a settled one
         // returns at once instead of suspending again.

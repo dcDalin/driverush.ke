@@ -129,7 +129,9 @@ beforeEach(() => {
   drive.assist = true;
 });
 
-describe("the lane options line-up", () => {
+// Whole-course checks: a second or two alone, longer on a busy machine
+// (a pre-push beside other test runs). 30 s, as the database suites.
+describe("the lane options line-up", { timeout: 30_000 }, () => {
   it("sets out one car for each option: 2124 and 215", () => {
     const count = (arm: ArmId) =>
       Array.from(

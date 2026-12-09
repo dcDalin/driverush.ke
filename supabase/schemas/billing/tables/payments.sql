@@ -64,6 +64,12 @@ create table public.payments (
   -- Paystack's checkout page for this try, so a second Buy within minutes
   -- goes back to it instead of starting another (server only).
   checkout_url text check (checkout_url is null or checkout_url ~ '^https://'),
+  -- When the payment-reconcile job next asks Paystack about a payment still
+  -- pending (owner, 2026-12-09: a missed webhook settles within the quarter
+  -- hour): half an hour after the checkout, two hours after that, then once
+  -- a day for a week (private.claim_payment_checks). checks counts the asks.
+  next_check_at timestamptz default (now() + interval '30 minutes'),
+  checks smallint not null default 0 check (checks >= 0),
   created_at timestamptz not null default now(),
   settled_at timestamptz,
   check (driverush_share_kes + school_share_kes = amount_kes),
@@ -83,6 +89,10 @@ create index payments_price_offer_idx on public.payments (price_offer_id) where 
 -- the money settled).
 create index payments_created_idx on public.payments (created_at desc, id desc);
 create index payments_settled_idx on public.payments (settled_at) where settled_at is not null;
+-- The pending payments due a check, for the every-quarter-hour job: only
+-- pending Paystack rows are in it, so it stays a handful of rows.
+create index payments_due_check_idx on public.payments (next_check_at)
+  where status = 'pending' and provider = 'paystack' and next_check_at is not null;
 
 comment on table public.payments is
   'Learner payments for passes (Paystack). A school pass carries the school''s share, split at source. Service role writes only.';

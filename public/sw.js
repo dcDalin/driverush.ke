@@ -9,12 +9,14 @@
  *    needs to run are saved (see `precache`). A learner on data saver gets the
  *    two pages only; the game's files then come with its first open.
  *  - The build's own files carry a hash in their name and never change, so
- *    they are served from the cache once fetched.
+ *    they are served from the cache once fetched. So are our other versioned
+ *    files: named by content (`sky-day.<10 hex>.hdr`) or asked for with a
+ *    `?v=` that is bumped when they change (`fileRule`).
  *  - Pages and their data are always asked of the network first. The cache is
  *    only the fallback when there is no connection, so a deploy is seen on the
  *    very next visit. A page never opened shows `/offline.html`.
- *  - Other files of ours (the board's cars, pictures, sounds) are served from
- *    the cache and refreshed in the background.
+ *  - Other files of ours with no version (pictures, sounds, the road signs'
+ *    models) are served from the cache and refreshed in the background.
  *  - The theory course is saved the first time a learner opens it: every
  *    lesson, the player and the course's pages (`saveTheory`), so any lesson
  *    plays with no connection, opened before or not. Nothing of it is
@@ -32,10 +34,32 @@ const FILES = `dr-files-${VERSION}`;
 const PAGES = `dr-pages-${VERSION}`;
 const KEEP = [FILES, PAGES];
 
+// <file-rules> Read whole by `app/lib/offline/sw-file-rules.test.ts`.
 /** A file Vite built: `/assets/name-HASH.js`. Its content never changes. */
 const HASHED = /^\/assets\/[^/]+-[A-Za-z0-9_-]{8,}\.(?:js|css|woff2?)$/;
 const STATIC =
-  /\.(?:glb|gltf|png|jpe?g|webp|avif|svg|ico|mp3|ogg|wav|woff2?|json|webmanifest)$/;
+  /\.(?:glb|gltf|bin|ktx2|hdr|png|jpe?g|webp|avif|svg|ico|mp3|ogg|wav|woff2?|json|webmanifest)$/;
+/** Named by its content (`scripts/build-lesson-world.mjs`): `name.<10 hex>.ext`. */
+const CONTENT_NAMED = /^\/assets\/.+\.[0-9a-f]{10}\.[A-Za-z0-9]+$/;
+
+/**
+ * How a file of ours is served: "cache-first" when its address changes
+ * whenever it does (built, named by content, or a `?v=`), so the saved copy
+ * is never stale and nothing is downloaded again; "refresh-behind" for
+ * other static files (the saved copy now, a fresh one for next time); null
+ * for anything else.
+ *
+ * @param {URL} url
+ * @returns {"cache-first" | "refresh-behind" | null}
+ */
+function fileRule(url) {
+  if (HASHED.test(url.pathname)) return "cache-first";
+  if (!STATIC.test(url.pathname)) return null;
+  return CONTENT_NAMED.test(url.pathname) || url.searchParams.has("v")
+    ? "cache-first"
+    : "refresh-behind";
+}
+// </file-rules>
 
 /**
  * Where school media lives: `<supabase>/storage/v1/object/public/school-media/`.
@@ -238,11 +262,22 @@ async function fetchList(url) {
 }
 
 /**
+ * A fetch the browser may put behind the page's own (`priority: "low"`). A
+ * browser without fetch priority (Safari before 17.2, Firefox before 132)
+ * ignores the option: an unknown member of the init is skipped, not an
+ * error, so the same call works everywhere.
+ */
+function lowFetch(url) {
+  return fetch(url, { priority: "low" });
+}
+
+/**
  * The theory course, saved for offline. The course page asks for this each
  * time it opens (`app/lib/lesson/theory-offline.ts`):
  *
  *  - the files: every lesson's own chunk, the player and the course's
- *    pages' code. Only the ones not saved yet are fetched, a few at a time;
+ *    pages' code, the scenes' models, surfaces and skies. Only the ones not
+ *    saved yet are fetched, two at a time at low priority;
  *  - the course page itself;
  *  - the routes: what the app asks the server before moving to a page it
  *    has not loaded. Kept per build, so a lesson never opened still opens.
@@ -260,10 +295,12 @@ async function saveTheory({ version, paths }) {
     if (!(await caches.match(url))) missing.push(url);
   }
   let failed = 0;
-  for (let i = 0; i < missing.length; i += 6) {
+  // Two at a time and at low priority: the scene the learner is watching
+  // asks for its own files at the same time, and goes first.
+  for (let i = 0; i < missing.length; i += 2) {
     const results = await Promise.allSettled(
-      missing.slice(i, i + 6).map(async (url) => {
-        const response = await fetch(url);
+      missing.slice(i, i + 2).map(async (url) => {
+        const response = await lowFetch(url);
         if (!response.ok) throw new Error(String(response.status));
         await files.put(url, response);
       }),
@@ -552,7 +589,8 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(networkFirst(event, true));
     return;
   }
-  if (HASHED.test(url.pathname)) {
+  const rule = fileRule(url);
+  if (rule === "cache-first") {
     event.respondWith(cacheFirst(request));
     return;
   }
@@ -567,7 +605,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(networkFirst(event, false));
     return;
   }
-  if (STATIC.test(url.pathname)) {
+  if (rule === "refresh-behind") {
     event.respondWith(refreshBehind(request));
   }
 });

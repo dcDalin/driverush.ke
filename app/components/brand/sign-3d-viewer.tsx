@@ -15,9 +15,11 @@ import * as React from "react";
 import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { Button } from "~/components/ui/button";
 import { analytics } from "~/lib/analytics";
+import { importWithRetry } from "~/lib/import-with-retry";
 import { cn } from "~/lib/utils";
 
-const loadCanvas = () => import("~/components/brand/sign-3d-canvas");
+const loadCanvas = () =>
+  importWithRetry(() => import("~/components/brand/sign-3d-canvas"));
 
 function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = React.useState(false);

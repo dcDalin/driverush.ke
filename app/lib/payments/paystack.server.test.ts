@@ -42,28 +42,28 @@ describe("amounts", () => {
 });
 
 describe("verifySignature", () => {
-  it("accepts Paystack's signature: the body keyed with the secret key", () => {
+  it("accepts Paystack's signature: the body keyed with the secret key", async () => {
     const headers = new Headers({ "x-paystack-signature": sign(SECRET, BODY) });
-    expect(verifySignature(BODY, headers, SECRET)).toEqual({ ok: true });
+    expect(await verifySignature(BODY, headers, SECRET)).toEqual({ ok: true });
   });
 
-  it("refuses a tampered body", () => {
+  it("refuses a tampered body", async () => {
     const headers = new Headers({ "x-paystack-signature": sign(SECRET, BODY) });
-    expect(verifySignature(`${BODY} `, headers, SECRET)).toEqual({
+    expect(await verifySignature(`${BODY} `, headers, SECRET)).toEqual({
       ok: false,
       reason: "mismatch",
     });
   });
 
-  it("refuses no signature and a signature from the wrong key", () => {
-    expect(verifySignature(BODY, new Headers(), SECRET)).toEqual({
+  it("refuses no signature and a signature from the wrong key", async () => {
+    expect(await verifySignature(BODY, new Headers(), SECRET)).toEqual({
       ok: false,
       reason: "missing",
     });
     const headers = new Headers({
       "x-paystack-signature": sign("sk_test_other", BODY),
     });
-    expect(verifySignature(BODY, headers, SECRET).ok).toBe(false);
+    expect((await verifySignature(BODY, headers, SECRET)).ok).toBe(false);
   });
 });
 

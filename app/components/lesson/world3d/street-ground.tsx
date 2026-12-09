@@ -9,12 +9,12 @@
  * Metres, on the flat: scene x is world x, scene y is world z (the street
  * runs along x; your lane is the far one, Kenya keeps left).
  */
-import { useTexture } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 
 import { STREET, type StreetLayout } from "~/lib/lesson/street/street";
+import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
 
 import { Tree } from "./models";
 import { along, hashOf, wearPaint, weatherTar } from "./road-wear";
@@ -43,10 +43,15 @@ const YELLOW = "#e2ad1f";
 /** A tiled surface: its colour and normal maps, repeated by the metre. */
 function useSurface(name: TextureName, w: number, h: number) {
   const t = TEXTURES[name];
-  const urls = t.normal ? [t.colour, t.normal] : [t.colour];
-  const maps = useTexture(urls);
+  // The sturdy loader's cache, which the warm-up fills (`warm.ts`): the
+  // colour as a colour, the normal kept linear.
+  const colourMap = useSturdyTexture(t.colour);
+  const normalMaps = useSturdyTexture(t.normal ? [t.normal] : [], {
+    data: true,
+  });
   const gl = useThree((s) => s.gl);
   return React.useMemo(() => {
+    const maps = [colourMap, ...normalMaps];
     const [colour, normal] = maps.map((m) => {
       const c = m.clone();
       c.wrapS = c.wrapT = THREE.RepeatWrapping;
@@ -57,7 +62,7 @@ function useSurface(name: TextureName, w: number, h: number) {
     });
     colour!.colorSpace = THREE.SRGBColorSpace;
     return { map: colour!, normalMap: normal ?? null };
-  }, [maps, w, h, t.metres, gl]);
+  }, [colourMap, normalMaps, w, h, t.metres, gl]);
 }
 
 /** The markings on the tar, drawn once onto a canvas texture. */

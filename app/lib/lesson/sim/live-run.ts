@@ -141,6 +141,9 @@ export class LiveRun implements RunSoFar {
   /** Bumped whenever something a component shows has changed. */
   version = 0;
   private readonly views = new Map<string, View>();
+  /** One sample's pose, before and after a view's `pose`: reused, never kept. */
+  private readonly poseIn = new Array<number>(POSE_STRIDE).fill(0);
+  private readonly poseOut = new Array<number>(POSE_STRIDE).fill(0);
   private readonly listeners = new Set<() => void>();
   private finished = false;
 
@@ -222,13 +225,18 @@ export class LiveRun implements RunSoFar {
     const shown = view.options.key ? view.options.key(key, this, i) : key;
     if (!shown) return;
     view.track.push(shown);
-    const from = raw.slice(i * POSE_STRIDE, (i + 1) * POSE_STRIDE);
+    const at = i * POSE_STRIDE;
     if (view.options.pose) {
-      const out = [...from];
+      const from = this.poseIn;
+      const out = this.poseOut;
+      for (let n = 0; n < POSE_STRIDE; n += 1) {
+        from[n] = raw[at + n]!;
+        out[n] = from[n]!;
+      }
       view.options.pose(from, out, this, i);
-      view.pose.push(...out);
+      for (let n = 0; n < POSE_STRIDE; n += 1) view.pose.push(out[n]!);
     } else {
-      view.pose.push(...from);
+      for (let n = 0; n < POSE_STRIDE; n += 1) view.pose.push(raw[at + n]!);
     }
   }
 
@@ -251,12 +259,13 @@ export class LiveRun implements RunSoFar {
         let r = sample.key.r ?? 0;
         if (last?.r !== undefined) r += Math.round((last.r - r) / 360) * 360;
         track.push({ ...sample.key, r: Math.round(r * 100) / 100 });
-        poses.push(...sample.pose);
+        for (const n of sample.pose) poses.push(n);
       } else {
         // Not driven (yet): where it was.
         const last = track.at(-1)!;
         track.push({ ...last, t });
-        poses.push(...poses.slice(-POSE_STRIDE));
+        const at = poses.length - POSE_STRIDE;
+        for (let n = 0; n < POSE_STRIDE; n += 1) poses.push(poses[at + n]!);
       }
     }
     const i = (this.tracks[this.ids[0]!]?.length ?? 1) - 1;

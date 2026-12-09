@@ -101,10 +101,6 @@ export const serverEnvSchema = z
     /** Signs "Stop these emails" links; the Edge Function's own value. */
     EMAIL_TOKEN_SECRET: secret("EMAIL_TOKEN_SECRET"),
 
-    // ── Jobs ──────────────────────────────────────────────────────────
-    /** Vercel Cron's bearer token for `/api/cron/nightly`. */
-    CRON_SECRET: secret("CRON_SECRET", 16),
-
     // ── Analytics (sent to the browser) ───────────────────────────────
     POSTHOG_PROJECT_TOKEN: required("POSTHOG_PROJECT_TOKEN"),
     POSTHOG_HOST: z.url({ error: "POSTHOG_HOST must be a URL" }),

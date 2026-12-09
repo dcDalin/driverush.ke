@@ -381,29 +381,33 @@ export type Sample = { key: Key; pose: readonly number[] };
  * Where a road user is now, as a track's key (scene units) and the rest of
  * its pose for the 3D picture: the height of the body's middle above the
  * road, its pitch and roll on the springs, the wheels' turn and lock, and
- * the brake lamps.
+ * the brake lamps. Written `into` a sample the caller reuses, when given
+ * one (a step's samples are copied into the run, never kept).
  */
-export function sampleOf(d: Driver, t: number, metre: number): Sample {
+export function sampleOf(
+  d: Driver,
+  t: number,
+  metre: number,
+  into?: Sample & { pose: number[] },
+): Sample {
   const p = d.body.translation();
   const theta =
     d.spec.kind === "walker" ? d.heading : headingOf(d.body.rotation());
   const car = d.car;
-  const pose = new Array<number>(POSE_STRIDE);
+  const pose = into?.pose ?? new Array<number>(POSE_STRIDE);
   pose[0] = round3(p.y);
   pose[1] = round3(d.sway.pitch);
   pose[2] = round3(d.sway.roll);
   pose[3] = car ? round3(car.wheelRotation(2) ?? 0) : 0;
   pose[4] = round3(d.steer);
   pose[5] = d.effort < -0.4 ? 1 : 0;
-  return {
-    key: {
-      t: Math.round(t * 1000) / 1000,
-      x: round2(p.x * metre),
-      y: round2(p.z * metre),
-      r: (theta * 180) / Math.PI,
-    },
-    pose,
-  };
+  const key = into?.key ?? { t: 0, x: 0, y: 0 };
+  key.t = Math.round(t * 1000) / 1000;
+  key.x = round2(p.x * metre);
+  key.y = round2(p.z * metre);
+  key.r = (theta * 180) / Math.PI;
+  if (into) return into;
+  return { key, pose };
 }
 
 /** Speed along the ground (m/s). */
@@ -689,6 +693,21 @@ function holding(d: Driver, t: number, v: number, M: number): boolean {
 
 type Seen = { gap: number; speed: number };
 
+/**
+ * One ray a road, aimed afresh for every look: Rapier reads it only during
+ * `castRay`, so a driver's three looks a step need not make three.
+ */
+const rays = new WeakMap<Traffic, InstanceType<Rapier["Ray"]>>();
+
+function rayOf(traffic: Traffic) {
+  let ray = rays.get(traffic);
+  if (!ray) {
+    ray = new traffic.rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
+    rays.set(traffic, ray);
+  }
+  return ray;
+}
+
 function hitAlong(
   traffic: Traffic,
   d: Driver,
@@ -696,10 +715,13 @@ function hitAlong(
   dir: { x: number; y: number },
   reach: number,
 ): { driver: Driver; toi: number } | null {
-  const ray = new traffic.rapier.Ray(
-    { x: from.x, y: EYE, z: from.y },
-    { x: dir.x, y: 0, z: dir.y },
-  );
+  const ray = rayOf(traffic);
+  ray.origin.x = from.x;
+  ray.origin.y = EYE;
+  ray.origin.z = from.y;
+  ray.dir.x = dir.x;
+  ray.dir.y = 0;
+  ray.dir.z = dir.y;
   const hit = traffic.world.castRay(
     ray,
     reach,

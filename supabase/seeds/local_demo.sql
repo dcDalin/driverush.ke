@@ -225,9 +225,10 @@ begin
   -- Notification emails and jobs (owner, 2026-11-30): the queue, the minute
   -- and daily jobs, and where the local stack serves the Edge Function
   -- (`supabase start` runs it; the database reaches the API through the
-  -- host). The secret is a local one: config.toml's [edge_runtime.secrets] has the same.
+  -- host). The secrets are local ones: supabase/functions/.env has the same.
   perform private.setup_jobs();
   perform private.set_job_secret('functions_url', 'http://host.docker.internal:54721/functions/v1');
   perform private.set_job_secret('notification_emails_secret', 'local-notification-emails-secret');
+  perform private.set_job_secret('payment_jobs_secret', 'local-payment-jobs-secret');
 end;
 $$;

@@ -318,7 +318,7 @@ her own track, never which track she was using, and never her own pass.
 6. **Branch admins invite learners** (one, or up to 200 pasted at once; at
    most 500 new invites a day per school).
 7. **Learners pay to join.** Each payment splits at Paystack.
-8. **Paystack pays the school's share to its bank**; DriveRush's nightly job
+8. **Paystack pays the school's share to its bank**; DriveRush's daily payouts job
    brings each payout into the books and checks it against its sales.
 
 ### A learner a school invites
@@ -379,7 +379,7 @@ Every row is enforced by the database or the server, and tested
 | Paystack's webhook and the return page both arrive          | One pass; settling twice changes nothing (`passes.test.sql`)                                                               |
 | Paystack's amount differs from the payment's                | Not settled; logged for staff; the webhook does not retry (`amount_mismatch`)                                              |
 | Paystack could not be asked, or the database was busy       | The webhook answers 500 and Paystack sends it again                                                                        |
-| A webhook that never arrives                                | The return page asks Paystack; the nightly job asks again for payments pending over half an hour                           |
+| A webhook that never arrives                                | The return page asks Paystack; the reconcile job asks again from half an hour on, then 2 h, then daily                     |
 | A refund                                                    | Only after Paystack confirms it; that pass stops; enrolment stays (`ledger.test.sql`)                                      |
 | Saving progress on an ended track                           | Refused by the database (`security_rls_matrix.test.sql`)                                                                   |
 | Saving a shared store (streak) on a school track            | Refused: shared stores live only on the own track                                                                          |

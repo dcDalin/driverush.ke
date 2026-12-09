@@ -434,7 +434,7 @@ $$;
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: GET /api/cron/nightly (lib/cron/progress.server.ts), tests
+-- Callers: pg_cron (progress-nightly, private.setup_jobs), tests
 create or replace function private.progress_nightly(p_now timestamptz default now(), p_batch integer default 5000)
 returns jsonb
 language plpgsql
@@ -444,6 +444,7 @@ as $$
 declare
   v_refreshed integer := 0;
   v_pruned integer := 0;
+  v_batch integer;
   v_track uuid;
   v_day date := private.nairobi_day(p_now) - 1;
   v_lim record;
@@ -456,9 +457,17 @@ begin
     v_refreshed := v_refreshed + 1;
   end loop;
 
-  delete from public.learner_events
-   where derived and received_at < p_now - v_lim.event_keep;
-  get diagnostics v_pruned = row_count;
+  -- In batches, so one night never holds a long lock (pg_cron's jobs
+  -- should each finish within minutes).
+  loop
+    delete from public.learner_events
+     where id in (select e.id from public.learner_events as e
+                   where e.derived and e.received_at < p_now - v_lim.event_keep
+                   limit p_batch);
+    get diagnostics v_batch = row_count;
+    v_pruned := v_pruned + v_batch;
+    exit when v_batch < p_batch;
+  end loop;
 
   insert into public.platform_daily_stats (day, active_learners, signups, minutes, attempts, levels_done,
                                            paying_learners, ready_learners, taken_at)
@@ -545,18 +554,6 @@ as $$
   select private.admin_learning_metrics(p_days);
 $$;
 
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: GET /api/cron/nightly
-create or replace function public.progress_nightly()
-returns jsonb
-language sql
-security invoker
-set search_path = ''
-as $$
-  select private.progress_nightly();
-$$;
-
 revoke all on function private.track_figures(uuid, uuid, timestamptz) from public;
 revoke all on function private.admin_list_learners(text, uuid, text, text, text, text, integer, integer) from public;
 revoke all on function private.admin_learner_detail(uuid) from public;
@@ -565,10 +562,8 @@ revoke all on function private.progress_nightly(timestamptz, integer) from publi
 revoke all on function public.admin_list_learners(text, uuid, text, text, text, text, integer, integer) from public;
 revoke all on function public.admin_learner_detail(uuid) from public;
 revoke all on function public.admin_learning_metrics(integer) from public;
-revoke all on function public.progress_nightly() from public;
 grant execute on function private.track_figures(uuid, uuid, timestamptz) to service_role;
 grant execute on function private.progress_nightly(timestamptz, integer) to service_role;
-grant execute on function public.progress_nightly() to service_role;
 
 comment on function private.track_figures(uuid, uuid, timestamptz) is
   'One track''s figures (readiness, time, streak, mocks; signs and test from the own track).';
@@ -586,5 +581,3 @@ comment on function public.admin_learner_detail(uuid) is
   'Staff: one learner in full.';
 comment on function public.admin_learning_metrics(integer) is
   'Staff: the learning numbers for a period, with the period before.';
-comment on function public.progress_nightly() is
-  'Nightly job (service role): the progress part.';

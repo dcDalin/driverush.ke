@@ -93,10 +93,10 @@ describe("the live site's settings", () => {
 
   it("finds the Vercel record that serves Production", () => {
     const rows = [
-      { id: "1", key: "CRON_SECRET", target: ["preview"] },
-      { id: "2", key: "CRON_SECRET", target: ["production", "preview"] },
+      { id: "1", key: "HONEYPOT_SECRET", target: ["preview"] },
+      { id: "2", key: "HONEYPOT_SECRET", target: ["production", "preview"] },
     ];
-    expect(productionRow(rows, "CRON_SECRET")?.id).toBe("2");
+    expect(productionRow(rows, "HONEYPOT_SECRET")?.id).toBe("2");
     expect(productionRow(rows, "SESSION_SECRET")).toBeUndefined();
   });
 });

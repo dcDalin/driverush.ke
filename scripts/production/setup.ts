@@ -13,7 +13,8 @@
  *                        only if it has not yet.
  *   Supabase             once the first push to main has run the migrations:
  *                        Realtime private channels only, the project
- *                        secrets (the Edge Function's, and Auth's for
+ *                        secrets (the Edge Functions', Paystack's key for
+ *                        the payments function among them, and Auth's for
  *                        supabase/config.toml's remotes block), the catalog,
  *                        the Vault secrets and the database jobs
  *                        (scripts/catalog-push.ts); then a diff of the live
@@ -178,11 +179,18 @@ await supabase(`/projects/${REF}/config/realtime`, {
 });
 console.log("Realtime: private channels only.");
 
+// The payment jobs' bearer secret (owner, 2026-12-09): only pg_cron (from
+// Vault) and the payments function hold it, so it is made anew each run and
+// set on both sides below, never kept in Vercel.
+const paymentJobsSecret = randomBytes(32).toString("base64url");
+
 await supabase(`/projects/${REF}/secrets`, {
   method: "POST",
   body: JSON.stringify(
     Object.entries({
       NOTIFICATION_EMAILS_SECRET: generated.NOTIFICATION_EMAILS_SECRET,
+      PAYMENT_JOBS_SECRET: paymentJobsSecret,
+      PAYSTACK_SECRET_KEY: given.PAYSTACK_SECRET_KEY,
       EMAIL_TOKEN_SECRET: generated.EMAIL_TOKEN_SECRET,
       RESEND_API_KEY: given.RESEND_API_KEY,
       EMAIL_FROM: settings.EMAIL_FROM,
@@ -193,7 +201,7 @@ await supabase(`/projects/${REF}/secrets`, {
     }).map(([name, val]) => ({ name, value: val })),
   ),
 });
-console.log("Project secrets set (the Edge Function's and Auth's).");
+console.log("Project secrets set (the Edge Functions' and Auth's).");
 
 // Auth comes from git (owner, 2026-12-08): Supabase's GitHub integration
 // applies supabase/config.toml and its remotes block on every push to main.
@@ -227,6 +235,7 @@ const push = spawnSync("npx", ["tsx", "scripts/catalog-push.ts"], {
     SUPABASE_URL: supabaseKeys.url,
     SUPABASE_SECRET_KEY: supabaseKeys.secretKey,
     NOTIFICATION_EMAILS_SECRET: generated.NOTIFICATION_EMAILS_SECRET,
+    PAYMENT_JOBS_SECRET: paymentJobsSecret,
   },
 });
 if (push.status !== 0) process.exit(push.status ?? 1);

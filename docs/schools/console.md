@@ -372,7 +372,7 @@ or a school's statement (choose the book). Every table downloads as CSV.
 | Journal    | `app/routes/console/finance-journal.tsx`    | every entry with its lines, newest first, filtered by book, kind, dates                                                             | post an adjusting entry; reverse an entry |
 | Accounts   | `app/routes/console/finance-accounts.tsx`   | one account's lines between two days, with the opening, running and closing balance                                                 | nothing                                   |
 | Statements | `app/routes/console/finance-statements.tsx` | the trial balance and balance sheet on a day; the income statement for each month of the last year                                  | nothing                                   |
-| Payouts    | `app/routes/console/finance-payouts.tsx`    | Paystack's payouts to DriveRush's bank and each school's, imported nightly, checked against their sales                             | nothing                                   |
+| Payouts    | `app/routes/console/finance-payouts.tsx`    | Paystack's payouts to DriveRush's bank and each school's, imported daily, checked against their sales                               | nothing                                   |
 | Months     | `app/routes/console/finance-periods.tsx`    | each accounting month, open or closed                                                                                               | close a month that is over; reopen one    |
 
 The windows:

@@ -97,7 +97,9 @@ export function RainFall({
   tier: BoardTier;
   height?: number;
 }) {
-  const count = tier === "high" ? 5000 : 1800;
+  // Each streak is rewritten every frame: 1500 read as heavy rain at the
+  // camera's distance, and the lighter picture draws fewer.
+  const count = tier === "high" ? 1500 : 900;
   const made = React.useMemo(() => {
     const drops = new Float32Array(count * 3);
     let seed = 7;

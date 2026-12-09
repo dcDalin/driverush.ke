@@ -20,6 +20,7 @@ import {
   tierFor,
 } from "~/lib/board/quality";
 import type { BoardQuality } from "~/lib/board-store";
+import { importWithRetry } from "~/lib/import-with-retry";
 import { cn } from "~/lib/utils";
 
 /**
@@ -27,7 +28,8 @@ import { cn } from "~/lib/utils";
  * deploy fails here, where the learner is told, and never leaves a board
  * with a dead joystick.
  */
-const loadTable = () => import("~/components/board/board-table");
+const loadTable = () =>
+  importWithRetry(() => import("~/components/board/board-table"));
 
 /**
  * Try again, after the board failed to load. Online, the page is loaded

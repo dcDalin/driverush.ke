@@ -22,8 +22,11 @@ import {
 import type { Seat } from "~/lib/board/joystick";
 import { car as boardCar } from "~/lib/board/runtime";
 import { cam, panBy } from "~/lib/board/stage";
+import { importWithRetry } from "~/lib/import-with-retry";
 
-const BoardTable = React.lazy(() => import("~/components/board/board-table"));
+const BoardTable = React.lazy(() =>
+  importWithRetry(() => import("~/components/board/board-table")),
+);
 
 /** The scene's own size: the cover's, and the social card's. */
 export const COVER_SIZE = { width: 1200, height: 630 } as const;

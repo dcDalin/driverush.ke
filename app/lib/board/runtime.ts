@@ -12,6 +12,8 @@
  */
 import type { RapierRigidBody } from "@react-three/rapier";
 
+import { importWithRetry } from "~/lib/import-with-retry";
+
 import type { CarInput, CarState } from "./car";
 import { type BoardCarId, sizeOf } from "./cars";
 import {
@@ -290,10 +292,17 @@ function rebuild(): void {
 
 /** Fetch the physics. The car waits on its start line until it's in. */
 export function loadPhysics(): Promise<void> {
-  loading ??= import("./physics").then((mod) => {
-    engine = mod;
-    if (driving && challenge && !physics) rebuild();
-  });
+  loading ??= importWithRetry(() => import("./physics")).then(
+    (mod) => {
+      engine = mod;
+      if (driving && challenge && !physics) rebuild();
+    },
+    (error: unknown) => {
+      // Asked for afresh the next time, not failed for good.
+      loading = null;
+      throw error;
+    },
+  );
   return loading;
 }
 

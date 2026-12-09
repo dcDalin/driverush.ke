@@ -53,6 +53,8 @@ import {
   MeshoptSimplifier,
 } from "meshoptimizer";
 
+import { shrinkRgbe } from "./lib/rgbe.mjs";
+
 const root = join(import.meta.dirname, "..");
 const src =
   process.env.LESSON_ASSETS ?? join(homedir(), "Downloads/lesson-assets");
@@ -867,6 +869,11 @@ if (!have.animal) {
 
 // ---- skies: Poly Haven HDRIs (CC0) --------------------------------------------
 
+// The skies only light the scenes (`<Environment files>`; the sky you see is
+// a CSS gradient), and drei prefilters them to a 256 px PMREM, so each 1k
+// HDRI is area-averaged down to 256x128 (`shrinkRgbe` in `lib/rgbe.mjs`),
+// about 100 KB a sky instead of 1.5 to 1.9 MB.
+
 const SKIES = {
   day: "rural_asphalt_road",
   dusk: "sunset_jhbcentral",
@@ -876,7 +883,7 @@ const skies = have.sky ? {} : { ...previous.SKY_FILES };
 const hdri = join(src, "world/polyhaven/hdri");
 if (existsSync(hdri)) {
   for (const [light, id] of Object.entries(SKIES)) {
-    const buf = readFileSync(join(hdri, `${id}_1k.hdr`));
+    const buf = shrinkRgbe(readFileSync(join(hdri, `${id}_1k.hdr`)));
     bytes += buf.length;
     skies[light] = {
       src: write(`sky-${light}`, "hdr", buf),
@@ -940,7 +947,7 @@ const BUDGET_KB = {
   prop: 200,
   model: 320,
   vegetation: 600,
-  sky: 1900,
+  sky: 160,
 };
 let over = 0;
 for (const file of readdirSync(out)) {

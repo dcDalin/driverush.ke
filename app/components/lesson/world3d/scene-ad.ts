@@ -12,19 +12,19 @@ import * as THREE from "three";
 import { seesPromotions, useEntitlement } from "~/lib/auth/entitlement";
 import { pickSceneAd, type SceneAd } from "~/lib/promos/scene-ad";
 import { usePromos } from "~/lib/promos/store";
+import { loadSturdyTexture } from "~/lib/sturdy-loaders";
 
 import { promosOff } from "./livery";
 
 const PATIENCE = 8000;
 const pictures = new Map<string, Promise<THREE.Texture | null>>();
-const loader = new THREE.TextureLoader().setCrossOrigin("anonymous");
 
 /** An ad's picture as a texture, or null when it will not come in time. */
 export function adPicture(url: string): Promise<THREE.Texture | null> {
   let p = pictures.get(url);
   if (!p) {
     p = Promise.race([
-      loader.loadAsync(url).then((t) => {
+      loadSturdyTexture(url).then((t) => {
         t.colorSpace = THREE.SRGBColorSpace;
         t.anisotropy = 8;
         return t;

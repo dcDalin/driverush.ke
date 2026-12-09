@@ -26,13 +26,24 @@ export function beforeStep(traffic: Traffic, t: number) {
 }
 
 const samples = new Map<string, Sample>();
+/** Each driver's sample, written afresh every step (`record` copies it). */
+const scratch = new WeakMap<Driver, Sample & { pose: number[] }>();
+
+function scratchOf(d: Driver) {
+  let sample = scratch.get(d);
+  if (!sample) {
+    sample = { key: { t: 0, x: 0, y: 0 }, pose: [] };
+    scratch.set(d, sample);
+  }
+  return sample;
+}
 
 /** After the world stepped to `t`: the bodies settle and the run is written. */
 export function afterStep(traffic: Traffic, run: LiveRun, t: number) {
   settleAll(traffic);
   samples.clear();
   for (const d of traffic.drivers) {
-    samples.set(d.spec.id, sampleOf(d, t, traffic.metre));
+    samples.set(d.spec.id, sampleOf(d, t, traffic.metre, scratchOf(d)));
     if (d.hardest.brake > 0) run.braked(d.spec.id, d.hardest);
     run.speed(d.spec.id, speedOf(d));
   }

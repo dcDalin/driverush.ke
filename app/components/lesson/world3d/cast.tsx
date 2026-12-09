@@ -76,17 +76,24 @@ export type StandingThing = {
 /** The ground's height at a spot (m), for people on a pavement. */
 export type GroundAt = (x: number, z: number) => number;
 
-export function CastView({
-  member,
-  clock,
-  tier,
-  ground,
-}: {
+type CastViewProps = {
   member: CastMember;
   clock: Clock;
   tier: BoardTier;
   ground: GroundAt;
-}) {
+};
+
+/**
+ * One of the cast. Memoized: its props are the scene's own (a member of a
+ * kept cast, the scene's clock), so the scene re-rendering for a caption or
+ * a moment never redraws the cast.
+ */
+export const CastView = React.memo(function CastView({
+  member,
+  clock,
+  tier,
+  ground,
+}: CastViewProps) {
   const { look, track, pose, kind } = member;
   if ("vehicle" in look) {
     return (
@@ -122,7 +129,7 @@ export function CastView({
   ) : (
     <Cow track={track} clock={clock} />
   );
-}
+});
 
 /** A scene's tree, as the free models draw it: Kenyan roadside kinds. */
 const TREE_OF: Partial<Record<string, TreeName>> = {
@@ -143,17 +150,30 @@ const STANDING: Partial<Record<StandingThing["name"], PersonName>> = {
   "child-stand": "child",
 };
 
-export function StandingView({
-  thing,
-  tier,
-  clock,
-  ground,
-}: {
+type StandingViewProps = {
   thing: StandingThing;
   tier: BoardTier;
   clock: Clock;
   ground: GroundAt;
-}) {
+};
+
+/**
+ * Something standing at the roadside. Memoized on what it is and where, as
+ * callers often make the `thing` afresh on every render.
+ */
+export const StandingView = React.memo(StandingViewOf, (was, now) => {
+  return (
+    was.tier === now.tier &&
+    was.clock === now.clock &&
+    was.ground === now.ground &&
+    was.thing.name === now.thing.name &&
+    was.thing.x === now.thing.x &&
+    was.thing.y === now.thing.y &&
+    was.thing.heading === now.thing.heading
+  );
+});
+
+function StandingViewOf({ thing, tier, clock, ground }: StandingViewProps) {
   const metre = React.useContext(SceneMetre);
   const x = thing.x / metre;
   const z = thing.y / metre;

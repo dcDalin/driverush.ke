@@ -246,12 +246,30 @@ export function Indicators({
     turned: { left: false, right: false },
     cancelled: { left: -1, right: -1 },
   });
-  // Flashing while the scene stands still (a question): ask for frames.
+  // Flashing while the scene stands still (a question): ask for frames, but
+  // only while a lamp is lit and the canvas is on screen. A scene that runs
+  // draws anyway; one that stands still with no lamp lit needs nothing.
+  const flashing = React.useRef(false);
+  const domElement = useThree((s) => s.gl.domElement);
   React.useEffect(() => {
     if (!signals.length) return;
-    const id = window.setInterval(invalidate, 40);
-    return () => window.clearInterval(id);
-  }, [signals, invalidate]);
+    let seen = true;
+    const watch =
+      typeof IntersectionObserver === "undefined"
+        ? null
+        : new IntersectionObserver(([entry]) => {
+            seen = entry?.isIntersecting ?? true;
+            if (seen) invalidate();
+          });
+    watch?.observe(domElement);
+    const id = window.setInterval(() => {
+      if (flashing.current && seen && !document.hidden) invalidate();
+    }, 40);
+    return () => {
+      window.clearInterval(id);
+      watch?.disconnect();
+    };
+  }, [signals, invalidate, domElement]);
   const normal = React.useMemo(() => new THREE.Vector3(), []);
   const toCamera = React.useMemo(() => new THREE.Vector3(), []);
   const at = React.useMemo(() => new THREE.Vector3(), []);
@@ -261,6 +279,7 @@ export function Indicators({
     const s = state.current;
     const lock = steer();
     const level: Record<"left" | "right", number> = { left: 0, right: 0 };
+    let anyOn = false;
     for (const side of ["left", "right"] as const) {
       const signal = signals.find(
         (one) => one.side === side && t >= one.from && t <= one.to,
@@ -281,7 +300,9 @@ export function Indicators({
       }
       s.since[side] ??= wall.elapsedTime;
       level[side] = flasher(wall.elapsedTime - s.since[side]);
+      anyOn = true;
     }
+    flashing.current = anyOn;
     lamps.forEach((lamp, i) => {
       const group = groups.current[i];
       if (!group) return;

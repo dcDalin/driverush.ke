@@ -220,7 +220,7 @@ $$;
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: nightly job (server, service role), private.ledger_post_refund
+-- Callers: pg_cron (ledger-recognise, private.setup_jobs), private.ledger_post_refund
 create or replace function private.ledger_recognise(p_as_of date)
 returns integer
 language plpgsql
@@ -281,10 +281,13 @@ $$;
 -- A payout Paystack made to a bank (DriveRush's, or a school's subaccount):
 -- recorded once, posted as cash leaving Paystack for the bank, and checked
 -- against the sales it pays out when Paystack lists them. Returns its id.
+-- A payout first seen on its way (pending, processing) is brought up to
+-- date when it is seen again, and posted once Paystack says it was paid
+-- (owner, 2026-12-09: it used to stay as first seen).
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: nightly job (server, service role)
+-- Callers: Edge Function payments (/jobs, daily)
 create or replace function private.ledger_record_settlement(
   p_paystack_id text,
   p_subaccount_code text,
@@ -306,6 +309,7 @@ declare
   v_entry uuid;
   v_expected numeric(14, 2);
   v_book uuid;
+  v_was text;
 begin
   if nullif(btrim(coalesce(p_subaccount_code, '')), '') is not null then
     select ps.school_id into v_school from public.school_payment_settings as ps
@@ -323,9 +327,9 @@ begin
     end if;
   end if;
 
-  select id into v_id from public.paystack_settlements
-   where paystack_id = p_paystack_id and school_id is not distinct from v_school;
-  if v_id is not null then
+  select s.id, s.status into v_id, v_was from public.paystack_settlements as s
+   where s.paystack_id = p_paystack_id and s.school_id is not distinct from v_school;
+  if v_id is not null and (v_was = 'success' or v_was = p_status) then
     return v_id;
   end if;
 
@@ -341,15 +345,23 @@ begin
        and (v_school is null or p.school_id = v_school);
   end if;
 
-  insert into public.paystack_settlements (
-    paystack_id, school_id, subaccount_code, amount_kes, fees_kes, settled_on,
-    status, expected_kes, payment_refs, raw
-  ) values (
-    p_paystack_id, v_school, nullif(btrim(coalesce(p_subaccount_code, '')), ''),
-    round(p_amount_kes, 2), round(coalesce(p_fees_kes, 0), 2), p_settled_on,
-    p_status, v_expected, coalesce(p_payment_refs, '{}'), p_raw
-  )
-  returning id into v_id;
+  if v_id is null then
+    insert into public.paystack_settlements (
+      paystack_id, school_id, subaccount_code, amount_kes, fees_kes, settled_on,
+      status, expected_kes, payment_refs, raw
+    ) values (
+      p_paystack_id, v_school, nullif(btrim(coalesce(p_subaccount_code, '')), ''),
+      round(p_amount_kes, 2), round(coalesce(p_fees_kes, 0), 2), p_settled_on,
+      p_status, v_expected, coalesce(p_payment_refs, '{}'), p_raw
+    )
+    returning id into v_id;
+  else
+    update public.paystack_settlements
+       set amount_kes = round(p_amount_kes, 2), fees_kes = round(coalesce(p_fees_kes, 0), 2),
+           settled_on = p_settled_on, status = p_status, expected_kes = v_expected,
+           payment_refs = coalesce(p_payment_refs, '{}'), raw = p_raw, imported_at = now()
+     where id = v_id;
+  end if;
 
   if p_status = 'success' and p_amount_kes > 0 then
     v_book := case when v_school is null then private.ledger_platform_book()
@@ -388,25 +400,13 @@ comment on function private.ledger_post_refund(uuid) is
 comment on function private.ledger_recognise(date) is
   'Nightly: moves what passes earned by the end of a Nairobi day from unearned to revenue.';
 comment on function private.ledger_record_settlement(text, text, numeric, numeric, date, text, text[], jsonb) is
-  'Nightly: records a Paystack payout once and posts it from Paystack to the bank, checked against its sales.';
+  'Daily: records a Paystack payout (brought up to date until paid) and posts it from Paystack to the bank once, checked against its sales.';
 
--- Public wrappers the nightly job calls through the Data API (service role).
-
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: nightly job (server, service role)
-create or replace function public.ledger_recognise(p_as_of date)
-returns integer
-language sql
-security invoker
-set search_path = ''
-as $$
-  select private.ledger_recognise(p_as_of);
-$$;
+-- The Edge Function's way in, through the Data API (service role only).
 
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: nightly job (server, service role)
+-- Callers: Edge Function payments (/jobs, daily)
 create or replace function public.ledger_record_settlement(
   p_paystack_id text,
   p_subaccount_code text,
@@ -426,12 +426,8 @@ as $$
                                           p_fees_kes, p_settled_on, p_status, p_payment_refs, p_raw);
 $$;
 
-revoke all on function public.ledger_recognise(date) from public;
 revoke all on function public.ledger_record_settlement(text, text, numeric, numeric, date, text, text[], jsonb) from public;
-grant execute on function public.ledger_recognise(date) to service_role;
 grant execute on function public.ledger_record_settlement(text, text, numeric, numeric, date, text, text[], jsonb) to service_role;
 
-comment on function public.ledger_recognise(date) is
-  'Nightly: moves what passes earned by the end of a Nairobi day from unearned to revenue.';
 comment on function public.ledger_record_settlement(text, text, numeric, numeric, date, text, text[], jsonb) is
-  'Nightly: records a Paystack payout once and posts it from Paystack to the bank.';
+  'Daily: records a Paystack payout and posts it once it is paid out (service role only).';

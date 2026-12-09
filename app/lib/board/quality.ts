@@ -1,11 +1,13 @@
 /**
- * How sharp the table is drawn, and how it backs off on a phone that can't
- * keep up.
+ * How sharp the table is drawn, and how it settles on what a device can keep
+ * up with.
  *
- * The rule is: sharp unless the device is plainly not up to it. Every phone
- * starts on the full picture, and only one that then runs slowly gives things
- * up, one at a time, the shadows first and the sharpness last. Nothing here
- * touches three.js, so the rules can be tested on their own.
+ * The rule is: start safe, then climb. Only a chip plainly known to be strong
+ * starts on the full picture; every other device starts a step down
+ * (`MID_RUNG`), and drei's `PerformanceMonitor` moves it a step up when it
+ * runs with room to spare, or down (the shadows first, the sharpness last)
+ * when it can't keep up. Nothing here touches three.js, so the rules can be
+ * tested on their own.
  */
 import type { BoardQuality } from "~/lib/board-store";
 
@@ -38,6 +40,20 @@ const WEAK_GPU =
  */
 const MID_GPU = /mali-g5[27] mc2\b|adreno (\(tm\) )?610\b/i;
 
+/**
+ * Chips plainly up to the full picture: desktop graphics cards, Apple's M
+ * chips, and the flagship phone chips (Adreno 640 and up, the big Malis and
+ * Immortalis, Samsung's Xclipse). Only these start at the top; a chip the
+ * browser hides ("Apple GPU", "WebKit WebGL") or a laptop's built-in graphics
+ * (Intel, AMD's "Radeon Graphics") starts a step down and climbs if it can.
+ */
+const STRONG_GPU =
+  /geforce (gtx|rtx)|\brtx \d|quadro|radeon (rx|pro)\b|\barc a\d|apple m\d|adreno (\(tm\) )?(6[4-9]\d|[78]\d\d)\b|mali-g7[1-9]\d|immortalis|xclipse/i;
+
+export function isStrongGpu(renderer: string | undefined): boolean {
+  return renderer != null && STRONG_GPU.test(renderer);
+}
+
 export function isWeakGpu(renderer: string | undefined): boolean {
   return renderer != null && WEAK_GPU.test(renderer);
 }
@@ -45,7 +61,8 @@ export function isWeakGpu(renderer: string | undefined): boolean {
 /**
  * How much a device can be trusted with: `low` is plainly short (the lighter
  * picture), `mid` gets the full picture but starts a step down the ladder
- * (`MID_RUNG`), `high` starts at the top.
+ * (`MID_RUNG`), `high` (a chip known to be strong) starts at the top. A
+ * device not plainly recognised is `mid`: it climbs if it has room to spare.
  */
 export type DeviceClass = "low" | "mid" | "high";
 
@@ -57,7 +74,7 @@ export function deviceClass(device: Device): DeviceClass {
   // Browsers round memory down to a power of two: 4 is a phone of 4 to 7 GB.
   if (device.memory != null && device.memory <= 4) return "mid";
   if (device.renderer != null && MID_GPU.test(device.renderer)) return "mid";
-  return "high";
+  return isStrongGpu(device.renderer) ? "high" : "mid";
 }
 
 /**
@@ -71,7 +88,8 @@ export function tierFor(quality: BoardQuality, device: Device): BoardTier {
 
 /**
  * Where a `mid` device starts on the full picture's ladder: the half-size
- * shadow picture. It still steps further down live if it can't keep up.
+ * shadow picture. It steps further down live if it can't keep up, and back
+ * up (`stepUp`, `sceneStepUp`) if it runs with room to spare.
  */
 export const MID_RUNG = 1;
 
@@ -91,14 +109,16 @@ export type Rung = {
 /**
  * The steps a struggling device goes down, in order. Shadows go before any
  * sharpness does, and the full picture never drops to one pixel per pixel:
- * a blurred board is the last thing to give up.
+ * a blurred board is the last thing to give up. Nothing is drawn at more
+ * than 2 pixels per CSS pixel: on a 3x phone the third costs more than twice
+ * the pixels of 2x, and nobody sees it on a moving board.
  */
 export const LADDER: Record<BoardTier, readonly Rung[]> = {
   high: [
-    { shadow: 2048, dpr: 3 },
-    { shadow: 1024, dpr: 3 },
-    { shadow: 0, dpr: 3 },
+    { shadow: 2048, dpr: 2 },
+    { shadow: 1024, dpr: 2 },
     { shadow: 0, dpr: 2 },
+    { shadow: 0, dpr: 1.75 },
     { shadow: 0, dpr: 1.5 },
     { shadow: 0, dpr: 1.25 },
   ],
@@ -110,10 +130,21 @@ export const LADDER: Record<BoardTier, readonly Rung[]> = {
 };
 
 /**
- * The most pixels the scene draws at once. A 3x phone stays at or near its
- * own resolution; a 4K monitor is held back, where nobody would see the gain.
+ * The most pixels the scene draws at once. A phone at 2x stays there (a big
+ * one is about 1.6 million); a laptop or monitor is held to about 1.1 to 1.4
+ * pixels per CSS pixel, where sharpness costs most and shows least.
  */
-export const PIXEL_BUDGET = 3_500_000;
+export const PIXEL_BUDGET = 2_500_000;
+
+/**
+ * Whether the canvas smooths its edges (MSAA). On a screen of 2 or more
+ * pixels per CSS pixel the jagged edges are too small to see, and smoothing
+ * them costs every frame; below that they show. Fixed when the canvas is
+ * made: it can't be switched once the scene is running.
+ */
+export function antialiasFor(dpr: number): boolean {
+  return dpr < 2;
+}
 
 export type Screen = {
   /** The device's own pixels per CSS pixel. */
@@ -160,51 +191,45 @@ export function stepDown(
   return from;
 }
 
-// ---- noticing a device that can't keep up ----------------------------------------
-
-/** Slower than this, averaged over a stretch of driving, is too slow. */
-export const SLOW_FRAME = 1 / 26;
-/** Frames in one stretch. */
-const WINDOW = 60;
-/** Frames let go by after the scene starts or changes, while it settles. */
-const SETTLE = 45;
-/** A gap this long is the tab being away, not the device being slow. */
-const AWAY = 0.25;
-
-export type Pace = {
-  settle: number;
-  frames: number;
-  total: number;
-  /** Slow stretches in a row. */
-  slow: number;
-};
-
-export function newPace(): Pace {
-  return { settle: SETTLE, frames: 0, total: 0, slow: 0 };
+/**
+ * The next step up that changes anything on this screen, or the same step at
+ * the top: a device running with room to spare takes back what it gave up,
+ * the sharpness first and the shadows last.
+ */
+export function stepUp(tier: BoardTier, rung: number, screen: Screen): number {
+  const from = clampRung(tier, rung);
+  const now = rungAt(tier, from);
+  const ratio = pixelRatio(now, screen);
+  for (let next = from - 1; next >= 0; next -= 1) {
+    const step = LADDER[tier][next]!;
+    if (step.shadow !== now.shadow || pixelRatio(step, screen) > ratio) {
+      return next;
+    }
+  }
+  return from;
 }
 
+// ---- how smooth it ran ------------------------------------------------------------
+
 /**
- * Count one frame of driving. Returns true when the device has been slow for
- * two stretches running, which is the moment to step down. One slow stretch
- * is forgiven: a download finishing or a shader being built looks the same.
+ * The median and the 10th percentile of frames-a-second samples (one a
+ * second, say), to one decimal: the 10th is how it ran at its worst
+ * stretches, which is what a learner calls laggy. Nothing measured is 0.
  */
-export function paceFrame(pace: Pace, seconds: number): boolean {
-  if (seconds > AWAY) return false;
-  if (pace.settle > 0) {
-    pace.settle -= 1;
-    return false;
-  }
-  pace.frames += 1;
-  pace.total += seconds;
-  if (pace.frames < WINDOW) return false;
-  const slow = pace.total / pace.frames > SLOW_FRAME;
-  pace.frames = 0;
-  pace.total = 0;
-  pace.slow = slow ? pace.slow + 1 : 0;
-  if (pace.slow < 2) return false;
-  pace.slow = 0;
-  pace.settle = SETTLE;
-  return true;
+export function fpsSummary(samples: readonly number[]): {
+  p50: number;
+  p10: number;
+} {
+  if (samples.length === 0) return { p50: 0, p10: 0 };
+  const sorted = [...samples].sort((x, y) => x - y);
+  const at = (p: number) => {
+    const pos = (sorted.length - 1) * p;
+    const lo = Math.floor(pos);
+    const hi = Math.ceil(pos);
+    const value = sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (pos - lo);
+    return Math.round(value * 10) / 10;
+  };
+  return { p50: at(0.5), p10: at(0.1) };
 }
 
 // ---- remembering where a device settled -------------------------------------------
@@ -291,7 +316,8 @@ export type SceneRung = {
 
 /**
  * The steps a lesson scene goes down when drei's `PerformanceMonitor` finds
- * it slow: the shadows first, then the sky's picture, the sharpness last.
+ * it slow: the shadows first, then the sky's picture, the sharpness last. A
+ * scene with room to spare climbs back the same way (`sceneStepUp`).
  */
 export const SCENE_LADDER: Record<BoardTier, readonly SceneRung[]> = {
   high: [
@@ -318,6 +344,12 @@ export function sceneRungAt(tier: BoardTier, rung: number): SceneRung {
 /** The next step down a scene's ladder, or the same one at the bottom. */
 export function sceneStepDown(tier: BoardTier, rung: number): number {
   return Math.min(SCENE_LADDER[tier].length - 1, Math.floor(rung) + 1);
+}
+
+/** The next step up a scene's ladder, or the same one at the top. */
+export function sceneStepUp(tier: BoardTier, rung: number): number {
+  const last = SCENE_LADDER[tier].length - 1;
+  return Math.max(0, Math.min(last, Math.floor(rung)) - 1);
 }
 
 /**

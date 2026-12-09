@@ -21,14 +21,18 @@ import type { BoardCarId } from "~/lib/board/cars";
 import type { BoardChallenge } from "~/lib/board/challenges";
 import type { Seat } from "~/lib/board/joystick";
 import {
+  antialiasFor,
   type BoardTier,
+  fpsSummary,
   pixelRatio as pixelRatioAt,
   rungAt,
   saveRung,
   stepDown,
+  stepUp,
 } from "~/lib/board/quality";
 import { useStage } from "~/lib/board/stage";
 
+import type { Adapt, Stretch } from "./table/quality-watch";
 import { BoardScene } from "./table/scene";
 import { CX, CZ, VFOV } from "./table/shared";
 
@@ -115,43 +119,76 @@ export default function BoardTable(props: BoardTableProps) {
   const high = tier === "high";
   const playing = useStage((s) => s.playing);
   // Where the device stands on the quality ladder. It starts where it settled
-  // last time, only ever goes down, and starts again if the picture is changed.
+  // last time (a step down unless the chip is known to be strong), goes down
+  // when the board runs slow and back up when it has room to spare, and
+  // starts again if the picture is changed.
   const first = props.startRung ?? 0;
   const [held, setHeld] = React.useState({ tier, rung: first });
   const rung = held.tier === tier ? held.rung : first;
   const step = rungAt(tier, rung);
-  // Session replay reads the board twice a second, and only a kept buffer
-  // survives the read (`posthog.ts`). Keeping it costs every frame a copy, so
-  // the lighter picture goes without, and is kept out of replays instead
-  // (`ph-no-capture`): the recorder would blank a canvas that doesn't keep
-  // it. A still (`/tools/og`) keeps it for its capture.
-  const keepBuffer = high || props.pixelRatio !== undefined;
-  const onSlow = React.useCallback(() => {
-    const next = stepDown(tier, rung, screenNow());
-    if (next === rung) return;
-    analytics.boardQualityDropped({ tier, from: rung, to: next });
-    saveRung(tier, next);
-    setHeld({ tier, rung: next });
-  }, [tier, rung]);
+  const still = props.pixelRatio !== undefined;
+  const move = React.useCallback(
+    (to: number) => {
+      if (to === rung) return;
+      if (to > rung) analytics.boardQualityDropped({ tier, from: rung, to });
+      else analytics.boardQualityClimbed({ tier, from: rung, to });
+      saveRung(tier, to);
+      setHeld({ tier, rung: to });
+    },
+    [tier, rung],
+  );
+  const onStretch = React.useCallback(
+    (stretch: Stretch) => {
+      const fps = fpsSummary(stretch.samples);
+      analytics.framesMeasured({
+        surface: "board",
+        tier,
+        fps_p50: fps.p50,
+        fps_p10: fps.p10,
+        rung_start: stretch.rungStart,
+        rung_end: rung,
+        seconds: stretch.seconds,
+      });
+    },
+    [tier, rung],
+  );
+  const adapt = React.useMemo<Adapt | undefined>(() => {
+    if (still) return undefined;
+    const screen = screenNow();
+    const up = stepUp(tier, rung, screen);
+    const down = stepDown(tier, rung, screen);
+    return {
+      rung,
+      canClimb: up !== rung,
+      canDecline: down !== rung,
+      onSlow: () => move(stepDown(tier, rung, screenNow())),
+      onFast: () => move(stepUp(tier, rung, screenNow())),
+      onStretch,
+    };
+  }, [still, tier, rung, move, onStretch]);
+  // Smoothed edges only where they show: below 2 pixels per CSS pixel. It
+  // can't be switched once the scene is running, so the screen decides.
+  const [antialias] = React.useState(
+    () => still || antialiasFor(window.devicePixelRatio || 1),
+  );
   return (
     <Canvas
-      className={keepBuffer ? undefined : "ph-no-capture"}
+      // Never recorded by session replay (owner, 2026-12-09: 3D is not
+      // recorded); the class keeps the recorder off it whatever it is set to.
+      className="ph-no-capture"
       // PCF, not "soft": soft shadows are deprecated in three r184.
       shadows={high ? { type: THREE.PCFShadowMap } : false}
       dpr={props.pixelRatio ?? pixelRatioAt(step, screenNow())}
       frameloop={props.driving || playing ? "always" : "demand"}
       camera={{ fov: VFOV, near: 4, far: 2600, position: [CX, 240, CZ + 260] }}
       gl={{
-        // Smoothed edges on every device: on a phone's chip it costs little,
-        // and it can't be switched on once the scene is running.
-        antialias: true,
+        antialias,
         alpha: false,
         powerPreference: "high-performance",
-        // Session replay reads the board twice a second. Without a kept
-        // buffer the read sees an empty frame, and the recorder clears the
-        // canvas first, which would blank an idle board. See `posthog.ts`.
-        // Not on the lighter picture, which replay leaves out (above).
-        preserveDrawingBuffer: keepBuffer,
+        // The board is not recorded by session replay (owner, 2026-12-09),
+        // so nothing reads the canvas back: no copy of every frame is kept.
+        // A still (`/tools/og`) keeps it for its capture.
+        preserveDrawingBuffer: still,
         toneMapping: THREE.ACESFilmicToneMapping,
         // The room's reflections light the high tier: a little less exposure.
         toneMappingExposure: high ? 0.8 : 0.95,
@@ -172,8 +209,8 @@ export default function BoardTable(props: BoardTableProps) {
         onReady={props.onReady}
         extraCars={props.extraCars}
         shadow={high ? step.shadow : 0}
-        onSlow={onSlow}
-        still={props.pixelRatio !== undefined}
+        adapt={adapt}
+        still={still}
       />
     </Canvas>
   );

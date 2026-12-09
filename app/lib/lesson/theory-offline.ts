@@ -8,8 +8,14 @@
  * the service worker is asked to save all of them (`saveTheory` in
  * `public/sw.js`), with the course's routes, and answers when it has.
  *
- * Not on a phone that asked to save data, or on 2G: there a lesson is
- * saved when it is opened, like any page.
+ * Not on a phone that asked to save data, or on 2G or 3G: there a lesson
+ * is saved when it is opened, like any page.
+ *
+ * Not at once either: the save is some 17 MB, and the scene on screen needs
+ * its own files first. The worker is asked once the page's first 3D scene
+ * is ready (`markFirstSceneReady`, called by the scene's canvas), or 10 s
+ * after the page opened when no scene says so, and then only when the
+ * browser is idle.
  */
 import * as React from "react";
 
@@ -22,10 +28,96 @@ import {
   THEORY_PATH,
 } from "~/content/theory/course";
 import { THEORY_SAVED_KEY } from "~/lib/offline/forget-saved-pages";
-import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
 /** The build whose lessons are saved on this phone. */
 const SAVED_KEY = THEORY_SAVED_KEY;
+
+/** How long a page waits for its first scene before saving anyway. */
+export const FIRST_SCENE_WAIT_MS = 10_000;
+
+let firstSceneReady = false;
+const sceneWaiters = new Set<() => void>();
+
+/**
+ * The page's first 3D scene is on screen with its files: the course may
+ * now be saved behind it. Once per page load; later calls do nothing.
+ */
+export function markFirstSceneReady(): void {
+  if (firstSceneReady) return;
+  firstSceneReady = true;
+  for (const waiter of [...sceneWaiters]) waiter();
+  sceneWaiters.clear();
+}
+
+type IdleGlobal = {
+  requestIdleCallback?: (
+    run: () => void,
+    options?: { timeout: number },
+  ) => number;
+  cancelIdleCallback?: (handle: number) => void;
+};
+
+/** `run` when the browser is idle (or soon, where it cannot say). */
+function onIdle(run: () => void): () => void {
+  const idle = globalThis as IdleGlobal;
+  if (idle.requestIdleCallback && idle.cancelIdleCallback) {
+    const cancel = idle.cancelIdleCallback;
+    const handle = idle.requestIdleCallback(run, { timeout: 5_000 });
+    return () => cancel(handle);
+  }
+  const timer = setTimeout(run, 1);
+  return () => clearTimeout(timer);
+}
+
+/**
+ * `run` once the page's first scene is ready, or `waitMs` from now if none
+ * says so, and then when the browser is idle. Returns a cancel.
+ */
+export function afterFirstScene(
+  run: () => void,
+  waitMs = FIRST_SCENE_WAIT_MS,
+): () => void {
+  let done = false;
+  let cancelIdle: (() => void) | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const go = () => {
+    if (done || cancelIdle) return;
+    sceneWaiters.delete(go);
+    clearTimeout(timer);
+    cancelIdle = onIdle(() => {
+      if (done) return;
+      done = true;
+      run();
+    });
+  };
+  if (firstSceneReady) {
+    go();
+  } else {
+    sceneWaiters.add(go);
+    timer = setTimeout(go, waitMs);
+  }
+  return () => {
+    done = true;
+    sceneWaiters.delete(go);
+    clearTimeout(timer);
+    cancelIdle?.();
+  };
+}
+
+type Connection = { saveData?: boolean; effectiveType?: string };
+
+/**
+ * A phone that asked to save data, or on 2G or 3G: every byte is the
+ * learner's, so the whole course is not fetched ahead.
+ */
+export function slowConnection(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const connection = (navigator as Navigator & { connection?: Connection })
+    .connection;
+  if (connection?.saveData) return true;
+  const type = connection?.effectiveType;
+  return type === "slow-2g" || type === "2g" || type === "3g";
+}
 
 /** The build the page is running: what the routes are kept under. */
 function buildVersion(): string | undefined {
@@ -92,7 +184,7 @@ export function useTheoryOffline(): { saved: boolean; online: boolean } {
       return;
     }
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
-    if (linkPrefetch() === "none") return;
+    if (slowConnection()) return;
     let gone = false;
     const onMessage = (event: MessageEvent) => {
       const data = event.data as { type?: string; saved?: boolean } | null;
@@ -108,19 +200,24 @@ export function useTheoryOffline(): { saved: boolean; online: boolean } {
       }
     };
     navigator.serviceWorker.addEventListener("message", onMessage);
-    void navigator.serviceWorker.ready
-      .then((registration) => {
-        registration.active?.postMessage({
-          type: "theory",
-          version: buildVersion(),
-          paths: theoryRoutePaths(),
+    // Behind the first scene: its own files come first.
+    const cancel = afterFirstScene(() => {
+      void navigator.serviceWorker.ready
+        .then((registration) => {
+          if (gone) return;
+          registration.active?.postMessage({
+            type: "theory",
+            version: buildVersion(),
+            paths: theoryRoutePaths(),
+          });
+        })
+        .catch(() => {
+          // No worker only means no offline copy.
         });
-      })
-      .catch(() => {
-        // No worker only means no offline copy.
-      });
+    });
     return () => {
       gone = true;
+      cancel();
       navigator.serviceWorker.removeEventListener("message", onMessage);
     };
   }, []);

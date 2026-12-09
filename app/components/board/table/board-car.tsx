@@ -252,8 +252,12 @@ function materialOf(mesh: THREE.Mesh, dress: Dress) {
   return mesh.material;
 }
 
-/** One node of the model, and everything under it, as JSX. */
-function Part({
+/**
+ * One node of the model, and everything under it, as JSX. Memoized: the node
+ * is the model's and `dress` is kept, so a car re-rendering for its paint or
+ * being turned over never walks its whole model again.
+ */
+const Part = React.memo(function Part({
   node,
   dress,
   atOrigin = false,
@@ -316,7 +320,7 @@ function Part({
     );
   }
   return <group {...place}>{children}</group>;
-}
+});
 
 type CarLook = {
   /** The body colour with no school paint (or while it is missing). */

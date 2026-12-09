@@ -8,11 +8,11 @@
 import { createClient } from "@supabase/supabase-js";
 
 import type { Database } from "../_shared/database.types.ts";
-import { readEnv } from "../_shared/deno/env.ts";
+import { NotificationEmailsEnv, readEnv } from "../_shared/deno/env.ts";
 import { sendEmail } from "../_shared/send-email.ts";
 import { type Claimed, handle } from "./handler.ts";
 
-const settings = readEnv(Deno.env.toObject());
+const settings = readEnv(NotificationEmailsEnv, Deno.env.toObject());
 
 Deno.serve((request) => {
   if (!settings.ok) {
