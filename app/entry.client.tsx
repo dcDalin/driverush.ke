@@ -5,14 +5,18 @@
  * (owner, 2026-11-28). Autocapture, replay, the first pageview and exception
  * capture begin when it arrives; app events sent before then wait in a queue
  * (`withPostHog`, `lib/posthog.ts`). A missing token or a blocked request
- * means no analytics, never a blank page.
+ * means no analytics, never a blank page. It also reloads the page onto the
+ * new build when a part split off into its own file is gone after a deploy
+ * (`reloadOnMissingCode`, `lib/fresh-build.ts`).
  */
 import { startTransition, StrictMode } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { HydratedRouter } from "react-router/dom";
 
+import { reloadOnMissingCode } from "~/lib/fresh-build";
 import { startPostHog } from "~/lib/posthog";
 
+reloadOnMissingCode();
 void startPostHog();
 
 startTransition(() => {

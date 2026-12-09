@@ -37,7 +37,7 @@ learner state (see [Learner profile](#learner-profile)).
 | Start                     | `app/entry.client.tsx`                                  | `startPostHog()` runs alongside hydration and never blocks it (owner, 2026-11-28): the page is interactive sooner on cheap phones; PostHog starts a moment later.     |
 | Typed event dispatcher    | `app/lib/analytics.ts`                                  | One method per event. Also mirrors to GA4 and console-logs in dev.                                                                                                    |
 | Learner person properties | `app/lib/use-learner-analytics.ts`                      | Syncs localStorage progress → PostHog person properties. Mounted in `app/root.tsx`.                                                                                   |
-| Error capture             | `app/root.tsx` (`ErrorBoundary`) + `capture_exceptions` | React render errors, uncaught errors, unhandled rejections.                                                                                                           |
+| Error capture             | `app/root.tsx` (`ErrorBoundary`) + `capture_exceptions` | React render errors (`reportError`), uncaught errors, unhandled rejections. Production only; not 4xx, dropped connections or errors while reloading onto a new build. |
 | SSR bundling              | `vite.config.ts` (`ssr.noExternal`)                     | Keeps the browser-only SDK out of Node's resolver.                                                                                                                    |
 | Ad-blocker proxy          | `vercel.json` (`rewrites`) + `api_host: "/ingest"`      | Production sends events to `driverush.ke/ingest/*`, rewritten to PostHog. Dev talks to PostHog directly. A host without these rewrites (the Dockerfile) loses events. |
 | Release tag               | `vite.config.ts` (`VITE_APP_VERSION`)                   | Short commit SHA from `VERCEL_GIT_COMMIT_SHA`, registered as `app_version` on every event.                                                                            |
@@ -65,7 +65,7 @@ Configured in `app/lib/posthog.ts`, no call sites needed:
 - `$autocapture`: clicks, form interactions, so every link and button is already measurable
 - `$rageclick` and `$dead_click`: where the UI looks tappable and isn't
 - `$web_vitals`: LCP/CLS/INP per route
-- `$exception`: uncaught errors and unhandled rejections
+- `$exception`: uncaught errors and unhandled rejections, from production only (owner, 2026-12-09: a dev server's hot reloads and half-saved files buried the real issues and set off the Discord alerts). The error boundaries send render errors through `reportError` (`lib/posthog.ts`), which follows the same rule and skips a 4xx. A page from an older build (a missing script file, a missing page, the back button after a deploy) is loaded whole instead (`lib/fresh-build.ts`), and an `$exception` raised while it reloads is dropped in `before_send`. A move cut short by a lost connection shows "No connection" and sends `navigation_offline` (`path`) instead.
 - Session replay and heatmaps (both must also be enabled in PostHog project settings)
 
 Two filters are applied at the source:

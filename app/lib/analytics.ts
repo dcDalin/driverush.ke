@@ -9,7 +9,7 @@ import {
   pageMeta,
 } from "./page-meta";
 import type { OfferSurface } from "./pass/offer";
-import { getPostHog, startPostHog, withPostHog } from "./posthog";
+import { getPostHog, reportError, startPostHog, withPostHog } from "./posthog";
 
 /**
  * Two sinks, one taxonomy.
@@ -38,7 +38,7 @@ export async function initAnalytics() {
   await startPostHog();
 }
 
-export { getPostHog, withPostHog };
+export { getPostHog, reportError, withPostHog };
 
 /**
  * The page being shown, labelled for GA: its cleaned path, content group and
@@ -206,6 +206,14 @@ export const analytics = {
   /** 3D signs run finished. Hands-free runs have no grades to report. */
   signs3dCompleted: (args: RunCompleted) =>
     emit("signs3d_completed", completedProps(args)),
+
+  /**
+   * A move to another page failed because the phone lost its connection on
+   * the way; the learner is shown "No connection" and "Try again". Counted
+   * here, not as an `$exception`: nothing is broken. PostHog only.
+   */
+  navigationOffline: (args: { path: string }) =>
+    emit("navigation_offline", args, false),
 
   /**
    * The 3D sign trainer could not show something, even after asking twice.
