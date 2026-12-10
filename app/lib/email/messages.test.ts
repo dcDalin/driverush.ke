@@ -122,6 +122,16 @@ describe("email messages", () => {
     expect(m.text).toContain(`When a school releases a student: ${guide}`);
   });
 
+  it("points a withdrawn invite at the guide to invites", () => {
+    const m = inviteWithdrawnEmail({
+      school: "Heltz",
+      origin: "https://driverush.ke",
+    });
+    const guide = "https://driverush.ke/help/invites-and-statuses";
+    expect(m.html).toContain(`href="${guide}"`);
+    expect(m.text).toContain(`How invites work: ${guide}`);
+  });
+
   it("escapes school names in the HTML", () => {
     const m = bankDecisionEmail({
       school: "A&B <Drivers>",

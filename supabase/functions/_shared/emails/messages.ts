@@ -302,6 +302,13 @@ export function inviteWithdrawnEmail({
       `${school} withdrew the invite it sent you on DriveRush. There is nothing to do.`,
     ],
     button: { label: "Open DriveRush", href: `${origin}/` },
+    // The help centre (owner, 2026-12-09). Students and team invites both
+    // get this email, so the guide is the one about invites.
+    aside: {
+      text: "Still meant to join? The school can add you again. Our guide explains invites.",
+      label: "How invites work",
+      href: `${origin}${HELP_PATH}/invites-and-statuses`,
+    },
   });
 }
 
