@@ -412,6 +412,20 @@ export function logo({ mono = false } = {}) {
   </svg>`;
 }
 
+/**
+ * The school's profile logo (owner, 2026-12-10): the G and "Gonasi" in a
+ * row in their navy, on clear, 1024 x 401 like every school's. The site's
+ * row of the board's schools sets it on white tiles; uploaded on the
+ * console's Profile tab, it wins over the livery's G.
+ */
+export function wideLogo() {
+  const w = 1024;
+  const h = 401;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    ${rowLockup({ x: 48, y: 48, w: w - 96, h: h - 96 }, COLORS.navy)}
+  </svg>`;
+}
+
 // ---- the school's roof board and classroom -----------------------------------------
 
 const HEAVY = "Poppins-ExtraBold.ttf";
