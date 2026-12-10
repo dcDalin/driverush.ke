@@ -61,6 +61,10 @@ confirm:
   <Step because="Once stopped, the car stays where it is: whatever failed can fail again.">Once stopped, don't drive on: call a mechanic</Step>
 </Order>
 
+<CabinTour id="brakes-gone-in-the-car" ordered parts="brake handbrake">
+  The pedal goes to the floor. Pump the brake, then pull the handbrake gently. Tap each in the order you use them.
+</CabinTour>
+
 <TrueFalse id="drive-on" skills="brake-failure" answer="false" because="Whatever made the brakes fail is still there. Don't drive it: call your mechanic to come to you." why="If your brakes fail and you manage to stop, do not drive again. Call for help from your mechanic (handbook, p. 48).">
   If your brakes fail and you manage to stop, you can drive on slowly to the nearest garage.
 </TrueFalse>

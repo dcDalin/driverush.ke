@@ -488,7 +488,16 @@ since 2026-12-03). A block hands `SceneStage` plain data and it does the rest:
 
 ### The cabin: `<CabinTour>` and `<CabinFind>`
 
-Chapters 5 and 6 put the learner in the driver's seat of the car
+The cabin goes only where a lesson's point is finding or working the
+car's controls: all of chapter 5, then where a later lesson brings in a
+control or uses one in a new way (the mirror-signal-manoeuvre drill once,
+the horn and the headlight switch, changing down for a bend, leaving the
+car on a slope, the speedometer, coasting, failing brakes, dead lights).
+Lessons about reading the road keep their street scenes: a cabin there
+repeats the same taps and costs a cheap phone another 3D load. A road
+test asks a cabin question only where finding the part is the skill.
+
+These blocks put the learner in the driver's seat of the car
 `/tools/cabin` shows (`app/components/lesson/cabin/`): `cabin-world.tsx` is the scene
 (the car, the practice yard with its billboards and the school's livery or
 a promotion, its own light: `ownLight` on `WorldCanvas`, so the shared

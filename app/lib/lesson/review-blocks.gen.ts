@@ -2885,14 +2885,6 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "road-test-junctions-and-overtaking",
-    block: "rt-find-turn-signal",
-    type: "CabinFind",
-    weight: 3,
-    hash: "3b100502a132",
-    skills: ["turning-right"],
-  },
-  {
-    lesson: "road-test-junctions-and-overtaking",
     block: "rt-lane-1",
     type: "BoardLanes",
     weight: 4,
@@ -2957,14 +2949,6 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "road-test-junctions-and-overtaking",
-    block: "rt-find-bend-gear",
-    type: "CabinFind",
-    weight: 3,
-    hash: "80b6a851ee39",
-    skills: ["bends"],
-  },
-  {
-    lesson: "road-test-junctions-and-overtaking",
     block: "rt-uphill",
     type: "Choice",
     weight: 3,
@@ -2985,14 +2969,6 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     type: "TrueFalse",
     weight: 2,
     hash: "26ae725ece83",
-    skills: ["reversing"],
-  },
-  {
-    lesson: "road-test-junctions-and-overtaking",
-    block: "rt-find-reverse-mirror",
-    type: "CabinFind",
-    weight: 3,
-    hash: "b0953bafd383",
     skills: ["reversing"],
   },
   {
@@ -3037,10 +3013,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "speed-limits",
-    block: "dual",
-    type: "Choice",
+    block: "find-speedo",
+    type: "CabinFind",
     weight: 3,
-    hash: "992ba0d2d454",
+    hash: "eb2baa2a3231",
     skills: ["speed-limits"],
   },
   {
@@ -3441,6 +3417,14 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     type: "Choice",
     weight: 3,
     hash: "3d3b0f27550e",
+    skills: ["speed-limits"],
+  },
+  {
+    lesson: "road-test-speed-and-space",
+    block: "rt-dual",
+    type: "Choice",
+    weight: 3,
+    hash: "f9583bfae9bd",
     skills: ["speed-limits"],
   },
   {

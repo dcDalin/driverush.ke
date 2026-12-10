@@ -1868,11 +1868,6 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 2,
     },
     {
-      id: "mirrors-in-the-car",
-      hash: "3a68acd24e4d",
-      weight: 3,
-    },
-    {
       id: "centre-or-door",
       hash: "babdbea89f73",
       weight: 4,
@@ -1952,11 +1947,6 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     {
       id: "park-after",
       hash: "493d9c523afa",
-      weight: 3,
-    },
-    {
-      id: "park-after-in-the-car",
-      hash: "e8ade1f1be03",
       weight: 3,
     },
     {
@@ -2094,11 +2084,6 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 4,
     },
     {
-      id: "siren-in-the-car",
-      hash: "b3e1e16f6eef",
-      weight: 3,
-    },
-    {
       id: "zebra-and-hill",
       hash: "9b55cd0f1765",
       weight: 2,
@@ -2166,11 +2151,6 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 4,
     },
     {
-      id: "turn-left-in-the-car",
-      hash: "5e8506ec09ff",
-      weight: 3,
-    },
-    {
       id: "watch-right-turn",
       hash: "f3ae1c40739b",
       weight: 3,
@@ -2223,11 +2203,6 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 2,
     },
     {
-      id: "roundabout-in-the-car",
-      hash: "ac63def88cab",
-      weight: 3,
-    },
-    {
       id: "lane-3",
       hash: "e9f7617f9831",
       weight: 4,
@@ -2277,11 +2252,6 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     {
       id: "see-what",
       hash: "878bd424fbdd",
-      weight: 3,
-    },
-    {
-      id: "overtake-in-the-car",
-      hash: "d17add74e716",
       weight: 3,
     },
     {
@@ -2419,11 +2389,6 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 2,
     },
     {
-      id: "reverse-in-the-car",
-      hash: "0b9db7966f41",
-      weight: 3,
-    },
-    {
       id: "head-turn",
       hash: "1191ce57bc67",
       weight: 2,
@@ -2548,14 +2513,14 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 3,
     },
     {
+      id: "find-speedo",
+      hash: "eb2baa2a3231",
+      weight: 3,
+    },
+    {
       id: "open-road",
       hash: "63e94a3c0c0e",
       weight: 2,
-    },
-    {
-      id: "dual",
-      hash: "992ba0d2d454",
-      weight: 3,
     },
     {
       id: "limits-match",
@@ -3176,11 +3141,6 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 2,
     },
     {
-      id: "belt-in-the-car",
-      hash: "90a3c24fd6ad",
-      weight: 3,
-    },
-    {
       id: "fasten",
       hash: "78cb5515b7f4",
       weight: 3,
@@ -3623,6 +3583,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       id: "brakes-fail",
       hash: "c278de9493ce",
       weight: 4,
+    },
+    {
+      id: "brakes-gone-in-the-car",
+      hash: "0328679f3005",
+      weight: 3,
     },
     {
       id: "drive-on",
