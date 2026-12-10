@@ -40,7 +40,7 @@ function CommandInput({
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(
-          "flex h-11 w-full min-w-0 rounded-soft bg-transparent py-3 text-base outline-hidden placeholder:text-ink-3 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
+          "flex h-11 w-full min-w-0 rounded-soft bg-transparent py-3 text-base text-ellipsis outline-hidden placeholder:text-ink-3 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
           className,
         )}
         {...props}

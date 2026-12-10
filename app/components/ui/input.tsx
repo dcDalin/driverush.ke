@@ -36,7 +36,9 @@ function Input({
         "flex w-full min-w-0 rounded-soft border-2 border-input bg-surface py-2 font-medium text-ink",
         FIELD_SIZE[size],
         "transition-[border-color,box-shadow] duration-150 ease-snap outline-none",
-        "placeholder:font-normal placeholder:text-ink-4",
+        // Text wider than the box (a long placeholder on a phone) ends in
+        // an ellipsis instead of being cut mid-letter.
+        "text-ellipsis placeholder:font-normal placeholder:text-ink-4",
         "selection:bg-rush selection:text-white",
         "focus-visible:border-rush focus-visible:ring-4 focus-visible:ring-rush/15",
         "disabled:pointer-events-none disabled:opacity-50",
