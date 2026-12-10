@@ -45,6 +45,12 @@ export const CABIN_SHOTS = {
   cluster: { from: [0, 0, 0], at: [0, -0.25, -0.8], fov: 30 },
   /** The two dials and the screen between them, close. */
   gauges: { from: [0, 0, 0], at: [0, -0.25, -0.8], fov: 15 },
+  /**
+   * All three mirrors at once: wide, and turned between the two door
+   * mirrors (they span almost 100 degrees), which `view` is not: the door
+   * mirror on your side falls just outside it.
+   */
+  mirrors: { from: [0, 0, 0], at: [-0.21, 0, -1], fov: 100 },
   /** Up at the mirror inside. */
   "mirror-inside": { from: [0, 0, 0], at: [-0.36, 0.02, -0.45], fov: 58 },
   /** Out at the door mirror on your side. */
@@ -190,7 +196,7 @@ export const CABIN_PARTS = {
     pin: "box",
     taps: ["mirror_rear"],
     job: "Shows what is behind you, through the rear window.",
-    seen: ["mirror-inside", "view"],
+    seen: ["mirror-inside", "mirrors", "view"],
   }),
   "mirror-right": part({
     id: "mirror-right",
@@ -199,7 +205,7 @@ export const CABIN_PARTS = {
     pin: "box",
     taps: ["mirror_right"],
     job: "Shows what is behind you and beside you on the right.",
-    seen: ["mirror-right", "view"],
+    seen: ["mirror-right", "mirrors", "view"],
   }),
   "mirror-left": part({
     id: "mirror-left",
@@ -208,7 +214,7 @@ export const CABIN_PARTS = {
     pin: "box",
     taps: ["mirror_left"],
     job: "Shows what is behind you and beside you on the left.",
-    seen: ["mirror-left", "view"],
+    seen: ["mirror-left", "mirrors", "view"],
   }),
   seat: part({
     id: "seat",

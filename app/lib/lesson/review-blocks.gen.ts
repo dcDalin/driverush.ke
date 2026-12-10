@@ -1997,6 +1997,14 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "road-test-drivers-seat",
+    block: "rt-find-left-mirror",
+    type: "CabinFind",
+    weight: 3,
+    hash: "3c9037dede6d",
+    skills: ["controls", "kerb-parking"],
+  },
+  {
+    lesson: "road-test-drivers-seat",
     block: "rt-clutch-accelerator",
     type: "Choice",
     weight: 3,
@@ -2029,6 +2037,14 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "road-test-drivers-seat",
+    block: "rt-find-speedo",
+    type: "CabinFind",
+    weight: 3,
+    hash: "d7e451f37cb8",
+    skills: ["controls"],
+  },
+  {
+    lesson: "road-test-drivers-seat",
     block: "rt-temp-cause",
     type: "Choice",
     weight: 3,
@@ -2050,6 +2066,14 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     weight: 3,
     hash: "b2ea400ae65a",
     skills: ["moving-off"],
+  },
+  {
+    lesson: "road-test-drivers-seat",
+    block: "rt-find-indicator",
+    type: "CabinFind",
+    weight: 3,
+    hash: "99d347e674b2",
+    skills: ["controls", "moving-off"],
   },
   {
     lesson: "road-test-drivers-seat",
