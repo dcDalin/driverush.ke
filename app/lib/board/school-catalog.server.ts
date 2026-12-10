@@ -3,8 +3,10 @@
  * publishable key (the same answer for everyone, so no session), kept in
  * memory for a few minutes, and turned into the board's `Sponsor` shape with
  * full media URLs. The root loader hands the list to every page; a cold,
- * failed or slow read (over 8 seconds) gives an empty list (plain cars),
- * never an error page. The
+ * failed or slow read (over 8 seconds, 3 while the build prerenders:
+ * `~/lib/build-read.server`) gives an empty list (plain cars), never an
+ * error page, and says so (`ok`), so the page marks the list old and the
+ * browser asks for it. The
  * same read also gives the public driving-school pages each school's own
  * profile and branches (`loadSchoolProfiles`), which the board does not need.
  */
@@ -13,6 +15,7 @@ import { createClient } from "@supabase/supabase-js";
 import { getSupabaseServerEnv } from "~/database/env.server";
 import { getBoardSchools } from "~/database/schools/board-schools";
 import type { Database } from "~/database/types";
+import { prerendering, readTimeoutMs } from "~/lib/build-read.server";
 import { type PublicSchool, toPublicSchool } from "~/lib/school/public-profile";
 
 import { type Sponsor, toSponsor } from "./school-catalog";
@@ -21,7 +24,7 @@ import { type Sponsor, toSponsor } from "./school-catalog";
 export const CATALOG_TTL_MS = 5 * 60_000;
 /**
  * The longest one read may take. A slow or sleeping database must not hold a
- * page (or the build's prerender, which gives up at 15 seconds): past this
+ * page (or the build's prerender, which gives up at 10 seconds): past this
  * the read counts as failed and the page draws plain cars.
  */
 export const CATALOG_READ_TIMEOUT_MS = 8_000;
@@ -29,8 +32,10 @@ export const CATALOG_READ_TIMEOUT_MS = 8_000;
 type Read = {
   list: readonly Sponsor[];
   profiles: ReadonlyMap<string, PublicSchool>;
+  /** False when this is the fallback (no read has worked yet). */
+  ok: boolean;
 };
-const EMPTY: Read = { list: [], profiles: new Map() };
+const EMPTY: Read = { list: [], profiles: new Map(), ok: false };
 
 let cached: ({ at: number } & Read) | null = null;
 let pending: Promise<Read> | null = null;
@@ -46,7 +51,7 @@ async function read(): Promise<Read> {
         fetch: (input, init) =>
           fetch(input, {
             ...init,
-            signal: AbortSignal.timeout(CATALOG_READ_TIMEOUT_MS),
+            signal: AbortSignal.timeout(readTimeoutMs(CATALOG_READ_TIMEOUT_MS)),
           }),
       },
     },
@@ -57,6 +62,7 @@ async function read(): Promise<Read> {
     profiles: new Map(
       rows.map((row) => [row.slug, toPublicSchool(row, env.SUPABASE_URL)]),
     ),
+    ok: true,
   };
 }
 
@@ -69,6 +75,8 @@ async function load(now: number): Promise<Read> {
     })
     .catch((error: unknown) => {
       console.error("board_schools could not be read", error);
+      // At build, the rest of the pages take the fallback without waiting.
+      if (!cached && prerendering()) cached = { at: Date.now(), ...EMPTY };
       // Keep serving the last good list; with none, no schools.
       return cached ?? EMPTY;
     })
@@ -83,6 +91,14 @@ export async function loadBoardSchools(
   now = Date.now(),
 ): Promise<readonly Sponsor[]> {
   return (await load(now)).list;
+}
+
+/** The schools, and whether they are real (`ok`) or the empty fallback. */
+export async function readBoardSchools(
+  now = Date.now(),
+): Promise<{ list: readonly Sponsor[]; ok: boolean }> {
+  const { list, ok } = await load(now);
+  return { list, ok };
 }
 
 /**

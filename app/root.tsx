@@ -41,7 +41,8 @@ import {
   type Sponsor,
   useCatalogRefresh,
 } from "~/lib/board/school-catalog";
-import { loadBoardSchools } from "~/lib/board/school-catalog.server";
+import { readBoardSchools } from "~/lib/board/school-catalog.server";
+import { listsReadAt } from "~/lib/build-read.server";
 import { clientEnv, clientEnvScript } from "~/lib/env/client";
 import { honeypot } from "~/lib/forms/honeypot.server";
 import { useFlashToasts } from "~/lib/forms/use-flash-toasts";
@@ -49,7 +50,7 @@ import { useFreshBuild } from "~/lib/fresh-build";
 import { gaHeadScript } from "~/lib/ga";
 import { PUBLIC_PAGE_CACHE } from "~/lib/http-cache";
 import { loadPassPrices } from "~/lib/pass/pass-prices.server";
-import { loadActivePromos } from "~/lib/promos/catalog.server";
+import { readActivePromos } from "~/lib/promos/catalog.server";
 import { primePromos, usePromosRefresh } from "~/lib/promos/store";
 import type { Promo } from "~/lib/promos/types";
 import { privateAnswers } from "~/lib/server/private-answers.server";
@@ -98,20 +99,19 @@ const BOARD_INIT_SCRIPT = `try{var s=JSON.parse(localStorage.getItem("driverush:
 export async function loader() {
   // Primed here too so `meta` functions drawn on the server see the schools.
   const [schools, promos, passPrices] = await Promise.all([
-    loadBoardSchools(),
-    loadActivePromos(),
+    readBoardSchools(),
+    readActivePromos(),
     // The offer banner draws from the first paint (`usePassOffer`), so it
     // never pushes the page down when it arrives.
     loadPassPrices(),
   ]);
-  const at = Date.now();
-  primeCatalog(schools);
-  primePromos(promos);
+  primeCatalog(schools.list);
+  primePromos(promos.list);
   return {
-    schools,
+    schools: schools.list,
     // The promotions shown now (exclusive liveries, ads): `~/lib/promos/store`.
-    promos,
-    schoolsAt: at,
+    promos: promos.list,
+    schoolsAt: listsReadAt(schools.ok && promos.ok, Date.now()),
     passPrices,
     honeypotInputProps: await honeypot.getInputProps(),
   };

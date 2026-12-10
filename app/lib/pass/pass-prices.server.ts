@@ -3,14 +3,16 @@
  * 2026-12-06): the su's live offer (the launch's KES 10 month) or the list
  * price. Pages are prerendered, so the offer banner and the ad landing page
  * read these through `/api/pass-offer` in the browser; one read serves every
- * request for a minute, and a slow database answers "no offer" rather than
- * holding the page.
+ * request for a minute, and a slow database (over 5 seconds, 3 while the
+ * build prerenders: `~/lib/build-read.server`) answers "no offer" rather
+ * than holding the page; the browser asks again either way.
  */
 import { createClient } from "@supabase/supabase-js";
 
 import { listPassPrices, type OwnPassPrice } from "~/database/billing/checkout";
 import { getSupabaseServerEnv } from "~/database/env.server";
 import type { Database } from "~/database/types";
+import { prerendering, readTimeoutMs } from "~/lib/build-read.server";
 
 const TTL_MS = 60_000;
 const TIMEOUT_MS = 5_000;
@@ -27,7 +29,10 @@ export async function loadPassPrices(): Promise<OwnPassPrice[]> {
       auth: { persistSession: false, autoRefreshToken: false },
       global: {
         fetch: (input, init) =>
-          fetch(input, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) }),
+          fetch(input, {
+            ...init,
+            signal: AbortSignal.timeout(readTimeoutMs(TIMEOUT_MS)),
+          }),
       },
     },
   );
@@ -36,6 +41,8 @@ export async function loadPassPrices(): Promise<OwnPassPrice[]> {
     cached = { at: Date.now(), prices };
     return prices;
   } catch {
+    // At build, the rest of the pages take "no offer" without waiting.
+    if (!cached && prerendering()) cached = { at: Date.now(), prices: [] };
     return cached?.prices ?? [];
   }
 }
