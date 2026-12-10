@@ -142,6 +142,11 @@ select is((select count(*)::integer from public.notifications
 -- ── Which ad brought them (owner, 2026-12-06) ───────────────────────────
 -- Auth stamps an account's creation; the test personas have none.
 update auth.users set created_at = now() where id = pg_temp.w('learner_free')::uuid;
+-- The growth page counts every learner: a seeded database has buyers of its
+-- own, so the test counts what this learner adds.
+create temp table tiktok_before as
+select coalesce(tests.value_as(pg_temp.w('staff'), $$select c ->> 'buyers' from jsonb_array_elements(public.admin_conversion(30) -> 'channels') as c
+                                                     where c ->> 'channel' = 'ads_tiktok'$$)::integer, 0) as buyers;
 select tests.run_as(pg_temp.w('learner_free'),
   $$select public.record_acquisition('tiktok', 'paid', 'launch-dec', null, 'ttclid', '/start')$$);
 select tests.run_as(pg_temp.w('learner_free'),
@@ -149,10 +154,11 @@ select tests.run_as(pg_temp.w('learner_free'),
 select is((select utm_campaign from public.learner_acquisition where user_id = pg_temp.w('learner_free')::uuid),
   'launch-dec', 'the first tagged visit is kept; a later one never replaces it');
 select is(tests.value_as(pg_temp.w('staff'), $$select c ->> 'buyers' from jsonb_array_elements(public.admin_conversion(30) -> 'channels') as c
-                                                where c ->> 'channel' = 'ads_tiktok'$$), '1',
+                                                where c ->> 'channel' = 'ads_tiktok'$$)::integer,
+  (select buyers + 1 from tiktok_before),
   'the growth page counts them as a TikTok ad''s buyer');
-select is(tests.value_as(pg_temp.w('staff'), $$select c ->> 'campaign' from jsonb_array_elements(public.admin_conversion(30) -> 'campaigns') as c
-                                                where c ->> 'source' = 'tiktok'$$), 'launch-dec',
+select is(tests.value_as(pg_temp.w('staff'), $$select c ->> 'buyers' from jsonb_array_elements(public.admin_conversion(30) -> 'campaigns') as c
+                                                where c ->> 'source' = 'tiktok' and c ->> 'campaign' = 'launch-dec'$$), '1',
   'with their campaign');
 
 select * from finish();
