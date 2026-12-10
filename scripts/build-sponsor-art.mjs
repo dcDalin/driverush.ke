@@ -25,7 +25,9 @@
  * A brand file with `"promo": true` is a company's exclusive livery, not a
  * school's (owner, 2026-12-04: Faras): it is written to
  * seed/fixtures/promos/<id>/ instead, for only the vehicles its `cars` lists,
- * with no room art and no roof board unless its design draws them.
+ * with no room art and no roof board. A brand file's `folder` names its
+ * output folder when it is not the file's own name (Gonasi has two brand
+ * files, its promotion's and its school's, both written to `gonasi/`).
  *
  * Run:  node scripts/build-sponsor-art.mjs [id ...] [--style <style>] [--out <dir>] [--cars saloon,suv]
  *       (every school and car if none given; --style and --out try another
@@ -119,7 +121,8 @@ async function paintFor(id, brand, fonts, car, styleName) {
  * `banner-lo.webp` (3.2 x 0.6 m on the wall), and `poster-<id>.webp`.
  */
 async function roomArt(brand, fonts, dir) {
-  if (!brand.design || option("style")) return;
+  // A promotion wears a car only: no classroom art and no roof board.
+  if (brand.promo || !brand.design || option("style")) return;
   const design = await import(pathToFileURL(path.join(SRC, brand.design)).href);
   if (design.banner) {
     const svg = Buffer.from(design.banner({ fonts }));
@@ -197,7 +200,9 @@ for (const id of schools) {
   const brand = JSON.parse(readFileSync(path.join(SRC, `${id}.json`), "utf8"));
   const fonts = fontsFor(brand);
   const styleName = option("style") ?? brand.style ?? "sweep";
-  const dir = path.join(outFor(brand), id);
+  // `folder` names the output when one partner has two brand files (Gonasi:
+  // its promotion, and its school's livery, both "gonasi").
+  const dir = path.join(outFor(brand), brand.folder ?? id);
   const cars = carsFor(brand);
   mkdirSync(dir, { recursive: true });
 

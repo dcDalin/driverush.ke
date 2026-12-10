@@ -1,0 +1,9 @@
+{
+  "note": "The Gonasi driving school's own livery (owner, 2026-12-10): the sponsor's wrap (gonasi.json) on all eight vehicles, with a roof board, the classroom banner and posters, and its G in colour and white. Written to seed/fixtures/liveries/gonasi/ (`folder`). See gonasi/design.mjs.",
+  "folder": "gonasi",
+  "design": "gonasi/design.mjs",
+  "fonts": ["Poppins-ExtraBold.ttf", "Poppins-Medium.ttf"],
+  "colors": {
+    "base": "#0f172a"
+  }
+}

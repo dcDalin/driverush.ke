@@ -23,7 +23,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { pathOf } from "../lib.mjs";
+import { aspectOf, line, pathOf } from "../lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -182,11 +182,16 @@ function sweep(k, shape, { bottom = -9, stripe = 0.045, open = true } = {}) {
 
 // ---- the vehicles ----------------------------------------------------------------------
 
-export default function gonasi({ k }) {
-  return k.kind === "lorry" ? lorry(k) : car(k);
+/**
+ * `brand.promo` is the sponsor's exclusive livery (no roof board); without it
+ * this is the Gonasi driving school's own livery (owner, 2026-12-10), whose
+ * cars carry a roof board, so the roof's logo moves behind it.
+ */
+export default function gonasi({ k, brand }) {
+  return k.kind === "lorry" ? lorry(k) : car(k, { board: !brand?.promo });
 }
 
-function car(k) {
+function car(k, { board = false } = {}) {
   const { L, box } = k;
   const c = COLORS;
   const far = 9;
@@ -264,15 +269,26 @@ function car(k) {
   }
   const roof = L.roof;
   top.push(
-    k.onTopWith(
-      {
-        z0: roof.z0 + (van ? 0.5 : 0.2),
-        z1: roof.z1 - (van ? 0.5 : 0.2),
-        x0: roof.x0 + 0.2,
-        x1: roof.x1 - 0.2,
-      },
-      (b) => stacked(k.cap(b, (van ? 1.2 : 0.9) * k.scale("top"))),
-    ),
+    board
+      ? // Behind the roof board: the lockup in a row across the roof.
+        k.onTopWith(
+          {
+            z0: roof.board.z + 0.25,
+            z1: roof.z1 - 0.15,
+            x0: roof.x0 + 0.18,
+            x1: roof.x1 - 0.18,
+          },
+          (b) => rowLockup(k.cap(b, 0.4 * k.scale("top"))),
+        )
+      : k.onTopWith(
+          {
+            z0: roof.z0 + (van ? 0.5 : 0.2),
+            z1: roof.z1 - (van ? 0.5 : 0.2),
+            x0: roof.x0 + 0.2,
+            x1: roof.x1 - 0.2,
+          },
+          (b) => stacked(k.cap(b, (van ? 1.2 : 0.9) * k.scale("top"))),
+        ),
   );
 
   return {
@@ -382,14 +398,118 @@ function backLockup(k) {
 // ---- the logo --------------------------------------------------------------------------
 
 /**
- * The G alone, coral and teal on clear: the credits draw it beside the
- * name, and the scene's chip on the navy paint colour, so the word would
- * only repeat it (and their navy word vanishes on a dark page).
+ * The G alone on clear: in colour, or all white (`mono`, the school's brass
+ * plates and board paint). The credits draw it beside the name, and the
+ * scene's chip on the navy paint colour, so the word would only repeat it
+ * (and their navy word vanishes on a dark page).
  */
-export function logo() {
+export function logo({ mono = false } = {}) {
   const h = 512;
   const w = Math.round((MARK.w / MARK.h) * (h - 32)) + 32;
+  const g = mark({ x: 16, y: 16, w: w - 32, h: h - 32 });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-    ${mark({ x: 16, y: 16, w: w - 32, h: h - 32 })}
+    ${mono ? `<g fill="#ffffff">${g.replace(/fill="#[0-9a-f]{6}"/gi, "")}</g>` : g}
   </svg>`;
+}
+
+// ---- the school's roof board and classroom -----------------------------------------
+
+const HEAVY = "Poppins-ExtraBold.ttf";
+const MEDIUM = "Poppins-Medium.ttf";
+
+/** A line of text fitted in a box (pixels), centred, never stretched. */
+function fitted(font, text, box, fill, tracking = 0.04) {
+  const a = aspectOf(font, text, tracking);
+  const height = Math.min(box.h, box.w / a);
+  const x = box.x + (box.w - height * a) / 2;
+  const y = box.y + (box.h - height) / 2;
+  return `<path d="${line(font, text, { x, y, height, tracking })}" fill="${fill}"/>`;
+}
+
+/** The sweep and stripe along the foot of a flat picture, w x h pixels. */
+function footSweep(w, h, depth) {
+  const c = COLORS;
+  const steps = 40;
+  const at = (t) => h - depth * 0.25 - depth * 0.75 * t ** 2;
+  const top = [];
+  for (let i = 0; i <= steps; i++) top.push([(w * i) / steps, at(i / steps)]);
+  const stripe = [];
+  const from = 0.55;
+  for (let i = 0; i <= steps; i++) {
+    const t = from + ((1 - from) * i) / steps;
+    stripe.push([w * t, at(t) - depth * 0.1]);
+  }
+  const back = stripe
+    .map(([x, y]) => [x, y - depth * 0.09])
+    .filter(([x]) => x >= w * from + depth * 0.12)
+    .reverse();
+  const d = (pts) =>
+    pts
+      .map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`)
+      .join("");
+  return [
+    `<path d="${d([...top, [w, h], [0, h]])}Z" fill="${c.coral}"/>`,
+    `<path d="${d([...stripe, ...back])}Z" fill="${c.teal}"/>`,
+  ].join("");
+}
+
+/** The roof board, about a third bigger than a real one so the name reads. */
+export const TOP_BOARD = { width: 1.35, height: 0.45, cut: 0.04 };
+
+/**
+ * The school's roof board: navy with a coral edge, their G and "Gonasi" in
+ * white, DRIVING SCHOOL in teal under them.
+ */
+export function topBoard({ fonts }) {
+  const c = COLORS;
+  const w = 1200;
+  const h = (w * TOP_BOARD.height) / TOP_BOARD.width;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect width="${w}" height="${h}" fill="${c.coral}"/>
+    <rect x="18" y="18" width="${w - 36}" height="${h - 36}" rx="16" fill="${c.navy}"/>
+    ${rowLockup({ x: 70, y: 52, w: w - 140, h: 230 })}
+    ${fitted(fonts[MEDIUM], "DRIVING SCHOOL", { x: 300, y: 318, w: w - 600, h: 44 }, c.teal, 0.2)}
+  </svg>`;
+}
+
+/** The classroom banner (3.2 x 0.6 m on the wall). */
+export function banner({ fonts }) {
+  const c = COLORS;
+  const w = 2048;
+  const h = 384;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect width="${w}" height="${h}" fill="${c.navy}"/>
+    ${footSweep(w, h, 150)}
+    ${rowLockup({ x: 90, y: 70, w: 760, h: 190 })}
+    ${fitted(fonts[MEDIUM], "Learn to drive, one lesson at a time", { x: 960, y: 120, w: 1000, h: 70 }, c.white, 0.01)}
+  </svg>`;
+}
+
+/** Two posters for the classroom wall: their logo, and learning to drive. */
+export function posters({ fonts }) {
+  const c = COLORS;
+  const w = 1024;
+  const h = 1418;
+  const heavy = fonts[HEAVY];
+  const medium = fonts[MEDIUM];
+  const frame = (
+    body,
+  ) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect width="${w}" height="${h}" fill="${c.navy}"/>
+    ${body}
+    ${footSweep(w, h, 300)}
+  </svg>`;
+  const logoPoster = frame(`
+    ${stacked({ x: 150, y: 180, w: w - 300, h: 640 })}
+    ${fitted(medium, "DRIVING SCHOOL", { x: 200, y: 900, w: w - 400, h: 56 }, c.teal, 0.2)}`);
+  const lessons = frame(`
+    ${mark({ x: w / 2 - 110, y: 120, w: 220, h: 256 })}
+    ${fitted(heavy, "LEARN TO DRIVE", { x: 90, y: 470, w: w - 180, h: 110 }, c.white)}
+    ${fitted(heavy, "ONE LESSON", { x: 160, y: 630, w: w - 320, h: 90 }, c.coral)}
+    ${fitted(heavy, "AT A TIME", { x: 160, y: 750, w: w - 320, h: 90 }, c.coral)}
+    ${fitted(medium, "Find Gonasi on DriveRush", { x: 180, y: 920, w: w - 360, h: 48 }, c.white, 0.01)}`);
+  return [
+    { id: "logo", svg: logoPoster },
+    { id: "lessons", svg: lessons },
+  ];
 }
