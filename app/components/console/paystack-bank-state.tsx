@@ -17,8 +17,7 @@ import type { SchoolBankStatus } from "~/database/billing/paystack-changes";
 import type { BankStatusAnswer } from "~/routes/api/school-bank-status";
 
 /** Where a subaccount is verified (Paystack's dashboard, signed in). */
-const PAYSTACK_SUBACCOUNTS =
-  "https://dashboard.paystack.com/#/subaccounts";
+const PAYSTACK_SUBACCOUNTS = "https://dashboard.paystack.com/#/subaccounts";
 
 function useBankStatus(schoolId: string, which: "live" | "pending") {
   const fetcher = useFetcher<BankStatusAnswer>({
