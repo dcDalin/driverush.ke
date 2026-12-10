@@ -237,7 +237,10 @@ Copycat is not used.
 - **A new table**: run `npm run db:sync` after the migration. If the table
   holds reference rows every database needs, put them in a
   `*_reference_*.sql` migration (idempotent, `on conflict do nothing`); the
-  reset step re-runs it. Demo rows go in a step here.
+  reset step re-runs it. A later change to those rows (a plan's terms, a
+  price) needs its own `*_reference_*.sql` migration too, or a seeded
+  database keeps the first values (as `_reference_school_deal_default` does
+  for the 40% default). Demo rows go in a step here.
 - **A test persona**: only in `supabase/seeds/local_demo.sql`, and only when a
   test needs it.
 - **A school's look**: its art in `fixtures/liveries/<slug>/` (made as
