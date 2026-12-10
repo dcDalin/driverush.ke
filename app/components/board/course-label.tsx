@@ -4,7 +4,6 @@
  * their saved progress has been read, so the button never says one thing and
  * then another. See `course-label.css`.
  */
-import "./course-label.css";
 
 import * as React from "react";
 

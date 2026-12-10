@@ -50,7 +50,8 @@ type LogoProps = Omit<React.ComponentProps<"span">, "children"> & {
    *   footer band). Dark colours, light ones in dark mode.
    */
   themed?: boolean | "on-paper" | "on-ink";
-  /** Load before anything else: the logo is above the fold. */
+  /** Load at once, never lazily: the logo is above the fold. Not at high
+   * priority: it is small, and one of its two marks is always hidden. */
   priority?: boolean;
   /** Override the default "DriveRush" alt text. */
   alt?: string;
@@ -85,8 +86,6 @@ function Logo({
       alt=""
       loading={priority ? "eager" : "lazy"}
       decoding="async"
-      // React 19 renders the lowercase `fetchpriority` attribute from this.
-      fetchPriority={priority ? "high" : "auto"}
       className={cn("absolute max-w-none", visible)}
       style={box}
       draggable={false}

@@ -257,11 +257,68 @@ throwaway local Supabase stack (its own `project_id` and ports, never the
 shared one), find the rows, and put them back on the live project with a
 small migration or the SQL editor.
 
+## Vercel Pro
+
+The site runs on Vercel Pro (owner, 2026-12-10): $20 a month, which
+includes $20 of usage. Usage past that is billed, not paused, so the site
+never goes down for a limit (on Hobby a team over a limit was paused with
+`503 DEPLOYMENT_PAUSED`). What a month spends, roughly at Vercel's rates:
+
+- **Fluid Active CPU**, about $0.13 an hour, plus memory and invocations.
+- **CDN requests**, 10M included, then about $2 per million.
+- **Data out**, 1 TB included.
+- **Web Analytics** events and **Speed Insights** events past their free
+  share (`docs/analytics.md`).
+
+Spend Management (Settings, Billing) is set to a budget with emails at 50,
+75 and 100 percent, and never pauses production
+(`docs/launch-checklist.md`).
+
+Staying inside the $20 is the same work that kept the site inside Hobby
+(2026-12-10: 738K CDN requests and 3 h 06 m of CPU a month before these):
+
+- **The service worker** saves the board (about 240 files) only once
+  someone is signed in ("save-private", `public/sw.js`); a visitor's phone
+  keeps five small files. Signed-in phones fetch the board's new files after
+  a deploy that changed them; files with no version are fetched again at
+  most once a day.
+- **Fewer, bigger scripts**: `vite.config.ts` groups the bundle
+  (`CHUNK_GROUPS`).
+- **PostHog goes straight to PostHog**, never through Vercel
+  (`docs/analytics.md`).
+- **Crawlers**: `public/robots.txt` closes the sign-in pages and every page
+  behind the wall (`app/lib/robots.test.ts`). Each one only showed a crawler
+  a sign-in form, and each visit was a server render; one SEO crawler was
+  most of the CPU.
+- **Fewer deploys**: `vercel.json`'s `ignoreCommand`
+  (`scripts/vercel-ignore.ts`) skips a push that changes only docs, tests or
+  database files. Every deploy costs Vercel's screenshot visit and, for
+  every returning learner, the changed files, so batch small fixes into one
+  push.
+- **Repeats**: the school and promotion lists are fetched at most once per
+  phone every ten minutes (`app/lib/fresh-list.ts`), `/build.txt` once per
+  page every half hour, and icons, `/og/` pictures and the manifest are
+  cached a day or a week (`vercel.json` `headers`).
+- **Cold starts** stay small (below).
+
+To look:
+
+- **Totals and the bill**: the dashboard's Usage page, or
+  `npx vercel usage --scope dalin-oluochs-projects`.
+- **Where the CPU goes**: `vercel metrics`, for example by page:
+
+```bash
+npx vercel metrics vercel.function_invocation.function_cpu_time_ms --scope dalin-oluochs-projects --project driverush-ke --prod --since 7d -a sum --group-by requestPath --order-by value
+```
+
+Group by `clientUserAgent` to find a crawler, or `functionStartType` to see
+cold starts.
+
 ## Cold starts
 
-Vercel (Hobby, Fluid compute) bills the CPU its functions spend, 4 hours a
-month. The pages built at deploy time cost nothing; what costs is each new
-function instance starting up. On 2026-12-08 that was most of the bill: the
+Vercel (Fluid compute) bills the CPU its functions spend. The pages built
+at deploy time cost nothing; what costs is each new function instance
+starting up. On 2026-12-08 that was most of the bill: the
 server build left every dependency in `node_modules`, so a start loaded about
 2,300 files (date-fns alone 826) and spent about 2.3 s of CPU, while a
 request itself took 30 to 50 ms.

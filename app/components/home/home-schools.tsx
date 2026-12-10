@@ -28,7 +28,13 @@ export function HomeSchools() {
         Painted in the colours of Kenyan driving schools. They sponsor the
         board, so there are no ads.
       </p>
-      <BoardSchools place="home" onInk={false} className="justify-center" />
+      {/* Full width on a phone: the centred column would shrink the
+          three-across grid to nothing. */}
+      <BoardSchools
+        place="home"
+        onInk={false}
+        className="w-full max-w-md justify-center sm:w-auto sm:max-w-none"
+      />
     </section>
   );
 }

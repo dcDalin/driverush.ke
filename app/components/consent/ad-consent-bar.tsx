@@ -19,23 +19,26 @@ import { clientEnv } from "~/lib/env/client";
 
 export function AdConsentBar() {
   const { pathname } = useLocation();
-  const [open, setOpen] = React.useState(false);
+  const allowedHere = pixelsAllowedHere(pathname, clientEnv().APP_ENV);
+  // In the page from the first paint (owner, 2026-12-10: it was the sign-in
+  // page's largest paint, drawn only once the page woke). A device that has
+  // answered never sees it: the head script in `root.tsx` hides it before
+  // the first paint (`html[data-ad-answered]`), then this closes it.
+  const [answered, setAnswered] = React.useState(false);
   React.useEffect(() => {
-    setOpen(
-      readAdConsent() === null &&
-        pixelsAllowedHere(pathname, clientEnv().APP_ENV),
-    );
+    setAnswered(readAdConsent() !== null);
   }, [pathname]);
+  const open = allowedHere && !answered;
   if (!open) return null;
   const choose = (choice: "yes" | "no") => {
     setAdConsent(choice);
-    setOpen(false);
+    setAnswered(true);
   };
   return (
     <aside
       aria-label="Ad measurement"
       data-ad-consent
-      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] z-50 mx-auto flex max-w-md flex-col gap-3 rounded-2xl border border-line bg-surface p-4 text-[14px] leading-snug text-ink-2 shadow-[0_3px_0_0_var(--color-paper-lip)] md:right-6 md:bottom-6 md:left-auto md:mx-0"
+      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] z-50 mx-auto flex max-w-md flex-col gap-3 rounded-2xl border border-line bg-surface p-4 text-[14px] leading-snug text-ink-2 shadow-[0_3px_0_0_var(--color-paper-lip)] md:right-6 md:bottom-6 md:left-auto md:mx-0 [html[data-ad-answered]_&]:hidden"
     >
       <p className="m-0 text-pretty">
         <strong className="font-semibold text-ink">

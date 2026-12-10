@@ -3,10 +3,11 @@
  * `PAGES_TO_SAVE`: the learner's home and the game's page) belong to the
  * account signed in:
  *
- *   - `savePrivatePages`: signed in, it saves them ("save-private"). The
- *     worker installs on a visitor's first page, before they have signed
- *     in, and keeps no page that ended at sign-in, so without this a
- *     learner's game page was saved only on a later deploy;
+ *   - `savePrivatePages`: signed in, it saves them and the board's files
+ *     ("save-private"), and saves the board again after a deploy changed
+ *     it. The worker installs on a visitor's first page with only a few
+ *     small files (owner, 2026-12-10: no board for visitors, crawlers or
+ *     Vercel's deploy screenshots), and keeps no page that ended at sign-in;
  *   - `forgetSavedPages`: signed out, it forgets them ("clear-private"):
  *     they were the signed-out account's own.
  */

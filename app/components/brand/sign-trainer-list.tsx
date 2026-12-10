@@ -3,7 +3,6 @@
  * and one way in each. Home shows them as plain rows under the board. The
  * Signs page gives each a Start button, the first of them the main one.
  */
-import "./sign-progress.css";
 
 import { Link } from "react-router";
 
@@ -48,7 +47,7 @@ export function SignTrainerList({
                     alt={SIGN_BRAND.name}
                     width={SIGN_BRAND.logoWidth}
                     height={SIGN_BRAND.logoHeight}
-                    className="block h-full w-auto"
+                    className="block size-full object-contain"
                   />
                 </span>
               ) : (

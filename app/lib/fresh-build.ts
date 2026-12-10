@@ -18,8 +18,11 @@ import { useLocation } from "react-router";
 const THIS_BUILD = import.meta.env.VITE_APP_VERSION as string | undefined;
 /** Not `.json`: the service worker serves those from its cache first. */
 export const BUILD_FILE = "/build.txt";
-/** At most this often, so a learner flicking between apps costs nothing. */
-const EVERY_MS = 5 * 60 * 1000;
+/**
+ * At most this often per open page, so a learner flicking between apps or
+ * pages costs nothing (owner, 2026-12-10: every check is a Vercel request).
+ */
+const EVERY_MS = 30 * 60 * 1000;
 /**
  * The live build a reload was last made for. If the page still runs older
  * code after it (a deploy gone wrong), it is not reloaded again on every move.

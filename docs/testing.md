@@ -278,3 +278,30 @@ and is sent to sign in from every product page; a new account answers
    dashboard's modals, paying on the stand-in Paystack) and
    `e2e/support/lesson-flows.ts` (`playLesson`: a theory lesson played
    step by step through its own buttons).
+
+## Lighthouse
+
+`npm run lighthouse` (`scripts/lighthouse.ts`) runs Lighthouse as a phone
+on the home page, `/model-town-board`, `/road-signs`, `/help` and
+`/sign-in`, against a built server (`npm run build`, then `npm start` or
+the `built` launch config on 5740; `BASE_URL` for another), and fails below
+the targets (owner, 2026-12-10): performance 90, the home page 80 (it draws
+a live 3D scene), accessibility, best practices and SEO 100 (`/sign-in` has
+no SEO score: it is kept out of search). `npm run lighthouse -- /help` runs
+one page. A busy computer scores lower; the live site is the judge
+(`BASE_URL=https://driverush.ke`). Not in the pre-push run: a page takes
+about half a minute.
+
+What keeps the scores (`docs/deploying.md`, Vercel Pro, for the money side):
+
+- One stylesheet holds up the first paint: the fonts are the site's own
+  (`app/fonts.css`), and component CSS every page draws is imported by
+  `app/app.css`.
+- Nothing is added to the page once it wakes above the content: the offer
+  banner and the ad consent bar are in the first HTML, hidden before the
+  first paint by a head script when they have nothing to say (`root.tsx`).
+- The 3D waits: the home page shows its scene's still until the page is
+  idle (`components/home/home-junction.tsx`), the Board page warms the
+  board only once the visitor taps or scrolls (`whenEngaged`,
+  `lib/three/warm.ts`).
+- A page's first picture is fetched first (`CourseCover`'s `priority`).

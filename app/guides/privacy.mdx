@@ -34,6 +34,7 @@ We use analytics to see which pages get used and where things break:
 
 - **PostHog** records page views, clicks, performance measurements and errors. It can also record sessions, meaning how someone moved through a page, so we can find problems. Text you type into fields is masked.
 - **Google Analytics** records page views and a few things done in the app, such as starting or finishing a level, sharing a result or installing the app. Google's advertising features and Google signals are switched off, so this data isn't used for ads.
+- **Vercel Web Analytics and Speed Insights** count page views and measure how fast pages load on real phones. They set no cookie, keep no identifier across days, and get the page's address without anything after a `?`.
 - **Meta and TikTok pixels**, only if you tap Allow on the "Allow ad measurement?" bar. We advertise DriveRush on Facebook, Instagram and TikTok; the pixels tell those networks that a visit came from one of our ads and whether it led to an account or a pass (its amount), so we can see which ads work. They never get your practice, your progress or your name. Tap No thanks and they never load.
 
 These tools use cookies or similar storage, and an anonymous identifier, to recognise a returning browser. They also process your IP address as part of normal web traffic. We use this data to improve DriveRush, and we don't sell it.
@@ -46,7 +47,7 @@ DriveRush shows no ads from ad networks and sells no data. Some cars and spots o
 
 ## Who else is involved
 
-- **Vercel** hosts the site and handles web requests.
+- **Vercel** hosts the site, handles web requests and provides the page counts and speed measurements above.
 - **Supabase** keeps accounts and the database.
 - **Paystack** takes payments.
 - **Resend** sends our emails, such as a school's invite or a code to confirm your email.

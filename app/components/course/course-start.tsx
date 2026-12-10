@@ -90,6 +90,9 @@ export function CourseStart({
           <CourseCover
             course={course}
             view="banner"
+            // A course's start card leads its page: its picture is the
+            // page's largest paint.
+            priority
             className={cn(
               "transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none",
               pictureClassName,

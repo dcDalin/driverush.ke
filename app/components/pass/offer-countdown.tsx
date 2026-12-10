@@ -5,7 +5,6 @@
  * /pass's own-pass card (`tone="soft"`). Under a day left the tiles beat.
  * A screen reader hears the time left in words, once, not every second.
  */
-import "./offer-countdown.css";
 
 import { countdownParts, countdownSpoken, useNow } from "~/lib/pass/countdown";
 import { cn } from "~/lib/utils";

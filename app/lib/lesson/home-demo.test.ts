@@ -8,6 +8,7 @@ import { THEORY_COURSE, theoryLessons } from "~/content/theory/course";
 import type { BlockInfo } from "./block-types";
 import { HOME_DEMO, seedHomeDemo } from "./home-demo";
 import { activeAttempt, resumeAt, useTheoryStore } from "./theory-store";
+import { BLOCK_STILLS } from "./world/block-stills.gen";
 
 const first = theoryLessons()[0];
 const source = readFileSync(
@@ -92,5 +93,16 @@ describe("seedHomeDemo", () => {
     expect(seedHomeDemo([{ ...hook, scored: true }], 1)).toBe(false);
     expect(seedHomeDemo([], 1)).toBe(false);
     expect(useTheoryStore.getState().play).toEqual({});
+  });
+
+  it("has an opening still, which the home page shows before its 3D", () => {
+    const still =
+      BLOCK_STILLS[
+        `/theory/${HOME_DEMO.chapterId}/${HOME_DEMO.lessonId}#${HOME_DEMO.blockId}`
+      ];
+    expect(still).toBeTruthy();
+    expect(
+      readFileSync(path.join(process.cwd(), "public", still ?? "")).length,
+    ).toBeGreaterThan(0);
   });
 });

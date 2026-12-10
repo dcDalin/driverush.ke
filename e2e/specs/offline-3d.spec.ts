@@ -16,11 +16,24 @@ import { expect, say, test } from "../support/teach";
 const BUILT = Boolean(process.env.CI || process.env.E2E_BUILT);
 const LESSON = "/theory/reading-the-road/stop-or-give-way";
 
-/** The worker is running and has saved the board's files (on install). */
+/** The worker has saved the board (signed in, "save-private"): its file list is kept once all is in. */
 async function boardSaved(page: Page) {
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          for (const name of await caches.keys()) {
+            const cache = await caches.open(name);
+            if (await cache.match("/sw-board.json")) return true;
+          }
+          return false;
+        }),
+      { timeout: 120_000 },
+    )
+    .toBe(true);
 }
 
 /** The worker has saved the theory course (its list is kept once all is in). */
@@ -45,9 +58,9 @@ function failuresOf(page: Page): string[] {
   const failed: string[] = [];
   page.on("requestfailed", (request) => {
     const url = new URL(request.url());
-    // Analytics are dropped offline on purpose (PostHog, through `/ingest`).
+    // Only our own files count: analytics (PostHog, straight to its own
+    // host) are dropped offline on purpose.
     if (url.origin !== new URL(page.url()).origin) return;
-    if (url.pathname.startsWith("/ingest/")) return;
     failed.push(`${request.url()} (${request.failure()?.errorText ?? "?"})`);
   });
   return failed;

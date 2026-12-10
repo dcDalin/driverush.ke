@@ -38,7 +38,11 @@ export function holdWarm(): () => void {
   };
 }
 
-function whenIdle(run: () => void): () => void {
+/**
+ * Runs `run` once the page is idle (and no drive or scene is live).
+ * Returns the undo.
+ */
+export function whenIdle(run: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   const go = () => {
     if (live > 0) {
@@ -57,6 +61,32 @@ function whenIdle(run: () => void): () => void {
   return () => {
     if (idle) window.cancelIdleCallback(handle);
     else window.clearTimeout(handle);
+  };
+}
+
+const ENGAGED = ["pointerdown", "keydown", "scroll", "touchstart"] as const;
+
+/**
+ * Runs `run` once the visitor first does something on the page (a tap, a
+ * key, a scroll), then idle. A page that only opened, a crawler or a speed
+ * test, never pays for the 3D: on the Board page its warm-up was most of the
+ * main thread's work right after load. Returns the undo.
+ */
+export function whenEngaged(run: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  let stopIdle: (() => void) | null = null;
+  const go = () => {
+    off();
+    stopIdle = whenIdle(run);
+  };
+  const off = () =>
+    ENGAGED.forEach((type) => window.removeEventListener(type, go));
+  ENGAGED.forEach((type) =>
+    window.addEventListener(type, go, { once: true, passive: true }),
+  );
+  return () => {
+    off();
+    stopIdle?.();
   };
 }
 

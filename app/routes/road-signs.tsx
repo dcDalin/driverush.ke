@@ -1,5 +1,3 @@
-import "~/components/brand/sign-progress.css";
-
 import { Link } from "react-router";
 
 import { Callout } from "~/components/brand/callout";

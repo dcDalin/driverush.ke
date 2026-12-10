@@ -1,6 +1,8 @@
 # DriveRush.ke · https://driverush.ke
 # Public pages are open to all crawlers, search engines and AI assistants alike.
-# Internal authoring tools are not meant to be indexed.
+# Internal authoring tools are not meant to be indexed, and the pages behind
+# the sign-in wall (and the sign-in pages themselves) only show a sign-in form
+# to a crawler: each visit costs a server render, so they are closed too.
 # A short map of the site for AI assistants: https://driverush.ke/llms.txt
 
 User-agent: *
@@ -15,6 +17,20 @@ Disallow: /pass
 Disallow: /account
 Disallow: /leaderboard
 Disallow: /i/
+Disallow: /sign-in
+Disallow: /sign-up
+Disallow: /sign-out
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /welcome
+Disallow: /home
+Disallow: /learn
+Disallow: /theory
+Disallow: /model-town-board/levels
+Disallow: /model-town-board/play
+Disallow: /model-town-board/learn/
+Disallow: /road-signs/pelican
+Disallow: /road-signs/3d
 
 # AI search and assistant crawlers, named so it's plain they are welcome.
 # A named group replaces the * group for that crawler, so it repeats the rules.
@@ -43,5 +59,19 @@ Disallow: /pass
 Disallow: /account
 Disallow: /leaderboard
 Disallow: /i/
+Disallow: /sign-in
+Disallow: /sign-up
+Disallow: /sign-out
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /welcome
+Disallow: /home
+Disallow: /learn
+Disallow: /theory
+Disallow: /model-town-board/levels
+Disallow: /model-town-board/play
+Disallow: /model-town-board/learn/
+Disallow: /road-signs/pelican
+Disallow: /road-signs/3d
 
 Sitemap: https://driverush.ke/sitemap.xml

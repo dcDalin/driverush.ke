@@ -23,7 +23,7 @@ import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon, PlayIcon } from "~/components/brand/icons";
 import { SignTrainerList } from "~/components/brand/sign-trainer-list";
 import { CourseStart } from "~/components/course/course-start";
-import { JunctionRoad } from "~/components/lesson/custom/junction-road";
+import { HomeJunction } from "~/components/home/home-junction";
 import { PageHero } from "~/components/page/page-hero";
 import { PageSection } from "~/components/page/page-section";
 import { PassCompare } from "~/components/pass/compare";
@@ -298,7 +298,7 @@ function Theory() {
         <p className="m-0 text-[12.5px] font-semibold tracking-wider text-ink-3 uppercase">
           Lesson 1 · {lesson.title}
         </p>
-        <JunctionRoad sign="stop" outcome={null} runKey="home-idle" boda />
+        <HomeJunction />
         <p className="m-0 text-[19px] leading-snug font-semibold text-ink">
           {HOME_DEMO.prompt}
         </p>

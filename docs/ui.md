@@ -36,6 +36,9 @@ few borders, one main action.
   weight, tight tracking), with the phrase that matters in an `<em>`:
   italic, and in rush on a page's own headline. Everything else is Inter
   (`font-sans`), and `font-display` (Inter Tight) for small titles in cards.
+  The fonts are served from the site itself (`app/fonts.css`, owner,
+  2026-12-10), each with a fallback face sized to match, so the text does
+  not move when the font arrives; never add a Google Fonts link back.
 - **The top of a page** is `PageHero` (`app/components/page/page-hero.tsx`):
   a small uppercase line, the serif headline, a lede in `text-ink-3`, the
   page's one main action (a `rush` pill, `rounded-full`) and at most one

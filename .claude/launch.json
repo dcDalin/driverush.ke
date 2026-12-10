@@ -31,6 +31,7 @@
         "NODE_ENV=production",
         "node",
         "--env-file=.env",
+        "--env-file-if-exists=.env.local",
         "node_modules/@react-router/serve/dist/cli.js",
         "./build/server/index.js"
       ],

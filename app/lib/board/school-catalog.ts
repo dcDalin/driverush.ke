@@ -22,6 +22,7 @@
  */
 import * as React from "react";
 
+import { useFreshList } from "~/lib/fresh-list";
 import type { BoardSchool } from "~/schemas/board-schools";
 
 import type { BoardCarId } from "./cars";
@@ -282,32 +283,16 @@ export function pickSponsor({
 
 // ── Keeping it fresh ──────────────────────────────────────────────────────
 
-/** A page older than this asks /api/board-schools for the current list. */
-const STALE_MS = 10 * 60_000;
-
 /**
- * Refreshes the list in the background when the page's copy is old (the
- * installed app keeps pages for days): one GET, cached by the CDN and the
- * service worker. Failing quietly keeps the list the page came with.
+ * Refreshes the list in the background when the page's copy is old (a
+ * prerendered page carries the build's; the installed app keeps pages for
+ * days): at most one GET per phone every ten minutes (`useFreshList`),
+ * cached by the CDN.
  */
 export function useCatalogRefresh(loadedAt: number | null) {
-  React.useEffect(() => {
-    if (loadedAt === null || Date.now() - loadedAt < STALE_MS) return;
-    const controller = new AbortController();
-    // No cookies: the list is the same for everyone, and an answer to a
-    // request with a session is never cached (`privateAnswers`). Without
-    // them the CDN answers repeat loads instead of a function.
-    fetch("/api/board-schools", {
-      signal: controller.signal,
-      credentials: "omit",
-    })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((body: { schools?: Sponsor[] } | null) => {
-        if (body?.schools) {
-          primeCatalog(body.schools, { announce: true });
-        }
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [loadedAt]);
+  useFreshList("/api/board-schools", loadedAt, takeSchools);
+}
+
+function takeSchools(body: { schools?: Sponsor[] }) {
+  if (body.schools) primeCatalog(body.schools, { announce: true });
 }

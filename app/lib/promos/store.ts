@@ -13,6 +13,8 @@
  */
 import * as React from "react";
 
+import { useFreshList } from "~/lib/fresh-list";
+
 import type { Promo } from "./types";
 
 let list: readonly Promo[] = [];
@@ -47,26 +49,11 @@ export function usePromos(): readonly Promo[] {
   return React.useSyncExternalStore(subscribe, promos, promos);
 }
 
-/** A page older than this asks /api/promos for the current list. */
-const STALE_MS = 10 * 60_000;
-
 /** Refreshes the list in the background when the page's copy is old. */
 export function usePromosRefresh(loadedAt: number | null) {
-  React.useEffect(() => {
-    if (loadedAt === null || Date.now() - loadedAt < STALE_MS) return;
-    const controller = new AbortController();
-    // No cookies: the list is the same for everyone, and an answer to a
-    // request with a session is never cached (`privateAnswers`). Without
-    // them the CDN answers repeat loads instead of a function.
-    fetch("/api/promos", {
-      signal: controller.signal,
-      credentials: "omit",
-    })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((body: { promos?: Promo[] } | null) => {
-        if (body?.promos) primePromos(body.promos, { announce: true });
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [loadedAt]);
+  useFreshList("/api/promos", loadedAt, takePromos);
+}
+
+function takePromos(body: { promos?: Promo[] }) {
+  if (body.promos) primePromos(body.promos, { announce: true });
 }

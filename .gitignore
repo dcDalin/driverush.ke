@@ -8,6 +8,9 @@
 /.react-router/
 /build/
 
+# Vercel (the CLI's project link, pulled settings, `vercel build` output)
+/.vercel/
+
 # Claude Code (machine-local permission grants; launch.json is shared)
 .claude/settings.local.json
 

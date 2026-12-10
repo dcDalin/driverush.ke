@@ -6,13 +6,14 @@
  * line at a time of why ("Less than a chapati."), and "Pay 10 bob", which
  * nudges every few seconds, to /pass. A shine crosses it now and then.
  *
- * The price comes from `/api/pass-offer` in the browser (pages are
- * prerendered), so it shows nothing until it knows, nothing with no offer,
- * nothing to a learner whose pass already runs, nothing on the pages that
- * say the offer themselves, and nothing once closed this visit. Motion is
- * CSS only (`offer-banner.css`), and still for reduced motion.
+ * It is in the page from the first paint (`usePassOffer`: the root
+ * loader's prices, then `/api/pass-offer`), so it never pushes the page
+ * down (owner, 2026-12-10). It shows nothing with no offer, nothing on the
+ * pages that say the offer themselves, and is hidden before the first paint
+ * (a head script in `root.tsx`, `html[data-offer-hidden]`) for a learner
+ * whose pass runs (`dr:has-pass`, kept here) or who closed it this visit.
+ * Motion is CSS only (`offer-banner.css`), and still for reduced motion.
  */
-import "./offer-banner.css";
 
 import * as React from "react";
 import { Link, useLocation } from "react-router";
@@ -31,6 +32,12 @@ import { usePassOffer } from "~/lib/pass/use-pass-offer";
 import { cn } from "~/lib/utils";
 
 const CLOSED_KEY = "dr:offer-bar-closed";
+const HAS_PASS_KEY = "dr:has-pass";
+
+/** Shows the banner again (the head script hid it before the first paint). */
+function unhide() {
+  delete document.documentElement.dataset.offerHidden;
+}
 
 /** Pages that say the offer themselves. */
 const SAYS_IT = new Set(["/start", "/pass"]);
@@ -51,30 +58,63 @@ export function OfferBanner() {
   const entitlement = useEntitlement();
   const session = useSession();
   const signedIn = session.status === "signed-in";
-  const [closed, setClosed] = React.useState(true);
+  // Server and browser draw the same first: the closed flag, the pass and
+  // the time are read once mounted (the head script hid it already).
+  const [closed, setClosed] = React.useState(false);
   const now = useNow(60_000);
   React.useEffect(() => {
     try {
-      setClosed(sessionStorage.getItem(CLOSED_KEY) === offer?.offer_id);
+      const shut = sessionStorage.getItem(CLOSED_KEY) === offer?.offer_id;
+      setClosed(shut);
+      // An older offer was closed: this one shows (unless a pass runs).
+      if (
+        !shut &&
+        sessionStorage.getItem(CLOSED_KEY) !== null &&
+        localStorage.getItem(HAS_PASS_KEY) !== "1"
+      ) {
+        unhide();
+      }
     } catch {
       setClosed(false);
     }
   }, [offer?.offer_id]);
+  const paid = Boolean(entitlement?.full_access);
+  React.useEffect(() => {
+    // Signed out, or an answer about the pass: the flag follows it.
+    if (session.status === "loading") return;
+    if (session.status === "signed-in" && entitlement === null) return;
+    try {
+      if (paid) localStorage.setItem(HAS_PASS_KEY, "1");
+      else if (localStorage.getItem(HAS_PASS_KEY) !== null) {
+        localStorage.removeItem(HAS_PASS_KEY);
+        if (sessionStorage.getItem(CLOSED_KEY) === null) unhide();
+      }
+    } catch {
+      // Private mode: the next page decides again.
+    }
+  }, [paid, entitlement, session.status]);
   const shows =
     offer !== null &&
-    now !== null &&
     !closed &&
-    !entitlement?.full_access &&
-    !SAYS_IT.has(pathname) &&
-    !(offer.offer_ends_at && Date.parse(offer.offer_ends_at) <= now);
+    !(now !== null && paid) &&
+    // A prerendered page is built as `/start/`: the slash never counts.
+    !SAYS_IT.has(pathname.replace(/(.)\/+$/, "$1")) &&
+    !(
+      now !== null &&
+      offer.offer_ends_at &&
+      Date.parse(offer.offer_ends_at) <= now
+    );
   // Once a visit (the frame stays mounted between pages).
   const told = React.useRef(false);
   React.useEffect(() => {
-    if (!shows || told.current) return;
+    // Counted once the flags are read (`now` is set after mount) and only
+    // if the head script left it visible.
+    if (!shows || now === null || told.current) return;
+    if (document.documentElement.dataset.offerHidden !== undefined) return;
     told.current = true;
     analytics.offerShown({ surface: "launch_bar", signed_in: signedIn });
-  }, [shows, signedIn]);
-  if (!shows || !offer || now === null) return null;
+  }, [shows, now, signedIn]);
+  if (!shows || !offer) return null;
 
   const close = () => {
     setClosed(true);
@@ -85,6 +125,7 @@ export function OfferBanner() {
     }
   };
   const lastDay =
+    now !== null &&
     offer.offer_ends_at !== null &&
     countdownParts(offer.offer_ends_at, now).lastDay;
   const lines = nudgeLines(offer);

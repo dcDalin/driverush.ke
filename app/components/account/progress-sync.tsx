@@ -55,7 +55,8 @@ export function ProgressSync() {
   }, [userId, own, chosen, writable]);
 
   // Signed in: the worker saves the pages behind the wall for offline (the
-  // game's page, home), once an account is known on this page.
+  // game's page, home) and the board's files, once an account is known on
+  // this page; after a deploy it saves the board's new files.
   React.useEffect(() => {
     if (userId && navigator.onLine) savePrivatePages();
   }, [userId]);

@@ -18,6 +18,12 @@ Production (owner, 2026-12-08). Tick a box by editing this file on GitHub
 - [ ] **Vercel, the project, Settings, Git**: connected to
       `dcDalin/driverush.ke`, production branch `main` (`vercel.json`
       deploys `main` only).
+- [ ] **Vercel, the team, Settings, Billing**: on Pro (owner, 2026-12-10).
+      Spend Management: a budget of $40 with emails at 50, 75 and 100
+      percent, and "Pause production deployments" off, so the site never
+      stops for a bill. [deploying.md](deploying.md), Vercel Pro.
+- [ ] **Vercel, the project, Analytics and Speed Insights**: enable both
+      ([analytics.md](analytics.md)).
 
 ## 2. The settings
 

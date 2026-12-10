@@ -4,6 +4,12 @@
  * compositor and stays smooth on a cheap phone. Still for reduced motion.
  */
 
+/* Hidden before the first paint for a visitor who closed it this visit or
+   holds a pass (the head script in root.tsx). */
+html[data-offer-hidden] [data-offer-banner] {
+  display: none;
+}
+
 /* The card drops in under the top bar. */
 @keyframes dr-offer-in {
   from {

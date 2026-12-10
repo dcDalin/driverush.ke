@@ -1,10 +1,14 @@
 /**
- * The month pass's live offer, in the browser (owner, 2026-12-06): read from
- * `/api/pass-offer` (prerendered pages cannot carry it), at most every five
- * minutes, shared by every component that asks. Null while it loads, when there is no
- * offer, or when the read fails: the page then simply shows no offer.
+ * The month pass's live offer (owner, 2026-12-06). The root loader carries
+ * the prices the page was drawn with (`passPrices`; on a prerendered page,
+ * the build's), so the banner is in the first paint and never pushes the
+ * page down (owner, 2026-12-10: high Lighthouse scores). Then the browser
+ * reads `/api/pass-offer`, at most every five minutes, shared by every
+ * component that asks, and that answer wins. Null when there is no offer or
+ * the read fails: the page then simply shows no offer.
  */
 import * as React from "react";
+import { useRouteLoaderData } from "react-router";
 
 import type { OwnPassPrice } from "~/database/billing/checkout";
 
@@ -42,7 +46,12 @@ export function liveMonthOffer(
 }
 
 export function usePassOffer(): OwnPassPrice | null {
-  const [offer, setOffer] = React.useState<OwnPassPrice | null>(null);
+  const drawn = useRouteLoaderData<{ passPrices?: OwnPassPrice[] }>("root");
+  // Its end is checked once the browser knows the time (server and browser
+  // must draw the same first).
+  const [offer, setOffer] = React.useState<OwnPassPrice | null>(() =>
+    liveMonthOffer(drawn?.passPrices ?? [], 0),
+  );
   React.useEffect(() => {
     let live = true;
     void readPrices().then((prices) => {

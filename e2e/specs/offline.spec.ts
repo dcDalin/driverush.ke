@@ -55,6 +55,8 @@ test.describe("the board offline", () => {
     );
     await workerReady(page);
     await pageSaved(page, "/model-town-board/play");
+    // The board's files, saved once someone is signed in ("save-private").
+    await pageSaved(page, "/sw-board.json");
     // A public page is kept once it is seen with the worker running (the
     // first open above came before the worker took over).
     await page.goto("/model-town-board");
@@ -75,7 +77,7 @@ test.describe("the board offline", () => {
         .getByRole("link", { name: /Kerbs, the central reserve and the gap/ })
         .first(),
     ).toBeVisible();
-    // A level, from the game's page saved on install.
+    // A level, from the game's page saved once signed in.
     await page.goto("/model-town-board/play?level=kerbs");
     await expect(page.getByRole("button", { name: "Next card" })).toBeVisible();
     await context.setOffline(false);

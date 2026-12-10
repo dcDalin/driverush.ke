@@ -77,11 +77,12 @@ async function load(): Promise<PostHog | undefined> {
 
   const { default: posthog } = await import("posthog-js");
   posthog.init(TOKEN, {
-    // In production events go through our own domain (`/ingest`, rewritten
-    // to PostHog in `vercel.json`), so ad blockers that block posthog.com
-    // don't silently drop a share of learners. `ui_host` keeps the toolbar
-    // and replay links pointing at PostHog itself.
-    api_host: import.meta.env.PROD ? "/ingest" : HOST,
+    // Straight to PostHog everywhere (owner, 2026-12-10: "record to
+    // posthog, skip vercel"). The old `/ingest` proxy made every event,
+    // flag and replay chunk a Vercel request, a big share of the free plan's
+    // million; ad blockers that block posthog.com now drop some visits.
+    // `ui_host` keeps the toolbar and replay links pointing at PostHog.
+    api_host: HOST,
     ui_host: HOST.replace(".i.posthog.com", ".posthog.com"),
     // Pins the SDK's default behaviours (SPA pageviews via history_change,
     // strict replay minimum duration, head script injection so SSR hydration

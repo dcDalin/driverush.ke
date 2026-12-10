@@ -4,6 +4,8 @@ import "./pwa.css";
 // Catches the browser's install prompt from the first load.
 import "~/lib/install";
 
+import headlineFont from "@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url";
+import interFont from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import * as React from "react";
 import { ViewTransition } from "react";
 import {
@@ -23,6 +25,7 @@ import {
   InviteWelcome,
   ReferralClaim,
 } from "~/components/account/referral-claim";
+import { VercelInsights } from "~/components/analytics/vercel-insights";
 import { NavigationProgressBar } from "~/components/brand/navigation-progress-bar";
 import { RouteError } from "~/components/brand/route-error";
 import { SiteFrame } from "~/components/brand/site-frame";
@@ -45,6 +48,7 @@ import { useFlashToasts } from "~/lib/forms/use-flash-toasts";
 import { useFreshBuild } from "~/lib/fresh-build";
 import { gaHeadScript } from "~/lib/ga";
 import { PUBLIC_PAGE_CACHE } from "~/lib/http-cache";
+import { loadPassPrices } from "~/lib/pass/pass-prices.server";
 import { loadActivePromos } from "~/lib/promos/catalog.server";
 import { primePromos, usePromosRefresh } from "~/lib/promos/store";
 import type { Promo } from "~/lib/promos/types";
@@ -65,6 +69,22 @@ import { useLearnerAnalytics } from "~/lib/use-learner-analytics";
 
 import type { Route } from "./+types/root";
 
+/**
+ * The two bars drawn in the first paint, hidden before it when they have
+ * nothing to say: the offer banner for a visitor who closed it this visit
+ * or holds a pass (`offer-banner.tsx` keeps the flags), the ad consent bar
+ * once the device has answered (`ad-consent-bar.tsx`).
+ */
+/**
+ * Zod parses without compiling (`jitless`), set before any module makes a
+ * schema: its check for whether it may compile (`Function("")`) is refused
+ * by the site's CSP (no 'unsafe-eval'), so every page logged a CSP report
+ * and Lighthouse marked best practices down.
+ */
+const ZOD_SCRIPT = `globalThis.__zod_globalConfig={jitless:true};`;
+
+const BARS_INIT_SCRIPT = `try{var d=document.documentElement.dataset;if(sessionStorage.getItem("dr:offer-bar-closed")!==null||localStorage.getItem("dr:has-pass")==="1")d.offerHidden="";if(localStorage.getItem("dr:ad-consent")!==null)d.adAnswered=""}catch(e){}`;
+
 const BOARD_INIT_SCRIPT = `try{var s=JSON.parse(localStorage.getItem("driverush:board")||"{}").state;if(s&&((s.learned&&s.learned.length)||(s.bestStars&&Object.keys(s.bestStars).length)))document.documentElement.dataset.board="started"}catch(e){}`;
 
 /**
@@ -77,9 +97,12 @@ const BOARD_INIT_SCRIPT = `try{var s=JSON.parse(localStorage.getItem("driverush:
  */
 export async function loader() {
   // Primed here too so `meta` functions drawn on the server see the schools.
-  const [schools, promos] = await Promise.all([
+  const [schools, promos, passPrices] = await Promise.all([
     loadBoardSchools(),
     loadActivePromos(),
+    // The offer banner draws from the first paint (`usePassOffer`), so it
+    // never pushes the page down when it arrives.
+    loadPassPrices(),
   ]);
   const at = Date.now();
   primeCatalog(schools);
@@ -89,6 +112,7 @@ export async function loader() {
     // The promotions shown now (exclusive liveries, ads): `~/lib/promos/store`.
     promos,
     schoolsAt: at,
+    passPrices,
     honeypotInputProps: await honeypot.getInputProps(),
   };
 }
@@ -123,15 +147,21 @@ export const middleware: Route.MiddlewareFunction[] = [
 ];
 
 export const links: Route.LinksFunction = () => [
-  { rel: "preconnect", href: "https://fonts.googleapis.com" },
+  // The two fonts the first screen draws (`fonts.css`): the text and the
+  // headline. The rest arrive as the page uses them.
   {
-    rel: "preconnect",
-    href: "https://fonts.gstatic.com",
+    rel: "preload",
+    href: interFont,
+    as: "font",
+    type: "font/woff2",
     crossOrigin: "anonymous",
   },
   {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap",
+    rel: "preload",
+    href: headlineFont,
+    as: "font",
+    type: "font/woff2",
+    crossOrigin: "anonymous",
   },
   // Favicons. Explicit links so browsers and crawlers pick the right size
   // instead of guessing from /favicon.ico alone.
@@ -179,6 +209,17 @@ export function meta() {
   ];
 }
 
+/** The worker was asked to refresh in this tab already (`sessionStorage`). */
+function askedThisTab(): boolean {
+  try {
+    if (window.sessionStorage.getItem("dr:sw-refresh")) return true;
+    window.sessionStorage.setItem("dr:sw-refresh", "1");
+  } catch {
+    // Storage blocked: ask every time, as before.
+  }
+  return false;
+}
+
 export function Layout({ children }: { children: React.ReactNode }) {
   // The deployment's public settings: from the server's checked settings on
   // the server, from the page's own `window.ENV` in the browser.
@@ -210,9 +251,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
         .register(swUrl(env.SUPABASE_URL))
         .then((r) => {
           registration = r;
-          // After a deploy: the worker saves the new game files if the build
-          // changed them (see `refresh` in `public/sw.js`).
-          r.active?.postMessage("refresh");
+          // After a deploy: the worker saves the theory course's new files
+          // if the build changed them (`refresh` in `public/sw.js`; the
+          // board's are a signed-in page's "save-private"). Once per tab:
+          // each ask is a Vercel request (owner, 2026-12-10).
+          if (!askedThisTab()) r.active?.postMessage("refresh");
         })
         .catch(() => {
           // No worker only means no offline copy.
@@ -267,6 +310,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* A learner who has started the board course: marked before first
             paint, so the page opens as theirs (`course-label.css`). */}
         <script dangerouslySetInnerHTML={{ __html: BOARD_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: ZOD_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: BARS_INIT_SCRIPT }} />
         {/* The same for the road signs (`~/lib/signs-hint.ts`). */}
         <script dangerouslySetInnerHTML={{ __html: SIGNS_INIT_SCRIPT }} />
         <Meta />
@@ -384,6 +429,8 @@ export default function App() {
       <ReferralClaim />
       {/* The board's livery for the learner's school, plan or neither. */}
       <EntitlementLivery />
+      {/* Vercel's page counts and real phones' Web Vitals (production). */}
+      <VercelInsights />
     </>
   );
   return loaderData?.honeypotInputProps ? (

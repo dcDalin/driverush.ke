@@ -191,10 +191,54 @@ function devCacheDir(): string | undefined {
   return `node_modules/.vite/dev-${port}`;
 }
 
+/**
+ * Fewer files (owner, 2026-12-10: Vercel's free plan counts every file a
+ * phone fetches). Left alone, the bundler cut a chunk for every set of
+ * pages that shares a module: the home page loaded 147 scripts, 81 of them
+ * under 2 KB. With these groups it loads 114, the same 1.05 MB.
+ *
+ *  - `react`: React and the router, on every page.
+ *  - `vendor`: the libraries many pages share (the UI kit, forms, toasts),
+ *    one file. Never the 3D ones, and never one only a few pages use: those
+ *    stay with the pages that load them.
+ *
+ * Tried and dropped (measured on the home page): merging our own modules by
+ * the pages that use them (`entriesAware` with a merge threshold) put the
+ * lessons' 3D code on it (6 MB); one file for our small shared modules took
+ * their imports along (4.5 MB), and leaving those out needs Rolldown's
+ * strict execution order.
+ */
+const THREE_D =
+  /node_modules[\\/](three|three-stdlib|@react-three|@dimforge|troika-[^\\/]+|camera-controls|maath|meshline|postprocessing|@monogrid|detect-gpu|stats-gl|hls\.js|@use-gesture)[\\/]/;
+const CHUNK_GROUPS = {
+  groups: [
+    {
+      name: "react",
+      test: /node_modules[\\/](react|react-dom|scheduler|react-router|@react-router|turbo-stream|cookie|set-cookie-parser)[\\/]/,
+      priority: 40,
+    },
+    {
+      name: "vendor",
+      test: (id: string) => id.includes("node_modules") && !THREE_D.test(id),
+      tags: ["$initial" as const],
+      // Only libraries many pages share: one a few pages use (motion in the
+      // trainers, the charts) stays with them.
+      minShareCount: 12,
+      priority: 30,
+    },
+  ],
+};
+
 export default defineConfig(({ command }) => ({
   cacheDir: devCacheDir(),
   build: {
     sourcemap: UPLOAD_SOURCEMAPS,
+  },
+  // The browser's bundle only: the server's is one file loaded once.
+  environments: {
+    client: {
+      build: { rolldownOptions: { output: { codeSplitting: CHUNK_GROUPS } } },
+    },
   },
   // DriveRush's own port block (573x dev, 574x built previews): 5173 is
   // Vite's default and other projects on this Mac use it. Supabase's

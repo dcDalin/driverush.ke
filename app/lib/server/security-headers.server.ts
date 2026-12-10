@@ -23,8 +23,8 @@ const CSP = [
   // 'wasm-unsafe-eval': the 3D scenes' model decoder (meshopt) is
   // WebAssembly; it allows compiling WebAssembly only, not eval of strings.
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.googletagmanager.com https://*.posthog.com https://connect.facebook.net https://analytics.tiktok.com",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' data: https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
   // blob: and data: the 3D model loader reads a model's own pictures that way.

@@ -44,10 +44,13 @@ const LABEL: Record<CourseId, string> = {
 export function CourseCover({
   course,
   view = "tile",
+  priority = false,
   className,
 }: {
   course: CourseId;
   view?: CoverView;
+  /** The page's first picture (its LCP): fetched first, never lazily. */
+  priority?: boolean;
   className?: string;
 }) {
   const still = STILLS[course];
@@ -61,6 +64,8 @@ export function CourseCover({
       width={1200}
       height={630}
       decoding="async"
+      // React 19 renders the lowercase `fetchpriority` attribute from this.
+      fetchPriority={priority ? "high" : undefined}
       // its blur until it arrives, placed as the picture is
       style={{ ...stillBlur(still, at), objectPosition: at }}
       className={cn("block h-full w-full object-cover", className)}

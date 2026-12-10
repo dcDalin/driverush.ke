@@ -5,9 +5,13 @@
  * twice.
  *
  * Four rules:
- *  - On install, the Board page, the game's page and everything the game
- *    needs to run are saved (see `precache`). A learner on data saver gets the
- *    two pages only; the game's files then come with its first open.
+ *  - On install, only a few small files every screen uses (`SHELL`). The
+ *    board (its pages and every file the game needs, `precache`) is saved
+ *    once someone is signed in ("save-private"): the board is behind the
+ *    wall, so a visitor, a crawler or Vercel's deploy screenshots would
+ *    download about 240 files for nothing (owner, 2026-12-10: Vercel's free
+ *    plan counts every request). A learner on data saver gets the two pages
+ *    only; the game's files then come with its first open.
  *  - The build's own files carry a hash in their name and never change, so
  *    they are served from the cache once fetched. So are our other versioned
  *    files: named by content (`sky-day.<10 hex>.hdr`) or asked for with a
@@ -16,7 +20,8 @@
  *    only the fallback when there is no connection, so a deploy is seen on the
  *    very next visit. A page never opened shows `/offline.html`.
  *  - Other files of ours with no version (pictures, sounds, the road signs'
- *    models) are served from the cache and refreshed in the background.
+ *    models) are served from the cache and refreshed in the background, at
+ *    most once a day each (`FILE_FRESH_MS`).
  *  - The theory course is saved the first time a learner opens it: every
  *    lesson, the player and the course's pages (`saveTheory`), so any lesson
  *    plays with no connection, opened before or not. Nothing of it is
@@ -184,11 +189,20 @@ async function savedGameList() {
   return hit ? hit.json().catch(() => null) : null;
 }
 
+/** The few small files every screen uses: all a visitor's phone keeps. */
+async function saveShell() {
+  await Promise.allSettled(SHELL.map((url) => save(FILES, url)));
+}
+
+/**
+ * The board for offline: its two pages and every file the game needs. Only
+ * for someone signed in (the pages are behind the wall), from
+ * "save-private" and, after a deploy, `refresh`.
+ */
 async function precache(gameList) {
   const assets = new Set();
 
   await Promise.allSettled([
-    ...SHELL.map((url) => save(FILES, url)),
     ...PAGES_TO_SAVE.map(async (url) => {
       const response = await save(PAGES, url);
       if (!response.ok) return;
@@ -230,25 +244,26 @@ async function precache(gameList) {
 }
 
 /**
- * After a deploy. `sw.js` itself rarely changes, so the browser does not
- * install it again and `install` does not run: the page asks for this instead
- * each time it opens (see `root.tsx`). One small file is fetched; only when
- * the game's list differs are the new files saved and the old build's game
- * files thrown away.
+ * The board for offline, kept up to date: saved the first time someone is
+ * signed in on this phone and, after a deploy, saved again. `sw.js` itself
+ * rarely changes, so the browser does not install it again: the signed-in
+ * page asks for this instead ("save-private", `savePrivatePages`). One small
+ * file is fetched; only when the game's list differs are the new files saved
+ * and the old build's game files thrown away.
  */
-async function refresh() {
-  if (lite()) return;
-  const fresh = await fetchGameList();
-  if (!fresh) return;
+async function saveBoard() {
   const old = await savedGameList();
-  if (old && JSON.stringify(old) === JSON.stringify(fresh)) return;
+  const fresh = await fetchGameList();
+  if (!fresh) return false;
+  if (old && JSON.stringify(old) === JSON.stringify(fresh)) return false;
   await precache(fresh);
-  if (!old) return;
+  if (!old) return true;
   const keep = new Set(fresh);
   const files = await caches.open(FILES);
   for (const url of old) {
     if (!keep.has(url)) await files.delete(url);
   }
+  return true;
 }
 
 /** A list of built files (`sw-*.json`), or null (a dev build, no network). */
@@ -361,24 +376,36 @@ async function saveIfMissing(url) {
   await save(PAGES, url);
 }
 
+/**
+ * Signed in: the pages behind the wall and the board for offline (its list
+ * is kept in the pages cache, which signing out empties). On data saver,
+ * only the two pages.
+ */
+async function savePrivate() {
+  // `precache` saves the two pages fresh with the board's files.
+  if (!lite() && (await saveBoard())) return;
+  await Promise.allSettled(PAGES_TO_SAVE.map(saveIfMissing));
+}
+
 self.addEventListener("message", (event) => {
   // Signed out: the saved pages were the account's own.
   if (event.data === "clear-private") {
     event.waitUntil(caches.delete(PAGES).catch(() => false));
     return;
   }
-  // Signed in: the pages behind the wall, for this account. Installed on a
-  // visitor's first page, before they signed in, the worker kept none of
-  // them (`put` never keeps a page that ended at sign-in). Signing out
-  // forgets them ("clear-private"), so a kept copy is this account's.
+  // Signed in: the pages behind the wall and the board's files, for this
+  // account. Installed on a visitor's first page, before they signed in,
+  // the worker kept none of them (`put` never keeps a page that ended at
+  // sign-in). Signing out forgets them ("clear-private"), so a kept copy is
+  // this account's.
   if (event.data === "save-private") {
-    event.waitUntil(Promise.allSettled(PAGES_TO_SAVE.map(saveIfMissing)));
+    event.waitUntil(savePrivate().catch(() => {}));
     return;
   }
+  // After a deploy, for a phone that saved the theory course. The board is
+  // kept up to date by "save-private", sent only by a signed-in page.
   if (event.data === "refresh") {
-    event.waitUntil(
-      Promise.allSettled([refresh(), refreshTheory()]).catch(() => {}),
-    );
+    event.waitUntil(refreshTheory().catch(() => {}));
     return;
   }
   if (event.data?.type === "theory") {
@@ -395,11 +422,7 @@ self.addEventListener("message", (event) => {
 
 self.addEventListener("install", (event) => {
   // Never fails: anything not saved now is saved when it is first opened.
-  event.waitUntil(
-    (async () => precache(lite() ? null : await fetchGameList()))().catch(
-      () => {},
-    ),
-  );
+  event.waitUntil(saveShell().catch(() => {}));
   self.skipWaiting();
 });
 
@@ -435,8 +458,23 @@ async function cacheFirst(request) {
   return response;
 }
 
-async function refreshBehind(request) {
+/**
+ * How long a saved file with no version is served before it is fetched
+ * again. Every fetch is a Vercel request (owner, 2026-12-10), and these
+ * files (logos, pictures, sounds) change seldom; a changed one shows within
+ * a day.
+ */
+const FILE_FRESH_MS = 24 * 60 * 60 * 1000;
+
+/** The saved copy is younger than `maxAgeMs` (by the server's `Date`). */
+function young(hit, maxAgeMs) {
+  const date = Date.parse(hit.headers.get("date") ?? "");
+  return Number.isFinite(date) && Date.now() - date < maxAgeMs;
+}
+
+async function refreshBehind(request, maxAgeMs = 0) {
   const hit = await caches.match(request);
+  if (hit && maxAgeMs > 0 && young(hit, maxAgeMs)) return hit;
   const fresh = fetch(request)
     .then(async (response) => {
       await put(FILES, request, response);
@@ -646,6 +684,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (rule === "refresh-behind") {
-    event.respondWith(refreshBehind(request));
+    event.respondWith(refreshBehind(request, FILE_FRESH_MS));
   }
 });
