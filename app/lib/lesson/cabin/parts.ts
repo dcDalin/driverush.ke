@@ -38,7 +38,7 @@ export const CABIN_SHOTS = {
   pedals: {
     from: [0.02, -0.5, -0.33],
     at: [0.05, -0.68, -0.95],
-    fov: 82,
+    fov: 52,
     lamp: true,
   },
   /** The instruments behind the wheel. */
@@ -110,6 +110,11 @@ export type CabinPart = {
   works?: CabinWork;
   /** Only in a manual car. */
   manualOnly?: boolean;
+  /**
+   * Parts whose pins sit too close to this one's to tap apart on an iPhone
+   * SE (375 x 667) in a shot they share: never in one block.
+   */
+  crowds?: readonly string[];
 };
 
 const part = (p: CabinPart) => p;
@@ -120,6 +125,8 @@ export const CABIN_PARTS = {
     name: "Steering wheel",
     node: "wheel",
     pin: "box",
+    // Low on the rim: the hub is the horn's, and the stalks crowd it.
+    offset: [0, -0.15, 0.055],
     taps: ["wheel"],
     job: "Keeps or changes your direction.",
     seen: ["hands", "view"],
@@ -145,6 +152,7 @@ export const CABIN_PARTS = {
     job: "Warns someone who has not seen you that you are there, only while you are moving.",
     seen: ["hands", "view"],
     works: "hoot",
+    crowds: ["steering-wheel", "wipers", "instruments"],
   }),
   // The light switch is the indicator stalk's end: turned for the lights,
   // pushed away for full beam (`controls.ts`). A block with both: a tap on
@@ -159,6 +167,7 @@ export const CABIN_PARTS = {
     job: "Turn the indicator stalk's end for the headlights. Push the stalk away for full beam, and pull it back to dip.",
     seen: ["hands", "view"],
     works: "beam",
+    crowds: ["indicator"],
   }),
   wipers: part({
     id: "wipers",
@@ -239,7 +248,9 @@ export const CABIN_PARTS = {
     pin: "box",
     taps: ["mirror_right"],
     job: "Shows what is behind you and beside you on the right.",
-    seen: ["mirror-right", "mirrors", "view"],
+    // Not `view`: it looks a little left, and this mirror falls just
+    // outside it on a phone.
+    seen: ["mirror-right", "mirrors"],
   }),
   "mirror-left": part({
     id: "mirror-left",
@@ -264,6 +275,9 @@ export const CABIN_PARTS = {
     name: "Seat belt",
     node: "belt",
     pin: "box",
+    // Up the shoulder strap: the box's middle is down by the hip, below
+    // the belt shot.
+    offset: [0, 0.3, 0],
     taps: ["belt"],
     job: "On before you move, however short the trip, and your passengers' too.",
     seen: ["belt"],
@@ -328,6 +342,8 @@ export const CABIN_PARTS = {
     taps: [],
     job: "The brake fluid is low or a part of the brakes is failing.",
     seen: ["gauges", "cluster"],
+    // In the cluster shot it sits on the instruments' pin.
+    crowds: ["instruments"],
     works: "warn-brake",
   }),
 } as const satisfies Record<string, CabinPart>;
@@ -363,18 +379,22 @@ export function shotForAll(parts: readonly CabinPart[]): CabinShotName | null {
   );
 }
 
-/** Two parts of these whose pins stand in one place (the horn and the wheel). */
+/**
+ * Two parts of these whose pins cannot both be tapped on a small phone:
+ * standing in one place, or listed as crowding each other (`crowds`,
+ * measured at iPhone SE size).
+ */
 export function sharedPins(
   parts: readonly CabinPart[],
 ): [CabinPart, CabinPart][] {
   const out: [CabinPart, CabinPart][] = [];
   parts.forEach((a, i) => {
     for (const b of parts.slice(i + 1)) {
-      if (
+      const samePlace =
         a.node === b.node &&
         a.pin === b.pin &&
-        String(a.offset ?? []) === String(b.offset ?? [])
-      ) {
+        String(a.offset ?? []) === String(b.offset ?? []);
+      if (samePlace || a.crowds?.includes(b.id) || b.crowds?.includes(a.id)) {
         out.push([a, b]);
       }
     }

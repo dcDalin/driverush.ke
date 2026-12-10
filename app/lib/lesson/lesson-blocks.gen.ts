@@ -2166,6 +2166,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 4,
     },
     {
+      id: "turn-left-in-the-car",
+      hash: "5e8506ec09ff",
+      weight: 3,
+    },
+    {
       id: "watch-right-turn",
       hash: "f3ae1c40739b",
       weight: 3,
@@ -2218,6 +2223,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 2,
     },
     {
+      id: "roundabout-in-the-car",
+      hash: "ac63def88cab",
+      weight: 3,
+    },
+    {
       id: "lane-3",
       hash: "e9f7617f9831",
       weight: 4,
@@ -2267,6 +2277,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     {
       id: "see-what",
       hash: "878bd424fbdd",
+      weight: 3,
+    },
+    {
+      id: "overtake-in-the-car",
+      hash: "d17add74e716",
       weight: 3,
     },
     {
@@ -2337,6 +2352,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 4,
     },
     {
+      id: "bend-in-the-car",
+      hash: "eae6673f8ee9",
+      weight: 3,
+    },
+    {
       id: "hidden-round-it",
       hash: "4c80a27360d5",
       weight: 2,
@@ -2397,6 +2417,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       id: "look-round",
       hash: "552f21094ba9",
       weight: 2,
+    },
+    {
+      id: "reverse-in-the-car",
+      hash: "0b9db7966f41",
+      weight: 3,
     },
     {
       id: "head-turn",
@@ -2484,6 +2509,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       id: "leave-car",
       hash: "04f8fd20f695",
       weight: 4,
+    },
+    {
+      id: "leave-car-in-the-car",
+      hash: "302552a28235",
+      weight: 3,
     },
     {
       id: "wheels",
@@ -2774,6 +2804,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       id: "in-gear",
       hash: "517d100b1a83",
       weight: 2,
+    },
+    {
+      id: "coasting-in-the-car",
+      hash: "0fbed1a1da6d",
+      weight: 3,
     },
     {
       id: "fuel",
@@ -3139,6 +3174,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       id: "belt-fits",
       hash: "34a618131485",
       weight: 2,
+    },
+    {
+      id: "belt-in-the-car",
+      hash: "90a3c24fd6ad",
+      weight: 3,
     },
     {
       id: "fasten",
@@ -3660,6 +3700,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       id: "lights-gone",
       hash: "dd4c20ef26ec",
       weight: 2,
+    },
+    {
+      id: "lights-gone-in-the-car",
+      hash: "a6b58733909a",
+      weight: 3,
     },
     {
       id: "lights-die",

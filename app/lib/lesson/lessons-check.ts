@@ -197,7 +197,9 @@ function checkCabinBlock(node: Jsx, name: string): string[] {
       out.push("<CabinTour> needs at least 2 parts");
     }
     for (const [a, b] of sharedPins(cabinPartsOf(list))) {
-      out.push(`<CabinTour parts>: ${a.id} and ${b.id} share a pin`);
+      out.push(
+        `<CabinTour parts>: ${a.id} and ${b.id} are too close to tap apart`,
+      );
     }
     return out;
   }
@@ -217,7 +219,7 @@ function checkCabinBlock(node: Jsx, name: string): string[] {
   ];
   if (pins.length < 3) out.push("<CabinFind> needs at least 3 pins");
   for (const [a, b] of sharedPins(pins)) {
-    out.push(`<CabinFind>: ${a.id} and ${b.id} share a pin`);
+    out.push(`<CabinFind>: ${a.id} and ${b.id} are too close to tap apart`);
   }
   if (shot === undefined && !shotForAll(pins)) {
     out.push(

@@ -181,6 +181,8 @@ export function useCabinControls(
   sound: boolean,
   /** Which way the indicator ticks when it is worked. */
   signal: "left" | "right" = "right",
+  /** The gear lever goes into first and stays there (parking on a slope). */
+  stayInFirst = false,
 ) {
   const [controls, setControls] = React.useState<Controls>(() =>
     startingControls("manual"),
@@ -237,10 +239,12 @@ export function useCabinControls(
             set(() => ({ gear: "1" }));
             play("clunk");
           });
-          later(1500, () => {
-            set(() => ({ gear: "N" }));
-            play("clunk");
-          });
+          if (!stayInFirst) {
+            later(1500, () => {
+              set(() => ({ gear: "N" }));
+              play("clunk");
+            });
+          }
           later(1900, () =>
             set((c) => ({ pedals: { ...c.pedals, clutch: false } })),
           );
@@ -282,7 +286,7 @@ export function useCabinControls(
           return;
       }
     },
-    [play, signal],
+    [play, signal, stayInFirst],
   );
 
   return { controls, warnBrake, work };

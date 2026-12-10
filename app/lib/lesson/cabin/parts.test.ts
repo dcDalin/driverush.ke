@@ -4,6 +4,7 @@ import {
   CABIN_PARTS,
   CABIN_SHOTS,
   cabinPartsOf,
+  isCabinPart,
   isCabinShot,
   partForNode,
   sharedPins,
@@ -78,9 +79,19 @@ describe("the shot for several parts", () => {
   });
 
   it("finds two parts whose pins stand in one place", () => {
-    const { horn, headlights, indicator } = CABIN_PARTS;
+    const { horn, headlights, indicator, wipers } = CABIN_PARTS;
     const wheel = CABIN_PARTS["steering-wheel"];
     expect(sharedPins([wheel, horn, indicator])).toEqual([[wheel, horn]]);
-    expect(sharedPins([horn, headlights, indicator])).toEqual([]);
+    expect(sharedPins([horn, headlights, indicator])).toEqual([
+      [headlights, indicator],
+    ]);
+    expect(sharedPins([wipers, horn])).toEqual([[wipers, horn]]);
+    expect(sharedPins([wheel, indicator, wipers])).toEqual([]);
+  });
+
+  it("names only real parts as crowding", () => {
+    for (const p of Object.values(CABIN_PARTS)) {
+      for (const id of p.crowds ?? []) expect(isCabinPart(id)).toBe(true);
+    }
   });
 });

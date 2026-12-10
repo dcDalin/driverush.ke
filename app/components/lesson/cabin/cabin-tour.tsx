@@ -7,6 +7,8 @@
  * (`parts.ts`). Done when every part has been looked at. Not scored.
  *
  * `signal="left"`: the indicator ticks left (it ticks right by default).
+ * `inFirst`: the gear lever goes into first and stays (leaving the car on
+ * a slope); by default it goes back to neutral.
  *
  * `ordered`: the parts are a drill (the cockpit drill's seat, mirrors,
  * belt): only the next one is open, and the camera turns to it.
@@ -44,6 +46,7 @@ export function CabinTour({
   ordered = false,
   shot: firstShot,
   signal = "right",
+  inFirst = false,
   children,
 }: {
   id: string;
@@ -53,6 +56,8 @@ export function CabinTour({
   shot?: CabinShotName;
   /** Which way the indicator ticks (`left` for pulling in to the kerb). */
   signal?: "left" | "right";
+  /** The gear lever stays in first once worked. */
+  inFirst?: boolean;
   children?: React.ReactNode;
 }) {
   const block = useBlock();
@@ -71,7 +76,11 @@ export function CabinTour({
       (parts[0] ? shotOf(parts[0]) : "view"),
   );
   const [failed, setFailed] = React.useState(false);
-  const { controls, warnBrake, work } = useCabinControls(block.sound, signal);
+  const { controls, warnBrake, work } = useCabinControls(
+    block.sound,
+    signal,
+    inFirst,
+  );
   const { active, result, complete, setFooter, save } = block;
 
   React.useEffect(() => {

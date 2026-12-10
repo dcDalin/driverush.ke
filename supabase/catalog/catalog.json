@@ -1,5 +1,5 @@
 {
-  "hash": "a2e2d206592f5590",
+  "hash": "597e72360d65ade6",
   "courses": [
     {
       "id": "board",
@@ -1656,8 +1656,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "bdb2ae09bc51d5a0"
+      "revision": 7,
+      "hash": "dfabef9832ec830b"
     },
     {
       "id": "real-roundabouts",
@@ -1670,8 +1670,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "62db6258f2798100"
+      "revision": 7,
+      "hash": "032f39fa6c11dbae"
     },
     {
       "id": "overtaking",
@@ -1684,8 +1684,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 7,
-      "hash": "4979726af942a85c"
+      "revision": 8,
+      "hash": "312afedf6ca1e820"
     },
     {
       "id": "bends-and-hills",
@@ -1698,8 +1698,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "30f54ee7adfa93ba"
+      "revision": 7,
+      "hash": "c77b97da0bbc79c4"
     },
     {
       "id": "reversing-and-turns",
@@ -1712,8 +1712,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "cad2c914bd1d9bad"
+      "revision": 7,
+      "hash": "af7abb192d156679"
     },
     {
       "id": "crossings-and-hill-parking",
@@ -1726,8 +1726,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "0613d56ce0bed606"
+      "revision": 7,
+      "hash": "226596fb5d098c99"
     },
     {
       "id": "road-test-junctions-and-overtaking",
@@ -1810,8 +1810,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "d6fd90f98329acc8"
+      "revision": 7,
+      "hash": "c1c2225515689861"
     },
     {
       "id": "space-around-you",
@@ -1894,8 +1894,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "468e07452979fea5"
+      "revision": 7,
+      "hash": "cccb76cf0f3b46e9"
     },
     {
       "id": "road-rage",
@@ -2020,8 +2020,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "f5d84f7ad5c38b88"
+      "revision": 7,
+      "hash": "e99e1a06d03b96d1"
     },
     {
       "id": "road-test-bad-conditions",
@@ -8902,8 +8902,19 @@
     },
     {
       "level": "turning-at-junctions",
-      "id": "watch-right-turn",
+      "id": "turn-left-in-the-car",
       "position": 9,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "5e8506ec09ff"
+    },
+    {
+      "level": "turning-at-junctions",
+      "id": "watch-right-turn",
+      "position": 10,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -8914,7 +8925,7 @@
     {
       "level": "turning-at-junctions",
       "id": "tap-walker",
-      "position": 10,
+      "position": 11,
       "type": "HazardTap",
       "scored": true,
       "weight": 5,
@@ -8925,7 +8936,7 @@
     {
       "level": "turning-at-junctions",
       "id": "test-out-right",
-      "position": 11,
+      "position": 12,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -8936,7 +8947,7 @@
     {
       "level": "turning-at-junctions",
       "id": "read-1",
-      "position": 12,
+      "position": 13,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -9012,8 +9023,19 @@
     },
     {
       "level": "real-roundabouts",
-      "id": "lane-3",
+      "id": "roundabout-in-the-car",
       "position": 7,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "ac63def88cab"
+    },
+    {
+      "level": "real-roundabouts",
+      "id": "lane-3",
+      "position": 8,
       "type": "LaneRoutes",
       "scored": true,
       "weight": 4,
@@ -9024,7 +9046,7 @@
     {
       "level": "real-roundabouts",
       "id": "arrows",
-      "position": 8,
+      "position": 9,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9035,7 +9057,7 @@
     {
       "level": "real-roundabouts",
       "id": "keep-your-lane",
-      "position": 9,
+      "position": 10,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -9046,7 +9068,7 @@
     {
       "level": "real-roundabouts",
       "id": "watch-rush-hour",
-      "position": 10,
+      "position": 11,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -9057,7 +9079,7 @@
     {
       "level": "real-roundabouts",
       "id": "on-it",
-      "position": 11,
+      "position": 12,
       "type": "Swipe",
       "scored": true,
       "weight": 4,
@@ -9068,7 +9090,7 @@
     {
       "level": "real-roundabouts",
       "id": "read-1",
-      "position": 12,
+      "position": 13,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -9122,8 +9144,19 @@
     },
     {
       "level": "overtaking",
-      "id": "never-here",
+      "id": "overtake-in-the-car",
       "position": 5,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "d17add74e716"
+    },
+    {
+      "level": "overtaking",
+      "id": "never-here",
+      "position": 6,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -9134,7 +9167,7 @@
     {
       "level": "overtaking",
       "id": "never-or-may",
-      "position": 6,
+      "position": 7,
       "type": "Swipe",
       "scored": true,
       "weight": 4,
@@ -9145,7 +9178,7 @@
     {
       "level": "overtaking",
       "id": "test-fork",
-      "position": 7,
+      "position": 8,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9156,7 +9189,7 @@
     {
       "level": "overtaking",
       "id": "watch-lorry",
-      "position": 8,
+      "position": 9,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -9167,7 +9200,7 @@
     {
       "level": "overtaking",
       "id": "pass",
-      "position": 9,
+      "position": 10,
       "type": "OvertakeScene",
       "scored": true,
       "weight": 5,
@@ -9178,7 +9211,7 @@
     {
       "level": "overtaking",
       "id": "being-overtaken",
-      "position": 10,
+      "position": 11,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -9189,7 +9222,7 @@
     {
       "level": "overtaking",
       "id": "overtaken",
-      "position": 11,
+      "position": 12,
       "type": "PredictScene",
       "scored": true,
       "weight": 5,
@@ -9200,7 +9233,7 @@
     {
       "level": "overtaking",
       "id": "slow-queue",
-      "position": 12,
+      "position": 13,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -9211,7 +9244,7 @@
     {
       "level": "overtaking",
       "id": "read-1",
-      "position": 13,
+      "position": 14,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -9265,8 +9298,19 @@
     },
     {
       "level": "bends-and-hills",
-      "id": "hidden-round-it",
+      "id": "bend-in-the-car",
       "position": 5,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "eae6673f8ee9"
+    },
+    {
+      "level": "bends-and-hills",
+      "id": "hidden-round-it",
+      "position": 6,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -9277,7 +9321,7 @@
     {
       "level": "bends-and-hills",
       "id": "how-sharp",
-      "position": 6,
+      "position": 7,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9288,7 +9332,7 @@
     {
       "level": "bends-and-hills",
       "id": "blind-bend",
-      "position": 7,
+      "position": 8,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9299,7 +9343,7 @@
     {
       "level": "bends-and-hills",
       "id": "watch-bend",
-      "position": 8,
+      "position": 9,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -9310,7 +9354,7 @@
     {
       "level": "bends-and-hills",
       "id": "hills",
-      "position": 9,
+      "position": 10,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -9321,7 +9365,7 @@
     {
       "level": "bends-and-hills",
       "id": "up-or-down",
-      "position": 10,
+      "position": 11,
       "type": "Swipe",
       "scored": true,
       "weight": 4,
@@ -9332,7 +9376,7 @@
     {
       "level": "bends-and-hills",
       "id": "steep",
-      "position": 11,
+      "position": 12,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9343,7 +9387,7 @@
     {
       "level": "bends-and-hills",
       "id": "read-1",
-      "position": 12,
+      "position": 13,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -9397,8 +9441,19 @@
     },
     {
       "level": "reversing-and-turns",
-      "id": "head-turn",
+      "id": "reverse-in-the-car",
       "position": 5,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "0b9db7966f41"
+    },
+    {
+      "level": "reversing-and-turns",
+      "id": "head-turn",
+      "position": 6,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -9409,7 +9464,7 @@
     {
       "level": "reversing-and-turns",
       "id": "mix-market",
-      "position": 6,
+      "position": 7,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9420,7 +9475,7 @@
     {
       "level": "reversing-and-turns",
       "id": "watch-reverse",
-      "position": 7,
+      "position": 8,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -9431,7 +9486,7 @@
     {
       "level": "reversing-and-turns",
       "id": "not-far",
-      "position": 8,
+      "position": 9,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -9442,7 +9497,7 @@
     {
       "level": "reversing-and-turns",
       "id": "far-back",
-      "position": 9,
+      "position": 10,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -9453,7 +9508,7 @@
     {
       "level": "reversing-and-turns",
       "id": "where-u",
-      "position": 10,
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9464,7 +9519,7 @@
     {
       "level": "reversing-and-turns",
       "id": "read-1",
-      "position": 11,
+      "position": 12,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -9584,8 +9639,19 @@
     },
     {
       "level": "crossings-and-hill-parking",
-      "id": "wheels",
+      "id": "leave-car-in-the-car",
       "position": 11,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "302552a28235"
+    },
+    {
+      "level": "crossings-and-hill-parking",
+      "id": "wheels",
+      "position": 12,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9596,7 +9662,7 @@
     {
       "level": "crossings-and-hill-parking",
       "id": "handbrake",
-      "position": 12,
+      "position": 13,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9607,7 +9673,7 @@
     {
       "level": "crossings-and-hill-parking",
       "id": "read-1",
-      "position": 13,
+      "position": 14,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -10398,8 +10464,19 @@
     },
     {
       "level": "coasting",
-      "id": "fuel",
+      "id": "coasting-in-the-car",
       "position": 3,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "0fbed1a1da6d"
+    },
+    {
+      "level": "coasting",
+      "id": "fuel",
+      "position": 4,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -10410,7 +10487,7 @@
     {
       "level": "coasting",
       "id": "coasting-swipe",
-      "position": 4,
+      "position": 5,
       "type": "Swipe",
       "scored": true,
       "weight": 4,
@@ -10421,7 +10498,7 @@
     {
       "level": "coasting",
       "id": "no-control",
-      "position": 5,
+      "position": 6,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -10432,7 +10509,7 @@
     {
       "level": "coasting",
       "id": "faster",
-      "position": 6,
+      "position": 7,
       "type": "StoppingDistanceLab",
       "scored": false,
       "weight": 5,
@@ -10443,7 +10520,7 @@
     {
       "level": "coasting",
       "id": "creep",
-      "position": 7,
+      "position": 8,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -10454,7 +10531,7 @@
     {
       "level": "coasting",
       "id": "test-risks",
-      "position": 8,
+      "position": 9,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -10465,7 +10542,7 @@
     {
       "level": "coasting",
       "id": "watch-hill",
-      "position": 9,
+      "position": 10,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -10476,7 +10553,7 @@
     {
       "level": "coasting",
       "id": "which-brakes",
-      "position": 10,
+      "position": 11,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -10487,7 +10564,7 @@
     {
       "level": "coasting",
       "id": "front-work",
-      "position": 11,
+      "position": 12,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -10498,7 +10575,7 @@
     {
       "level": "coasting",
       "id": "handbrake-typed",
-      "position": 12,
+      "position": 13,
       "type": "TypeIn",
       "scored": true,
       "weight": 3,
@@ -10509,7 +10586,7 @@
     {
       "level": "coasting",
       "id": "read-1",
-      "position": 13,
+      "position": 14,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -11454,8 +11531,19 @@
     },
     {
       "level": "belts-and-children",
-      "id": "fasten",
+      "id": "belt-in-the-car",
       "position": 6,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "90a3c24fd6ad"
+    },
+    {
+      "level": "belts-and-children",
+      "id": "fasten",
+      "position": 7,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -11466,7 +11554,7 @@
     {
       "level": "belts-and-children",
       "id": "seat-swipe",
-      "position": 7,
+      "position": 8,
       "type": "Swipe",
       "scored": true,
       "weight": 4,
@@ -11477,7 +11565,7 @@
     {
       "level": "belts-and-children",
       "id": "watch-short-trip",
-      "position": 8,
+      "position": 9,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -11488,7 +11576,7 @@
     {
       "level": "belts-and-children",
       "id": "child-law",
-      "position": 9,
+      "position": 10,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -11499,7 +11587,7 @@
     {
       "level": "belts-and-children",
       "id": "test-taxi-back",
-      "position": 10,
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -11510,7 +11598,7 @@
     {
       "level": "belts-and-children",
       "id": "read-1",
-      "position": 11,
+      "position": 12,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -12807,8 +12895,19 @@
     },
     {
       "level": "stuck-and-in-the-dark",
-      "id": "lights-die",
+      "id": "lights-gone-in-the-car",
       "position": 10,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "a6b58733909a"
+    },
+    {
+      "level": "stuck-and-in-the-dark",
+      "id": "lights-die",
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -12819,7 +12918,7 @@
     {
       "level": "stuck-and-in-the-dark",
       "id": "no-lights",
-      "position": 11,
+      "position": 12,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -12830,7 +12929,7 @@
     {
       "level": "stuck-and-in-the-dark",
       "id": "ask-lights",
-      "position": 12,
+      "position": 13,
       "type": "ExaminerAsks",
       "scored": true,
       "weight": 2,
@@ -12841,7 +12940,7 @@
     {
       "level": "stuck-and-in-the-dark",
       "id": "read-1",
-      "position": 13,
+      "position": 14,
       "type": "Read",
       "scored": false,
       "weight": 1,
