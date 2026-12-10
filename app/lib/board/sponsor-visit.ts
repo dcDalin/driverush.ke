@@ -5,9 +5,10 @@
  *
  * Whose cars a learner sees is the learner's entitlement's to say, never the
  * address's (owner, 2026-12-05; `liveryRule` in `~/lib/auth/entitlement`):
- * on a running school pass, that school's livery and no other; on their own
- * paid pass, plain cars; with no pass running, the exclusive liveries take
- * turns (`promoSponsors`), never a driving school's. Nothing a learner can
+ * on a running school pass, that school's livery and no other; everyone
+ * else, paid or free, sees the exclusive liveries take turns
+ * (`promoSponsors`), never a driving school's (owner, 2026-12-10: never
+ * plain cars). Nothing a learner can
  * type picks one: there is no `?school=` any more, and what this module
  * keeps on the device only ever chooses among the turns they may see.
  *
@@ -41,8 +42,8 @@ import { promoSponsors } from "~/lib/promos/sponsors";
 import { promos } from "~/lib/promos/store";
 
 /**
- * Who takes turns on the board for a learner with no running pass: the
- * exclusive liveries live now (owner, 2026-12-03), at most five.
+ * Who takes turns on the board for a learner with no running school pass:
+ * the exclusive liveries live now (owner, 2026-12-03), at most five.
  */
 function rotation(): Sponsor[] {
   return promoSponsors(promos(), catalog());
@@ -208,21 +209,21 @@ export function nextSchool(): Sponsor | null {
 
 /**
  * What the signed-in learner's entitlement asks of the board
- * (`~/lib/auth/entitlement.ts`): their school's livery, plain cars, or the
- * usual turns. Only a staff hold wins (promo videos, checking a school's
+ * (`~/lib/auth/entitlement.ts`): their school's livery, or the usual turns
+ * (a school with no live livery too). Only a staff hold wins (promo videos, checking a school's
  * car).
  */
 let ruled = false;
 export function applyLiveryRule(
-  rule:
-    | { kind: "rotate" }
-    | { kind: "school"; sponsorId: string }
-    | { kind: "plain" },
+  rule: { kind: "rotate" } | { kind: "school"; sponsorId: string },
 ): void {
   if (typeof window === "undefined") return;
   visitSponsor();
   if (staffHeld) return;
-  if (rule.kind === "rotate") {
+  // A school's own learners see its livery whether or not it sponsors; one
+  // with no live livery leaves them the turns, never plain cars.
+  const own = rule.kind === "school" ? sponsorById(rule.sponsorId) : null;
+  if (!own?.livery) {
     if (!ruled) return;
     ruled = false;
     held = false;
@@ -238,10 +239,7 @@ export function applyLiveryRule(
   }
   ruled = true;
   held = true;
-  // A school's own learners see its livery whether or not it sponsors.
-  show(rule.kind === "school" ? sponsorById(rule.sponsorId) : null, {
-    remember: false,
-  });
+  show(own, { remember: false });
 }
 
 /**

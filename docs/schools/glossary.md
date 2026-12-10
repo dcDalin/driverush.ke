@@ -318,7 +318,7 @@ how much) are left out on purpose: they live in
   with a live livery, among the board's driving schools: its logo in their
   row (footer, home, About, the board page) and "sponsor" on its page
   (`school_sponsorships`). Its cars still show only to its own learners;
-  free learners see promotions. "End today" stops it from tomorrow.
+  everyone else sees promotions. "End today" stops it from tomorrow.
 - **Staff:** DriveRush su and admin together, the console's people. They set
   schools up, never touch students, the price or the bank, and never enter a
   school's own dashboard.
@@ -337,8 +337,9 @@ how much) are left out on purpose: they live in
   owner's bank; switched off when replaced.
 - **Suspended:** A school taken off the site and the board. Its owner and
   admins read but change nothing until DriveRush opens it again.
-- **Tier:** Whose cars a learner sees on the chosen track: `school`, `paid`
-  or `free` (guests see what free learners see). Separate from full access.
+- **Tier:** What a learner gets on the chosen track: `school` (that school's
+  cars), `paid` or `free` (the exclusive liveries take turns; guests see
+  what free learners see). Separate from full access.
 - **Track:** One line of a learner's progress (`learner_tracks`, owner,
   2026-11-30): their own, made at sign-up, and one per school they paid,
   made at the first payment as a copy of the board they were on. Only the

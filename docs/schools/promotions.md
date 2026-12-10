@@ -10,7 +10,9 @@ DriveRush staff run two kinds of paid promotion from the console (owner,
   2026-12-04): saloon, hatchback, SUV and pickup, no roof board. The first
   sponsor is Gonasi, the edtech platform (owner, 2026-12-10): all eight
   vehicles, no roof board, a wrap drawn in its brand since it runs no cars.
-  At most **5** are live at the same moment. A ride-hailing
+  At most **5** are live at the same moment. Everyone with no running
+  school pass sees them take turns, on their own paid pass too: there are
+  never plain cars (owner, 2026-12-10). A ride-hailing
   partner (Faras, Yego and the like, owner 2026-12-04) has no roof board:
   its promotion has a `wrap` and no `top_board`. A school's own livery (its
   `school_liveries` row) is a different thing: only that school's learners
@@ -169,8 +171,9 @@ learner who has not picked a car gets one of the wrapped vehicles
 
 ### Where ads show, and to whom
 
-Paid ads are shown to free learners only (`seesPromotions`: no pass
-running), never on a running pass's board or scenes, and never with
+Paid ads are shown to every learner but those on a running school pass
+(`seesPromotions`: free and own-pass learners alike, owner 2026-12-10),
+never on a running school pass's board or scenes, and never with
 `?promos=off` (the stills' photographers) or in a `/tools/og` still. A
 scene carries at most **one ad touch** besides the learner's car (owner,
 2026-12-03): `pickSceneAd` (`app/lib/promos/scene-ad.ts`) takes the places

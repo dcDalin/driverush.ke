@@ -63,7 +63,7 @@ export function Sponsorships({
             While a sponsorship runs and the school has a live livery, its logo
             is in the row of the board's schools (the footer, home, About and
             the board page) and its page names it as a sponsor. Its cars show
-            only to its own learners: the cars free learners see are promotions.
+            only to its own learners: everyone else's cars are promotions.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-3 text-[14px]">

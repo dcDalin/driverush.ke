@@ -36,15 +36,15 @@ one car per vehicle, is the example: `scripts/sponsor-art/stega/`).
 
 ## 2. Two kinds of livery
 
-|                               | A driving school                                                | A partner (ride-hailing app, brand)                                     |
-| ----------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Stored as                     | `school_liveries`, its files in the school-media bucket         | an exclusive-livery promotion (`promos`, kind `livery`), in promo-media |
-| Cars painted                  | Every board vehicle given                                       | The saloon, and any other vehicles it runs (`wrap_<car>`)               |
-| Roof board                    | Optional                                                        | Optional                                                                |
-| Room (banner, posters, marks) | Yes                                                             | No                                                                      |
-| Who sees it                   | Learners on that school's pass; every learner while it sponsors | Learners with no pass, taking turns with the others (at most 5 live)    |
-| Folder                        | `seed/fixtures/liveries/<slug>/`                                | `seed/fixtures/promos/<slug>/promo.json` and its pictures               |
-| Sent with                     | the console's Livery tab, or `npm run livery:publish`           | the console's Promotions page, or `npm run promo:publish`               |
+|                               | A driving school                                        | A partner (ride-hailing app, brand)                                     |
+| ----------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Stored as                     | `school_liveries`, its files in the school-media bucket | an exclusive-livery promotion (`promos`, kind `livery`), in promo-media |
+| Cars painted                  | Every board vehicle given                               | The saloon, and any other vehicles it runs (`wrap_<car>`)               |
+| Roof board                    | Optional                                                | Optional                                                                |
+| Room (banner, posters, marks) | Yes                                                     | No                                                                      |
+| Who sees it                   | Learners on that school's running pass                  | Learners with no school pass, taking turns with the others (at most 5)  |
+| Folder                        | `seed/fixtures/liveries/<slug>/`                        | `seed/fixtures/promos/<slug>/promo.json` and its pictures               |
+| Sent with                     | the console's Livery tab, or `npm run livery:publish`   | the console's Promotions page, or `npm run promo:publish`               |
 
 Ride-hailing partners (Faras, Yego and the like) are partners: their cars
 wear no roof board, so their promotion has a wrap and no `top_board`.

@@ -1,7 +1,7 @@
 /**
  * Dresses the board for the signed-in learner (mounted once in the shell):
- * their school's livery, plain cars for a paying learner with no school, or
- * the sponsor schools in turn for everyone else. See `liveryRule`.
+ * their school's livery on a running school pass, the exclusive liveries in
+ * turn for everyone else. See `liveryRule`.
  */
 import * as React from "react";
 

@@ -5,7 +5,7 @@
  * wears its paint and roof board, the table's brass plates and one green
  * corner of the board carry its marks, the classroom's walls its pictures,
  * and the loader and the "ready for the real test" card name it. A school
- * learner always sees their own school; free learners see the exclusive
+ * learner always sees their own school; everyone else sees the exclusive
  * liveries in turn (`~/lib/board/sponsor-visit`), never a driving school's.
  * A sponsoring school (`live`) is named in the site's row of the board's
  * schools (`BoardSchools`).

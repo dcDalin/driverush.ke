@@ -5,7 +5,7 @@
  *
  *   tier         whose cars they see
  *     school     the chosen track is a school's and its pass runs: that school's livery
- *     paid       the chosen track is their own and its pass runs: plain cars
+ *     paid       the chosen track is their own and its pass runs: the exclusive liveries take turns
  *     free       the chosen track's pass is not running: the exclusive liveries take turns
  *   full_access  the chosen track's pass runs: the course past the free
  *                levels opens (`~/lib/board/paywall`)
@@ -210,27 +210,23 @@ export function hasFullAccess(entitlement: Entitlement | null): boolean {
 
 /** What the board's cars wear for this entitlement. */
 export type LiveryRule =
-  | { kind: "rotate" }
-  | { kind: "school"; sponsorId: string }
-  | { kind: "plain" };
+  { kind: "rotate" } | { kind: "school"; sponsorId: string };
 
 /**
- * Whose livery a learner sees (owner, 2026-12-03): on a running school
- * pass, that school's own, and no other school's; on their own paid pass,
- * DriveRush's plain cars (no promotions: part of what they paid for); with
- * no pass running, the exclusive liveries take turns (`promoSponsors`).
+ * Whose livery a learner sees (owner, 2026-12-10: never plain cars): on a
+ * running school pass, that school's own, and no other school's; everyone
+ * else, on their own paid pass or none, sees the exclusive liveries take
+ * turns (`promoSponsors`). A school with no live livery falls back to the
+ * turns too (`applyLiveryRule`).
  */
 export function liveryRule(entitlement: Entitlement | null): LiveryRule {
-  if (entitlement?.tier === "school") {
-    return entitlement.school_slug
-      ? { kind: "school", sponsorId: entitlement.school_slug }
-      : { kind: "plain" };
+  if (entitlement?.tier === "school" && entitlement.school_slug) {
+    return { kind: "school", sponsorId: entitlement.school_slug };
   }
-  if (entitlement?.tier === "paid") return { kind: "plain" };
   return { kind: "rotate" };
 }
 
-/** Whether this learner is shown promotions at all (the free tier only). */
+/** Whether this learner is shown promotions: all but a running school pass's. */
 export function seesPromotions(entitlement: Entitlement | null): boolean {
   return liveryRule(entitlement).kind === "rotate";
 }

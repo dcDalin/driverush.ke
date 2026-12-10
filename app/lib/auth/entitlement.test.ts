@@ -33,15 +33,15 @@ describe("liveryRule", () => {
       liveryRule({ ...base, tier: "school", school_slug: "heltz" }),
     ).toEqual({ kind: "school", sponsorId: "heltz" });
   });
-  it("gives a school without livery art plain cars", () => {
+  // Owner, 2026-12-10: never plain cars.
+  it("lets a school pass with no school named take the turns", () => {
     expect(liveryRule({ ...base, tier: "school", school_slug: null })).toEqual({
-      kind: "plain",
+      kind: "rotate",
     });
   });
-  // Owner, 2026-12-03: promotions are for learners with no pass running.
-  it("shows a paying learner with no school DriveRush's plain cars", () => {
+  it("lets the exclusive liveries take turns for a paying learner", () => {
     expect(liveryRule({ ...base, tier: "paid", full_access: true })).toEqual({
-      kind: "plain",
+      kind: "rotate",
     });
   });
 
