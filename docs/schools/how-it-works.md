@@ -478,7 +478,7 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
 3. **Paystack with the split.** The function's `initializeTransaction`
    (`supabase/functions/_shared/paystack/client.ts`) sends the school's subaccount,
    `transaction_charge` (DriveRush's cut in KES from checkout: KES 175 on a
-   KES 700 price at the usual 25%; with a self-enrolment fee, the cut plus
+   KES 700 price at Heltz's 25%; with a self-enrolment fee, the cut plus
    KES 194 of the fee, the other KES 6 left with the school for Paystack's
    fee on it: KES 369, sent as 36900 subunits, on Heltz's KES 700) and
    `bearer: "subaccount"`, so Paystack's fee comes out of the school's share.

@@ -72,7 +72,7 @@ select ok(pg_temp.r('public') ~ '^dr_[0-9a-f]{32}$', 'with our own reference for
 
 insert into refs values ('school_b_to_a', pg_temp.checkout(pg_temp.w('learner_b'), 'school_pass', 'PASSA', pg_temp.w('a2')));
 select is((pg_temp.pay(pg_temp.r('school_b_to_a'))).amount_kes, 700, 'a school pass is the school''s price');
-select is((pg_temp.pay(pg_temp.r('school_b_to_a'))).school_share_kes, 525, 'the school keeps the price less DriveRush''s 25% (the default deal: KES 175 of 700)');
+select is((pg_temp.pay(pg_temp.r('school_b_to_a'))).school_share_kes, 420, 'the school keeps the price less DriveRush''s 40% (the default deal: KES 280 of 700)');
 select is((pg_temp.pay(pg_temp.r('school_b_to_a'))).branch_id::text, pg_temp.w('a2'), 'for the branch the learner chose');
 
 -- A school invites learner_free; the invite's checkout pays that school.
@@ -159,7 +159,7 @@ select is(pg_temp.settle(pg_temp.r('renew_a1')) <> '' and (pg_temp.sub(pg_temp.r
 
 -- ── Earnings ───────────────────────────────────────────────────────────
 select is(tests.value_as(pg_temp.w('owner_a'), format('select sum(school_share_kes) from public.school_earnings(%L)', pg_temp.w('school_a'))),
-  '1575', 'the owner sees every branch''s earnings');
+  '1260', 'the owner sees every branch''s earnings');
 
 -- ── Failing and refunding ──────────────────────────────────────────────
 select tests.run_as('service', format($$select private.fail_payment(%L, '{"why": "test"}')$$, pg_temp.r('short')));

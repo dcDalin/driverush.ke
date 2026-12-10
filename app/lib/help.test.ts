@@ -66,6 +66,15 @@ describe("help articles", () => {
     for (const a of articles) expect(a.text, a.slug).not.toMatch(/—/);
   });
 
+  it("never says what DriveRush keeps in numbers (owner, 2026-12-10)", () => {
+    // The help centre is public: each school's deal is its own
+    // conversation, so no guide gives the cut, its default or its range.
+    // A school reads its own percentage on its dashboard and agreement.
+    for (const a of articles.filter((x) => x.fm.section === "money")) {
+      expect(a.text, a.slug).not.toMatch(/\d\s?%|\bper ?cent\b/i);
+    }
+  });
+
   it("links only to guides that exist", () => {
     for (const a of articles) {
       for (const [, slug] of a.text.matchAll(/\]\(\/help\/([a-z0-9-]+)/g)) {

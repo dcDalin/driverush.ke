@@ -53,7 +53,7 @@ as $$
   select coalesce(
     (private.current_deal(p_school_id)).driverush_percent::integer,
     (select (p.limits ->> 'default_percent')::integer from public.plans as p where p.code = 'school_pass'),
-    25
+    40
   );
 $$;
 

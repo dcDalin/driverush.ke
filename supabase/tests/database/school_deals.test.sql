@@ -40,8 +40,8 @@ insert into public.school_payment_settings (school_id, code, price_kes, paystack
 select tests.make_ready(pg_temp.w('school_a')::uuid);
 
 -- ── With no deal: the plan's default ───────────────────────────────────
-select is(private.deal_percent(pg_temp.w('school_a')::uuid), 25, 'a school with no deal pays the plan''s default 25%');
-select is(pg_temp.info('driverush_share_kes'), '175', 'which is KES 175 of its KES 700');
+select is(private.deal_percent(pg_temp.w('school_a')::uuid), 40, 'a school with no deal pays the plan''s default 40%');
+select is(pg_temp.info('driverush_share_kes'), '280', 'which is KES 280 of its KES 700');
 select is(pg_temp.info('min_price_kes'), '100', 'its lowest price is the flat KES 100');
 
 -- ── Who may set it, and the range ──────────────────────────────────────
@@ -63,38 +63,38 @@ select is(tests.sqlstate_as('service', $$insert into public.school_deals (school
   select id, 60, current_date, current_date + 1 from public.schools limit 1$$), '23514', 'the table holds the range too');
 
 -- ── A deal, its term, its trail ────────────────────────────────────────
-create temp table d1 as select pg_temp.set_deal('school_a', 40)::uuid as id;
+create temp table d1 as select pg_temp.set_deal('school_a', 30)::uuid as id;
 select is((select ends_on - starts_on > 180 and ends_on - starts_on < 185 from public.school_deals where id = (select id from d1)), true,
   'it runs six months by default');
 select is((select starts_on from public.school_deals where id = (select id from d1)), private.kenya_today(), 'from today (Kenyan date)');
-select is(private.deal_percent(pg_temp.w('school_a')::uuid), 40, 'it is in force at once');
-select is(pg_temp.info('driverush_percent'), '40', 'the dashboard reads DriveRush''s percentage from it');
-select is(pg_temp.info('driverush_share_kes'), '280', 'and its cut at the school''s price: 40% of KES 700');
+select is(private.deal_percent(pg_temp.w('school_a')::uuid), 30, 'it is in force at once');
+select is(pg_temp.info('driverush_percent'), '30', 'the dashboard reads DriveRush''s percentage from it');
+select is(pg_temp.info('driverush_share_kes'), '210', 'and its cut at the school''s price: 30% of KES 700');
 select is(pg_temp.info('min_price_kes'), '100', 'the lowest price does not move with the deal');
 select is(pg_temp.info('price_below_min'), 'false', 'KES 700 is above it');
 select is((select detail ->> 'percent' from public.school_audit_events
             where school_id = pg_temp.w('school_a')::uuid and action = 'deal_set' order by occurred_at desc limit 1),
-  '40', 'it is audited (deal_set)');
+  '30', 'it is audited (deal_set)');
 select is((select actor_role::text from public.school_audit_events
             where school_id = pg_temp.w('school_a')::uuid and action = 'deal_set' order by occurred_at desc limit 1),
   'staff', 'as done by staff');
 select is((select params ->> 'percent' from public.notifications
             where recipient_id = pg_temp.w('owner_a')::uuid and kind = 'deal_changed'),
-  '40', 'the owner is told (deal_changed)');
+  '30', 'the owner is told (deal_changed)');
 select is((select count(*)::int from public.notifications
             where recipient_id = pg_temp.w('admin_a1')::uuid and kind = 'deal_changed'),
   0, 'an admin is not');
-select is(private.deal_percent(pg_temp.w('school_b')::uuid), 25, 'another school keeps its own (the default)');
+select is(private.deal_percent(pg_temp.w('school_b')::uuid), 40, 'another school keeps its own (the default)');
 
 -- ── Append-only ────────────────────────────────────────────────────────
-select is(tests.sqlstate_as('service', format('update public.school_deals set driverush_percent = 30 where id = %L', (select id from d1))),
+select is(tests.sqlstate_as('service', format('update public.school_deals set driverush_percent = 35 where id = %L', (select id from d1))),
   'P0001', 'a deal is never changed (deal_immutable)');
 select is(tests.sqlstate_as('service', format('delete from public.school_deals where id = %L', (select id from d1))),
   'P0001', 'nor removed');
 
 -- ── The deal in force, by date ─────────────────────────────────────────
 create temp table d2 as select pg_temp.set_deal('school_a', 50, private.kenya_today() + 10)::uuid as id;
-select is(private.deal_percent(pg_temp.w('school_a')::uuid), 40, 'a deal that starts later is not in force yet');
+select is(private.deal_percent(pg_temp.w('school_a')::uuid), 30, 'a deal that starts later is not in force yet');
 select is((select count(*)::int from public.school_deals where school_id = pg_temp.w('school_a')::uuid), 2, 'both are kept: the history');
 -- Ten days on: the trigger that keeps deals as they were is set aside to
 -- move this one's dates (the transaction rolls back).
@@ -152,8 +152,8 @@ select is((select driverush_percent::int from public.school_deals where school_i
   'a new school''s first deal is the cut staff chose');
 create temp table s2 as select tests.run_as(pg_temp.w('staff'),
   format($$select public.admin_create_school('Plain School', %L, null)$$, 'plain-school-' || nextval('tests.persona_seq')))::uuid as id;
-select is((select driverush_percent::int from public.school_deals where school_id = (select id from s2)), 25,
-  'with no cut given, 25%');
+select is((select driverush_percent::int from public.school_deals where school_id = (select id from s2)), 40,
+  'with no cut given, 40%');
 select is(tests.sqlstate_as(pg_temp.w('staff'), $$select public.admin_create_school('Dear School', 'dear-school', null, 60)$$),
   'P0001', 'a cut out of range refuses the school too');
 

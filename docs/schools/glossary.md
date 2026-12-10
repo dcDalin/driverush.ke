@@ -84,8 +84,8 @@ how much) are left out on purpose: they live in
   until it lapses, and "Email again" sends nothing. A team invite declined is
   different: the school sees it, as "Declined" on the Team page for 30 days.
 - **Deal:** What DriveRush keeps of each pass a learner buys through a school
-  (owner, 2026-12-03): a percentage of the school's price, 10% to 50% (25%
-  unless agreed otherwise; owner, 2026-12-06), rounded down to the shilling
+  (owner, 2026-12-03): a percentage of the school's price, 10% to 50% (40%
+  unless agreed otherwise; owner, 2026-12-06, 40% since 2026-12-10), rounded down to the shilling
   at checkout (`private.deal_cut_kes`), set by staff per school for a term
   (6 months), never edited (a change is a new deal, `school_deals`). The one
   in force is the latest that has started; the owner says they read it.

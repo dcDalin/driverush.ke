@@ -21,8 +21,8 @@ worked examples of the split, every edge case) is in
   `private.school_min_price(school)`, the `school_pass` plan's
   `min_school_price_kes` (KES 100, set by the su).
 - **DriveRush's cut is the school's deal** (owner, 2026-12-03; a percentage
-  since 2026-12-06): 10% to 50% of the school's price, 25% unless agreed
-  otherwise, set by staff per school, for a term. See
+  since 2026-12-06): 10% to 50% of the school's price, 40% unless agreed
+  otherwise (since 2026-12-10), set by staff per school, for a term. See
   [the deal](#the-deal-owner-2026-12-03) below.
 - **The split happens at Paystack.** At checkout the deal's percentage is
   turned into whole shillings, rounded down (`private.deal_cut_kes`: KES 175
@@ -123,7 +123,7 @@ set by DriveRush staff for that school (`supabase/schemas/billing/`:
 (`school_deals.driverush_percent`, 10 to 50), no longer a fixed KES amount.
 
 - **Made with the school.** "New school" in the console asks what DriveRush
-  keeps ("DriveRush keeps (% of each pass)", 10% to 50%, 25% unless agreed
+  keeps ("DriveRush keeps (% of each pass)", 10% to 50%, 40% unless agreed
   otherwise) and the term in months (6). `admin_create_school` makes the
   first deal from today.
 - **Changed with a new deal, never edited.** The school's Payments tab in the
@@ -185,7 +185,7 @@ KES 1,200 own pass, and the school did not bring them. So:
 - **The school's share is untouched.** `transaction_charge` is the deal's
   cut of the school's price plus the fee less KES 6
   (`self_enrol_paystack_cover_kes`), which stays with the school to pay
-  Paystack's fee on the extra 200. On a KES 700 price and the usual 25%: the
+  Paystack's fee on the extra 200. On a KES 700 price and a 25% deal (Heltz's): the
   learner pays KES 900, DriveRush receives KES 369 (175 + 194), the school
   KES 531 less Paystack's fee on 900. The deal's percentage and the floor
   apply to the school's price alone, never to the fee.

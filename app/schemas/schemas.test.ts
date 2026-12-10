@@ -84,7 +84,7 @@ describe("form schemas", () => {
     );
   });
 
-  it("take a new school's deal, 25% for 6 months unless given", () => {
+  it("take a new school's deal, 40% for 6 months unless given", () => {
     const base = {
       intent: "create-school",
       name: "Rafiki School",
@@ -92,7 +92,7 @@ describe("form schemas", () => {
       ownerEmail: "",
     } as const;
     expect(CreateSchoolSchema.parse(base)).toMatchObject({
-      percent: 25,
+      percent: 40,
       months: 6,
     });
     expect(CreateSchoolSchema.parse({ ...base, percent: "30" }).percent).toBe(

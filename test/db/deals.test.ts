@@ -118,7 +118,7 @@ describe("a school's deal", () => {
     expect(terms).toEqual({
       minPriceKes: 100,
       months: 6,
-      defaultPercent: 25,
+      defaultPercent: 40,
     });
   });
 });

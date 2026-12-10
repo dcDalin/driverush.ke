@@ -141,18 +141,18 @@ export const PaymentFiltersSchema = z.object({
 /**
  * DriveRush's cut of each pass through a school (owner, 2026-12-03; a
  * percentage of the school's price since 2026-12-06): 10% to 50%, the same
- * range the database holds (school_deals). 25% for a new school unless the
- * su changed the default.
+ * range the database holds (school_deals). 40% for a new school unless the
+ * su changed the default (owner, 2026-12-10).
  */
 export const DEAL_PERCENT_MIN = 10;
 export const DEAL_PERCENT_MAX = 50;
-export const DEAL_PERCENT_DEFAULT = 25;
+export const DEAL_PERCENT_DEFAULT = 40;
 /** The lowest price any school may set, unless the su changed it. */
 export const SCHOOL_MIN_PRICE_KES = 100;
 
 export const DealPercentSchema = z.coerce
   .number({ message: "Type DriveRush's cut as a percentage." })
-  .int("A whole percentage, like 25.")
+  .int("A whole percentage, like 40.")
   .min(DEAL_PERCENT_MIN, `At least ${DEAL_PERCENT_MIN}%.`)
   .max(DEAL_PERCENT_MAX, `At most ${DEAL_PERCENT_MAX}%.`);
 

@@ -14,8 +14,9 @@ begin;
 select plan(22);
 
 create temp table w as select tests.make_world() as j;
--- The plain split (self_enrolment.test.sql covers the fee).
-update public.plans set limits = limits - 'self_enrol_fee_kes' where code = 'school_pass';
+-- The plain split (self_enrolment.test.sql covers the fee), at a 25% deal
+-- whatever the default is (school_deals.test.sql covers that).
+update public.plans set limits = (limits - 'self_enrol_fee_kes') || '{"default_percent": 25}' where code = 'school_pass';
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
 
 insert into public.school_payment_settings (school_id, code, price_kes, paystack_subaccount_code, bank_label) values

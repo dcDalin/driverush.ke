@@ -185,7 +185,7 @@ describe("a school end to end", () => {
     // The invite, and the school's deal with DriveRush (owner, 2026-12-03).
     expect((await sent(owner.email)).map((e) => e.subject)).toEqual([
       "Run Journey Driving School on DriveRush: accept your invite",
-      "Your agreement with DriveRush: 25% of each pass",
+      "Your agreement with DriveRush: 40% of each pass",
     ]);
     // Not theirs until they say yes (owner, 2026-11-30).
     expect((await loadSchool(ownerCookie)).data.state).toBe("not-member");

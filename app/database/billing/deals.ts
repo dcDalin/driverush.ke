@@ -7,6 +7,8 @@
  * (`acknowledgeDeal`). The school's owner and admins and staff read them
  * (row level security). Reads throw, writes return a `Result`.
  */
+import { DEAL_PERCENT_DEFAULT } from "~/schemas/billing";
+
 import { orThrow, toResult } from "../result";
 import type { Database, TypedSupabaseClient } from "../types";
 
@@ -122,6 +124,6 @@ export async function getDealTerms(supabase: TypedSupabaseClient): Promise<{
   return {
     minPriceKes: num(limits.min_school_price_kes, 100),
     months: num(limits.deal_months, 6),
-    defaultPercent: num(limits.default_percent, 25),
+    defaultPercent: num(limits.default_percent, DEAL_PERCENT_DEFAULT),
   };
 }

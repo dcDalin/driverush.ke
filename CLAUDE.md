@@ -356,8 +356,8 @@ missing backticked path, a broken link or an em dash in the docs.
   discounted; an invite link shows only its pass; `/pass` leads with the own
   pass and "I go to a driving school" is the fallback. DriveRush's cut of a school pass is the school's deal
   (owner, 2026-12-03; `school_deals`, append-only), a percentage of the
-  school's price (owner, 2026-12-06): `driverush_percent` 10 to 50 (25 by
-  default, the plan's `default_percent`), set by staff at "New school" and
+  school's price (owner, 2026-12-06): `driverush_percent` 10 to 50 (40 by
+  default since 2026-12-10, the plan's `default_percent`), set by staff at "New school" and
   changed with "Change deal" on its console Payments tab, for a term (6
   months), emailed to the owner as the DealNotice with the agreement PDF
   (`deal_notice`, queued by the database), read on `/school/:schoolId/agreement` (and
@@ -418,6 +418,11 @@ missing backticked path, a broken link or an em dash in the docs.
   and the dashboard's Help button map in `app/lib/help-sections.ts`. A
   change to a school page, its buttons, limits or rules updates its guide
   (`HELP_FOR_PAGE` names it) in the same change.
+  Public pages (help, marketing, llms.txt) never state DriveRush's cut,
+  its default or its range (owner, 2026-12-10: each school's deal is its
+  own conversation); a school reads its own percentage only on its
+  dashboard, agreement and DealNotice. Nor do they describe the tech
+  stack; the privacy page's list of processors stays (the law asks for it).
 - Emails DriveRush sends itself (student and team invites, hand-overs,
   removals, deals, bank decisions, welcomes; owner, 2026-12-09: the site
   sends no email): the database function that makes the change queues it in

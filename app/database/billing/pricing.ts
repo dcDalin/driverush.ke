@@ -5,6 +5,8 @@
  * The database checks the su again (private.is_su). Reads throw, writes
  * return a `Result`.
  */
+import { DEAL_PERCENT_DEFAULT } from "~/schemas/billing";
+
 import { orThrow, type Result, toResult } from "../result";
 import type { TypedSupabaseClient } from "../types";
 
@@ -76,7 +78,7 @@ export async function getPricing(supabase: TypedSupabaseClient): Promise<{
     terms: {
       selfEnrolFeeKes: num(limits.self_enrol_fee_kes, 0),
       selfEnrolCoverKes: num(limits.self_enrol_paystack_cover_kes, 0),
-      defaultPercent: num(limits.default_percent, 25),
+      defaultPercent: num(limits.default_percent, DEAL_PERCENT_DEFAULT),
       minSchoolPriceKes: num(limits.min_school_price_kes, 100),
       dealMonths: num(limits.deal_months, 6),
     },

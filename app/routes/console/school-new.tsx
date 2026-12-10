@@ -6,8 +6,8 @@
  * opens the new school's page.
  *
  * Its first deal comes with it (owner, 2026-12-03): the percentage of each
- * pass DriveRush keeps (10% to 50%, 25% unless agreed otherwise; owner
- * 2026-12-06) and for how many
+ * pass DriveRush keeps (10% to 50%, 40% unless agreed otherwise; owner
+ * 2026-12-06, 40% since 2026-12-10) and for how many
  * months (6). The owner is emailed the agreement with their invite, or at
  * the hand-over.
  */

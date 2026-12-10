@@ -18,8 +18,8 @@ own, at a price the DriveRush su sets and can put on offer (KES 10 for the
 December launch), or through their driving school at a price the school
 chooses. When a learner pays through a
 school, Paystack splits the money at the moment of payment: DriveRush keeps a
-percentage of the school's price set in the school's deal (25% unless agreed
-otherwise) and the rest goes straight to the school's bank. Schools pay DriveRush nothing, ever. A school that sells passes gets its learners' board
+percentage of the school's price set in the school's deal (40% unless agreed
+otherwise; owner, 2026-12-10) and the rest goes straight to the school's bank. Schools pay DriveRush nothing, ever. A school that sells passes gets its learners' board
 progress on its dashboard and its own cars and logo on their board. A
 learner can hold several passes at once (their own, and one per school),
 each with its own board progress, and chooses which one to play, but only
@@ -36,7 +36,7 @@ offer the su runs and changes from the console without a release.
 | Who pays                        | For what                                  | Price                                       | DriveRush gets                                   |
 | ------------------------------- | ----------------------------------------- | ------------------------------------------- | ------------------------------------------------ |
 | A learner on their own          | A month, or three months, of the course   | List KES 1,200 a month; launch offer KES 10 | All of it, less Paystack's fee (1.5% by M-Pesa)  |
-| A learner a school brought      | The school's month                        | The school owner's price                    | The school's deal, 10% to 50% of the price (25%) |
+| A learner a school brought      | The school's month                        | The school owner's price                    | The school's deal, 10% to 50% of the price (40%) |
 | A learner who found a school    | The school's month plus a fee             | The school's price + KES 200                | The deal's cut + KES 194                         |
 | A school                        | Nothing: dashboard, cars, progress, money | Free, always                                | A partner that brings learners, not a payer      |
 | A sponsor (school, Faras, Yego) | Its cars and messages on the board        | Agreed outside the app                      | The promotion's fee                              |
@@ -117,7 +117,7 @@ sign up ([accounts.md](accounts.md)).
 | ------------- | ----------------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
 | Own, 1 month  | List KES 1,200, or the su's live offer (KES 10 at launch)                                 | A calendar month      | All DriveRush                                                                                                                              | Any signed-in learner with a confirmed email                            |
 | Own, 3 months | Set by the su (KES 3,000 to start), offers too                                            | Three calendar months | All DriveRush                                                                                                                              | The same                                                                |
-| School pass   | The school's price, at least KES 100; KES 200 more for a learner the school did not bring | A calendar month      | The deal's percentage of the price to DriveRush (10% to 50%, usually 25%), the rest the school's bank; the self-enrolment fee to DriveRush | A learner the school invited, or anyone who finds the school on `/pass` |
+| School pass   | The school's price, at least KES 100; KES 200 more for a learner the school did not bring | A calendar month      | The deal's percentage of the price to DriveRush (10% to 50%, usually 40%), the rest the school's bank; the self-enrolment fee to DriveRush | A learner the school invited, or anyone who finds the school on `/pass` |
 
 - Every pass is one payment, never a subscription that renews by itself
   (owner, 2026-11-25), and a calendar month: 6 December to 6 January, 31
@@ -147,8 +147,8 @@ sign up ([accounts.md](accounts.md)).
 
 **The deal** (owner, 2026-12-03). What DriveRush keeps of each pass a learner
 buys through a school is a deal DriveRush staff set when they create the
-school's account: a percentage of the school's price, from 10% to 50%, 25%
-unless agreed otherwise (owner, 2026-12-06; it was a fixed KES amount
+school's account: a percentage of the school's price, from 10% to 50%, 40%
+unless agreed otherwise (owner, 2026-12-06, 40% since 2026-12-10; it was a fixed KES amount
 before), for a term (6 months by default), and subject to change. The
 school is told by email, with the agreement attached as a PDF, and the deal
 lives on its dashboard (Agreement), where the owner says they have read it.
@@ -208,7 +208,7 @@ accounts are left out of the list (`supabase/functions/_shared/paystack/client.t
 
 | Source                  | Per sale                                                 | Notes                                                                                                                                       |
 | ----------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| School pass             | The school's deal (10% to 50% of the price, usually 25%) | The school sets its price and keeps the rest                                                                                                |
+| School pass             | The school's deal (10% to 50% of the price, usually 40%) | The school sets its price and keeps the rest                                                                                                |
 | Self-enrolment fee      | KES 194 of KES 200 on each pass                          | A learner who joins a school by themselves (owner, 2026-12-05); the other KES 6 stays with the school for Paystack's fee on it              |
 | Own pass                | Its price (list or offer) less the fee                   | Paystack's fee is DriveRush's cost; KES 10 a month during the launch offer                                                                  |
 | School sponsorship      | Agreed with the school                                   | A period when a school's cars take turns on the board for guests and free learners; its price is agreed outside the app (owner, 2026-11-21) |
@@ -300,7 +300,7 @@ her own track, never which track she was using, and never her own pass.
 
 1. **Staff create it** in the console, usually with no owner yet: it starts in
    set-up, hidden everywhere. Its first deal is made with it (what DriveRush
-   keeps of each pass, 25% of its price unless agreed otherwise, for 6
+   keeps of each pass, 40% of its price unless agreed otherwise, for 6
    months).
 2. **Staff set it up** for schools that are not tech savvy (owner,
    2026-11-28): profile and logo, branches, admins (held, not emailed yet),
@@ -406,7 +406,7 @@ Every row is enforced by the database or the server, and tested
 | Launch offer                     | KES 10 for the month, December                           | `price_offers`, run by the su                                   |
 | School pass                      | the school's price, a calendar month                     | `school_payment_settings.price_kes`                             |
 | DriveRush's cut of a school pass | the school's deal, 10% to 50% of the price, rounded down | `school_deals` (`private.deal_percent`, `private.deal_cut_kes`) |
-| A new school's first deal        | 25% for 6 months                                         | the school pass's terms, set by the su (`default_percent`)      |
+| A new school's first deal        | 40% for 6 months                                         | the school pass's terms, set by the su (`default_percent`)      |
 | Lowest school price              | KES 100, the same for every school                       | `private.school_min_price(school)` (`min_school_price_kes`)     |
 | Suggested school price           | KES 700                                                  | `school_request_bank`                                           |
 | One pass at a time               | per track; renew once it ends                            | `start_pass_checkout` (`pass_running`)                          |
