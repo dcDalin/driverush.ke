@@ -473,6 +473,43 @@ function otherSlash(address) {
   return url.href;
 }
 
+// <data-routes> (run by app/lib/offline/sw-data-routes.test.ts)
+/**
+ * Whether the data saved under `saved` answers a data request for `asked`
+ * (two `.data` addresses of one page). React Router names the routes it
+ * wants (`?_routes=a,b`) and asks for some of a page's routes apart (a
+ * route with a `clientLoader`, a layout not asked again), so one page has
+ * several saved answers, each with its own routes. An answer with no
+ * `_routes` holds them all; any other must hold every route asked for.
+ */
+function answersRoutes(asked, saved) {
+  const routes = (address) => {
+    const list = new URL(address).searchParams.get("_routes");
+    return list ? list.split(",") : null;
+  };
+  const has = routes(saved);
+  if (has === null) return true;
+  const want = routes(asked);
+  return want !== null && want.every((route) => has.includes(route));
+}
+// </data-routes>
+
+/**
+ * A saved answer for a page's data under another query, offline. Only one
+ * that holds every route the request names: another would leave a route
+ * with no data, and the page would break ("No result found for routeId")
+ * where it should say "No connection".
+ */
+async function savedData(request) {
+  const pages = await caches.open(PAGES);
+  const saved = await pages.keys(request, {
+    ignoreSearch: true,
+    ignoreVary: true,
+  });
+  const key = saved.find((one) => answersRoutes(request.url, one.url));
+  return key ? pages.match(key, { ignoreVary: true }) : undefined;
+}
+
 /**
  * The network first, the saved copy without a connection. The answer is
  * handed to the page at once and saved behind it (`waitUntil`): saving
@@ -496,7 +533,10 @@ async function networkFirst(event, isPage) {
       (await caches.match(request, { ignoreVary: true })) ??
       // The same page with another query: the game's page is one page
       // whatever level it opens on, and the app opens with `?source=pwa`.
-      (await caches.match(request, { ignoreSearch: true, ignoreVary: true })) ??
+      // A page's data only from an answer that has every route it asks for.
+      (isPage
+        ? await caches.match(request, { ignoreSearch: true, ignoreVary: true })
+        : await savedData(request)) ??
       // The same page with or without its trailing slash: the browser keeps
       // the server's redirect to `/model-town-board/` and asks for that,
       // while the page saved on install is under `/model-town-board`.

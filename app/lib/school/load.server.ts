@@ -31,6 +31,7 @@ import { mediaUrl } from "~/lib/board/school-catalog";
 import { getServerEnv } from "~/lib/env/env.server";
 import { nairobiStart, previousMonth, today } from "~/lib/ledger/dates";
 import { stream, unwrap } from "~/lib/stream";
+import { IdSchema } from "~/schemas/fields";
 
 export async function loadSchool(
   { supabase, caller }: RequestContext,
@@ -39,6 +40,12 @@ export async function loadSchool(
   { asStaff = false }: { asStaff?: boolean } = {},
 ) {
   if (!caller.signedIn) return { state: "signed-out" as const };
+  // A typed address (`/school/test-school`) is no school of theirs, like any
+  // other: the database would refuse it as "invalid input syntax for type
+  // uuid", a break instead of an answer.
+  if (!IdSchema.safeParse(schoolId).success) {
+    return { state: "not-member" as const };
+  }
   // All in one round trip: the school's pass set-up and profile are read
   // alongside the dashboard instead of after it, and earnings start with
   // them but are not waited for (streamed). Their errors are held until the

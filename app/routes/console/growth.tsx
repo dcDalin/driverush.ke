@@ -56,10 +56,28 @@ import type { Route } from "./+types/growth";
 
 const POSTHOG_EVENTS = "https://us.posthog.com/project/755646/activity/explore";
 
-const MONTH = new Intl.DateTimeFormat("en-KE", {
-  month: "short",
-  timeZone: "UTC",
-});
+/**
+ * The chart's short month, spelt here rather than by `Intl`: the server's
+ * ICU says "Sept" for en-KE where a phone's may say "Sep", and a label that
+ * differs breaks hydration (React #418 on an iPhone, 2026-12-09).
+ */
+const SHORT_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+const MONTH = {
+  format: (day: Date) => SHORT_MONTHS[day.getUTCMonth()] ?? "",
+};
 const MONTH_LONG = new Intl.DateTimeFormat("en-KE", {
   month: "long",
   year: "numeric",

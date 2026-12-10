@@ -19,7 +19,13 @@
  *
  * Loaded on demand (`emit.ts`, the flush triggers), never in the first paint.
  */
-import { type DBSchema, type IDBPDatabase, openDB } from "idb";
+import {
+  type DBSchema,
+  type IDBPDatabase,
+  type IDBPTransaction,
+  openDB,
+  type StoreNames,
+} from "idb";
 
 import type { TypedSupabaseClient } from "~/database/types";
 
@@ -77,12 +83,35 @@ function db(): Promise<IDBPDatabase<OutboxDB> | null> {
           events.createIndex("at", "at");
           d.createObjectStore("meta");
         },
+        // iOS drops the connection when the app goes to the background
+        // ("Connection to Indexed Database server lost"): the next use
+        // opens it again instead of failing on the dead one for good.
+        terminated() {
+          dbPromise = null;
+        },
       });
     } catch {
       return null;
     }
   })();
   return dbPromise;
+}
+
+/**
+ * A read in a transaction of its own. idb's shortcuts (`d.get`, `d.getAll`)
+ * never listen to a read's `done`, which idb makes for every transaction:
+ * when iOS aborts the transaction (the page sent to the background), that
+ * promise rejected with no one listening, an unhandled "AbortError" in
+ * error tracking. The read itself still fails to its caller, which retries.
+ */
+async function read<S extends StoreNames<OutboxDB>, T>(
+  d: IDBPDatabase<OutboxDB>,
+  store: S,
+  run: (tx: IDBPTransaction<OutboxDB, [S], "readonly">) => Promise<T>,
+): Promise<T> {
+  const tx = d.transaction(store, "readonly");
+  tx.done.catch(() => undefined);
+  return run(tx);
 }
 
 /** For tests: forget the open database (a fresh fake-indexeddb). */
@@ -113,7 +142,7 @@ async function readMeta(): Promise<Meta> {
       return freshMeta();
     }
   }
-  const meta = await d.get("meta", "meta");
+  const meta = await read(d, "meta", (tx) => tx.store.get("meta"));
   if (meta) return meta;
   const fresh = freshMeta();
   await d.put("meta", fresh, "meta");
@@ -170,7 +199,7 @@ export function trimToCap<T extends { kind: string; at: number }>(
 
 async function allEvents(): Promise<StoredEvent[]> {
   const d = await db();
-  return d ? d.getAll("events") : readFallback();
+  return d ? read(d, "events", (tx) => tx.store.getAll()) : readFallback();
 }
 
 async function removeEvents(ids: readonly string[]) {
