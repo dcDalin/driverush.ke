@@ -12,6 +12,7 @@ import * as React from "react";
 
 import { Icon } from "~/components/brand/icon";
 import { CheckIcon, StarIcon } from "~/components/brand/icons";
+import { WithMoney } from "~/components/ui/money";
 import { passCompareRows } from "~/lib/pass/compare-rows";
 import { cn } from "~/lib/utils";
 
@@ -127,7 +128,7 @@ function Column({
                 strong ? "text-kenya-gold" : "text-success-strong",
               )}
             />
-            {item}
+            <WithMoney>{item}</WithMoney>
           </li>
         ))}
       </ul>

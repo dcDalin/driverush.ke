@@ -8,6 +8,7 @@
 import { kes } from "~/components/account/pass-offers";
 import { CloseTo, ModalForm } from "~/components/console/route-modal";
 import { InputField } from "~/components/ui/forms/server";
+import { Money } from "~/components/ui/money";
 import { requireUser } from "~/lib/auth/require.server";
 import { useServerForm } from "~/lib/forms/use-server-form";
 import { cutOf } from "~/lib/payments/deal";
@@ -57,9 +58,18 @@ export default function PassPrice() {
         name="priceKes"
         label="Price for your learners (KES)"
         description={
-          cut !== null
-            ? `You earn ${kes(typed - cut)} per learner, less Paystack's fee; DriveRush keeps ${kes(cut)} (${percent}%). At least ${kes(min)}.`
-            : `At least ${kes(min)}. DriveRush keeps ${percent}% of it.`
+          cut !== null ? (
+            <>
+              You earn <Money>{kes(typed - cut)}</Money> per learner, less
+              Paystack's fee; DriveRush keeps <Money>{kes(cut)}</Money> (
+              {percent}%). At least <Money>{kes(min)}</Money>.
+            </>
+          ) : (
+            <>
+              At least <Money>{kes(min)}</Money>. DriveRush keeps {percent}% of
+              it.
+            </>
+          )
         }
         disabled={form.busy}
         inputProps={{

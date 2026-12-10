@@ -11,6 +11,7 @@ import { Await, data } from "react-router";
 
 import { PageHeader, Section, StatTile } from "~/components/console/shell";
 import { FilterSelect } from "~/components/list/filter-select";
+import { Money } from "~/components/ui/money";
 import {
   Skeleton,
   SkeletonGhost,
@@ -379,7 +380,7 @@ function Body({ m }: { m: LearningMetrics }) {
                   {s.passes}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
-                  {KES.format(s.revenue_kes)}
+                  <Money>{KES.format(s.revenue_kes)}</Money>
                 </TableCell>
               </TableRow>
             ))}

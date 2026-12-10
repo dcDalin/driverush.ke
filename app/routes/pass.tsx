@@ -58,6 +58,7 @@ import {
 } from "~/components/ui/collapsible";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { Money } from "~/components/ui/money";
 import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import {
   getSelfEnrolFee,
@@ -647,9 +648,15 @@ function SchoolFinder({
         </p>
         <p className="m-0 text-[15px] leading-relaxed text-ink-2">
           Not added yet? Find your school by its name or DriveRush code.
-          {fee > 0
-            ? ` Joining by yourself adds a ${kes(fee)} DriveRush fee to every month, shown in full before you pay.`
-            : ""}
+          {fee > 0 ? (
+            <>
+              {" "}
+              Joining by yourself adds a <Money>{kes(fee)}</Money> DriveRush fee
+              to every month, shown in full before you pay.
+            </>
+          ) : (
+            ""
+          )}
         </p>
         <div className="mt-1">
           <SchoolPicker selected={picked} />

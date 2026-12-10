@@ -19,6 +19,7 @@ import { Section, StatTile } from "~/components/console/shell";
 import { FilterSelect } from "~/components/list/filter-select";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Money } from "~/components/ui/money";
 import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import {
   Table,
@@ -301,17 +302,17 @@ export function ReportView({
           <div className={MONEY_GRID}>
             <StatTile
               label="Learners paid"
-              value={kes(Math.round(r.money.paid_kes))}
+              value={<Money>{kes(Math.round(r.money.paid_kes))}</Money>}
               note={`for ${plural(r.passes, "pass", "passes")}`}
             />
             <StatTile
               label="Paystack's fees"
-              value={kes(Math.round(r.money.fees_kes))}
+              value={<Money>{kes(Math.round(r.money.fees_kes))}</Money>}
               note="taken from your share"
             />
             <StatTile
               label="You earned"
-              value={kes(Math.round(r.money.earned_kes))}
+              value={<Money>{kes(Math.round(r.money.earned_kes))}</Money>}
               tone="good"
               note="your share less the fees, paid to your bank"
             />
@@ -389,7 +390,7 @@ export function ReportView({
                   </TableCell>
                   {r.money ? (
                     <TableCell className="text-right whitespace-nowrap tabular-nums">
-                      {kes(Math.round(b.earned_kes ?? 0))}
+                      <Money>{kes(Math.round(b.earned_kes ?? 0))}</Money>
                     </TableCell>
                   ) : null}
                 </TableRow>

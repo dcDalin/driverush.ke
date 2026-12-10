@@ -33,11 +33,13 @@ import {
   CardHeader,
   CardTitle,
 } from "~/components/ui/card";
+import { Money } from "~/components/ui/money";
 import { SkeletonGroup } from "~/components/ui/skeleton";
 import { type Earnings, type SchoolPassInfo } from "~/database/billing/school";
 import { kenyaDates } from "~/lib/kenya-dates";
 import { schoolPath } from "~/lib/school/nav";
 import { SITE } from "~/lib/site";
+import { cn } from "~/lib/utils";
 
 export function PassPanel({
   schoolId,
@@ -57,13 +59,16 @@ export function PassPanel({
         <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-5 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-6">
           <CodeAndLink code={info.code} schoolName={schoolName} />
           <p className="m-0 text-[14px] text-ink-2">
-            Learners pay {kes(info.price_kes)} for a month of the full course.
-            You earn{" "}
+            Learners pay <Money>{kes(info.price_kes)}</Money> for a month of the
+            full course. You earn{" "}
             <strong className="text-ink">
-              {kes(Math.max(0, info.price_kes - info.driverush_share_kes))}
+              <Money>
+                {kes(Math.max(0, info.price_kes - info.driverush_share_kes))}
+              </Money>
             </strong>{" "}
             from each one, less Paystack's fee; DriveRush keeps{" "}
-            {kes(info.driverush_share_kes)} ({info.driverush_percent}%).
+            <Money>{kes(info.driverush_share_kes)}</Money> (
+            {info.driverush_percent}%).
           </p>
           {info.price_below_min ? (
             <Alert>
@@ -71,9 +76,10 @@ export function PassPanel({
                 <AlertTitle>Your price is below your minimum</AlertTitle>
                 <AlertDescription>
                   DriveRush raised the lowest price a school may set: it is now{" "}
-                  {kes(info.min_price_kes)}. Learners cannot pay through you
-                  until {canManage ? "you set" : "your school's owner sets"} a
-                  new price.
+                  <Money>{kes(info.min_price_kes)}</Money>. Learners cannot pay
+                  through you until{" "}
+                  {canManage ? "you set" : "your school's owner sets"} a new
+                  price.
                 </AlertDescription>
               </AlertBody>
             </Alert>
@@ -296,7 +302,12 @@ const NOBODY_PAID = (staff: boolean) =>
 
 /** Typical text, unseen, so a waiting line wraps as the real one will. */
 const bar = (text: string) => (
-  <span className="dr-skeleton rounded-full bg-line box-decoration-clone text-transparent">
+  <span
+    className={cn(
+      "dr-skeleton rounded-full bg-line box-decoration-clone text-transparent",
+      text.startsWith("KES") && "font-money",
+    )}
+  >
     {text}
   </span>
 );
@@ -395,9 +406,16 @@ export function EarningsPanel({
                   {r.branch_name ? ` · ${r.branch_name}` : ""}
                   {/* Joined by themselves (owner, 2026-12-05): they also
                       paid DriveRush a fee, never taken from the school. */}
-                  {r.self_enrol_fee_kes > 0
-                    ? ` · joined by themselves, paid DriveRush a ${kes(r.self_enrol_fee_kes)} self-enrolment fee on top`
-                    : ""}
+                  {r.self_enrol_fee_kes > 0 ? (
+                    <>
+                      {" "}
+                      · joined by themselves, paid DriveRush a{" "}
+                      <Money>{kes(r.self_enrol_fee_kes)}</Money> self-enrolment
+                      fee on top
+                    </>
+                  ) : (
+                    ""
+                  )}
                 </span>
               </span>
               {r.status === "refunded" ? (
@@ -407,7 +425,7 @@ export function EarningsPanel({
                   className="shrink-0 text-right font-semibold"
                   title={`Paid ${kes(r.price_kes)}: DriveRush ${kes(r.driverush_share_kes)}, Paystack ${kes(r.fee_kes)}`}
                 >
-                  {kes(r.net_kes)}
+                  <Money>{kes(r.net_kes)}</Money>
                 </span>
               )}
             </li>
@@ -430,7 +448,9 @@ function Total({
   return (
     <div className={TOTAL_CARD}>
       <span className="text-[13px] text-ink-3">{label}</span>
-      <span className={TOTAL_VALUE}>{kes(kesEarned)}</span>
+      <span className={TOTAL_VALUE}>
+        <Money>{kes(kesEarned)}</Money>
+      </span>
       <span className="text-[13px] text-ink-3">
         {learners} {learners === 1 ? "learner" : "learners"}
       </span>

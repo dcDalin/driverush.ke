@@ -27,6 +27,7 @@ import {
   CardHeader,
   CardTitle,
 } from "~/components/ui/card";
+import { Money } from "~/components/ui/money";
 import type { SchoolDeal } from "~/database/billing/deals";
 import { requireUser } from "~/lib/auth/require.server";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
@@ -131,10 +132,10 @@ export default function SchoolAgreement() {
             <AlertBody>
               <AlertTitle>Your price is below your minimum</AlertTitle>
               <AlertDescription>
-                You charge {kesSaid(d.passInfo.price_kes)}, below{" "}
-                {kesSaid(d.passInfo.min_price_kes)}. Learners cannot pay through
-                you until {isOwner ? "you set" : "your school's owner sets"} a
-                new price.{" "}
+                You charge <Money>{kesSaid(d.passInfo.price_kes)}</Money>, below{" "}
+                <Money>{kesSaid(d.passInfo.min_price_kes)}</Money>. Learners
+                cannot pay through you until{" "}
+                {isOwner ? "you set" : "your school's owner sets"} a new price.{" "}
                 {isOwner ? (
                   <Link
                     to={schoolPath(d.school.id, "passes/price")}

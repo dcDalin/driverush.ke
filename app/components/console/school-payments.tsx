@@ -32,6 +32,7 @@ import {
   CardHeader,
   CardTitle,
 } from "~/components/ui/card";
+import { Money } from "~/components/ui/money";
 import type { SchoolDeal } from "~/database/billing/deals";
 import type { Earnings, SchoolPassInfo } from "~/database/billing/school";
 import {
@@ -106,7 +107,7 @@ export function SchoolPaymentsBlock({
             </dd>
             <dt className="text-ink-3">Price</dt>
             <dd className="m-0">
-              {payments ? kes(payments.price_kes) : "Not set"}
+              {payments ? <Money>{kes(payments.price_kes)}</Money> : "Not set"}
             </dd>
             <dt className="text-ink-3">Paid to</dt>
             <dd className="m-0">
@@ -210,9 +211,9 @@ function DealCard({
             <AlertBody>
               <AlertTitle>The school's price is below its minimum</AlertTitle>
               <AlertDescription>
-                It charges {kesSaid(payments.price_kes)}, below{" "}
-                {kesSaid(payments.min_price_kes)}. Learners cannot pay through
-                it until the owner sets a new price.
+                It charges <Money>{kesSaid(payments.price_kes)}</Money>, below{" "}
+                <Money>{kesSaid(payments.min_price_kes)}</Money>. Learners
+                cannot pay through it until the owner sets a new price.
               </AlertDescription>
             </AlertBody>
           </Alert>

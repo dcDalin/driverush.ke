@@ -14,6 +14,7 @@ import { LearnerProgress } from "~/components/progress/learner-progress";
 import { FrameError } from "~/components/school/frame-error";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Money } from "~/components/ui/money";
 import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { getLearnerDetail } from "~/database/console/learners";
 import { getRequestClient } from "~/lib/auth/require.server";
@@ -192,7 +193,7 @@ export default function ConsoleLearner({ loaderData }: Route.ComponentProps) {
                 </span>
                 <span className="flex items-center gap-2">
                   <span className="tabular-nums">
-                    {KES.format(p.amount_kes)}
+                    <Money>{KES.format(p.amount_kes)}</Money>
                   </span>
                   <Badge
                     variant={

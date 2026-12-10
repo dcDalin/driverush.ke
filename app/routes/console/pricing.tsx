@@ -19,6 +19,7 @@ import { PageHeader, Section, StatTile } from "~/components/console/shell";
 import { NothingHere } from "~/components/school/signed-out";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Money } from "~/components/ui/money";
 import {
   getPricing,
   listPlatformAudit,
@@ -123,12 +124,17 @@ export default function ConsolePricing({ loaderData }: Route.ComponentProps) {
               <StatTile
                 key={plan.id}
                 label={`${passLengthTitle(monthsOf(plan.period))} · ${plan.code}`}
-                value={live ? kes(live.price_kes) : kes(plan.price_kes)}
+                value={
+                  <Money>{kes(live ? live.price_kes : plan.price_kes)}</Money>
+                }
                 note={
                   <span className="flex flex-wrap items-center gap-2">
                     {live ? (
                       <>
-                        <s>{kes(plan.price_kes)}</s> {live.label}
+                        <s>
+                          <Money>{kes(plan.price_kes)}</Money>
+                        </s>{" "}
+                        {live.label}
                         {live.ends_at ? `, to ${when(live.ends_at)}` : ""}
                       </>
                     ) : (
@@ -172,8 +178,14 @@ export default function ConsolePricing({ loaderData }: Route.ComponentProps) {
         <div className="grid gap-3 sm:grid-cols-3">
           <StatTile
             label="Self-enrolment fee"
-            value={kes(terms.selfEnrolFeeKes)}
-            note={`On every month of a learner the school did not bring; ${kes(terms.selfEnrolCoverKes)} of it left with the school for Paystack.`}
+            value={<Money>{kes(terms.selfEnrolFeeKes)}</Money>}
+            note={
+              <>
+                On every month of a learner the school did not bring;{" "}
+                <Money>{kes(terms.selfEnrolCoverKes)}</Money> of it left with
+                the school for Paystack.
+              </>
+            }
           />
           <StatTile
             label="A new school's deal"
@@ -182,7 +194,7 @@ export default function ConsolePricing({ loaderData }: Route.ComponentProps) {
           />
           <StatTile
             label="Lowest school price"
-            value={kes(terms.minSchoolPriceKes)}
+            value={<Money>{kes(terms.minSchoolPriceKes)}</Money>}
             note="The least any school may charge for its pass."
           />
         </div>
@@ -240,8 +252,8 @@ function OfferList({
                 </Badge>
               </span>
               <span className="text-[13.5px] text-ink-3">
-                {kes(o.price_kes)} for {planName.get(o.plan_id) ?? "a pass"},
-                from {when(o.starts_at)}
+                <Money>{kes(o.price_kes)}</Money> for{" "}
+                {planName.get(o.plan_id) ?? "a pass"}, from {when(o.starts_at)}
                 {o.stopped_at
                   ? `, stopped ${when(o.stopped_at)}`
                   : o.ends_at

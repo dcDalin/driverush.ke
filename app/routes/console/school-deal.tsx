@@ -10,6 +10,7 @@
 import { kenyaToday } from "~/components/console/console-panels";
 import { ModalForm } from "~/components/console/route-modal";
 import { InputField, TextareaField } from "~/components/ui/forms/server";
+import { Money } from "~/components/ui/money";
 import { requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
 import {
@@ -75,9 +76,16 @@ export default function SchoolDeal() {
         name="percent"
         label="DriveRush keeps (% of each pass)"
         description={
-          inRange && price
-            ? `At the school's ${kesSaid(price)}, DriveRush keeps ${kesSaid(cutOf(price, percent))} and the school ${kesSaid(price - cutOf(price, percent))}, less Paystack's fee.`
-            : `${DEAL_PERCENT_MIN}% to ${DEAL_PERCENT_MAX}%.`
+          inRange && price ? (
+            <>
+              At the school's <Money>{kesSaid(price)}</Money>, DriveRush keeps{" "}
+              <Money>{kesSaid(cutOf(price, percent))}</Money> and the school{" "}
+              <Money>{kesSaid(price - cutOf(price, percent))}</Money>, less
+              Paystack's fee.
+            </>
+          ) : (
+            `${DEAL_PERCENT_MIN}% to ${DEAL_PERCENT_MAX}%.`
+          )
         }
         disabled={form.busy}
         inputProps={{

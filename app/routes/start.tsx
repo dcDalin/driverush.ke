@@ -14,6 +14,7 @@ import { ArrowRightIcon, CheckIcon } from "~/components/brand/icons";
 import { CourseCover } from "~/components/course/course-cover";
 import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
+import { Money } from "~/components/ui/money";
 import { signUpHref } from "~/lib/auth/hrefs";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { usePassOffer } from "~/lib/pass/use-pass-offer";
@@ -56,17 +57,23 @@ export default function Start() {
                   {offer.offer_label}:
                 </strong>{" "}
                 your first month for{" "}
-                <strong className="font-semibold text-ink tabular-nums">
-                  {kes(offer.price_kes)}
+                <strong className="font-semibold text-ink">
+                  <Money>{kes(offer.price_kes)}</Money>
                 </strong>{" "}
-                <s className="tabular-nums">{kes(offer.list_price_kes)}</s>
+                <s>
+                  <Money>{kes(offer.list_price_kes)}</Money>
+                </s>
               </p>
             ) : null}
             <Button asChild variant="rush" size="xl">
               <Link to={signUpHref("/pass")}>
-                {offer
-                  ? `Start for ${kes(offer.price_kes)}`
-                  : "Start the full course"}
+                {offer ? (
+                  <>
+                    Start for <Money>{kes(offer.price_kes)}</Money>
+                  </>
+                ) : (
+                  "Start the full course"
+                )}
                 <Icon icon={ArrowRightIcon} size={18} />
               </Link>
             </Button>

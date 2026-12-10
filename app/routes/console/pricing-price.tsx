@@ -9,6 +9,7 @@ import { useParams, useRouteLoaderData } from "react-router";
 import { kes } from "~/components/account/pass-offers";
 import { ModalForm } from "~/components/console/route-modal";
 import { InputField } from "~/components/ui/forms/server";
+import { Money } from "~/components/ui/money";
 import { requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
 import { useServerForm } from "~/lib/forms/use-server-form";
@@ -51,9 +52,14 @@ export default function PricingPrice() {
       label="Pricing"
       title={`Change the price of ${plan?.name ?? "the pass"}`}
       description={
-        plan
-          ? `Now ${kes(plan.price_kes)}. This is the list price: a live offer keeps its own price and shows this one struck out.`
-          : "The list price of this pass."
+        plan ? (
+          <>
+            Now <Money>{kes(plan.price_kes)}</Money>. This is the list price: a
+            live offer keeps its own price and shows this one struck out.
+          </>
+        ) : (
+          "The list price of this pass."
+        )
       }
       submit="Save the price"
     >

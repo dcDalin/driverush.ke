@@ -41,6 +41,7 @@ export function GroupedBars({
   groups,
   series,
   format = (n) => String(n),
+  money = false,
   className,
 }: {
   /** What the chart shows, for the table and the screen reader. */
@@ -48,6 +49,8 @@ export function GroupedBars({
   groups: BarGroup[];
   series: BarSeries[];
   format?: (value: number, series: BarSeries) => string;
+  /** The values are shillings: the readout in the money font. */
+  money?: boolean;
   className?: string;
 }) {
   const [picked, setPicked] = React.useState<string | null>(null);
@@ -131,7 +134,10 @@ export function GroupedBars({
         })}
       </div>
       <figcaption
-        className="min-h-5 text-[13px] text-ink-2 tabular-nums"
+        className={cn(
+          "min-h-5 text-[13px] text-ink-2 tabular-nums",
+          money && "font-money",
+        )}
         aria-live="polite"
       >
         {shown ? sayGroup(shown) : null}

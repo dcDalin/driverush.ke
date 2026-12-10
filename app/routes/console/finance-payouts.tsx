@@ -10,6 +10,7 @@ import { Section } from "~/components/console/shell";
 import { Streamed } from "~/components/data/streamed";
 import { CsvButton } from "~/components/ledger/ledger-views";
 import { Badge } from "~/components/ui/badge";
+import { Money } from "~/components/ui/money";
 import { SkeletonGhost } from "~/components/ui/skeleton";
 import {
   Table,
@@ -144,14 +145,14 @@ function Payouts({ payouts }: { payouts: Settlement[] }) {
                 {p.school ?? "DriveRush"}
               </TableCell>
               <TableCell className="text-right text-[13px] tabular-nums">
-                {money(p.amount_kes)}
+                <Money>{money(p.amount_kes)}</Money>
               </TableCell>
               <TableCell className="text-[13px]">
                 {p.status !== "success" ? (
                   <Badge variant="outline">{p.status}</Badge>
                 ) : off ? (
                   <Badge variant="amber">
-                    Expected {money(p.expected_kes ?? 0)}
+                    Expected <Money>{money(p.expected_kes ?? 0)}</Money>
                   </Badge>
                 ) : (
                   <Badge variant="green">Matches its sales</Badge>

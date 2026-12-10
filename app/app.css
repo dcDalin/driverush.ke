@@ -47,6 +47,10 @@
   /* Precision has no serif: `font-serif` (ledes, asides) now reads as Inter so
      existing call sites keep working. */
   --font-serif: "Inter", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+  /* Money, everywhere it shows (owner, 2026-12-10): IBM Plex Mono. */
+  --font-money:
+    "IBM Plex Mono", "IBM Plex Mono Fallback", ui-monospace, SFMono-Regular,
+    Menlo, Consolas, monospace;
   --font-mono:
     "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular,
     Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;

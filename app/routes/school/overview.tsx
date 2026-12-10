@@ -50,6 +50,7 @@ import {
 } from "~/components/ui/alert-dialog";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Money } from "~/components/ui/money";
 import type { Earnings } from "~/database/billing/school";
 import { getLeaderboard } from "~/database/leaderboards/queries";
 import { schoolReadiness } from "~/database/schools/readiness";
@@ -132,7 +133,7 @@ function ReadyStep({
 }: {
   done: boolean;
   label: string;
-  detail: string;
+  detail: React.ReactNode;
   to: string;
   action: string;
   /** It needs an earlier step first: no button yet. */
@@ -203,7 +204,7 @@ function EarnedThisMonth({
           const earned = loaded.totals.thisMonth;
           // Whole shillings at a glance; Passes has the exact figure.
           return tile(
-            kes(Math.round(earned.kes)),
+            <Money>{kes(Math.round(earned.kes))}</Money>,
             `${earned.learners} ${earned.learners === 1 ? "learner" : "learners"} paid through you`,
           );
         }}
@@ -354,11 +355,16 @@ export default function SchoolOverview({ loaderData }: Route.ComponentProps) {
               done={bankDone}
               label="Add your bank"
               detail={
-                d.passInfo?.ready
-                  ? `You are being paid. Your learners pay ${kes(d.passInfo.price_kes)} a month.`
-                  : bankWaiting
-                    ? "Sent. DriveRush is checking it."
-                    : "So learners can pay through you and you earn from each pass."
+                d.passInfo?.ready ? (
+                  <>
+                    You are being paid. Your learners pay{" "}
+                    <Money>{kes(d.passInfo.price_kes)}</Money> a month.
+                  </>
+                ) : bankWaiting ? (
+                  "Sent. DriveRush is checking it."
+                ) : (
+                  "So learners can pay through you and you earn from each pass."
+                )
               }
               to={d.passInfo?.ready ? to("passes/price") : to("passes/bank")}
               action="Add bank"

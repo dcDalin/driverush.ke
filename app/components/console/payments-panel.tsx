@@ -30,6 +30,7 @@ import {
   ItemGroup,
   ItemTitle,
 } from "~/components/ui/item";
+import { Money } from "~/components/ui/money";
 import {
   type BankRequest,
   type PaymentRow,
@@ -93,7 +94,7 @@ function Total({
   note,
 }: {
   label: string;
-  value: string;
+  value: React.ReactNode;
   note?: string;
 }) {
   return (
@@ -118,24 +119,27 @@ export function PaymentTotalsGrid({ totals }: { totals: PaymentTotals[] }) {
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
             <Total
               label="Learners paid"
-              value={kes(Number(t.paid_kes))}
+              value={<Money>{kes(Number(t.paid_kes))}</Money>}
               note={`${t.payments} ${Number(t.payments) === 1 ? "pass" : "passes"}${Number(t.refunded) ? `, ${t.refunded} refunded` : ""}`}
             />
             <Total
               label="DriveRush kept"
-              value={kes(Number(t.driverush_kes))}
+              value={<Money>{kes(Number(t.driverush_kes))}</Money>}
             />
             {/* Learners who joined a school by themselves (owner,
                 2026-12-05): inside what DriveRush kept. */}
             <Total
               label="Self-enrolment fees"
-              value={kes(Number(t.self_enrol_kes))}
+              value={<Money>{kes(Number(t.self_enrol_kes))}</Money>}
               note="in what DriveRush kept"
             />
-            <Total label="Schools earned" value={kes(Number(t.schools_kes))} />
+            <Total
+              label="Schools earned"
+              value={<Money>{kes(Number(t.schools_kes))}</Money>}
+            />
             <Total
               label="Paystack fees"
-              value={kes(Math.round(Number(t.fees_kes)))}
+              value={<Money>{kes(Math.round(Number(t.fees_kes)))}</Money>}
             />
           </div>
         </section>
@@ -267,7 +271,13 @@ export function PaymentRows({
 }
 
 /** Parts of a line, each wrapping whole on a phone, never mid-phrase. */
-function Parts({ parts, first = true }: { parts: string[]; first?: boolean }) {
+function Parts({
+  parts,
+  first = true,
+}: {
+  parts: React.ReactNode[];
+  first?: boolean;
+}) {
   return parts.filter(Boolean).map((part, i) => (
     <span key={i} className="max-w-full truncate">
       {i > 0 || !first ? "· " : ""}
@@ -281,7 +291,7 @@ function PaymentRowContent({ row }: { row: PaymentRow }) {
     <>
       <ItemContent>
         <ItemTitle className="flex flex-wrap items-center gap-2">
-          {kes(row.amount_kes)}
+          <Money>{kes(row.amount_kes)}</Money>
           <Badge variant={STATUS_BADGE[row.status]}>
             {STATUS_OPTIONS.find((o) => o.value === row.status)?.label ??
               row.status}
@@ -291,7 +301,7 @@ function PaymentRowContent({ row }: { row: PaymentRow }) {
           </span>
           {row.self_enrol_fee_kes > 0 ? (
             <Badge variant="outline">
-              Self-enrolment {kes(row.self_enrol_fee_kes)}
+              Self-enrolment <Money>{kes(row.self_enrol_fee_kes)}</Money>
             </Badge>
           ) : null}
         </ItemTitle>
@@ -301,11 +311,27 @@ function PaymentRowContent({ row }: { row: PaymentRow }) {
               DAY.format(new Date(row.settled_at ?? row.created_at)),
               row.payer_email ?? "Deleted account",
               row.school_name ?? "",
-              row.school_name ? `school ${kes(row.school_share_kes)}` : "",
-              row.school_name
-                ? `DriveRush ${kes(row.driverush_share_kes)}`
-                : "",
-              row.fee_kes ? `fee ${kes(Math.round(Number(row.fee_kes)))}` : "",
+              row.school_name ? (
+                <>
+                  school <Money>{kes(row.school_share_kes)}</Money>
+                </>
+              ) : (
+                ""
+              ),
+              row.school_name ? (
+                <>
+                  DriveRush <Money>{kes(row.driverush_share_kes)}</Money>
+                </>
+              ) : (
+                ""
+              ),
+              row.fee_kes ? (
+                <>
+                  fee <Money>{kes(Math.round(Number(row.fee_kes)))}</Money>
+                </>
+              ) : (
+                ""
+              ),
             ]}
           />
           <span className="max-w-full truncate">

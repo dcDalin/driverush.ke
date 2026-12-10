@@ -30,6 +30,7 @@ import {
   SearchableSelectField,
   ServerFormProvider,
 } from "~/components/ui/forms/server";
+import { Money } from "~/components/ui/money";
 import { Skeleton } from "~/components/ui/skeleton";
 import type { OwnPassPrice } from "~/database/billing/checkout";
 import { adEvent } from "~/lib/ad-pixels";
@@ -65,7 +66,7 @@ function PayForm({
         branchId: string;
         level?: string;
       };
-  label: string;
+  label: React.ReactNode;
   /**
    * A school with more than one branch: the learner may pick theirs,
    * searched by name or town (owner, 2026-12-05: optional; left empty they
@@ -179,11 +180,11 @@ function OfferCard({
           </span>
         ) : null}
         <p className="m-0 flex items-baseline gap-3 font-display text-[34px] leading-none font-bold tracking-tight text-ink tabular-nums">
-          {kes(price)}
+          <Money>{kes(price)}</Money>
           {listPrice && listPrice > price ? (
             <s className="text-[20px] font-semibold text-ink-3">
               <span className="sr-only">was </span>
-              {kes(listPrice)}
+              <Money>{kes(listPrice)}</Money>
             </s>
           ) : null}
         </p>
@@ -268,7 +269,11 @@ export function OwnPass({
       ) : (
         <PayForm
           formKey={`buy-own:${pass.code}`}
-          label={`Pay ${kes(pass.price_kes)}`}
+          label={
+            <>
+              Pay <Money>{kes(pass.price_kes)}</Money>
+            </>
+          }
           values={{ plan: pass.code, level }}
           lead={lead}
         />
@@ -340,7 +345,11 @@ export function SchoolPass({
       ) : (
         <PayForm
           formKey={`buy-school:${linkId ?? code}:${branchId ?? ""}`}
-          label={`Pay ${kes(total)}`}
+          label={
+            <>
+              Pay <Money>{kes(total)}</Money>
+            </>
+          }
           branches={branchId ? undefined : branches}
           lead={lead}
           values={{
@@ -376,16 +385,22 @@ function SelfEnrolNote({
     <div className="mt-1 flex flex-col gap-2 rounded-2xl border border-warning-line bg-warning-soft px-4 py-3 text-[14px] leading-relaxed text-warning-strong">
       <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 tabular-nums">
         <dt>{schoolName}&apos;s price</dt>
-        <dd className="m-0 text-right">{kes(price)}</dd>
+        <dd className="m-0 text-right">
+          <Money>{kes(price)}</Money>
+        </dd>
         <dt>Self-enrolment fee</dt>
-        <dd className="m-0 text-right">{kes(fee)}</dd>
+        <dd className="m-0 text-right">
+          <Money>{kes(fee)}</Money>
+        </dd>
         <dt className="font-semibold">You pay</dt>
-        <dd className="m-0 text-right font-semibold">{kes(price + fee)}</dd>
+        <dd className="m-0 text-right font-semibold">
+          <Money>{kes(price + fee)}</Money>
+        </dd>
       </dl>
       <p className="m-0 text-pretty">
-        Joining {schoolName} by yourself adds a {kes(fee)} DriveRush fee to
-        every month. Ask {schoolName} to add you on DriveRush (your email) and
-        you pay only {kes(price)}.
+        Joining {schoolName} by yourself adds a <Money>{kes(fee)}</Money>{" "}
+        DriveRush fee to every month. Ask {schoolName} to add you on DriveRush
+        (your email) and you pay only <Money>{kes(price)}</Money>.
       </p>
     </div>
   );
@@ -462,7 +477,7 @@ export function OwnPassPreview({
         className="w-full"
       >
         <Link to={signInHref("/pass")}>
-          Sign in to pay {kes(pass.price_kes)}
+          Sign in to pay <Money>{kes(pass.price_kes)}</Money>
         </Link>
       </Button>
     </OfferCard>

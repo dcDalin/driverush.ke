@@ -4,6 +4,7 @@
  * facts at a glance, and every deal the school has had.
  */
 import { Badge } from "~/components/ui/badge";
+import { Money } from "~/components/ui/money";
 import {
   Table,
   TableBody,
@@ -56,7 +57,9 @@ export function DealFacts({
         {percentSaid(deal.driverush_percent)} of each pass
       </dd>
       <dt className="text-ink-3">Lowest price</dt>
-      <dd className="m-0">{kesSaid(minPriceKes)}</dd>
+      <dd className="m-0">
+        <Money>{kesSaid(minPriceKes)}</Money>
+      </dd>
       <dt className="text-ink-3">Runs</dt>
       <dd className="m-0">
         {daySaid(deal.starts_on)} to {daySaid(deal.ends_on)}

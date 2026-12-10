@@ -23,6 +23,7 @@ import { kes } from "~/components/account/pass-offers";
 import { type BarSeries, GroupedBars } from "~/components/charts/grouped-bars";
 import { PageHeader, Section, StatTile } from "~/components/console/shell";
 import { FilterSelect } from "~/components/list/filter-select";
+import { Money } from "~/components/ui/money";
 import { SkeletonGhost } from "~/components/ui/skeleton";
 import {
   Table,
@@ -312,7 +313,7 @@ function Channels({ c }: { c: Conversion }) {
               {sayPercent(x.passes, passes)}
             </TableCell>
             <TableCell className="text-right whitespace-nowrap tabular-nums">
-              {kes(x.revenue_kes)}
+              <Money>{kes(x.revenue_kes)}</Money>
             </TableCell>
           </TableRow>
         ))}
@@ -378,18 +379,24 @@ function MoneyBody({ months }: { months: RevenueMonthAll[] }) {
           />
           <StatTile
             label="Learners paid"
-            value={kes(now.revenue_kes)}
+            value={<Money>{kes(now.revenue_kes)}</Money>}
             note="this month, every pass"
           />
           <StatTile
             label="DriveRush earned"
-            value={kes(Math.round(now.driverush_kes))}
+            value={<Money>{kes(Math.round(now.driverush_kes))}</Money>}
             tone="good"
             note="own passes less Paystack's fee, plus each school's cut"
           />
           <StatTile
             label="Average school cut"
-            value={now.avg_school_cut === null ? "–" : kes(now.avg_school_cut)}
+            value={
+              now.avg_school_cut === null ? (
+                "–"
+              ) : (
+                <Money>{kes(now.avg_school_cut)}</Money>
+              )
+            }
             note="DriveRush's cut of a school pass this month, on average"
           />
         </div>
@@ -410,6 +417,7 @@ function MoneyBody({ months }: { months: RevenueMonthAll[] }) {
         })}
         series={MONEY}
         format={(n) => kes(n)}
+        money
       />
       <Table aria-label="Money by month">
         <TableHeader>
@@ -436,16 +444,20 @@ function MoneyBody({ months }: { months: RevenueMonthAll[] }) {
                 {m.school_passes}
               </TableCell>
               <TableCell className="text-right whitespace-nowrap tabular-nums">
-                {kes(m.revenue_kes)}
+                <Money>{kes(m.revenue_kes)}</Money>
               </TableCell>
               <TableCell className="text-right whitespace-nowrap tabular-nums">
-                {kes(Math.round(m.driverush_kes))}
+                <Money>{kes(Math.round(m.driverush_kes))}</Money>
               </TableCell>
               <TableCell className="text-right whitespace-nowrap tabular-nums">
-                {kes(Math.round(m.schools_kes))}
+                <Money>{kes(Math.round(m.schools_kes))}</Money>
               </TableCell>
               <TableCell className="text-right whitespace-nowrap tabular-nums">
-                {m.avg_school_cut === null ? "–" : kes(m.avg_school_cut)}
+                {m.avg_school_cut === null ? (
+                  "–"
+                ) : (
+                  <Money>{kes(m.avg_school_cut)}</Money>
+                )}
               </TableCell>
             </TableRow>
           ))}
@@ -497,10 +509,10 @@ function Schools({ c }: { c: Conversion }) {
               {s.passes}
             </TableCell>
             <TableCell className="text-right whitespace-nowrap tabular-nums">
-              {kes(s.revenue_kes)}
+              <Money>{kes(s.revenue_kes)}</Money>
             </TableCell>
             <TableCell className="text-right whitespace-nowrap tabular-nums">
-              {kes(s.driverush_kes)}
+              <Money>{kes(s.driverush_kes)}</Money>
             </TableCell>
             <TableCell className="text-right whitespace-nowrap tabular-nums">
               {s.deal_percent}% a pass

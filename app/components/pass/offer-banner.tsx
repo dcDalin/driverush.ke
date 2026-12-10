@@ -23,6 +23,7 @@ import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon, CloseIcon } from "~/components/brand/icons";
 import { OfferCountdown } from "~/components/pass/offer-countdown";
 import { Button } from "~/components/ui/button";
+import { Money } from "~/components/ui/money";
 import { analytics } from "~/lib/analytics";
 import { useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
@@ -150,7 +151,7 @@ export function OfferBanner() {
               <span className="text-[14px] font-medium text-white/90">
                 Full course for
               </span>
-              <strong className="relative inline-flex items-baseline font-display text-[22px] leading-none font-bold tabular-nums">
+              <strong className="relative inline-flex items-baseline font-money text-[22px] leading-none font-bold tracking-tight">
                 <span className="sr-only">{kes(offer.price_kes)}</span>
                 <span aria-hidden className="dr-offer-price">
                   KES{" "}
@@ -181,7 +182,7 @@ export function OfferBanner() {
               </strong>
               <s className="text-[13px] font-semibold text-white/65 tabular-nums">
                 <span className="sr-only">was </span>
-                {kes(offer.list_price_kes)}
+                <Money>{kes(offer.list_price_kes)}</Money>
               </s>
             </span>
           </p>

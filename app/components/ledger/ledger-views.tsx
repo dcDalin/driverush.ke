@@ -12,6 +12,7 @@ import { DownloadIcon } from "~/components/brand/icons";
 import { FilterSelect } from "~/components/list/filter-select";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Money } from "~/components/ui/money";
 import {
   Table,
   TableBody,
@@ -113,7 +114,7 @@ const WAITING =
 
 const Amount = ({ kes, strong }: { kes: number; strong?: boolean }) => (
   <span className={cn("tabular-nums", strong && "font-semibold")}>
-    {kes ? money(kes) : ""}
+    {kes ? <Money>{money(kes)}</Money> : ""}
   </span>
 );
 
@@ -253,7 +254,7 @@ export function TrialBalanceTable({
     waiting ? (
       // Most accounts' figures are short or blank: a short bar, so the
       // names wrap as they will.
-      <span className={WAITING}>KES 1,000</span>
+      <span className={cn(WAITING, "font-money")}>KES 1,000</span>
     ) : (
       <Amount kes={kes} strong={strong} />
     );
@@ -313,16 +314,16 @@ export function TrialBalanceTable({
             <TableCell className="font-semibold">Total</TableCell>
             <TableCell className="text-right font-semibold tabular-nums">
               {waiting ? (
-                <span className={WAITING}>KES 100,000</span>
+                <span className={cn(WAITING, "font-money")}>KES 100,000</span>
               ) : (
-                money(totals.debit)
+                <Money>{money(totals.debit)}</Money>
               )}
             </TableCell>
             <TableCell className="text-right font-semibold tabular-nums">
               {waiting ? (
-                <span className={WAITING}>KES 100,000</span>
+                <span className={cn(WAITING, "font-money")}>KES 100,000</span>
               ) : (
-                money(totals.credit)
+                <Money>{money(totals.credit)}</Money>
               )}
             </TableCell>
             <TableCell />
@@ -351,7 +352,9 @@ function Lines({
             ) : null}
             {r.name}
           </span>
-          <span className="tabular-nums">{money(r.kes)}</span>
+          <span className="tabular-nums">
+            <Money>{money(r.kes)}</Money>
+          </span>
         </div>
       ))}
     </>
@@ -362,7 +365,9 @@ function Total({ label, kes }: { label: string; kes: number }) {
   return (
     <div className="flex justify-between gap-3 border-t border-line py-1.5 text-[14px] font-semibold">
       <span>{label}</span>
-      <span className="tabular-nums">{money(kes)}</span>
+      <span className="tabular-nums">
+        <Money>{money(kes)}</Money>
+      </span>
     </div>
   );
 }

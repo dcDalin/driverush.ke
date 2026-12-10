@@ -14,6 +14,7 @@ import {
 } from "~/components/ledger/ledger-views";
 import { FilterBar } from "~/components/list/filter-bar";
 import { FilterSelect } from "~/components/list/filter-select";
+import { Money } from "~/components/ui/money";
 import { SkeletonGhost } from "~/components/ui/skeleton";
 import {
   Table,
@@ -169,7 +170,12 @@ export default function FinanceAccounts({ loaderData }: Route.ComponentProps) {
             }
             error={null}
           >
-            {(r) => `Opening ${money(r.opening)}, closing ${money(r.closing)}.`}
+            {(r) => (
+              <>
+                Opening <Money>{money(r.opening)}</Money>, closing{" "}
+                <Money>{money(r.closing)}</Money>.
+              </>
+            )}
           </Streamed>
         </>
       }
@@ -231,7 +237,7 @@ function AccountLines({ ledger }: { ledger: Ledger }) {
             Opening balance
           </TableCell>
           <TableCell className="text-right tabular-nums">
-            {money(ledger.opening)}
+            <Money>{money(ledger.opening)}</Money>
           </TableCell>
         </TableRow>
         {ledger.rows.map((r, i) => (
@@ -243,13 +249,13 @@ function AccountLines({ ledger }: { ledger: Ledger }) {
               <span className="text-ink-3">{KIND_LABEL[r.kind]}</span> {r.memo}
             </TableCell>
             <TableCell className="text-right text-[13px] tabular-nums">
-              {r.debit_kes ? money(r.debit_kes) : ""}
+              {r.debit_kes ? <Money>{money(r.debit_kes)}</Money> : ""}
             </TableCell>
             <TableCell className="text-right text-[13px] tabular-nums">
-              {r.credit_kes ? money(r.credit_kes) : ""}
+              {r.credit_kes ? <Money>{money(r.credit_kes)}</Money> : ""}
             </TableCell>
             <TableCell className="text-right text-[13px] font-semibold tabular-nums">
-              {money(r.balance)}
+              <Money>{money(r.balance)}</Money>
             </TableCell>
           </TableRow>
         ))}

@@ -14,6 +14,7 @@ import { ChevronDownIcon } from "~/components/brand/icons";
 import { Section } from "~/components/console/shell";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Money } from "~/components/ui/money";
 import {
   Table,
   TableBody,
@@ -212,7 +213,7 @@ export function BranchCompare({ rows }: { rows: BranchCompareRow[] }) {
                   top ? "font-semibold text-kenya-green" : undefined,
                 )}
               >
-                {c.show(r)}
+                {c.money ? <Money>{c.show(r)}</Money> : c.show(r)}
               </TableCell>
             );
           })}
@@ -248,7 +249,9 @@ export function BranchCompareSkeleton({
           </TableCell>
           {columns.map((c) => (
             <TableCell key={c.key} className={FIGURE_CELL}>
-              <span className={bar}>{c.money ? "KES 0,000" : "00"}</span>
+              <span className={cn(bar, c.money && "font-money")}>
+                {c.money ? "KES 0,000" : "00"}
+              </span>
             </TableCell>
           ))}
         </TableRow>

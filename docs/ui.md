@@ -39,6 +39,15 @@ few borders, one main action.
   The fonts are served from the site itself (`app/fonts.css`, owner,
   2026-12-10), each with a fallback face sized to match, so the text does
   not move when the font arrives; never add a Google Fonts link back.
+- **Money** is IBM Plex Mono (owner, 2026-12-10: every amount in the app):
+  `<Money>` (`app/components/ui/money.tsx`) around a written amount
+  (`<Money>{kes(n)}</Money>`, or `<Money kes={n} />`), or `font-money` on a
+  whole money column, a chart's readout or a skeleton's stand-in amount.
+  It keeps an amount on one line. Charts take `money` (`GroupedBars`,
+  `TrendLines`); `Waterfall`, `MrrMovements` and the cohort grid are money
+  already. Text nobody sees drawn (an aria-label, a `title`, a CSV, an
+  email) keeps the plain formatters (`money`, `kes`). Latin only and four
+  static weights, not preloaded: a page without an amount loads none of it.
 - **The top of a page** is `PageHero` (`app/components/page/page-hero.tsx`):
   a small uppercase line, the serif headline, a lede in `text-ink-3`, the
   page's one main action (a `rush` pill, `rounded-full`) and at most one

@@ -10,6 +10,7 @@ import { data, Link } from "react-router";
 import { Section, StatTile } from "~/components/console/shell";
 import { Streamed } from "~/components/data/streamed";
 import { Badge } from "~/components/ui/badge";
+import { Money } from "~/components/ui/money";
 import { SkeletonGhost } from "~/components/ui/skeleton";
 import { type JournalEntry, listJournal } from "~/database/ledger/queries";
 import {
@@ -130,26 +131,31 @@ function Overview({ month, r }: { month: string; r: FinanceOverview }) {
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <StatTile
             label="Sold"
-            value={money(x.sold)}
+            value={<Money>{money(x.sold)}</Money>}
             note="Our share of passes paid"
             to="/console/finance/journal?kind=sale"
           />
           <StatTile
             label="Earned"
-            value={money(earned)}
-            note={`Passes ${money(x.earnedPasses)} · school fees ${money(x.earnedFees)}`}
+            value={<Money>{money(earned)}</Money>}
+            note={
+              <>
+                Passes <Money>{money(x.earnedPasses)}</Money> · school fees{" "}
+                <Money>{money(x.earnedFees)}</Money>
+              </>
+            }
             to="/console/finance/statements"
             tone="good"
           />
           <StatTile
             label="Paystack fees"
-            value={money(x.fees)}
+            value={<Money>{money(x.fees)}</Money>}
             note="On our own passes"
             to="/console/finance/accounts?code=5010"
           />
           <StatTile
             label="Refunds and chargebacks"
-            value={money(x.refunds + x.chargebacks)}
+            value={<Money>{money(x.refunds + x.chargebacks)}</Money>}
             to="/console/finance/journal?kind=chargeback"
             tone={x.refunds + x.chargebacks > 0 ? "warn" : "neutral"}
           />
@@ -159,19 +165,19 @@ function Overview({ month, r }: { month: string; r: FinanceOverview }) {
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
           <StatTile
             label="Unearned"
-            value={money(x.unearned)}
+            value={<Money>{money(x.unearned)}</Money>}
             note="Days of passes still to give"
             to="/console/finance/accounts?code=2010"
           />
           <StatTile
             label="At Paystack"
-            value={money(x.atPaystack)}
+            value={<Money>{money(x.atPaystack)}</Money>}
             note="Collected, not yet paid out"
             to="/console/finance/accounts?code=1020"
           />
           <StatTile
             label="Paid to our bank"
-            value={money(x.bank)}
+            value={<Money>{money(x.bank)}</Money>}
             to="/console/finance/payouts"
           />
         </div>
@@ -201,8 +207,8 @@ function Overview({ month, r }: { month: string; r: FinanceOverview }) {
                 className="underline underline-offset-2"
               >
                 {s.school ?? "DriveRush"} payout {s.paystack_id} on{" "}
-                {s.settled_on}: {money(s.amount_kes)} paid,{" "}
-                {money(s.expected_kes ?? 0)} expected
+                {s.settled_on}: <Money>{money(s.amount_kes)}</Money> paid,{" "}
+                <Money>{money(s.expected_kes ?? 0)}</Money> expected
               </Link>
             </li>
           ))}

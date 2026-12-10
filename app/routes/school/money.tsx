@@ -20,6 +20,7 @@ import { Streamed } from "~/components/data/streamed";
 import { CsvButton, KIND_LABEL } from "~/components/ledger/ledger-views";
 import { FilterBar } from "~/components/list/filter-bar";
 import { FilterSelect } from "~/components/list/filter-select";
+import { Money } from "~/components/ui/money";
 import { SkeletonGroup } from "~/components/ui/skeleton";
 import {
   Table,
@@ -47,6 +48,7 @@ import { amount, money } from "~/lib/money";
 import { useSchool } from "~/lib/school/use-school";
 import { stream } from "~/lib/stream";
 import { Seen, useSeen } from "~/lib/ui/seen";
+import { cn } from "~/lib/utils";
 
 import type { Route } from "./+types/money";
 
@@ -205,19 +207,31 @@ function MonthStatement({
           <StatTile
             label="Passes sold"
             value={String(s.totals.sold)}
-            note={`Learners paid ${money(s.totals.paid)}`}
+            note={
+              <>
+                Learners paid <Money>{money(s.totals.paid)}</Money>
+              </>
+            }
           />
           <StatTile
             label="Yours"
-            value={money(s.totals.toYou)}
+            value={<Money>{money(s.totals.toYou)}</Money>}
             note="After DriveRush's and Paystack's fees"
             tone="good"
           />
-          <StatTile label="Paid to your bank" value={money(s.totals.toBank)} />
+          <StatTile
+            label="Paid to your bank"
+            value={<Money>{money(s.totals.toBank)}</Money>}
+          />
           <StatTile
             label="Paystack owes you"
-            value={money(s.closing)}
-            note={`At the month's end (it began at ${money(s.opening)})`}
+            value={<Money>{money(s.closing)}</Money>}
+            note={
+              <>
+                At the month's end (it began at{" "}
+                <Money>{money(s.opening)}</Money>)
+              </>
+            }
           />
         </div>
       </Section>
@@ -276,23 +290,28 @@ function MonthStatement({
                         {r.selfEnrolFee ? (
                           <span className="block text-ink-3">
                             Joined by themselves: they also paid DriveRush a{" "}
-                            {money(r.selfEnrolFee)} self-enrolment fee, not from
-                            your share
+                            <Money>{money(r.selfEnrolFee)}</Money>{" "}
+                            self-enrolment fee, not from your share
                           </span>
                         ) : null}
                       </>
                     )}
                   </TableCell>
                   <TableCell className="text-right text-[13px] tabular-nums">
-                    {r.paid ? money(r.paid) : ""}
+                    {r.paid ? <Money>{money(r.paid)}</Money> : ""}
                   </TableCell>
                   <TableCell className="text-right text-[13px] text-ink-3 tabular-nums">
-                    {r.driverushFee || r.paystackFee
-                      ? `${money(r.driverushFee)} + ${money(r.paystackFee)}`
-                      : ""}
+                    {r.driverushFee || r.paystackFee ? (
+                      <>
+                        <Money>{money(r.driverushFee)}</Money> +{" "}
+                        <Money>{money(r.paystackFee)}</Money>
+                      </>
+                    ) : (
+                      ""
+                    )}
                   </TableCell>
                   <TableCell className="text-right text-[13px] font-semibold tabular-nums">
-                    {r.toYou ? money(r.toYou) : ""}
+                    {r.toYou ? <Money>{money(r.toYou)}</Money> : ""}
                   </TableCell>
                 </TableRow>
               ))}
@@ -310,7 +329,7 @@ function MonthStatement({
               >
                 <span>{branch(b.branchId)}</span>
                 <span className="tabular-nums">
-                  {b.sold} sold · {money(b.toYou)} yours
+                  {b.sold} sold · <Money>{money(b.toYou)}</Money> yours
                 </span>
               </li>
             ))}
@@ -323,7 +342,12 @@ function MonthStatement({
 
 /** A figure's or a line's place: typical text, unseen, so it wraps alike. */
 const bar = (text: string) => (
-  <span className="dr-skeleton rounded-full bg-line box-decoration-clone text-transparent">
+  <span
+    className={cn(
+      "dr-skeleton rounded-full bg-line box-decoration-clone text-transparent",
+      text.startsWith("KES") && "font-money",
+    )}
+  >
     {text}
   </span>
 );

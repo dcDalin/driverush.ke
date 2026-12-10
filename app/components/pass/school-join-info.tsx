@@ -12,6 +12,7 @@ import {
   LockIcon,
   WalletIcon,
 } from "~/components/brand/icons";
+import { Money } from "~/components/ui/money";
 
 const SEES = [
   "Your board on this pass: the levels you passed, your mock tests and where you are stuck",
@@ -78,11 +79,11 @@ export function SchoolJoinInfo({ fee }: { fee: number }) {
           <Icon icon={WalletIcon} size={18} className="mt-0.5 shrink-0" />
           <span>
             <strong className="font-semibold">
-              Joining by yourself costs {kes(fee)} more.
+              Joining by yourself costs <Money>{kes(fee)}</Money> more.
             </strong>{" "}
             A school you find here didn&apos;t bring you, so DriveRush adds{" "}
-            {kes(fee)} to each pass. Ask your school to add you on DriveRush
-            (they need your email) and you pay only their price.
+            <Money>{kes(fee)}</Money> to each pass. Ask your school to add you
+            on DriveRush (they need your email) and you pay only their price.
           </span>
         </p>
       )}

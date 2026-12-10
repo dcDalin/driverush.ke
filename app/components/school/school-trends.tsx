@@ -20,6 +20,7 @@ import {
   GroupedBarsSkeleton,
 } from "~/components/charts/grouped-bars";
 import { Section } from "~/components/console/shell";
+import { Money } from "~/components/ui/money";
 import { SkeletonGroup } from "~/components/ui/skeleton";
 import type { EnrolmentWeek, RevenueMonth } from "~/database/schools/reports";
 import { plural } from "~/lib/progress/format";
@@ -166,9 +167,15 @@ export function PassesEarned({
             return (
               <>
                 <p className="m-0 text-[14px] text-ink-2">
-                  {now && now.passes > 0
-                    ? `This month: ${plural(now.passes, "pass", "passes")} sold, you earned ${kes(Math.round(now.earned_kes))}. `
-                    : "No pass sold this month yet. "}
+                  {now && now.passes > 0 ? (
+                    <>
+                      This month: {plural(now.passes, "pass", "passes")} sold,
+                      you earned{" "}
+                      <Money>{kes(Math.round(now.earned_kes))}</Money>.{" "}
+                    </>
+                  ) : (
+                    "No pass sold this month yet. "
+                  )}
                   <Link
                     to={moneyTo}
                     className="font-semibold text-rush underline-offset-2 hover:underline"
@@ -181,6 +188,7 @@ export function PassesEarned({
                   groups={revenueGroups(loaded)}
                   series={MONEY}
                   format={(n) => kes(n)}
+                  money
                 />
               </>
             );
