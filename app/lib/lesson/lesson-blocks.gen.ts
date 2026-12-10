@@ -1399,6 +1399,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 2,
     },
     {
+      id: "in-the-car",
+      hash: "5d5fa6842d0c",
+      weight: 3,
+    },
+    {
       id: "hand-or-foot",
       hash: "8c1c27c183cd",
       weight: 4,
@@ -1420,7 +1425,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     },
     {
       id: "slope",
-      hash: "aecda117fbbf",
+      hash: "fe01b3921eda",
       weight: 3,
     },
     {
@@ -1430,7 +1435,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     },
     {
       id: "side-mirror",
-      hash: "95f16e948561",
+      hash: "7f0564457283",
       weight: 3,
     },
     {
@@ -1474,6 +1479,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       id: "then-the-rest",
       hash: "55a718b55c2c",
       weight: 2,
+    },
+    {
+      id: "drill-in-the-car",
+      hash: "df096d2d85e8",
+      weight: 3,
     },
     {
       id: "watch-drill",
@@ -1553,6 +1563,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 2,
     },
     {
+      id: "the-dashboard",
+      hash: "ee00e008f47c",
+      weight: 3,
+    },
+    {
       id: "brake-light-cause",
       hash: "25fb34c26639",
       weight: 3,
@@ -1563,9 +1578,9 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 2,
     },
     {
-      id: "which-one",
-      hash: "26f34278a319",
-      weight: 4,
+      id: "find-gauge",
+      hash: "0efb58d42945",
+      weight: 3,
     },
     {
       id: "read-1",

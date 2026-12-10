@@ -53,11 +53,17 @@ export function CabinControlsView({
   scene,
   controls,
   dusk,
+  warnBrake = false,
   onFlash,
 }: {
   scene: THREE.Object3D;
   controls: Controls;
   dusk: boolean;
+  /**
+   * The brake warning light lit (low brake fluid or a failing part,
+   * handbook p. 57), for chapter 5's lessons on the dashboard.
+   */
+  warnBrake?: boolean;
   /** The relay closing (true) or opening (false), for its tick and tock. */
   onFlash?: (on: boolean) => void;
 }) {
@@ -191,6 +197,7 @@ export function CabinControlsView({
       <ClusterScreen
         scene={scene}
         tales={tellTales(controls)}
+        warnBrake={warnBrake}
         onFlash={onFlash}
       />
       {dusk && (
@@ -642,10 +649,12 @@ function glowSprite() {
 function ClusterScreen({
   scene,
   tales,
+  warnBrake,
   onFlash,
 }: {
   scene: THREE.Object3D;
   tales: TellTales;
+  warnBrake: boolean;
   onFlash?: (on: boolean) => void;
 }) {
   const place = React.useMemo(() => {
@@ -702,13 +711,13 @@ function ClusterScreen({
       since.current = { on: true, at: clock.elapsedTime };
     if (!blinking) since.current = { on: false, at: 0 };
     const lit = blinking && flasher(clock.elapsedTime - since.current.at) > 0.5;
-    const key = JSON.stringify(tales);
+    const key = JSON.stringify(tales) + String(warnBrake);
     if (lit === lastLit.current && key === lastKey.current) return;
     if (blinking && lastLit.current !== null && lit !== lastLit.current)
       onFlash?.(lit);
     lastLit.current = lit;
     lastKey.current = key;
-    drawScreen(canvas, tales, lit);
+    drawScreen(canvas, tales, lit, warnBrake);
     texture.needsUpdate = true;
   });
 
@@ -730,6 +739,7 @@ function drawScreen(
   canvas: HTMLCanvasElement,
   t: TellTales,
   arrowsLit: boolean,
+  warnBrake = false,
 ) {
   const g = canvas.getContext("2d");
   if (!g) return;
@@ -753,6 +763,9 @@ function drawScreen(
   };
   arrow(62, -1, t.left && arrowsLit);
   arrow(W - 62, 1, t.right && arrowsLit);
+  // The brake warning light, between the arrows: a ! in a ring, in
+  // brackets, red while the brakes need looking at.
+  if (warnBrake) warningIcon(g, W / 2, 60, RED);
   // The gear.
   g.fillStyle = "#f2f4f6";
   g.textAlign = "center";
@@ -768,6 +781,36 @@ function drawScreen(
   lampIcon(g, 102, y, t.dipped ? GREEN : DIM, "dipped");
   lampIcon(g, 160, y, t.full ? BLUE : DIM, "full");
   brakeIcon(g, 216, y, t.brake ? RED : DIM);
+}
+
+/** The brake warning light: a ! in a ring, in brackets. */
+function warningIcon(
+  g: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  colour: string,
+) {
+  g.strokeStyle = colour;
+  g.fillStyle = colour;
+  g.lineWidth = 5;
+  g.beginPath();
+  g.arc(x, y, 19, 0, Math.PI * 2);
+  g.stroke();
+  for (const dir of [-1, 1]) {
+    g.beginPath();
+    g.arc(
+      x,
+      y,
+      28,
+      dir < 0 ? Math.PI * 0.7 : -Math.PI * 0.3,
+      dir < 0 ? Math.PI * 1.3 : Math.PI * 0.3,
+    );
+    g.stroke();
+  }
+  g.font = `800 28px "Inter Tight", system-ui, sans-serif`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText("!", x, y + 1);
 }
 
 /** A headlamp's tell-tale: the lamp's D and its rays. */

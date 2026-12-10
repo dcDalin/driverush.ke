@@ -58,6 +58,9 @@ const LOADERS = {
   BoardFind: () => import("./board/board-find").then((m) => m.BoardFind),
   RoutePlan: () => import("./board/route-plan").then((m) => m.RoutePlan),
   RouteWatch: () => import("./board/route-watch").then((m) => m.RouteWatch),
+  // The car's cabin in 3D (chapter 5): its model, yard and controls.
+  CabinTour: () => import("./cabin/cabin-tour").then((m) => m.CabinTour),
+  CabinFind: () => import("./cabin/cabin-find").then((m) => m.CabinFind),
   // A card stack dragged with framer-motion.
   Swipe: () => import("./kit/swipe").then((m) => m.Swipe),
   // Chips dragged into a gap (dnd-kit, shared with Match).

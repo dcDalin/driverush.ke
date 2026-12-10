@@ -42,6 +42,11 @@ export type WorldCanvasProps = {
   /** For a screen reader: what the picture shows. */
   label: string;
   light?: Light;
+  /**
+   * The scene brings its own light and sky (the cabin's yard photo, which
+   * lights it too): the canvas adds no sky, sun or haze of its own.
+   */
+  ownLight?: boolean;
   /** The scene is moving: draw every frame (else only on change). */
   live: boolean;
   /** Called once the scene is complete and shown. */
@@ -72,6 +77,7 @@ type Failure = "timeout" | "error" | "context_lost";
 function SceneSlot({
   label,
   light = "day",
+  ownLight = false,
   live,
   onReady,
   onFail,
@@ -221,6 +227,7 @@ function SceneSlot({
       key: `${id}:${attempt}`,
       label,
       light,
+      ownLight,
       playing: live && state === "ready",
       shown: state === "ready",
       scene: <Bridge>{children(tier)}</Bridge>,

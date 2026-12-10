@@ -226,6 +226,21 @@ export const BLOCK_TYPES = {
     weight: 3,
     required: ["demo"],
   },
+  // The car's cabin in 3D (chapter 5, `app/components/lesson/cabin/`).
+  /** Tap each part of the cabin to see it work and read its job. */
+  CabinTour: {
+    kind: "custom",
+    scored: false,
+    weight: 3,
+    required: ["parts"],
+  },
+  /** Tap one part of the cabin among numbered pins. */
+  CabinFind: {
+    kind: "custom",
+    scored: true,
+    weight: 3,
+    required: ["part", "among", "why"],
+  },
 } as const satisfies Record<string, BlockType>;
 
 export type BlockName = keyof typeof BLOCK_TYPES;

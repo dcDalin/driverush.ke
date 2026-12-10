@@ -1,5 +1,5 @@
 {
-  "hash": "7783e94cad1f5f78",
+  "hash": "86de80b0edf79ae7",
   "courses": [
     {
       "id": "board",
@@ -1474,8 +1474,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "ae9209384ef8ad9f"
+      "revision": 7,
+      "hash": "965978c0ab9f1dbd"
     },
     {
       "id": "cockpit-drill",
@@ -1488,8 +1488,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "d9389325dfc96840"
+      "revision": 7,
+      "hash": "20dca140c85b615e"
     },
     {
       "id": "warning-lights",
@@ -1502,8 +1502,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "48bccf9cd4b1d9ea"
+      "revision": 6,
+      "hash": "b7db0b5d375bdd67"
     },
     {
       "id": "moving-off",
@@ -1558,8 +1558,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 7,
-      "hash": "bb41dea171db9feb"
+      "revision": 8,
+      "hash": "cb082d8a10fca16a"
     },
     {
       "id": "mirror-signal-manoeuvre",
@@ -6768,8 +6768,19 @@
     },
     {
       "level": "find-it-without-looking",
-      "id": "hand-or-foot",
+      "id": "in-the-car",
       "position": 3,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "5d5fa6842d0c"
+    },
+    {
+      "level": "find-it-without-looking",
+      "id": "hand-or-foot",
+      "position": 4,
       "type": "Swipe",
       "scored": true,
       "weight": 4,
@@ -6780,7 +6791,7 @@
     {
       "level": "find-it-without-looking",
       "id": "clutch",
-      "position": 4,
+      "position": 5,
       "type": "FillBlank",
       "scored": true,
       "weight": 3,
@@ -6791,7 +6802,7 @@
     {
       "level": "find-it-without-looking",
       "id": "stop-then-hold",
-      "position": 5,
+      "position": 6,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -6802,7 +6813,7 @@
     {
       "level": "find-it-without-looking",
       "id": "watch-controls",
-      "position": 6,
+      "position": 7,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -6813,18 +6824,18 @@
     {
       "level": "find-it-without-looking",
       "id": "slope",
-      "position": 7,
-      "type": "Choice",
+      "position": 8,
+      "type": "CabinFind",
       "scored": true,
       "weight": 3,
       "skills": ["controls", "six-main-parts"],
-      "revision": 1,
-      "hash": "aecda117fbbf"
+      "revision": 2,
+      "hash": "fe01b3921eda"
     },
     {
       "level": "find-it-without-looking",
       "id": "tell-and-be-told",
-      "position": 8,
+      "position": 9,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -6835,18 +6846,18 @@
     {
       "level": "find-it-without-looking",
       "id": "side-mirror",
-      "position": 9,
-      "type": "Choice",
+      "position": 10,
+      "type": "CabinFind",
       "scored": true,
       "weight": 3,
       "skills": ["controls", "six-main-parts"],
-      "revision": 1,
-      "hash": "95f16e948561"
+      "revision": 2,
+      "hash": "7f0564457283"
     },
     {
       "level": "find-it-without-looking",
       "id": "one-job",
-      "position": 10,
+      "position": 11,
       "type": "Match",
       "scored": true,
       "weight": 4,
@@ -6857,7 +6868,7 @@
     {
       "level": "find-it-without-looking",
       "id": "control-or-instrument",
-      "position": 11,
+      "position": 12,
       "type": "Sort",
       "scored": true,
       "weight": 4,
@@ -6868,7 +6879,7 @@
     {
       "level": "find-it-without-looking",
       "id": "test-six",
-      "position": 12,
+      "position": 13,
       "type": "ExaminerAsks",
       "scored": true,
       "weight": 2,
@@ -6879,7 +6890,7 @@
     {
       "level": "find-it-without-looking",
       "id": "read-1",
-      "position": 13,
+      "position": 14,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -6933,8 +6944,19 @@
     },
     {
       "level": "cockpit-drill",
-      "id": "watch-drill",
+      "id": "drill-in-the-car",
       "position": 5,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "df096d2d85e8"
+    },
+    {
+      "level": "cockpit-drill",
+      "id": "watch-drill",
+      "position": 6,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -6945,7 +6967,7 @@
     {
       "level": "cockpit-drill",
       "id": "drill",
-      "position": 6,
+      "position": 7,
       "type": "Order",
       "scored": true,
       "weight": 4,
@@ -6956,7 +6978,7 @@
     {
       "level": "cockpit-drill",
       "id": "mirror-when",
-      "position": 7,
+      "position": 8,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -6967,7 +6989,7 @@
     {
       "level": "cockpit-drill",
       "id": "short-trip",
-      "position": 8,
+      "position": 9,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -6978,7 +7000,7 @@
     {
       "level": "cockpit-drill",
       "id": "hands-on-the-wheel",
-      "position": 9,
+      "position": 10,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -6989,7 +7011,7 @@
     {
       "level": "cockpit-drill",
       "id": "hands",
-      "position": 10,
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -7000,7 +7022,7 @@
     {
       "level": "cockpit-drill",
       "id": "turning",
-      "position": 11,
+      "position": 12,
       "type": "Order",
       "scored": true,
       "weight": 4,
@@ -7011,7 +7033,7 @@
     {
       "level": "cockpit-drill",
       "id": "read-1",
-      "position": 12,
+      "position": 13,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -7098,8 +7120,19 @@
     },
     {
       "level": "warning-lights",
-      "id": "brake-light-cause",
+      "id": "the-dashboard",
       "position": 8,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "ee00e008f47c"
+    },
+    {
+      "level": "warning-lights",
+      "id": "brake-light-cause",
+      "position": 9,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -7110,7 +7143,7 @@
     {
       "level": "warning-lights",
       "id": "brakes-feel-fine",
-      "position": 9,
+      "position": 10,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -7120,19 +7153,19 @@
     },
     {
       "level": "warning-lights",
-      "id": "which-one",
-      "position": 10,
-      "type": "Sort",
+      "id": "find-gauge",
+      "position": 11,
+      "type": "CabinFind",
       "scored": true,
-      "weight": 4,
-      "skills": ["warning-lights", "temperature-gauge"],
-      "revision": 2,
-      "hash": "26f34278a319"
+      "weight": 3,
+      "skills": ["temperature-gauge", "warning-lights"],
+      "revision": 1,
+      "hash": "0efb58d42945"
     },
     {
       "level": "warning-lights",
       "id": "read-1",
-      "position": 11,
+      "position": 12,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -15638,6 +15671,18 @@
       "skills": ["customer-care"],
       "revision": 2,
       "hash": "1c32f92af038"
+    },
+    {
+      "level": "warning-lights",
+      "id": "which-one",
+      "position": 10,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["warning-lights", "temperature-gauge"],
+      "revision": 2,
+      "hash": "26f34278a319",
+      "retired": "2026-12-10"
     },
     {
       "level": "stop-or-give-way",

@@ -29,7 +29,7 @@ import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
 
 import { checkScene, WATCHING } from "./overlap-watch";
 import { type Light, sceneRung, setSceneRung, SKY } from "./scene-device";
-import type { HostStore } from "./scene-host";
+import type { HostStore, SceneClaim } from "./scene-host";
 import { OvercastContext, SunContext } from "./scene-light";
 import { SKY_FILES } from "./world-assets.gen";
 
@@ -81,6 +81,7 @@ export default function SharedCanvas({
   const step = sceneRungAt(tier, rung);
   const playing = claim?.playing ?? false;
   const light = claim?.light ?? "day";
+  const ownLight = claim?.ownLight ?? false;
   const sky = SKY[light];
 
   // Too slow while it plays (drei's `PerformanceMonitor`): one step down
@@ -186,19 +187,45 @@ export default function SharedCanvas({
           <FrameMeter meter={meter} />
         </>
       ) : null}
-      <Lights light={light} shadow={step.shadow} sky={step.sky}>
-        {claim ? (
-          <SceneBoundary key={claim.key} onError={failed}>
-            <React.Suspense fallback={null}>
-              {step.sky ? <SkyLight light={light} /> : null}
-              {claim.scene}
-              <Ready onReady={ready} />
-              {WATCHING ? <OverlapWatch label={claim.label} /> : null}
-            </React.Suspense>
-          </SceneBoundary>
-        ) : null}
-      </Lights>
+      {ownLight ? (
+        // The scene lights itself (the cabin's yard photo and its sun).
+        <SceneBody claim={claim} sky={null} onReady={ready} onError={failed} />
+      ) : (
+        <Lights light={light} shadow={step.shadow} sky={step.sky}>
+          <SceneBody
+            claim={claim}
+            sky={step.sky ? <SkyLight light={light} /> : null}
+            onReady={ready}
+            onError={failed}
+          />
+        </Lights>
+      )}
     </Canvas>
+  );
+}
+
+/** The claiming block's scene, its sky, and the ready signal. */
+function SceneBody({
+  claim,
+  sky,
+  onReady,
+  onError,
+}: {
+  claim: SceneClaim | null;
+  sky: React.ReactNode;
+  onReady: () => void;
+  onError: (error: unknown) => void;
+}) {
+  if (!claim) return null;
+  return (
+    <SceneBoundary key={claim.key} onError={onError}>
+      <React.Suspense fallback={null}>
+        {sky}
+        {claim.scene}
+        <Ready onReady={onReady} />
+        {WATCHING ? <OverlapWatch label={claim.label} /> : null}
+      </React.Suspense>
+    </SceneBoundary>
   );
 }
 
@@ -276,10 +303,7 @@ function Ready({ onReady }: { onReady: () => void }) {
     const done = () => {
       if (!gone) onReady();
     };
-    const compile = gl.compileAsync
-      ? gl.compileAsync(scene, camera)
-      : Promise.resolve(gl.compile(scene, camera));
-    void compile
+    void compileReady(gl, scene, camera)
       .catch(() => undefined)
       .then(() => {
         invalidate();
@@ -293,6 +317,38 @@ function Ready({ onReady }: { onReady: () => void }) {
     };
   }, [gl, scene, camera, invalidate, onReady]);
   return null;
+}
+
+/**
+ * three's `compileAsync`, minus its one trap: a material swapped out and
+ * disposed between the compile and the check (the cabin's lamps and
+ * livery dress the car in copies) has no program left, and three's own
+ * check throws on it, out of reach of any catch, so the scene never says
+ * ready. Here a material with no program is simply not waited for.
+ */
+function compileReady(
+  gl: THREE.WebGLRenderer,
+  scene: THREE.Object3D,
+  camera: THREE.Camera,
+): Promise<void> {
+  const materials = gl.compile(scene, camera);
+  const parallel = gl.extensions.has("KHR_parallel_shader_compile");
+  return new Promise((resolve) => {
+    const check = () => {
+      for (const material of materials) {
+        const program = (
+          gl.properties.get(material) as {
+            currentProgram?: { isReady: () => boolean };
+          }
+        ).currentProgram;
+        if (!program || program.isReady()) materials.delete(material);
+      }
+      if (materials.size === 0) resolve();
+      else window.setTimeout(check, 10);
+    };
+    if (parallel) check();
+    else window.setTimeout(check, 10);
+  });
 }
 
 /** Says when the phone takes the canvas's drawing surface away. */

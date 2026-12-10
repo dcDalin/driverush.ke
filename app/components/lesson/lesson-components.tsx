@@ -69,6 +69,8 @@ export const BLOCK_COMPONENTS = {
   BoardFind: LAZY_PIECES.BoardFind,
   RoutePlan: LAZY_PIECES.RoutePlan,
   RouteWatch: LAZY_PIECES.RouteWatch,
+  CabinTour: LAZY_PIECES.CabinTour,
+  CabinFind: LAZY_PIECES.CabinFind,
 } as const;
 
 // The Markdown's own look is `.lesson-prose` (`lesson-type.css`): spacing,

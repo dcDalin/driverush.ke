@@ -38,6 +38,14 @@ import {
   KNOWN_TAGS,
 } from "./block-types";
 import { boardStillProblem } from "./board-stills";
+import {
+  CABIN_PARTS,
+  cabinPartsOf,
+  isCabinPart,
+  isCabinShot,
+  shotForAll,
+  unknownCabinParts,
+} from "./cabin/parts";
 import { hotspotScene } from "./hotspot-scenes";
 import { attrValue, shapeLesson, textOf } from "./lesson-blocks";
 import { lessonFrontmatterSchema } from "./lesson-frontmatter";
@@ -162,8 +170,55 @@ const numberAttr = (node: Jsx, name: string): number | null => {
  * The attributes and parts of the swipe, typed-answer, matching, picture,
  * estimate and keep-left blocks, beyond the ones `BLOCK_TYPES` requires.
  */
+/**
+ * A cabin block names real parts of the car (`app/lib/lesson/cabin/parts.ts`),
+ * a real shot, and a find's pins all fit in one picture.
+ */
+function checkCabinBlock(node: Jsx, name: string): string[] {
+  const out: string[] = [];
+  const shot = attrValue(node, "shot");
+  if (shot !== undefined && (typeof shot !== "string" || !isCabinShot(shot))) {
+    out.push(`<${name} shot="${String(shot)}"> is not a cabin shot`);
+  }
+  if (name === "CabinTour") {
+    const parts = attrValue(node, "parts");
+    const list = typeof parts === "string" ? parts : "";
+    for (const id of unknownCabinParts(list)) {
+      out.push(`<CabinTour parts>: "${id}" is not a part of the cabin`);
+    }
+    if (cabinPartsOf(list).length < 2) {
+      out.push("<CabinTour> needs at least 2 parts");
+    }
+    return out;
+  }
+  const part = attrValue(node, "part");
+  const among = attrValue(node, "among");
+  const amongList = typeof among === "string" ? among : "";
+  if (typeof part !== "string" || !isCabinPart(part)) {
+    out.push(`<CabinFind part="${String(part)}"> is not a part of the cabin`);
+    return out;
+  }
+  for (const id of unknownCabinParts(amongList)) {
+    out.push(`<CabinFind among>: "${id}" is not a part of the cabin`);
+  }
+  const pins = [
+    CABIN_PARTS[part],
+    ...cabinPartsOf(amongList).filter((p) => p.id !== part),
+  ];
+  if (pins.length < 3) out.push("<CabinFind> needs at least 3 pins");
+  if (shot === undefined && !shotForAll(pins)) {
+    out.push(
+      `<CabinFind id="${String(attrValue(node, "id"))}">: no one shot shows ${pins.map((p) => p.id).join(", ")}`,
+    );
+  }
+  return out;
+}
+
 export function checkNewBlock(node: Jsx, name: string): string[] {
   const out: string[] = [];
+  if (name === "CabinTour" || name === "CabinFind") {
+    out.push(...checkCabinBlock(node, name));
+  }
   if (name === "Swipe") {
     const items = partsNamed(node, "Item");
     if (items.length < 2) out.push("<Swipe> needs at least 2 <Item>s");

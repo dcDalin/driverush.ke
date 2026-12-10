@@ -6,7 +6,8 @@
  * photographing it. Open wherever the tools are (not in production).
  *
  *   ?only=<Tag>   just that block (Swipe, Sort, Order, FillBlank, TrueFalse, TypeIn, Match, FocusQuiz,
- *                 Estimate, LaneRoutes, KeepLeft)
+ *                 Estimate, LaneRoutes, KeepLeft, CabinTour, CabinFind), or one sample by
+ *                 its id (cabin-drill, cabin-dashboard)
  *   &answered=1   the block shown answered (as the authoring preview does)
  */
 import "~/components/lesson/lesson-type.css";
@@ -55,6 +56,8 @@ const {
   LaneRoutes,
   BoardLanes,
   KeepLeft,
+  CabinTour,
+  CabinFind,
   SignArt,
 } = LESSON_COMPONENTS;
 
@@ -312,6 +315,59 @@ const SAMPLES: Sample[] = [
       </KeepLeft>
     ),
   },
+  {
+    tag: "CabinTour",
+    id: "cabin-tour",
+    body: (
+      <CabinTour
+        id="cabin-tour"
+        parts="steering-wheel indicator gear-lever handbrake clutch brake accelerator"
+      >
+        Here they are in a real car. Tap each control to see it work.
+      </CabinTour>
+    ),
+  },
+  {
+    tag: "CabinTour",
+    id: "cabin-drill",
+    body: (
+      <CabinTour
+        id="cabin-drill"
+        ordered
+        parts="seat mirror-inside mirror-right mirror-left belt instruments"
+      >
+        Now do it in the car. Tap each part in the drill's order.
+      </CabinTour>
+    ),
+  },
+  {
+    tag: "CabinTour",
+    id: "cabin-dashboard",
+    body: (
+      <CabinTour
+        id="cabin-dashboard"
+        parts="temperature-gauge brake-light speedometer rev-counter fuel-gauge"
+      >
+        Here they are on a real dashboard. Tap each one to see what it tells
+        you.
+      </CabinTour>
+    ),
+  },
+  {
+    tag: "CabinFind",
+    id: "cabin-find",
+    body: (
+      <CabinFind
+        id="cabin-find"
+        part="handbrake"
+        among="gear-lever steering-wheel indicator"
+        why="The handbrake is used to keep your vehicle stationary, especially on inclines (handbook, p. 22)."
+      >
+        You have stopped on a steep street and want the car to stay put. Tap the
+        control that holds it there.
+      </CabinFind>
+    ),
+  },
 ];
 
 /** One block played on its own, as the only block of a small lesson. */
@@ -418,7 +474,9 @@ export default function BlocksTool() {
   const [params] = useSearchParams();
   const only = params.get("only");
   const answered = params.get("answered") === "1";
-  const shown = only ? SAMPLES.filter((s) => s.tag === only) : SAMPLES;
+  const shown = only
+    ? SAMPLES.filter((s) => s.tag === only || s.id === only)
+    : SAMPLES;
   // In the browser only, as a lesson plays: a card stack is mixed afresh
   // each attempt, which the server cannot know.
   const [mounted, setMounted] = React.useState(false);

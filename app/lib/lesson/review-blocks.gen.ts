@@ -1694,17 +1694,17 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "find-it-without-looking",
     block: "slope",
-    type: "Choice",
+    type: "CabinFind",
     weight: 3,
-    hash: "aecda117fbbf",
+    hash: "fe01b3921eda",
     skills: ["controls", "six-main-parts"],
   },
   {
     lesson: "find-it-without-looking",
     block: "side-mirror",
-    type: "Choice",
+    type: "CabinFind",
     weight: 3,
-    hash: "95f16e948561",
+    hash: "7f0564457283",
     skills: ["controls", "six-main-parts"],
   },
   {
@@ -1821,11 +1821,11 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "warning-lights",
-    block: "which-one",
-    type: "Sort",
-    weight: 4,
-    hash: "26f34278a319",
-    skills: ["warning-lights", "temperature-gauge"],
+    block: "find-gauge",
+    type: "CabinFind",
+    weight: 3,
+    hash: "0efb58d42945",
+    skills: ["temperature-gauge", "warning-lights"],
   },
   {
     lesson: "moving-off",

@@ -35,6 +35,11 @@ export type SceneClaim = {
   key: string;
   label: string;
   light: Light;
+  /**
+   * The scene brings its own light and sky (the cabin's yard photo): the
+   * canvas adds none of its own.
+   */
+  ownLight?: boolean;
   /** The scene is ready and moving: draw every frame (else on change). */
   playing: boolean;
   /** The scene is ready: the canvas fades in. */
