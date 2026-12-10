@@ -38,7 +38,7 @@ for them in the console:
 - invite its first admins, each with a default branch;
 - make its **livery**, the school's own car paint, roof board, banner and
   posters on the board, and publish it;
-- start its sponsorship, so its cars take turns on the board.
+- start its sponsorship, so the site names it among the board's schools.
 
 Until it is handed over, the school is in **set-up**: hidden from learners,
 the board and the public pages, and it takes no students.

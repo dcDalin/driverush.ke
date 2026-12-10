@@ -45,7 +45,7 @@ export default function SchoolSponsorshipNew() {
       closeTo={consoleSchoolPath(id, "sponsorship")}
       label={school.school.name}
       title="New sponsorship period"
-      description="Its cars take turns on the board from the first day, while it has a live livery."
+      description="From the first day, while it has a live livery, the site names it among the board's schools."
       submit="Add period"
     >
       <div className="grid gap-3 sm:grid-cols-2">

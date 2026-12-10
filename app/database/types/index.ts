@@ -37,7 +37,7 @@ export type ProgressStoreName =
   | "theory"
   | "board-lessons";
 
-/** `school`: their school's livery and full access. `paid`: plain cars, full access. `free`: sponsors take turns. */
+/** `school`: their school's livery and full access. `paid`: plain cars, full access. `free`: the exclusive liveries take turns. */
 export type Tier = "school" | "paid" | "free";
 
 /**

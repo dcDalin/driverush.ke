@@ -135,7 +135,7 @@ how much) are left out on purpose: they live in
   `admin_grant_time`, source `grant`, plan `staff_grant`). Added on the own
   track after what runs.
 - **Free tier:** A signed-in learner whose chosen track has no pass running.
-  Sponsoring schools' cars take turns on their board.
+  The exclusive liveries (promotions) take turns on their board.
 - **Full access:** Whether a pass is running on the chosen track. It is the
   one gate for locked content (`hasFullAccess`), and only bites when the
   build has passes on.
@@ -314,9 +314,11 @@ how much) are left out on purpose: they live in
 - **Split:** Paystack dividing a school pass at source between DriveRush's
   balance and the school's subaccount, so DriveRush never holds a school's
   money. [Payments](payments.md).
-- **Sponsorship:** A period (Kenyan dates) in which a school's cars take turns
-  on the board for guests and free learners (`school_sponsorships`). "End
-  today" stops it from tomorrow.
+- **Sponsorship:** A period (Kenyan dates) in which the site names a school,
+  with a live livery, among the board's driving schools: its logo in their
+  row (footer, home, About, the board page) and "sponsor" on its page
+  (`school_sponsorships`). Its cars still show only to its own learners;
+  free learners see promotions. "End today" stops it from tomorrow.
 - **Staff:** DriveRush su and admin together, the console's people. They set
   schools up, never touch students, the price or the bank, and never enter a
   school's own dashboard.

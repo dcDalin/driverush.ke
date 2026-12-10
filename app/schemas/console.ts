@@ -57,7 +57,7 @@ export const GrantRoleSchema = z.object({
 });
 export type GrantRoleSchemaTypes = z.infer<typeof GrantRoleSchema>;
 
-/** A sponsorship: its cars take turns for guests and free learners. */
+/** A sponsorship: the site names the school among the board's schools. */
 export const SetSponsorshipSchema = z
   .object({
     intent: z.literal("set-sponsorship"),

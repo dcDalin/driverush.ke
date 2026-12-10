@@ -167,7 +167,7 @@ The tabs:
 | Activity    | the school's whole audit trail                   | none                                                        |
 | Livery      | the school's liveries                            | upload, preview, publish, retire, delete                    |
 | Payments    | code, price, bank, a bank waiting, earnings      | approve or turn down a bank, change code, set the bank (su) |
-| Sponsorship | when its cars take turns on the board            | new period, end one                                         |
+| Sponsorship | when the site names it among the board's schools | new period, end one                                         |
 | Invites     | every invite and where it stands                 | none                                                        |
 | Theory      | the theory course across its students            | none                                                        |
 | Reports     | a month of the school, as its owner reads it     | none (print, CSV)                                           |
@@ -289,9 +289,10 @@ You never set a school's **price**: that is its owner's.
 
 #### Sponsorship
 
-`app/routes/console/school-sponsorship.tsx`. The periods when the school's
-cars take turns on the board for guests and learners not playing a
-school's pass.
+`app/routes/console/school-sponsorship.tsx`. The periods when the site names
+the school among the board's driving schools (its logo in their row, and
+"sponsor" on its page). Its cars show only to its own learners; free
+learners see promotions.
 **New sponsorship** (`app/routes/console/school-sponsorship-new.tsx`): from,
 until (optional) and a note. "End" ends a running one today. A school's own
 learners see its livery whether or not it sponsors.

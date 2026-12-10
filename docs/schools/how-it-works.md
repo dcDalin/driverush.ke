@@ -176,8 +176,9 @@ logo is not.
   `admin_livery_draft_get`).
 - **Sponsorship:** `app/routes/console/school-sponsorship-new.tsx` posts
   `set-sponsorship` (from, until, note; `SetSponsorshipSchema`), which is
-  `admin_set_sponsorship`. A sponsoring school's cars take turns for guests
-  and learners without a school.
+  `admin_set_sponsorship`. A sponsoring school with a live livery is named
+  among the board's schools on the site; its cars reach only its own
+  learners.
 
 The art pipeline and the publishing script (`npm run livery:publish`) are in
 [media.md](media.md).

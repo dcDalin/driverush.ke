@@ -5,8 +5,8 @@
  *
  *   tier         whose cars they see
  *     school     the chosen track is a school's and its pass runs: that school's livery
- *     paid       the chosen track is their own and its pass runs: sponsor schools take turns
- *     free       the chosen track's pass is not running: sponsor schools take turns
+ *     paid       the chosen track is their own and its pass runs: plain cars
+ *     free       the chosen track's pass is not running: the exclusive liveries take turns
  *   full_access  the chosen track's pass runs: the course past the free
  *                levels opens (`~/lib/board/paywall`)
  *   writable     the chosen track may be saved (an ended pass is read-only)

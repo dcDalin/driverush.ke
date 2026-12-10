@@ -4,9 +4,11 @@
  * One school at a time owns every place a school shows: the learner's car
  * wears its paint and roof board, the table's brass plates and one green
  * corner of the board carry its marks, the classroom's walls its pictures,
- * and the loader and the "ready for the real test" card name it. The schools
- * that sponsor the board take turns (`~/lib/board/sponsor-visit`); a school
- * learner always sees their own school.
+ * and the loader and the "ready for the real test" card name it. A school
+ * learner always sees their own school; free learners see the exclusive
+ * liveries in turn (`~/lib/board/sponsor-visit`), never a driving school's.
+ * A sponsoring school (`live`) is named in the site's row of the board's
+ * schools (`BoardSchools`).
  *
  * Where it comes from: `board_schools()` returns each active school's
  * profile and live livery as school-media paths. The server reads it once
@@ -65,7 +67,7 @@ export type Sponsor = {
   thumbs: Partial<Record<BoardCarId, string>>;
   /** The school's site, for "Book lessons". */
   url?: string;
-  /** Sponsoring now: its cars take turns for guests and free learners. */
+  /** Sponsoring now with a live livery: named in the row of the board's schools. */
   live: boolean;
   /** The livery's id (for counting and previews). */
   liveryId?: string;
@@ -229,7 +231,7 @@ export function useCatalog(): readonly Sponsor[] {
   return React.useSyncExternalStore(subscribe, readSnapshot, readSnapshot);
 }
 
-/** The schools sponsoring now (their cars take turns), in the list's order. */
+/** The schools sponsoring now, in the list's order. */
 export function liveSchools(list: readonly Sponsor[] = catalog()) {
   return list.filter((s) => s.live);
 }

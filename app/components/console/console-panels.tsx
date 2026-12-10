@@ -57,11 +57,13 @@ export function Sponsorships({
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center gap-2">
             {current ? "Sponsoring now" : "Not sponsoring"}
-            {current ? <Badge variant="blue">on the board</Badge> : null}
+            {current ? <Badge variant="blue">named on the site</Badge> : null}
           </CardTitle>
           <CardDescription>
-            While a sponsorship runs and the school has a live livery, its cars
-            take turns on the board for guests and free learners.
+            While a sponsorship runs and the school has a live livery, its logo
+            is in the row of the board's schools (the footer, home, About and
+            the board page) and its page names it as a sponsor. Its cars show
+            only to its own learners: the cars free learners see are promotions.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-3 text-[14px]">
@@ -91,7 +93,7 @@ export function Sponsorships({
             </>
           ) : (
             <span className="text-ink-3">
-              Only its own learners see its cars.
+              Not named on the site. Its own learners still see its cars.
             </span>
           )}
         </CardContent>

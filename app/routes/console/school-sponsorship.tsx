@@ -31,7 +31,7 @@ export default function SchoolSponsorship() {
     <>
       <Section
         title="Sponsorship"
-        description="The one paid thing on DriveRush: a sponsoring school's cars are seen by everyone."
+        description="A sponsoring school is named among the board's driving schools on the site."
         actions={
           <Button asChild variant="rush" size="sm">
             <Link
