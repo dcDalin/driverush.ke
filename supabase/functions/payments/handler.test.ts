@@ -39,6 +39,17 @@ function fakes() {
       requestBank: (body) => record(token, "bank-request", body),
       setBank: (body) => record(token, "bank-set", body),
       reviewBank: (body) => record(token, "bank-review", body),
+      bankStatus: (body) => {
+        changes.push({ token, route: "bank-status", body });
+        return Promise.resolve({
+          ok: true as const,
+          bankName: "Equity Bank",
+          accountLast4: "4321",
+          accountName: null,
+          isVerified: false,
+          active: true,
+        });
+      },
       refund: (body) => record(token, "refund", body),
     }),
     webhook: (raw) => {

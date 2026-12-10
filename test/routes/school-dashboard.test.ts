@@ -100,7 +100,8 @@ describe("school dashboard loader", () => {
     expect(data.team.length).toBeGreaterThanOrEqual(3);
     // ...but nothing that is the owner's alone.
     expect(data.profile).toBeNull();
-    expect(data.banks).toEqual([]);
+    // The bank list is not on the dashboard at all (`/api/paystack-banks`).
+    expect(data.banks).toBeUndefined();
   });
 
   it("turns another school's owner away", async () => {

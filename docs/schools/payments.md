@@ -340,9 +340,20 @@ amount. **Check the first live payout against the bank statement.**
 ## A school's bank
 
 1. **The owner sends it.** Dashboard, Passes tab, "Your bank": bank, account
-   number, account name.
-   - The server checks the owner, makes a Paystack subaccount and records it
-     as **waiting** (`school_request_bank`, service role only).
+   number, account name, then a check step that shows the whole account
+   back (`BankCheck`, `ModalForm`'s `check`) before it is sent.
+   - The bank is picked from Paystack's list, searched as they type
+     (`/api/paystack-banks`, `AsyncSearchableSelectField`, read only when the
+     form opens). The account number may be typed with spaces or dashes;
+     they are dropped (`tidyAccountNumber`, and the function's contract).
+   - The server checks the owner and that the bank code is on Paystack's
+     list (`unknown_bank` otherwise, before Paystack is asked), makes a
+     Paystack subaccount and records it as **waiting**
+     (`school_request_bank`, service role only).
+   - The subaccount carries the **school's name** as `business_name`, the
+     owner's name and email (and the school's phone) as its primary
+     contact, a description and `metadata` (`school_id`, who sent it,
+     `source`), so it is easy to find on Paystack's dashboard.
    - Only "Equity ••4321" and the account name are stored here; the details
      stay with Paystack.
    - Every staff member hears on the bell and by email (the `bank_to_check`
@@ -350,8 +361,15 @@ amount. **Check the first live payout against the bank statement.**
      [notifications](../notifications.md)), and the console shows "1 bank
      waiting for a check".
 2. **Staff check it.** Paystack cannot check a Kenyan account number, so call
-   the school and compare it with their bank letter. Then, on the school's
-   console page, Payments tab:
+   the school and compare it with their bank letter. Approve shows what
+   Paystack holds (`/bank-status` through `/api/school-bank-status`, staff
+   only, `PaystackBankCheck`): its bank, the last four digits, the account's
+   name if Paystack has one, and whether the subaccount is **verified on
+   Paystack's dashboard**. Paystack holds a new subaccount's first payout
+   until someone presses Verify there (Dashboard, Subaccounts); no API can,
+   so the console warns and links to it but never blocks Approve (owner,
+   2026-12-10). The live bank's row on the Payments tab shows the same
+   badge. Then, on the school's console page, Payments tab:
    - **Approve:** it goes live and the old subaccount is switched off on
      Paystack. The owner is emailed.
    - **Turn it down, with a reason:** it is switched off. The owner reads the
@@ -364,6 +382,23 @@ amount. **Check the first live payout against the bank statement.**
 
 A school is not taking payments until it has a live bank. Its set-up
 checklist in the console says so.
+
+### What Paystack can and cannot check in Kenya
+
+- **Banks:** `GET /bank?country=kenya&currency=KES`, Kenyan banks with
+  `type: kepss`, refreshed daily into `public.paystack_banks`. A Kenyan
+  bank is named by its code alone: Paystack has no branch codes and no
+  branch list, so the form asks for no branch.
+- **No account lookup:** `/bank/resolve` works only in Nigeria and Ghana,
+  `/bank/validate` only in South Africa. A Kenyan account's name comes back
+  empty. So the form's check step, the phone call and Paystack's own Verify
+  are the checks.
+- **Banks only:** a subaccount settles to a bank. M-PESA, a Till or a
+  Paybill as a school's payout is documented for the main account only, so
+  `mobile_money` stays out of the list.
+- **Payouts** go to the bank about two working days later (KES minimum 100)
+  and are read by the daily job (`GET /settlement`); Paystack sends no
+  webhook for them.
 
 ## Emails (`supabase/functions/_shared/emails/`)
 
@@ -459,9 +494,9 @@ asked each run, Enter keeps Supabase's).
    - The `payments` function's `PAYMENT_JOBS_SECRET` and `SITE_URL`
      (where Paystack sends learners back), and the jobs secret in Vault for
      pg_cron: setup sets them all.
-   - The bank forms list Paystack's Kenyan banks from
-     `public.paystack_banks`, which the daily job refreshes; no page asks
-     Paystack.
+   - The bank forms search Paystack's Kenyan banks in
+     `public.paystack_banks` (`/api/paystack-banks`), which the daily job
+     refreshes; no page asks Paystack for the list.
 4. **No launch switch** (owner, 2026-12-03). The paywall is on wherever
    accounts are; locked levels and lessons send learners to `/pass`.
 5. **A first real run on driverush.ke** (owner, 2026-12-08: payments are

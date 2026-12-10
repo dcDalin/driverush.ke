@@ -1,10 +1,12 @@
 /**
  * `/console/schools/:schoolId/payments/review/:decision`: approve the bank
  * the owner sent, or turn it down with a reason they read, in a modal over
- * the payments page.
+ * the payments page. Approving shows what Paystack holds and whether it was
+ * verified on Paystack's dashboard, as a warning, never a block.
  */
 import { useParams } from "react-router";
 
+import { PaystackBankCheck } from "~/components/console/paystack-bank-state";
 import { CloseTo, ModalForm } from "~/components/console/route-modal";
 import { TextareaField } from "~/components/ui/forms/server";
 import { requireStaff } from "~/lib/auth/require.server";
@@ -58,10 +60,7 @@ export default function SchoolBankReview() {
       description={`From now on, the school's share of every pass bought through it goes to ${bank}${pay?.bank_label ? `, not ${pay.bank_label}` : ""}.`}
       submit="Approve"
     >
-      <p className="m-0 text-[14px] text-ink-2">
-        Only after you have called the school and checked it against their bank
-        letter.
-      </p>
+      <PaystackBankCheck schoolId={id} />
     </ModalForm>
   ) : (
     <ModalForm

@@ -28,6 +28,21 @@ export const PassSchoolQuerySchema = z.object({
     .transform((q) => q.slice(0, 60)),
 });
 
+/** What an owner types in the bank picker: part of the bank's name. */
+export const BankQuerySchema = z.object({
+  q: z
+    .string()
+    .trim()
+    .catch("")
+    .transform((q) => q.slice(0, 60)),
+});
+
+/** Staff ask what Paystack holds for a school's live or waiting bank. */
+export const BankStatusQuerySchema = z.object({
+  schoolId: IdSchema,
+  which: z.enum(["live", "pending"]),
+});
+
 /** A level to come back to after paying (`?level=` on /pass). */
 const ReturnLevelSchema = z
   .string()
@@ -77,13 +92,23 @@ export const SetPassPriceSchema = z.object({
 });
 export type SetPassPriceSchemaTypes = z.infer<typeof SetPassPriceSchema>;
 
-/** A Kenyan bank account, as the school's bank letter gives it. */
+/** An account number as typed or pasted, without its spaces and dashes. */
+export const tidyAccountNumber = (raw: string) => raw.replace(/[\s-]/g, "");
+
+/**
+ * A Kenyan bank account, as the school's bank letter gives it. Paystack
+ * names a Kenyan bank by its code alone (no branch) and cannot check the
+ * number, so the number's own shape is all there is to check: 6 to 20
+ * digits, the same for every bank (Paystack publishes no lengths).
+ */
 const bankFields = {
   bankCode: z.string().trim().min(1, "Pick the bank."),
   accountNumber: z
     .string()
-    .trim()
-    .regex(/^[0-9]{6,20}$/, "Digits only, as on the bank letter."),
+    .transform(tidyAccountNumber)
+    .pipe(
+      z.string().regex(/^[0-9]{6,20}$/, "Digits only, as on the bank letter."),
+    ),
   accountName: z
     .string()
     .trim()

@@ -173,9 +173,7 @@ test("a branch admin joins, runs their students and leaves", async ({
     admin.getByRole("link", { name: "Change branches" }),
   ).toHaveCount(0);
   await admin.goto(`${base}/passes/bank`);
-  await expect(
-    admin.getByRole("button", { name: "Send to DriveRush" }),
-  ).toHaveCount(0);
+  await expect(admin.getByRole("combobox", { name: "Bank" })).toHaveCount(0);
   await admin.goto(`/school/${topgear}`);
   await expect(
     admin.getByRole("heading", { name: "Not your school" }),

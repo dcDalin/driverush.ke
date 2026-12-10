@@ -88,15 +88,24 @@ export async function addStudent(
   await expect(page.getByText(/Invite sent/)).toBeVisible();
 }
 
-/** Owner: the bank, sent for DriveRush's check. */
+/**
+ * Owner: the bank, sent for DriveRush's check: searched in Paystack's list,
+ * the number pasted with spaces, then checked on the summary before it goes.
+ */
 export async function sendBank(page: Page, base: string, accountName: string) {
   await page.goto(`${base}/passes/bank`);
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Bank").click();
+  await dialog.getByRole("combobox", { name: "Bank" }).click();
+  await page.getByPlaceholder("Search banks").fill("Equ");
   await page.getByRole("option", { name: "Equity Bank" }).click();
-  await dialog.getByLabel("Account number").fill("0123454321");
+  await dialog.getByLabel("Account number").fill("0123 4543 21");
   await dialog.getByLabel("Account name").fill(accountName);
-  await dialog.getByRole("button", { name: "Send to DriveRush" }).click();
+  await dialog.getByRole("button", { name: "Continue" }).click();
+  await expect(dialog.getByText("0123 4543 21")).toBeVisible();
+  await expect(
+    dialog.getByText("Check it against your bank letter", { exact: true }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: /^Send/ }).click();
   await expect(page.getByText(/Bank sent to DriveRush/)).toBeVisible();
 }
 

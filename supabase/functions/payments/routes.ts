@@ -19,6 +19,7 @@ import {
   createRefund,
   createSubaccount,
   deactivateSubaccount,
+  fetchSubaccount,
   initializeTransaction,
   paystackBase,
   type PaystackConfig,
@@ -26,6 +27,7 @@ import {
   verifyTransaction,
 } from "../_shared/paystack/client.ts";
 import {
+  bankStatus,
   type Caller,
   type ChangeDeps,
   checkout,
@@ -188,6 +190,7 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
       paystack: {
         initialize: (input) => initializeTransaction(paystack, input),
         createSubaccount: (input) => createSubaccount(paystack, input),
+        fetchSubaccount: (code) => fetchSubaccount(paystack, code),
         deactivate: (code) => deactivateSubaccount(paystack, code),
         refund: (reference) => createRefund(paystack, reference),
       },
@@ -259,6 +262,18 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
               p_payment_id: paymentId,
             }),
           ),
+        bankCodeOf: async (schoolId, which) => {
+          const row = orRefused(
+            await them
+              .from("school_payment_settings")
+              .select("paystack_subaccount_code, pending_subaccount_code")
+              .eq("school_id", schoolId)
+              .maybeSingle(),
+          );
+          return which === "live"
+            ? (row?.paystack_subaccount_code ?? null)
+            : (row?.pending_subaccount_code ?? null);
+        },
       },
       service: {
         banks: async () => {
@@ -267,6 +282,38 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
             .select("code, name");
           if (error) throw new Error(`paystack_banks: ${error.message}`);
           return data ?? [];
+        },
+        schoolContact: async (schoolId) => {
+          const [school, profile, owner] = await Promise.all([
+            db.from("schools").select("name").eq("id", schoolId).single(),
+            db
+              .from("school_profiles")
+              .select("phone, email")
+              .eq("school_id", schoolId)
+              .maybeSingle(),
+            db
+              .from("school_members")
+              .select("user_id")
+              .eq("school_id", schoolId)
+              .eq("role", "owner")
+              .order("created_at")
+              .limit(1)
+              .maybeSingle(),
+          ]);
+          if (school.error) throw new Error(`schools: ${school.error.message}`);
+          const person = owner.data
+            ? await db
+                .from("profiles")
+                .select("full_name, email")
+                .eq("id", owner.data.user_id)
+                .maybeSingle()
+            : null;
+          return {
+            schoolName: school.data.name,
+            email: person?.data?.email ?? profile.data?.email ?? null,
+            name: person?.data?.full_name ?? null,
+            phone: profile.data?.phone?.replace(/\s/g, "") ?? null,
+          };
         },
         subaccountOf: async (schoolId) => {
           const { data, error } = await db
@@ -364,6 +411,7 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
         requestBank: (request) => requestBank(caller, request, deps),
         setBank: (request) => setBank(caller, request, deps),
         reviewBank: (request) => reviewBank(request, deps),
+        bankStatus: (request) => bankStatus(caller, request, deps),
         refund: (request) => refund(request, deps),
       };
     },

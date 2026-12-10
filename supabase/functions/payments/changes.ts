@@ -15,6 +15,8 @@ import type {
   BankRequest,
   BankReview,
   BankSet,
+  BankStatusRequest,
+  BankStatusResult,
   ChangeRefusal,
   ChangeResult,
   CheckoutRequest,
@@ -25,6 +27,8 @@ import type { Json } from "../_shared/database.types.ts";
 import type {
   InitializeInput,
   KenyanBank,
+  SubaccountInput,
+  SubaccountState,
 } from "../_shared/paystack/client.ts";
 import { PaystackError } from "../_shared/paystack/client.ts";
 
@@ -35,8 +39,17 @@ export class Refused extends Error {
   }
 }
 
-/** Who called, from their verified session. */
+/** Who called, from their verified session (`role`: the `user_role` claim). */
 export type Caller = { userId: string; role: string };
+
+/**
+ * The token's platform roles (`custom_access_token_hook`): routing only, as
+ * on the site (`app/database/auth/roles.ts`); the database checks
+ * `user_roles` itself.
+ */
+const isSu = (caller: Caller) => caller.role === "driverush_su";
+const isStaff = (caller: Caller) =>
+  caller.role === "driverush_su" || caller.role === "driverush_admin";
 
 export type StartedCheckout = {
   payment_id: string;
@@ -48,6 +61,13 @@ export type StartedCheckout = {
   checkout_url: string | null;
 };
 
+export type SchoolContact = {
+  schoolName: string;
+  email: string | null;
+  name: string | null;
+  phone: string | null;
+};
+
 export type ChangeDeps = {
   /** The site's address (SITE_URL), for Paystack's way back. */
   siteUrl: string;
@@ -55,11 +75,10 @@ export type ChangeDeps = {
     initialize: (
       input: InitializeInput,
     ) => Promise<{ authorization_url: string }>;
-    createSubaccount: (input: {
-      businessName: string;
-      bankCode: string;
-      accountNumber: string;
-    }) => Promise<{ subaccount_code: string }>;
+    createSubaccount: (
+      input: SubaccountInput,
+    ) => Promise<{ subaccount_code: string }>;
+    fetchSubaccount: (code: string) => Promise<SubaccountState>;
     deactivate: (code: string) => Promise<unknown>;
     refund: (reference: string) => Promise<unknown>;
   };
@@ -77,10 +96,17 @@ export type ChangeDeps = {
     }) => Promise<string | null>;
     reviewBank: (input: BankReview) => Promise<string | null>;
     refundReference: (paymentId: string) => Promise<string | null>;
+    /** The school's live or waiting subaccount code (RLS: owner or staff). */
+    bankCodeOf: (
+      schoolId: string,
+      which: "live" | "pending",
+    ) => Promise<string | null>;
   };
   /** With the service role: what no client may do. */
   service: {
     banks: () => Promise<KenyanBank[]>;
+    /** The school's name and its owner's contact, for Paystack's dashboard. */
+    schoolContact: (schoolId: string) => Promise<SchoolContact>;
     subaccountOf: (schoolId: string) => Promise<string | null>;
     shareOf: (reference: string) => Promise<number>;
     recordCheckoutUrl: (reference: string, url: string) => Promise<void>;
@@ -235,28 +261,45 @@ export function checkout(
   });
 }
 
-/** A new subaccount for the bank, or Paystack's refusal. */
+/**
+ * A new subaccount for the bank, or a refusal: a bank not on Paystack's
+ * list (the picker offers only those) is refused before Paystack is asked.
+ * Paystack's dashboard shows it under the school's name, with its owner's
+ * contact and our ids, for whoever verifies it there.
+ */
 async function subaccountFor(
-  bank: { accountName: string; bankCode: string; accountNumber: string },
+  bank: { schoolId: string; bankCode: string; accountNumber: string },
+  source: "bank-request" | "bank-set",
+  caller: Caller,
   deps: ChangeDeps,
 ): Promise<
   | { ok: true; code: string; label: string }
   | { ok: false; refusal: ChangeRefusal }
 > {
+  const banks = await deps.service.banks();
+  if (!banks.some((b) => b.code === bank.bankCode)) {
+    return { ok: false, refusal: { message: "unknown_bank" } };
+  }
+  const contact = await deps.service.schoolContact(bank.schoolId);
   try {
     const made = await deps.paystack.createSubaccount({
-      businessName: bank.accountName,
+      businessName: contact.schoolName,
       bankCode: bank.bankCode,
       accountNumber: bank.accountNumber,
+      description: "DriveRush school pass payouts",
+      contactEmail: contact.email,
+      contactName: contact.name,
+      contactPhone: contact.phone,
+      metadata: {
+        school_id: bank.schoolId,
+        sent_by: caller.userId,
+        source,
+      },
     });
     return {
       ok: true,
       code: made.subaccount_code,
-      label: bankLabel(
-        await deps.service.banks(),
-        bank.bankCode,
-        bank.accountNumber,
-      ),
+      label: bankLabel(banks, bank.bankCode, bank.accountNumber),
     };
   } catch (error) {
     return { ok: false, refusal: paystackRefusal(error) };
@@ -280,7 +323,7 @@ export function requestBank(
     if (await deps.asCaller.bankWaiting(request.schoolId)) {
       return refused({ message: "bank_waiting" });
     }
-    const made = await subaccountFor(request, deps);
+    const made = await subaccountFor(request, "bank-request", caller, deps);
     if (!made.ok) return refused(made.refusal);
     let replaced: string | null;
     try {
@@ -310,9 +353,8 @@ export function setBank(
   deps: ChangeDeps,
 ): Promise<ChangeResult> {
   return refusalsAnswered(async () => {
-    if (caller.role !== "su")
-      return refused({ message: "forbidden", code: "42501" });
-    const made = await subaccountFor(request, deps);
+    if (!isSu(caller)) return refused({ message: "forbidden", code: "42501" });
+    const made = await subaccountFor(request, "bank-set", caller, deps);
     if (!made.ok) return refused(made.refusal);
     let replaced: string | null;
     try {
@@ -340,6 +382,54 @@ export function reviewBank(
   return refusalsAnswered(async () => {
     await switchOff(deps, await deps.asCaller.reviewBank(request));
     return done();
+  });
+}
+
+/** A demo school's made-up code: Paystack has never heard of it. */
+const DEMO_STATE: Omit<BankStatusResult & { ok: true }, "ok"> = {
+  bankName: "Demo bank",
+  accountLast4: "4321",
+  accountName: null,
+  isVerified: false,
+  active: true,
+};
+
+/**
+ * Staff: what Paystack holds for a school's live or waiting bank, for the
+ * console's check (warn, never block: owner, 2026-12-10). Only the last
+ * four digits leave the function. A demo code answers a fixed state.
+ */
+export function bankStatus(
+  caller: Caller,
+  request: BankStatusRequest,
+  deps: ChangeDeps,
+): Promise<BankStatusResult> {
+  return refusalsAnswered(async () => {
+    if (!isStaff(caller)) {
+      return refused({ message: "forbidden", code: "42501" });
+    }
+    const code = await deps.asCaller.bankCodeOf(
+      request.schoolId,
+      request.which,
+    );
+    if (!code) return refused({ message: "not_found" });
+    if (code.startsWith("ACCT_demo_"))
+      return { ok: true as const, ...DEMO_STATE };
+    try {
+      const state = await deps.paystack.fetchSubaccount(code);
+      return {
+        ok: true as const,
+        bankName: state.settlement_bank ?? null,
+        accountLast4: state.account_number
+          ? state.account_number.slice(-4)
+          : null,
+        accountName: state.account_name?.trim() || null,
+        isVerified: state.is_verified === true,
+        active: state.active !== false,
+      };
+    } catch (error) {
+      return refused(paystackRefusal(error));
+    }
   });
 }
 

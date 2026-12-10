@@ -12,6 +12,7 @@ export const InputField = fields.InputField;
 export const TextareaField = fields.TextareaField;
 export const SelectField = fields.SelectField;
 export const SearchableSelectField = fields.SearchableSelectField;
+export const AsyncSearchableSelectField = fields.AsyncSearchableSelectField;
 export const CheckboxField = fields.CheckboxField;
 export const CheckboxGroupField = fields.CheckboxGroupField;
 export const SwitchField = fields.SwitchField;

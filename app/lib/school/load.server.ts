@@ -14,7 +14,6 @@
  * Their read-only look inside is in the console (`school-inside.tsx`).
  */
 import { listSchoolDeals } from "~/database/billing/deals";
-import { listPaystackBanks } from "~/database/billing/paystack-changes";
 import {
   type Earnings,
   getSchoolEarnings,
@@ -50,7 +49,7 @@ export async function loadSchool(
   // alongside the dashboard instead of after it, and earnings start with
   // them but are not waited for (streamed). Their errors are held until the
   // caller is known to belong (a stranger gets "not a member", not an
-  // error), and the profile and bank list are dropped for anyone who does
+  // error), and the profile is dropped for anyone who does
   // not manage the school.
   // From the start of last month: the two months' totals are whole however
   // many paid (and the latest 50 come too, for the list).
@@ -62,19 +61,17 @@ export async function loadSchool(
     ),
   );
   const classRead = stream(getClassOverview(supabase, schoolId));
-  const [dashboard, profileRead, passInfoRead, dealsRead, bankList] =
-    await Promise.all([
-      getSchoolDashboard(supabase, {
-        schoolId,
-        userId: caller.userId,
-        role: caller.role,
-      }),
-      stream(getSchoolProfile(supabase, schoolId)),
-      stream(getSchoolPassInfo(supabase, schoolId)),
-      // The school's deals with DriveRush (owner, 2026-12-03): a few rows.
-      stream(listSchoolDeals(supabase, schoolId)),
-      listPaystackBanks(supabase),
-    ]);
+  const [dashboard, profileRead, passInfoRead, dealsRead] = await Promise.all([
+    getSchoolDashboard(supabase, {
+      schoolId,
+      userId: caller.userId,
+      role: caller.role,
+    }),
+    stream(getSchoolProfile(supabase, schoolId)),
+    stream(getSchoolPassInfo(supabase, schoolId)),
+    // The school's deals with DriveRush (owner, 2026-12-03): a few rows.
+    stream(listSchoolDeals(supabase, schoolId)),
+  ]);
   if (!dashboard) return { state: "not-member" as const };
   const { role, ...school } = dashboard;
   if (role === "staff" && !asStaff) {
@@ -93,7 +90,6 @@ export async function loadSchool(
   const deals = unwrap(dealsRead);
   const earnings: Promise<Earnings> = earningsRead.then(unwrap);
   const classOverview: Promise<ClassOverview> = classRead.then(unwrap);
-  const banks = canManage ? bankList : [];
   // Logos are shown from Storage by their public URL.
   const base = getServerEnv().SUPABASE_URL;
   const logoUrl = (ref: unknown) => {
@@ -110,7 +106,6 @@ export async function loadSchool(
     deals,
     earnings,
     classOverview,
-    banks,
     logos: {
       logo: logoUrl(profile?.logo),
       logo_mono: logoUrl(profile?.logo_mono),

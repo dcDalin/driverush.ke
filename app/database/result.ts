@@ -103,6 +103,8 @@ const REASONS: Record<string, string> = {
     "That is a lot of payments started in an hour. Wait a while, then try again.",
   bank_waiting:
     "Your bank is waiting for DriveRush's check. To change it, wait an hour or ask DriveRush.",
+  unknown_bank:
+    "Pick your bank from the list. If it is not there, call DriveRush.",
   // Promotions (promos/functions/promos.sql).
   livery_cap:
     "5 exclusive liveries are live then already. Switch one off or archive it first.",

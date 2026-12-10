@@ -513,10 +513,16 @@ it.
 
 **A checkout, bank or refund says "Something went wrong" or "Paystack did
 not answer".** The site asks the `payments` function (`/checkout`,
-`/bank-request`, `/bank-set`, `/bank-review`, `/refund`) with the person's
-session; its logs say what Paystack answered. A bank form with no banks to
-pick: `public.paystack_banks` is empty until the daily job has run once
+`/bank-request`, `/bank-set`, `/bank-review`, `/bank-status`, `/refund`)
+with the person's session; its logs say what Paystack answered. A bank
+picker that finds nothing, or "Pick your bank from the list":
+`public.paystack_banks` is empty until the daily job has run once
 (`select private.kick_payment_jobs('daily')` fills it).
+
+**A school's first payout never arrives.** Paystack holds a new
+subaccount's first payout until someone presses Verify on its dashboard
+(Subaccounts). The console's Payments tab shows "not verified at Paystack
+yet" with the link.
 
 **`db:diff:check` reports changes, or `db:types:check` fails.**
 A migration or the types are behind the schema files: run the loop in

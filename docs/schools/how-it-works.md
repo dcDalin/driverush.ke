@@ -282,13 +282,17 @@ the one step missing.
 The order is bank first, then price:
 
 1. **The owner sends the bank** from `/school/:schoolId/passes/bank`
-   (`app/routes/school/pass-bank.tsx`, `request-bank`, `RequestBankSchema`).
+   (`app/routes/school/pass-bank.tsx`, `request-bank`, `RequestBankSchema`):
+   the bank searched in Paystack's list (`/api/paystack-banks`), then the
+   whole account shown back to check before it is sent.
    `schoolAction` checks the caller owns the school (`canManageSchool`) and
    hands the bank to Supabase (`sendSchoolBank`,
    `app/database/billing/paystack-changes.ts`): the Edge Function `payments`
    (`/bank-request`, `supabase/functions/payments/changes.ts`, owner
    2026-12-09) checks the owner again as the caller, refuses a second bank
-   while one waits, makes the Paystack subaccount, labels it from
+   while one waits and a bank code not in `public.paystack_banks`, makes
+   the Paystack subaccount under the school's name with its owner as the
+   contact, labels it from
    `public.paystack_banks` and records it with the service role through
    `school_request_bank`
    (`supabase/schemas/billing/functions/school_passes.sql`), which checks

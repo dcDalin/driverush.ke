@@ -260,16 +260,41 @@ const subaccountData = z.object({
   settlement_bank: z.string(),
 });
 
+/** Who Paystack's dashboard shows for a school's subaccount. */
+export type SubaccountInput = {
+  /** The school's name (never the account holder's). */
+  businessName: string;
+  bankCode: string;
+  accountNumber: string;
+  description: string;
+  contactEmail?: string | null;
+  contactName?: string | null;
+  contactPhone?: string | null;
+  /** Ours, for finding the school again (`school_id`, who sent it). */
+  metadata: Record<string, string>;
+};
+
 /**
  * A school's subaccount. `percentage_charge` is 0 because every school pass
  * sends DriveRush's cut as an exact `transaction_charge`, which overrides it:
  * the percentage lives in the school's deal, so a new deal needs no change
- * at Paystack, and the self-enrolment fee rides on the same charge.
+ * at Paystack, and the self-enrolment fee rides on the same charge. The
+ * school's name and its owner's contact make it readable on Paystack's
+ * dashboard, where someone verifies it before its first payout.
  */
 export function createSubaccount(
   config: PaystackConfig,
-  input: { businessName: string; bankCode: string; accountNumber: string },
+  input: SubaccountInput,
 ) {
+  const contact = {
+    ...(input.contactEmail
+      ? { primary_contact_email: input.contactEmail }
+      : {}),
+    ...(input.contactName ? { primary_contact_name: input.contactName } : {}),
+    ...(input.contactPhone
+      ? { primary_contact_phone: input.contactPhone }
+      : {}),
+  };
   return call(config, "/subaccount", subaccountData, {
     method: "POST",
     body: {
@@ -277,8 +302,40 @@ export function createSubaccount(
       settlement_bank: input.bankCode,
       account_number: input.accountNumber,
       percentage_charge: 0,
+      description: input.description,
+      ...contact,
+      metadata: JSON.stringify(input.metadata),
     },
   });
+}
+
+const subaccountState = z.object({
+  subaccount_code: z.string(),
+  business_name: z.string(),
+  /** The bank's name (Paystack answers the name, not the code). */
+  settlement_bank: z.string().nullable().optional(),
+  account_number: z.string().nullable().optional(),
+  /** Kenya cannot resolve accounts, so this may be empty. */
+  account_name: z.string().nullable().optional(),
+  is_verified: z.boolean().nullable().optional(),
+  active: z.boolean().nullable().optional(),
+});
+export type SubaccountState = z.infer<typeof subaccountState>;
+
+/**
+ * What Paystack holds for a subaccount: its bank, account and whether
+ * someone has verified it on Paystack's dashboard (a new subaccount's
+ * first payout waits for that, and no API can do it).
+ */
+export function fetchSubaccount(
+  config: PaystackConfig,
+  subaccountCode: string,
+) {
+  return call(
+    config,
+    `/subaccount/${encodeURIComponent(subaccountCode)}`,
+    subaccountState,
+  );
 }
 
 /**

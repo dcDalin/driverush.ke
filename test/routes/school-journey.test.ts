@@ -43,6 +43,7 @@ import {
 
 const realFetch = globalThis.fetch;
 const switchedOff: string[] = [];
+const subaccountsSent: Array<Record<string, string>> = [];
 let made = 0;
 
 function json(body: unknown, status = 200) {
@@ -74,6 +75,7 @@ beforeAll(() => {
       if (url.endsWith("/subaccount") && init?.method === "POST") {
         made += 1;
         const body = JSON.parse(String(init.body)) as Record<string, string>;
+        subaccountsSent.push(body);
         return json({
           status: true,
           message: "Subaccount created",
@@ -283,14 +285,36 @@ describe("a school end to end", () => {
     expect(refused.status).toBe(403);
   });
 
+  it("a bank not on Paystack's list is refused before Paystack is asked", async () => {
+    const before = made;
+    const refused = await asSchool(ownerCookie, {
+      intent: "request-bank",
+      bankCode: "999",
+      accountNumber: "0123456789",
+      accountName: "Journey Driving School Ltd",
+    });
+    expect(refused.status).toBe(400);
+    expect(made).toBe(before);
+  });
+
   it("the owner sends the bank; it waits, and staff are told", async () => {
     const asked = await asSchool(ownerCookie, {
       intent: "request-bank",
       bankCode: "68",
-      accountNumber: "0123456789",
+      // As pasted from a bank letter: the spaces and dash are dropped.
+      accountNumber: "0123 4567-89",
       accountName: "Journey Driving School Ltd",
     });
     expect(asked.data.ok).toBe(true);
+    // Paystack's dashboard shows the school, its owner and our ids.
+    const sentToPaystack = subaccountsSent.at(-1)!;
+    expect(sentToPaystack.business_name).toBe("Journey Driving School");
+    expect(sentToPaystack.account_number).toBe("0123456789");
+    expect(sentToPaystack.primary_contact_email).toBe(owner.email);
+    expect(JSON.parse(sentToPaystack.metadata!)).toMatchObject({
+      school_id: schoolId,
+      source: "bank-request",
+    });
     const loaded = (await loadSchool(ownerCookie)).data;
     const info = loaded.passInfo;
     expect(info.ready).toBe(false);

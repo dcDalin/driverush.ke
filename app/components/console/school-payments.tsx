@@ -15,6 +15,7 @@
 import { Link } from "react-router";
 
 import { kes } from "~/components/account/pass-offers";
+import { PaystackBankBadge } from "~/components/console/paystack-bank-state";
 import { DealFacts, DealHistory } from "~/components/school/deal";
 import { StreamedEarnings } from "~/components/school/pass-panel";
 import {
@@ -115,6 +116,14 @@ export function SchoolPaymentsBlock({
                 ? `${payments.bank_label}${payments.account_name ? ` (${payments.account_name})` : ""}`
                 : "No bank yet"}
             </dd>
+            {payments?.bank_label ? (
+              <>
+                <dt className="text-ink-3">At Paystack</dt>
+                <dd className="m-0">
+                  <PaystackBankBadge schoolId={schoolId} which="live" />
+                </dd>
+              </>
+            ) : null}
           </dl>
           {/* No empty row (and its gap) when there is nothing to press. */}
           <div className="flex flex-wrap gap-2 empty:hidden">
@@ -251,7 +260,8 @@ function BankReview({
         </CardTitle>
         <CardDescription>
           Call the school and check this against their bank letter before
-          approving: Paystack cannot check a Kenyan account number.
+          approving: Paystack cannot check a Kenyan account number. Approving
+          shows what Paystack has.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

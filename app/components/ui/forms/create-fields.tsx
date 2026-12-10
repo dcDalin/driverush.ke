@@ -15,6 +15,10 @@ import {
   type UseFormReturn,
 } from "react-hook-form";
 
+import {
+  AsyncSearchableDropdown,
+  type SearchableItem,
+} from "~/components/ui/async-searchable-dropdown";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Input } from "~/components/ui/input";
 import {
@@ -84,6 +88,21 @@ export type SearchableSelectFieldProps = BaseFieldProps & {
   notFoundPlaceholder?: string;
   /** Makes the field optional: the list's first row, which empties it. */
   clearLabel?: string;
+};
+
+export type AsyncSearchableSelectFieldProps = BaseFieldProps & {
+  /** The resource route that answers `?q=` with a `SearchAnswer`. */
+  href: string;
+  /** Names the field's fetcher (one per dropdown on a page). */
+  fetcherKey: string;
+  /** 0: the list loads as it opens, before anything is typed. */
+  minLength?: number;
+  placeholder?: string;
+  searchPlaceholder?: string;
+  hintPlaceholder?: string;
+  notFoundPlaceholder?: string;
+  /** Tells the form what was picked (its name, for a summary). */
+  onPicked?: (item: SearchableItem) => void;
 };
 
 export type CheckboxGroupFieldProps = BaseFieldProps & {
@@ -311,6 +330,76 @@ export function createFormFields(useFormCtx: FormContextHook, prefix: string) {
   }
   SearchableSelectField.displayName = `${prefix}SearchableSelectField`;
 
+  /**
+   * A select whose options the server finds as they type
+   * (`ui/async-searchable-dropdown`: a keyed fetcher, debounced), for a list
+   * that is not on the page (Paystack's banks). The value posts in a hidden
+   * input; the chosen item's name is kept for the trigger.
+   */
+  function AsyncSearchableSelectField({
+    name,
+    label,
+    description,
+    className,
+    disabled,
+    href,
+    fetcherKey,
+    minLength,
+    placeholder,
+    searchPlaceholder,
+    hintPlaceholder,
+    notFoundPlaceholder,
+    onPicked,
+  }: AsyncSearchableSelectFieldProps) {
+    const { control, error, id, footerId } = useFieldState(name);
+    const [picked, setPicked] = React.useState<SearchableItem | null>(null);
+    return (
+      <Controller
+        name={name}
+        control={control}
+        render={({ field }) => {
+          const value = (field.value as string | undefined) ?? "";
+          const selected = picked && picked.value === value ? picked : null;
+          return (
+            <div className={cn("flex flex-col gap-1.5", className)}>
+              <Label htmlFor={id}>{label}</Label>
+              <input type="hidden" name={name} value={value} />
+              <AsyncSearchableDropdown
+                ref={field.ref}
+                id={id}
+                label={typeof label === "string" ? label : name}
+                plain
+                href={href}
+                fetcherKey={fetcherKey}
+                minLength={minLength}
+                selected={selected}
+                onSelect={(item) => {
+                  setPicked(item);
+                  field.onChange(item.value);
+                  onPicked?.(item);
+                }}
+                onBlur={field.onBlur}
+                selectPlaceholder={placeholder}
+                searchPlaceholder={searchPlaceholder}
+                hintPlaceholder={hintPlaceholder}
+                notFoundPlaceholder={notFoundPlaceholder}
+                disabled={disabled}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={described(error, description, footerId)}
+              />
+              <FieldFooter
+                error={error}
+                description={description}
+                id={footerId}
+              />
+            </div>
+          );
+        }}
+      />
+    );
+  }
+  AsyncSearchableSelectField.displayName = `${prefix}AsyncSearchableSelectField`;
+
   /** A yes/no as a checkbox, with the label beside it. */
   function CheckboxField({
     name,
@@ -521,6 +610,7 @@ export function createFormFields(useFormCtx: FormContextHook, prefix: string) {
     TextareaField,
     SelectField,
     SearchableSelectField,
+    AsyncSearchableSelectField,
     CheckboxField,
     CheckboxGroupField,
     SwitchField,

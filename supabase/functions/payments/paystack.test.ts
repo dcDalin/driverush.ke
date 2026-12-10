@@ -1,6 +1,9 @@
 import { assertEquals } from "@std/assert";
 
 import {
+  createSubaccount,
+  fetchSubaccount,
+  listKenyanBanks,
   PAYSTACK_API,
   paystackBase,
   refundProcessed,
@@ -66,13 +69,16 @@ Deno.test("a stand-in Paystack only on this computer", () => {
 
 function answering(...bodies: unknown[]) {
   const asked: string[] = [];
-  const fetch = (input: RequestInfo | URL) => {
+  const sent: unknown[] = [];
+  const fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     asked.push(String(input));
+    if (typeof init?.body === "string") sent.push(JSON.parse(init.body));
     const body = bodies[Math.min(asked.length - 1, bodies.length - 1)];
     return Promise.resolve(new Response(JSON.stringify(body)));
   };
   return {
     asked,
+    sent,
     config: { secretKey: SECRET, base: "http://127.0.0.1:1", fetch },
   };
 }
@@ -130,3 +136,81 @@ Deno.test(
     assertEquals(await refundProcessed(other.config, "dr_1"), false);
   },
 );
+
+Deno.test(
+  "banks: Kenya's active banks by name, mobile money left out",
+  async () => {
+    const { asked, config } = answering({
+      status: true,
+      message: "Banks retrieved",
+      data: [
+        { name: "KCB Bank", code: "01", type: "kepss", active: true },
+        { name: "M-PESA", code: "MPESA", type: "mobile_money", active: true },
+        { name: "Old Bank", code: "99", type: "kepss", active: false },
+        { name: "Equity Bank", code: "68", type: "kepss" },
+      ],
+    });
+    assertEquals(await listKenyanBanks(config), [
+      { name: "Equity Bank", code: "68" },
+      { name: "KCB Bank", code: "01" },
+    ]);
+    assertEquals(asked, ["http://127.0.0.1:1/bank?country=kenya&currency=KES"]);
+  },
+);
+
+Deno.test(
+  "subaccount: the school's name, its contact and our ids go to Paystack",
+  async () => {
+    const { sent, config } = answering({
+      status: true,
+      message: "Subaccount created",
+      data: {
+        subaccount_code: "ACCT_x",
+        business_name: "Heltz Driving School",
+        account_number: "0123456789",
+        settlement_bank: "Equity Bank Kenya Ltd",
+      },
+    });
+    await createSubaccount(config, {
+      businessName: "Heltz Driving School",
+      bankCode: "68",
+      accountNumber: "0123456789",
+      description: "DriveRush school pass payouts",
+      contactEmail: "owner@heltz.test",
+      contactName: null,
+      contactPhone: "+254700000000",
+      metadata: { school_id: "s1" },
+    });
+    assertEquals(sent, [
+      {
+        business_name: "Heltz Driving School",
+        settlement_bank: "68",
+        account_number: "0123456789",
+        percentage_charge: 0,
+        description: "DriveRush school pass payouts",
+        primary_contact_email: "owner@heltz.test",
+        primary_contact_phone: "+254700000000",
+        metadata: '{"school_id":"s1"}',
+      },
+    ]);
+  },
+);
+
+Deno.test("subaccount: what Paystack holds, verified or not", async () => {
+  const { asked, config } = answering({
+    status: true,
+    message: "Subaccount retrieved",
+    data: {
+      subaccount_code: "ACCT_x",
+      business_name: "Heltz Driving School",
+      settlement_bank: "Equity Bank Kenya Ltd",
+      account_number: "0123456789",
+      account_name: null,
+      is_verified: false,
+      active: true,
+    },
+  });
+  const state = await fetchSubaccount(config, "ACCT_x");
+  assertEquals([state.is_verified, state.account_name], [false, null]);
+  assertEquals(asked, ["http://127.0.0.1:1/subaccount/ACCT_x"]);
+});

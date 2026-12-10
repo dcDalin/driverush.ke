@@ -61,8 +61,12 @@ export type AsyncSearchableDropdownProps = {
   onSelect: (item: SearchableItem) => void;
   /** The chosen item, drawn in the trigger. */
   selected?: SearchableItem | null;
-  /** The trigger's name for screen readers. */
+  /** The trigger's id, for its `<Label htmlFor>` (a form field). */
+  id?: string;
+  /** The trigger's name for screen readers, when no label points at it. */
   label: string;
+  /** Leave out the items' pictures (a bank has none). */
+  plain?: boolean;
   minLength?: number;
   debounceMs?: number;
   selectPlaceholder?: string;
@@ -73,24 +77,36 @@ export type AsyncSearchableDropdownProps = {
   disabled?: boolean;
   size?: ControlSizeName;
   className?: string;
-};
+} & Pick<
+  React.ComponentProps<"button">,
+  "aria-invalid" | "aria-describedby" | "onBlur"
+>;
 
-export function AsyncSearchableDropdown({
-  href,
-  fetcherKey,
-  onSelect,
-  selected,
-  label,
-  minLength = 2,
-  debounceMs = 250,
-  selectPlaceholder = "Pick one",
-  searchPlaceholder = "Search",
-  hintPlaceholder,
-  notFoundPlaceholder = "Nothing found.",
-  disabled,
-  size: ownSize,
-  className,
-}: AsyncSearchableDropdownProps) {
+export const AsyncSearchableDropdown = React.forwardRef<
+  HTMLButtonElement,
+  AsyncSearchableDropdownProps
+>(function AsyncSearchableDropdown(
+  {
+    href,
+    fetcherKey,
+    onSelect,
+    selected,
+    id,
+    label,
+    plain,
+    minLength = 2,
+    debounceMs = 250,
+    selectPlaceholder = "Pick one",
+    searchPlaceholder = "Search",
+    hintPlaceholder,
+    notFoundPlaceholder = "Nothing found.",
+    disabled,
+    size: ownSize,
+    className,
+    ...aria
+  },
+  ref,
+) {
   const size = useControlSize(ownSize);
   const listId = React.useId();
   const [open, setOpen] = React.useState(false);
@@ -126,20 +142,23 @@ export function AsyncSearchableDropdown({
     <Popover open={open} onOpenChange={(next) => !disabled && setOpen(next)}>
       <PopoverTrigger asChild>
         <button
+          ref={ref}
+          id={id}
           type="button"
           role="combobox"
           aria-expanded={open}
           aria-controls={listId}
-          aria-label={label}
+          aria-label={id ? undefined : label}
           disabled={disabled}
           data-size={size}
           className={cn(
             dropdownTriggerClass(size, Boolean(selected?.description)),
             className,
           )}
+          {...aria}
         >
           {selected ? (
-            <ItemFace item={selected} />
+            <ItemFace item={selected} plain={plain} />
           ) : (
             <span className="truncate font-normal text-ink-4">
               {selectPlaceholder}
@@ -193,7 +212,7 @@ export function AsyncSearchableDropdown({
                         setOpen(false);
                       }}
                     >
-                      <ItemFace item={item} />
+                      <ItemFace item={item} plain={plain} />
                       <Icon
                         icon={CheckIcon}
                         size={16}
@@ -214,7 +233,7 @@ export function AsyncSearchableDropdown({
       </PopoverContent>
     </Popover>
   );
-}
+});
 
 /**
  * The trigger drawn like the house Select (`ui/select`), as tall as its

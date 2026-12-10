@@ -117,16 +117,42 @@ export type CheckoutResult = z.infer<typeof CheckoutResult>;
 /** A Kenyan bank account, as the school's bank letter gives it. */
 const BankAccount = {
   bankCode: z.string().trim().min(1).max(20),
+  /** Spaces and dashes as typed or pasted are dropped. */
   accountNumber: z
     .string()
-    .trim()
-    .regex(/^[0-9]{6,20}$/),
+    .transform((raw) => raw.replace(/[\s-]/g, ""))
+    .pipe(z.string().regex(/^[0-9]{6,20}$/)),
   accountName: z.string().trim().min(2).max(100),
 };
 
 /** /bank-request (the school's owner): their bank, for DriveRush's check. */
 export const BankRequest = z.object({ schoolId: Id, ...BankAccount }).strict();
 export type BankRequest = z.infer<typeof BankRequest>;
+
+/** /bank-status (DriveRush staff): what Paystack holds for a school's bank. */
+export const BankStatusRequest = z
+  .object({ schoolId: Id, which: z.enum(["live", "pending"]) })
+  .strict();
+export type BankStatusRequest = z.infer<typeof BankStatusRequest>;
+
+/**
+ * Paystack's side of a school's bank: its bank's name, the last four
+ * digits, the name on the account if Paystack has one (Kenya often has
+ * none), and whether someone verified it on Paystack's dashboard (the
+ * first payout waits for that).
+ */
+export const BankStatusResult = z.discriminatedUnion("ok", [
+  z.object({
+    ok: z.literal(true),
+    bankName: z.string().nullable(),
+    accountLast4: z.string().max(4).nullable(),
+    accountName: z.string().nullable(),
+    isVerified: z.boolean(),
+    active: z.boolean(),
+  }),
+  z.object({ ok: z.literal(false), refusal: ChangeRefusal }),
+]);
+export type BankStatusResult = z.infer<typeof BankStatusResult>;
 
 /** /bank-set (DriveRush su): a school's bank and code, live at once. */
 export const BankSet = z

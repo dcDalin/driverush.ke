@@ -12,6 +12,8 @@ import {
   type BankRequest,
   type BankReview,
   type BankSet,
+  type BankStatusRequest,
+  BankStatusResult,
   type ChangeRefusal,
   ChangeResult,
   type CheckoutRequest,
@@ -111,6 +113,31 @@ export const decideSchoolBank = (
   input: BankReview,
 ) => change(supabase, "bank-review", input);
 
+/** What Paystack holds for a school's bank (staff), from `/bank-status`. */
+export type SchoolBankStatus = Omit<
+  Extract<BankStatusResult, { ok: true }>,
+  "ok"
+>;
+
+const NO_PAYSTACK = "Couldn't reach Paystack.";
+
+/**
+ * Staff: Paystack's side of a school's live or waiting bank (its bank, the
+ * last four digits, the account's name if Paystack has one, and whether
+ * someone verified it on Paystack's dashboard). A read, answered as a
+ * `Result` because Paystack may not answer.
+ */
+export async function getSchoolBankStatus(
+  supabase: TypedSupabaseClient,
+  input: BankStatusRequest,
+): Promise<Result<SchoolBankStatus>> {
+  const answer = await ask(supabase, "bank-status", input, BankStatusResult);
+  if (!answer) return fail(NO_PAYSTACK);
+  if (!answer.ok) return fail(said(answer.refusal, () => NO_PAYSTACK));
+  const { ok: _ok, ...status } = answer;
+  return ok(status);
+}
+
 /**
  * su refunds a settled payment of DriveRush's own pass at Paystack; the
  * pass ends and the books post it once Paystack confirms.
@@ -120,14 +147,20 @@ export const refundPayment = (
   paymentId: string,
 ) => change(supabase, "refund", { paymentId });
 
-/** Paystack's Kenyan banks, for the bank forms (refreshed daily in Supabase). */
-export async function listPaystackBanks(
+/**
+ * Paystack's Kenyan banks whose name holds `q` (all of them when empty),
+ * for the bank picker's search (`/api/paystack-banks`). The list is
+ * Paystack's own, refreshed daily in Supabase; a Kenyan bank has no
+ * branches at Paystack, its code alone names it.
+ */
+export async function searchPaystackBanks(
   supabase: TypedSupabaseClient,
+  q: string,
 ): Promise<Array<{ name: string; code: string }>> {
-  const { data, error } = await supabase
-    .from("paystack_banks")
-    .select("code, name")
-    .order("name");
+  let query = supabase.from("paystack_banks").select("code, name");
+  const term = q.replace(/[%_\\,()]/g, " ").trim();
+  if (term) query = query.ilike("name", `%${term}%`);
+  const { data, error } = await query.order("name").limit(100);
   if (error) throw error;
   return data;
 }

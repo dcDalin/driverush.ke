@@ -216,6 +216,7 @@ export function ModalForm({
   description,
   submit,
   size,
+  check,
   children,
 }: {
   /** What `useServerForm` returned (its types are the form's own). */
@@ -231,10 +232,28 @@ export function ModalForm({
   /** The submit button's words. */
   submit: string;
   size?: keyof typeof SIZE;
+  /**
+   * A check before it is sent (a bank account, which nothing else can
+   * check): the submit button reads "Continue", checks the fields, then
+   * shows `render()` in their place with Edit and `submit`. The fields stay
+   * mounted (hidden), so Edit finds them as they were.
+   */
+  check?: { render: () => React.ReactNode; continueLabel?: string };
   children: React.ReactNode;
 }) {
   const { methods, fetcher, formRef, busy } = form;
   const closing = useCloseWhenDone(fetcher, closeTo);
+  const [checking, setChecking] = React.useState(false);
+  const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    if (check && !checking) {
+      event.preventDefault();
+      void (methods.trigger() as Promise<boolean>).then((valid) => {
+        if (valid) setChecking(true);
+      });
+      return;
+    }
+    return methods.handleSubmit(event);
+  };
   return (
     <RouteModal
       closeTo={closeTo}
@@ -248,18 +267,36 @@ export function ModalForm({
           ref={formRef}
           method="post"
           action={here}
-          onSubmit={methods.handleSubmit}
+          onSubmit={onSubmit}
           noValidate
           className="contents"
         >
           <RouteModalHeader title={title} description={description} />
           <RouteModalBody className="flex flex-col gap-3 pt-4">
             <HoneypotInputs />
-            {children}
+            <div
+              className={cn("flex flex-col gap-3", checking && "hidden")}
+              aria-hidden={checking || undefined}
+            >
+              {children}
+            </div>
+            {check && checking ? check.render() : null}
           </RouteModalBody>
           <RouteModalFooter closeTo={closeTo} busy={busy}>
+            {check && checking ? (
+              <Button
+                type="button"
+                variant="paper"
+                disabled={busy}
+                onClick={() => setChecking(false)}
+              >
+                Edit
+              </Button>
+            ) : null}
             <Button type="submit" variant="rush" isLoading={busy}>
-              {submit}
+              {check && !checking
+                ? (check.continueLabel ?? "Continue")
+                : submit}
             </Button>
           </RouteModalFooter>
         </fetcher.Form>

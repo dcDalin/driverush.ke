@@ -4,8 +4,8 @@ description: "Send the bank account your share is paid to. DriveRush checks it w
 section: money
 order: 1
 role: owner
-updated: "2026-12-09"
-keywords: [bank, account, payout, paystack, bank details, change bank, approved, rejected, getting paid]
+updated: "2026-12-10"
+keywords: [bank, account, payout, paystack, bank details, change bank, approved, rejected, getting paid, branch, search bank]
 ---
 
 import { Note, Where } from "~/components/help/help-mdx";
@@ -14,16 +14,20 @@ Your students cannot pay you until your bank is approved. Have your **bank lette
 
 <Where path="Passes > Add your bank" />
 
-1. Pick the **Bank**.
-2. Type the **Account number**, digits only, as on the bank letter.
+1. Press **Bank** and type a few letters of your bank's name, like *equ* for Equity. Pick it from the list. There is no branch to choose: the bank and your account number are enough.
+2. Type the **Account number** as on the bank letter. Spaces and dashes are fine.
 3. Type the **Account name**, exactly as the bank has it.
-4. Press **Send to DriveRush**.
+4. Press **Continue**. You see the bank, the whole account number in groups of four and the name. Check every digit against your bank letter, then press **Send to DriveRush**. To fix something, press **Edit**.
+
+<Note title="Why check every digit">
+  Paystack cannot look up a Kenyan account number to confirm the name on it. One wrong digit would send your money to the wrong place, so the check is yours and ours.
+</Note>
 
 You see *Bank sent to DriveRush. We check it with you, then your learners can pay.* The card now says **DriveRush is checking**.
 
 ## The check
 
-DriveRush calls you to check the details against your bank letter. Then we either:
+DriveRush calls you to check the details against your bank letter, and confirms the account with Paystack before your first payout. Then we either:
 
 - **approve it**: you get the email *(your school) can take payments now* and the card says **getting paid**, or
 - **do not approve it**: you get *we could not approve that bank*, with our reason. Fix the details and send them again.
@@ -32,9 +36,11 @@ DriveRush calls you to check the details against your bank letter. Then we eithe
   Paystack keeps the account details. DriveRush keeps only the bank's name and the last four digits.
 </Note>
 
+If your bank is not in the list, call DriveRush. The list is Paystack's own.
+
 ## Change your bank
 
-Press **Change bank**, fill in the new one and press **Send the new bank**. It is checked the same way. **Until the new one is approved, the old bank keeps being paid.** Only one bank waits at a time: while one is being checked, the button is hidden.
+Press **Change bank**, fill in the new one, press **Continue**, check it and press **Send the new bank**. It is checked the same way. **Until the new one is approved, the old bank keeps being paid.** Only one bank waits at a time: while one is being checked, the button is hidden.
 
 ## Next
 

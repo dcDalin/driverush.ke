@@ -17,10 +17,13 @@
  *   POST /payments/bank-request the school owner's bank (BankRequest).
  *   POST /payments/bank-set     su sets a school's bank (BankSet).
  *   POST /payments/bank-review  staff decide on an owner's bank (BankReview).
+ *   POST /payments/bank-status  staff read what Paystack holds for a
+ *                               school's bank (BankStatusRequest).
  *   POST /payments/refund       su refunds a payment (RefundRequest).
- *                           These five run as the session that called them
- *                           (changes.ts) and answer CheckoutResult or
- *                           ChangeResult: done, or the refusal to say.
+ *                           These six run as the session that called them
+ *                           (changes.ts) and answer CheckoutResult,
+ *                           BankStatusResult or ChangeResult: done, or the
+ *                           refusal to say.
  *
  * `verify_jwt = false` (config.toml): pg_cron and Paystack carry no user
  * JWT, so each route's own gate is the gate.
@@ -31,6 +34,8 @@ import {
   BankRequest,
   BankReview,
   BankSet,
+  BankStatusRequest,
+  type BankStatusResult,
   type ChangeResult,
   CheckoutRequest,
   type CheckoutResult,
@@ -50,6 +55,7 @@ export type ChangeRoutes = {
   requestBank: (request: BankRequest) => Promise<ChangeResult>;
   setBank: (request: BankSet) => Promise<ChangeResult>;
   reviewBank: (request: BankReview) => Promise<ChangeResult>;
+  bankStatus: (request: BankStatusRequest) => Promise<BankStatusResult>;
   refund: (request: RefundRequest) => Promise<ChangeResult>;
 };
 
@@ -87,6 +93,10 @@ const CHANGES = {
     const parsed = BankReview.safeParse(body);
     return parsed.success ? routes.reviewBank(parsed.data) : null;
   },
+  "bank-status": (routes: ChangeRoutes, body: unknown) => {
+    const parsed = BankStatusRequest.safeParse(body);
+    return parsed.success ? routes.bankStatus(parsed.data) : null;
+  },
   refund: (routes: ChangeRoutes, body: unknown) => {
     const parsed = RefundRequest.safeParse(body);
     return parsed.success ? routes.refund(parsed.data) : null;
@@ -98,7 +108,13 @@ const isChange = (route: string): route is keyof typeof CHANGES =>
 
 const json = (
   status: number,
-  body: JobsResult | ConfirmResult | CheckoutResult | ChangeResult | Refusal,
+  body:
+    | JobsResult
+    | ConfirmResult
+    | CheckoutResult
+    | ChangeResult
+    | BankStatusResult
+    | Refusal,
 ) =>
   new Response(JSON.stringify(body), {
     status,

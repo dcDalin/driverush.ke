@@ -2,14 +2,16 @@
  * A small stand-in for Paystack, for the end-to-end tests (owner,
  * 2026-11-28: payments in e2e run against a local fake). The app is pointed
  * at it with `PAYSTACK_API_BASE` (honoured only for a loopback address,
- * `app/lib/payments/paystack.server.ts`). It speaks the few endpoints the
- * app calls, with Paystack's envelope (`{ status, message, data }`) and
- * subunits (KES x 100):
+ * `paystackBase` in `supabase/functions/_shared/paystack/client.ts`). It
+ * speaks the few endpoints the `payments` function calls, with Paystack's
+ * envelope (`{ status, message, data }`) and subunits (KES x 100):
  *
  *   POST /transaction/initialize      a checkout page here, at /checkout/:ref
  *   GET  /transaction/verify/:ref     how it ended
- *   GET  /bank                        Kenyan banks
- *   POST /subaccount, PUT /subaccount/:code
+ *   GET  /bank                        Kenyan banks and mobile money, `?type=`
+ *   POST /subaccount                  refuses a bank not on the list
+ *   GET  /subaccount/:code            unverified, no account name (Kenya)
+ *   PUT  /subaccount/:code            switched off
  *   POST /refund, GET /refund?transaction=<id>
  *   GET  /settlement, GET /settlement/:id/transactions
  *
@@ -23,6 +25,9 @@
  * at once and its `refund.processed` webhook sent. `POST /__test/payout`
  * settles everything paid and not yet paid out: DriveRush's share to the
  * main account, each school's share (less the fee) to its subaccount.
+ * `POST /__test/verify/:code` marks a subaccount verified, as pressing
+ * Verify on Paystack's dashboard does; `/__test/state` lists subaccounts
+ * with what was sent for each (contact, metadata).
  *
  * Run: `npx tsx e2e/support/fake-paystack.ts` (port FAKE_PAYSTACK_PORT,
  * 5751; the webhook at APP_WEBHOOK_URL). One runs on this computer, for
@@ -68,10 +73,47 @@ type Settlement = {
 };
 
 const transactions = new Map<string, Transaction>();
-const subaccounts = new Map<
-  string,
-  { code: string; active: boolean; business_name: string }
->();
+type Subaccount = {
+  code: string;
+  active: boolean;
+  verified: boolean;
+  business_name: string;
+  settlement_bank: string;
+  account_number: string;
+  sent: Record<string, unknown>;
+};
+const subaccounts = new Map<string, Subaccount>();
+
+/** Paystack's Kenyan list in miniature: two banks and M-PESA. */
+const BANKS = [
+  {
+    name: "Equity Bank",
+    slug: "equity-bank",
+    code: "68",
+    longcode: "",
+    type: "kepss",
+  },
+  {
+    name: "KCB Bank",
+    slug: "kcb-bank",
+    code: "01",
+    longcode: "",
+    type: "kepss",
+  },
+  {
+    name: "M-PESA",
+    slug: "mpesa",
+    code: "MPESA",
+    longcode: "",
+    type: "mobile_money",
+  },
+].map((b) => ({
+  ...b,
+  active: true,
+  is_deleted: false,
+  country: "Kenya",
+  currency: "KES",
+}));
 const settlements: Settlement[] = [];
 let nextId = 4_000_000;
 
@@ -219,10 +261,18 @@ const server = createServer(async (req, res) => {
     }
     return send(res, 200, { settlements: settlements.length });
   }
+  const verifying = path.match(/^\/__test\/verify\/(.+)$/);
+  if (verifying && method === "POST") {
+    const found = subaccounts.get(decodeURIComponent(verifying[1]!));
+    if (!found) return send(res, 404, { error: "no such subaccount" });
+    found.verified = true;
+    return send(res, 200, { verified: found.code });
+  }
   if (path === "/__test/state") {
     return send(res, 200, {
       transactions: [...transactions.values()],
       settlements,
+      subaccounts: [...subaccounts.values()],
     });
   }
 
@@ -283,18 +333,22 @@ const server = createServer(async (req, res) => {
       : bad(res, 400, "Transaction reference not found");
   }
   if (path === "/bank" && method === "GET") {
-    return ok(res, [
-      { name: "Equity Bank", code: "68", type: "kepss", active: true },
-      { name: "KCB Bank", code: "01", type: "kepss", active: true },
-    ]);
+    const type = url.searchParams.get("type");
+    return ok(res, type ? BANKS.filter((b) => b.type === type) : BANKS);
   }
   if (path === "/subaccount" && method === "POST") {
     const b = await bodyOf(req);
+    const bank = BANKS.find((x) => x.code === String(b.settlement_bank ?? ""));
+    if (!bank) return bad(res, 400, "Invalid bank code");
     const code = `ACCT_e2e${nextId++}`;
-    const sub = {
+    const sub: Subaccount = {
       code,
       active: true,
+      verified: false,
       business_name: String(b.business_name ?? "School"),
+      settlement_bank: bank.name,
+      account_number: String(b.account_number ?? ""),
+      sent: b,
     };
     subaccounts.set(code, sub);
     return ok(
@@ -302,13 +356,31 @@ const server = createServer(async (req, res) => {
       {
         subaccount_code: code,
         business_name: sub.business_name,
-        account_number: String(b.account_number ?? ""),
-        settlement_bank: String(b.settlement_bank ?? ""),
+        account_number: sub.account_number,
+        settlement_bank: sub.settlement_bank,
       },
       "Subaccount created",
     );
   }
   const sub = path.match(/^\/subaccount\/(.+)$/);
+  if (sub && method === "GET") {
+    const found = subaccounts.get(decodeURIComponent(sub[1]!));
+    if (!found) return bad(res, 404, "Subaccount not found");
+    return ok(
+      res,
+      {
+        subaccount_code: found.code,
+        business_name: found.business_name,
+        settlement_bank: found.settlement_bank,
+        account_number: found.account_number,
+        // Kenya cannot resolve an account: Paystack has no name to give.
+        account_name: null,
+        is_verified: found.verified,
+        active: found.active,
+      },
+      "Subaccount retrieved",
+    );
+  }
   if (sub && method === "PUT") {
     const found = subaccounts.get(decodeURIComponent(sub[1]!));
     if (found) found.active = false;

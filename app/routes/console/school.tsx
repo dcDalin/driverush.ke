@@ -83,7 +83,7 @@ export async function loader({
     getConsoleSchool(supabase, params.schoolId),
     // The school as its owner sees it: for the tabs where staff help it
     // set up (profile, branches, team) and read its students. Its earnings
-    // and bank list serve the payments tab too.
+    // serve the payments tab too.
     loadSchool(context, params.schoolId, { asStaff: true }),
   ]);
   if (!school || inside.state !== "ok")
@@ -94,7 +94,6 @@ export async function loader({
       school,
       inside,
       earnings: inside.earnings,
-      banks: inside.banks,
     },
     { headers },
   );

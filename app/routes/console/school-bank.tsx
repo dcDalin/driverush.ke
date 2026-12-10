@@ -1,16 +1,13 @@
 /**
  * `/console/schools/:schoolId/payments/bank`: staff set the school's bank
  * themselves, in a modal over the payments page. Only for a bank already
- * checked with the school: it goes live at once, with no review.
+ * checked with the school: it goes live at once, with no review, so the
+ * whole account is shown back before it is sent.
  */
+import * as React from "react";
+
 import { ModalForm } from "~/components/console/route-modal";
-import { BankFields } from "~/components/school/bank-fields";
-import {
-  Alert,
-  AlertBody,
-  AlertDescription,
-  AlertTitle,
-} from "~/components/ui/alert";
+import { BankCheck, BankFields } from "~/components/school/bank-fields";
 import { InputField } from "~/components/ui/forms/server";
 import { requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
@@ -30,7 +27,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function SchoolBank() {
   const consoleSchoolPath = useConsoleSchoolPath();
-  const { school, banks } = useConsoleSchool();
+  const { school } = useConsoleSchool();
   const { id, name, slug } = school.school;
   const here = consoleSchoolPath(id, "payments/bank");
   const live = Boolean(school.payments?.ready);
@@ -52,6 +49,7 @@ export default function SchoolBank() {
       accountName: name,
     },
   });
+  const [bankName, setBankName] = React.useState("");
   return (
     <ModalForm
       form={form}
@@ -62,25 +60,26 @@ export default function SchoolBank() {
       title={live ? "Change the bank yourself" : "Set the bank yourself"}
       description="Only for a bank you have already checked with the school. It goes live at once, with no review."
       submit={live ? "Change bank" : "Turn on payments"}
+      check={{
+        render: () => {
+          const v = form.methods.getValues();
+          return (
+            <BankCheck
+              bankName={bankName}
+              accountNumber={v.accountNumber}
+              accountName={v.accountName}
+            />
+          );
+        },
+      }}
     >
-      {banks.length === 0 ? (
-        <Alert>
-          <AlertBody>
-            <AlertTitle>Paystack's bank list did not load</AlertTitle>
-            <AlertDescription>Reload to try again.</AlertDescription>
-          </AlertBody>
-        </Alert>
-      ) : (
-        <>
-          <InputField
-            name="code"
-            label="Pass code"
-            disabled={form.busy}
-            inputProps={{ autoCapitalize: "characters" }}
-          />
-          <BankFields banks={banks} disabled={form.busy} />
-        </>
-      )}
+      <InputField
+        name="code"
+        label="Pass code"
+        disabled={form.busy}
+        inputProps={{ autoCapitalize: "characters" }}
+      />
+      <BankFields disabled={form.busy} onBank={setBankName} />
     </ModalForm>
   );
 }

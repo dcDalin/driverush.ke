@@ -419,6 +419,8 @@ export default [
   // Whether a username is free, as it is typed (onboarding and settings).
   route("api/username-available", "routes/api/username-available.ts"),
   route("api/pass-schools", "routes/api/pass-schools.ts"),
+  route("api/paystack-banks", "routes/api/paystack-banks.ts"),
+  route("api/school-bank-status", "routes/api/school-bank-status.ts"),
   route("api/board-schools", "routes/api/board-schools.ts"),
   route("api/pass-offer", "routes/api/pass-offer.ts"),
   // The promotions shown now (exclusive liveries and ads), as the board's schools.

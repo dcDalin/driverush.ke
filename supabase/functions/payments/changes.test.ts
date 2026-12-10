@@ -4,6 +4,7 @@ import type { CheckoutRequest } from "../_shared/contracts/payments.ts";
 import { PaystackError } from "../_shared/paystack/client.ts";
 import {
   bankLabel,
+  bankStatus,
   callbackFor,
   type ChangeDeps,
   checkout,
@@ -23,6 +24,8 @@ const BANK = {
   accountName: "Heltz Driving School",
 };
 const OWNER = { userId: "owner-1", role: "user" };
+const SU = { userId: "s1", role: "driverush_su" };
+const ADMIN = { userId: "s2", role: "driverush_admin" };
 
 const STARTED: StartedCheckout = {
   payment_id: "p1",
@@ -48,12 +51,15 @@ function fakes(
     reviewed?: string | null;
     refundRef?: string | null | Refused;
     refundPaystack?: "refuse";
+    bankCode?: string | null;
+    fetched?: "refuse";
   } = {},
 ) {
   const calls: string[] = [];
   const initialized: Array<Record<string, unknown>> = [];
   const failed: Array<{ reference: string; raw: unknown }> = [];
   const switchedOff: string[] = [];
+  const made: Array<Record<string, unknown>> = [];
   const answer = <T>(value: T | Refused): Promise<T> =>
     value instanceof Refused ? Promise.reject(value) : Promise.resolve(value);
   const deps: ChangeDeps = {
@@ -70,13 +76,28 @@ function fakes(
           authorization_url: "https://checkout.paystack.com/abc",
         });
       },
-      createSubaccount: () => {
+      createSubaccount: (input) => {
         calls.push("paystack.createSubaccount");
+        made.push(input as unknown as Record<string, unknown>);
         if (over.subaccountMade === "refuse")
           return Promise.reject(
             new PaystackError("Account number is invalid", 400),
           );
         return Promise.resolve({ subaccount_code: "ACCT_new" });
+      },
+      fetchSubaccount: (code) => {
+        calls.push(`paystack.fetchSubaccount ${code}`);
+        if (over.fetched === "refuse")
+          return Promise.reject(new PaystackError("Subaccount not found", 404));
+        return Promise.resolve({
+          subaccount_code: code,
+          business_name: "Heltz Driving School",
+          settlement_bank: "Equity Bank Kenya Ltd",
+          account_number: "0123456789",
+          account_name: null,
+          is_verified: false,
+          active: true,
+        });
       },
       deactivate: (code) => {
         switchedOff.push(code);
@@ -115,9 +136,20 @@ function fakes(
         calls.push("refundReference");
         return answer(over.refundRef === undefined ? "T123" : over.refundRef);
       },
+      bankCodeOf: () =>
+        Promise.resolve(
+          over.bankCode === undefined ? "ACCT_pending" : over.bankCode,
+        ),
     },
     service: {
       banks: () => Promise.resolve([{ code: "68", name: "Equity Bank" }]),
+      schoolContact: () =>
+        Promise.resolve({
+          schoolName: "Heltz Driving School",
+          email: "owner@heltz.test",
+          name: "Wanjiku Owner",
+          phone: "+254700000000",
+        }),
       subaccountOf: () =>
         Promise.resolve(
           over.subaccount === undefined ? "ACCT_school" : over.subaccount,
@@ -140,7 +172,7 @@ function fakes(
     },
     log: () => {},
   };
-  return { deps, calls, initialized, failed, switchedOff };
+  return { deps, calls, initialized, failed, switchedOff, made };
 }
 
 const OWN: CheckoutRequest = {
@@ -329,24 +361,15 @@ Deno.test(
 
 Deno.test("bank set: su only, before Paystack", async () => {
   const staff = fakes();
-  assertEquals(
-    await setBank(
-      { userId: "s1", role: "admin" },
-      { ...BANK, code: "HELTZ" },
-      staff.deps,
-    ),
-    { ok: false, refusal: { message: "forbidden", code: "42501" } },
-  );
+  assertEquals(await setBank(ADMIN, { ...BANK, code: "HELTZ" }, staff.deps), {
+    ok: false,
+    refusal: { message: "forbidden", code: "42501" },
+  });
   assertEquals(staff.calls, []);
   const su = fakes();
-  assertEquals(
-    await setBank(
-      { userId: "s1", role: "su" },
-      { ...BANK, code: "HELTZ" },
-      su.deps,
-    ),
-    { ok: true },
-  );
+  assertEquals(await setBank(SU, { ...BANK, code: "HELTZ" }, su.deps), {
+    ok: true,
+  });
   assertEquals(su.switchedOff, ["ACCT_old"]);
 });
 
@@ -356,11 +379,7 @@ Deno.test(
     const { deps, switchedOff } = fakes({
       setPayments: new Refused({ message: "forbidden", code: "42501" }),
     });
-    const result = await setBank(
-      { userId: "s1", role: "su" },
-      { ...BANK, code: "HELTZ" },
-      deps,
-    );
+    const result = await setBank(SU, { ...BANK, code: "HELTZ" }, deps);
     assertEquals(result.ok, false);
     assertEquals(switchedOff, ["ACCT_new"]);
   },
@@ -384,6 +403,116 @@ Deno.test(
       demo.deps,
     );
     assertEquals(demo.switchedOff, []);
+  },
+);
+
+Deno.test(
+  "bank set: the token's role is driverush_su (a bare 'su' is no one)",
+  async () => {
+    const bare = fakes();
+    assertEquals(
+      (
+        await setBank(
+          { userId: "s1", role: "su" },
+          { ...BANK, code: "HELTZ" },
+          bare.deps,
+        )
+      ).ok,
+      false,
+    );
+    assertEquals(bare.calls, []);
+  },
+);
+
+Deno.test(
+  "bank request: a bank not on Paystack's list is refused before Paystack",
+  async () => {
+    const { deps, calls } = fakes();
+    assertEquals(await requestBank(OWNER, { ...BANK, bankCode: "999" }, deps), {
+      ok: false,
+      refusal: { message: "unknown_bank" },
+    });
+    assertEquals(calls, []);
+  },
+);
+
+Deno.test(
+  "bank request: Paystack shows the school's name and its owner, not the account holder",
+  async () => {
+    const { deps, made } = fakes();
+    await requestBank(
+      OWNER,
+      { ...BANK, accountName: "Someone Else Ltd" },
+      deps,
+    );
+    assertEquals(made, [
+      {
+        businessName: "Heltz Driving School",
+        bankCode: "68",
+        accountNumber: "0123456789",
+        description: "DriveRush school pass payouts",
+        contactEmail: "owner@heltz.test",
+        contactName: "Wanjiku Owner",
+        contactPhone: "+254700000000",
+        metadata: {
+          school_id: SCHOOL,
+          sent_by: "owner-1",
+          source: "bank-request",
+        },
+      },
+    ]);
+  },
+);
+
+Deno.test(
+  "bank status: staff read Paystack's side, last four only",
+  async () => {
+    const { deps, calls } = fakes();
+    assertEquals(
+      await bankStatus(ADMIN, { schoolId: SCHOOL, which: "pending" }, deps),
+      {
+        ok: true,
+        bankName: "Equity Bank Kenya Ltd",
+        accountLast4: "6789",
+        accountName: null,
+        isVerified: false,
+        active: true,
+      },
+    );
+    assertEquals(calls, ["paystack.fetchSubaccount ACCT_pending"]);
+  },
+);
+
+Deno.test(
+  "bank status: not staff, no bank, a demo code, Paystack down",
+  async () => {
+    const owner = fakes();
+    assertEquals(
+      await bankStatus(OWNER, { schoolId: SCHOOL, which: "live" }, owner.deps),
+      { ok: false, refusal: { message: "forbidden", code: "42501" } },
+    );
+    assertEquals(owner.calls, []);
+    const none = fakes({ bankCode: null });
+    assertEquals(
+      await bankStatus(SU, { schoolId: SCHOOL, which: "live" }, none.deps),
+      { ok: false, refusal: { message: "not_found" } },
+    );
+    const demo = fakes({ bankCode: "ACCT_demo_heltz" });
+    const shown = await bankStatus(
+      SU,
+      { schoolId: SCHOOL, which: "live" },
+      demo.deps,
+    );
+    assertEquals(shown.ok, true);
+    assertEquals(demo.calls, []);
+    const down = fakes({ fetched: "refuse" });
+    assertEquals(
+      await bankStatus(SU, { schoolId: SCHOOL, which: "live" }, down.deps),
+      {
+        ok: false,
+        refusal: { message: "paystack", detail: "Subaccount not found" },
+      },
+    );
   },
 );
 
