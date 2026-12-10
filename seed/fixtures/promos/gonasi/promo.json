@@ -1,0 +1,59 @@
+{
+  "slug": "gonasi",
+  "title": "Gonasi",
+  "kind": "livery",
+  "note": "DriveRush's first sponsor (owner, 2026-12-10): Gonasi, the edtech platform, a company and not a driving school. Its exclusive livery on all eight board vehicles, with no roof board. Gonasi runs no cars, so the wrap is drawn in its brand from its logo (navy, a coral sweep, a teal stripe). Art drawn by npm run build:sponsors gonasi (scripts/sponsor-art/gonasi/). The contact and deal below are placeholders until the owner sets them in the console.",
+  "advertiser": {
+    "name": "Gonasi",
+    "kind": "company",
+    "contactName": "Gonasi",
+    "contactEmail": "partners@gonasi.test",
+    "notes": "First sponsor: an exclusive livery for learners with no school pass, on every board vehicle. No roof board."
+  },
+  "colours": {
+    "paint": "#0f172a",
+    "ink": "#f74d40"
+  },
+  "weight": 7,
+  "deal": {},
+  "media": {
+    "wrap": {
+      "hi": "saloon-wrap4-hi.webp",
+      "lo": "saloon-wrap4-lo.webp"
+    },
+    "wraps": {
+      "hatchback": {
+        "hi": "hatchback-wrap4-hi.webp",
+        "lo": "hatchback-wrap4-lo.webp"
+      },
+      "wagon": {
+        "hi": "wagon-wrap4-hi.webp",
+        "lo": "wagon-wrap4-lo.webp"
+      },
+      "crossover": {
+        "hi": "crossover-wrap4-hi.webp",
+        "lo": "crossover-wrap4-lo.webp"
+      },
+      "suv": {
+        "hi": "suv-wrap4-hi.webp",
+        "lo": "suv-wrap4-lo.webp"
+      },
+      "pickup": {
+        "hi": "pickup-wrap4-hi.webp",
+        "lo": "pickup-wrap4-lo.webp"
+      },
+      "van": {
+        "hi": "van-wrap4-hi.webp",
+        "lo": "van-wrap4-lo.webp"
+      },
+      "lorry": {
+        "hi": "lorry-wrap4-hi.webp",
+        "lo": "lorry-wrap4-lo.webp"
+      }
+    },
+    "logo": {
+      "file": "logo.webp"
+    }
+  },
+  "placements": []
+}

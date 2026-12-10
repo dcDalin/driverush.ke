@@ -7,7 +7,8 @@
  * Every vehicle is taken from the same place, so the van and the lorry come
  * out bigger than the six cars, as they are on the board.
  *
- * `&school=<id>` paints it in that school's livery with its roof board, and
+ * `&school=<id>` paints it in that school's livery with its roof board (or a
+ * live exclusive livery's, `promo-<slug>`), and
  * `&heading=&tilt=&dist=` move the camera: the review sheets of the schools'
  * paint are photographed this way too. `&roll` turns the wheels and `&steer`
  * swings the front pair, to check them (`&turned=` and `&lock=` hold them at
@@ -25,6 +26,8 @@ import { BOARD_CARS, type BoardCarId } from "~/lib/board/cars";
 import { CAR_COLORS } from "~/lib/board/full-board";
 import { useLiveryPreview } from "~/lib/board/livery-preview";
 import { sponsorById, useCatalog } from "~/lib/board/school-catalog";
+import { promoSponsors } from "~/lib/promos/sponsors";
+import { usePromos } from "~/lib/promos/store";
 
 import type { Route } from "./+types/car-thumb";
 
@@ -53,10 +56,17 @@ export default function CarThumb() {
     BOARD_CARS.find((c) => c.id === wanted)?.id ?? BOARD_CARS[0].id;
   const preview = useLiveryPreview();
   const schools = useCatalog();
+  const promos = usePromos();
+  // A live exclusive livery too (`&school=promo-gonasi`), as the board
+  // wears it.
+  const choices = React.useMemo(
+    () => [...schools, ...promoSponsors(promos, schools)],
+    [schools, promos],
+  );
   const school =
     preview.state === "ready"
       ? preview.sponsor
-      : sponsorById(params.get("school"), schools);
+      : sponsorById(params.get("school"), choices);
   const number = (name: string, fallback: number) => {
     const n = Number(params.get(name));
     return params.has(name) && Number.isFinite(n) ? n : fallback;

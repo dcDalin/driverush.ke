@@ -3,7 +3,8 @@
  * folder published live by `seed/src/steps/promos.ts`): each one reads, every
  * picture it names is there, and no more liveries than the database's cap
  * would let go live together. Faras, a premium client (owner, 2026-12-04),
- * is a company's livery on four vehicles with no roof board.
+ * is a company's livery on four vehicles with no roof board; Gonasi, the
+ * first sponsor (owner, 2026-12-10), on all eight, with none either.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -44,7 +45,12 @@ function filesOf(f: (typeof fixtures)[number]["fixture"]): string[] {
 
 describe("promotion fixtures", () => {
   it("are the ones the demo seeds, each named by its folder", () => {
-    expect(slugs).toEqual(["faras", "heltz-exclusive", "savanna-tyres"]);
+    expect(slugs).toEqual([
+      "faras",
+      "gonasi",
+      "heltz-exclusive",
+      "savanna-tyres",
+    ]);
     for (const { slug, fixture } of fixtures) expect(fixture.slug).toBe(slug);
   });
 
@@ -131,5 +137,40 @@ describe("Faras, a premium client", () => {
     );
     expect(design).not.toMatch(/export (function topBoard|const TOP_BOARD)/);
     expect(existsSync(join(PROMOS, "faras", "topboard.webp"))).toBe(false);
+  });
+});
+
+describe("Gonasi, the first sponsor", () => {
+  const gonasi = fixtures.find((f) => f.slug === "gonasi");
+
+  it("is a company's exclusive livery, not a school's", () => {
+    expect(gonasi?.fixture).toMatchObject({
+      title: "Gonasi",
+      kind: "livery",
+      advertiser: { name: "Gonasi", kind: "company" },
+      useSchoolLivery: false,
+      placements: [],
+    });
+    expect(gonasi?.fixture.advertiser.school).toBeUndefined();
+  });
+
+  it("wraps every board vehicle, square at 2048 and 1024, with no roof board", async () => {
+    const m = gonasi?.fixture.media;
+    const dir = gonasi?.dir ?? "";
+    expect(Object.keys(m?.wraps ?? {}).sort()).toEqual(
+      [...PROMO_WRAP_CARS].sort(),
+    );
+    expect(m?.top_board).toBeUndefined();
+    expect(m?.logo).toBeTruthy();
+    for (const wrap of [m?.wrap, ...Object.values(m?.wraps ?? {})]) {
+      for (const [file, size] of [
+        [wrap?.hi, 2048],
+        [wrap?.lo, 1024],
+      ] as const) {
+        const meta = await sharp(resolve(dir, file ?? "")).metadata();
+        expect([meta.width, meta.height], file).toEqual([size, size]);
+      }
+    }
+    expect(existsSync(join(PROMOS, "gonasi", "topboard.webp"))).toBe(false);
   });
 });

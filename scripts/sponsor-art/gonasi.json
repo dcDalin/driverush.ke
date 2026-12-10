@@ -1,0 +1,19 @@
+{
+  "note": "Gonasi (the edtech platform): DriveRush's first sponsor (owner, 2026-12-10), a company, not a driving school. It runs no cars, so this is a wrap drawn in its brand from its logo: navy body, a coral sweep with a teal stripe, the lockup on the doors and roof; no roof board. A promotion's art, written to seed/fixtures/promos/gonasi/. See gonasi/design.mjs.",
+  "promo": true,
+  "cars": [
+    "saloon",
+    "hatchback",
+    "wagon",
+    "crossover",
+    "suv",
+    "pickup",
+    "van",
+    "lorry"
+  ],
+  "design": "gonasi/design.mjs",
+  "fonts": [],
+  "colors": {
+    "base": "#0f172a"
+  }
+}

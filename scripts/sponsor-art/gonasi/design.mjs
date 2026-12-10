@@ -1,0 +1,395 @@
+/**
+ * Gonasi's cars: an exclusive livery for DriveRush's first sponsor, Gonasi,
+ * the edtech platform (owner, 2026-12-10). Gonasi is a company, not a
+ * driving school, and runs no cars of its own, so there is no real car to
+ * copy: this is a wrap drawn in their brand, from their logo alone
+ * (logo.jpg, and the dark version, reference-logo-dark.jpg, which sets the
+ * body colour).
+ *
+ * The body is their navy. Along each side a coral sweep rises from the
+ * front bumper to the window line at the tail, like the arc of their G,
+ * with a teal stripe over its rear end, as the teal notch over the G. Their
+ * lockup (the G, then "Gonasi" in white) sits on the doors above it, the G
+ * alone on the bonnet, the stacked logo across the roof for the board's
+ * camera, and the lockup small on the back. The van carries the lockup
+ * large on its tall side; the lorry on its box.
+ *
+ * Their cars would have no roof board, so this design draws none (no
+ * `topBoard`, no `TOP_BOARD`), and no classroom art: a promotion wears a
+ * car only. The letters are traced from their logo (trace.mjs), not set:
+ * their face is a paid one.
+ */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { pathOf } from "../lib.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+
+/** Their colours, exact off their logo and their site. */
+export const COLORS = {
+  navy: "#0f172a",
+  coral: "#f74d40",
+  teal: "#20c9d0",
+  white: "#ffffff",
+};
+
+// ---- the traced logo -------------------------------------------------------------------
+
+const traced = readFileSync(path.join(HERE, "gonasi.svg"), "utf8");
+const part = (name) =>
+  new RegExp(`<g id="${name}"[\\s\\S]*?</g>`).exec(traced)[0];
+const boxAttr = (name) => {
+  const [x, y, w, h] = new RegExp(`data-${name}="([^"]+)"`)
+    .exec(traced)[1]
+    .split(" ")
+    .map(Number);
+  return { x, y, w, h };
+};
+const CORAL = part("coral");
+const TEAL = part("teal");
+const NAVY = part("navy");
+const MARK = boxAttr("mark");
+const WORD = boxAttr("word");
+
+/** Something of the traced picture, its box `src`, fitted into `dst` (pixels). */
+function place(body, src, dst, align = "centre") {
+  const s = Math.min(dst.w / src.w, dst.h / src.h);
+  const w = src.w * s;
+  const x = align === "left" ? dst.x : dst.x + (dst.w - w) / 2;
+  const y = dst.y + (dst.h - src.h * s) / 2;
+  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(5)}) translate(${-src.x} ${-src.y})">${body}</g>`;
+}
+
+/** The G, coral with its teal notch. */
+const markBody = () =>
+  `<g fill="${COLORS.coral}">${CORAL}</g><g fill="${COLORS.teal}">${TEAL}</g>`;
+/** "Gonasi", white on the navy paint. */
+const wordBody = (fill = COLORS.white) => `<g fill="${fill}">${NAVY}</g>`;
+
+/** The G alone, fitted in a pixel box. */
+const mark = (box) => place(markBody(), MARK, box);
+
+/**
+ * The lockup in a row: the G, then "Gonasi" half its height, a quarter of
+ * it apart; fitted in a pixel box and centred, never stretched.
+ */
+function rowLockup(box, wordFill) {
+  const markW = MARK.w / MARK.h; // per unit of the G's height
+  const wordH = 0.5;
+  const wordW = (WORD.w / WORD.h) * wordH;
+  const gap = 0.26;
+  const aspect = markW + gap + wordW;
+  const H = Math.min(box.h, box.w / aspect);
+  const x = box.x + (box.w - aspect * H) / 2;
+  const y = box.y + (box.h - H) / 2;
+  return [
+    mark({ x, y, w: markW * H, h: H }),
+    place(
+      wordBody(wordFill),
+      WORD,
+      {
+        x: x + (markW + gap) * H,
+        // The word's foot on the G's lower third, as a sign writer sets it.
+        y: y + H * 0.5 - (wordH * H) / 2 + H * 0.06,
+        w: wordW * H,
+        h: wordH * H,
+      },
+      "left",
+    ),
+  ].join("");
+}
+
+/** The logo as they stack it: the G over "Gonasi". */
+function stacked(box) {
+  const all = {
+    x: Math.min(MARK.x, WORD.x),
+    y: MARK.y,
+    w: Math.max(MARK.x + MARK.w, WORD.x + WORD.w) - Math.min(MARK.x, WORD.x),
+    h: WORD.y + WORD.h - MARK.y,
+  };
+  return place(markBody() + wordBody(), all, box);
+}
+
+// ---- the sweep -------------------------------------------------------------------------
+
+/**
+ * The sweep's top edge: flat at `yFront` up to `rise`, then climbing to
+ * `yRear` at `z1`, slowly at first, as the G's arc. In metres of side space.
+ */
+function edge({ z1, yFront, yRear, rise }) {
+  return (z) => {
+    if (z <= rise) return yFront;
+    const t = Math.min(1, (z - rise) / (z1 - rise));
+    return yFront + (yRear - yFront) * t ** 2;
+  };
+}
+
+/**
+ * The coral sweep on both sides, from `z0` (nose end) to `z1` (tail end):
+ * below its top edge (`edge`) everything is coral. A teal stripe follows the
+ * edge over its last stretch, a gap above it, its front end cut on the
+ * slant of the G's notch.
+ */
+function sweep(k, shape, { bottom = -9, stripe = 0.045, open = true } = {}) {
+  const c = COLORS;
+  const { z0, z1, rise } = shape;
+  const topAt = edge(shape);
+  const steps = 64;
+  const far = 9;
+  const top = [];
+  for (let i = 0; i <= steps; i++) {
+    const z = z0 + ((z1 - z0) * i) / steps;
+    top.push([z, topAt(z)]);
+  }
+  // Open at the nose end (it runs on round the front), or cut square there
+  // (`open: false`, the lorry's box, so the cab keeps its own paint).
+  const nose = open ? z0 - far : z0;
+  const coral = [
+    [nose, shape.yFront],
+    ...top,
+    [z1 + far, shape.yRear],
+    [z1 + far, bottom],
+    [nose, bottom],
+  ];
+
+  // The stripe: over the climb's last 55%, `gap` above it, `stripe` thick.
+  const gap = stripe * 0.75;
+  const from = rise + (z1 - rise) * 0.45;
+  const lower = [];
+  const upper = [];
+  for (let i = 0; i <= steps; i++) {
+    const z = from + ((z1 - from) * i) / steps;
+    lower.push([z, topAt(z) + gap]);
+    upper.push([z, topAt(z) + gap + stripe]);
+  }
+  // Its nose end cut on a slant: the top edge starts later than the bottom.
+  const slant = stripe * 1.4;
+  const upperCut = upper.filter(([z]) => z >= from + slant);
+  const tail = (pts) => [...pts, [z1 + far, pts.at(-1)[1]]];
+  const teal = [...tail(lower), ...tail(upperCut).reverse()];
+
+  return ["left", "right"]
+    .map((view) =>
+      k.inView(
+        view,
+        `<path d="${pathOf(coral, true)}" fill="${c.coral}"/><path d="${pathOf(teal, true)}" fill="${c.teal}"/>`,
+      ),
+    )
+    .join("");
+}
+
+// ---- the vehicles ----------------------------------------------------------------------
+
+export default function gonasi({ k }) {
+  return k.kind === "lorry" ? lorry(k) : car(k);
+}
+
+function car(k) {
+  const { L, box } = k;
+  const c = COLORS;
+  const far = 9;
+  const van = k.kind === "van";
+  const navy = k.rect(-far, -far, far, far, c.navy);
+  // Low under the front door, climbing from there to the window line at
+  // the tail.
+  const shape = {
+    z0: box.zmin,
+    z1: box.zmax,
+    yFront: L.sill + 0.1,
+    yRear: L.belt - 0.05,
+    rise: L.door.z0,
+  };
+  const { yFront } = shape;
+  const topAt = edge(shape);
+
+  // The ends: navy, the front bumper's foot coral as the sweep starts, the
+  // back's bumper coral as it ends.
+  const front = navy + k.rect(-far, -far, far, yFront, c.coral);
+  const back = navy + k.rect(-far, -far, far, L.sill + 0.12, c.coral);
+
+  // The lockup on the front door, on the largest clear navy over the
+  // sweep (a moulding or a handle can split it): the G up to 24 cm.
+  const doorEnd = L.door.z0 + (L.door.z1 - L.door.z0) * 0.62;
+  const doors = k.clearRect(
+    "both",
+    L.door.z0,
+    doorEnd,
+    topAt(doorEnd) + 0.04,
+    L.belt - 0.02,
+    { inset: 0.03 },
+  );
+  const doorArt = [];
+  if (doors && !van) {
+    for (const view of ["left", "right"]) {
+      const b = k.boxPx(view, doors.z0, doors.y1, doors.z1, doors.y0);
+      doorArt.push(k.pixels(view, rowLockup(k.cap(b, 0.24 * k.scale(view)))));
+    }
+  }
+  // A van: the lockup large on the tall blank side behind the cab's windows.
+  if (van) {
+    const panel = k.clearRect(
+      "both",
+      L.wheels.front.z,
+      box.zmax,
+      L.belt + 0.06,
+      box.ymax,
+      { inset: 0.08 },
+    );
+    if (panel && panel.y1 - panel.y0 > 0.3) {
+      for (const view of ["left", "right"]) {
+        const b = k.boxPx(view, panel.z0, panel.y1, panel.z1, panel.y0);
+        doorArt.push(k.pixels(view, rowLockup(k.cap(b, 0.42 * k.scale(view)))));
+      }
+    }
+  }
+
+  // The top: the G on the bonnet, the stacked logo on the roof, both
+  // upright as the car drives away.
+  const top = [k.inView("top", navy)];
+  const bonnet = L.bonnet;
+  if (bonnet.z1 - bonnet.z0 > 0.4) {
+    top.push(
+      k.onTopWith(
+        {
+          z0: bonnet.z0 + 0.12,
+          z1: bonnet.z1 - 0.12,
+          x0: bonnet.x0 + 0.2,
+          x1: bonnet.x1 - 0.2,
+        },
+        (b) => mark(k.cap(b, 0.42 * k.scale("top"))),
+      ),
+    );
+  }
+  const roof = L.roof;
+  top.push(
+    k.onTopWith(
+      {
+        z0: roof.z0 + (van ? 0.5 : 0.2),
+        z1: roof.z1 - (van ? 0.5 : 0.2),
+        x0: roof.x0 + 0.2,
+        x1: roof.x1 - 0.2,
+      },
+      (b) => stacked(k.cap(b, (van ? 1.2 : 0.9) * k.scale("top"))),
+    ),
+  );
+
+  return {
+    defs: "",
+    body: [
+      k.inView("left", navy),
+      k.inView("right", navy),
+      sweep(k, shape),
+      k.inView("front", front),
+      k.inView("back", back),
+      ...doorArt,
+      ...top,
+      backLockup(k),
+    ].join("\n"),
+  };
+}
+
+/**
+ * The lorry: a navy cab with its foot coral, and a navy box with the sweep
+ * along it from the drop-side rail at the nose to high at the tail, the
+ * lockup large on the calm navy over it (the G about 70 cm) and the stacked
+ * logo on the box's roof. The box's rear doors take no paint.
+ */
+function lorry(k) {
+  const { L, box } = k;
+  const c = COLORS;
+  const far = 9;
+  const cab = L.cab;
+  const load = L.load;
+  const navy = k.rect(-far, -far, far, far, c.navy);
+  const shape = {
+    z0: load.z0 - 0.02,
+    z1: load.z1,
+    yFront: load.rail,
+    yRear: load.y0 + (load.y1 - load.y0) * 0.62,
+    rise: load.z0 + (load.z1 - load.z0) * 0.25,
+  };
+  const topAt = edge(shape);
+
+  const cabFoot = k.rect(-far, -far, cab.z1, cab.sill + 0.14, c.coral);
+  const side = navy + cabFoot;
+  const front = navy + k.rect(-far, -far, far, cab.sill + 0.14, c.coral);
+
+  const art = ["left", "right"].map((view) => {
+    const s = k.scale(view);
+    const zA = load.z0 + 0.25;
+    const zB = load.z0 + (load.z1 - load.z0) * 0.78;
+    const yLow = topAt(zB) + 0.12;
+    const b = k.boxPx(view, zA, load.y1 - 0.15, zB, yLow);
+    return k.pixels(view, rowLockup(k.cap(b, 0.7 * s)));
+  });
+
+  const top = [
+    k.inView("top", navy),
+    k.onTopWith(
+      {
+        z0: load.z0 + 0.5,
+        z1: load.z1 - 0.5,
+        x0: box.xmin + 0.2,
+        x1: box.xmax - 0.2,
+      },
+      (b) => stacked(k.cap(b, 1.3 * k.scale("top"))),
+    ),
+  ];
+
+  return {
+    defs: "",
+    body: [
+      k.inView("left", side),
+      k.inView("right", side),
+      sweep(k, shape, {
+        bottom: load.y0 - 0.02,
+        stripe: 0.08,
+        open: false,
+      }),
+      k.inView("front", front),
+      k.inView("back", navy),
+      ...art,
+      ...top,
+    ].join("\n"),
+  };
+}
+
+/**
+ * The lockup small across the boot or tailgate, on the largest clear navy
+ * between the lamps, the plate and the window (the G at most 18 cm).
+ */
+function backLockup(k) {
+  const { L, box } = k;
+  const r = k.clearRect(
+    "back",
+    box.xmin,
+    box.xmax,
+    L.sill + 0.14,
+    L.belt + 0.05,
+  );
+  if (!r || r.y1 - r.y0 < 0.08 || r.z1 - r.z0 < 0.4) return "";
+  const b = k.boxPx("back", r.z0, r.y1, r.z1, r.y0);
+  const capped = k.cap(b, 0.18 * k.scale("back"));
+  const w = Math.min(capped.w, 0.95 * k.scale("back"));
+  return k.pixels(
+    "back",
+    rowLockup({ ...capped, x: capped.x + (capped.w - w) / 2, w }),
+  );
+}
+
+// ---- the logo --------------------------------------------------------------------------
+
+/**
+ * The G alone, coral and teal on clear: the credits draw it beside the
+ * name, and the scene's chip on the navy paint colour, so the word would
+ * only repeat it (and their navy word vanishes on a dark page).
+ */
+export function logo() {
+  const h = 512;
+  const w = Math.round((MARK.w / MARK.h) * (h - 32)) + 32;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    ${mark({ x: 16, y: 16, w: w - 32, h: h - 32 })}
+  </svg>`;
+}

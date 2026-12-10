@@ -251,15 +251,16 @@ Copycat is not used.
 
 ## Promotions
 
-Exclusive liveries and paid ads (`docs/schools/promotions.md`) have three
+Exclusive liveries and paid ads (`docs/schools/promotions.md`) have four
 fixtures in `fixtures/promos/<slug>/`, each a `promo.json` (title, kind,
 advertiser, colours, weight, the deal, pictures by slot, places) and its
-pictures. Faras is a real premium client (owner, 2026-12-04); the other two
-are fictional:
+pictures. Faras is a real premium client (owner, 2026-12-04) and Gonasi the
+first sponsor (owner, 2026-12-10); the other two are fictional:
 
 | Fixture           | What                                                                                                                                                                                                                                                                                                                                                                               |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `faras`           | Faras, the ride-hailing company (a company advertiser, not a school): its exclusive livery on the saloon, hatchback, SUV and pickup (`wrap` and `wraps`), its logo, and no roof board, since their cars have none. Drawn by `npm run build:sponsors faras` (`scripts/sponsor-art/faras/`, a `"promo": true` brand file, so it writes here). Its contact and deal are placeholders. |
+| `gonasi`          | Gonasi, the edtech platform and DriveRush's first sponsor (a company advertiser): its exclusive livery on all eight vehicles (`wrap` and `wraps`), its G as the logo, and no roof board. Gonasi runs no cars, so the wrap is drawn in its brand from its logo (`npm run build:sponsors gonasi`, `scripts/sponsor-art/gonasi/`). Its contact and deal are placeholders.             |
 | `heltz-exclusive` | An exclusive livery for the seeded school heltz (a school advertiser), reusing its livery fixture's saloon wrap and roof board (`fixtures/liveries/heltz/`), so nothing is copied.                                                                                                                                                                                                 |
 | `savanna-tyres`   | "Savanna Tyres", a made-up company's ad: a 1536 x 512 billboard, a shop board, a logo, a roof board and a classroom banner, drawn by `src/promo-art.ts` (`npx tsx seed/src/promo-art.ts`), shown in every place: the billboard, the shop board, the board's roof boards, the classroom banner and the lesson card.                                                                 |
 
@@ -267,6 +268,7 @@ After `npm run db:reset` there are none; publish them as the demo su:
 
 ```bash
 npm run promo:publish faras -- --live
+npm run promo:publish gonasi -- --live
 npm run promo:publish heltz-exclusive -- --live
 npm run promo:publish savanna-tyres -- --live
 ```
