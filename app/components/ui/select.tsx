@@ -14,7 +14,17 @@ import { FIELD_SIZE } from "./input";
 
 const Select = SelectPrimitive.Root;
 const SelectGroup = SelectPrimitive.Group;
-const SelectValue = SelectPrimitive.Value;
+
+/**
+ * The chosen option's text, marked for {@link SelectTrigger}, which keeps it
+ * on one line and cuts it short with an ellipsis. Radix drops a `className`
+ * on `Select.Value`, so the trigger styles it.
+ */
+function SelectValue(
+  props: Omit<React.ComponentProps<typeof SelectPrimitive.Value>, "className">,
+) {
+  return <SelectPrimitive.Value data-slot="select-value" {...props} />;
+}
 
 /**
  * Stamped select trigger — same recipe as {@link Input}: 2px ink border,
@@ -45,7 +55,9 @@ function SelectTrigger({
         "data-[state=open]:border-rush data-[state=open]:ring-4 data-[state=open]:ring-rush/15",
         "disabled:pointer-events-none disabled:opacity-50",
         "aria-invalid:border-rush aria-invalid:bg-[color-mix(in_oklab,var(--rush)_6%,var(--surface))] aria-invalid:ring-4 aria-invalid:ring-rush/15",
-        "*:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:text-left",
+        // The value shrinks and ends in an ellipsis rather than spill past
+        // the border or push the chevron out.
+        "*:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:flex-1 *:data-[slot=select-value]:truncate *:data-[slot=select-value]:text-left",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}
@@ -107,7 +119,7 @@ function SelectContent({
         data-slot="select-content"
         position={position}
         className={cn(
-          "relative z-50 max-h-[var(--radix-select-content-available-height)] min-w-[8rem] overflow-hidden rounded-soft border border-line bg-surface p-1 text-foreground shadow-lg",
+          "relative z-50 max-h-[var(--radix-select-content-available-height)] max-w-[var(--radix-select-content-available-width)] min-w-[8rem] overflow-hidden rounded-soft border border-line bg-surface p-1 text-foreground shadow-lg",
           "data-[state=closed]:animate-out data-[state=open]:animate-in",
           "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",

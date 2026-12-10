@@ -244,10 +244,14 @@ export function PassChip({ className }: { className?: string }) {
             size="sm"
             variant="paper"
             disabled={busy}
-            className={cn("gap-1.5", className)}
+            className={cn("max-w-full min-w-0 gap-1.5", className)}
           >
-            Playing on: {trackName(chosen)}
-            <Icon icon={ChevronDownIcon} size={14} className="text-ink-3" />
+            <span className="truncate">Playing on: {trackName(chosen)}</span>
+            <Icon
+              icon={ChevronDownIcon}
+              size={14}
+              className="shrink-0 text-ink-3"
+            />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
