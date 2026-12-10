@@ -488,8 +488,8 @@ since 2026-12-03). A block hands `SceneStage` plain data and it does the rest:
 
 ### The cabin: `<CabinTour>` and `<CabinFind>`
 
-Chapter 5 puts the learner in the driver's seat of the car `/tools/cabin`
-shows (`app/components/lesson/cabin/`): `cabin-world.tsx` is the scene
+Chapters 5 and 6 put the learner in the driver's seat of the car
+`/tools/cabin` shows (`app/components/lesson/cabin/`): `cabin-world.tsx` is the scene
 (the car, the practice yard with its billboards and the school's livery or
 a promotion, its own light: `ownLight` on `WorldCanvas`, so the shared
 canvas adds none), `cabin-stage.tsx` the frame and the pins, which follow
@@ -498,7 +498,9 @@ data in `app/lib/lesson/cabin/parts.ts`: a part's node in the model, where
 its pin stands, what a tap on the car selects, its one job (from the
 handbook) and the shots that show it. A new part is a row there, checked
 by its test; `npm run lessons:check` refuses a part or a shot it does not
-know, and a `<CabinFind>` whose pins no one shot shows. Pins, lesson cards
+know, a `<CabinFind>` whose pins no one shot shows, and two parts whose
+pins stand in one place (the horn is the wheel's middle, so it never
+shares a block with the steering wheel). Pins, lesson cards
 and captions are the lesson kit's (`board-blocks.css`, `deck.css`), so the
 cabin looks like every other lesson in either theme. A drag looks round
 from the seat, within a head's turn, sideways only on a phone. Pedal

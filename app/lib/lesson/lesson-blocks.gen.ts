@@ -1806,6 +1806,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 4,
     },
     {
+      id: "msm-in-the-car",
+      hash: "ee04b39127f1",
+      weight: 3,
+    },
+    {
       id: "when-msm",
       hash: "665353f8a4f2",
       weight: 3,
@@ -1861,6 +1866,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       id: "what-mirrors-miss",
       hash: "79b71cc4dcf2",
       weight: 2,
+    },
+    {
+      id: "mirrors-in-the-car",
+      hash: "3a68acd24e4d",
+      weight: 3,
     },
     {
       id: "centre-or-door",
@@ -1945,6 +1955,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 3,
     },
     {
+      id: "park-after-in-the-car",
+      hash: "e8ade1f1be03",
+      weight: 3,
+    },
+    {
       id: "check-again",
       hash: "ca8cbbbedf75",
       weight: 3,
@@ -1995,6 +2010,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       id: "dip-the-beam",
       hash: "b02f8d0d5bc6",
       weight: 2,
+    },
+    {
+      id: "horn-and-lights-in-the-car",
+      hash: "8d2714198fd3",
+      weight: 3,
     },
     {
       id: "watch-night",
@@ -2072,6 +2092,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       id: "mix-msm",
       hash: "e998f2a231da",
       weight: 4,
+    },
+    {
+      id: "siren-in-the-car",
+      hash: "b3e1e16f6eef",
+      weight: 3,
     },
     {
       id: "zebra-and-hill",

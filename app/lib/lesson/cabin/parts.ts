@@ -76,10 +76,18 @@ export function isCabinShot(name: string): name is CabinShotName {
 /**
  * What working a part looks like in the tour: a pedal pressed and let up,
  * the handbrake let off and put back, the lever into first and back, the
- * indicator ticking, the wipers sweeping, a warning lamp lit.
+ * indicator ticking, the wipers sweeping, a warning lamp lit, the horn
+ * sounded, the headlights on, to full beam and dipped again.
  */
 export type CabinWork =
-  "press" | "handbrake" | "shift" | "indicate" | "wipe" | "warn-brake";
+  | "press"
+  | "handbrake"
+  | "shift"
+  | "indicate"
+  | "wipe"
+  | "warn-brake"
+  | "hoot"
+  | "beam";
 
 export type CabinPart = {
   id: string;
@@ -125,6 +133,32 @@ export const CABIN_PARTS = {
     job: "Tells others which way you are about to turn.",
     seen: ["hands", "view"],
     works: "indicate",
+  }),
+  // The horn is the wheel's middle, as `/tools/cabin` sounds it. Its pin
+  // stands where the steering wheel's does, so a block never lists both.
+  horn: part({
+    id: "horn",
+    name: "Horn",
+    node: "wheel",
+    pin: "box",
+    taps: ["wheel"],
+    job: "Warns someone who has not seen you that you are there, only while you are moving.",
+    seen: ["hands", "view"],
+    works: "hoot",
+  }),
+  // The light switch is the indicator stalk's end: turned for the lights,
+  // pushed away for full beam (`controls.ts`). A block with both: a tap on
+  // the stalk is the first listed's, the other's pin and name still work.
+  headlights: part({
+    id: "headlights",
+    name: "Headlight switch",
+    node: "stalk_indicator",
+    pin: "box",
+    offset: [0.05, 0, 0],
+    taps: ["stalk_indicator"],
+    job: "Turn the indicator stalk's end for the headlights. Push the stalk away for full beam, and pull it back to dip.",
+    seen: ["hands", "view"],
+    works: "beam",
   }),
   wipers: part({
     id: "wipers",
@@ -327,6 +361,25 @@ export function shotForAll(parts: readonly CabinPart[]): CabinShotName | null {
   return (
     first.seen.find((shot) => parts.every((p) => p.seen.includes(shot))) ?? null
   );
+}
+
+/** Two parts of these whose pins stand in one place (the horn and the wheel). */
+export function sharedPins(
+  parts: readonly CabinPart[],
+): [CabinPart, CabinPart][] {
+  const out: [CabinPart, CabinPart][] = [];
+  parts.forEach((a, i) => {
+    for (const b of parts.slice(i + 1)) {
+      if (
+        a.node === b.node &&
+        a.pin === b.pin &&
+        String(a.offset ?? []) === String(b.offset ?? [])
+      ) {
+        out.push([a, b]);
+      }
+    }
+  });
+  return out;
 }
 
 /**

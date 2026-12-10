@@ -1,5 +1,5 @@
 {
-  "hash": "26f931c86898e637",
+  "hash": "1195f8e6e85ec7b7",
   "courses": [
     {
       "id": "board",
@@ -1572,8 +1572,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "5fd88d113157589f"
+      "revision": 6,
+      "hash": "9930a4ddf65bd700"
     },
     {
       "id": "mirrors-and-blind-spots",
@@ -1586,8 +1586,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "b92088231acdd587"
+      "revision": 6,
+      "hash": "0fb3a34f05197170"
     },
     {
       "id": "signal-timing",
@@ -1600,8 +1600,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "6524531116da6abf"
+      "revision": 7,
+      "hash": "7bd9624a1519b3c2"
     },
     {
       "id": "horn-and-headlights",
@@ -1614,8 +1614,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "bff90ccb722f298f"
+      "revision": 7,
+      "hash": "dc5d2055afd31878"
     },
     {
       "id": "who-you-give-way-to",
@@ -1628,8 +1628,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "87fe41c323760070"
+      "revision": 7,
+      "hash": "ad87e865cbbccced"
     },
     {
       "id": "road-test-talking-to-the-road",
@@ -7923,8 +7923,19 @@
     },
     {
       "level": "mirror-signal-manoeuvre",
-      "id": "when-msm",
+      "id": "msm-in-the-car",
       "position": 4,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "ee04b39127f1"
+    },
+    {
+      "level": "mirror-signal-manoeuvre",
+      "id": "when-msm",
+      "position": 5,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -7935,7 +7946,7 @@
     {
       "level": "mirror-signal-manoeuvre",
       "id": "delay",
-      "position": 5,
+      "position": 6,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -7946,7 +7957,7 @@
     {
       "level": "mirror-signal-manoeuvre",
       "id": "mirror-sets-the-pace",
-      "position": 6,
+      "position": 7,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -7957,7 +7968,7 @@
     {
       "level": "mirror-signal-manoeuvre",
       "id": "watch-msm",
-      "position": 7,
+      "position": 8,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -7968,7 +7979,7 @@
     {
       "level": "mirror-signal-manoeuvre",
       "id": "msm-overtake",
-      "position": 8,
+      "position": 9,
       "type": "KeepLeft",
       "scored": false,
       "weight": 2,
@@ -7979,7 +7990,7 @@
     {
       "level": "mirror-signal-manoeuvre",
       "id": "turn-msm",
-      "position": 9,
+      "position": 10,
       "type": "PredictScene",
       "scored": true,
       "weight": 5,
@@ -7990,7 +8001,7 @@
     {
       "level": "mirror-signal-manoeuvre",
       "id": "tailgater",
-      "position": 10,
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -8001,7 +8012,7 @@
     {
       "level": "mirror-signal-manoeuvre",
       "id": "fast-behind",
-      "position": 11,
+      "position": 12,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -8012,7 +8023,7 @@
     {
       "level": "mirror-signal-manoeuvre",
       "id": "read-1",
-      "position": 12,
+      "position": 13,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -8044,8 +8055,19 @@
     },
     {
       "level": "mirrors-and-blind-spots",
-      "id": "centre-or-door",
+      "id": "mirrors-in-the-car",
       "position": 3,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "3a68acd24e4d"
+    },
+    {
+      "level": "mirrors-and-blind-spots",
+      "id": "centre-or-door",
+      "position": 4,
       "type": "Swipe",
       "scored": true,
       "weight": 4,
@@ -8056,7 +8078,7 @@
     {
       "level": "mirrors-and-blind-spots",
       "id": "closer",
-      "position": 4,
+      "position": 5,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -8067,7 +8089,7 @@
     {
       "level": "mirrors-and-blind-spots",
       "id": "which-shows-car",
-      "position": 5,
+      "position": 6,
       "type": "MirrorView",
       "scored": true,
       "weight": 3,
@@ -8078,7 +8100,7 @@
     {
       "level": "mirrors-and-blind-spots",
       "id": "blind-spot",
-      "position": 6,
+      "position": 7,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -8089,7 +8111,7 @@
     {
       "level": "mirrors-and-blind-spots",
       "id": "watch-lane-change",
-      "position": 7,
+      "position": 8,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -8100,7 +8122,7 @@
     {
       "level": "mirrors-and-blind-spots",
       "id": "turn-left",
-      "position": 8,
+      "position": 9,
       "type": "PredictScene",
       "scored": true,
       "weight": 5,
@@ -8111,7 +8133,7 @@
     {
       "level": "mirrors-and-blind-spots",
       "id": "tap-kerb",
-      "position": 9,
+      "position": 10,
       "type": "HazardTap",
       "scored": true,
       "weight": 5,
@@ -8122,7 +8144,7 @@
     {
       "level": "mirrors-and-blind-spots",
       "id": "boda-beside",
-      "position": 10,
+      "position": 11,
       "type": "MirrorView",
       "scored": true,
       "weight": 3,
@@ -8133,7 +8155,7 @@
     {
       "level": "mirrors-and-blind-spots",
       "id": "read-1",
-      "position": 11,
+      "position": 12,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -8220,8 +8242,19 @@
     },
     {
       "level": "signal-timing",
-      "id": "check-again",
+      "id": "park-after-in-the-car",
       "position": 8,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "e8ade1f1be03"
+    },
+    {
+      "level": "signal-timing",
+      "id": "check-again",
+      "position": 9,
       "type": "TypeIn",
       "scored": true,
       "weight": 3,
@@ -8232,7 +8265,7 @@
     {
       "level": "signal-timing",
       "id": "hand-signal",
-      "position": 9,
+      "position": 10,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -8243,7 +8276,7 @@
     {
       "level": "signal-timing",
       "id": "trust-the-turn",
-      "position": 10,
+      "position": 11,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -8254,7 +8287,7 @@
     {
       "level": "signal-timing",
       "id": "read-signal",
-      "position": 11,
+      "position": 12,
       "type": "PredictScene",
       "scored": true,
       "weight": 5,
@@ -8265,7 +8298,7 @@
     {
       "level": "signal-timing",
       "id": "read-1",
-      "position": 12,
+      "position": 13,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -8330,8 +8363,19 @@
     },
     {
       "level": "horn-and-headlights",
-      "id": "watch-night",
+      "id": "horn-and-lights-in-the-car",
       "position": 6,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "8d2714198fd3"
+    },
+    {
+      "level": "horn-and-headlights",
+      "id": "watch-night",
+      "position": 7,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -8342,7 +8386,7 @@
     {
       "level": "horn-and-headlights",
       "id": "dip-metres",
-      "position": 7,
+      "position": 8,
       "type": "TypeIn",
       "scored": true,
       "weight": 3,
@@ -8353,7 +8397,7 @@
     {
       "level": "horn-and-headlights",
       "id": "following",
-      "position": 8,
+      "position": 9,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -8364,7 +8408,7 @@
     {
       "level": "horn-and-headlights",
       "id": "hilltops-and-glare",
-      "position": 9,
+      "position": 10,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -8375,7 +8419,7 @@
     {
       "level": "horn-and-headlights",
       "id": "dazzle",
-      "position": 10,
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -8386,7 +8430,7 @@
     {
       "level": "horn-and-headlights",
       "id": "hilltop",
-      "position": 11,
+      "position": 12,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -8397,7 +8441,7 @@
     {
       "level": "horn-and-headlights",
       "id": "read-1",
-      "position": 12,
+      "position": 13,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -8495,8 +8539,19 @@
     },
     {
       "level": "who-you-give-way-to",
-      "id": "zebra-and-hill",
+      "id": "siren-in-the-car",
       "position": 9,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "b3e1e16f6eef"
+    },
+    {
+      "level": "who-you-give-way-to",
+      "id": "zebra-and-hill",
+      "position": 10,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -8507,7 +8562,7 @@
     {
       "level": "who-you-give-way-to",
       "id": "zebra",
-      "position": 10,
+      "position": 11,
       "type": "CrossingScene",
       "scored": true,
       "weight": 4,
@@ -8518,7 +8573,7 @@
     {
       "level": "who-you-give-way-to",
       "id": "hill",
-      "position": 11,
+      "position": 12,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -8529,7 +8584,7 @@
     {
       "level": "who-you-give-way-to",
       "id": "name-them",
-      "position": 12,
+      "position": 13,
       "type": "ExaminerAsks",
       "scored": true,
       "weight": 2,
@@ -8540,7 +8595,7 @@
     {
       "level": "who-you-give-way-to",
       "id": "read-1",
-      "position": 13,
+      "position": 14,
       "type": "Read",
       "scored": false,
       "weight": 1,

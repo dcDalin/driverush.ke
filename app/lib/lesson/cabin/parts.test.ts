@@ -6,6 +6,7 @@ import {
   cabinPartsOf,
   isCabinShot,
   partForNode,
+  sharedPins,
   shotForAll,
   unknownCabinParts,
 } from "./parts";
@@ -74,5 +75,12 @@ describe("the shot for several parts", () => {
       expect(isCabinShot(name)).toBe(true);
     }
     expect(isCabinShot("roof")).toBe(false);
+  });
+
+  it("finds two parts whose pins stand in one place", () => {
+    const { horn, headlights, indicator } = CABIN_PARTS;
+    const wheel = CABIN_PARTS["steering-wheel"];
+    expect(sharedPins([wheel, horn, indicator])).toEqual([[wheel, horn]]);
+    expect(sharedPins([horn, headlights, indicator])).toEqual([]);
   });
 });

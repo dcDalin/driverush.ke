@@ -43,6 +43,7 @@ import {
   cabinPartsOf,
   isCabinPart,
   isCabinShot,
+  sharedPins,
   shotForAll,
   unknownCabinParts,
 } from "./cabin/parts";
@@ -195,6 +196,9 @@ function checkCabinBlock(node: Jsx, name: string): string[] {
     if (cabinPartsOf(list).length < 2) {
       out.push("<CabinTour> needs at least 2 parts");
     }
+    for (const [a, b] of sharedPins(cabinPartsOf(list))) {
+      out.push(`<CabinTour parts>: ${a.id} and ${b.id} share a pin`);
+    }
     return out;
   }
   const part = attrValue(node, "part");
@@ -212,6 +216,9 @@ function checkCabinBlock(node: Jsx, name: string): string[] {
     ...cabinPartsOf(amongList).filter((p) => p.id !== part),
   ];
   if (pins.length < 3) out.push("<CabinFind> needs at least 3 pins");
+  for (const [a, b] of sharedPins(pins)) {
+    out.push(`<CabinFind>: ${a.id} and ${b.id} share a pin`);
+  }
   if (shot === undefined && !shotForAll(pins)) {
     out.push(
       `<CabinFind id="${String(attrValue(node, "id"))}">: no one shot shows ${pins.map((p) => p.id).join(", ")}`,

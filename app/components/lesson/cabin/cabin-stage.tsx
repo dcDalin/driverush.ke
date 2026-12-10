@@ -253,6 +253,23 @@ export function useCabinControls(
             play("click");
           });
           return;
+        case "hoot":
+          set(() => ({ horn: true }));
+          play("horn");
+          later(700, () => set(() => ({ horn: false })));
+          return;
+        case "beam":
+          set(() => ({ lights: "dipped" }));
+          play("click");
+          later(1400, () => {
+            set(() => ({ fullBeam: true }));
+            play("click");
+          });
+          later(3000, () => {
+            set(() => ({ fullBeam: false }));
+            play("click");
+          });
+          return;
         case "wipe":
           set(() => ({ wipers: "slow" }));
           play("click");
