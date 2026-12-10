@@ -511,6 +511,7 @@ const TONE = {
   neutral: "text-ink",
   good: "text-success-strong",
   warn: "text-warning-strong",
+  bad: "text-danger-strong",
 } as const;
 
 /**
@@ -524,6 +525,7 @@ export function StatTile({
   icon,
   to,
   tone = "neutral",
+  info,
 }: {
   label: string;
   value: React.ReactNode;
@@ -531,6 +533,8 @@ export function StatTile({
   icon?: IconDef;
   to?: string;
   tone?: keyof typeof TONE;
+  /** A button beside the label that explains the figure (a tile that is not a link). */
+  info?: React.ReactNode;
 }) {
   const body = (
     <>
@@ -539,6 +543,7 @@ export function StatTile({
           {icon ? <Icon icon={icon} size={14} /> : null}
           {label}
         </span>
+        {info && !to ? info : null}
         {to ? (
           <Icon
             icon={ArrowRightIcon}

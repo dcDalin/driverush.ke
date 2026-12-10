@@ -316,3 +316,27 @@ grant execute on function public.admin_revenue_months(integer) to authenticated;
 grant execute on function private.admin_revenue_months(integer) to authenticated;
 grant execute on function public.admin_referral_stats(integer) to authenticated;
 grant execute on function private.admin_referral_stats(integer) to authenticated;
+
+-- ── Unit economics (su only; owner, 2026-12-10) ─────────────────────────
+grant execute on function public.su_unit_economics(date, date, text, uuid, text, integer, text) to authenticated;
+grant execute on function private.su_unit_economics(date, date, text, uuid, text, integer, text) to authenticated;
+grant execute on function public.su_unit_economics_breakdown(date, date, uuid, text, integer) to authenticated;
+grant execute on function private.su_unit_economics_breakdown(date, date, uuid, text, integer) to authenticated;
+grant execute on function public.su_customer_personas(date, date, text, text) to authenticated;
+grant execute on function private.su_customer_personas(date, date, text, text) to authenticated;
+grant execute on function public.su_cost_categories() to authenticated;
+grant execute on function private.su_cost_categories() to authenticated;
+grant execute on function public.su_cost_entries(date, date) to authenticated;
+grant execute on function private.su_cost_entries(date, date) to authenticated;
+grant execute on function public.su_economics_targets() to authenticated;
+grant execute on function private.su_economics_targets() to authenticated;
+grant execute on function public.su_save_cost_category(uuid, text, text, text, text) to authenticated;
+grant execute on function private.su_save_cost_category(uuid, text, text, text, text) to authenticated;
+grant execute on function public.su_archive_cost_category(uuid, boolean) to authenticated;
+grant execute on function private.su_archive_cost_category(uuid, boolean) to authenticated;
+grant execute on function public.su_save_cost_entry(uuid, uuid, date, date, integer, text, text) to authenticated;
+grant execute on function private.su_save_cost_entry(uuid, uuid, date, date, integer, text, text) to authenticated;
+grant execute on function public.su_delete_cost_entry(uuid) to authenticated;
+grant execute on function private.su_delete_cost_entry(uuid) to authenticated;
+grant execute on function public.su_save_economics_target(text, text, numeric, numeric, numeric) to authenticated;
+grant execute on function private.su_save_economics_target(text, text, numeric, numeric, numeric) to authenticated;

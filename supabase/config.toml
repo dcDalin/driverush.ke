@@ -123,6 +123,10 @@ schema_paths = [
   # pass (owner, 2026-12-03)
   './schemas/referrals/tables/referral_rewards.sql',
 
+  # economics: what DriveRush spends and the targets the su holds it to
+  # (owner, 2026-12-10)
+  './schemas/economics/tables/economics_tables.sql',
+
   # functions (helpers before the functions that call them)
   './schemas/profiles/functions/platform_roles.sql',
   './schemas/profiles/functions/custom_access_token_hook.sql',
@@ -177,6 +181,8 @@ schema_paths = [
   './schemas/profiles/functions/profile_api.sql',
   './schemas/profiles/functions/record_acquisition.sql',
   './schemas/referrals/functions/referrals.sql',
+  './schemas/economics/functions/economics_costs.sql',
+  './schemas/economics/functions/unit_economics.sql',
 
   # triggers
   './schemas/profiles/triggers/auth_users_triggers.sql',
@@ -202,6 +208,7 @@ schema_paths = [
   './schemas/promos/rls/promos_rls.sql',
   './schemas/leaderboards/rls/points_rls.sql',
   './schemas/referrals/rls/referral_rewards_rls.sql',
+  './schemas/economics/rls/economics_rls.sql',
 
   # realtime: broadcast triggers and who may listen
   './schemas/realtime/school_broadcasts.sql',

@@ -127,6 +127,19 @@ const REASONS: Record<string, string> = {
   not_onboarded: "Finish setting up your profile first.",
   missing_field: "Fill in your name and username.",
   bad_board: "That leaderboard does not exist.",
+  // Spend and targets (economics/functions/economics_costs.sql).
+  bad_name: "Give it a name of 2 to 60 letters.",
+  bad_category: "Pick what the spend is for and whose it is.",
+  channel_not_allowed:
+    "A channel goes only on acquisition spend for learners or shared.",
+  name_taken: "There is already a category with that name.",
+  bad_range: "The last day must be on or after the first, within a year.",
+  bad_amount: "Give an amount from KES 1 to KES 100,000,000.",
+  too_long: "The campaign or the note is too long.",
+  category_archived: "That category is archived. Restore it first.",
+  bad_target:
+    "Those numbers do not fit: the red line is past the target, and the band's low edge is under it.",
+  bad_filter: "One of the filters is not one the page knows.",
   // Learner invites (referrals/functions/referrals.sql).
   invite_unknown:
     "That invite link is not right. Ask your friend for it again.",

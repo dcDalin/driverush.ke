@@ -359,6 +359,45 @@ A school's own price is never set here: it is its owner's.
 `admin_grant_time`): months and days on their own track, after what runs,
 with a note. It is a pass with source `grant` (plan `staff_grant`).
 
+### Unit economics: `/console/economics` (su only)
+
+`app/routes/console/unit-economics.tsx` (owner, 2026-12-10: "obsess over
+our unit economics so we can properly grow"). Two kinds of customer, never
+only blended: **learners** who buy DriveRush's own pass, and **driving
+schools**, whose revenue is DriveRush's cut of their passes plus the KES 200
+fee of learners who joined them by code. Tabs: Overview (both side by side),
+Learners, Driving schools. Every figure has an "i" that says what it is, its
+formula, this window's numbers plugged in and what good looks like
+(`app/lib/console/unit-economics.ts`, `METRICS`).
+
+- **The figures:** MRR (net revenue earned in a month, a pass spread over
+  its days), ARR (MRR × 12, a run rate), ARPA, ACV, churn a month (learners:
+  graduated, who passed the test or got ready, and lost; schools: logo and
+  revenue churn, NRR), LTV (ARPA × gross margin × lifetime, capped), CAC
+  (acquisition spend ÷ new paying accounts; none when no spend is typed in),
+  payback, contribution and the quick ratio, each against the window before.
+- **Ratios against targets** (`public.economics_targets`, "Edit targets"):
+  LTV:CAC at least 6 (CAC at most a sixth of LTV), the ACV rule (CAC 50% to
+  75% of ACV), payback (a learner a month, a school six), gross margin,
+  quick ratio, NRR, lost churn. "What we can afford" says the most a
+  customer may cost.
+- **Where we bleed:** a waterfall from what learners paid to what DriveRush
+  keeps, and the leaks (abandoned checkouts, refunds, lost renewals, offer
+  passes, schools gone quiet). Then insights, 12-month trends, channels
+  and cohorts (Learners), the school table and tiers (Driving schools), a
+  what-if, and behaviour-only personas.
+- **Filters** in the address: window (or a date range), channel, school,
+  list or offer price, the renewal grace (7, 14, 30 days), the lifetime cap
+  (12, 24, 36 months) and how shared spend is split.
+- **Spend** is the su's: entries at any cadence (a day, a week, a month, a
+  range) in categories they keep (`public.cost_categories`,
+  `public.cost_entries`; `app/routes/console/economics-spend.tsx`,
+  `economics-categories.tsx`, `economics-targets.tsx`). A window counts an
+  entry by its days. Every change is a row in `platform_audit_events`.
+
+The reads are `su_unit_economics`, `su_unit_economics_breakdown` and
+`su_customer_personas` (`supabase/schemas/economics/`), su only.
+
 ### Finance: `/console/finance`
 
 `app/routes/console/finance.tsx`. DriveRush's books, double-entry, on
@@ -749,6 +788,7 @@ not go through. The new pass is the one you play. How the money is split:
 | Reports and their CSV      | `app/routes/school/reports.tsx`, `app/routes/school/reports-export.ts`     | `school_report`; `reportCsv` (`app/lib/school/report.ts`)                             |
 | Growth                     | `app/routes/console/growth.tsx`                                            | `admin_conversion`, `admin_revenue_months` (`app/database/console/growth.ts`)         |
 | Pricing                    | `app/routes/console/pricing.tsx`                                           | `pass_prices`, `public.price_offers`, `public.platform_audit_events`                  |
+| Unit economics             | `app/routes/console/unit-economics.tsx`                                    | `su_unit_economics`, `public.cost_entries`, `public.economics_targets`                |
 | The bell                   | `app/components/notifications/notification-bell.tsx`                       | `/api/me/notifications` (`app/routes/api/me.notifications.ts`)                        |
 | A learner's schools        | `app/routes/account-schools.tsx`                                           | `/api/me/school-invites` (`app/routes/api/me.school-invites.ts`)                      |
 | A learner's passes         | `app/components/account/my-passes.tsx`                                     | `my_tracks()`; choosing posts to `/api/me/tracks` (`app/routes/api/me.tracks.ts`)     |

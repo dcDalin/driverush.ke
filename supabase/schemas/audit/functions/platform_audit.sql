@@ -11,7 +11,7 @@
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate; only other functions call it)
--- Callers: admin_set_plan_price, admin_set_school_pass_terms, admin_create_price_offer, admin_stop_price_offer, admin_grant_time, settle_payment
+-- Callers: admin_set_plan_price, admin_set_school_pass_terms, admin_create_price_offer, admin_stop_price_offer, admin_grant_time, settle_payment, the su_* spend and target writes
 create or replace function private.platform_audit(
   p_action text,
   p_detail jsonb default '{}'::jsonb,

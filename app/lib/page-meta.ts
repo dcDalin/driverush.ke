@@ -401,6 +401,41 @@ const ROUTES: Record<string, Entry> = {
     group: "Console",
     path: "/console/pricing/terms",
   },
+  "routes/console/unit-economics": {
+    group: "Console",
+    path: "/console/economics",
+  },
+  "console-economics-spend-new": {
+    group: "Console",
+    path: "/console/economics/spend/new",
+  },
+  "console-economics-spend-edit": {
+    group: "Console",
+    template: "/console/economics/spend/:entryId",
+    path: "/console/economics/spend/:entryId",
+  },
+  "routes/console/economics-spend-delete": {
+    group: "Console",
+    template: "/console/economics/spend/:entryId/delete",
+    path: "/console/economics/spend/:entryId/delete",
+  },
+  "routes/console/economics-categories": {
+    group: "Console",
+    path: "/console/economics/categories",
+  },
+  "console-economics-category-new": {
+    group: "Console",
+    path: "/console/economics/categories/new",
+  },
+  "console-economics-category-edit": {
+    group: "Console",
+    template: "/console/economics/categories/:categoryId",
+    path: "/console/economics/categories/:categoryId",
+  },
+  "routes/console/economics-targets": {
+    group: "Console",
+    path: "/console/economics/targets",
+  },
   "routes/console/staff-grant": {
     group: "Console",
     path: "/console/staff/grant",

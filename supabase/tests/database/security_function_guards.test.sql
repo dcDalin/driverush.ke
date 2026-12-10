@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(186);
+select plan(200);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -52,7 +52,11 @@ insert into probed values
   ('profile_by_username'),
   ('claim_referral'), ('my_referrals'), ('admin_referral_stats'),
   ('admin_set_plan_price'), ('admin_set_school_pass_terms'), ('admin_create_price_offer'),
-  ('admin_stop_price_offer'), ('admin_grant_time'), ('record_acquisition');
+  ('admin_stop_price_offer'), ('admin_grant_time'), ('record_acquisition'),
+  ('su_unit_economics'), ('su_unit_economics_breakdown'), ('su_customer_personas'),
+  ('su_cost_categories'), ('su_cost_entries'), ('su_economics_targets'),
+  ('su_save_cost_category'), ('su_archive_cost_category'), ('su_save_cost_entry'),
+  ('su_delete_cost_entry'), ('su_save_economics_target');
 
 -- ── anon can call nothing ──────────────────────────────────────────────
 select is(tests.sqlstate_as('anon', 'select public.my_entitlement()'), '42501',
@@ -454,6 +458,36 @@ select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format($$select count(*) fr
   'a current student looks at their school''s board');
 select is(tests.sqlstate_as(pg_temp.w('learner_free'), $$select count(*) from public.leaderboard('all', 'week')$$), 'ok',
   'any signed-in learner looks at the everyone board');
+
+-- ── Unit economics (owner, 2026-12-10): the su only, never other staff ───
+select is(tests.sqlstate_as(pg_temp.w('staff'), 'select public.su_unit_economics(current_date - 29, current_date)'), '42501',
+  'a DriveRush admin cannot read unit economics');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select public.su_unit_economics(current_date - 29, current_date)'), '42501',
+  'a school owner cannot read unit economics');
+select is(tests.sqlstate_as(pg_temp.w('su'), 'select public.su_unit_economics(current_date - 29, current_date)'), 'ok',
+  'the su reads unit economics');
+select is(tests.sqlstate_as(pg_temp.w('staff'), 'select public.su_unit_economics_breakdown(current_date - 29, current_date)'), '42501',
+  'a DriveRush admin cannot read the breakdown');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), 'select public.su_customer_personas(current_date - 29, current_date)'), '42501',
+  'a learner cannot read the personas');
+select is(tests.sqlstate_as(pg_temp.w('staff'), 'select count(*) from public.su_cost_categories()'), '42501',
+  'a DriveRush admin cannot list spend categories');
+select is(tests.sqlstate_as(pg_temp.w('staff'), 'select count(*) from public.su_cost_entries(current_date - 29, current_date)'), '42501',
+  'a DriveRush admin cannot list spend');
+select is(tests.sqlstate_as(pg_temp.w('staff'), 'select count(*) from public.su_economics_targets()'), '42501',
+  'a DriveRush admin cannot read the targets');
+select is(tests.sqlstate_as(pg_temp.w('staff'), $$select public.su_save_cost_category(null, 'Billboards', 'acquisition', 'learners')$$), '42501',
+  'a DriveRush admin cannot add a spend category');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.su_archive_cost_category(%L, true)', gen_random_uuid())), '42501',
+  'a DriveRush admin cannot archive a spend category');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.su_save_cost_entry(null, %L, current_date, current_date, 500)', gen_random_uuid())), '42501',
+  'a DriveRush admin cannot add spend');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.su_delete_cost_entry(%L)', gen_random_uuid())), '42501',
+  'a DriveRush admin cannot remove spend');
+select is(tests.sqlstate_as(pg_temp.w('staff'), $$select public.su_save_economics_target('learners', 'ltv_cac', 5, 2)$$), '42501',
+  'a DriveRush admin cannot change a target');
+select is(tests.sqlstate_as(pg_temp.w('su'), $$select public.su_save_economics_target('learners', 'ltv_cac', 5, 2)$$), 'ok',
+  'the su changes a target');
 
 -- ── Learner invites (owner, 2026-12-03): one's own, staff the numbers ────
 select is(tests.sqlstate_as('anon', $$select public.claim_referral('ABCDEFGH')$$), '42501',

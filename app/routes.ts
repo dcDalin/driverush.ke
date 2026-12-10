@@ -330,6 +330,30 @@ export default [
           route("offer/:offerId/stop", "routes/console/pricing-offer-stop.tsx"),
           route("terms", "routes/console/pricing-terms.tsx"),
         ]),
+        // Unit economics (owner, 2026-12-10), su only: spend, categories
+        // and targets are modals over the page.
+        route("economics", "routes/console/unit-economics.tsx", [
+          route("spend/new", "routes/console/economics-spend.tsx", {
+            id: "console-economics-spend-new",
+          }),
+          route("spend/:entryId", "routes/console/economics-spend.tsx", {
+            id: "console-economics-spend-edit",
+          }),
+          route(
+            "spend/:entryId/delete",
+            "routes/console/economics-spend-delete.tsx",
+          ),
+          route("categories", "routes/console/economics-categories.tsx"),
+          route("categories/new", "routes/console/economics-category.tsx", {
+            id: "console-economics-category-new",
+          }),
+          route(
+            "categories/:categoryId",
+            "routes/console/economics-category.tsx",
+            { id: "console-economics-category-edit" },
+          ),
+          route("targets", "routes/console/economics-targets.tsx"),
+        ]),
         route("staff", "routes/console/staff.tsx", [
           route("grant", "routes/console/staff-grant.tsx"),
         ]),

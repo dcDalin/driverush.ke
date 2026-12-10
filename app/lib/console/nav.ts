@@ -5,6 +5,7 @@
  */
 import {
   BookIcon,
+  ChartIcon,
   FlameIcon,
   GridIcon,
   type IconDef,
@@ -127,6 +128,15 @@ export const CONSOLE_NAV: ConsoleGroup[] = [
         icon: WalletIcon,
         description:
           "DriveRush's pass prices, offers like the launch's KES 10 month, and the school pass's terms.",
+        suOnly: true,
+      },
+      {
+        id: "economics",
+        label: "Unit economics",
+        to: "/console/economics",
+        icon: ChartIcon,
+        description:
+          "ARPA, churn, LTV, CAC and the ratios per kind of customer (learners, schools), where we bleed, personas and the spend behind them.",
         suOnly: true,
       },
       {

@@ -16,6 +16,7 @@ import { assertLocalStack } from "./src/guard";
 import { summary } from "./src/ledger";
 import { sql } from "./src/local";
 import { seedBigSchools } from "./src/steps/big-schools";
+import { seedEconomics } from "./src/steps/economics";
 import { seedEvents } from "./src/steps/events";
 import { seedFixture } from "./src/steps/fixture";
 import { seedHistory } from "./src/steps/history";
@@ -100,6 +101,12 @@ async function main() {
   );
   // Every account picks a username at sign-up (owner, 2026-12-04): all of
   // them are made by now.
+  // Renewals, how learners came and six months of spend, for Unit
+  // economics (owner, 2026-12-10).
+  const economics = await step(
+    "unit economics: renewals, channels, spend",
+    () => seedEconomics(),
+  );
   const profiles = await step("profiles: usernames, some private", () =>
     seedProfiles(),
   );
@@ -120,6 +127,7 @@ async function main() {
       `${media.pruned ?? 0} old ones removed). ` +
       `${promos.promos} promotions live. ` +
       `${history.people} learners of the last six months (${history.events} events). ` +
+      `${economics.renewed} renewals, ${economics.tagged} learners tagged by channel, ${economics.spend} spend entries. ` +
       `${profiles.onboarded} accounts onboarded (${profiles.private} private). ` +
       `${bells?.all ?? 0} notifications (${bells?.unread ?? 0} unread, ${bells?.queued ?? 0} emails queued). ` +
       "Every demo account's password: driverush-local-1.",

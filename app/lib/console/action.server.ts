@@ -21,6 +21,10 @@ import {
 import type { Result } from "~/database/result";
 import type { SignedIn } from "~/lib/auth/require.server";
 import {
+  ECONOMICS_INTENTS,
+  economicsAction,
+} from "~/lib/console/economics-action.server";
+import {
   PRICING_INTENTS,
   pricingAction,
 } from "~/lib/console/pricing-action.server";
@@ -274,6 +278,19 @@ export async function consoleAction(staff: SignedIn, formData: FormData) {
       );
     }
     return pricingAction(staff, formData, intent);
+  }
+
+  // Unit economics' spend, categories and targets: su only (owner,
+  // 2026-12-10; the database checks private.is_su too).
+  if (ECONOMICS_INTENTS.has(intent)) {
+    if (!isSuRole(staff.caller.role)) {
+      return dataWithError(
+        { ok: false as const },
+        "Only a DriveRush su changes spend or targets.",
+        { status: 403, headers },
+      );
+    }
+    return economicsAction(staff, formData, intent);
   }
 
   if (intent === "grant-role") {

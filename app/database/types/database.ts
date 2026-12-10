@@ -381,6 +381,131 @@ export type Database = {
           },
         ];
       };
+      cost_categories: {
+        Row: {
+          archived_at: string | null;
+          channel: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: string;
+          name: string;
+          segment: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          channel?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind: string;
+          name: string;
+          segment: string;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          channel?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          name?: string;
+          segment?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      cost_entries: {
+        Row: {
+          amount_kes: number;
+          category_id: string;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          ends_on: string;
+          id: string;
+          note: string | null;
+          starts_on: string;
+          updated_at: string;
+          updated_by: string | null;
+          utm_campaign: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_kes: number;
+          category_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          ends_on: string;
+          id?: string;
+          note?: string | null;
+          starts_on: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          utm_campaign?: string | null;
+        };
+        Update: {
+          amount_kes?: number;
+          category_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          ends_on?: string;
+          id?: string;
+          note?: string | null;
+          starts_on?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          utm_campaign?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cost_entries_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "cost_categories";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      economics_targets: {
+        Row: {
+          direction: string;
+          floor: number;
+          low: number | null;
+          metric: string;
+          segment: string;
+          target: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          direction: string;
+          floor: number;
+          low?: number | null;
+          metric: string;
+          segment: string;
+          target: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          direction?: string;
+          floor?: number;
+          low?: number | null;
+          metric?: string;
+          segment?: string;
+          target?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       journal_entries: {
         Row: {
           book_id: string;
@@ -4661,6 +4786,116 @@ export type Database = {
       stop_notification_email: {
         Args: { p_kind: string; p_user: string };
         Returns: undefined;
+      };
+      su_archive_cost_category: {
+        Args: { p_archived: boolean; p_id: string };
+        Returns: undefined;
+      };
+      su_cost_categories: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          archived_at: string;
+          channel: string;
+          entries: number;
+          id: string;
+          kind: string;
+          name: string;
+          segment: string;
+        }[];
+      };
+      su_cost_entries: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          amount_kes: number;
+          category: string;
+          category_id: string;
+          ends_on: string;
+          id: string;
+          in_window_kes: number;
+          kind: string;
+          note: string;
+          segment: string;
+          starts_on: string;
+          updated_at: string;
+          updated_by_name: string;
+          utm_campaign: string;
+        }[];
+      };
+      su_customer_personas: {
+        Args: {
+          p_channel?: string;
+          p_from: string;
+          p_pricing?: string;
+          p_to: string;
+        };
+        Returns: Json;
+      };
+      su_delete_cost_entry: { Args: { p_id: string }; Returns: undefined };
+      su_economics_targets: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          direction: string;
+          floor: number;
+          low: number;
+          metric: string;
+          segment: string;
+          target: number;
+          updated_at: string;
+        }[];
+      };
+      su_save_cost_category: {
+        Args: {
+          p_channel?: string;
+          p_id: string;
+          p_kind: string;
+          p_name: string;
+          p_segment: string;
+        };
+        Returns: string;
+      };
+      su_save_cost_entry: {
+        Args: {
+          p_amount_kes: number;
+          p_category_id: string;
+          p_ends_on: string;
+          p_id: string;
+          p_note?: string;
+          p_starts_on: string;
+          p_utm_campaign?: string;
+        };
+        Returns: string;
+      };
+      su_save_economics_target: {
+        Args: {
+          p_floor: number;
+          p_low?: number;
+          p_metric: string;
+          p_segment: string;
+          p_target: number;
+        };
+        Returns: undefined;
+      };
+      su_unit_economics: {
+        Args: {
+          p_alloc?: string;
+          p_channel?: string;
+          p_from: string;
+          p_grace?: number;
+          p_pricing?: string;
+          p_school?: string;
+          p_to: string;
+        };
+        Returns: Json;
+      };
+      su_unit_economics_breakdown: {
+        Args: {
+          p_from: string;
+          p_grace?: number;
+          p_pricing?: string;
+          p_school?: string;
+          p_to: string;
+        };
+        Returns: Json;
       };
       update_my_profile: {
         Args: {

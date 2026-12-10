@@ -69,7 +69,10 @@ payer by ad and campaign (targets on KES 10k a month: under KES 50 a
 sign-up, under KES 200 a payer), sign-up to paid, active days in the first
 month, renewal at full price, schools live and learners per school. With
 this budget the pixels should optimise on sign-ups: purchases are too few a
-week for the networks to learn from.
+week for the networks to learn from. The ratios themselves (LTV:CAC at least
+6, CAC 50% to 75% of ACV, payback, churn), for learners and schools apart,
+are on the su's Unit economics page (`/console/economics`, owner
+2026-12-10), with the spend the su types in.
 
 **Risks.** The KES 10 learners may not renew at KES 1,200 (the su can step
 the price down); Paystack must accept a KES 10 charge (prove it on
