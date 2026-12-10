@@ -1,5 +1,5 @@
 {
-  "hash": "50a2e16762728738",
+  "hash": "214311c36cf35ee4",
   "courses": [
     {
       "id": "board",
@@ -1544,8 +1544,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "d514fbde35efc227"
+      "revision": 7,
+      "hash": "0107d2d9f88f5228"
     },
     {
       "id": "road-test-drivers-seat",
@@ -7516,8 +7516,19 @@
     },
     {
       "level": "the-right-gear",
-      "id": "town",
+      "id": "gears-in-the-car",
       "position": 6,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "069083766177"
+    },
+    {
+      "level": "the-right-gear",
+      "id": "town",
+      "position": 7,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -7528,7 +7539,7 @@
     {
       "level": "the-right-gear",
       "id": "move-off-downhill",
-      "position": 7,
+      "position": 8,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -7539,7 +7550,7 @@
     {
       "level": "the-right-gear",
       "id": "before-hill-and-bend",
-      "position": 8,
+      "position": 9,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -7550,7 +7561,7 @@
     {
       "level": "the-right-gear",
       "id": "watch-gears",
-      "position": 9,
+      "position": 10,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -7561,7 +7572,7 @@
     {
       "level": "the-right-gear",
       "id": "bend",
-      "position": 10,
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -7572,7 +7583,7 @@
     {
       "level": "the-right-gear",
       "id": "downhill-stop",
-      "position": 11,
+      "position": 12,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -7583,7 +7594,7 @@
     {
       "level": "the-right-gear",
       "id": "read-1",
-      "position": 12,
+      "position": 13,
       "type": "Read",
       "scored": false,
       "weight": 1,

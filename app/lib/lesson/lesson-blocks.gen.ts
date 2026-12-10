@@ -1749,6 +1749,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 2,
     },
     {
+      id: "gears-in-the-car",
+      hash: "069083766177",
+      weight: 3,
+    },
+    {
       id: "town",
       hash: "afbd717baa71",
       weight: 3,
