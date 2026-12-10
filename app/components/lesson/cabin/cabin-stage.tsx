@@ -177,7 +177,11 @@ const PEDALS: Record<string, Pedal> = {
  * The car a cabin block works: parked (handbrake on, in neutral, a manual
  * car), and each part worked as a driver works it, then put back.
  */
-export function useCabinControls(sound: boolean) {
+export function useCabinControls(
+  sound: boolean,
+  /** Which way the indicator ticks when it is worked. */
+  signal: "left" | "right" = "right",
+) {
   const [controls, setControls] = React.useState<Controls>(() =>
     startingControls("manual"),
   );
@@ -242,7 +246,7 @@ export function useCabinControls(sound: boolean) {
           );
           return;
         case "indicate":
-          set(() => ({ indicator: "right" }));
+          set(() => ({ indicator: signal }));
           play("click");
           later(3400, () => {
             set(() => ({ indicator: null }));
@@ -261,7 +265,7 @@ export function useCabinControls(sound: boolean) {
           return;
       }
     },
-    [play],
+    [play, signal],
   );
 
   return { controls, warnBrake, work };

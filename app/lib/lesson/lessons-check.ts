@@ -181,6 +181,12 @@ function checkCabinBlock(node: Jsx, name: string): string[] {
     out.push(`<${name} shot="${String(shot)}"> is not a cabin shot`);
   }
   if (name === "CabinTour") {
+    const signal = attrValue(node, "signal");
+    if (signal !== undefined && signal !== "left" && signal !== "right") {
+      out.push(
+        `<CabinTour signal="${String(signal)}">: signal is left or right`,
+      );
+    }
     const parts = attrValue(node, "parts");
     const list = typeof parts === "string" ? parts : "";
     for (const id of unknownCabinParts(list)) {

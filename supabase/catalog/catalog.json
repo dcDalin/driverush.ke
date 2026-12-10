@@ -1,5 +1,5 @@
 {
-  "hash": "86de80b0edf79ae7",
+  "hash": "50a2e16762728738",
   "courses": [
     {
       "id": "board",
@@ -1516,8 +1516,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "e2bf5a3dedbacc6b"
+      "revision": 7,
+      "hash": "0ee6855d8d60cd50"
     },
     {
       "id": "stopping-and-parking",
@@ -1530,8 +1530,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "485d959e0927aaa9"
+      "revision": 7,
+      "hash": "915b8110e2cb7834"
     },
     {
       "id": "the-right-gear",
@@ -7230,8 +7230,19 @@
     },
     {
       "level": "moving-off",
-      "id": "signal-first",
+      "id": "move-off-in-the-car",
       "position": 6,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "6ef2ac7e234a"
+    },
+    {
+      "level": "moving-off",
+      "id": "signal-first",
+      "position": 7,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -7242,7 +7253,7 @@
     {
       "level": "moving-off",
       "id": "pull-away",
-      "position": 7,
+      "position": 8,
       "type": "PredictScene",
       "scored": true,
       "weight": 5,
@@ -7253,7 +7264,7 @@
     {
       "level": "moving-off",
       "id": "biting-point",
-      "position": 8,
+      "position": 9,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -7264,7 +7275,7 @@
     {
       "level": "moving-off",
       "id": "watch-move-off",
-      "position": 9,
+      "position": 10,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -7275,7 +7286,7 @@
     {
       "level": "moving-off",
       "id": "bite",
-      "position": 10,
+      "position": 11,
       "type": "FillBlank",
       "scored": true,
       "weight": 3,
@@ -7286,7 +7297,7 @@
     {
       "level": "moving-off",
       "id": "feet",
-      "position": 11,
+      "position": 12,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -7297,7 +7308,7 @@
     {
       "level": "moving-off",
       "id": "read-1",
-      "position": 12,
+      "position": 13,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -7395,8 +7406,19 @@
     },
     {
       "level": "stopping-and-parking",
-      "id": "once-stopped",
+      "id": "stop-in-the-car",
       "position": 9,
+      "type": "CabinTour",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "f0ce4a240518"
+    },
+    {
+      "level": "stopping-and-parking",
+      "id": "once-stopped",
+      "position": 10,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -7407,7 +7429,7 @@
     {
       "level": "stopping-and-parking",
       "id": "before-or-after",
-      "position": 10,
+      "position": 11,
       "type": "Swipe",
       "scored": true,
       "weight": 4,
@@ -7418,7 +7440,7 @@
     {
       "level": "stopping-and-parking",
       "id": "indicator",
-      "position": 11,
+      "position": 12,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -7429,7 +7451,7 @@
     {
       "level": "stopping-and-parking",
       "id": "read-1",
-      "position": 12,
+      "position": 13,
       "type": "Read",
       "scored": false,
       "weight": 1,

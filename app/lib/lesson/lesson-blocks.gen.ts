@@ -1615,6 +1615,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 4,
     },
     {
+      id: "move-off-in-the-car",
+      hash: "6ef2ac7e234a",
+      weight: 3,
+    },
+    {
       id: "signal-first",
       hash: "c5750fc10c0d",
       weight: 2,
@@ -1690,6 +1695,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       id: "stop",
       hash: "1533ce5c3687",
       weight: 4,
+    },
+    {
+      id: "stop-in-the-car",
+      hash: "f0ce4a240518",
+      weight: 3,
     },
     {
       id: "once-stopped",

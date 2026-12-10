@@ -6,6 +6,8 @@
  * down, the handbrake lets off, the indicator ticks) and its one job shows
  * (`parts.ts`). Done when every part has been looked at. Not scored.
  *
+ * `signal="left"`: the indicator ticks left (it ticks right by default).
+ *
  * `ordered`: the parts are a drill (the cockpit drill's seat, mirrors,
  * belt): only the next one is open, and the camera turns to it.
  *
@@ -41,6 +43,7 @@ export function CabinTour({
   parts: list,
   ordered = false,
   shot: firstShot,
+  signal = "right",
   children,
 }: {
   id: string;
@@ -48,6 +51,8 @@ export function CabinTour({
   ordered?: boolean;
   /** The opening shot; else the closest that shows the first part. */
   shot?: CabinShotName;
+  /** Which way the indicator ticks (`left` for pulling in to the kerb). */
+  signal?: "left" | "right";
   children?: React.ReactNode;
 }) {
   const block = useBlock();
@@ -66,7 +71,7 @@ export function CabinTour({
       (parts[0] ? shotOf(parts[0]) : "view"),
   );
   const [failed, setFailed] = React.useState(false);
-  const { controls, warnBrake, work } = useCabinControls(block.sound);
+  const { controls, warnBrake, work } = useCabinControls(block.sound, signal);
   const { active, result, complete, setFooter, save } = block;
 
   React.useEffect(() => {
