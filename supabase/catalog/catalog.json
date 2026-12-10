@@ -1,5 +1,5 @@
 {
-  "hash": "1195f8e6e85ec7b7",
+  "hash": "a2e2d206592f5590",
   "courses": [
     {
       "id": "board",
@@ -1642,8 +1642,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 7,
-      "hash": "ced87f10bad8f2f5"
+      "revision": 8,
+      "hash": "354ebabbb6401f7b"
     },
     {
       "id": "turning-at-junctions",
@@ -8671,8 +8671,19 @@
     },
     {
       "level": "road-test-talking-to-the-road",
-      "id": "rt-when-blind",
+      "id": "rt-find-lane-mirror",
       "position": 7,
+      "type": "CabinFind",
+      "scored": true,
+      "weight": 3,
+      "skills": ["msm", "mirrors"],
+      "revision": 1,
+      "hash": "c06df4d79642"
+    },
+    {
+      "level": "road-test-talking-to-the-road",
+      "id": "rt-when-blind",
+      "position": 8,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -8683,7 +8694,7 @@
     {
       "level": "road-test-talking-to-the-road",
       "id": "rt-follow-metres",
-      "position": 8,
+      "position": 9,
       "type": "TypeIn",
       "scored": true,
       "weight": 3,
@@ -8693,8 +8704,19 @@
     },
     {
       "level": "road-test-talking-to-the-road",
+      "id": "rt-find-dip",
+      "position": 10,
+      "type": "CabinFind",
+      "scored": true,
+      "weight": 3,
+      "skills": ["dipping"],
+      "revision": 1,
+      "hash": "e02080001231"
+    },
+    {
+      "level": "road-test-talking-to-the-road",
       "id": "rt-school-horn",
-      "position": 9,
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -8705,7 +8727,7 @@
     {
       "level": "road-test-talking-to-the-road",
       "id": "rt-stationary",
-      "position": 10,
+      "position": 12,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -8715,8 +8737,19 @@
     },
     {
       "level": "road-test-talking-to-the-road",
+      "id": "rt-find-horn",
+      "position": 13,
+      "type": "CabinFind",
+      "scored": true,
+      "weight": 3,
+      "skills": ["horn"],
+      "revision": 1,
+      "hash": "a6491a85b3c2"
+    },
+    {
+      "level": "road-test-talking-to-the-road",
       "id": "rt-junction-siren",
-      "position": 11,
+      "position": 14,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -8727,7 +8760,7 @@
     {
       "level": "road-test-talking-to-the-road",
       "id": "rt-who",
-      "position": 12,
+      "position": 15,
       "type": "Sort",
       "scored": true,
       "weight": 4,
@@ -8738,7 +8771,7 @@
     {
       "level": "road-test-talking-to-the-road",
       "id": "rt-hilltop",
-      "position": 13,
+      "position": 16,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -8749,7 +8782,7 @@
     {
       "level": "road-test-talking-to-the-road",
       "id": "rt-delay",
-      "position": 14,
+      "position": 17,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -8760,7 +8793,7 @@
     {
       "level": "road-test-talking-to-the-road",
       "id": "rt-nearside",
-      "position": 15,
+      "position": 18,
       "type": "FillBlank",
       "scored": true,
       "weight": 3,
@@ -8771,7 +8804,7 @@
     {
       "level": "road-test-talking-to-the-road",
       "id": "rt-no-signal",
-      "position": 16,
+      "position": 19,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,

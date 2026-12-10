@@ -51,6 +51,10 @@ sources:
   <Option because="The centre mirror comes first: it shows the whole road behind you.">The left door mirror, then the centre mirror</Option>
 </Choice>
 
+<CabinFind id="rt-find-lane-mirror" part="mirror-right" among="mirror-inside mirror-left" skills="msm mirrors" why="Check the centre interior mirror first, followed by the door mirror of the direction you are going (handbook, pp. 31, 38).">
+  On Thika Road you want to move into the right lane. You have checked the centre mirror. Tap the mirror you check next.
+</CabinFind>
+
 <Choice id="rt-when-blind" skills="blind-spot" why="Check the blind spot before changing direction when motorcyclists or cyclists are close, when overtaking on a dual carriageway, and when changing lanes (handbook, p. 32).">
   On Thika Road you want to move into the right lane. Your mirrors look clear. What now?
   <Option because="Mirrors leave a blind spot beside and just behind you: a boda can sit there.">Signal and move over: the mirrors show everything behind and beside you</Option>
@@ -62,6 +66,10 @@ sources:
   At night you come up behind another vehicle. Within how many metres of it do you dip your headlights?
 </TypeIn>
 
+<CabinFind id="rt-find-dip" part="headlights" among="horn gear-lever handbrake" skills="dipping" why="Use your low beam headlights within 150 metres of an oncoming vehicle (handbook, p. 52). In this car the light switch is the end of the indicator stalk, and the stalk dips the beam.">
+  At night on full beam, a car comes towards you, 150 m away. Tap the control you dip your headlights with.
+</CabinFind>
+
 <Choice id="rt-school-horn" skills="horn" why="Do not use your horn at places where hooting is always prohibited, such as hospitals and schools, nor aggressively (handbook, p. 7).">
   Outside a school, a car in front of you is moving very slowly. What do you do?
   <Option correct because="Near a school the horn stays quiet, and hurrying someone is not its job.">Wait behind it without hooting</Option>
@@ -72,6 +80,10 @@ sources:
 <TrueFalse id="rt-stationary" skills="horn" answer="false" because="Parked or stopped on the road, the horn stays quiet unless it is needed for safety." why="Do not use the horn when stationary on the road (handbook, p. 7; Traffic Rules, r. 34(3)).">
   While parked at the roadside, you may hoot to call someone out of a shop.
 </TrueFalse>
+
+<CabinFind id="rt-find-horn" part="horn" among="headlights gear-lever handbrake" skills="horn" why="Use the horn only while moving, to warn others of your presence (handbook, p. 7).">
+  You are driving along, and a boda boda rider ahead starts to pull out from the kerb without seeing you. Tap the control that warns the rider you are there.
+</CabinFind>
 
 <Choice id="rt-junction-siren" skills="emergency-vehicles keep-left" why="On hearing the siren of a police vehicle, ambulance or fire engine, give it right of way at once, and if necessary pull to the nearside and stop until it has passed (Traffic Rules, r. 83).">
   A fire engine with its siren on is coming towards you on a two-way road. What do you do?

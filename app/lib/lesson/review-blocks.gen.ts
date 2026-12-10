@@ -2477,6 +2477,14 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "road-test-talking-to-the-road",
+    block: "rt-find-lane-mirror",
+    type: "CabinFind",
+    weight: 3,
+    hash: "c06df4d79642",
+    skills: ["msm", "mirrors"],
+  },
+  {
+    lesson: "road-test-talking-to-the-road",
     block: "rt-when-blind",
     type: "Choice",
     weight: 3,
@@ -2493,6 +2501,14 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "road-test-talking-to-the-road",
+    block: "rt-find-dip",
+    type: "CabinFind",
+    weight: 3,
+    hash: "e02080001231",
+    skills: ["dipping"],
+  },
+  {
+    lesson: "road-test-talking-to-the-road",
     block: "rt-school-horn",
     type: "Choice",
     weight: 3,
@@ -2505,6 +2521,14 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     type: "TrueFalse",
     weight: 2,
     hash: "b9117fdb3bd5",
+    skills: ["horn"],
+  },
+  {
+    lesson: "road-test-talking-to-the-road",
+    block: "rt-find-horn",
+    type: "CabinFind",
+    weight: 3,
+    hash: "a6491a85b3c2",
     skills: ["horn"],
   },
   {
