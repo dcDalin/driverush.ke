@@ -86,6 +86,183 @@ function inviteCard(
 }
 
 /**
+ * A keep-practising reminder's words (owner, 2026-12-10): one angle a step,
+ * so the five read as a conversation, never the same nudge again. The day
+ * after: keep the streak. Three days: the next level is small. A week: we
+ * saved your place. Two weeks: before it fades. A month: the last one, and
+ * we stop. Someone who never practised hears about their first drive
+ * instead. The pass, when there is one, adds what it means now (paid days
+ * left, or renew), and the price only where the job sent it.
+ */
+function comeBackWords(
+  p: NotificationParams,
+  name: string,
+  href: string,
+): FollowUpWords {
+  const step = p.step ?? 7;
+  const level = p.level;
+  const done = p.count;
+  const named = (text: string) => (name ? `${name}, ${text}` : capital(text));
+
+  let words: Omit<FollowUpWords, "button" | "help" | "footer"> & {
+    button: string;
+  };
+  if (p.fresh) {
+    words =
+      step >= 30
+        ? {
+            subject: named("should we stop reminding you?"),
+            kicker: "Last reminder",
+            heading: "Should we stop reminding you?",
+            lines: [
+              "You made your DriveRush account a month ago and have not taken your first drive yet, so this is the last reminder we send.",
+              "When your NTSA test comes closer, the board is here. Level 1 takes two minutes.",
+            ],
+            button: "Take my first drive",
+          }
+        : step >= 14
+          ? {
+              subject: named("the examiner will ask for the board"),
+              kicker: "Your NTSA test",
+              heading: "The board is half the test",
+              lines: [
+                "In the NTSA test the examiner puts you at the Model Town Board and asks you to drive it, saying each move. Learners who practise it first walk in calm.",
+                "You can start tonight. Level 1 takes two minutes.",
+              ],
+              button: "Take my first drive",
+            }
+          : step >= 7
+            ? {
+                subject: named("a week ago you joined DriveRush"),
+                kicker: "Your first drive",
+                heading: hi(name, "Your first drive is still waiting"),
+                lines: [
+                  "It has been a week since you made your account. One short drive is all it takes to see how the board works.",
+                  "No pressure and nobody watching. Two minutes, then you will know.",
+                ],
+                button: "Start level 1",
+              }
+            : {
+                subject: named("your first drive is still waiting"),
+                kicker: "Your first drive",
+                heading: "Two minutes to your first drive",
+                lines: [
+                  "You have not tried the Model Town Board yet. Level 1 is the same board the examiner uses, and it takes about two minutes.",
+                  "Tap Start on your home page and follow the arrows.",
+                ],
+                button: "Start my first drive",
+              };
+  } else if (step >= 30) {
+    words = {
+      subject: named("should we stop reminding you?"),
+      kicker: "Last reminder",
+      heading: "Should we stop reminding you?",
+      lines: [
+        `It has been a month since your last drive, so this is the last reminder we send.${done ? ` Your ${done} levels stay saved.` : " Your progress stays saved."}`,
+        "Whenever you are ready for your NTSA test, the board is here. One tap and you are back where you left off.",
+      ],
+      button: "I'm still learning",
+    };
+  } else if (step >= 14) {
+    words = {
+      subject: named("don't let the board fade"),
+      kicker: "Two weeks away",
+      heading: "Don't let it fade",
+      lines: [
+        "Two weeks off and the moves start to blur: which lane, which signal, when to give way. One drive brings it back faster than you think.",
+        done
+          ? `You have done ${done} levels already. That work is still yours.`
+          : "Your progress is still saved, right where you left it.",
+      ],
+      button: "Bring it back",
+    };
+  } else if (step >= 7) {
+    words = {
+      subject: named("your board is waiting"),
+      kicker: "We saved your place",
+      heading: hi(name, "Your board is waiting"),
+      lines: [
+        level
+          ? `It has been a week since your last drive. That's okay: you were on ${level}, and it is right where you left it.`
+          : "It has been a week since your last drive. That's okay: your progress is right where you left it.",
+        "Ten minutes today brings it all back. The learners who pass are the ones who keep coming back, a little at a time.",
+      ],
+      button: "Pick up where I left off",
+    };
+  } else if (step >= 3) {
+    words = {
+      subject: level
+        ? named(`ready for ${level}?`)
+        : named("your next level is ready"),
+      kicker: "Pick up where you left off",
+      heading: level ? `Next up: ${level}` : "Your next level is ready",
+      lines: [
+        "It has been a few days. Your progress is saved, exactly where you left it.",
+        "One short drive tonight keeps it fresh. Say each move out loud, as you will in the test.",
+      ],
+      button: "Drive the next level",
+    };
+  } else {
+    const streak = p.days && p.days >= 2 ? p.days : null;
+    words = {
+      subject: streak
+        ? named(`keep your ${streak}-day streak going`)
+        : named("ten minutes on the board today?"),
+      kicker: "Keep it going",
+      heading: streak
+        ? `${streak} days in a row. Make it ${streak + 1}!`
+        : "A few minutes today",
+      lines: [
+        level
+          ? `Your next level is ${level}. It takes a few minutes.`
+          : "Your next level takes a few minutes.",
+        "A little every day is what makes the board stick.",
+      ],
+      button: "Practise now",
+    };
+  }
+
+  const lines = [...words.lines];
+  if (p.starts) lines.unshift(`Your NTSA test is on ${daySaid(p.starts)}.`);
+  if (p.pass === "running" && p.ends) {
+    lines.push(
+      `Your pass runs until ${daySaid(p.ends)}: every level and the mock test are yours until then.`,
+    );
+  } else if (p.pass === "ended") {
+    lines.push(
+      `${p.school ? `Your ${p.school} pass` : "Your pass"}${p.ends ? ` ended on ${daySaid(p.ends)}` : " has ended"}. The free levels are still open, and a new pass opens the whole course again.`,
+    );
+  }
+
+  const price = priceBox(p);
+  return {
+    subject: words.subject,
+    kicker: words.kicker,
+    heading: words.heading,
+    lines,
+    price,
+    button: {
+      label: price
+        ? p.pass === "ended"
+          ? "Renew my pass"
+          : "Get the full course"
+        : words.button,
+      href,
+    },
+    help: HELP,
+    footer: LEARNER_FOOTER,
+  };
+}
+
+function capital(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function hi(name: string, text: string): string {
+  return name ? `${text}, ${name}` : text;
+}
+
+/**
  * A follow-up's words, or null for a kind that is not a follow-up (it gets
  * the plain notification email).
  */
@@ -178,22 +355,7 @@ export function followUpWords(input: {
     }
 
     case "come_back":
-      return {
-        subject: name
-          ? `${name}, your board is waiting`
-          : "Your board is waiting",
-        kicker: "We saved your place",
-        heading: hi("Your board is waiting"),
-        lines: [
-          p.level
-            ? `It has been a week since your last drive. That's okay: you were on ${p.level}, and it is right where you left it.`
-            : "It has been a week since your last drive. That's okay: your progress is right where you left it.",
-          "Ten minutes today brings it all back. The learners who pass are the ones who keep coming back, a little at a time.",
-        ],
-        button: { label: "Pick up where I left off", href },
-        help: HELP,
-        footer: LEARNER_FOOTER,
-      };
+      return comeBackWords(p, name, href);
 
     case "test_countdown": {
       const tomorrow = p.days === 1;

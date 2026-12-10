@@ -10,7 +10,7 @@
 -- ===================================================
 begin;
 
-select plan(20);
+select plan(32);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -138,6 +138,95 @@ select private.notify_weekly();
 select private.notify_weekly();
 select is(pg_temp.got(pg_temp.w('owner_a')::uuid, 'school_week'), 1,
   'a school with students: its owner gets the week, once a week');
+
+-- ── Keep practising: 1, 3, 7, 14, 30 days, then none ───────────────────
+-- (owner, 2026-12-10) Runs on later days stand in for the daily job.
+create temp table q as select
+  tests.make_persona('ladder') as ladder,
+  tests.make_persona('held') as held,
+  tests.make_persona('fresh2') as fresh2,
+  tests.make_persona('passed') as passed,
+  tests.make_persona('payer') as payer,
+  tests.make_persona('renew') as renew,
+  tests.make_persona('roadend') as roadend,
+  tests.make_persona('mover') as mover;
+create function pg_temp.q(k text) returns uuid language sql as $$ select (to_jsonb(q) ->> k)::uuid from q $$;
+create function pg_temp.steps(p_user uuid) returns integer[] language sql as $$
+  select coalesce(array_agg((params ->> 'step')::integer order by (params ->> 'step')::integer), '{}')
+    from public.notifications where recipient_id = p_user and kind = 'come_back' $$;
+create function pg_temp.back(p_user uuid) returns jsonb language sql as $$
+  select params from public.notifications where recipient_id = p_user and kind = 'come_back'
+   order by created_at desc, (params ->> 'step')::integer desc limit 1 $$;
+
+-- Practised yesterday, then nothing.
+select pg_temp.own(pg_temp.q('ladder'), pg_temp.lv('free'), now() - interval '1 day', 2);
+-- Quiet three days, but told something else today.
+select pg_temp.own(pg_temp.q('held'), pg_temp.lv('free'), now() - interval '3 days');
+select private.notify(pg_temp.q('held'), 'invite_friends', null, '{}'::jsonb, '/account/invites', 'test-held');
+-- Signed up three days ago, never practised.
+update public.profiles set onboarded_at = now() - interval '3 days' where id = pg_temp.q('fresh2');
+-- Quiet three days, test passed.
+select pg_temp.own(pg_temp.q('passed'), pg_temp.lv('free'), now() - interval '3 days');
+update public.learner_track_summary set test_result = 'passed' where user_id = pg_temp.q('passed');
+-- Quiet three days with a pass running.
+select pg_temp.own(pg_temp.q('payer'), pg_temp.lv('free'), now() - interval '3 days');
+select tests.give_school_pass(pg_temp.q('payer'), pg_temp.w('school_a')::uuid);
+-- Quiet a week, their pass ended ten days ago.
+select pg_temp.own(pg_temp.q('renew'), pg_temp.lv('free'), now() - interval '7 days');
+select tests.give_school_pass(pg_temp.q('renew'), pg_temp.w('school_a')::uuid);
+update public.learner_subscriptions set starts_at = now() - interval '40 days', ends_at = now() - interval '10 days'
+ where user_id = pg_temp.q('renew');
+-- Quiet a week at the end of the free road, never paid.
+select pg_temp.own(pg_temp.q('roadend'), pg_temp.lv('paid'), now() - interval '7 days');
+-- Quiet three days on their own track, practised today on a school track.
+select pg_temp.own(pg_temp.q('mover'), pg_temp.lv('free'), now() - interval '3 days');
+insert into public.learner_track_summary (track_id, user_id, school_id, first_active_at, last_active_at)
+select tests.give_school_pass(pg_temp.q('mover'), pg_temp.w('school_a')::uuid), pg_temp.q('mover'),
+       pg_temp.w('school_a')::uuid, now() - interval '2 days', now() - interval '1 hour';
+
+select private.notify_follow_ups(now());
+select private.notify_follow_ups(now() + interval '1 day');
+select private.notify_follow_ups(now() + interval '2 days');
+select private.notify_follow_ups(now() + interval '5 days');
+select private.notify_follow_ups(now() + interval '6 days');
+select private.notify_follow_ups(now() + interval '13 days');
+select private.notify_follow_ups(now() + interval '29 days');
+select private.notify_follow_ups(now() + interval '40 days');
+
+select is(pg_temp.steps(pg_temp.q('ladder')), array[1, 3, 7, 14, 30],
+  'a quiet learner hears 1, 3, 7, 14 and 30 days on, once each, then nothing');
+select is((select params ->> 'days' from public.notifications
+            where recipient_id = pg_temp.q('ladder') and kind = 'come_back' and params ->> 'step' = '1'), '2',
+  '...the day after with the streak they had');
+select is((select min((params ->> 'step')::integer) from public.notifications
+            where recipient_id = pg_temp.q('held') and kind = 'come_back'), 3,
+  'a step the two-day cap held back goes once the cap lets it');
+select is((pg_temp.back(pg_temp.q('fresh2')) ->> 'fresh'), 'true',
+  'a learner who never practised is reminded from sign-up');
+select is((select min((params ->> 'step')::integer) from public.notifications
+            where recipient_id = pg_temp.q('fresh2') and kind = 'come_back'), 3,
+  '...from the third day (the day after is first_drive''s)');
+select is(pg_temp.steps(pg_temp.q('passed')), '{}'::integer[],
+  'a learner who passed the test hears no more');
+select is((select params ->> 'pass' from public.notifications
+            where recipient_id = pg_temp.q('payer') and kind = 'come_back' and params ->> 'step' = '3'), 'running',
+  'a learner with a pass running is reminded of it');
+select is((select count(*)::integer from public.notifications
+            where recipient_id = pg_temp.q('payer') and kind = 'come_back' and params ? 'price'), 0,
+  '...and never offered one');
+select is((select params ->> 'pass' from public.notifications
+            where recipient_id = pg_temp.q('renew') and kind = 'come_back' and params ->> 'step' = '7'), 'ended',
+  'a learner whose pass ended hears it ended');
+select ok((select params ? 'price' and path = '/pass' from public.notifications
+            where recipient_id = pg_temp.q('renew') and kind = 'come_back' and params ->> 'step' = '7'),
+  '...with the price to renew, a week in');
+select ok((select params ? 'price' from public.notifications
+            where recipient_id = pg_temp.q('roadend') and kind = 'come_back' and params ->> 'step' = '7'),
+  'the end of the free road gets the price a week in');
+select is((select count(*)::integer from public.notifications
+            where recipient_id = pg_temp.q('mover') and kind = 'come_back'
+              and dedupe_key like 'come-back:%:' || private.nairobi_day(now() - interval '3 days') || ':%'), 0,
+  'practising on any track today is not quiet');
 
 select * from finish();
 rollback;

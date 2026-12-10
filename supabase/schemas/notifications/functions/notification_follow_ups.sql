@@ -9,7 +9,8 @@
 -- key per notification, retried from the queue: a nudge the day after sign-up if they never practised, the
 -- pass offered once the free road of the board is done (the aha, as the
 -- app's own offer card: `app/lib/pass/offer.ts`), a friend invite after a
--- three-day streak, a "come back" a week after they went quiet, and the
+-- three-day streak, "keep practising" reminders that widen while they stay
+-- away (1, 3, 7, 14 and 30 days, then none until they practise), and the
 -- NTSA test seven days and one day ahead; for a school's owner, a nudge two
 -- days after the hand-over while the school is not ready to go public, and
 -- every Monday a week's report (who practised, joined, became ready).
@@ -69,7 +70,26 @@ as $$
                'test_countdown', 'school_setup_left'];
 $$;
 
--- Did this person get a follow-up in the two days before p_now?
+-- The keep-practising reminder due after this many quiet days (owner,
+-- 2026-12-10): 1, 3, 7, 14 and 30, each about twice the last, then none.
+-- Null before the first and from three days after the last (the window a
+-- held-back last step has to go).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: notify_follow_ups
+create or replace function private.come_back_step(p_days integer)
+returns integer
+language sql
+immutable
+set search_path = ''
+as $$
+  select case when p_days > 33 then null
+              else (select max(s) from unnest(array[1, 3, 7, 14, 30]) as s where s <= p_days) end;
+$$;
+
+-- Did this person get a follow-up today or yesterday (Nairobi days, so
+-- a job at the same hour two days later is never held back by seconds)?
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -84,7 +104,7 @@ as $$
   select exists (
     select 1 from public.notifications as n
      where n.recipient_id = p_user
-       and n.created_at > p_now - interval '2 days'
+       and n.created_at >= ((private.nairobi_day(p_now) - 1)::timestamp at time zone 'Africa/Nairobi')
        and n.kind = any (private.follow_up_kinds())
   );
 $$;
@@ -143,6 +163,14 @@ declare
   v_list integer;
   v_offer_ends timestamptz;
   v_offer jsonb;
+  v_day_start timestamptz := (v_today::timestamp at time zone 'Africa/Nairobi');
+  -- The reminders' window: the last step, and three days to catch it up.
+  v_from timestamptz := v_day_start - interval '33 days';
+  v_step integer;
+  v_pass text;
+  v_pass_ends timestamptz;
+  v_pass_school text;
+  v_sell boolean;
 begin
   -- The own month pass today: the su's live offer, else the list price.
   select pp.price_kes, pp.list_price_kes, pp.offer_ends_at
@@ -213,21 +241,113 @@ begin
     end if;
   end loop;
 
-  -- Quiet for a week after practising: come back, to the level they were
-  -- on. Told on the day it crosses.
+  -- Keep practising (owner, 2026-12-10): reminders that widen while a
+  -- learner stays away, 1, 3, 7, 14 and 30 days (`private.come_back_steps`)
+  -- after the last day they practised on any track, then nothing until they
+  -- practise again, which starts a new spell. One who never practised is
+  -- counted from sign-up (the day after is `first_drive`, above). Each step
+  -- is sent once a spell: the latest one due, so a step the two-day cap held
+  -- back goes the next day unless a later one is due by then. The email
+  -- follows the pass: running (they paid for these days), ended (renew; the
+  -- free levels stay open) or none (the price only at 7 and 14 days, and
+  -- only once the free road is done: the offer rule of `app/lib/pass/offer.ts`).
+  -- A learner who passed the NTSA test hears no more; one told about their
+  -- pass ending today or yesterday waits a day.
   for v_row in
-    select ts.user_id, ts.levels_done, l.title as next_title
-      from public.learner_track_summary as ts
-      left join public.catalog_levels as l on l.id = ts.next_level_id
-     where ts.school_id is null
-       and ts.first_active_at is not null
-       and ts.last_active_at >= p_now - interval '8 days' and ts.last_active_at < p_now - interval '7 days'
+    with quiet as (
+      select ts.user_id, ts.school_id, ts.last_active_at, ts.next_level_id, ts.levels_done,
+             greatest(ts.streak_days, coalesce(ts.blob_streak_days, 0)) as streak
+        from public.learner_track_summary as ts
+       where ts.school_id is null
+         and ts.last_active_at >= v_from and ts.last_active_at < v_day_start
+      union all
+      select ts.user_id, ts.school_id, ts.last_active_at, ts.next_level_id, ts.levels_done,
+             greatest(ts.streak_days, coalesce(ts.blob_streak_days, 0))
+        from public.learner_track_summary as ts
+       where ts.school_id is not null
+         and ts.last_active_at >= v_from and ts.last_active_at < v_day_start
+    ), latest as (
+      select distinct on (q.user_id) q.*
+        from quiet as q
+       order by q.user_id, q.last_active_at desc
+    )
+    select l.user_id, l.last_active_at as since, true as started, l.next_level_id,
+           l.levels_done, l.streak, c.title as next_title
+      from latest as l
+      left join public.catalog_levels as c on c.id = l.next_level_id
+     -- Practised today on another track: not quiet.
+     where not exists (select 1 from public.learner_track_summary as o
+                        where o.user_id = l.user_id and o.last_active_at >= v_day_start)
+    union all
+    select p.id, p.onboarded_at, false, null, 0, 0, null
+      from public.profiles as p
+     where p.onboarded_at >= v_from and p.onboarded_at < v_day_start
+       and not exists (select 1 from public.learner_track_summary as ts
+                        where ts.user_id = p.id and ts.first_active_at is not null)
   loop
+    v_step := private.come_back_step(v_today - private.nairobi_day(v_row.since));
+    -- The day after sign-up is first_drive's.
+    continue when v_step is null or (not v_row.started and v_step = 1);
+    -- Sent this step, or a later one, this spell? (An email from before the
+    -- steps carried none: it was the week's.)
+    continue when coalesce((select max(coalesce((n.params ->> 'step')::integer, 7))
+                              from public.notifications as n
+                             where n.recipient_id = v_row.user_id and n.kind = 'come_back'
+                               and n.created_at > v_row.since), 0) >= v_step;
     continue when not private.follow_up_learner(v_row.user_id)
-               or private.follow_up_recent(v_row.user_id, p_now);
+               or private.follow_up_recent(v_row.user_id, p_now)
+               or exists (select 1 from public.learner_track_summary as ts
+                           where ts.user_id = v_row.user_id and ts.test_result = 'passed')
+               or exists (select 1 from public.notifications as n
+                           where n.recipient_id = v_row.user_id
+                             and n.kind in ('pass_ending_soon', 'pass_ended')
+                             and n.created_at >= v_day_start - interval '1 day');
+
+    -- The pass: running (until when), else the last one that ended.
+    v_pass := null;
+    v_pass_ends := null;
+    v_pass_school := null;
+    if private.has_running_pass(v_row.user_id) then
+      v_pass := 'running';
+      select max(s.ends_at) into v_pass_ends
+        from public.learner_subscriptions as s
+       where s.user_id = v_row.user_id and s.status = 'active'
+         and s.starts_at <= p_now and s.ends_at > p_now;
+    else
+      select 'ended', s.ends_at, sc.name into v_pass, v_pass_ends, v_pass_school
+        from public.learner_subscriptions as s
+        join public.learner_tracks as t on t.id = s.track_id
+        left join public.schools as sc on sc.id = t.school_id
+       where s.user_id = v_row.user_id and s.status = 'active' and s.ends_at <= p_now
+       order by s.ends_at desc
+       limit 1;
+    end if;
+
+    -- The price: a week and two weeks away, with no pass running, once the
+    -- free road is done or a pass has ended.
+    v_sell := v_step in (7, 14) and v_pass is distinct from 'running'
+              and (v_pass = 'ended'
+                   or (v_row.next_level_id is not null
+                       and not private.board_level_free(v_row.next_level_id)));
+
     if private.notify(v_row.user_id, 'come_back', null,
-         jsonb_strip_nulls(jsonb_build_object('count', v_row.levels_done, 'level', v_row.next_title)),
-         '/home', 'come-back:' || v_row.user_id::text || ':' || v_today::text) is not null then
+         jsonb_strip_nulls(jsonb_build_object(
+           'step', v_step,
+           'fresh', case when not v_row.started then true end,
+           'count', case when v_row.started and v_row.levels_done > 0 then v_row.levels_done end,
+           'level', v_row.next_title,
+           -- Yesterday's streak, for the day after.
+           'days', case when v_step = 1 and v_row.streak >= 2 then v_row.streak end,
+           'pass', v_pass,
+           'ends', v_pass_ends,
+           'school', v_pass_school,
+           -- A test date ahead (the countdown has the last week).
+           'starts', (select min(ts.test_date) from public.learner_track_summary as ts
+                       where ts.user_id = v_row.user_id and ts.test_date > v_today + 7)))
+         || case when v_sell then v_offer else '{}'::jsonb end,
+         case when v_sell then '/pass' else '/home' end,
+         'come-back:' || v_row.user_id::text || ':' || private.nairobi_day(v_row.since)::text
+           || ':' || v_step) is not null then
       v_count := v_count + 1;
     end if;
   end loop;
@@ -331,12 +451,14 @@ comment on function private.notify_weekly(timestamptz) is 'The school owners'' w
 
 revoke all on function private.board_level_free(text) from public;
 revoke all on function private.follow_up_kinds() from public;
+revoke all on function private.come_back_step(integer) from public;
 revoke all on function private.follow_up_recent(uuid, timestamptz) from public;
 revoke all on function private.follow_up_learner(uuid) from public;
 revoke all on function private.has_running_pass(uuid) from public;
 revoke all on function private.notify_follow_ups(timestamptz) from public;
 grant execute on function private.board_level_free(text) to service_role;
 grant execute on function private.follow_up_kinds() to service_role;
+grant execute on function private.come_back_step(integer) to service_role;
 grant execute on function private.follow_up_recent(uuid, timestamptz) to service_role;
 grant execute on function private.follow_up_learner(uuid) to service_role;
 grant execute on function private.has_running_pass(uuid) to service_role;
@@ -344,7 +466,8 @@ grant execute on function private.notify_follow_ups(timestamptz) to service_role
 
 comment on function private.board_level_free(text) is 'Is a board level free without a pass (mirrors levelFree in app/lib/board/paywall.ts).';
 comment on function private.follow_up_kinds() is 'The follow-up email kinds, for the two-day cap.';
-comment on function private.follow_up_recent(uuid, timestamptz) is 'Did this person get a follow-up email in the last two days.';
+comment on function private.come_back_step(integer) is 'The keep-practising reminder due after this many quiet days: 1, 3, 7, 14 or 30, else null.';
+comment on function private.follow_up_recent(uuid, timestamptz) is 'Did this person get a follow-up email today or yesterday (Nairobi).';
 comment on function private.follow_up_learner(uuid) is 'A learner the learner follow-ups are for: not staff, not running a school.';
 comment on function private.has_running_pass(uuid) is 'Does this person have a pass running on any track.';
-comment on function private.notify_follow_ups(timestamptz) is 'The follow-up emails, once a day: test countdown, free road done, first drive, come back, invite friends, school set-up.';
+comment on function private.notify_follow_ups(timestamptz) is 'The follow-up emails, once a day: test countdown, free road done, first drive, keep practising (1, 3, 7, 14, 30 days), invite friends, school set-up.';

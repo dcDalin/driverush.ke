@@ -195,6 +195,7 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.notify_weekly(timestamp with time zone)', 'service_role', 'none', 'the grant is the gate', 'pg_cron notify-weekly'),
   ('private.board_level_free(text)', 'service_role', 'none', 'the grant is the gate', 'notify_follow_ups'),
   ('private.follow_up_kinds()', 'service_role', 'none', 'the grant is the gate', 'notify_follow_ups'),
+  ('private.come_back_step(integer)', 'service_role', 'none', 'the grant is the gate', 'notify_follow_ups'),
   ('private.follow_up_recent(uuid, timestamp with time zone)', 'service_role', 'none', 'the grant is the gate', 'notify_follow_ups'),
   ('private.follow_up_learner(uuid)', 'service_role', 'none', 'the grant is the gate', 'notify_follow_ups'),
   ('private.has_running_pass(uuid)', 'service_role', 'none', 'the grant is the gate', 'notify_follow_ups'),

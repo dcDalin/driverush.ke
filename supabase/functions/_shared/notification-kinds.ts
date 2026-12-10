@@ -45,6 +45,15 @@ export type NotificationParams = {
   code?: string;
   /** A pass is running, so a follow-up offers no pass (the test countdown). */
   full?: boolean;
+  /**
+   * A keep-practising reminder (`come_back`, owner 2026-12-10): the quiet
+   * days it was sent after (1, 3, 7, 14 or 30).
+   */
+  step?: number;
+  /** `come_back` to a learner who never practised (counted from sign-up). */
+  fresh?: boolean;
+  /** `come_back`: the learner's pass is running, or the last one ended. */
+  pass?: "running" | "ended";
   /** A school's week (`school_week`): students who practised, joined, became ready. */
   active?: number;
   joined?: number;
@@ -501,7 +510,8 @@ export const KINDS: readonly KindDef[] = [
     inApp: false,
     email: true,
     label: "Keep practising",
-    description: "When you have not practised for a week.",
+    description:
+      "1, 3, 7, 14 and 30 days after you last practised, then we stop until you are back.",
     title: () => "Your board is waiting for you",
     body: (p) =>
       p.level

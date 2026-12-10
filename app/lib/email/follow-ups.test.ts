@@ -101,6 +101,56 @@ describe("follow-up emails", () => {
     );
   });
 
+  it("says something new at every keep-practising step", () => {
+    for (const fresh of [false, true]) {
+      // The day after sign-up is first_drive's.
+      const steps = fresh ? [3, 7, 14, 30] : [1, 3, 7, 14, 30];
+      const subjects = new Set<string>();
+      for (const step of steps) {
+        const m = sample("come_back", { step, fresh, level: "Lane 2" });
+        expect(m.text, `${step}`).not.toContain("—");
+        subjects.add(m.subject);
+      }
+      expect(subjects.size).toBe(steps.length);
+    }
+    expect(sample("come_back", { step: 1, days: 4 }).subject).toBe(
+      "Wanjiku, keep your 4-day streak going",
+    );
+    expect(sample("come_back", { step: 30, count: 18 }).text).toContain(
+      "this is the last reminder we send. Your 18 levels stay saved.",
+    );
+  });
+
+  it("follows the learner's pass in a reminder", () => {
+    const running = sample("come_back", {
+      step: 3,
+      pass: "running",
+      ends: "2027-01-09T20:59:00Z",
+    });
+    expect(running.text).toContain("Your pass runs until 9 January 2027");
+    expect(running.text).not.toContain("KES");
+
+    const ended = sample(
+      "come_back",
+      {
+        step: 14,
+        pass: "ended",
+        school: "Heltz",
+        ends: "2026-12-01T20:59:00Z",
+        price: 1200,
+      },
+      "/pass",
+    );
+    expect(ended.text).toContain("Your Heltz pass ended on 1 December 2026");
+    expect(ended.text).toContain("KES 1,200");
+    expect(ended.text).toContain("Renew my pass");
+    expect(ended.html.match(/href="([^"]+)"/)?.[1]).toBe(`${origin}/pass`);
+
+    expect(
+      sample("come_back", { step: 7, starts: "2027-01-20" }).text,
+    ).toContain("Your NTSA test is on 20 January 2027.");
+  });
+
   it("counts the school's week and says who went quiet", () => {
     const m = sample(
       "school_week",

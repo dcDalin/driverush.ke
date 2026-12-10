@@ -332,21 +332,63 @@ picks them at 18:00 Nairobi, when learners are free to practise:
 | `test_countdown`    | anyone with a test date on their test card, not yet passed                             | 7 days and 1 day before; the price only a week out, with no pass running | each day, per test date |
 | `free_road_done`    | a learner whose next board level needs a pass, active in the last day, no pass running | the aha: the pass at today's price, and their invite link                | once ever               |
 | `first_drive`       | onboarded 24 to 48 hours ago, never practised                                          | the day after sign-up                                                    | once ever               |
-| `come_back`         | practised before, quiet for exactly 7 days                                             | the day they cross a week                                                | per quiet spell         |
+| `come_back`         | quiet since they last practised (or since sign-up, if they never have)                 | 1, 3, 7, 14 and 30 days on (below)                                       | each step once a spell  |
 | `invite_friends`    | three days in a row on their own track                                                 | a win: the referral ask (7 free days a friend's pass)                    | once ever               |
 | `school_setup_left` | a school's owner 2 to 3 days after taking it over, school not public                   | what is left, and an offer to set it up together                         | once per school         |
 
 Learner follow-ups skip DriveRush staff and people who run a school
-(`private.follow_up_learner`), and nobody gets more than one follow-up in
-two days (`private.follow_up_recent`), the most useful first, in the order
-above. A free level is `private.board_level_free`, which mirrors `levelFree`
+(`private.follow_up_learner`), and nobody gets a follow-up the day after
+another (`private.follow_up_recent`, in Nairobi days), the most useful
+first, in the order above.
+
+### Keep practising
+
+Owner, 2026-12-10: the `come_back` reminders widen while a learner stays
+away, each about twice the gap of the last: 1, 3, 7, 14 and 30 days after
+the last day they practised on any track (`private.come_back_step`), then
+nothing until they practise again, which starts a new spell from day 1. A
+learner who never practised is counted from sign-up: the day after is
+`first_drive`, then 3, 7, 14 and 30. Each step goes once a spell (its
+dedupe key is the spell's first day and the step). The job sends the latest
+step due, so one the two-day cap held back goes a day or two later, unless
+a later step is due by then; three days past the last step the spell is
+over.
+
+Each step has its own angle (`comeBackWords` in
+`supabase/functions/_shared/emails/follow-up-words.ts`), never the same
+nudge twice:
+
+| Step    | Practised before                                 | Never practised                    |
+| ------- | ------------------------------------------------ | ---------------------------------- |
+| 1 day   | keep the streak, the next level is a few minutes | (`first_drive`)                    |
+| 3 days  | the next level by name, progress saved           | two minutes to level 1             |
+| 7 days  | we saved your place                              | a week since you joined            |
+| 14 days | before the moves fade, the levels already done   | the board is half the NTSA test    |
+| 30 days | the last reminder: should we stop?               | the last reminder: should we stop? |
+
+What the learner's pass says in it:
+
+- A pass running: the day it ends ("every level and the mock test are yours
+  until then"); never a price.
+- The last pass ended: that it ended and the free levels stay open; at 7
+  and 14 days the price to renew, and the button opens `/pass`.
+- No pass: the price only at 7 and 14 days and only once the free road is
+  done (the next board level needs a pass), as the offer rule of
+  `app/lib/pass/offer.ts` asks.
+- A test date more than a week ahead leads the email
+  (`test_countdown` has the last week).
+
+A learner who passed the NTSA test hears no more, and one told about their
+pass ending (`pass_ending_soon`, `pass_ended`) today or yesterday waits a
+day. A free level is `private.board_level_free`, which mirrors `levelFree`
 (`app/lib/board/paywall.ts`; parity test `test/db/board-level-free.test.ts`).
 `private.notify_weekly` sends `school_week` every Monday to the owner of
 each active school with students: how many practised, joined and became
 ready in the last seven days.
 
 Each part reads only its window through its own index
-(`learner_track_summary_own_active_idx`, `learner_track_summary_test_date_idx`,
+(`learner_track_summary_own_active_idx` and, for the reminders,
+`learner_track_summary_school_quiet_idx`, `learner_track_summary_test_date_idx`,
 `profiles_onboarded_at_idx`, `school_members_owner_since_idx`).
 
 The emails are the welcome look (`supabase/functions/_shared/emails/welcome.tsx`:
