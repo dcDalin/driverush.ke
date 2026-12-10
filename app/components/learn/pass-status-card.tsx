@@ -24,6 +24,7 @@ import { Button } from "~/components/ui/button";
 import { Progress } from "~/components/ui/progress";
 import { analytics } from "~/lib/analytics";
 import { useEntitlement } from "~/lib/auth/entitlement";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { stagger } from "~/lib/motion";
 import {
   daysLeftLine,
@@ -36,7 +37,7 @@ import { cn } from "~/lib/utils";
 import { PASS_SHELL } from "./learn-frames";
 import { PassStatusSkeleton } from "./learn-skeleton";
 
-const DATE = new Intl.DateTimeFormat("en-KE", {
+const DATE = kenyaDates({
   day: "numeric",
   month: "short",
 });

@@ -10,20 +10,21 @@ import type {
   SchoolReport,
 } from "~/database/schools/reports";
 import { kenyaDay } from "~/lib/daily-drive";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { plural } from "~/lib/progress/format";
 
 import { csvCell } from "./roster-csv";
 
-const MONTH_LONG = new Intl.DateTimeFormat("en-KE", {
+const MONTH_LONG = kenyaDates({
   month: "long",
   year: "numeric",
   timeZone: "UTC",
 });
-const MONTH_SHORT = new Intl.DateTimeFormat("en-KE", {
+const MONTH_SHORT = kenyaDates({
   month: "short",
   timeZone: "UTC",
 });
-const DAY_MONTH = new Intl.DateTimeFormat("en-KE", {
+const DAY_MONTH = kenyaDates({
   day: "numeric",
   month: "short",
   timeZone: "UTC",

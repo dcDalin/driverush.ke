@@ -13,12 +13,13 @@ import { Badge } from "~/components/ui/badge";
 import { SkeletonGroup } from "~/components/ui/skeleton";
 import type { ClassAlert, ClassOverview } from "~/database/schools/progress";
 import { faultName } from "~/lib/board/fault-names";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { plural, sinceDay } from "~/lib/progress/format";
 import { PROGRESS_LIMITS } from "~/lib/progress/limits";
 import type { ClassShape } from "~/lib/school/class-shape";
 import { schoolPath } from "~/lib/school/nav";
 
-const DATE = new Intl.DateTimeFormat("en-KE", {
+const DATE = kenyaDates({
   day: "numeric",
   month: "short",
   timeZone: "Africa/Nairobi",

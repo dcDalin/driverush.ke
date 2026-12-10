@@ -23,10 +23,11 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import type { ConsoleSchool } from "~/database/console/queries";
 import { useConsoleSchoolPath } from "~/lib/console/use-console-school";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { useSchool } from "~/lib/school/use-school";
 import { cn } from "~/lib/utils";
 
-const EXPIRED = new Intl.DateTimeFormat("en-KE", {
+const EXPIRED = kenyaDates({
   timeZone: "Africa/Nairobi",
   day: "numeric",
   month: "short",

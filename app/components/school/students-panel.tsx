@@ -17,6 +17,7 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import type { StudentRow } from "~/database/schools/dashboard";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { branchFilterOptions } from "~/lib/school/branches";
 import { expiryWords } from "~/lib/school/invites";
 import { schoolPath } from "~/lib/school/nav";
@@ -31,7 +32,7 @@ import { pageFrom, useListParams } from "~/lib/ui/use-list-params";
 
 type Branch = { id: string; name: string; is_active: boolean };
 
-const DATE = new Intl.DateTimeFormat("en-KE", {
+const DATE = kenyaDates({
   day: "numeric",
   month: "short",
   year: "numeric",

@@ -33,6 +33,7 @@ import {
   type DrivingSchoolPage,
 } from "~/lib/driving-school-pages";
 import { PUBLIC_DATA_PAGE_CACHE } from "~/lib/http-cache";
+import { kenyaDate } from "~/lib/kenya-dates";
 import {
   hasOwnWords,
   type PublicSchool,
@@ -132,7 +133,7 @@ function Source({ source }: { source: { label: string; url: string } }) {
 }
 
 function readableDate(iso: string): string {
-  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", {
+  return kenyaDate(new Date(`${iso}T12:00:00Z`), {
     day: "numeric",
     month: "long",
     year: "numeric",

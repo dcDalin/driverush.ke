@@ -36,13 +36,14 @@ import {
   PAYMENTS_PAGE_SIZE,
   type PaymentTotals,
 } from "~/database/billing/school";
+import { kenyaDates } from "~/lib/kenya-dates";
 
-const DAY = new Intl.DateTimeFormat("en-KE", {
+const DAY = kenyaDates({
   timeZone: "Africa/Nairobi",
   day: "numeric",
   month: "short",
 });
-const MONTH = new Intl.DateTimeFormat("en-KE", {
+const MONTH = kenyaDates({
   timeZone: "UTC",
   month: "long",
   year: "numeric",

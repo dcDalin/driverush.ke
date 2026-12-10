@@ -26,6 +26,7 @@ import { Button } from "~/components/ui/button";
 import { getProfileByUsername } from "~/database/profiles/profile";
 import { readSignedIn } from "~/lib/auth/gate.server";
 import { privatePage } from "~/lib/auth/private-page.server";
+import { kenyaDate } from "~/lib/kenya-dates";
 import { formatPoints, pointsWord } from "~/lib/leaderboard/points";
 import type { SiteHandle } from "~/lib/nav";
 import { normalizeUsername, usernameProblem } from "~/lib/profile/username";
@@ -108,7 +109,7 @@ export default function Profile({ loaderData }: Route.ComponentProps) {
   }
 
   const since = profile.memberSince
-    ? new Date(profile.memberSince).toLocaleDateString("en-KE", {
+    ? kenyaDate(new Date(profile.memberSince), {
         month: "long",
         year: "numeric",
       })

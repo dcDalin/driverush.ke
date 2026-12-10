@@ -18,11 +18,12 @@ import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { getLearnerDetail } from "~/database/console/learners";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { consoleGateOf, GATED } from "~/lib/console/gate.server";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { cachedClientLoader } from "~/lib/offline/client-cache";
 
 import type { Route } from "./+types/learner";
 
-const DATE = new Intl.DateTimeFormat("en-KE", {
+const DATE = kenyaDates({
   day: "numeric",
   month: "short",
   year: "numeric",

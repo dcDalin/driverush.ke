@@ -27,6 +27,7 @@ import { BestNote, ResultStars, Stat } from "~/components/progress/result-card";
 import { Button } from "~/components/ui/button";
 import { analytics } from "~/lib/analytics";
 import { seesPromotions, useEntitlement } from "~/lib/auth/entitlement";
+import { kenyaDate } from "~/lib/kenya-dates";
 import type { BlockInfo } from "~/lib/lesson/block-types";
 import type { LessonCourse } from "~/lib/lesson/lesson-course";
 import type { LessonModule } from "~/lib/lesson/lesson-types";
@@ -163,7 +164,7 @@ function LessonCover({
   const times = record?.finished ?? 1;
   const full = (best ?? 0) >= 100;
   const last = record?.lastDoneAt
-    ? new Date(record.lastDoneAt).toLocaleDateString("en-KE", {
+    ? kenyaDate(new Date(record.lastDoneAt), {
         day: "numeric",
         month: "short",
       })

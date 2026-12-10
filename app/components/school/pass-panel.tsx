@@ -35,6 +35,7 @@ import {
 } from "~/components/ui/card";
 import { SkeletonGroup } from "~/components/ui/skeleton";
 import { type Earnings, type SchoolPassInfo } from "~/database/billing/school";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { schoolPath } from "~/lib/school/nav";
 import { SITE } from "~/lib/site";
 
@@ -221,7 +222,7 @@ function CodeAndLink({
 }
 
 const daySaid = (iso: string) =>
-  new Intl.DateTimeFormat("en-KE", {
+  kenyaDates({
     timeZone: "Africa/Nairobi",
     day: "numeric",
     month: "short",

@@ -26,6 +26,7 @@ import { getRequestClient } from "~/lib/auth/require.server";
 import { useSession } from "~/lib/auth/session";
 import { levelById } from "~/lib/board/curriculum";
 import { BOARD_PATH, levelHref } from "~/lib/board-guides";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { SITE } from "~/lib/site";
 import { stream } from "~/lib/stream";
 
@@ -94,7 +95,7 @@ type Outcome = {
 };
 
 const dateSaid = (iso: string) =>
-  new Intl.DateTimeFormat("en-KE", {
+  kenyaDates({
     timeZone: "Africa/Nairobi",
     day: "numeric",
     month: "long",

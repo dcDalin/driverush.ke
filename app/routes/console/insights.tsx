@@ -36,6 +36,7 @@ import {
 import { getRequestClient } from "~/lib/auth/require.server";
 import { UNITS } from "~/lib/board/curriculum";
 import { consoleGateOf, GATED } from "~/lib/console/gate.server";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { InsightsPeriodSchema } from "~/schemas/console";
 
 import type { Route } from "./+types/insights";
@@ -47,7 +48,7 @@ const KES = new Intl.NumberFormat("en-KE", {
   currency: "KES",
   maximumFractionDigits: 0,
 });
-const WEEK = new Intl.DateTimeFormat("en-KE", {
+const WEEK = kenyaDates({
   day: "numeric",
   month: "short",
 });

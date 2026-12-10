@@ -24,6 +24,7 @@ import { Button } from "~/components/ui/button";
 import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import { useEntitlement } from "~/lib/auth/entitlement";
 import { keptMenu } from "~/lib/auth/menu-kept";
+import { kenyaDates } from "~/lib/kenya-dates";
 import type { loader } from "~/routes/api/me.places";
 
 export const PLACES_PATH = "/api/me/places";
@@ -34,7 +35,7 @@ type Places = NonNullable<ReturnType<typeof useFetcher<typeof loader>>["data"]>;
  * the last person's schools or console (the account menu warms it). */
 export const placesKey = (userId: string) => `my-places:${userId}`;
 
-const DATE = new Intl.DateTimeFormat("en-KE", {
+const DATE = kenyaDates({
   day: "numeric",
   month: "short",
 });

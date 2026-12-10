@@ -8,9 +8,10 @@ import * as React from "react";
 
 import { Icon } from "~/components/brand/icon";
 import { WarningIcon } from "~/components/brand/icons";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { useOnline } from "~/lib/offline/use-online";
 
-const TIME = new Intl.DateTimeFormat("en-KE", {
+const TIME = kenyaDates({
   hour: "numeric",
   minute: "2-digit",
 });

@@ -30,6 +30,7 @@ import {
   redirectWithSuccess,
 } from "~/lib/forms/toast.server";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { lastSchoolFrom } from "~/lib/school/last-school.server";
 import { IdSchema } from "~/schemas/fields";
 
@@ -107,7 +108,7 @@ export async function action({ request }: Route.ActionArgs) {
   );
 }
 
-const DAY = new Intl.DateTimeFormat("en-KE", {
+const DAY = kenyaDates({
   day: "numeric",
   month: "short",
   timeZone: "Africa/Nairobi",

@@ -14,7 +14,9 @@ import {
   YAxis,
 } from "recharts";
 
-const DAY = new Intl.DateTimeFormat("en-KE", {
+import { kenyaDates } from "~/lib/kenya-dates";
+
+const DAY = kenyaDates({
   day: "numeric",
   month: "short",
 });

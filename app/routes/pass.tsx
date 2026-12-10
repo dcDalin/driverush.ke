@@ -78,6 +78,7 @@ import { BOARD_PATH, levelHref } from "~/lib/board-guides";
 import { readFormIntent } from "~/lib/forms/form-intent";
 import { dataWithError, dataWithSuccess } from "~/lib/forms/toast.server";
 import { validateForm } from "~/lib/forms/validate-form.server";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { daysLeftSaid } from "~/lib/pass/months";
 import { appOrigin } from "~/lib/server/app-origin.server";
 import { stream } from "~/lib/stream";
@@ -267,7 +268,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 const dateSaid = (iso: string) =>
-  new Intl.DateTimeFormat("en-KE", {
+  kenyaDates({
     timeZone: "Africa/Nairobi",
     day: "numeric",
     month: "long",

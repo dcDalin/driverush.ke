@@ -25,6 +25,7 @@ import {
   ACTIVITY_PAGE_SIZE,
   type ActivityRow,
 } from "~/database/schools/activity";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { countLabel } from "~/lib/list-count";
 import {
   ACTIVITY_FILTERS,
@@ -35,7 +36,7 @@ import type { Settled } from "~/lib/stream";
 import { Seen, useSeen } from "~/lib/ui/seen";
 import { cn } from "~/lib/utils";
 
-const WHEN = new Intl.DateTimeFormat("en-KE", {
+const WHEN = kenyaDates({
   day: "numeric",
   month: "short",
   hour: "numeric",

@@ -2,6 +2,7 @@
  * Dates the books speak: Nairobi days as YYYY-MM-DD, months as their first
  * day. Shared by the console's Finance pages and a school's Money page.
  */
+import { kenyaDates } from "~/lib/kenya-dates";
 const DAY = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Africa/Nairobi",
   year: "numeric",
@@ -53,13 +54,13 @@ export function previousMonth(month: string) {
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
 }
 
-const SAID = new Intl.DateTimeFormat("en-KE", {
+const SAID = kenyaDates({
   timeZone: "UTC",
   day: "numeric",
   month: "short",
   year: "numeric",
 });
-const MONTH_SAID = new Intl.DateTimeFormat("en-KE", {
+const MONTH_SAID = kenyaDates({
   timeZone: "UTC",
   month: "long",
   year: "numeric",

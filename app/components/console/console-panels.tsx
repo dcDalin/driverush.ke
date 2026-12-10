@@ -17,13 +17,14 @@ import type {
   StaffMember,
 } from "~/database/console/queries";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
+import { kenyaDates } from "~/lib/kenya-dates";
 
 function kenyaToday(now = Date.now()) {
   return new Date(now + 3 * 3_600_000).toISOString().slice(0, 10);
 }
 
 /** A period's day as the rest of the console writes it: "29 Oct 2026". */
-const DAY = new Intl.DateTimeFormat("en-KE", {
+const DAY = kenyaDates({
   timeZone: "UTC",
   day: "numeric",
   month: "short",

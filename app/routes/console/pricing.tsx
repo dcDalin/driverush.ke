@@ -30,6 +30,7 @@ import { getRequestClient, requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
 import { consoleGateOf, GATED } from "~/lib/console/gate.server";
 import { offerState } from "~/lib/console/pricing";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { passLengthTitle } from "~/lib/pass/months";
 
 import type { Route } from "./+types/pricing";
@@ -63,7 +64,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 const when = (iso: string) =>
-  new Intl.DateTimeFormat("en-KE", {
+  kenyaDates({
     timeZone: "Africa/Nairobi",
     day: "numeric",
     month: "short",

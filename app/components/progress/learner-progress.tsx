@@ -29,11 +29,12 @@ import type {
 } from "~/database/schools/progress";
 import { faultName } from "~/lib/board/fault-names";
 import { kenyaDay } from "~/lib/daily-drive";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { formatDuration, plural, sinceDay } from "~/lib/progress/format";
 import { PROGRESS_LIMITS } from "~/lib/progress/limits";
 import { cn } from "~/lib/utils";
 
-const DATE = new Intl.DateTimeFormat("en-KE", {
+const DATE = kenyaDates({
   day: "numeric",
   month: "short",
   timeZone: "Africa/Nairobi",

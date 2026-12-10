@@ -27,6 +27,7 @@ import { KeepMenu, useKeptMenu } from "~/lib/auth/menu-kept";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
 import { CLAIM_HOURS, inviteUrl, REWARD_DAYS } from "~/lib/invites/code";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { appOrigin } from "~/lib/server/app-origin.server";
 import { stream } from "~/lib/stream";
 import { cn } from "~/lib/utils";
@@ -62,7 +63,7 @@ type Referrals = Awaited<ReturnType<typeof getMyReferrals>> & {
   link: string;
 };
 
-const DATE = new Intl.DateTimeFormat("en-KE", {
+const DATE = kenyaDates({
   day: "numeric",
   month: "short",
   timeZone: "Africa/Nairobi",

@@ -58,6 +58,7 @@ import {
   type UploadProgress,
 } from "~/lib/console/livery-upload";
 import { useConsoleSchoolPath } from "~/lib/console/use-console-school";
+import { kenyaDate } from "~/lib/kenya-dates";
 
 const LIVERY_BADGE = {
   live: "green",
@@ -67,7 +68,7 @@ const LIVERY_BADGE = {
 
 function day(iso: string | null) {
   return iso
-    ? new Date(iso).toLocaleDateString("en-GB", {
+    ? kenyaDate(new Date(iso), {
         day: "numeric",
         month: "short",
         year: "numeric",

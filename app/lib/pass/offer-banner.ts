@@ -3,11 +3,12 @@
  * owner 2026-12-08): the lines that take turns under the price, and its
  * button.
  */
+import { kenyaDate } from "~/lib/kenya-dates";
 const kes = (n: number) => `KES ${n.toLocaleString("en-KE")}`;
 
 /** The offer's last day in Nairobi ("31 Dec"): it ends at midnight after it. */
 export function lastDaySaid(endsAt: string): string {
-  return new Date(Date.parse(endsAt) - 1).toLocaleDateString("en-KE", {
+  return kenyaDate(new Date(Date.parse(endsAt) - 1), {
     day: "numeric",
     month: "short",
     timeZone: "Africa/Nairobi",

@@ -20,6 +20,7 @@ import { Button } from "~/components/ui/button";
 import { getStudentHistory } from "~/database/schools/activity";
 import { getStudentDetail } from "~/database/schools/progress";
 import { getRequestClient } from "~/lib/auth/require.server";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { cachedClientLoader } from "~/lib/offline/client-cache";
 import { actorWords, eventWords, joinedWords } from "~/lib/school/activity";
 import { schoolPath } from "~/lib/school/nav";
@@ -27,7 +28,7 @@ import { useSchool } from "~/lib/school/use-school";
 
 import type { Route } from "./+types/student";
 
-const DATE = new Intl.DateTimeFormat("en-KE", {
+const DATE = kenyaDates({
   day: "numeric",
   month: "short",
   year: "numeric",

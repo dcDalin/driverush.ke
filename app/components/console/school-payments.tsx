@@ -38,6 +38,7 @@ import {
   useConsoleSchoolPath,
   useConsoleSu,
 } from "~/lib/console/use-console-school";
+import { kenyaDates } from "~/lib/kenya-dates";
 import {
   currentDeal,
   daySaid,
@@ -48,7 +49,7 @@ import {
 } from "~/lib/payments/deal";
 import { DEAL_PERCENT_DEFAULT, SCHOOL_MIN_PRICE_KES } from "~/schemas/billing";
 
-const WHEN = new Intl.DateTimeFormat("en-KE", {
+const WHEN = kenyaDates({
   timeZone: "Africa/Nairobi",
   day: "numeric",
   month: "short",

@@ -23,13 +23,14 @@ import {
   usePaged,
   useSchoolLists,
 } from "~/lib/console/use-school-lists";
+import { kenyaDates } from "~/lib/kenya-dates";
 import {
   ALL,
   filterStudents,
   STUDENT_STATUSES,
 } from "~/lib/school/student-filters";
 
-const DATE = new Intl.DateTimeFormat("en-KE", {
+const DATE = kenyaDates({
   day: "numeric",
   month: "short",
 });

@@ -12,12 +12,13 @@ import { Link } from "react-router";
 
 import { useHashOpens } from "~/components/brand/guide-fold";
 import { PageHero } from "~/components/page/page-hero";
+import { kenyaDate } from "~/lib/kenya-dates";
 import { SITE } from "~/lib/site";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
 /** "2026-11-05" reads as "5 November 2026", without a timezone shifting the day. */
 function formatChecked(date: string) {
-  return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-KE", {
+  return kenyaDate(new Date(`${date}T12:00:00Z`), {
     day: "numeric",
     month: "long",
     year: "numeric",

@@ -23,12 +23,13 @@ import {
   helpPath,
   type HelpRole,
 } from "~/lib/help-sections";
+import { kenyaDate } from "~/lib/kenya-dates";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
 export type HelpLink = { slug: string; title: string };
 
 function formatDate(date: string) {
-  return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-KE", {
+  return kenyaDate(new Date(`${date}T12:00:00Z`), {
     day: "numeric",
     month: "long",
     year: "numeric",

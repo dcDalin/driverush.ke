@@ -47,6 +47,7 @@ import { Label } from "~/components/ui/label";
 import { Switch } from "~/components/ui/switch";
 import type { AdvertiserRow, PromoRow } from "~/database/promos/queries";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
+import { kenyaDate } from "~/lib/kenya-dates";
 import {
   MEDIA_LABEL,
   type PromoStatus,
@@ -686,7 +687,7 @@ export function PromoHistory({
             className="flex flex-wrap gap-x-2 text-[13px] text-ink-3"
           >
             <span className="tabular-nums">
-              {new Date(e.occurred_at).toLocaleString("en-KE", {
+              {kenyaDate(new Date(e.occurred_at), {
                 dateStyle: "medium",
                 timeStyle: "short",
                 timeZone: "Africa/Nairobi",

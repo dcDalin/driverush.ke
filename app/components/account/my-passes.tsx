@@ -40,12 +40,13 @@ import {
 import type { Track } from "~/database/types";
 import { refreshEntitlement, useTracks } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
+import { kenyaDates } from "~/lib/kenya-dates";
 import { cn } from "~/lib/utils";
 import type { action } from "~/routes/api/me.tracks";
 
 export const TRACKS_PATH = "/api/me/tracks";
 
-const DATE = new Intl.DateTimeFormat("en-KE", {
+const DATE = kenyaDates({
   day: "numeric",
   month: "short",
 });

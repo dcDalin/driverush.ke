@@ -15,8 +15,9 @@ import { analytics } from "~/lib/analytics";
 import { useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
 import { useMe } from "~/lib/auth/use-me";
+import { kenyaDates } from "~/lib/kenya-dates";
 
-const DATE = new Intl.DateTimeFormat("en-KE", {
+const DATE = kenyaDates({
   day: "numeric",
   month: "short",
 });

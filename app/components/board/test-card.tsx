@@ -22,6 +22,7 @@ import {
 } from "~/components/ui/popover";
 import { analytics } from "~/lib/analytics";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
+import { kenyaDate } from "~/lib/kenya-dates";
 import {
   daysBetween,
   isDay,
@@ -43,7 +44,7 @@ const card =
 /** "3 Dec", the way the test day is said back. */
 function shortDay(day: string): string {
   const [y, m, d] = day.split("-").map(Number);
-  return new Date(y!, m! - 1, d).toLocaleDateString("en-KE", {
+  return kenyaDate(new Date(y!, m! - 1, d), {
     day: "numeric",
     month: "short",
   });
@@ -94,7 +95,7 @@ export function TestDayPicker({
         >
           <Icon icon={CalendarIcon} size={18} />
           {picked
-            ? picked.toLocaleDateString("en-KE", {
+            ? kenyaDate(picked, {
                 weekday: "short",
                 day: "numeric",
                 month: "short",

@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon } from "~/components/brand/icons";
 import type { BlogPost } from "~/lib/blog";
+import { kenyaDate } from "~/lib/kenya-dates";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { cn } from "~/lib/utils";
 
@@ -82,7 +83,7 @@ function BlogCard({ post, compact, className, ...props }: BlogCardProps) {
 function formatDate(iso: string) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-KE", {
+  return kenyaDate(d, {
     year: "numeric",
     month: "short",
     day: "2-digit",
