@@ -22,6 +22,8 @@ sources:
     pages: "11-13"
   - handbook: 8
     pages: "36-37"
+  - handbook: 9
+    pages: "38-39"
 confirm:
   - "Turning the wheels towards the kerb facing downhill is general practice with no source yet (see lesson 7.6's confirm), so the parking question does not ask it."
 ---
@@ -42,6 +44,10 @@ confirm:
   <Option because="Signalling tells others what you plan. It does not give you the right of way.">Turn: your indicator has been on for a while</Option>
   <Option because="Flashing your lights gives you no right of way over oncoming traffic.">Flash your lights, then turn in front of it</Option>
 </Choice>
+
+<CabinFind id="rt-find-turn-signal" part="indicator" among="wipers gear-lever handbrake" skills="turning-right" why="Before any change of direction, use MSM: the centre mirror, then the door mirror on the side you are turning to, then signal in good time, then turn (handbook, pp. 38-39).">
+  You have checked your mirrors to turn right into a side road. Tap the control you use next.
+</CabinFind>
 
 <BoardLanes id="rt-lane-1" lanes={3} lane={1} skills="roundabout-real" why="On a three-lane road approaching a roundabout, lane 1 goes straight (0°) or turns left (90°) (handbook, p. 13).">
   A three-lane road into a roundabout. Tap every way out the left lane, lane 1, may take.
@@ -94,6 +100,10 @@ confirm:
   <Option because="Coming out is when you accelerate gently, in the gear you chose before.">As you come out of it and speed up again</Option>
 </Choice>
 
+<CabinFind id="rt-find-bend-gear" part="gear-lever" among="handbrake indicator steering-wheel" skills="bends" why="As you approach a bend, slow down and select a lower gear; do not brake as you steer round it (handbook, p. 37).">
+  A sharp bend is coming, and you have slowed down on the straight. Tap the control you change to a lower gear with.
+</CabinFind>
+
 <Choice id="rt-uphill" skills="hills" why="Vehicles going up a hill are given the right of way by oncoming vehicles where necessary (Traffic Rules, r. 73(7)).">
   A narrow road on a hill has room for one vehicle at a time. Who should be given the right of way?
   <Option correct because="The law asks oncoming traffic to let the vehicle climbing go first.">The vehicle going uphill</Option>
@@ -111,6 +121,10 @@ confirm:
 <TrueFalse id="rt-reverse-far" skills="reversing" answer="false" because="You reverse only as far as you need. Drive on and turn round where it is safe." why="No one may make a motor vehicle travel backwards further or longer than needed for the safety or reasonable convenience of the occupants or of other traffic (Traffic Rules, r. 79).">
   Reversing a long way along a road is fine if you go slowly.
 </TrueFalse>
+
+<CabinFind id="rt-find-reverse-mirror" part="mirror-inside" among="mirror-right mirror-left" skills="reversing" why="When reversing, use your mirrors to see what is behind you, and turn your head to see beyond the head restraint (handbook, p. 37). The mirror inside shows the road straight behind, through the rear window.">
+  You are about to reverse into a parking space. Tap the mirror that shows the road straight behind you, through the rear window.
+</CabinFind>
 
 <Sort id="rt-turns" skills="u-turn reversing" bins={["U-turn", "J-turn", "Reversing"]} why="A U-turn turns a forward-moving car 180° to go the other way; a J-turn swings a reversing car 180° to drive on forwards; reversing, the wheel goes the way you want the back to go (handbook, pp. 36-37).">
   Sort each one.

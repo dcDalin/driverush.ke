@@ -1,5 +1,5 @@
 {
-  "hash": "597e72360d65ade6",
+  "hash": "3a34b8a12e54b0f1",
   "courses": [
     {
       "id": "board",
@@ -1740,8 +1740,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "713d37f5a49db4e4"
+      "revision": 7,
+      "hash": "0a0d7cb05a49f444"
     },
     {
       "id": "speed-limits",
@@ -9716,8 +9716,19 @@
     },
     {
       "level": "road-test-junctions-and-overtaking",
-      "id": "rt-lane-1",
+      "id": "rt-find-turn-signal",
       "position": 4,
+      "type": "CabinFind",
+      "scored": true,
+      "weight": 3,
+      "skills": ["turning-right"],
+      "revision": 1,
+      "hash": "3b100502a132"
+    },
+    {
+      "level": "road-test-junctions-and-overtaking",
+      "id": "rt-lane-1",
+      "position": 5,
       "type": "BoardLanes",
       "scored": true,
       "weight": 4,
@@ -9728,7 +9739,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-give-way",
-      "position": 5,
+      "position": 6,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9739,7 +9750,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-roundabout-never",
-      "position": 6,
+      "position": 7,
       "type": "Swipe",
       "scored": true,
       "weight": 4,
@@ -9750,7 +9761,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-solid",
-      "position": 7,
+      "position": 8,
       "type": "OvertakeScene",
       "scored": true,
       "weight": 5,
@@ -9761,7 +9772,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-pass-side",
-      "position": 8,
+      "position": 9,
       "type": "TypeIn",
       "scored": true,
       "weight": 3,
@@ -9772,7 +9783,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-hump",
-      "position": 9,
+      "position": 10,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9783,7 +9794,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-overtaken",
-      "position": 10,
+      "position": 11,
       "type": "FillBlank",
       "scored": true,
       "weight": 3,
@@ -9794,7 +9805,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-gear-bend",
-      "position": 11,
+      "position": 12,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9804,8 +9815,19 @@
     },
     {
       "level": "road-test-junctions-and-overtaking",
+      "id": "rt-find-bend-gear",
+      "position": 13,
+      "type": "CabinFind",
+      "scored": true,
+      "weight": 3,
+      "skills": ["bends"],
+      "revision": 1,
+      "hash": "80b6a851ee39"
+    },
+    {
+      "level": "road-test-junctions-and-overtaking",
       "id": "rt-uphill",
-      "position": 12,
+      "position": 14,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9816,7 +9838,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-narrow-hill",
-      "position": 13,
+      "position": 15,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9827,7 +9849,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-reverse-far",
-      "position": 14,
+      "position": 16,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -9837,8 +9859,19 @@
     },
     {
       "level": "road-test-junctions-and-overtaking",
+      "id": "rt-find-reverse-mirror",
+      "position": 17,
+      "type": "CabinFind",
+      "scored": true,
+      "weight": 3,
+      "skills": ["reversing"],
+      "revision": 1,
+      "hash": "b0953bafd383"
+    },
+    {
+      "level": "road-test-junctions-and-overtaking",
       "id": "rt-turns",
-      "position": 15,
+      "position": 18,
       "type": "Sort",
       "scored": true,
       "weight": 4,
@@ -9849,7 +9882,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-no-u",
-      "position": 16,
+      "position": 19,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9860,7 +9893,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-lights-flashing",
-      "position": 17,
+      "position": 20,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9871,7 +9904,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-kerb",
-      "position": 18,
+      "position": 21,
       "type": "Choice",
       "scored": true,
       "weight": 3,
