@@ -28,6 +28,7 @@ describe("prerenderPaths", () => {
       "/api/board-schools",
       "/driving-schools-kenya",
       "/practice",
+      "/tiktok",
       "/blogs/ntsa-test-prep-kenya",
       "/sitemap.xml",
     ],
@@ -94,6 +95,7 @@ describe("prerenderPaths", () => {
       "/driving-schools-kenya",
       "/driving-schools-kenya/petanns",
       "/practice",
+      "/tiktok",
       "/blogs/ntsa-test-prep-kenya",
       // Behind the wall, and read from the phone's progress.
       "/theory",

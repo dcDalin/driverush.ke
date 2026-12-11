@@ -34,6 +34,8 @@ export const NEVER_PRERENDERED: readonly RegExp[] = [
   /^\/driving-schools-kenya(\/|$)/,
   // Retired addresses (`legacy-redirects.ts`); Vercel redirects them first.
   /^\/(practice|ntsa|design)$/,
+  // Short links for our social bios (`social-links.ts`): a redirect, no page.
+  /^\/tiktok$/,
   /^\/blogs\/(ntsa-test-prep-kenya|driving-schools-in-kenya)$/,
 ];
 
