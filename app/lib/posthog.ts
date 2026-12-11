@@ -18,6 +18,7 @@ import type { PostHog } from "posthog-js";
 
 import { clientEnv } from "~/lib/env/client";
 
+import { isForeignException } from "./foreign-errors";
 import { isLeaving } from "./fresh-build";
 import { pageMetaForPath } from "./page-meta";
 
@@ -125,6 +126,10 @@ async function load(): Promise<PostHog | undefined> {
       // The page is reloading onto a newer build (`fresh-build.ts`): what
       // breaks on the way out is the old build's, and already fixed.
       if (event.event === "$exception" && isLeaving()) return null;
+      // Thrown by a script an app's in-app browser or an extension put in
+      // the page (`foreign-errors.ts`): not ours, and nothing broke.
+      if (event.event === "$exception" && isForeignException(event.properties))
+        return null;
       // The page's type ("Sign page", "Board game") on every event, as GA
       // has it, so content can be compared with content. Worked out from the
       // path, because PostHog sends a page view before React draws the page.
