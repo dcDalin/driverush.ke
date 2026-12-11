@@ -60,15 +60,6 @@ function selfEnrolFeeOf(limits: unknown): number {
   return Number.isFinite(fee) && fee > 0 ? fee : 0;
 }
 
-/**
- * What DriveRush keeps of a school's pass is the school's own deal, a
- * percentage of its price (owner, 2026-12-03 and 2026-12-06), so it comes
- * with each school's offer (`percentOf`), never from the plan.
- */
-export function percentOf(offer: { driverush_percent: number }): number {
-  return offer.driverush_percent;
-}
-
 export type SchoolOffer = {
   school_id: string;
   school_name: string;

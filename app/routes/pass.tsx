@@ -71,7 +71,6 @@ import {
   listPassPrices,
   type MyPassOffer,
   passSchoolByCode,
-  percentOf,
 } from "~/database/billing/checkout";
 import { startCheckout } from "~/database/billing/paystack-changes";
 import { getSupabaseServerEnv } from "~/database/env.server";
@@ -547,12 +546,6 @@ function PassChoices({ d, m, back }: { d: SignedIn; m: Mine; back: string }) {
   // One main action: a school that brought them leads; else their own month.
   const firstSchool = shown.find((o) => o.linked || !runs(o.track_ends_at));
   const lead = firstSchool?.link_id ?? (codeOffer ? "code" : "own");
-  // What DriveRush keeps of the school passes shown: each school's own deal,
-  // a percentage of its price (owner, 2026-12-03 and 2026-12-06).
-  const shares = new Set(
-    [...shown, ...(codeOffer ? [codeOffer] : [])].map(percentOf),
-  );
-  const [onlyShare] = shares;
   const ownRunsTo = d.ownEndsAt ? dateSaid(d.ownEndsAt) : undefined;
   return (
     <>
@@ -620,14 +613,9 @@ function PassChoices({ d, m, back }: { d: SignedIn; m: Mine; back: string }) {
         )}
       </SchoolFinder>
 
-      <p className={FOOTNOTE}>
-        {PAY_LINE}
-        {shares.size === 1 && onlyShare
-          ? ` A school pass costs what your school set; DriveRush keeps ${onlyShare}% of it.`
-          : shares.size > 1
-            ? " A school pass costs what your school set; DriveRush keeps a part agreed with each school."
-            : ""}
-      </p>
+      {/* Never DriveRush's cut: each school's deal is its own (owner,
+          2026-12-10 and 2026-12-11). */}
+      <p className={FOOTNOTE}>{PAY_LINE}</p>
       <Button asChild variant="quiet" className="self-center">
         <Link to={back}>
           {d.level ? "Back to the level" : "Back to the board"}
