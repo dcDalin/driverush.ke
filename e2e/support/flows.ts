@@ -63,9 +63,18 @@ function here(page: Page) {
     : `?next=${encodeURIComponent(pathname + search)}`;
 }
 
-/** An account page, once React owns its fields (`data-live`, `AuthFrame`). */
+/**
+ * The account page the address names, once React owns its fields
+ * (`data-live`, `AuthFrame`). Checked in the page, as one test: the address
+ * changes before the next page is drawn, and the page that is leaving is
+ * live too (sign in has an Email and a Password, as sign up does).
+ */
 export async function ready(page: Page) {
-  await page.locator("main[data-live]").waitFor();
+  await page.waitForFunction(
+    () =>
+      document.querySelector<HTMLElement>("main[data-live]")?.dataset.live ===
+      window.location.pathname,
+  );
 }
 
 /**

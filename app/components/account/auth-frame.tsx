@@ -5,7 +5,7 @@
  * calm, like Brilliant's sign-in). Every field and button is xl.
  */
 import * as React from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 
 import { Logo } from "~/components/brand/logo";
 import { ControlSize } from "~/components/ui/control-size";
@@ -22,13 +22,18 @@ export function AuthFrame({
   children: React.ReactNode;
   footer?: React.ReactNode;
 }) {
-  // Marked once the page is live (hydrated), so a test types only into
-  // fields React owns: an address typed before that is lost.
+  // Marked once the page is live (hydrated), with the path it was drawn
+  // for, so a test types only into fields React owns, on the page the
+  // address names: an address typed before that is lost, and between two
+  // account pages (sign in, then "Create an account") the address changes
+  // before the new page is drawn while the old one, Email and Password and
+  // all, is still on screen.
+  const { pathname } = useLocation();
   const [live, setLive] = React.useState(false);
   React.useEffect(() => setLive(true), []);
   return (
     <main
-      data-live={live ? "" : undefined}
+      data-live={live ? pathname : undefined}
       className="flex min-h-svh flex-col bg-paper px-6 py-10 text-ink sm:py-16"
     >
       <ControlSize size="xl">

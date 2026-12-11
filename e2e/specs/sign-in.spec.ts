@@ -35,14 +35,8 @@ test(
 
     await page.getByRole("link", { name: "Create an account" }).click();
     await expect(page).toHaveURL(/\/sign-up\?next=/);
+    // The sign-up page itself, not the sign-in page still leaving (`ready`).
     await ready(page);
-    // The address changes before the sign-up page is drawn (its code may
-    // still be loading), and the sign-in page has an Email and a Password
-    // too: wait for sign-up's own button, or the typing goes into the page
-    // that is leaving and sign-up is sent empty.
-    await expect(
-      page.getByRole("button", { name: "Create account", exact: true }),
-    ).toBeVisible();
     await say(page, "Visitor", "Makes an account with an email and a password");
     await page.getByLabel("Email").fill(email);
     await page
