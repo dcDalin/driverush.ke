@@ -357,7 +357,7 @@ export async function consoleAction(staff: SignedIn, formData: FormData) {
     case "sync-split":
       return reply(
         await syncSchoolSplit(supabase, v.schoolId),
-        "Paystack has the school's deal as its split.",
+        "Paystack is in step with the school.",
       );
     case "revoke-role": {
       const userId = await findAccountIdByEmail(supabase, v.email);

@@ -190,6 +190,7 @@ export default [
         route("passes", "routes/school/passes.tsx", [
           route("price", "routes/school/pass-price.tsx"),
           route("bank", "routes/school/pass-bank.tsx"),
+          route("bank/withdraw", "routes/school/pass-bank-withdraw.tsx"),
         ]),
         route("team", "routes/school/team.tsx", [
           route("add", "routes/school/admin-add.tsx"),
@@ -421,6 +422,7 @@ export default [
   route("api/pass-schools", "routes/api/pass-schools.ts"),
   route("api/paystack-banks", "routes/api/paystack-banks.ts"),
   route("api/school-bank-status", "routes/api/school-bank-status.ts"),
+  route("api/school-subaccounts", "routes/api/school-subaccounts.ts"),
   route("api/board-schools", "routes/api/board-schools.ts"),
   route("api/pass-offer", "routes/api/pass-offer.ts"),
   // The promotions shown now (exclusive liveries and ads), as the board's schools.

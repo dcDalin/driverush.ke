@@ -13,7 +13,7 @@
 import { isStaffRole } from "~/database/auth/roles";
 import { acknowledgeDeal } from "~/database/billing/deals";
 import { sendSchoolBank } from "~/database/billing/paystack-changes";
-import { setPassPrice } from "~/database/billing/school";
+import { setPassPrice, withdrawBank } from "~/database/billing/school";
 import { reasonFor, type Result } from "~/database/result";
 import { uploadSchoolLogo } from "~/database/schools/logo.server";
 import * as schools from "~/database/schools/mutations";
@@ -32,6 +32,7 @@ import {
   DealActionSchema,
   RequestBankSchema,
   SetPassPriceSchema,
+  WithdrawBankSchema,
 } from "~/schemas/billing";
 import {
   AddAdminSchema,
@@ -55,8 +56,8 @@ const MAX_BODY_BYTES = LOGO_MAX_BYTES + 512 * 1024;
 
 /**
  * What DriveRush staff may change for a school: never students, the price,
- * the bank, or the owner's word that they read their deal
- * (`acknowledge-deal`; staff set the deal itself in the console).
+ * the bank, or the owner's acceptance of their deal (`acknowledge-deal`;
+ * staff set the deal itself in the console).
  */
 const STAFF_INTENTS = new Set([
   "add-branch",
@@ -89,9 +90,10 @@ const DONE = {
   "update-branch-details": "Branch details saved.",
   "upload-logo": "Logo saved.",
   "set-pass-price": "Price saved. New payments use it.",
-  "acknowledge-deal": "Thank you. DriveRush sees that you have read it.",
+  "acknowledge-deal": "Accepted. You can add and take new students.",
   "request-bank":
     "Bank sent to DriveRush. We check it with you, then your learners can pay.",
+  "withdraw-bank": "Withdrawn. DriveRush will not check it.",
   "resend-student": `Sent again. The invite is open for another ${INVITE_DAYS} days.`,
   "resend-invite": `Sent again. The invite is open for another ${INVITE_DAYS} days.`,
 } as const;
@@ -416,7 +418,11 @@ export async function schoolAction(
       DONE[v.intent],
     );
   }
-  // The owner says they read their deal (the database checks the owner).
+  // The owner takes back a bank still waiting (the database checks the owner).
+  if (WithdrawBankSchema.safeParse(fields).success) {
+    return reply(await withdrawBank(supabase, schoolId), DONE["withdraw-bank"]);
+  }
+  // The owner accepts their deal (the database checks the owner).
   const deal = DealActionSchema.safeParse(fields);
   if (deal.success) {
     return reply(

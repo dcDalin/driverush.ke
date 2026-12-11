@@ -154,7 +154,8 @@ school's account: a percentage of the school's price, from 10% to 50%, 40%
 unless agreed otherwise (owner, 2026-12-06, 40% since 2026-12-10; it was a fixed KES amount
 before), for a term (6 months by default), and subject to change. The
 school is told by email, with the agreement attached as a PDF, and the deal
-lives on its dashboard (Agreement), where the owner says they have read it.
+lives on its dashboard (Agreement), where the owner accepts it: until they
+do, the school takes no new students.
 Every change is a new deal, told the same way. A deal past its end carries
 on until a new one is set; the owner and staff hear 30 days before it ends.
 How it works: [payments](schools/payments.md#the-deal-owner-2026-12-03).

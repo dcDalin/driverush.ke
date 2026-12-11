@@ -28,7 +28,7 @@ import { seedProfiles } from "./src/steps/profiles";
 import { seedProgress } from "./src/steps/progress";
 import { seedPromos } from "./src/steps/promos";
 import { resetDatabase } from "./src/steps/reset";
-import { seedSchools } from "./src/steps/schools";
+import { seedDealChanges, seedSchools } from "./src/steps/schools";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -88,6 +88,9 @@ async function main() {
     () => seedPromos(ROOT),
   );
   const learners = await step("learners", () => seedLearners(schools));
+  await step("deals changed since (one not accepted yet)", () =>
+    seedDealChanges(schools),
+  );
   const rows = await step("progress", () => seedProgress(learners));
   const events = await step("practice (events)", () =>
     seedEvents(ROOT, learners),

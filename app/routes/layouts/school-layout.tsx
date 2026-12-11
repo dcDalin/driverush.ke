@@ -42,7 +42,7 @@ import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
 import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
 import { cachedClientLoader } from "~/lib/offline/client-cache";
-import { currentDeal } from "~/lib/payments/deal";
+import { dealAccepted, upcomingDeal } from "~/lib/payments/deal";
 import { useLiveRevalidate } from "~/lib/realtime/use-live-revalidate";
 import { schoolAction } from "~/lib/school/action.server";
 import { rememberSchool } from "~/lib/school/last-school.server";
@@ -151,9 +151,12 @@ function SchoolFrame({
   const { school, canManage, passInfo, role, deals } = loaded;
   const bankNeeded =
     canManage && !passInfo?.ready && !passInfo?.pending_bank_label;
-  // The owner has a deal with DriveRush to read (owner, 2026-12-03).
+  // The deal in force waits for the owner's yes (owner, 2026-12-11): no new
+  // students until then. One set to start later is theirs to accept too.
+  const accepted = dealAccepted(deals);
   const dealToRead =
-    role === "owner" && Boolean(currentDeal(deals)?.acknowledged_at === null);
+    role === "owner" &&
+    (!accepted || upcomingDeal(deals)?.acknowledged_at === null);
   return (
     <DashShell
       home={schoolPath(school.id)}
@@ -182,6 +185,28 @@ function SchoolFrame({
               board, its learners do not get its cars, and nothing here can
               change. Ask DriveRush what is needed to open it again.
             </AlertDescription>
+          </AlertBody>
+        </Alert>
+      ) : null}
+      {!accepted && school.status === "active" && role !== "staff" ? (
+        <Alert variant="warn" data-testid="deal-to-accept">
+          <AlertBody>
+            <AlertTitle>Accept your agreement with DriveRush</AlertTitle>
+            <AlertDescription>
+              {role === "owner"
+                ? "Until you accept it, you cannot add students, and new learners cannot join through you."
+                : "Until your school's owner accepts it, nobody can add students, and new learners cannot join through you."}{" "}
+              Your students keep their passes and can renew.
+            </AlertDescription>
+            {role === "owner" ? (
+              <div className="mt-3">
+                <Button asChild size="sm" variant="rush">
+                  <Link to={schoolPath(school.id, "agreement")}>
+                    Read and accept
+                  </Link>
+                </Button>
+              </div>
+            ) : null}
           </AlertBody>
         </Alert>
       ) : null}

@@ -192,7 +192,7 @@ and is sent to sign in from every product page; a new account answers
 | A learner pays and joins: the owner and the admin who added them hear; the owner gets the email                                              | `e2e/specs/personas/notifications.spec.ts`           |       |
 | "Stop these emails" in the email turns that kind's email off                                                                                 | `e2e/specs/personas/notifications.spec.ts`           |       |
 | Invites an admin who says no: the Team page says "Declined", and nobody joined                                                               | `e2e/specs/personas/admin-of-two-schools.spec.ts`    |       |
-| Gets the deal by email (the agreement PDF attached), reads it on Agreement, "I've read this"; a new deal is emailed and both are listed      | `e2e/specs/personas/school-deal.spec.ts`             |       |
+| Gets the deal by email (the agreement PDF attached), reads it on Agreement, "I accept"; a new deal is emailed and both are listed            | `e2e/specs/personas/school-deal.spec.ts`             |       |
 | New students and Passes sold on the overview; Branches side by side, sorted by a tap; the month's Report printed and as a CSV with the money | `e2e/specs/personas/school-dashboards.spec.ts`       |       |
 | Top of the class this week on the overview                                                                                                   | `e2e/specs/personas/leaderboards.spec.ts`            |       |
 | Theory: a student's lesson finished, the best and the goes it took                                                                           | `e2e/specs/personas/theory-revise-redo.spec.ts`      |       |

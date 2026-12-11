@@ -46,7 +46,12 @@ const switchedOff: string[] = [];
 /** Splits set on Paystack: "<code> <percent>". */
 const splitsSet: string[] = [];
 const subaccountsSent: Array<Record<string, string>> = [];
+/** What the stand-in Paystack holds, by code. */
+const held = new Map<string, Record<string, unknown>>();
 let made = 0;
+/** Codes unique to this run: the database keeps every subaccount's code. */
+const RUN = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
+const codeOf = (n: number) => `ACCT_journey${RUN}_${n}`;
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -78,15 +83,18 @@ beforeAll(() => {
         made += 1;
         const body = JSON.parse(String(init.body)) as Record<string, string>;
         subaccountsSent.push(body);
+        const state = {
+          ...body,
+          subaccount_code: codeOf(made),
+          settlement_bank: "Equity Bank",
+          active: true,
+          is_verified: false,
+        };
+        held.set(state.subaccount_code, state);
         return json({
           status: true,
           message: "Subaccount created",
-          data: {
-            subaccount_code: `ACCT_journey${made}`,
-            business_name: body.business_name,
-            account_number: body.account_number,
-            settlement_bank: "Equity Bank",
-          },
+          data: state,
         });
       }
       if (url.includes("/subaccount/") && init?.method === "PUT") {
@@ -96,10 +104,19 @@ beforeAll(() => {
           percentage_charge?: number;
         };
         if (body.active === false) switchedOff.push(code);
-        if (body.percentage_charge !== undefined) {
+        if (body.percentage_charge !== undefined && body.active !== false) {
           splitsSet.push(`${code} ${body.percentage_charge}`);
         }
-        return json({ status: true, message: "Updated", data: {} });
+        const state = { ...held.get(code), ...body, subaccount_code: code };
+        held.set(code, state);
+        return json({ status: true, message: "Updated", data: state });
+      }
+      if (url.includes("/subaccount/") && (init?.method ?? "GET") === "GET") {
+        const code = decodeURIComponent(url.split("/subaccount/")[1]!);
+        const state = held.get(code);
+        return state
+          ? json({ status: true, message: "Subaccount retrieved", data: state })
+          : json({ status: false, message: "Subaccount not found" }, 404);
       }
       return json({ status: false, message: "Not stubbed" }, 404);
     },
@@ -288,8 +305,20 @@ describe("a school end to end", () => {
     expect(sentToPaystack.percentage_charge).toBe(40);
     expect(JSON.parse(sentToPaystack.metadata!)).toMatchObject({
       school_id: schoolId,
-      source: "bank-request",
+      custom_fields: expect.arrayContaining([
+        expect.objectContaining({
+          variable_name: "school_id",
+          value: schoolId,
+        }),
+      ]),
     });
+    // Recorded at once, before anyone checks it (school_subaccounts).
+    const recorded = await serviceClient()
+      .from("school_subaccounts")
+      .select("source")
+      .eq("code", codeOf(made))
+      .single();
+    expect(recorded.data?.source).toBe("bank-request");
     const loaded = (await loadSchool(ownerCookie)).data;
     const info = loaded.passInfo;
     expect(info.ready).toBe(false);
@@ -324,16 +353,53 @@ describe("a school end to end", () => {
     const info = (await loadSchool(ownerCookie)).data.passInfo;
     expect(info.ready).toBe(true);
     expect(info.bank_label).toBe("Equity Bank ••6789");
-    // Gone live: its split is set to the deal on Paystack and recorded.
-    expect(splitsSet).toContain(`ACCT_journey${made} 40`);
+    // Gone live: Paystack holds the deal's split, read back and recorded.
+    expect(splitsSet).toContain(`${codeOf(made)} 40`);
     const split = await serviceClient()
-      .from("school_payment_settings")
-      .select("split_percent")
-      .eq("school_id", schoolId)
+      .from("school_subaccounts")
+      .select("split_percent, active")
+      .eq("code", codeOf(made))
       .single();
-    expect(split.data?.split_percent).toBe(40);
+    expect(split.data).toMatchObject({ split_percent: 40, active: true });
     expect((await sent(owner.email)).at(-1)?.subject).toBe(
       "Journey Driving School can take payments now",
+    );
+  });
+
+  it("no students until the owner accepts the deal (owner, 2026-12-11)", async () => {
+    const adminCookie = await signInCookies(admin.email);
+    const loaded = (await loadSchool(ownerCookie)).data;
+    expect(loaded.passInfo).toMatchObject({
+      ready: true,
+      deal_accepted: false,
+      takes_students: false,
+    });
+    const refused = await asSchool(adminCookie, {
+      intent: "add-student",
+      email: `journey-wait-${crypto.randomUUID().slice(0, 6)}@routes.test`,
+      branchId,
+    });
+    expect(refused.data.ok).toBe(false);
+    expect(await flashOf(refused.headers)).toMatch(/Accept your agreement/);
+    // Only the owner says yes.
+    const dealId = loaded.deals[0].id;
+    const accept = (cookie: string) =>
+      run(() =>
+        dashboardAction(
+          routeArgs({
+            request: postRequest(
+              `/school/${schoolId}`,
+              { intent: "acknowledge-deal", dealId },
+              cookie,
+            ),
+            params: { schoolId },
+          }),
+        ),
+      );
+    expect((await accept(adminCookie)).data.ok).toBe(false);
+    expect((await accept(ownerCookie)).data.ok).toBe(true);
+    expect((await loadSchool(ownerCookie)).data.passInfo.takes_students).toBe(
+      true,
     );
   });
 
@@ -405,11 +471,47 @@ describe("a school end to end", () => {
       note: "The account name does not match the letter.",
     });
     expect(declined.data.ok).toBe(true);
-    expect(switchedOff).toContain(`ACCT_journey${made}`);
+    expect(switchedOff).toContain(codeOf(made));
     const info = (await loadSchool(ownerCookie)).data.passInfo;
     expect(info.review_note).toBe(
       "The account name does not match the letter.",
     );
+    expect(info.bank_label).toBe("Equity Bank ••6789");
+  });
+
+  it("a waiting bank is replaced by the next one sent, or withdrawn", async () => {
+    const send = (account: string) =>
+      asSchool(ownerCookie, {
+        intent: "request-bank",
+        bankCode: "68",
+        accountNumber: account,
+        accountName: "Journey Driving School Ltd",
+      });
+    expect((await send("1111111111")).data.ok).toBe(true);
+    const first = codeOf(made);
+    expect((await send("2222222222")).data.ok).toBe(true);
+    // The one it replaced is switched off at once.
+    expect(switchedOff).toContain(first);
+    expect(
+      (await loadSchool(ownerCookie)).data.passInfo.pending_bank_label,
+    ).toBe("Equity Bank ••2222");
+    const withdrawn = await run(() =>
+      dashboardAction(
+        routeArgs({
+          request: postRequest(
+            `/school/${schoolId}`,
+            { intent: "withdraw-bank" },
+            ownerCookie,
+          ),
+          params: { schoolId },
+        }),
+      ),
+    );
+    expect(withdrawn.data.ok).toBe(true);
+    // The database marks the school; the payments function, woken after
+    // the commit, switches it off on Paystack. The live bank keeps being paid.
+    const info = (await loadSchool(ownerCookie)).data.passInfo;
+    expect(info.pending_bank_label).toBe(null);
     expect(info.bank_label).toBe("Equity Bank ••6789");
   });
 

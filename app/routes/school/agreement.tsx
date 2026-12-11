@@ -2,7 +2,7 @@
  * `/school/:schoolId/agreement`: the school's deal with DriveRush (owner,
  * 2026-12-03), for its owner and admins. The deal in force in plain words
  * (the same as the email and the PDF: `~emails/deal-words.ts`), one set to
- * start later, every deal before it, "I've read this" for the owner (one
+ * start later, every deal before it, "I accept" for the owner (one
  * tap, `acknowledge-deal`), a printable page (`agreement.css`) and the PDF
  * (`agreement.pdf`). No loader: the frame read the deals (`useSchool`).
  */
@@ -122,8 +122,12 @@ export default function SchoolAgreement() {
               </AlertTitle>
               <AlertDescription>
                 From then DriveRush keeps {percentSaid(next.driverush_percent)}{" "}
-                of each pass, until {daySaid(next.ends_on)}.
+                of each pass, until {daySaid(next.ends_on)}. Accept it before
+                then to keep adding students on that day.
               </AlertDescription>
+              <div className="mt-3">
+                <ReadIt schoolId={d.school.id} deal={next} isOwner={isOwner} />
+              </div>
             </AlertBody>
           </Alert>
         ) : null}
@@ -194,7 +198,7 @@ function DealCard({
           {agreementTitle(schoolName)}
           {deal.acknowledged_at ? (
             <Badge variant="green" className="print:hidden">
-              read
+              accepted
             </Badge>
           ) : null}
         </CardTitle>
@@ -217,7 +221,11 @@ function DealCard({
   );
 }
 
-/** The owner's "I've read this"; everyone else sees whether they have. */
+/**
+ * The owner's "I accept" (owner, 2026-12-11: until the deal in force is
+ * accepted the school takes no new students); everyone else sees whether
+ * they have.
+ */
 function ReadIt({
   schoolId,
   deal,
@@ -234,7 +242,7 @@ function ReadIt({
   if (deal.acknowledged_at) {
     return (
       <p className="m-0 text-[14px] text-ink-3">
-        {isOwner ? "You said you read it" : "The owner said they read it"} on{" "}
+        {isOwner ? "You accepted it" : "The owner accepted it"} on{" "}
         {momentSaid(deal.acknowledged_at)}.
       </p>
     );
@@ -242,7 +250,8 @@ function ReadIt({
   if (!isOwner) {
     return (
       <p className="m-0 text-[14px] text-ink-3">
-        Your school's owner has not said they read it yet.
+        Your school's owner has not accepted it yet. Until they do, the school
+        cannot add or take new students.
       </p>
     );
   }
@@ -257,11 +266,11 @@ function ReadIt({
           read.submit({ intent: "acknowledge-deal", dealId: deal.id })
         }
       >
-        I've read this
+        I accept
       </Button>
       <p className="m-0 text-[13px] text-ink-3">
-        DriveRush will see that you have read it. Questions? Reply to the email
-        it came in.
+        Until you accept it, you cannot add or take new students. Questions?
+        Reply to the email it came in.
       </p>
     </div>
   );

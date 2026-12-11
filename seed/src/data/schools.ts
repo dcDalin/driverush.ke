@@ -31,6 +31,11 @@ export type AdminSpec = {
 export type DealSpec = {
   percent: number;
   changedTo?: { percent: number; note: string };
+  /**
+   * The first deal is always accepted before the learners come (owner,
+   * 2026-12-11: no new students until then). `false`: the changed deal is
+   * not accepted yet, so the school takes no new students.
+   */
   acknowledged?: boolean;
 };
 
@@ -48,7 +53,7 @@ export const DEMO_SCHOOLS: SchoolSpec[] = [
     slug: "blixen",
     name: "Blixen Auto Driving School",
     // The usual 25%, read by its owner.
-    deal: { percent: 25, acknowledged: true },
+    deal: { percent: 25 },
     owner: {
       email: "owner@blixen.test",
       name: "Njoroge Kariuki",
@@ -80,13 +85,14 @@ export const DEMO_SCHOOLS: SchoolSpec[] = [
     slug: "aa",
     name: "AA Driving School",
     // A big school: started at 20%, then lowered (two deals, the newer
-    // one not read yet).
+    // one not accepted yet: no new students until the owner does).
     deal: {
       percent: 20,
       changedTo: {
         percent: 15,
         note: "A lower rate for a school with many branches.",
       },
+      acknowledged: false,
     },
     // Signs up after staff create the school: the owner invite is taken up then.
     owner: { email: "owner@aa.test", name: "Fatuma Ali", joins: "after" },

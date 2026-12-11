@@ -116,8 +116,8 @@ price from 10% to 50% (25% unless agreed otherwise; owner, 2026-12-06), for
 a term (6 months by default), and subject to change. At 25% and a price of
 KES 700, DriveRush keeps KES 175 and the school KES 525, less Paystack's fee.
 The owner gets it by email with the agreement as a PDF, reads it on the
-dashboard's Agreement page and says they have read it; every change is a new
-deal, told the same way.
+dashboard's Agreement page and accepts it (until they do, the school takes
+no new students); every change is a new deal, told the same way.
 
 When a learner pays a school's price through Paystack, Paystack splits the
 payment: DriveRush's percentage comes to DriveRush, the rest goes straight to

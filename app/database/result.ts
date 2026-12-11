@@ -78,6 +78,11 @@ const REASONS: Record<string, string> = {
   already_linked: "That student has already joined your school.",
   payments_not_ready:
     "You can add students once DriveRush has approved your bank. Send it on the Passes page.",
+  // The school's deal needs the owner's yes (owner, 2026-12-11).
+  deal_not_accepted:
+    "Accept your agreement with DriveRush first (Passes > Read the agreement). Until the owner does, you cannot add students.",
+  school_not_taking_students:
+    "This school is not taking new students right now. Ask the school, or try again later.",
   too_many_emails: "At most 200 at a time.",
   no_emails: "Paste at least one email.",
   // The ledger (ledger/functions).
@@ -103,8 +108,8 @@ const REASONS: Record<string, string> = {
     "That is 500 new students today, the most one school can invite in a day. Add the rest tomorrow.",
   too_many_tries:
     "That is a lot of payments started in an hour. Wait a while, then try again.",
-  bank_waiting:
-    "Your bank is waiting for DriveRush's check. To change it, wait an hour or ask DriveRush.",
+  bank_limit:
+    "That is 5 banks sent today. Try again tomorrow, or call DriveRush.",
   unknown_bank:
     "Pick your bank from the list. If it is not there, call DriveRush.",
   // Promotions (promos/functions/promos.sql).

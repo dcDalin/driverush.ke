@@ -279,7 +279,7 @@ describe("a school's deal, end to end", () => {
       ),
     );
 
-  it("lets only the owner say they read it", async () => {
+  it("lets only the owner accept it", async () => {
     const [, latest] = await dealsOf(schoolId);
     const asStaff = await acknowledge(latest!.id, staffCookie);
     expect(asStaff.status).toBe(403);
@@ -293,7 +293,7 @@ describe("a school's deal, end to end", () => {
     const asOwner = await acknowledge(latest!.id, ownerCookie);
     expect(asOwner.status).toBe(200);
     expect(await flashOf(asOwner.headers)).toBe(
-      "Thank you. DriveRush sees that you have read it.",
+      "Accepted. You can add and take new students.",
     );
     expect((await dealsOf(schoolId))[1]!.acknowledged_at).not.toBeNull();
   });

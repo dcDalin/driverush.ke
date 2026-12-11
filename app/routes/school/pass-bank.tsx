@@ -3,7 +3,8 @@
  * modal over the passes page: the bank picked from Paystack's list, then
  * the whole account shown back to check before it is sent (nothing can
  * check a Kenyan account number). DriveRush checks it too before it goes
- * live; a bank already being paid keeps being paid until then.
+ * live; a bank already being paid keeps being paid until then. A bank sent
+ * while another is waiting replaces it (owner, 2026-12-11).
  */
 import * as React from "react";
 
@@ -39,12 +40,10 @@ export default function PassBank() {
     },
   });
   const [bankName, setBankName] = React.useState("");
-  // Owner only, with payments on, and not while one is being checked.
-  const waiting = Boolean(d.passInfo?.pending_bank_label);
-  if (!d.canManage || (waiting && !form.busy)) {
-    return <CloseTo to={closeTo} />;
-  }
-  const replacing = Boolean(d.passInfo?.ready);
+  // Owner only. A bank waiting for DriveRush's check is replaced.
+  if (!d.canManage) return <CloseTo to={closeTo} />;
+  const waiting = d.passInfo?.pending_bank_label ?? null;
+  const replacing = Boolean(d.passInfo?.ready) || Boolean(waiting);
   return (
     <ModalForm
       form={form}
@@ -52,8 +51,14 @@ export default function PassBank() {
       closeTo={closeTo}
       label="Passes"
       size="md"
-      title={replacing ? "Change your bank" : "Add your bank"}
-      description="Paystack pays your share of every pass here. DriveRush calls you to check it against your bank letter before it goes live. We keep only the bank and the last four digits."
+      title={
+        waiting
+          ? "Send a different bank"
+          : replacing
+            ? "Change your bank"
+            : "Add your bank"
+      }
+      description={`Paystack pays your share of every pass here. DriveRush calls you to check it against your bank letter before it goes live. We keep only the bank and the last four digits.${waiting ? ` It replaces ${waiting}, which DriveRush will not check.` : ""}`}
       submit={replacing ? "Send the new bank" : "Send to DriveRush"}
       check={{
         render: () => {

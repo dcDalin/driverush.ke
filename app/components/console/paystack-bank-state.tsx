@@ -3,11 +3,12 @@
  * warn, never block). Paystack cannot check a Kenyan account number, and it
  * holds a new subaccount's first payout until someone presses Verify on its
  * dashboard (no API can), so the console shows Paystack's side next to the
- * school's: `badge` in the bank card, `check` in the approve modal, and
- * `split` (owner, 2026-12-11): the split Paystack holds against the
- * school's deal, with a button to send the deal when they differ. Read
- * from `/api/school-bank-status` as it opens; Paystack not answering is a
- * quiet note, never an error.
+ * school's: `badge` in the bank card and `check` in the approve modal,
+ * read from `/api/school-bank-status` as it opens (Paystack not answering
+ * is a quiet note, never an error); and `PaystackSubaccounts` (owner,
+ * 2026-12-11): every subaccount made for the school, from DriveRush's own
+ * record (`/api/school-subaccounts`), each one's split and state against
+ * what it should be, kept in step by the payments function.
  */
 import * as React from "react";
 import { href, useFetcher } from "react-router";
@@ -16,8 +17,11 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Skeleton } from "~/components/ui/skeleton";
 import type { SchoolBankStatus } from "~/database/billing/paystack-changes";
+import type { SchoolSubaccount } from "~/database/billing/school";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
+import { momentSaid } from "~/lib/payments/deal";
 import type { BankStatusAnswer } from "~/routes/api/school-bank-status";
+import type { SubaccountsAnswer } from "~/routes/api/school-subaccounts";
 
 /** Where a subaccount is verified (Paystack's dashboard, signed in). */
 const PAYSTACK_SUBACCOUNTS = "https://dashboard.paystack.com/#/subaccounts";
@@ -57,43 +61,107 @@ export function PaystackBankBadge({
   );
 }
 
+const ROLE_SAID: Record<string, string> = {
+  live: "live bank",
+  pending: "waiting for the check",
+  retired: "replaced",
+};
+
+/** In step: Paystack held what DriveRush says at the last check. */
+function inStep(row: SchoolSubaccount) {
+  if (row.checked_at === null || row.last_error) return false;
+  if (row.active !== row.want_active) return false;
+  return !row.want_active || row.split_percent === row.percent;
+}
+
 /**
- * The split on the school's live subaccount (Paystack's percentage_charge)
- * against its deal today. Each payment carries the exact cut whatever this
- * says; it is what Paystack's own records and emails show.
+ * Every Paystack subaccount made for the school, newest bank first, as
+ * DriveRush last saw it at Paystack. The payments function keeps each one
+ * as the database says (woken by each change, and every quarter hour);
+ * "Check Paystack now" runs it at once. Paystack's own list shows the
+ * school's share, so a 40% deal reads 60% there.
  */
-export function PaystackSplit({
-  schoolId,
-  dealPercent,
-}: {
-  schoolId: string;
-  dealPercent: number;
-}) {
-  const answer = useBankStatus(schoolId, "live");
-  const { busy, submit } = useInlineAction(`split:${schoolId}`);
-  if (!answer) return <Skeleton className="h-6 w-44 rounded-full" />;
+export function PaystackSubaccounts({ schoolId }: { schoolId: string }) {
+  const fetcher = useFetcher<SubaccountsAnswer>({
+    key: `subaccounts:${schoolId}`,
+  });
+  const { load } = fetcher;
+  const sync = useInlineAction(`split:${schoolId}`);
+  React.useEffect(() => {
+    if (sync.busy) return;
+    const query = new URLSearchParams({ schoolId });
+    void load(`${href("/api/school-subaccounts")}?${query}`);
+  }, [load, schoolId, sync.busy]);
+  const answer = fetcher.data;
+  if (!answer) return <Skeleton className="h-16 w-full rounded-2xl" />;
   if (!answer.ok) {
     return <span className="text-[13px] text-ink-3">{answer.message}</span>;
   }
-  const held = answer.status.splitPercent;
-  if (held === dealPercent) {
-    return <Badge variant="green">{held}%, the deal</Badge>;
+  if (answer.rows.length === 0) {
+    return (
+      <p className="m-0 text-[13px] text-ink-3">
+        No subaccount yet: one is made when a bank is sent.
+      </p>
+    );
   }
   return (
-    <span className="flex flex-wrap items-center gap-2">
-      <Badge variant="amber">
-        {held === null ? "not set" : `${held}%`}, the deal is {dealPercent}%
-      </Badge>
+    <div className="flex flex-col gap-3">
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {answer.rows.map((row) => (
+          <li
+            key={row.code}
+            className="rounded-2xl border-2 border-line bg-surface p-3 text-[13px]"
+            data-testid="subaccount-row"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono font-semibold">{row.code}</span>
+              <Badge variant={row.role === "retired" ? "outline" : "ink"}>
+                {ROLE_SAID[row.role] ?? row.role}
+              </Badge>
+              {inStep(row) ? (
+                <Badge variant="green">in step</Badge>
+              ) : row.checked_at === null ? (
+                <Badge variant="amber">not checked yet</Badge>
+              ) : (
+                <Badge variant="amber">being put right</Badge>
+              )}
+              {row.want_active && row.is_verified === false ? (
+                <Badge variant="amber">not verified at Paystack</Badge>
+              ) : null}
+            </div>
+            <p className="m-0 mt-1 text-ink-2">
+              {row.want_active
+                ? `DriveRush ${row.percent}%, the school ${100 - row.percent}% (Paystack lists ${100 - row.percent}%).`
+                : "Switched off: it takes no payments."}{" "}
+              {row.checked_at
+                ? `At the last check Paystack had ${row.split_percent === null ? "no split" : `${row.split_percent}%`}, ${row.active ? "on" : "off"}, ${momentSaid(row.checked_at)}.`
+                : null}
+            </p>
+            {row.last_error ? (
+              <p className="m-0 mt-1 text-[12px] text-ink-3">
+                Paystack said: {row.last_error}. It is tried again within a
+                quarter hour.
+              </p>
+            ) : null}
+            {row.fixed_at && row.fixed.length > 0 ? (
+              <p className="m-0 mt-1 text-[12px] text-ink-3">
+                Put right {momentSaid(row.fixed_at)}: {row.fixed.join(", ")}.
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ul>
       <Button
         type="button"
         size="sm"
         variant="paper"
-        isLoading={busy}
-        onClick={() => submit({ intent: "sync-split", schoolId })}
+        className="self-start"
+        isLoading={sync.busy}
+        onClick={() => sync.submit({ intent: "sync-split", schoolId })}
       >
-        Send the deal to Paystack
+        Check Paystack now
       </Button>
-    </span>
+    </div>
   );
 }
 

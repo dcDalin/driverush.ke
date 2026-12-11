@@ -270,6 +270,15 @@ export async function takePayments(schoolId: string) {
       is_active: true,
     });
   if (error) throw new Error(`takePayments: ${error.message}`);
+  // Its owner accepted its deals (owner, 2026-12-11: no new students before).
+  const accepted = await serviceClient()
+    .from("school_deals")
+    .update({ acknowledged_at: new Date().toISOString() })
+    .eq("school_id", schoolId)
+    .is("acknowledged_at", null);
+  if (accepted.error) {
+    throw new Error(`takePayments: ${accepted.error.message}`);
+  }
 }
 
 /** The state of a student link, read past row level security. */

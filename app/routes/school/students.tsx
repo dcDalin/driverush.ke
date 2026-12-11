@@ -144,9 +144,9 @@ export default function SchoolStudents({ loaderData }: Route.ComponentProps) {
   // Every member works in every branch (owner, 2026-11-30).
   const hasBranch = d.branches.some((b) => b.is_active);
   // No students before the school takes payments (owner, 2026-12-11): a
-  // bank DriveRush approved, with the deal's split on Paystack.
+  // bank DriveRush approved, and the deal in force accepted by the owner.
   const takesPayments = Boolean(d.passInfo?.ready);
-  const canAdd = hasBranch && takesPayments;
+  const canAdd = hasBranch && Boolean(d.passInfo?.takes_students);
   const branchNames = new Map(d.branches.map((b) => [b.id, b.name]));
   const csv = `${schoolPath(d.school.id, "students.csv")}${search}`;
   return (
@@ -181,6 +181,19 @@ export default function SchoolStudents({ loaderData }: Route.ComponentProps) {
       {canAdd ? null : !hasBranch ? (
         <p className="m-0 text-[14px] text-ink-3">
           Add a branch first, then add students to it.
+        </p>
+      ) : takesPayments ? (
+        <p className="m-0 flex flex-wrap items-center gap-x-2 text-[14px] text-ink-3">
+          You can add students once{" "}
+          {d.role === "owner" ? "you accept" : "your school's owner accepts"}{" "}
+          the agreement with DriveRush.
+          {d.role === "owner" ? (
+            <Button asChild variant="link" size="sm" className="h-auto p-0">
+              <Link to={schoolPath(d.school.id, "agreement")}>
+                Read and accept
+              </Link>
+            </Button>
+          ) : null}
         </p>
       ) : (
         <p className="m-0 flex flex-wrap items-center gap-x-2 text-[14px] text-ink-3">

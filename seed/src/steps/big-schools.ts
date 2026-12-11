@@ -19,7 +19,7 @@ import {
 } from "../data/big-schools";
 import { account, note } from "../ledger";
 import { acceptInvite, must, mustValue, signInAs, sql } from "../local";
-import { passCodeFor } from "./schools";
+import { acceptLatestDeal, passCodeFor } from "./schools";
 
 /**
  * The student has paid this school: their track for it, a running school
@@ -126,6 +126,10 @@ async function seedBigSchool(spec: BigSchoolSpec, salt: number) {
       p_is_active: true,
     }),
   );
+
+  // Its owner accepts the deal: until then a school takes no new students
+  // (owner, 2026-12-11).
+  await acceptLatestDeal(owner, id, spec.slug);
 
   // Students across the open branches: some with an account (paid, with the
   // school now), the rest invited and waiting to join.

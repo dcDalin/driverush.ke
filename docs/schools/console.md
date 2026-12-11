@@ -646,9 +646,10 @@ school's Theory tab. Reads: `school_theory_overview`,
 ### Agreement: `/school/:schoolId/agreement`
 
 `app/routes/school/agreement.tsx` (owner and admins; in the owner's menu,
-with a dot until they have read it). The deal with DriveRush in plain words
+with a dot until they accept it). The deal with DriveRush in plain words
 (the same as the email and the PDF), a new deal set to start later, every
-deal before it, **I've read this** (the owner only, once), **Print** (only
+deal before it, **I accept** (the owner only, once; until then the school
+takes no new students and every dashboard page says so), **Print** (only
 the deal goes to paper) and **Download PDF** (`agreement.pdf`,
 `app/routes/school/agreement-pdf.ts`).
 

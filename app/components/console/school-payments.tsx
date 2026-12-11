@@ -17,7 +17,7 @@ import { Link } from "react-router";
 import { kes } from "~/components/account/pass-offers";
 import {
   PaystackBankBadge,
-  PaystackSplit,
+  PaystackSubaccounts,
 } from "~/components/console/paystack-bank-state";
 import { DealFacts, DealHistory } from "~/components/school/deal";
 import { StreamedEarnings } from "~/components/school/pass-panel";
@@ -125,18 +125,15 @@ export function SchoolPaymentsBlock({
                 <dd className="m-0">
                   <PaystackBankBadge schoolId={schoolId} which="live" />
                 </dd>
-                <dt className="text-ink-3">Split at Paystack</dt>
-                <dd className="m-0">
-                  <PaystackSplit
-                    schoolId={schoolId}
-                    dealPercent={
-                      payments.driverush_percent ?? DEAL_PERCENT_DEFAULT
-                    }
-                  />
-                </dd>
               </>
             ) : null}
           </dl>
+          <section className="flex flex-col gap-2">
+            <h3 className="m-0 text-xs font-semibold text-ink-3">
+              At Paystack, every subaccount
+            </h3>
+            <PaystackSubaccounts schoolId={schoolId} />
+          </section>
           {/* No empty row (and its gap) when there is nothing to press. */}
           <div className="flex flex-wrap gap-2 empty:hidden">
             {payments ? (
@@ -186,16 +183,18 @@ function DealCard({
           DriveRush's deal
           {deal ? (
             deal.acknowledged_at ? (
-              <Badge variant="green">read by the owner</Badge>
+              <Badge variant="green">accepted by the owner</Badge>
             ) : (
-              <Badge variant="amber">not read yet</Badge>
+              <Badge variant="amber">not accepted: no new students</Badge>
             )
           ) : null}
         </CardTitle>
         <CardDescription>
           The percentage of each pass a learner buys through this school that
           DriveRush keeps, for a term. A change is a new deal: the owner is
-          emailed the agreement and reads it on their dashboard.
+          emailed the agreement and accepts it on their dashboard. Until they
+          accept the deal in force, the school takes no new students; its
+          students still renew. Paystack's split follows by itself.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

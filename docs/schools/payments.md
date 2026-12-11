@@ -156,11 +156,30 @@ set by DriveRush staff for that school (`supabase/schemas/billing/`:
   email function marks it sent once it went (`notified_at`).
 - **Read on the dashboard.** `/school/:schoolId/agreement` (owner and admins;
   in the owner's menu, linked from Passes): the deal in force in plain
-  words, one set to start later, every deal before it, "I've read this" for
+  words, one set to start later, every deal before it, "I accept" for
   the owner (`school_acknowledge_deal`, recorded once, audited), a print
   stylesheet, and the PDF at `/school/:schoolId/agreement.pdf`. The words are
   one source for the email, the page and the PDF:
   `supabase/functions/_shared/emails/deal-words.ts`.
+- **Accepted by the owner (owner, 2026-12-11).** DriveRush is the source of
+  truth: a deal applies from its first day, and until the owner accepts the
+  deal in force the school takes no new students
+  (`private.school_deal_accepted`: the latest deal that has started has
+  `acknowledged_at`; a school with no deal counts as accepted). Every way in
+  is closed: `school_add_student`, `school_add_students`,
+  `school_resend_student_invite` and `school_enrol_self_joined` call
+  `private.assert_school_takes_students` (`payments_not_ready`, then
+  `deal_not_accepted`); `start_pass_checkout` refuses a school pass with
+  `school_not_taking_students` unless the learner already has an active
+  link with the school (its own students renew); `pass_school_search`
+  leaves the school out. Checkouts already started still settle.
+  `school_pass_info` answers `deal_accepted` and `takes_students`; the
+  dashboard shows "Accept your agreement with DriveRush" on every page
+  (`school-layout.tsx`) and hides the add buttons. A deal set to start later
+  can be accepted ahead; on its first day, unaccepted, it closes the gate.
+  The daily job reminds the owner at 3 and 7 days (`deal_to_accept`) and
+  tells staff at 7 (`deal_not_accepted_staff`). Tests:
+  `supabase/tests/database/deal_acceptance.test.sql`.
 - **Before it ends.** The daily job (`private.notify_daily`) tells the owner
   (`deal_ending`) and every staff member (`deal_ending_staff`) once, within
   30 days of the end of the school's latest deal.
@@ -378,7 +397,13 @@ amount. **Check the first live payout against the bank statement.**
      Paystack. The owner is emailed.
    - **Turn it down, with a reason:** it is switched off. The owner reads the
      reason on their dashboard and by email.
-3. **While a change waits,** the live bank keeps being paid.
+3. **While a change waits,** the live bank keeps being paid. The owner may
+   send another in its place ("Send a different bank": the one it replaces
+   is switched off on Paystack) or withdraw it (`school_withdraw_bank`,
+   owner only, audited `bank_withdrawn`, the route
+   `passes/bank/withdraw`). Every bank sent is a Paystack subaccount, so a
+   school sends at most 5 a day (`bank_limit`, counted from `bank_sent`
+   audit rows).
 4. **A DriveRush su can also set a bank they have already checked** ("Set the
    bank yourself"). It goes live at once. Other staff review the owner's
    request instead (`consoleAction` in `app/lib/console/action.server.ts`
@@ -393,30 +418,51 @@ checklist in the console says so. Nor does it take students (owner,
 dashboard hides "Add student" and "Add many" with _You can add students
 once DriveRush has approved your bank._
 
-### The split on Paystack (owner, 2026-12-11)
+### Paystack in step with DriveRush (owner, 2026-12-11)
 
-The live subaccount's `percentage_charge` is the school's deal in force, so
-what Paystack shows (its dashboard, its "subaccount created" email) is the
-agreed percentage, never 0. The checkout's `transaction_charge` still
-decides the shillings. `school_payment_settings.split_percent` records what
-Paystack holds, as the `payments` function last set it (null for a bank
-just gone live). `private.paystack_splits_due` lists the live subaccounts
-whose split is not the deal today; `syncSplits`
-(`supabase/functions/payments/split.ts`) sets each on Paystack
-(`PUT /subaccount/:code`) and records it (`record_paystack_split`). It runs:
+DriveRush is the source of truth for every subaccount; the `payments`
+function puts Paystack in step, using its whole subaccount API (create,
+fetch, list, update; Paystack has no delete, so a subaccount is retired by
+`active: false`).
 
-- when the subaccount is made (`/bank-request`, `/bank-set`: the deal is
-  sent with it),
-- right after a bank goes live (`/bank-set`, an approving `/bank-review`),
-- after "Change deal" (the console calls `/split-sync`; a deal starting
-  later waits for its first day),
-- in the daily job (`payment-daily`), for a deal that started that day or
-  a split Paystack refused before.
+- **Every subaccount we make is recorded** in `public.school_subaccounts`
+  (`record_school_subaccount`; `source` is `bank-request`, `bank-set`,
+  `existing` for those made before this table, or `found` for one the
+  sweep adopted). No client reads it; staff see it through
+  `admin_school_subaccounts`.
+- **What Paystack should hold** is `private.paystack_expected(school)`:
+  for each recorded code its role (`live`, `pending` or `retired`),
+  whether it should be on, the deal's percentage (`percentage_charge` is
+  DriveRush's share, so Paystack's dashboard shows the school's 100 minus
+  it), and the details from `paystack_school_details`: the school's name
+  as `business_name`, the owner's name, email and phone as the contact,
+  and `metadata` (`school_id`, the school's code) Paystack keeps as JSON.
+- **The sync** (`supabase/functions/payments/paystack-sync.ts`) fetches
+  each subaccount, compares it with the expected row and a digest of the
+  details last applied (`applied_hash`), updates what differs
+  (`PUT /subaccount/:code`), and records Paystack's answer
+  (`record_paystack_state`: split, on or off, verified, what it fixed, or
+  the error). A subaccount made in the last 10 minutes is left to the
+  request that made it. Made-up codes (`ACCT_demo_`, `ACCT_local_`) are
+  recorded without calling Paystack.
+- **When it runs.** Triggers mark the school
+  (`school_payment_settings.paystack_sync_requested_at`) when anything
+  Paystack shows changes: a new deal, a bank going live or waiting, the
+  school's name, the owner or their name, email or phone. `pg_net` wakes
+  the function (`kick_payment_jobs('paystack')`), which syncs the marked
+  schools and clears the mark (`paystack_sync_done`). The bank routes
+  (`/bank-request`, `/bank-set`, `/bank-review`) sync the school as they
+  finish; "Change deal" calls `/split-sync`, now a full sync of the school.
+- **The sweep.** The reconcile job (when `paystack_sweep_due`) lists every
+  subaccount on Paystack: one carrying our `school_id` but not recorded is
+  adopted as `found` and put in step; one with no `school_id` of ours is
+  never touched.
 
-The console's Payments tab shows "Split at Paystack" next to the live bank
-(Paystack's own answer, through `/bank-status`), with "Send the deal to
-Paystack" when it differs from the deal. The owner hears of a new deal by
-the DealNotice email with the agreement (unchanged: `email_deal_notice`).
+The console's Payments tab lists every subaccount under "At Paystack,
+every subaccount" with its role, split, on or off, verified, when it was
+last checked and what was fixed, and "Bring Paystack in step" when one
+differs. The owner hears of a new deal by the DealNotice email with the
+agreement (`email_deal_notice`), which asks them to accept it.
 
 ### What Paystack can and cannot check in Kenya
 

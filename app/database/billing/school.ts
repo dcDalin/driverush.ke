@@ -47,6 +47,19 @@ export type EarningRow = {
   self_enrol_fee_kes: number;
 };
 
+/**
+ * The owner takes back the bank still waiting for DriveRush's check; the
+ * database marks the school, and its subaccount is switched off on Paystack.
+ */
+export async function withdrawBank(
+  supabase: TypedSupabaseClient,
+  schoolId: string,
+) {
+  return toResult(
+    await supabase.rpc("school_withdraw_bank", { p_school_id: schoolId }),
+  );
+}
+
 export async function setPassPrice(
   supabase: TypedSupabaseClient,
   schoolId: string,
@@ -83,6 +96,23 @@ export async function setSchoolPayments(
       p_account_name: input.accountName ?? "",
       p_is_active: true,
     }),
+  );
+}
+
+/**
+ * Every Paystack subaccount made for a school, as DriveRush last saw it
+ * (owner, 2026-12-11; `school_subaccounts`): what it should be (live,
+ * waiting or retired, on or off, the deal's split) next to what Paystack
+ * held at the last check, and what was put right. Staff only.
+ */
+export type SchoolSubaccount = Fn<"admin_school_subaccounts">[number];
+
+export async function listSchoolSubaccounts(
+  supabase: TypedSupabaseClient,
+  schoolId: string,
+): Promise<SchoolSubaccount[]> {
+  return orThrow(
+    await supabase.rpc("admin_school_subaccounts", { p_school_id: schoolId }),
   );
 }
 

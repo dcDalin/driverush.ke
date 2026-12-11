@@ -23,7 +23,7 @@ import {
 } from "../../support/school-flows";
 import { say } from "../../support/teach";
 
-test("staff set a school's deal, the owner reads it, and a new deal follows", async ({
+test("staff set a school's deal, the owner accepts it, and a new deal follows", async ({
   as,
   person,
 }) => {
@@ -91,7 +91,7 @@ test("staff set a school's deal, the owner reads it, and a new deal follows", as
   await say(
     owner,
     "Owner",
-    "Opens Agreement: the deal in plain words, then taps I've read this",
+    "Opens Agreement: the deal in plain words, then taps I accept",
   );
   await open(owner, `/school/${id}/agreement`);
   await expect(
@@ -103,16 +103,19 @@ test("staff set a school's deal, the owner reads it, and a new deal follows", as
     ),
   ).toBeVisible();
   await expect(owner.getByRole("link", { name: "Download PDF" })).toBeVisible();
-  await owner.getByRole("button", { name: "I've read this" }).click();
+  // Until they accept, the school takes no new students (owner, 2026-12-11).
+  await expect(owner.getByTestId("deal-to-accept")).toBeVisible();
+  await owner.getByRole("button", { name: "I accept" }).click();
   await expect(
-    owner.getByText("Thank you. DriveRush sees that you have read it."),
+    owner.getByText("Accepted. You can add and take new students."),
   ).toBeVisible();
-  await expect(owner.getByText(/You said you read it on/)).toBeVisible();
+  await expect(owner.getByText(/You accepted it on/)).toBeVisible();
+  await expect(owner.getByTestId("deal-to-accept")).toBeHidden();
 
   await say(
     su,
     "DriveRush su",
-    "Sees that the owner read it, then sets a new deal: 15% for 12 months",
+    "Sees that the owner accepted it, then sets a new deal: 15% for 12 months",
   );
   const changed = Date.now();
   await open(su, `/console/schools/${id}/payments/deal`);
@@ -130,7 +133,7 @@ test("staff set a school's deal, the owner reads it, and a new deal follows", as
   await say(
     owner,
     "Owner",
-    "Is emailed the new deal, and reads both on the Agreement page",
+    "Is emailed the new deal, reads both on the Agreement page, and accepts",
   );
   const second = await latestEmail(
     ownerEmail,
@@ -149,6 +152,9 @@ test("staff set a school's deal, the owner reads it, and a new deal follows", as
   await expect(history.getByRole("row")).toHaveCount(3);
   await expect(history).toContainText("20%");
   await expect(history).toContainText("15%");
+  await expect(owner.getByTestId("deal-to-accept")).toBeVisible();
+  await owner.getByRole("button", { name: "I accept" }).click();
+  await expect(owner.getByTestId("deal-to-accept")).toBeHidden();
 });
 
 test("a learner pays a school's price and DriveRush keeps the school's deal", async ({

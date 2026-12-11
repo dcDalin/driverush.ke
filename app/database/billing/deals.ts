@@ -92,7 +92,7 @@ export async function markDealNotified(
   );
 }
 
-/** The owner: they have read the deal. */
+/** The owner accepts the deal (until then, no new students). */
 export async function acknowledgeDeal(
   supabase: TypedSupabaseClient,
   dealId: string,

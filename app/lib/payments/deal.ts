@@ -50,6 +50,18 @@ export function currentDeal<T extends Dated>(
   );
 }
 
+/**
+ * Whether the deal in force has its owner's yes (owner, 2026-12-11): until
+ * it does, the school takes no new students. No deal yet counts as yes.
+ * Mirrors `private.school_deal_accepted`.
+ */
+export function dealAccepted<
+  T extends Dated & { acknowledged_at: string | null },
+>(deals: readonly T[], today = kenyaToday()): boolean {
+  const deal = currentDeal(deals, today);
+  return !deal || deal.acknowledged_at !== null;
+}
+
 /** A deal set to start later, the soonest first (staff may set one ahead). */
 export function upcomingDeal<T extends Dated>(
   deals: readonly T[],

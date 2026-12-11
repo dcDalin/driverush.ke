@@ -128,15 +128,42 @@ async function seedSchool(spec: SchoolSpec): Promise<SeededSchool> {
     }),
   );
 
-  await seedDeal(spec, id);
+  // The owner accepts the first deal: until then a school takes no new
+  // students (owner, 2026-12-11), and the learners come next.
+  await acceptLatestDeal(await signInAs(spec.owner.email), id, spec.slug);
 
   return { spec, id, branches, actorFor, passCode };
 }
 
+/** The owner accepts the school's newest deal (`school_acknowledge_deal`). */
+export async function acceptLatestDeal(
+  owner: Awaited<ReturnType<typeof signInAs>>,
+  schoolId: string,
+  slug: string,
+) {
+  const { data: deal } = await serviceClient()
+    .from("school_deals")
+    .select("id")
+    .eq("school_id", schoolId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!deal) return;
+  must(
+    `school_acknowledge_deal ${slug}`,
+    await owner.rpc("school_acknowledge_deal", { p_deal_id: deal.id }),
+  );
+}
+
 /**
- * The school's deal after its first (owner, 2026-12-03): one changed by
- * staff (a second deal, the history), and the owner's "I've read this".
+ * The school's deal after its first, once its learners are in (owner,
+ * 2026-12-03): one changed by staff (a second deal, the history), accepted
+ * by the owner or not yet (the school then takes no new students).
  */
+export async function seedDealChanges(schools: Map<string, SeededSchool>) {
+  for (const { spec, id } of schools.values()) await seedDeal(spec, id);
+}
+
 async function seedDeal(spec: SchoolSpec, schoolId: string) {
   const su = await signInAs("su@driverush.test");
   if (spec.deal.changedTo) {
@@ -149,27 +176,18 @@ async function seedDeal(spec: SchoolSpec, schoolId: string) {
       }),
     );
   }
-  if (spec.deal.acknowledged) {
-    const { data: deal } = await su
-      .from("school_deals")
-      .select("id")
-      .eq("school_id", schoolId)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (deal) {
-      const owner = await signInAs(spec.owner.email);
-      must(
-        `school_acknowledge_deal ${spec.slug}`,
-        await owner.rpc("school_acknowledge_deal", { p_deal_id: deal.id }),
-      );
-    }
+  if (spec.deal.changedTo && spec.deal.acknowledged !== false) {
+    await acceptLatestDeal(
+      await signInAs(spec.owner.email),
+      schoolId,
+      spec.slug,
+    );
   }
   note({
     email: spec.owner.email,
     who: "school owner",
     where: spec.slug,
-    state: `deal: DriveRush keeps ${spec.deal.changedTo?.percent ?? spec.deal.percent}%${spec.deal.changedTo ? ` (was ${spec.deal.percent}%)` : ""}${spec.deal.acknowledged ? ", read" : ", not read yet"}`,
+    state: `deal: DriveRush keeps ${spec.deal.changedTo?.percent ?? spec.deal.percent}%${spec.deal.changedTo ? ` (was ${spec.deal.percent}%)` : ""}${spec.deal.changedTo && spec.deal.acknowledged === false ? ", the new one not accepted yet (no new students)" : ", accepted"}`,
   });
 }
 

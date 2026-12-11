@@ -236,9 +236,9 @@ export default function SchoolOverview({ loaderData }: Route.ComponentProps) {
   });
   const bankDone = Boolean(d.passInfo?.ready) || bankWaiting;
   // Students come once the school takes payments (owner, 2026-12-11): a
-  // bank DriveRush approved, with the deal's split on Paystack.
+  // bank DriveRush approved, and the deal in force accepted by the owner.
   const takesPayments = Boolean(d.passInfo?.ready);
-  const canAddStudents = !noBranch && takesPayments;
+  const canAddStudents = !noBranch && Boolean(d.passInfo?.takes_students);
   // What DriveRush set up before the owner took the school over: said so,
   // with a way to check it (owner, 2026-11-28: schools get set up for them).
   const ownerSince = d.team.find((m) => m.role === "owner")?.created_at;
@@ -384,7 +384,9 @@ export default function SchoolOverview({ loaderData }: Route.ComponentProps) {
                     ? "After your first branch."
                     : !takesPayments
                       ? "Once DriveRush has approved your bank."
-                      : "By email. Each one gets a link."
+                      : !canAddStudents
+                        ? "Once you accept your agreement with DriveRush."
+                        : "By email. Each one gets a link."
               }
               to={`${to("students/add")}?tab=manage`}
               action="Add student"

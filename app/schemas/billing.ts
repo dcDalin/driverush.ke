@@ -38,6 +38,9 @@ export const BankQuerySchema = z.object({
 });
 
 /** Staff ask what Paystack holds for a school's live or waiting bank. */
+/** `/api/school-subaccounts?schoolId=` (staff). */
+export const SchoolQuerySchema = z.object({ schoolId: IdSchema });
+
 export const BankStatusQuerySchema = z.object({
   schoolId: IdSchema,
   which: z.enum(["live", "pending"]),
@@ -203,10 +206,15 @@ export const SetDealSchema = z.object({
 });
 export type SetDealSchemaTypes = z.infer<typeof SetDealSchema>;
 
-/** The owner says they have read a deal (one tap). */
+/** The owner accepts a deal (one tap; owner, 2026-12-11). */
 export const DealActionSchema = z.object({
   intent: z.literal("acknowledge-deal"),
   dealId: IdSchema,
+});
+
+/** The owner takes back the bank still waiting for DriveRush's check. */
+export const WithdrawBankSchema = z.object({
+  intent: z.literal("withdraw-bank"),
 });
 
 // ── Prices the su runs (owner, 2026-12-06) ──────────────────────────────

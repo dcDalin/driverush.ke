@@ -158,7 +158,23 @@ function BankCard({
             </AlertBody>
           </Alert>
         ) : null}
-        {!waiting ? (
+        {waiting ? (
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="paper" size="sm">
+              <Link to={schoolPath(schoolId, "passes/bank")} preventScrollReset>
+                Send a different bank
+              </Link>
+            </Button>
+            <Button asChild variant="paper" size="sm">
+              <Link
+                to={schoolPath(schoolId, "passes/bank/withdraw")}
+                preventScrollReset
+              >
+                Withdraw it
+              </Link>
+            </Button>
+          </div>
+        ) : (
           <Button
             asChild
             variant={live ? "paper" : "rush"}
@@ -169,7 +185,7 @@ function BankCard({
               {live ? "Change bank" : "Add your bank"}
             </Link>
           </Button>
-        ) : null}
+        )}
       </CardContent>
     </Card>
   );

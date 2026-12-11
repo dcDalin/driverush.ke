@@ -10,9 +10,11 @@
  *   GET  /transaction/verify/:ref     how it ended
  *   GET  /bank                        Kenyan banks and mobile money, `?type=`
  *   POST /subaccount                  refuses a bank not on the list
+ *   GET  /subaccount?perPage=&page=   the list, a page at a time (active
+ *                                     as 1 or 0, no is_verified: as Paystack)
  *   GET  /subaccount/:code            unverified, no account name (Kenya)
- *   PUT  /subaccount/:code            its split (percentage_charge), or
- *                                     switched off (active: false)
+ *   PUT  /subaccount/:code            its details, split (percentage_charge)
+ *                                     and on or off; never its bank
  *   POST /refund, GET /refund?transaction=<id>
  *   GET  /settlement, GET /settlement/:id/transactions
  *
@@ -83,8 +85,37 @@ type Subaccount = {
   account_number: string;
   /** DriveRush's percentage (the school's deal). */
   percentage_charge: number;
+  description: string | null;
+  primary_contact_email: string | null;
+  primary_contact_name: string | null;
+  primary_contact_phone: string | null;
+  /** As Paystack keeps it: the string that was sent. */
+  metadata: unknown;
   sent: Record<string, unknown>;
 };
+
+/** A subaccount as Paystack answers it (fetch and update). */
+function subaccountView(found: Subaccount) {
+  return {
+    subaccount_code: found.code,
+    business_name: found.business_name,
+    description: found.description,
+    settlement_bank: found.settlement_bank,
+    account_number: found.account_number,
+    // Kenya cannot resolve an account: Paystack has no name to give.
+    account_name: null,
+    is_verified: found.verified,
+    active: found.active,
+    percentage_charge: found.percentage_charge,
+    primary_contact_email: found.primary_contact_email,
+    primary_contact_name: found.primary_contact_name,
+    primary_contact_phone: found.primary_contact_phone,
+    metadata: found.metadata,
+  };
+}
+
+const textOr = (value: unknown, fallback: string | null) =>
+  typeof value === "string" ? value : fallback;
 const subaccounts = new Map<string, Subaccount>();
 
 /** Paystack's Kenyan list in miniature: two banks and M-PESA. */
@@ -352,49 +383,59 @@ const server = createServer(async (req, res) => {
       settlement_bank: bank.name,
       account_number: String(b.account_number ?? ""),
       percentage_charge: Number(b.percentage_charge ?? 0),
+      description: textOr(b.description, null),
+      primary_contact_email: textOr(b.primary_contact_email, null),
+      primary_contact_name: textOr(b.primary_contact_name, null),
+      primary_contact_phone: textOr(b.primary_contact_phone, null),
+      metadata: b.metadata ?? null,
       sent: b,
     };
     subaccounts.set(code, sub);
+    return ok(res, subaccountView(sub), "Subaccount created");
+  }
+  if (path === "/subaccount" && method === "GET") {
+    const perPage = Math.max(1, Number(url.searchParams.get("perPage") ?? 50));
+    const page = Math.max(1, Number(url.searchParams.get("page") ?? 1));
+    const all = [...subaccounts.values()].reverse();
     return ok(
       res,
-      {
-        subaccount_code: code,
-        business_name: sub.business_name,
-        account_number: sub.account_number,
-        settlement_bank: sub.settlement_bank,
-      },
-      "Subaccount created",
+      all.slice((page - 1) * perPage, page * perPage).map((found) => {
+        const { is_verified: _verified, ...listed } = subaccountView(found);
+        return { ...listed, active: found.active ? 1 : 0 };
+      }),
+      "Subaccounts retrieved",
     );
   }
   const sub = path.match(/^\/subaccount\/(.+)$/);
   if (sub && method === "GET") {
     const found = subaccounts.get(decodeURIComponent(sub[1]!));
     if (!found) return bad(res, 404, "Subaccount not found");
-    return ok(
-      res,
-      {
-        subaccount_code: found.code,
-        business_name: found.business_name,
-        settlement_bank: found.settlement_bank,
-        account_number: found.account_number,
-        // Kenya cannot resolve an account: Paystack has no name to give.
-        account_name: null,
-        is_verified: found.verified,
-        active: found.active,
-        percentage_charge: found.percentage_charge,
-      },
-      "Subaccount retrieved",
-    );
+    return ok(res, subaccountView(found), "Subaccount retrieved");
   }
   if (sub && method === "PUT") {
     const found = subaccounts.get(decodeURIComponent(sub[1]!));
     const b = await bodyOf(req);
-    if (!found) return ok(res, {}, "Subaccount updated");
+    if (!found) return bad(res, 404, "Subaccount not found");
     if (typeof b.percentage_charge === "number") {
       found.percentage_charge = b.percentage_charge;
     }
-    if (b.active === false) found.active = false;
-    return ok(res, found, "Subaccount updated");
+    if (typeof b.active === "boolean") found.active = b.active;
+    found.business_name = textOr(b.business_name, found.business_name)!;
+    found.description = textOr(b.description, found.description);
+    found.primary_contact_email = textOr(
+      b.primary_contact_email,
+      found.primary_contact_email,
+    );
+    found.primary_contact_name = textOr(
+      b.primary_contact_name,
+      found.primary_contact_name,
+    );
+    found.primary_contact_phone = textOr(
+      b.primary_contact_phone,
+      found.primary_contact_phone,
+    );
+    if (b.metadata !== undefined) found.metadata = b.metadata;
+    return ok(res, subaccountView(found), "Subaccount updated");
   }
   if (path === "/refund" && method === "POST") {
     const b = await bodyOf(req);

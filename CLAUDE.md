@@ -369,13 +369,25 @@ missing backticked path, a broken link or an em dash in the docs.
   (one flat KES 100 for every school, `min_school_price_kes`), no ceiling;
   the school's part pays Paystack's fee (`bearer: "subaccount"`; the cut
   goes as an exact `transaction_charge`). The owner sends
-  the bank, staff approve it (`school_request_bank`, `admin_review_bank`).
-  The subaccount's `percentage_charge` is the deal in force (owner,
-  2026-12-11: never 0): set at creation, when a bank goes live, after
-  "Change deal" (`/split-sync`) and daily (`payments/split.ts`,
-  `paystack_splits_due`, `split_percent`). A school adds, invites and
+  the bank, staff approve it (`school_request_bank`, `admin_review_bank`);
+  a waiting bank can be replaced or withdrawn (`school_withdraw_bank`), 5
+  sends a day (`bank_limit`). DriveRush is Paystack's source of truth
+  (owner, 2026-12-11): every subaccount we make is recorded
+  (`school_subaccounts`), `private.paystack_expected` says what each
+  should hold (the deal as `percentage_charge`, never 0; on or off; the
+  school's name, owner contact, `metadata.school_id`), and
+  `payments/paystack-sync.ts` fetches, updates and records it: when a
+  trigger marks the school (`paystack_sync_requested_at`, woken by
+  `kick_payment_jobs('paystack')`), after every bank route and
+  `/split-sync`, and in the reconcile sweep (adopts ours, never touches a
+  subaccount without our `school_id`). A school adds, invites and
   enrols no students until an approved bank is live
-  (`private.school_takes_payments`, `payments_not_ready`).
+  (`private.school_takes_payments`, `payments_not_ready`) and its owner
+  accepted the deal in force ("I accept" on the agreement;
+  `private.school_deal_accepted`, `deal_not_accepted`): no adds, no
+  joining by invite or code (`school_not_taking_students`; its own
+  students still renew), not in "Find my school"; reminders at 3 and 7
+  days (`deal_to_accept`, staff `deal_not_accepted_staff`).
   Paying a school's pass is how a learner joins it (owner, 2026-11-30); a
   school pass needs an invite or enrolment (`p_link_id` of
   `start_pass_checkout`) or the school's code, and the school must be public

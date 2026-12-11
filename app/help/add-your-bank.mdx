@@ -5,7 +5,7 @@ section: money
 order: 1
 role: owner
 updated: "2026-12-11"
-keywords: [bank, account, payout, paystack, bank details, change bank, approved, rejected, getting paid, branch, search bank]
+keywords: [bank, account, payout, paystack, bank details, change bank, approved, rejected, getting paid, branch, search bank, withdraw, wrong bank, 5 banks]
 ---
 
 import { Note, Where } from "~/components/help/help-mdx";
@@ -40,7 +40,16 @@ If your bank is not in the list, call DriveRush. The list is Paystack's own.
 
 ## Change your bank
 
-Press **Change bank**, fill in the new one, press **Continue**, check it and press **Send the new bank**. It is checked the same way. **Until the new one is approved, the old bank keeps being paid.** Only one bank waits at a time: while one is being checked, the button is hidden.
+Press **Change bank**, fill in the new one, press **Continue**, check it and press **Send the new bank**. It is checked the same way. **Until the new one is approved, the old bank keeps being paid.**
+
+## Sent the wrong one?
+
+Only one bank waits at a time. While one is being checked, the card shows two links:
+
+- **Send a different bank**: send another in its place. The one you sent before is not checked.
+- **Withdraw it**: take it back without sending another. If you already have an approved bank, it keeps being paid.
+
+You can send at most 5 banks a day: *That is 5 banks sent today. Try again tomorrow, or call DriveRush.*
 
 ## Next
 

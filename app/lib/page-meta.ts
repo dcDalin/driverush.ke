@@ -595,6 +595,11 @@ const ROUTES: Record<string, Entry> = {
     template: "/school/:schoolId/passes/bank",
     path: "/school/:schoolId/passes/bank",
   },
+  "routes/school/pass-bank-withdraw": {
+    group: "School dashboard",
+    template: "/school/:schoolId/passes/bank/withdraw",
+    path: "/school/:schoolId/passes/bank/withdraw",
+  },
   "routes/school/invite-withdraw": {
     group: "School dashboard",
     template: "/school/:schoolId/team/invites/:inviteId/withdraw",

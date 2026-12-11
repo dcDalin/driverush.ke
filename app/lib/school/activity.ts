@@ -114,6 +114,8 @@ export function eventWords(
         : "changed the pass price";
     case "bank_sent":
       return "sent a bank for DriveRush to check";
+    case "bank_withdrawn":
+      return "withdrew the bank waiting for DriveRush's check";
     case "bank_reviewed":
       return d.approved
         ? "approved the school's bank"
@@ -123,7 +125,7 @@ export function eventWords(
         ? `set DriveRush's cut to ${d.percent}% of each pass`
         : "set a new deal";
     case "deal_acknowledged":
-      return "read the deal with DriveRush";
+      return "accepted the deal with DriveRush";
     case "livery_published":
       return "put the school's cars on the board";
     case "school_status_changed":
