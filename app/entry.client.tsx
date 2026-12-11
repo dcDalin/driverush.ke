@@ -7,8 +7,13 @@
  * (`withPostHog`, `lib/posthog.ts`). A missing token or a blocked request
  * means no analytics, never a blank page. It also reloads the page onto the
  * new build when a part split off into its own file is gone after a deploy
- * (`reloadOnMissingCode`, `lib/fresh-build.ts`).
+ * (`reloadOnMissingCode`, `lib/fresh-build.ts`), and gives old phones'
+ * browsers the few newer built-ins the app uses (`lib/polyfills.ts`).
  */
+// First of all: built-ins old phones' browsers lack (`lib/polyfills.ts`),
+// before any other module of the page runs.
+import "~/lib/polyfills";
+
 import { startTransition, StrictMode } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { HydratedRouter } from "react-router/dom";
