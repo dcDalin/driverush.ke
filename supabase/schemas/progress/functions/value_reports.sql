@@ -358,8 +358,11 @@ end;
 $$;
 
 -- Which ad or campaign first brought a learner (owner, 2026-12-06), from
--- their learner_acquisition row: a Meta or TikTok ad (its click id, or a paid
--- medium on that network), any other tagged link (a campaign), else direct.
+-- their learner_acquisition row. The tags decide first (2026-12-11): a paid
+-- medium on Meta or TikTok is that network's ad, any other tag a campaign
+-- (the Page and bio links, the TikTok redirect). Without tags, a TikTok click
+-- id is its ad (TikTok adds it to ad clicks only); Facebook adds fbclid to
+-- every outbound click, posts and bios too, so an untagged one is direct.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -372,12 +375,12 @@ set search_path = ''
 as $$
   select case
     when p_row.user_id is null then 'direct'
-    when p_row.click_id = 'fbclid'
-      or (p_row.utm_source in ('facebook', 'instagram', 'meta', 'fb', 'ig')
-          and p_row.utm_medium ~ '(paid|cpc|ads|ppc)') then 'ads_meta'
-    when p_row.click_id = 'ttclid'
-      or (p_row.utm_source = 'tiktok' and p_row.utm_medium ~ '(paid|cpc|ads|ppc)') then 'ads_tiktok'
+    when p_row.utm_source in ('facebook', 'instagram', 'meta', 'fb', 'ig')
+      and p_row.utm_medium ~ '(paid|cpc|ads|ppc)' then 'ads_meta'
+    when p_row.utm_source = 'tiktok'
+      and p_row.utm_medium ~ '(paid|cpc|ads|ppc)' then 'ads_tiktok'
     when p_row.utm_source is not null then 'campaign'
+    when p_row.click_id = 'ttclid' then 'ads_tiktok'
     else 'direct'
   end;
 $$;

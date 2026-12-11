@@ -27,6 +27,7 @@ as $$
     'about', 'account', 'api', 'auth', 'blogs', 'console', 'courses', 'credits',
     'design', 'guides', 'home', 'learn', 'leaderboard', 'ntsa', 'pass', 'practice',
     'privacy', 'school', 'start', 'theory', 'tools', 'welcome', 'signin', 'signup', 'signout',
+    'tiktok',
     -- kept for later pages and for names that pretend to be us
     'admin', 'administrator', 'app', 'assets', 'billing', 'blog', 'board', 'contact',
     'dashboard', 'driverush', 'driverushke', 'driving', 'email', 'explore', 'faq',

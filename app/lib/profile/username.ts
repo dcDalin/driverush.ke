@@ -41,6 +41,7 @@ export const RESERVED_USERNAMES: readonly string[] = [
   "signin",
   "signup",
   "signout",
+  "tiktok",
   // kept for later pages and for names that pretend to be us
   "admin",
   "administrator",

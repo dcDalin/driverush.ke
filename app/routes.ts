@@ -434,6 +434,8 @@ export default [
   route("practice", "routes/legacy-redirects.ts", { id: "legacy-practice" }),
   route("ntsa", "routes/legacy-redirects.ts", { id: "legacy-ntsa" }),
   route("design", "routes/legacy-redirects.ts", { id: "legacy-design" }),
+  // Short links for our own social bios, tagged (see the route file).
+  route("tiktok", "routes/social-links.ts", { id: "social-tiktok" }),
 
   // SEO resource route — XML sitemap at /sitemap.xml (referenced by robots.txt).
   route("sitemap.xml", "routes/sitemap-xml.ts"),

@@ -631,6 +631,15 @@ Check development in each network's own test-events view.
   came" adds `ads_meta`, `ads_tiktok` and `campaign` (a tagged link), and a
   Campaigns table shows sign-ups and how many paid per `utm_campaign`. Tag
   every ad's link with `utm_source`, `utm_medium` and `utm_campaign`.
+- The tags decide the channel first (`private.acquisition_channel`,
+  2026-12-11): a paid medium (`paid`, `cpc`, `ads`, `ppc`) from Facebook,
+  Instagram or Meta is `ads_meta`, from TikTok `ads_tiktok`, any other tag
+  `campaign`. Untagged, a `ttclid` is a TikTok ad (TikTok adds it to ad clicks
+  only), but an `fbclid` is `direct`: Facebook adds it to every link tapped
+  in its apps, posts and bios included.
+- Our own bios link through short tagged addresses
+  (`app/routes/social-links.ts`): `driverush.ke/tiktok` sends a visitor to
+  `/start?utm_source=tiktok&utm_medium=social&utm_campaign=tiktok-bio`.
 
 ### Where the ads land
 
