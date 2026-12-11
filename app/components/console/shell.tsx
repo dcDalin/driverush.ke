@@ -172,7 +172,7 @@ export function DashShell({
             {switcher ? (
               <span
                 className={cn(
-                  "min-w-0",
+                  "flex min-w-0",
                   here && here.to !== home && "hidden sm:inline-flex",
                 )}
               >
@@ -203,7 +203,7 @@ export function DashShell({
               </>
             ) : null}
           </p>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
             {actions}
             <Button asChild variant="ghost" size="sm">
               <Link to="/" aria-label="View site">

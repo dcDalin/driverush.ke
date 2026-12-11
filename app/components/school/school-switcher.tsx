@@ -58,7 +58,7 @@ export function SchoolSwitcher({
         <Button
           variant="ghost"
           size="sm"
-          className="max-w-[60vw] gap-1.5 px-2 font-semibold text-ink sm:max-w-xs"
+          className="max-w-full min-w-0 gap-1.5 px-2 font-semibold text-ink sm:max-w-xs"
           aria-label={`${schoolName}: switch school`}
         >
           <span className="truncate">{schoolName}</span>
