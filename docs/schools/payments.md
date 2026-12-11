@@ -247,7 +247,8 @@ KES 1,200 own pass, and the school did not bring them. So:
 
 - **A school's add is an invite, never a free link.** The learner joins by
   paying the school's pass: the invite's Join (account menu,
-  `/account/schools`) and the invite email both open `/pass?invite=<linkId>`.
+  `/account/schools`), the invite email and the bell's "(school) invites
+  you" (owner, 2026-12-11) all open `/pass?invite=<linkId>`.
   The payment enrols them with the school.
 - **Checkout needs a public school.** A school pass needs the learner's own
   invite or enrolment, or the school's code, and the school must be public

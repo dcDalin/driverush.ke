@@ -398,8 +398,9 @@ branch, or the hand-over itself. `private.is_active_school` decides;
 
 **A learner was added but the school cannot see them.**
 An add is an invite, and a learner joins only by paying the school's pass
-(owner, 2026-11-30): from the email's button, or Join in the account menu
-or on `/account/schools`, both of which open `/pass?invite=`. Signing up
+(owner, 2026-11-30): from the email's button, the bell's "(school)
+invites you", or Join in the account menu or on `/account/schools`, all of
+which open `/pass?invite=`. Signing up
 joins nothing by itself. Until they pay the school sees "Waiting for them".
 A learner who said no thanks also shows as waiting: that answer is theirs
 alone (`school_invite_declines`). An invite lapses 7 days after it was last

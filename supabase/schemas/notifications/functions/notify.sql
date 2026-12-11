@@ -293,11 +293,13 @@ begin
                              new.actor_id, new.id, new.student_link_id)
          from private.notify_school_people(new.school_id, new.branch_id, new.student_link_id, v_school_people) as p;
       -- A learner who already has an account with that email hears in the
-      -- app too (they get the invite email in any case).
+      -- app too (they get the invite email in any case). Like the email, it
+      -- opens the school's pay page (owner, 2026-12-11).
       select u.id into v_learner from auth.users as u
        where u.email::extensions.citext = v_link.email and u.email_confirmed_at is not null;
       perform private.notify(v_learner, 'school_invited_you', null, v_learner_params,
-                             '/account/schools', 'invite:' || new.student_link_id::text,
+                             '/pass?invite=' || new.student_link_id::text,
+                             'invite:' || new.student_link_id::text,
                              null, new.id, new.student_link_id);
     when 'learner_joined', 'pass_renewed' then
       v_kind := case when new.action = 'pass_renewed' then 'pass_renewed'

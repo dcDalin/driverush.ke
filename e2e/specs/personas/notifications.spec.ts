@@ -84,9 +84,15 @@ test(
     await learner.goto("/account/notifications");
     // By role: while the list streams in, the copy this phone kept stays in
     // the page hidden beside it, and a role lookup skips hidden rows.
-    await expect(
-      learner.getByRole("link", { name: /Heltz Driving Academy invites you/ }),
-    ).toBeVisible();
+    const invited = learner.getByRole("link", {
+      name: /Heltz Driving Academy invites you/,
+    });
+    await expect(invited).toBeVisible();
+    // Like the invite email, it opens the school's pay page.
+    await expect(invited).toHaveAttribute(
+      "href",
+      /^\/pass\?invite=[0-9a-f-]+$/,
+    );
 
     // ── The owner chooses: no more "students added" in the app ─────────────
     await say(
