@@ -91,9 +91,11 @@ test("an existing learner joins by paying the school's price, and the books foll
     "Taps Join: the school's checkout, KES 700 on Paystack",
   );
   await learner.getByRole("link", { name: "Join" }).click();
+  // The invite is the school's own page: its name and one button.
   await expect(
-    learner.getByText("Through Heltz Driving Academy", { exact: true }),
+    learner.getByRole("heading", { name: "Join Heltz Driving Academy" }),
   ).toBeVisible();
+  await expect(learner.getByText("On your own")).toHaveCount(0);
   await learner.getByRole("button", { name: "Pay KES 700" }).click();
   await payOnPaystack(learner);
   await learner.goto("/account/schools");

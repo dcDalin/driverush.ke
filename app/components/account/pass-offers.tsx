@@ -49,7 +49,7 @@ export const kes = (n: number) =>
 
 type Branch = { id: string; name: string; town?: string | null };
 
-function PayForm({
+export function PayForm({
   formKey,
   values,
   label,
@@ -372,7 +372,7 @@ export function SchoolPass({
  * by themselves, so DriveRush adds its self-enrolment fee (owner,
  * 2026-12-05), and how to stop paying it.
  */
-function SelfEnrolNote({
+export function SelfEnrolNote({
   schoolName,
   price,
   fee,

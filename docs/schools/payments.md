@@ -93,8 +93,11 @@ the console's Pricing page (`/console/pricing`). Every function is in
 
 **Launch** (owner, 2026-12-06): the su runs a "Launch month" offer, KES 10
 for the month pass in December. School passes are never discounted.
-`/pass` leads with the own passes; an invite link (`?invite=`) shows only
-that school's pass; "I go to a driving school" is a collapsed card that says
+`/pass` leads with the own passes; an invite link (`?invite=`) is the
+school's own page (owner, 2026-12-11; `app/components/pass/school-invite.tsx`):
+its logo, "Join (school)", its tagline, the price, three lines of what they
+get and one Pay button, with no compare card, no own pass and no other way
+in; "I go to a driving school" is a collapsed card that says
 to ask the school to add you (no fee), then the school search, and a picked
 school's card shows the total with the KES 200 self-enrolment fee.
 
