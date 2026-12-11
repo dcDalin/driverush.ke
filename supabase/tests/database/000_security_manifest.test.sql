@@ -173,6 +173,11 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.replace_paystack_banks(jsonb)', 'service_role', 'none', 'the grant is the gate', 'replace_paystack_banks'),
   ('replace_paystack_banks(jsonb)', 'service_role', 'none', 'the grant is the gate', 'Edge Function payments (/jobs, daily)'),
   ('private.recorded_settlements(text[])', 'service_role', 'none', 'the grant is the gate', 'recorded_settlements'),
+  ('private.paystack_splits_due(uuid)', 'service_role', 'none', 'the grant is the gate', 'paystack_splits_due'),
+  ('paystack_splits_due(uuid)', 'service_role', 'none', 'the grant is the gate', 'Edge Function payments (bank-set, bank-review, split-sync, /jobs daily)'),
+  ('private.record_paystack_split(uuid, text, integer)', 'service_role', 'none', 'the grant is the gate', 'record_paystack_split'),
+  ('record_paystack_split(uuid, text, integer)', 'service_role', 'none', 'the grant is the gate', 'Edge Function payments (after Paystack said yes)'),
+  ('school_deal_percent(uuid)', 'service_role', 'none', 'the grant is the gate', 'Edge Function payments (a new subaccount''s split)'),
   ('recorded_settlements(text[])', 'service_role', 'none', 'the grant is the gate', 'Edge Function payments (/jobs)'),
   ('private.prune_job_history(interval)', 'service_role', 'none', 'the grant is the gate', 'pg_cron prune-job-history'),
   ('claim_notification_emails(integer)', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
@@ -379,10 +384,11 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.step_down_owner(uuid, uuid, boolean)', 'service_role', 'none', '', 'called by accept_member_invites (an owner invite)'),
   ('private.school_min_price(uuid)', 'service_role', 'none', '', 'called by school_pass_info, school_set_pass_price, school_request_bank, admin_set_school_payments, start_pass_checkout'),
   ('private.current_deal(uuid)', 'service_role', 'none', '', 'called by deal_percent'),
+  ('private.school_takes_payments(uuid)', 'service_role', 'none', '', 'called by school_add_student, school_add_students, school_resend_student_invite, school_enrol_self_joined'),
   ('private.self_enrol_fee()', 'service_role', 'none', '', 'called by self_enrol_fee_for, self_enrol_cover'),
   ('private.self_enrol_cover()', 'service_role', 'none', '', 'called by start_pass_checkout'),
   ('private.self_enrol_fee_for(uuid, uuid, citext)', 'service_role', 'none', '', 'called by start_pass_checkout, pass_school_by_code, my_pass_offers'),
-  ('private.deal_percent(uuid)', 'service_role', 'none', '', 'called by deal_cut_kes, school_pass_info, pass_school_by_code, my_pass_offers, start_pass_checkout, set_school_deal, admin_conversion, su_unit_economics_breakdown'),
+  ('private.deal_percent(uuid)', 'service_role', 'none', '', 'called by deal_cut_kes, school_pass_info, pass_school_by_code, my_pass_offers, start_pass_checkout, set_school_deal, admin_conversion, su_unit_economics_breakdown, paystack_splits_due, school_deal_percent'),
   ('private.deal_cut_kes(uuid, integer)', 'service_role', 'none', '', 'called by start_pass_checkout, school_pass_info, the seed''s history'),
   ('private.percent_of(integer, integer)', 'service_role', 'none', '', 'called by deal_cut_kes'),
   ('private.set_school_deal(uuid, integer, date, integer, text)', 'service_role', 'none', '', 'called by admin_set_school_deal, admin_create_school'),
@@ -888,6 +894,23 @@ as $$
   values (p_school, 'Learn with us',
           jsonb_build_object('path', p_school::text || '/logo/0123456789abcdef.webp', 'width', 10, 'height', 10))
   on conflict (school_id) do update set tagline = excluded.tagline, logo = excluded.logo;
+$$;
+
+-- Gives a school a live bank DriveRush approved (a demo subaccount Paystack
+-- never sees), unless it has one: a school adds students only once it takes
+-- payments (owner, 2026-12-11; private.school_takes_payments).
+create function tests.make_paying(p_school uuid)
+returns void
+language sql
+as $$
+  insert into public.school_payment_settings (school_id, code, price_kes, paystack_subaccount_code, bank_label)
+  values (p_school, 'PAY' || upper(substr(replace(p_school::text, '-', ''), 1, 8)),
+          700, 'ACCT_demo_' || substr(replace(p_school::text, '-', ''), 1, 12), 'Demo ••0000')
+  on conflict (school_id) do update
+    set paystack_subaccount_code = coalesce(public.school_payment_settings.paystack_subaccount_code,
+                                            excluded.paystack_subaccount_code),
+        bank_label = coalesce(public.school_payment_settings.bank_label, excluded.bank_label),
+        is_active = true;
 $$;
 
 -- A school track for a learner with a running school pass on it (a staff

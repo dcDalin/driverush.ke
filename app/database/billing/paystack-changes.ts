@@ -19,6 +19,7 @@ import {
   type CheckoutRequest,
   CheckoutResult,
   type RefundRequest,
+  type SplitSyncRequest,
 } from "~shared/contracts/payments.ts";
 
 import { fail, ok, reasonFor, type Result } from "../result";
@@ -66,7 +67,7 @@ async function ask<S extends z.ZodType>(
 async function change(
   supabase: TypedSupabaseClient,
   route: string,
-  body: BankRequest | BankSet | BankReview | RefundRequest,
+  body: BankRequest | BankSet | BankReview | RefundRequest | SplitSyncRequest,
 ): Promise<Result<null>> {
   const answer = await ask(supabase, route, body, ChangeResult);
   if (!answer) return fail(NO_ANSWER);
@@ -112,6 +113,16 @@ export const decideSchoolBank = (
   supabase: TypedSupabaseClient,
   input: BankReview,
 ) => change(supabase, "bank-review", input);
+
+/**
+ * DriveRush staff, after a deal change (or to try again): the school's
+ * split on its Paystack subaccount brought to its deal (owner, 2026-12-11).
+ * A school with no live bank has nothing to change.
+ */
+export const syncSchoolSplit = (
+  supabase: TypedSupabaseClient,
+  schoolId: string,
+) => change(supabase, "split-sync", { schoolId });
 
 /** What Paystack holds for a school's bank (staff), from `/bank-status`. */
 export type SchoolBankStatus = Omit<

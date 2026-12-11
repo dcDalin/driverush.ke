@@ -7,6 +7,7 @@ import {
   PAYSTACK_API,
   paystackBase,
   refundProcessed,
+  setSubaccountSplit,
   verifySignature,
   verifyTransaction,
 } from "../_shared/paystack/client.ts";
@@ -180,13 +181,14 @@ Deno.test(
       contactName: null,
       contactPhone: "+254700000000",
       metadata: { school_id: "s1" },
+      percent: 35,
     });
     assertEquals(sent, [
       {
         business_name: "Heltz Driving School",
         settlement_bank: "68",
         account_number: "0123456789",
-        percentage_charge: 0,
+        percentage_charge: 35,
         description: "DriveRush school pass payouts",
         primary_contact_email: "owner@heltz.test",
         primary_contact_phone: "+254700000000",
@@ -195,6 +197,17 @@ Deno.test(
     ]);
   },
 );
+
+Deno.test("subaccount: the split set to the school's deal", async () => {
+  const { sent, asked, config } = answering({
+    status: true,
+    message: "Subaccount updated",
+    data: {},
+  });
+  await setSubaccountSplit(config, "ACCT_x", 25);
+  assertEquals(asked, ["http://127.0.0.1:1/subaccount/ACCT_x"]);
+  assertEquals(sent, [{ percentage_charge: 25 }]);
+});
 
 Deno.test("subaccount: what Paystack holds, verified or not", async () => {
   const { asked, config } = answering({

@@ -252,6 +252,26 @@ export async function newSchool(label: string) {
   };
 }
 
+/**
+ * Gives a school a live bank DriveRush approved (a demo subaccount Paystack
+ * never sees): it adds students only once it takes payments (owner,
+ * 2026-12-11; `private.school_takes_payments`).
+ */
+export async function takePayments(schoolId: string) {
+  const code = `PAY${schoolId.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+  const { error } = await serviceClient()
+    .from("school_payment_settings")
+    .upsert({
+      school_id: schoolId,
+      code,
+      price_kes: 700,
+      paystack_subaccount_code: `ACCT_demo_${schoolId.replace(/-/g, "").slice(0, 12)}`,
+      bank_label: "Demo Bank ••0000",
+      is_active: true,
+    });
+  if (error) throw new Error(`takePayments: ${error.message}`);
+}
+
 /** The state of a student link, read past row level security. */
 export async function linkStatus(linkId: string) {
   const { data } = await serviceClient()

@@ -19,6 +19,7 @@ import {
 } from "../data/big-schools";
 import { account, note } from "../ledger";
 import { acceptInvite, must, mustValue, signInAs, sql } from "../local";
+import { passCodeFor } from "./schools";
 
 /**
  * The student has paid this school: their track for it, a running school
@@ -111,6 +112,20 @@ async function seedBigSchool(spec: BigSchoolSpec, salt: number) {
     );
     if (admin.signedUp) await acceptInvite(admin.email, id);
   });
+
+  // Its bank, approved (a made-up demo subaccount): a school adds students
+  // only once it takes payments (owner, 2026-12-11).
+  must(
+    `admin_set_school_payments ${spec.slug}`,
+    await su.rpc("admin_set_school_payments", {
+      p_school_id: id,
+      p_code: passCodeFor(spec.slug),
+      p_subaccount_code: `ACCT_demo_${spec.slug.replace(/[^A-Za-z0-9]/g, "_")}`,
+      p_bank_label: "Demo Bank ••0000",
+      p_account_name: spec.name,
+      p_is_active: true,
+    }),
+  );
 
   // Students across the open branches: some with an account (paid, with the
   // school now), the rest invited and waiting to join.

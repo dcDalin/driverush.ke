@@ -29,6 +29,7 @@ import {
   postSchool,
   rawPost,
   stubNetwork,
+  takePayments,
 } from "./support";
 
 beforeAll(() => {
@@ -164,6 +165,7 @@ describe("saving progress through the API", () => {
 describe("what a school reads", () => {
   it("a school owner never reads a learner's declines", async () => {
     const school = await newSchool("declines");
+    await takePayments(school.schoolId);
     const me = await learner("sec-trk-decliner");
     await postSchool(
       school.schoolId,

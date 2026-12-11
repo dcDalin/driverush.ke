@@ -11,7 +11,8 @@
  *   GET  /bank                        Kenyan banks and mobile money, `?type=`
  *   POST /subaccount                  refuses a bank not on the list
  *   GET  /subaccount/:code            unverified, no account name (Kenya)
- *   PUT  /subaccount/:code            switched off
+ *   PUT  /subaccount/:code            its split (percentage_charge), or
+ *                                     switched off (active: false)
  *   POST /refund, GET /refund?transaction=<id>
  *   GET  /settlement, GET /settlement/:id/transactions
  *
@@ -80,6 +81,8 @@ type Subaccount = {
   business_name: string;
   settlement_bank: string;
   account_number: string;
+  /** DriveRush's percentage (the school's deal). */
+  percentage_charge: number;
   sent: Record<string, unknown>;
 };
 const subaccounts = new Map<string, Subaccount>();
@@ -348,6 +351,7 @@ const server = createServer(async (req, res) => {
       business_name: String(b.business_name ?? "School"),
       settlement_bank: bank.name,
       account_number: String(b.account_number ?? ""),
+      percentage_charge: Number(b.percentage_charge ?? 0),
       sent: b,
     };
     subaccounts.set(code, sub);
@@ -377,14 +381,20 @@ const server = createServer(async (req, res) => {
         account_name: null,
         is_verified: found.verified,
         active: found.active,
+        percentage_charge: found.percentage_charge,
       },
       "Subaccount retrieved",
     );
   }
   if (sub && method === "PUT") {
     const found = subaccounts.get(decodeURIComponent(sub[1]!));
-    if (found) found.active = false;
-    return ok(res, found ?? {}, "Subaccount updated");
+    const b = await bodyOf(req);
+    if (!found) return ok(res, {}, "Subaccount updated");
+    if (typeof b.percentage_charge === "number") {
+      found.percentage_charge = b.percentage_charge;
+    }
+    if (b.active === false) found.active = false;
+    return ok(res, found, "Subaccount updated");
   }
   if (path === "/refund" && method === "POST") {
     const b = await bodyOf(req);

@@ -38,6 +38,7 @@ import {
   rawPost,
   SECRET,
   stubNetwork,
+  takePayments,
 } from "./support";
 
 let net: ReturnType<typeof stubNetwork>;
@@ -348,6 +349,7 @@ describe("realtime topics", () => {
 describe("spam and cost", () => {
   it("a school cannot invite without end in one day", async () => {
     const school = await newSchool("burst");
+    await takePayments(school.schoolId);
     const db = serviceClient();
     // private.student_invite_daily_cap()
     const cap = 500;
@@ -481,6 +483,7 @@ describe("the API used directly", () => {
 
   it("a learner a school let go no longer reads the school", async () => {
     const school = await newSchool("gone");
+    await takePayments(school.schoolId);
     const learner = await makeAccount("sec-gone");
     await postSchool(
       school.schoolId,

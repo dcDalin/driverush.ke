@@ -175,20 +175,13 @@ describe("/pass?invite=", () => {
   it("says the invite is missing from a school that is not public and has no bank", async () => {
     const school = await newSchool("pinvite");
     const me = await learner("pi-halfmade");
-    await postSchool(
-      school.schoolId,
-      rawPost(
-        `/school/${school.schoolId}`,
-        Object.entries(
-          remixFields({
-            intent: "add-student",
-            email: me.email,
-            branchId: school.branchId,
-          }),
-        ),
-        school.ownerCookie,
-      ),
-    );
+    // Such a school adds no students (owner, 2026-12-11), so the invite is
+    // made directly, as one left from before its bank was switched off.
+    await serviceClient().from("school_student_links").insert({
+      school_id: school.schoolId,
+      branch_id: school.branchId,
+      email: me.email,
+    });
     const linkId = (await openLink(school.schoolId, me.email)).id;
     const page = await loadPass(me.cookie, `?invite=${linkId}`);
     expect(page.inviteMissing).toBe(true);

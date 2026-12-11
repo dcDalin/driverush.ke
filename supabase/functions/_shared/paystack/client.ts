@@ -272,15 +272,19 @@ export type SubaccountInput = {
   contactPhone?: string | null;
   /** Ours, for finding the school again (`school_id`, who sent it). */
   metadata: Record<string, string>;
+  /** The school's deal: DriveRush's percentage, Paystack's percentage_charge. */
+  percent: number;
 };
 
 /**
- * A school's subaccount. `percentage_charge` is 0 because every school pass
- * sends DriveRush's cut as an exact `transaction_charge`, which overrides it:
- * the percentage lives in the school's deal, so a new deal needs no change
- * at Paystack, and the self-enrolment fee rides on the same charge. The
- * school's name and its owner's contact make it readable on Paystack's
- * dashboard, where someone verifies it before its first payout.
+ * A school's subaccount, with the school's deal as its `percentage_charge`
+ * (owner, 2026-12-11: Paystack's records and emails say the agreed split;
+ * `setSubaccountSplit` keeps it in step when the deal changes). Every
+ * school pass still sends DriveRush's cut as an exact `transaction_charge`,
+ * which overrides it: rounded down to the shilling, with the self-enrolment
+ * fee on the same charge. The school's name and its owner's contact make it
+ * readable on Paystack's dashboard, where someone verifies it before its
+ * first payout.
  */
 export function createSubaccount(
   config: PaystackConfig,
@@ -301,7 +305,7 @@ export function createSubaccount(
       business_name: input.businessName,
       settlement_bank: input.bankCode,
       account_number: input.accountNumber,
-      percentage_charge: 0,
+      percentage_charge: input.percent,
       description: input.description,
       ...contact,
       metadata: JSON.stringify(input.metadata),
@@ -319,6 +323,8 @@ const subaccountState = z.object({
   account_name: z.string().nullable().optional(),
   is_verified: z.boolean().nullable().optional(),
   active: z.boolean().nullable().optional(),
+  /** DriveRush's percentage of each payment, unless a charge overrides it. */
+  percentage_charge: z.number().nullable().optional(),
 });
 export type SubaccountState = z.infer<typeof subaccountState>;
 
@@ -335,6 +341,23 @@ export function fetchSubaccount(
     config,
     `/subaccount/${encodeURIComponent(subaccountCode)}`,
     subaccountState,
+  );
+}
+
+/**
+ * Sets a school's split on its subaccount: the percentage of each payment
+ * DriveRush keeps (the school's deal), what Paystack's records show.
+ */
+export function setSubaccountSplit(
+  config: PaystackConfig,
+  subaccountCode: string,
+  percent: number,
+) {
+  return call(
+    config,
+    `/subaccount/${encodeURIComponent(subaccountCode)}`,
+    z.unknown(),
+    { method: "PUT", body: { percentage_charge: percent } },
   );
 }
 

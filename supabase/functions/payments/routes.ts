@@ -24,6 +24,7 @@ import {
   paystackBase,
   type PaystackConfig,
   refundProcessed,
+  setSubaccountSplit,
   verifyTransaction,
 } from "../_shared/paystack/client.ts";
 import {
@@ -37,10 +38,12 @@ import {
   reviewBank,
   setBank,
   type StartedCheckout,
+  syncSplit,
 } from "./changes.ts";
 import type { Deps } from "./handler.ts";
 import { importPayouts, type JobDeps, reconcile } from "./jobs.ts";
 import { confirmMine, type MyPayment } from "./return-page.ts";
+import type { SplitDeps } from "./split.ts";
 import { paystackWebhook } from "./webhook.ts";
 
 type Db = SupabaseClient<Database>;
@@ -85,8 +88,31 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
     ...(wiring.fetch ? { fetch: wiring.fetch } : {}),
   };
 
+  // The schools' splits on Paystack (split.ts), with the service role.
+  const splits: Omit<SplitDeps, "log"> = {
+    setSplit: (code, percent) => setSubaccountSplit(paystack, code, percent),
+    splitsDue: async (schoolId) => {
+      const { data, error } = await db.rpc(
+        "paystack_splits_due",
+        schoolId ? { p_school_id: schoolId } : {},
+      );
+      if (error) throw new Error(`paystack_splits_due: ${error.message}`);
+      return data ?? [];
+    },
+    recordSplit: async (due) => {
+      const { data, error } = await db.rpc("record_paystack_split", {
+        p_school_id: due.school_id,
+        p_subaccount_code: due.subaccount_code,
+        p_percent: due.percent,
+      });
+      if (error) throw new Error(`record_paystack_split: ${error.message}`);
+      return data === true;
+    },
+  };
+
   const jobDeps: JobDeps = {
     paystack,
+    splits,
     claimChecks: async (limit) => {
       const { data, error } = await db.rpc("claim_payment_checks", {
         p_limit: limit,
@@ -193,6 +219,7 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
         fetchSubaccount: (code) => fetchSubaccount(paystack, code),
         deactivate: (code) => deactivateSubaccount(paystack, code),
         refund: (reference) => createRefund(paystack, reference),
+        setSplit: splits.setSplit,
       },
       asCaller: {
         startCheckout: async (input) => {
@@ -315,6 +342,19 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
             phone: profile.data?.phone?.replace(/\s/g, "") ?? null,
           };
         },
+        dealPercent: async (schoolId) => {
+          const { data, error } = await db.rpc("school_deal_percent", {
+            p_school_id: schoolId,
+          });
+          if (error || typeof data !== "number") {
+            throw new Error(
+              `school_deal_percent: ${error?.message ?? "no answer"}`,
+            );
+          }
+          return data;
+        },
+        splitsDue: splits.splitsDue,
+        recordSplit: splits.recordSplit,
         subaccountOf: async (schoolId) => {
           const { data, error } = await db
             .from("school_payment_settings")
@@ -412,6 +452,7 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
         setBank: (request) => setBank(caller, request, deps),
         reviewBank: (request) => reviewBank(request, deps),
         bankStatus: (request) => bankStatus(caller, request, deps),
+        syncSplit: (request) => syncSplit(caller, request, deps),
         refund: (request) => refund(request, deps),
       };
     },

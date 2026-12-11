@@ -15,6 +15,9 @@ select plan(19);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
+-- Both schools take payments, so they may add students (owner, 2026-12-11).
+select tests.make_paying(pg_temp.w('school_a')::uuid);
+select tests.make_paying(pg_temp.w('school_b')::uuid);
 -- The status the owner's Invites page shows for an email.
 create function pg_temp.status(p_email text) returns text language sql as $$
   select tests.value_as(pg_temp.w('owner_a'), format(

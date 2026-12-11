@@ -11,6 +11,7 @@ import { setSchoolDeal } from "~/database/billing/deals";
 import {
   decideSchoolBank,
   setSchoolBank,
+  syncSchoolSplit,
 } from "~/database/billing/paystack-changes";
 import { setSchoolPayments } from "~/database/billing/school";
 import * as consoleDb from "~/database/console/mutations";
@@ -216,16 +217,27 @@ export async function consoleAction(staff: SignedIn, formData: FormData) {
       months: v.months,
       note: v.note || null,
     });
+    if (result.error) return reply(result, "");
     // The owner gets the new deal with its agreement, queued by the
     // database (admin_set_school_deal). A school still being set up gets
     // its newest deal at the hand-over instead.
     const to = before?.ownerEmail ?? before?.invitedOwnerEmail ?? null;
-    return reply(
-      result,
+    const told =
       to && before?.school.status !== "setup"
         ? "Deal saved. The owner is emailed the agreement."
-        : "Deal saved. The owner gets it when the school is handed over.",
-    );
+        : "Deal saved. The owner gets it when the school is handed over.";
+    // The split on the school's Paystack subaccount follows the deal in
+    // force (owner, 2026-12-11): set now for a deal that starts today, by
+    // the daily job for a later one. The deal stands if Paystack fails.
+    const split = await syncSchoolSplit(supabase, v.schoolId);
+    if (split.error) {
+      return dataWithError(
+        { ok: true as const },
+        `${told} Paystack still has the old split: ${split.error} Send it again from Payments.`,
+        { headers },
+      );
+    }
+    return reply(result, told);
   }
 
   if (intent === "review-bank") {
@@ -341,6 +353,11 @@ export async function consoleAction(staff: SignedIn, formData: FormData) {
       return reply(
         await consoleDb.endSponsorship(supabase, v.sponsorshipId),
         "Sponsorship ended today.",
+      );
+    case "sync-split":
+      return reply(
+        await syncSchoolSplit(supabase, v.schoolId),
+        "Paystack has the school's deal as its split.",
       );
     case "revoke-role": {
       const userId = await findAccountIdByEmail(supabase, v.email);

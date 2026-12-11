@@ -8,7 +8,11 @@
 -- (public.school_deals, append-only), audited (`deal_set`) and told to the
 -- owner (the `deal_changed` notification, and the server's email with the
 -- agreement as a PDF). The owner reads it on the dashboard's Agreement page
--- and says they have read it (school_acknowledge_deal).
+-- and says they have read it (school_acknowledge_deal). The deal in force is
+-- also the split on the school's Paystack subaccount (owner, 2026-12-11):
+-- the payments function sets it when the subaccount is made, once a bank
+-- goes live, after a deal change (split-sync) and daily for deals that
+-- start later (paystack_splits_due, record_paystack_split).
 --
 -- The deal in force is the latest that has started, by Kenyan date
 -- (current_deal); a school without one pays the plan's default_percent.
@@ -42,7 +46,7 @@ $$;
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: deal_cut_kes, school_pass_info, pass_school_by_code, my_pass_offers, start_pass_checkout, set_school_deal, admin_conversion
+-- Callers: deal_cut_kes, school_pass_info, pass_school_by_code, my_pass_offers, start_pass_checkout, set_school_deal, admin_conversion, paystack_splits_due, school_deal_percent
 create or replace function private.deal_percent(p_school_id uuid)
 returns integer
 language sql
@@ -88,6 +92,79 @@ security definer
 set search_path = ''
 as $$
   select private.percent_of(p_price_kes, private.deal_percent(p_school_id));
+$$;
+
+-- Whether a school takes students and their payments now (owner,
+-- 2026-12-11): its passes are on and a bank DriveRush approved is live. The
+-- bank's Paystack subaccount is made with the school's deal as its split
+-- (the payments function keeps it in step), so until then the school adds,
+-- invites and enrols no one (`payments_not_ready`).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: school_add_student, school_add_students, school_resend_student_invite, school_enrol_self_joined
+create or replace function private.school_takes_payments(p_school_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.school_payment_settings as ps
+     where ps.school_id = p_school_id
+       and ps.is_active
+       and ps.paystack_subaccount_code is not null
+  );
+$$;
+
+-- The live subaccounts whose split on Paystack is not the school's deal
+-- today (owner, 2026-12-11): a new live bank (split unknown), a deal that
+-- changed or started. The payments function sets each one's
+-- percentage_charge to the deal's percentage and records it
+-- (record_paystack_split). One school, or every school when null.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: Edge Function payments (bank-set, bank-review, split-sync, /jobs daily)
+create or replace function private.paystack_splits_due(p_school_id uuid default null)
+returns table (school_id uuid, subaccount_code text, percent integer)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select ps.school_id, ps.paystack_subaccount_code, private.deal_percent(ps.school_id)
+    from public.school_payment_settings as ps
+   where ps.paystack_subaccount_code is not null
+     and (p_school_id is null or ps.school_id = p_school_id)
+     and ps.split_percent is distinct from private.deal_percent(ps.school_id)
+   order by ps.school_id;
+$$;
+
+-- Paystack now holds p_percent as this subaccount's split: recorded, if it
+-- is still the school's live one (a bank replaced meanwhile is not).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: Edge Function payments (after Paystack said yes)
+create or replace function private.record_paystack_split(
+  p_school_id uuid,
+  p_subaccount_code text,
+  p_percent integer
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.school_payment_settings
+     set split_percent = p_percent, split_set_at = now()
+   where school_id = p_school_id
+     and paystack_subaccount_code = p_subaccount_code;
+  return found;
+end;
 $$;
 
 -- Records a new deal and audits it (`deal_set`, which tells the owner).
@@ -284,6 +361,54 @@ as $$
   select private.school_acknowledge_deal(p_deal_id);
 $$;
 
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: Edge Function payments (a new subaccount's split)
+create or replace function public.school_deal_percent(p_school_id uuid)
+returns integer
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select private.deal_percent(p_school_id);
+$$;
+
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: Edge Function payments (bank-set, bank-review, split-sync, /jobs daily)
+create or replace function public.paystack_splits_due(p_school_id uuid default null)
+returns table (school_id uuid, subaccount_code text, percent integer)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.paystack_splits_due(p_school_id);
+$$;
+
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: Edge Function payments (after Paystack said yes)
+create or replace function public.record_paystack_split(
+  p_school_id uuid,
+  p_subaccount_code text,
+  p_percent integer
+)
+returns boolean
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.record_paystack_split(p_school_id, p_subaccount_code, p_percent);
+$$;
+
+revoke all on function private.school_takes_payments(uuid) from public;
+revoke all on function private.paystack_splits_due(uuid) from public;
+revoke all on function private.record_paystack_split(uuid, text, integer) from public;
+revoke all on function public.school_deal_percent(uuid) from public;
+revoke all on function public.paystack_splits_due(uuid) from public;
+revoke all on function public.record_paystack_split(uuid, text, integer) from public;
 revoke all on function private.current_deal(uuid) from public;
 revoke all on function private.deal_percent(uuid) from public;
 revoke all on function private.deal_cut_kes(uuid, integer) from public;
@@ -295,6 +420,12 @@ revoke all on function private.admin_mark_deal_notified(uuid) from public;
 revoke all on function public.admin_mark_deal_notified(uuid) from public;
 revoke all on function private.school_acknowledge_deal(uuid) from public;
 revoke all on function public.school_acknowledge_deal(uuid) from public;
+grant execute on function private.school_takes_payments(uuid) to service_role;
+grant execute on function private.paystack_splits_due(uuid) to service_role;
+grant execute on function private.record_paystack_split(uuid, text, integer) to service_role;
+grant execute on function public.school_deal_percent(uuid) to service_role;
+grant execute on function public.paystack_splits_due(uuid) to service_role;
+grant execute on function public.record_paystack_split(uuid, text, integer) to service_role;
 grant execute on function private.current_deal(uuid) to service_role;
 grant execute on function private.deal_percent(uuid) to service_role;
 grant execute on function private.deal_cut_kes(uuid, integer) to service_role;
@@ -329,3 +460,15 @@ comment on function private.school_acknowledge_deal(uuid) is
   'School owner only: they have read the deal (recorded once).';
 comment on function public.school_acknowledge_deal(uuid) is
   'School owner only: they have read the deal (recorded once).';
+comment on function private.school_takes_payments(uuid) is
+  'Whether a school takes students and payments: passes on and a bank DriveRush approved live.';
+comment on function private.paystack_splits_due(uuid) is
+  'Live subaccounts whose split on Paystack is not the school''s deal today.';
+comment on function private.record_paystack_split(uuid, text, integer) is
+  'Records the split Paystack now holds for a school''s live subaccount.';
+comment on function public.school_deal_percent(uuid) is
+  'The Edge Function''s way in to deal_percent (service role only).';
+comment on function public.paystack_splits_due(uuid) is
+  'The Edge Function''s way in to paystack_splits_due (service role only).';
+comment on function public.record_paystack_split(uuid, text, integer) is
+  'The Edge Function''s way in to record_paystack_split (service role only).';

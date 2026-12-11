@@ -3313,6 +3313,8 @@ export type Database = {
           reviewed_at: string | null;
           reviewed_by: string | null;
           school_id: string;
+          split_percent: number | null;
+          split_set_at: string | null;
           updated_at: string;
           updated_by: string | null;
         };
@@ -3334,6 +3336,8 @@ export type Database = {
           reviewed_at?: string | null;
           reviewed_by?: string | null;
           school_id: string;
+          split_percent?: number | null;
+          split_set_at?: string | null;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -3354,6 +3358,8 @@ export type Database = {
           reviewed_at?: string | null;
           reviewed_by?: string | null;
           school_id?: string;
+          split_percent?: number | null;
+          split_set_at?: string | null;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -4282,6 +4288,14 @@ export type Database = {
         }[];
       };
       payout_accounts: { Args: Record<PropertyKey, never>; Returns: string[] };
+      paystack_splits_due: {
+        Args: { p_school_id?: string };
+        Returns: {
+          percent: number;
+          school_id: string;
+          subaccount_code: string;
+        }[];
+      };
       profile_by_username: {
         Args: { p_username: string };
         Returns: {
@@ -4314,6 +4328,14 @@ export type Database = {
       record_learner_events: {
         Args: { p_events: Json; p_sent_at: string };
         Returns: Json;
+      };
+      record_paystack_split: {
+        Args: {
+          p_percent: number;
+          p_school_id: string;
+          p_subaccount_code: string;
+        };
+        Returns: boolean;
       };
       recorded_settlements: { Args: { p_ids: string[] }; Returns: string[] };
       refund_payment: {
@@ -4408,6 +4430,7 @@ export type Database = {
         Args: { p_name: string; p_school_id: string; p_town: string };
         Returns: string;
       };
+      school_deal_percent: { Args: { p_school_id: string }; Returns: number };
       school_decline_member_invite: {
         Args: { p_invite_id: string };
         Returns: undefined;

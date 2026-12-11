@@ -20,6 +20,7 @@ import {
   postSchool,
   rawPost,
   stubNetwork,
+  takePayments,
 } from "../security/support";
 import { queuedEmails } from "../support/queued-emails";
 import {
@@ -35,6 +36,7 @@ let school: Awaited<ReturnType<typeof newSchool>>;
 beforeAll(async () => {
   stubNetwork();
   school = await newSchool("invites");
+  await takePayments(school.schoolId);
 });
 
 afterAll(() => {

@@ -43,6 +43,8 @@ import {
 
 const realFetch = globalThis.fetch;
 const switchedOff: string[] = [];
+/** Splits set on Paystack: "<code> <percent>". */
+const splitsSet: string[] = [];
 const subaccountsSent: Array<Record<string, string>> = [];
 let made = 0;
 
@@ -88,7 +90,15 @@ beforeAll(() => {
         });
       }
       if (url.includes("/subaccount/") && init?.method === "PUT") {
-        switchedOff.push(decodeURIComponent(url.split("/subaccount/")[1]!));
+        const code = decodeURIComponent(url.split("/subaccount/")[1]!);
+        const body = JSON.parse(String(init.body)) as {
+          active?: boolean;
+          percentage_charge?: number;
+        };
+        if (body.active === false) switchedOff.push(code);
+        if (body.percentage_charge !== undefined) {
+          splitsSet.push(`${code} ${body.percentage_charge}`);
+        }
         return json({ status: true, message: "Updated", data: {} });
       }
       return json({ status: false, message: "Not stubbed" }, 404);
@@ -223,6 +233,110 @@ describe("a school end to end", () => {
     await acceptInvite(admin.email, schoolId);
   });
 
+  it("before its bank is approved, the school adds no students", async () => {
+    const adminCookie = await signInCookies(admin.email);
+    const refused = await asSchool(adminCookie, {
+      intent: "add-student",
+      email: `journey-early-${crypto.randomUUID().slice(0, 6)}@routes.test`,
+      branchId,
+    });
+    expect(refused.data.ok).toBe(false);
+    expect(await flashOf(refused.headers)).toMatch(
+      /once DriveRush has approved your bank/,
+    );
+    expect((await loadSchool(adminCookie)).data.students).toHaveLength(0);
+  });
+
+  it("an admin may not send the school's bank", async () => {
+    const adminCookie = await signInCookies(admin.email);
+    const refused = await asSchool(adminCookie, {
+      intent: "request-bank",
+      bankCode: "68",
+      accountNumber: "0123456789",
+      accountName: "Journey Driving School Ltd",
+    });
+    expect(refused.status).toBe(403);
+  });
+
+  it("a bank not on Paystack's list is refused before Paystack is asked", async () => {
+    const before = made;
+    const refused = await asSchool(ownerCookie, {
+      intent: "request-bank",
+      bankCode: "999",
+      accountNumber: "0123456789",
+      accountName: "Journey Driving School Ltd",
+    });
+    expect(refused.status).toBe(400);
+    expect(made).toBe(before);
+  });
+
+  it("the owner sends the bank; it waits, and staff are told", async () => {
+    const asked = await asSchool(ownerCookie, {
+      intent: "request-bank",
+      bankCode: "68",
+      // As pasted from a bank letter: the spaces and dash are dropped.
+      accountNumber: "0123 4567-89",
+      accountName: "Journey Driving School Ltd",
+    });
+    expect(asked.data.ok).toBe(true);
+    // Paystack's dashboard shows the school, its owner and our ids.
+    const sentToPaystack = subaccountsSent.at(-1)!;
+    expect(sentToPaystack.business_name).toBe("Journey Driving School");
+    expect(sentToPaystack.account_number).toBe("0123456789");
+    expect(sentToPaystack.primary_contact_email).toBe(owner.email);
+    // The school's deal is the subaccount's split (owner, 2026-12-11).
+    expect(sentToPaystack.percentage_charge).toBe(40);
+    expect(JSON.parse(sentToPaystack.metadata!)).toMatchObject({
+      school_id: schoolId,
+      source: "bank-request",
+    });
+    const loaded = (await loadSchool(ownerCookie)).data;
+    const info = loaded.passInfo;
+    expect(info.ready).toBe(false);
+    expect(info.pending_bank_label).toBe("Equity Bank ••6789");
+    // Earnings are streamed: a promise of the rows and the database's totals.
+    expect(loaded.earnings).toBeInstanceOf(Promise);
+    await expect(loaded.earnings).resolves.toEqual({
+      rows: [],
+      totals: {
+        thisMonth: { kes: 0, learners: 0 },
+        lastMonth: { kes: 0, learners: 0 },
+      },
+    });
+    // Staff hear in the console's bell (and by email, through the queue).
+    const told = await serviceClient()
+      .from("notifications")
+      .select("id")
+      .eq("kind", "bank_to_check")
+      .eq("school_id", schoolId);
+    expect(told.data?.length ?? 0).toBeGreaterThan(0);
+    expect((await loadStaff()).data.school.setup.payments).toBe("waiting");
+  });
+
+  it("staff approve it: the school takes payments and the owner is emailed", async () => {
+    const approved = await asStaff({
+      intent: "review-bank",
+      schoolId,
+      decision: "approve",
+      note: "",
+    });
+    expect(approved.data.ok).toBe(true);
+    const info = (await loadSchool(ownerCookie)).data.passInfo;
+    expect(info.ready).toBe(true);
+    expect(info.bank_label).toBe("Equity Bank ••6789");
+    // Gone live: its split is set to the deal on Paystack and recorded.
+    expect(splitsSet).toContain(`ACCT_journey${made} 40`);
+    const split = await serviceClient()
+      .from("school_payment_settings")
+      .select("split_percent")
+      .eq("school_id", schoolId)
+      .single();
+    expect(split.data?.split_percent).toBe(40);
+    expect((await sent(owner.email)).at(-1)?.subject).toBe(
+      "Journey Driving School can take payments now",
+    );
+  });
+
   it("the admin adds a student, who is emailed; it goes again, but not too soon", async () => {
     const adminCookie = await signInCookies(admin.email);
     const student = `journey-student-${crypto.randomUUID().slice(0, 6)}@routes.test`;
@@ -272,86 +386,6 @@ describe("a school end to end", () => {
     const row = (await loadSchool(adminCookie)).data.students[0];
     expect(row.inviteExpired).toBe(false);
     expect(row.sentCount).toBe(2);
-  });
-
-  it("an admin may not send the school's bank", async () => {
-    const adminCookie = await signInCookies(admin.email);
-    const refused = await asSchool(adminCookie, {
-      intent: "request-bank",
-      bankCode: "68",
-      accountNumber: "0123456789",
-      accountName: "Journey Driving School Ltd",
-    });
-    expect(refused.status).toBe(403);
-  });
-
-  it("a bank not on Paystack's list is refused before Paystack is asked", async () => {
-    const before = made;
-    const refused = await asSchool(ownerCookie, {
-      intent: "request-bank",
-      bankCode: "999",
-      accountNumber: "0123456789",
-      accountName: "Journey Driving School Ltd",
-    });
-    expect(refused.status).toBe(400);
-    expect(made).toBe(before);
-  });
-
-  it("the owner sends the bank; it waits, and staff are told", async () => {
-    const asked = await asSchool(ownerCookie, {
-      intent: "request-bank",
-      bankCode: "68",
-      // As pasted from a bank letter: the spaces and dash are dropped.
-      accountNumber: "0123 4567-89",
-      accountName: "Journey Driving School Ltd",
-    });
-    expect(asked.data.ok).toBe(true);
-    // Paystack's dashboard shows the school, its owner and our ids.
-    const sentToPaystack = subaccountsSent.at(-1)!;
-    expect(sentToPaystack.business_name).toBe("Journey Driving School");
-    expect(sentToPaystack.account_number).toBe("0123456789");
-    expect(sentToPaystack.primary_contact_email).toBe(owner.email);
-    expect(JSON.parse(sentToPaystack.metadata!)).toMatchObject({
-      school_id: schoolId,
-      source: "bank-request",
-    });
-    const loaded = (await loadSchool(ownerCookie)).data;
-    const info = loaded.passInfo;
-    expect(info.ready).toBe(false);
-    expect(info.pending_bank_label).toBe("Equity Bank ••6789");
-    // Earnings are streamed: a promise of the rows and the database's totals.
-    expect(loaded.earnings).toBeInstanceOf(Promise);
-    await expect(loaded.earnings).resolves.toEqual({
-      rows: [],
-      totals: {
-        thisMonth: { kes: 0, learners: 0 },
-        lastMonth: { kes: 0, learners: 0 },
-      },
-    });
-    // Staff hear in the console's bell (and by email, through the queue).
-    const told = await serviceClient()
-      .from("notifications")
-      .select("id")
-      .eq("kind", "bank_to_check")
-      .eq("school_id", schoolId);
-    expect(told.data?.length ?? 0).toBeGreaterThan(0);
-    expect((await loadStaff()).data.school.setup.payments).toBe("waiting");
-  });
-
-  it("staff approve it: the school takes payments and the owner is emailed", async () => {
-    const approved = await asStaff({
-      intent: "review-bank",
-      schoolId,
-      decision: "approve",
-      note: "",
-    });
-    expect(approved.data.ok).toBe(true);
-    const info = (await loadSchool(ownerCookie)).data.passInfo;
-    expect(info.ready).toBe(true);
-    expect(info.bank_label).toBe("Equity Bank ••6789");
-    expect((await sent(owner.email)).at(-1)?.subject).toBe(
-      "Journey Driving School can take payments now",
-    );
   });
 
   it("a new bank waits while the old one is paid; turning it down switches it off", async () => {

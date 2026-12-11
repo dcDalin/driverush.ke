@@ -370,6 +370,12 @@ missing backticked path, a broken link or an em dash in the docs.
   the school's part pays Paystack's fee (`bearer: "subaccount"`; the cut
   goes as an exact `transaction_charge`). The owner sends
   the bank, staff approve it (`school_request_bank`, `admin_review_bank`).
+  The subaccount's `percentage_charge` is the deal in force (owner,
+  2026-12-11: never 0): set at creation, when a bank goes live, after
+  "Change deal" (`/split-sync`) and daily (`payments/split.ts`,
+  `paystack_splits_due`, `split_percent`). A school adds, invites and
+  enrols no students until an approved bank is live
+  (`private.school_takes_payments`, `payments_not_ready`).
   Paying a school's pass is how a learner joins it (owner, 2026-11-30); a
   school pass needs an invite or enrolment (`p_link_id` of
   `start_pass_checkout`) or the school's code, and the school must be public

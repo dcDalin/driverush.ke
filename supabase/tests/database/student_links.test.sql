@@ -15,6 +15,9 @@ select plan(41);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
+-- Both schools take payments, so they may add students (owner, 2026-12-11).
+select tests.make_paying(pg_temp.w('school_a')::uuid);
+select tests.make_paying(pg_temp.w('school_b')::uuid);
 create function pg_temp.link(p_email text, p_school text) returns public.school_student_links
   language sql as $$ select * from public.school_student_links
                      where email = p_email and school_id = pg_temp.w(p_school)::uuid

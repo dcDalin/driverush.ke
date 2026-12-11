@@ -17,6 +17,12 @@
 -- subaccount, if any, keeps being paid. Staff may also set a bank directly
 -- (admin_set_school_payments). Bank details stay in Paystack: here only a
 -- label like "Equity ••4321" and the account name.
+--
+-- Split (owner, 2026-12-11): the live subaccount carries the school's deal
+-- as its percentage_charge, so Paystack's own records (and its emails) say
+-- the agreed percentage. split_percent is what Paystack holds, as the
+-- payments function last set it; null when unknown (a new live bank). Each
+-- checkout still sends the cut as an exact transaction_charge, which wins.
 create table public.school_payment_settings (
   school_id uuid primary key references public.schools (id) on delete cascade,
   code extensions.citext not null unique check (code::text ~ '^[A-Z0-9]{3,12}$'),
@@ -44,6 +50,8 @@ create table public.school_payment_settings (
   updated_by uuid references auth.users (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  split_percent integer check (split_percent is null or split_percent between 0 and 100),
+  split_set_at timestamptz,
   check ((pending_subaccount_code is null) = (pending_bank_label is null)),
   check ((pending_subaccount_code is null) = (requested_at is null))
 );

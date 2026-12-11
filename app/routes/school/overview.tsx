@@ -235,6 +235,10 @@ export default function SchoolOverview({ loaderData }: Route.ComponentProps) {
     openBranches: d.branches.filter((b) => b.is_active).length,
   });
   const bankDone = Boolean(d.passInfo?.ready) || bankWaiting;
+  // Students come once the school takes payments (owner, 2026-12-11): a
+  // bank DriveRush approved, with the deal's split on Paystack.
+  const takesPayments = Boolean(d.passInfo?.ready);
+  const canAddStudents = !noBranch && takesPayments;
   // What DriveRush set up before the owner took the school over: said so,
   // with a way to check it (owner, 2026-11-28: schools get set up for them).
   const ownerSince = d.team.find((m) => m.role === "owner")?.created_at;
@@ -277,14 +281,14 @@ export default function SchoolOverview({ loaderData }: Route.ComponentProps) {
         }
         description="What needs you first, then how your students are doing."
         actions={
-          noBranch ? null : (
+          canAddStudents ? (
             <Button asChild variant="rush">
               <Link to={`${to("students/add")}?tab=manage`}>
                 <Icon icon={PlusIcon} size={18} />
                 Add student
               </Link>
             </Button>
-          )
+          ) : null
         }
       />
 
@@ -378,11 +382,13 @@ export default function SchoolOverview({ loaderData }: Route.ComponentProps) {
                   ? "Added."
                   : noBranch
                     ? "After your first branch."
-                    : "By email. Each one gets a link."
+                    : !takesPayments
+                      ? "Once DriveRush has approved your bank."
+                      : "By email. Each one gets a link."
               }
               to={`${to("students/add")}?tab=manage`}
               action="Add student"
-              waiting={noBranch}
+              waiting={!canAddStudents}
             />
           </ul>
         </Section>

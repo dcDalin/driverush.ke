@@ -30,8 +30,11 @@ worked examples of the split, every edge case) is in
   Each school pass carries the school's subaccount and that cut as a flat
   amount (`transaction_charge`), with `bearer: "subaccount"`. Paystack's fee
   comes out of the school's share, so DriveRush always receives its whole
-  cut. The subaccount's own `percentage_charge` stays 0, since the exact
-  charge overrides it, so a new deal needs no change at Paystack. A school's earnings are shown
+  cut. The exact charge overrides the subaccount's own split, so the
+  shillings never depend on it; still, the subaccount's `percentage_charge`
+  is the school's deal (owner, 2026-12-11), so Paystack's records and its
+  emails say the agreed percentage. See
+  [the split on Paystack](#the-split-on-paystack-owner-2026-12-11). A school's earnings are shown
   after that fee: what reaches its bank. Paystack settles the school's
   share to its bank itself; DriveRush never holds a school's money.
 - **Joining by yourself:** KES 200 more on every pass, the self-enrolment
@@ -353,7 +356,8 @@ amount. **Check the first live payout against the bank statement.**
    - The subaccount carries the **school's name** as `business_name`, the
      owner's name and email (and the school's phone) as its primary
      contact, a description and `metadata` (`school_id`, who sent it,
-     `source`), so it is easy to find on Paystack's dashboard.
+     `source`), so it is easy to find on Paystack's dashboard, and the
+     school's deal as its `percentage_charge`.
    - Only "Equity ••4321" and the account name are stored here; the details
      stay with Paystack.
    - Every staff member hears on the bell and by email (the `bank_to_check`
@@ -381,7 +385,38 @@ amount. **Check the first live payout against the bank statement.**
    and `admin_set_school_payments` both refuse them).
 
 A school is not taking payments until it has a live bank. Its set-up
-checklist in the console says so.
+checklist in the console says so. Nor does it take students (owner,
+2026-12-11): until a bank DriveRush approved is live
+(`private.school_takes_payments`), `school_add_student`,
+`school_add_students`, `school_resend_student_invite` and
+`school_enrol_self_joined` refuse with `payments_not_ready`, and the
+dashboard hides "Add student" and "Add many" with _You can add students
+once DriveRush has approved your bank._
+
+### The split on Paystack (owner, 2026-12-11)
+
+The live subaccount's `percentage_charge` is the school's deal in force, so
+what Paystack shows (its dashboard, its "subaccount created" email) is the
+agreed percentage, never 0. The checkout's `transaction_charge` still
+decides the shillings. `school_payment_settings.split_percent` records what
+Paystack holds, as the `payments` function last set it (null for a bank
+just gone live). `private.paystack_splits_due` lists the live subaccounts
+whose split is not the deal today; `syncSplits`
+(`supabase/functions/payments/split.ts`) sets each on Paystack
+(`PUT /subaccount/:code`) and records it (`record_paystack_split`). It runs:
+
+- when the subaccount is made (`/bank-request`, `/bank-set`: the deal is
+  sent with it),
+- right after a bank goes live (`/bank-set`, an approving `/bank-review`),
+- after "Change deal" (the console calls `/split-sync`; a deal starting
+  later waits for its first day),
+- in the daily job (`payment-daily`), for a deal that started that day or
+  a split Paystack refused before.
+
+The console's Payments tab shows "Split at Paystack" next to the live bank
+(Paystack's own answer, through `/bank-status`), with "Send the deal to
+Paystack" when it differs from the deal. The owner hears of a new deal by
+the DealNotice email with the agreement (unchanged: `email_deal_notice`).
 
 ### What Paystack can and cannot check in Kenya
 

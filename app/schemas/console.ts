@@ -134,6 +134,8 @@ export const ConsoleActionSchema = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("retire-livery"), liveryId: IdSchema }),
   z.object({ intent: z.literal("delete-livery"), liveryId: IdSchema }),
   z.object({ intent: z.literal("end-sponsorship"), sponsorshipId: IdSchema }),
+  /** The school's deal sent to Paystack as its split (after a change). */
+  z.object({ intent: z.literal("sync-split"), schoolId: IdSchema }),
   z.object({
     intent: z.literal("revoke-role"),
     email: EmailSchema,

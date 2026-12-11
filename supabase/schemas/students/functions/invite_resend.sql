@@ -51,6 +51,10 @@ begin
   if v_link.status <> 'pending' then
     raise exception 'not_pending' using errcode = 'P0001';
   end if;
+  -- An invite asks them to pay: not while the school takes no payments.
+  if not private.school_takes_payments(v_link.school_id) then
+    raise exception 'payments_not_ready' using errcode = 'P0001';
+  end if;
   perform private.invite_resend(v_link.last_sent_at, v_link.sent_count);
   update public.school_student_links
      set expires_at = now() + private.invite_lifetime(),

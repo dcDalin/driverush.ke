@@ -147,6 +147,9 @@ begin
      or v_link.school_enrolled_at is not null then
     raise exception 'not_self_joined' using errcode = 'P0001';
   end if;
+  if not private.school_takes_payments(v_link.school_id) then
+    raise exception 'payments_not_ready' using errcode = 'P0001';
+  end if;
   update public.school_student_links
      set school_enrolled_at = now(), school_enrolled_by = auth.uid()
    where id = p_link_id;

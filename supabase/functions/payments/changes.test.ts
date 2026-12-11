@@ -13,6 +13,7 @@ import {
   requestBank,
   reviewBank,
   setBank,
+  syncSplit,
   type StartedCheckout,
 } from "./changes.ts";
 
@@ -53,6 +54,13 @@ function fakes(
     refundPaystack?: "refuse";
     bankCode?: string | null;
     fetched?: "refuse";
+    /** What paystack_splits_due answers (none by default). */
+    splitsDue?: Array<{
+      school_id: string;
+      subaccount_code: string;
+      percent: number;
+    }>;
+    splitSet?: "refuse";
   } = {},
 ) {
   const calls: string[] = [];
@@ -60,6 +68,7 @@ function fakes(
   const failed: Array<{ reference: string; raw: unknown }> = [];
   const switchedOff: string[] = [];
   const made: Array<Record<string, unknown>> = [];
+  const splits: string[] = [];
   const answer = <T>(value: T | Refused): Promise<T> =>
     value instanceof Refused ? Promise.reject(value) : Promise.resolve(value);
   const deps: ChangeDeps = {
@@ -97,10 +106,17 @@ function fakes(
           account_name: null,
           is_verified: false,
           active: true,
+          percentage_charge: 40,
         });
       },
       deactivate: (code) => {
         switchedOff.push(code);
+        return Promise.resolve();
+      },
+      setSplit: (code, percent) => {
+        calls.push(`paystack.setSplit ${code} ${percent}`);
+        if (over.splitSet === "refuse")
+          return Promise.reject(new PaystackError("Subaccount not found", 404));
         return Promise.resolve();
       },
       refund: (reference) => {
@@ -150,6 +166,15 @@ function fakes(
           name: "Wanjiku Owner",
           phone: "+254700000000",
         }),
+      dealPercent: () => Promise.resolve(40),
+      splitsDue: (schoolId) => {
+        calls.push(`splitsDue ${schoolId}`);
+        return Promise.resolve(over.splitsDue ?? []);
+      },
+      recordSplit: (due) => {
+        splits.push(`${due.subaccount_code} ${due.percent}`);
+        return Promise.resolve(true);
+      },
       subaccountOf: () =>
         Promise.resolve(
           over.subaccount === undefined ? "ACCT_school" : over.subaccount,
@@ -172,7 +197,7 @@ function fakes(
     },
     log: () => {},
   };
-  return { deps, calls, initialized, failed, switchedOff, made };
+  return { deps, calls, initialized, failed, switchedOff, made, splits };
 }
 
 const OWN: CheckoutRequest = {
@@ -371,6 +396,11 @@ Deno.test("bank set: su only, before Paystack", async () => {
     ok: true,
   });
   assertEquals(su.switchedOff, ["ACCT_old"]);
+  assertEquals(su.calls, [
+    "paystack.createSubaccount",
+    "setSchoolPayments",
+    `splitsDue ${SCHOOL}`,
+  ]);
 });
 
 Deno.test(
@@ -454,6 +484,7 @@ Deno.test(
         contactEmail: "owner@heltz.test",
         contactName: "Wanjiku Owner",
         contactPhone: "+254700000000",
+        percent: 40,
         metadata: {
           school_id: SCHOOL,
           sent_by: "owner-1",
@@ -477,6 +508,7 @@ Deno.test(
         accountName: null,
         isVerified: false,
         active: true,
+        splitPercent: 40,
       },
     );
     assertEquals(calls, ["paystack.fetchSubaccount ACCT_pending"]);
@@ -553,4 +585,74 @@ Deno.test("a bank's label: its name and the account's last four", () => {
     "Equity Bank ••6789",
   );
   assertEquals(bankLabel([], "99", "0123456789"), "Bank ••6789");
+});
+
+const DUE = [{ school_id: SCHOOL, subaccount_code: "ACCT_live", percent: 35 }];
+
+Deno.test(
+  "bank review: an approved bank gets the deal's split, a turned-down one nothing",
+  async () => {
+    const approved = fakes({ splitsDue: DUE });
+    assertEquals(
+      await reviewBank(
+        { schoolId: SCHOOL, approve: true, note: null },
+        approved.deps,
+      ),
+      { ok: true },
+    );
+    assertEquals(approved.calls, [
+      "reviewBank",
+      `splitsDue ${SCHOOL}`,
+      "paystack.setSplit ACCT_live 35",
+    ]);
+    assertEquals(approved.splits, ["ACCT_live 35"]);
+    const declined = fakes({ splitsDue: DUE });
+    await reviewBank(
+      { schoolId: SCHOOL, approve: false, note: "Wrong name" },
+      declined.deps,
+    );
+    assertEquals(declined.calls, ["reviewBank"]);
+  },
+);
+
+Deno.test(
+  "bank review: Paystack refusing the split still approves (the daily job retries)",
+  async () => {
+    const { deps, splits } = fakes({ splitsDue: DUE, splitSet: "refuse" });
+    assertEquals(
+      await reviewBank({ schoolId: SCHOOL, approve: true, note: null }, deps),
+      { ok: true },
+    );
+    assertEquals(splits, []);
+  },
+);
+
+Deno.test("split sync: staff only; Paystack's refusal said back", async () => {
+  const owner = fakes({ splitsDue: DUE });
+  assertEquals(await syncSplit(OWNER, { schoolId: SCHOOL }, owner.deps), {
+    ok: false,
+    refusal: { message: "forbidden", code: "42501" },
+  });
+  assertEquals(owner.calls, []);
+  const staff = fakes({ splitsDue: DUE });
+  assertEquals(await syncSplit(ADMIN, { schoolId: SCHOOL }, staff.deps), {
+    ok: true,
+  });
+  assertEquals(staff.splits, ["ACCT_live 35"]);
+  const down = fakes({ splitsDue: DUE, splitSet: "refuse" });
+  assertEquals(await syncSplit(SU, { schoolId: SCHOOL }, down.deps), {
+    ok: false,
+    refusal: { message: "paystack" },
+  });
+});
+
+Deno.test("split sync: a demo code is recorded without Paystack", async () => {
+  const { deps, calls, splits } = fakes({
+    splitsDue: [
+      { school_id: SCHOOL, subaccount_code: "ACCT_demo_heltz", percent: 40 },
+    ],
+  });
+  assertEquals(await syncSplit(SU, { schoolId: SCHOOL }, deps), { ok: true });
+  assertEquals(calls, [`splitsDue ${SCHOOL}`]);
+  assertEquals(splits, ["ACCT_demo_heltz 40"]);
 });

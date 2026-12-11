@@ -15,7 +15,10 @@
 import { Link } from "react-router";
 
 import { kes } from "~/components/account/pass-offers";
-import { PaystackBankBadge } from "~/components/console/paystack-bank-state";
+import {
+  PaystackBankBadge,
+  PaystackSplit,
+} from "~/components/console/paystack-bank-state";
 import { DealFacts, DealHistory } from "~/components/school/deal";
 import { StreamedEarnings } from "~/components/school/pass-panel";
 import {
@@ -121,6 +124,15 @@ export function SchoolPaymentsBlock({
                 <dt className="text-ink-3">At Paystack</dt>
                 <dd className="m-0">
                   <PaystackBankBadge schoolId={schoolId} which="live" />
+                </dd>
+                <dt className="text-ink-3">Split at Paystack</dt>
+                <dd className="m-0">
+                  <PaystackSplit
+                    schoolId={schoolId}
+                    dealPercent={
+                      payments.driverush_percent ?? DEAL_PERCENT_DEFAULT
+                    }
+                  />
                 </dd>
               </>
             ) : null}

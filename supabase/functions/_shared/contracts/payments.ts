@@ -35,6 +35,8 @@ export const DailyResult = z.object({
   problems: z.number().int().nonnegative(),
   /** Paystack's Kenyan banks the bank forms now list (0: not refreshed). */
   banks: z.number().int().nonnegative(),
+  /** Schools' splits set on Paystack to their deal (a deal that started). */
+  splits: z.number().int().nonnegative(),
 });
 export type DailyResult = z.infer<typeof DailyResult>;
 
@@ -149,6 +151,11 @@ export const BankStatusResult = z.discriminatedUnion("ok", [
     accountName: z.string().nullable(),
     isVerified: z.boolean(),
     active: z.boolean(),
+    /**
+     * The split Paystack holds on the subaccount (its percentage_charge:
+     * DriveRush's percentage), null when Paystack did not say.
+     */
+    splitPercent: z.number().min(0).max(100).nullable(),
   }),
   z.object({ ok: z.literal(false), refusal: ChangeRefusal }),
 ]);
@@ -173,6 +180,13 @@ export const BankReview = z
   })
   .strict();
 export type BankReview = z.infer<typeof BankReview>;
+
+/**
+ * /split-sync (DriveRush staff): set the school's deal as the split on its
+ * live Paystack subaccount, if Paystack holds another (after a deal change).
+ */
+export const SplitSyncRequest = z.object({ schoolId: Id }).strict();
+export type SplitSyncRequest = z.infer<typeof SplitSyncRequest>;
 
 /** /refund (DriveRush su): a settled payment of DriveRush's own pass. */
 export const RefundRequest = z.object({ paymentId: Id }).strict();

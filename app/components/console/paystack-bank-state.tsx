@@ -3,7 +3,9 @@
  * warn, never block). Paystack cannot check a Kenyan account number, and it
  * holds a new subaccount's first payout until someone presses Verify on its
  * dashboard (no API can), so the console shows Paystack's side next to the
- * school's: `badge` in the bank card, `check` in the approve modal. Read
+ * school's: `badge` in the bank card, `check` in the approve modal, and
+ * `split` (owner, 2026-12-11): the split Paystack holds against the
+ * school's deal, with a button to send the deal when they differ. Read
  * from `/api/school-bank-status` as it opens; Paystack not answering is a
  * quiet note, never an error.
  */
@@ -14,6 +16,7 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Skeleton } from "~/components/ui/skeleton";
 import type { SchoolBankStatus } from "~/database/billing/paystack-changes";
+import { useInlineAction } from "~/lib/forms/use-inline-action";
 import type { BankStatusAnswer } from "~/routes/api/school-bank-status";
 
 /** Where a subaccount is verified (Paystack's dashboard, signed in). */
@@ -50,6 +53,46 @@ export function PaystackBankBadge({
     <span className="flex flex-wrap items-center gap-2">
       <Badge variant="amber">not verified at Paystack yet</Badge>
       <VerifyLink />
+    </span>
+  );
+}
+
+/**
+ * The split on the school's live subaccount (Paystack's percentage_charge)
+ * against its deal today. Each payment carries the exact cut whatever this
+ * says; it is what Paystack's own records and emails show.
+ */
+export function PaystackSplit({
+  schoolId,
+  dealPercent,
+}: {
+  schoolId: string;
+  dealPercent: number;
+}) {
+  const answer = useBankStatus(schoolId, "live");
+  const { busy, submit } = useInlineAction(`split:${schoolId}`);
+  if (!answer) return <Skeleton className="h-6 w-44 rounded-full" />;
+  if (!answer.ok) {
+    return <span className="text-[13px] text-ink-3">{answer.message}</span>;
+  }
+  const held = answer.status.splitPercent;
+  if (held === dealPercent) {
+    return <Badge variant="green">{held}%, the deal</Badge>;
+  }
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <Badge variant="amber">
+        {held === null ? "not set" : `${held}%`}, the deal is {dealPercent}%
+      </Badge>
+      <Button
+        type="button"
+        size="sm"
+        variant="paper"
+        isLoading={busy}
+        onClick={() => submit({ intent: "sync-split", schoolId })}
+      >
+        Send the deal to Paystack
+      </Button>
     </span>
   );
 }

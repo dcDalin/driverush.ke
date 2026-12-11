@@ -330,6 +330,9 @@ begin
            pending_subaccount_code = null, pending_bank_label = null,
            pending_account_name = null, requested_at = null,
            reviewed_by = auth.uid(), reviewed_at = now(), review_note = null,
+           -- The new subaccount's split is the payments function's to set
+           -- and record (paystack_splits_due), right after this.
+           split_percent = null, split_set_at = null,
            updated_by = auth.uid()
      where school_id = p_school_id;
     perform private.audit(p_school_id, 'bank_reviewed',
@@ -418,6 +421,12 @@ begin
                             else ps.account_name end,
         reviewed_by = coalesce(excluded.reviewed_by, ps.reviewed_by),
         reviewed_at = coalesce(excluded.reviewed_at, ps.reviewed_at),
+        -- A new subaccount: its split is set and recorded by the payments
+        -- function right after (paystack_splits_due).
+        split_percent = case when v_new is not null and v_new is distinct from ps.paystack_subaccount_code
+                             then null else ps.split_percent end,
+        split_set_at = case when v_new is not null and v_new is distinct from ps.paystack_subaccount_code
+                            then null else ps.split_set_at end,
         is_active = excluded.is_active,
         updated_by = excluded.updated_by;
   return case when v_new is not null and v_old is distinct from v_new then v_old end;

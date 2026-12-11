@@ -142,7 +142,11 @@ export default function SchoolStudents({ loaderData }: Route.ComponentProps) {
     return `?${next.toString()}`;
   })();
   // Every member works in every branch (owner, 2026-11-30).
-  const canAdd = d.branches.some((b) => b.is_active);
+  const hasBranch = d.branches.some((b) => b.is_active);
+  // No students before the school takes payments (owner, 2026-12-11): a
+  // bank DriveRush approved, with the deal's split on Paystack.
+  const takesPayments = Boolean(d.passInfo?.ready);
+  const canAdd = hasBranch && takesPayments;
   const branchNames = new Map(d.branches.map((b) => [b.id, b.name]));
   const csv = `${schoolPath(d.school.id, "students.csv")}${search}`;
   return (
@@ -174,9 +178,22 @@ export default function SchoolStudents({ loaderData }: Route.ComponentProps) {
           ) : null
         }
       />
-      {canAdd ? null : (
+      {canAdd ? null : !hasBranch ? (
         <p className="m-0 text-[14px] text-ink-3">
           Add a branch first, then add students to it.
+        </p>
+      ) : (
+        <p className="m-0 flex flex-wrap items-center gap-x-2 text-[14px] text-ink-3">
+          You can add students once DriveRush has approved your bank.
+          {d.canManage ? (
+            <Button asChild variant="link" size="sm" className="h-auto p-0">
+              <Link to={schoolPath(d.school.id, "passes")}>
+                {d.passInfo?.pending_bank_label
+                  ? "Sent: DriveRush is checking it"
+                  : "Send your bank"}
+              </Link>
+            </Button>
+          ) : null}
         </p>
       )}
       <Tabs value={tab} onValueChange={setTab}>

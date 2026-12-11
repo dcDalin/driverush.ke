@@ -13,6 +13,9 @@ select plan(14);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
+-- Both schools take payments, so they may add students (owner, 2026-12-11).
+select tests.make_paying(pg_temp.w('school_a')::uuid);
+select tests.make_paying(pg_temp.w('school_b')::uuid);
 
 -- Whether this person may read a message on this topic (the policy, as them).
 create function pg_temp.hears(p_user text, p_topic text) returns text

@@ -14,6 +14,9 @@ select plan(38);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
+-- Both schools take payments, so they may add students (owner, 2026-12-11).
+select tests.make_paying(pg_temp.w('school_a')::uuid);
+select tests.make_paying(pg_temp.w('school_b')::uuid);
 create function pg_temp.last() returns public.school_audit_events language sql as $$
   select * from public.school_audit_events order by occurred_at desc, id desc limit 1 $$;
 create function pg_temp.count() returns integer language sql as $$
@@ -82,8 +85,9 @@ select tests.run_as(pg_temp.w('admin_a1'), format($$select public.school_add_stu
 select is((pg_temp.last()).detail ? 'bulk', false, 'a student added alone afterwards is not in the batch');
 
 -- ── Payments: joined from an invite, on their own, renewed ─────────────
-insert into public.school_payment_settings (school_id, code, price_kes, paystack_subaccount_code, bank_label)
-values (pg_temp.w('school_a')::uuid, 'AUDA', 700, 'ACCT_aud_a', 'Equity ••4321');
+update public.school_payment_settings
+   set code = 'AUDA', price_kes = 700, paystack_subaccount_code = 'ACCT_aud_a', bank_label = 'Equity ••4321'
+ where school_id = pg_temp.w('school_a')::uuid;
 select tests.make_ready(pg_temp.w('school_a')::uuid);
 create function pg_temp.pay_as(p_user text, p_code text, p_branch text, p_link text default null) returns void language plpgsql as $$
 declare v_ref text;

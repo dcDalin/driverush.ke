@@ -19,8 +19,10 @@
  *   POST /payments/bank-review  staff decide on an owner's bank (BankReview).
  *   POST /payments/bank-status  staff read what Paystack holds for a
  *                               school's bank (BankStatusRequest).
+ *   POST /payments/split-sync   staff bring a school's split on Paystack
+ *                               to its deal (SplitSyncRequest).
  *   POST /payments/refund       su refunds a payment (RefundRequest).
- *                           These six run as the session that called them
+ *                           These seven run as the session that called them
  *                           (changes.ts) and answer CheckoutResult,
  *                           BankStatusResult or ChangeResult: done, or the
  *                           refusal to say.
@@ -45,6 +47,7 @@ import {
   type JobsResult,
   type Refusal,
   RefundRequest,
+  SplitSyncRequest,
 } from "../_shared/contracts/payments.ts";
 import { sameBytes } from "../_shared/email-token.ts";
 import type { Caller } from "./changes.ts";
@@ -56,6 +59,7 @@ export type ChangeRoutes = {
   setBank: (request: BankSet) => Promise<ChangeResult>;
   reviewBank: (request: BankReview) => Promise<ChangeResult>;
   bankStatus: (request: BankStatusRequest) => Promise<BankStatusResult>;
+  syncSplit: (request: SplitSyncRequest) => Promise<ChangeResult>;
   refund: (request: RefundRequest) => Promise<ChangeResult>;
 };
 
@@ -96,6 +100,10 @@ const CHANGES = {
   "bank-status": (routes: ChangeRoutes, body: unknown) => {
     const parsed = BankStatusRequest.safeParse(body);
     return parsed.success ? routes.bankStatus(parsed.data) : null;
+  },
+  "split-sync": (routes: ChangeRoutes, body: unknown) => {
+    const parsed = SplitSyncRequest.safeParse(body);
+    return parsed.success ? routes.syncSplit(parsed.data) : null;
   },
   refund: (routes: ChangeRoutes, body: unknown) => {
     const parsed = RefundRequest.safeParse(body);

@@ -76,6 +76,8 @@ const REASONS: Record<string, string> = {
   resend_limit:
     "It has been sent 5 times. Withdraw it, then add them again if you still need to.",
   already_linked: "That student has already joined your school.",
+  payments_not_ready:
+    "You can add students once DriveRush has approved your bank. Send it on the Passes page.",
   too_many_emails: "At most 200 at a time.",
   no_emails: "Paste at least one email.",
   // The ledger (ledger/functions).

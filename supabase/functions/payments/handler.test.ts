@@ -48,8 +48,10 @@ function fakes() {
           accountName: null,
           isVerified: false,
           active: true,
+          splitPercent: 40,
         });
       },
+      syncSplit: (body) => record(token, "split-sync", body),
       refund: (body) => record(token, "refund", body),
     }),
     webhook: (raw) => {
@@ -77,7 +79,14 @@ function fakes() {
               waiting: 0,
               problems: 0,
             }
-          : { task: "daily", imported: 0, known: 0, problems: 0, banks: 0 },
+          : {
+              task: "daily",
+              imported: 0,
+              known: 0,
+              problems: 0,
+              banks: 0,
+              splits: 0,
+            },
       );
     },
   };
@@ -251,6 +260,7 @@ Deno.test("changes: each runs as the session that asked", async () => {
     ["bank-request", BANK],
     ["bank-set", { ...BANK, code: "HELTZ" }],
     ["bank-review", { schoolId: SCHOOL, approve: true, note: null }],
+    ["split-sync", { schoolId: SCHOOL }],
     ["refund", { paymentId: SCHOOL }],
   ] as const) {
     const res = await handle(change(route, body, "jwt"), deps);
@@ -264,6 +274,7 @@ Deno.test("changes: each runs as the session that asked", async () => {
       "jwt bank-request",
       "jwt bank-set",
       "jwt bank-review",
+      "jwt split-sync",
       "jwt refund",
     ],
   );
@@ -294,6 +305,7 @@ Deno.test("changes: a body that is not the route's is a 400", async () => {
     ["bank-request", { ...BANK, accountNumber: "12ab" }],
     ["bank-set", BANK],
     ["bank-review", { schoolId: SCHOOL, approve: "yes", note: null }],
+    ["split-sync", { schoolId: "not-a-school" }],
     ["refund", { paymentId: "1; drop" }],
     ["refund", { paymentId: SCHOOL, extra: 1 }],
   ] as const) {

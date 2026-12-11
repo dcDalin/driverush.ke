@@ -15,6 +15,9 @@ select plan(27);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
+-- Both schools take payments, so they may add students (owner, 2026-12-11).
+select tests.make_paying(pg_temp.w('school_a')::uuid);
+select tests.make_paying(pg_temp.w('school_b')::uuid);
 create function pg_temp.mail(p_to text) returns setof public.outbound_emails language sql as $$
   select * from public.outbound_emails where to_email = p_to::extensions.citext order by created_at, id $$;
 -- The kinds an address was sent, in alphabetical order (one transaction:

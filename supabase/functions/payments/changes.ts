@@ -22,6 +22,7 @@ import type {
   CheckoutRequest,
   CheckoutResult,
   RefundRequest,
+  SplitSyncRequest,
 } from "../_shared/contracts/payments.ts";
 import type { Json } from "../_shared/database.types.ts";
 import type {
@@ -31,6 +32,7 @@ import type {
   SubaccountState,
 } from "../_shared/paystack/client.ts";
 import { PaystackError } from "../_shared/paystack/client.ts";
+import { type SplitDeps, syncSplits } from "./split.ts";
 
 /** A database refusal, thrown by a dep: said back to the site as is. */
 export class Refused extends Error {
@@ -81,6 +83,8 @@ export type ChangeDeps = {
     fetchSubaccount: (code: string) => Promise<SubaccountState>;
     deactivate: (code: string) => Promise<unknown>;
     refund: (reference: string) => Promise<unknown>;
+    /** The subaccount's split: DriveRush's percentage (the deal). */
+    setSplit: SplitDeps["setSplit"];
   };
   /** As the caller (RLS and the functions' checks). Refusals throw `Refused`. */
   asCaller: {
@@ -107,6 +111,10 @@ export type ChangeDeps = {
     banks: () => Promise<KenyanBank[]>;
     /** The school's name and its owner's contact, for Paystack's dashboard. */
     schoolContact: (schoolId: string) => Promise<SchoolContact>;
+    /** The school's deal today (`school_deal_percent`), a new subaccount's split. */
+    dealPercent: (schoolId: string) => Promise<number>;
+    splitsDue: SplitDeps["splitsDue"];
+    recordSplit: SplitDeps["recordSplit"];
     subaccountOf: (schoolId: string) => Promise<string | null>;
     shareOf: (reference: string) => Promise<number>;
     recordCheckoutUrl: (reference: string, url: string) => Promise<void>;
@@ -177,6 +185,23 @@ async function switchOff(deps: ChangeDeps, code: string | null | undefined) {
       `[payments] could not switch off ${code}: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
+}
+
+/**
+ * The school's live subaccount brought to its deal's split, once a bank
+ * goes live or the deal changed. The change itself is done either way:
+ * a split Paystack refused is logged, and the daily job tries again.
+ */
+function splitInStep(deps: ChangeDeps, schoolId: string) {
+  return syncSplits(
+    {
+      setSplit: deps.paystack.setSplit,
+      splitsDue: deps.service.splitsDue,
+      recordSplit: deps.service.recordSplit,
+      log: deps.log,
+    },
+    schoolId,
+  );
 }
 
 /** Runs a change; a database refusal comes back as the answer. */
@@ -280,7 +305,10 @@ async function subaccountFor(
   if (!banks.some((b) => b.code === bank.bankCode)) {
     return { ok: false, refusal: { message: "unknown_bank" } };
   }
-  const contact = await deps.service.schoolContact(bank.schoolId);
+  const [contact, percent] = await Promise.all([
+    deps.service.schoolContact(bank.schoolId),
+    deps.service.dealPercent(bank.schoolId),
+  ]);
   try {
     const made = await deps.paystack.createSubaccount({
       businessName: contact.schoolName,
@@ -290,6 +318,7 @@ async function subaccountFor(
       contactEmail: contact.email,
       contactName: contact.name,
       contactPhone: contact.phone,
+      percent,
       metadata: {
         school_id: bank.schoolId,
         sent_by: caller.userId,
@@ -370,18 +399,42 @@ export function setBank(
       throw error;
     }
     await switchOff(deps, replaced);
+    await splitInStep(deps, request.schoolId);
     return done();
   });
 }
 
-/** Staff approve or turn down the owner's bank; the one let go is switched off. */
+/**
+ * Staff approve or turn down the owner's bank; the one let go is switched
+ * off, and an approved one is brought to the school's deal.
+ */
 export function reviewBank(
   request: BankReview,
   deps: ChangeDeps,
 ): Promise<ChangeResult> {
   return refusalsAnswered(async () => {
     await switchOff(deps, await deps.asCaller.reviewBank(request));
+    if (request.approve) await splitInStep(deps, request.schoolId);
     return done();
+  });
+}
+
+/**
+ * Staff, after a deal change (or to try again): the school's split on
+ * Paystack brought to its deal. A deal that starts later is set by the
+ * daily job on its first day. Paystack refusing is said back.
+ */
+export function syncSplit(
+  caller: Caller,
+  request: SplitSyncRequest,
+  deps: ChangeDeps,
+): Promise<ChangeResult> {
+  return refusalsAnswered(async () => {
+    if (!isStaff(caller)) {
+      return refused({ message: "forbidden", code: "42501" });
+    }
+    const tally = await splitInStep(deps, request.schoolId);
+    return tally.failed > 0 ? refused({ message: "paystack" }) : done();
   });
 }
 
@@ -392,6 +445,7 @@ const DEMO_STATE: Omit<BankStatusResult & { ok: true }, "ok"> = {
   accountName: null,
   isVerified: false,
   active: true,
+  splitPercent: null,
 };
 
 /**
@@ -426,6 +480,7 @@ export function bankStatus(
         accountName: state.account_name?.trim() || null,
         isVerified: state.is_verified === true,
         active: state.active !== false,
+        splitPercent: state.percentage_charge ?? null,
       };
     } catch (error) {
       return refused(paystackRefusal(error));
