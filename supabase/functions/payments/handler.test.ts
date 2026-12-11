@@ -78,6 +78,7 @@ function fakes() {
               failed: 0,
               waiting: 0,
               problems: 0,
+              subaccounts: { checked: 0, fixed: 0, failed: 0, found: 0 },
             }
           : {
               task: "daily",
@@ -85,7 +86,6 @@ function fakes() {
               known: 0,
               problems: 0,
               banks: 0,
-              splits: 0,
             },
       );
     },

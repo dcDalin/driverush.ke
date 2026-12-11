@@ -9,12 +9,26 @@ import { z } from "zod";
 
 // ── /jobs (pg_cron, with the jobs secret) ─────────────────────────────
 
-/** reconcile: pending payments due a check; daily: Paystack's payouts. */
+/**
+ * reconcile: pending payments due a check, then the subaccounts' sweep;
+ * daily: Paystack's payouts; paystack: the schools the database marked for
+ * Paystack (a change it shows: a deal, a bank, a name, the owner's contact).
+ */
 export const JobsRequest = z.discriminatedUnion("task", [
   z.object({ task: z.literal("reconcile") }).strict(),
   z.object({ task: z.literal("daily") }).strict(),
+  z.object({ task: z.literal("paystack") }).strict(),
 ]);
 export type JobsRequest = z.infer<typeof JobsRequest>;
+
+/** The schools' subaccounts put in step with the database (paystack-sync.ts). */
+export const SubaccountTally = z.object({
+  checked: z.number().int().nonnegative(),
+  fixed: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+  found: z.number().int().nonnegative(),
+});
+export type SubaccountTally = z.infer<typeof SubaccountTally>;
 
 export const ReconcileResult = z.object({
   task: z.literal("reconcile"),
@@ -23,6 +37,7 @@ export const ReconcileResult = z.object({
   failed: z.number().int().nonnegative(),
   waiting: z.number().int().nonnegative(),
   problems: z.number().int().nonnegative(),
+  subaccounts: SubaccountTally,
 });
 export type ReconcileResult = z.infer<typeof ReconcileResult>;
 
@@ -35,14 +50,20 @@ export const DailyResult = z.object({
   problems: z.number().int().nonnegative(),
   /** Paystack's Kenyan banks the bank forms now list (0: not refreshed). */
   banks: z.number().int().nonnegative(),
-  /** Schools' splits set on Paystack to their deal (a deal that started). */
-  splits: z.number().int().nonnegative(),
 });
 export type DailyResult = z.infer<typeof DailyResult>;
+
+export const PaystackSyncResult = SubaccountTally.extend({
+  task: z.literal("paystack"),
+  /** Schools that were marked. */
+  schools: z.number().int().nonnegative(),
+});
+export type PaystackSyncResult = z.infer<typeof PaystackSyncResult>;
 
 export const JobsResult = z.discriminatedUnion("task", [
   ReconcileResult,
   DailyResult,
+  PaystackSyncResult,
 ]);
 export type JobsResult = z.infer<typeof JobsResult>;
 
@@ -182,8 +203,8 @@ export const BankReview = z
 export type BankReview = z.infer<typeof BankReview>;
 
 /**
- * /split-sync (DriveRush staff): set the school's deal as the split on its
- * live Paystack subaccount, if Paystack holds another (after a deal change).
+ * /split-sync (DriveRush staff): bring every subaccount of the school in
+ * step on Paystack (split, on or off, details), as paystack-sync.ts does.
  */
 export const SplitSyncRequest = z.object({ schoolId: Id }).strict();
 export type SplitSyncRequest = z.infer<typeof SplitSyncRequest>;

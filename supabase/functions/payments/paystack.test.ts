@@ -7,7 +7,10 @@ import {
   PAYSTACK_API,
   paystackBase,
   refundProcessed,
-  setSubaccountSplit,
+  listSubaccounts,
+  metadataFor,
+  schoolIdOf,
+  updateSubaccount,
   verifySignature,
   verifyTransaction,
 } from "../_shared/paystack/client.ts";
@@ -159,8 +162,25 @@ Deno.test(
   },
 );
 
+const HELTZ = "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b";
+const details = {
+  businessName: "Heltz Driving School",
+  description: "DriveRush school pass payouts",
+  contactEmail: "owner@heltz.test",
+  contactName: null,
+  contactPhone: "+254700000000",
+  percent: 35,
+  active: true,
+  metadata: {
+    schoolId: HELTZ,
+    school: "Heltz Driving School",
+    schoolCode: "HELTZ",
+    role: "pending",
+  },
+};
+
 Deno.test(
-  "subaccount: the school's name, its contact and our ids go to Paystack",
+  "subaccount: the school's name, its contact, the deal and our ids go to Paystack",
   async () => {
     const { sent, config } = answering({
       status: true,
@@ -173,41 +193,109 @@ Deno.test(
       },
     });
     await createSubaccount(config, {
-      businessName: "Heltz Driving School",
       bankCode: "68",
       accountNumber: "0123456789",
-      description: "DriveRush school pass payouts",
-      contactEmail: "owner@heltz.test",
-      contactName: null,
-      contactPhone: "+254700000000",
-      metadata: { school_id: "s1" },
-      percent: 35,
+      details,
     });
     assertEquals(sent, [
       {
         business_name: "Heltz Driving School",
-        settlement_bank: "68",
-        account_number: "0123456789",
-        percentage_charge: 35,
         description: "DriveRush school pass payouts",
+        percentage_charge: 35,
         primary_contact_email: "owner@heltz.test",
         primary_contact_phone: "+254700000000",
-        metadata: '{"school_id":"s1"}',
+        metadata: metadataFor(details.metadata),
+        settlement_bank: "68",
+        account_number: "0123456789",
       },
     ]);
   },
 );
 
-Deno.test("subaccount: the split set to the school's deal", async () => {
-  const { sent, asked, config } = answering({
-    status: true,
-    message: "Subaccount updated",
-    data: {},
-  });
-  await setSubaccountSplit(config, "ACCT_x", 25);
-  assertEquals(asked, ["http://127.0.0.1:1/subaccount/ACCT_x"]);
-  assertEquals(sent, [{ percentage_charge: 25 }]);
-});
+Deno.test(
+  "subaccount: metadata Paystack's dashboard shows, and our id back",
+  () => {
+    const meta = metadataFor(details.metadata);
+    const parsed = JSON.parse(meta) as {
+      school_id: string;
+      custom_fields: { variable_name: string; value: string }[];
+    };
+    assertEquals(parsed.school_id, HELTZ);
+    assertEquals(
+      parsed.custom_fields.map((f) => f.variable_name),
+      ["school", "school_id", "school_code", "driverush_role"],
+    );
+    assertEquals(schoolIdOf(meta), HELTZ);
+    assertEquals(schoolIdOf(JSON.parse(meta)), HELTZ);
+    // Only our id in custom_fields (someone edited the top on the dashboard).
+    assertEquals(
+      schoolIdOf({
+        custom_fields: [{ variable_name: "school_id", value: HELTZ }],
+      }),
+      HELTZ,
+    );
+    // Not ours: never touched.
+    assertEquals(schoolIdOf(null), null);
+    assertEquals(schoolIdOf("not json"), null);
+    assertEquals(schoolIdOf({ school_id: "s1" }), null);
+    assertEquals(schoolIdOf({ shop: "Gonasi" }), null);
+  },
+);
+
+Deno.test(
+  "subaccount: an update sends everything, never the bank",
+  async () => {
+    const { sent, asked, config } = answering({
+      status: true,
+      message: "Subaccount updated",
+      data: { subaccount_code: "ACCT_x", percentage_charge: 35, active: false },
+    });
+    const state = await updateSubaccount(config, "ACCT_x", {
+      ...details,
+      active: false,
+    });
+    assertEquals(asked, ["http://127.0.0.1:1/subaccount/ACCT_x"]);
+    assertEquals(sent, [
+      {
+        business_name: "Heltz Driving School",
+        description: "DriveRush school pass payouts",
+        percentage_charge: 35,
+        primary_contact_email: "owner@heltz.test",
+        primary_contact_phone: "+254700000000",
+        metadata: metadataFor(details.metadata),
+        active: false,
+      },
+    ]);
+    assertEquals([state.percentage_charge, state.active], [35, false]);
+  },
+);
+
+Deno.test(
+  "subaccount: the list, a page at a time, active as 1 or 0",
+  async () => {
+    const page = (n: number, from: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        subaccount_code: `ACCT_${from + i}`,
+        active: 1,
+        percentage_charge: 40,
+      }));
+    const { asked, config } = answering(
+      { status: true, message: "ok", data: page(100, 0) },
+      {
+        status: true,
+        message: "ok",
+        data: [{ ...page(1, 100)[0], active: 0 }],
+      },
+    );
+    const all = await listSubaccounts(config);
+    assertEquals(all.length, 101);
+    assertEquals([all[0]?.active, all[100]?.active], [true, false]);
+    assertEquals(asked, [
+      "http://127.0.0.1:1/subaccount?perPage=100&page=1",
+      "http://127.0.0.1:1/subaccount?perPage=100&page=2",
+    ]);
+  },
+);
 
 Deno.test("subaccount: what Paystack holds, verified or not", async () => {
   const { asked, config } = answering({

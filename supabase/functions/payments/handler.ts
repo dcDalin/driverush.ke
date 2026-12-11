@@ -19,8 +19,8 @@
  *   POST /payments/bank-review  staff decide on an owner's bank (BankReview).
  *   POST /payments/bank-status  staff read what Paystack holds for a
  *                               school's bank (BankStatusRequest).
- *   POST /payments/split-sync   staff bring a school's split on Paystack
- *                               to its deal (SplitSyncRequest).
+ *   POST /payments/split-sync   staff bring every subaccount of a school
+ *                               in step on Paystack (SplitSyncRequest).
  *   POST /payments/refund       su refunds a payment (RefundRequest).
  *                           These seven run as the session that called them
  *                           (changes.ts) and answer CheckoutResult,

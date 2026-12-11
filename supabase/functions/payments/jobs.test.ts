@@ -100,10 +100,19 @@ function deps(over: Partial<JobDeps> & { fetchFn: typeof fetch }): JobDeps & {
       banks.push(list);
       return Promise.resolve(Array.isArray(list) ? list.length : 0);
     },
-    splits: {
-      setSplit: () => Promise.resolve(),
-      splitsDue: () => Promise.resolve([]),
-      recordSplit: () => Promise.resolve(true),
+    sync: {
+      paystack: {
+        fetch: () => Promise.reject(new Error("not asked")),
+        update: () => Promise.reject(new Error("not asked")),
+        list: () => Promise.resolve([]),
+      },
+      db: {
+        expected: () => Promise.resolve([]),
+        record: () => Promise.resolve(),
+        adopt: () => Promise.resolve(false),
+        requested: () => Promise.resolve([]),
+        done: () => Promise.resolve(),
+      },
     },
     now: () => Date.parse("2026-12-09T03:00:00Z"),
     log: (line) => lines.push(line),
@@ -142,6 +151,7 @@ Deno.test(
       failed: 1,
       waiting: 2,
       problems: 0,
+      subaccounts: { checked: 0, fixed: 0, failed: 0, found: 0 },
     });
     assertEquals(d.settled, ["dr_paid"]);
     assertEquals(d.failed, ["dr_gone"]);
@@ -230,7 +240,6 @@ Deno.test(
       known: 0,
       problems: 0,
       banks: 2,
-      splits: 0,
     });
     const paid = d.recorded[0];
     assertEquals(paid?.paystackId, "11");
@@ -271,7 +280,6 @@ Deno.test(
       known: 1,
       problems: 0,
       banks: 2,
-      splits: 0,
     });
     assertEquals(d.recorded, []);
     assertEquals(asked.filter((a) => a.includes("/transactions")).length, 0);
@@ -339,40 +347,3 @@ Deno.test("Nairobi's date, a number of days back", () => {
     "2026-12-02",
   );
 });
-
-Deno.test(
-  "daily: each school's split brought to its deal; a refusal is a problem",
-  async () => {
-    const { fetchFn } = paystack({}, { none: [] });
-    const set: string[] = [];
-    const recorded: string[] = [];
-    const d = deps({
-      fetchFn,
-      splits: {
-        setSplit: (code, percent) => {
-          if (code === "ACCT_bad")
-            return Promise.reject(new Error("Subaccount not found"));
-          set.push(`${code} ${percent}`);
-          return Promise.resolve();
-        },
-        splitsDue: (schoolId) => {
-          assertEquals(schoolId, null, "every school's");
-          return Promise.resolve([
-            { school_id: "s1", subaccount_code: "ACCT_one", percent: 30 },
-            { school_id: "s2", subaccount_code: "ACCT_bad", percent: 40 },
-            { school_id: "s3", subaccount_code: "ACCT_demo_x", percent: 40 },
-          ]);
-        },
-        recordSplit: (due) => {
-          recorded.push(due.subaccount_code);
-          return Promise.resolve(true);
-        },
-      },
-    });
-    const result = await importPayouts(d);
-    assertEquals(result.splits, 2);
-    assertEquals(result.problems, 1);
-    assertEquals(set, ["ACCT_one 30"], "a demo code never reaches Paystack");
-    assertEquals(recorded, ["ACCT_one", "ACCT_demo_x"]);
-  },
-);

@@ -109,8 +109,9 @@ export function DealNotice(props: DealNoticeProps) {
           color: EMAIL.ink2,
         }}
       >
-        The agreement is attached as a PDF. It is also on your dashboard, where
-        you can say you have read it.
+        The agreement is attached as a PDF. It is also on your dashboard: open
+        it there and accept it. Until you do, you cannot add or take new
+        students.
       </Text>
       <Button
         href={props.href}
@@ -126,7 +127,7 @@ export function DealNotice(props: DealNoticeProps) {
           padding: "13px 22px",
         }}
       >
-        Read your agreement
+        Open and accept it
       </Button>
       <Text
         style={{

@@ -28,11 +28,16 @@ import type { Json } from "../_shared/database.types.ts";
 import type {
   InitializeInput,
   KenyanBank,
-  SubaccountInput,
+  SubaccountDetails,
   SubaccountState,
 } from "../_shared/paystack/client.ts";
 import { PaystackError } from "../_shared/paystack/client.ts";
-import { type SplitDeps, syncSplits } from "./split.ts";
+import {
+  detailsOf,
+  isMadeUp,
+  type SyncDeps,
+  syncSchool,
+} from "./paystack-sync.ts";
 
 /** A database refusal, thrown by a dep: said back to the site as is. */
 export class Refused extends Error {
@@ -63,11 +68,14 @@ export type StartedCheckout = {
   checkout_url: string | null;
 };
 
-export type SchoolContact = {
-  schoolName: string;
-  email: string | null;
-  name: string | null;
-  phone: string | null;
+/** `paystack_school_details`: what Paystack's dashboard shows of a school. */
+export type SchoolDetails = {
+  business_name: string;
+  contact_email: string | null;
+  contact_name: string | null;
+  contact_phone: string | null;
+  school_code: string | null;
+  percent: number;
 };
 
 export type ChangeDeps = {
@@ -77,20 +85,20 @@ export type ChangeDeps = {
     initialize: (
       input: InitializeInput,
     ) => Promise<{ authorization_url: string }>;
-    createSubaccount: (
-      input: SubaccountInput,
-    ) => Promise<{ subaccount_code: string }>;
+    createSubaccount: (input: {
+      bankCode: string;
+      accountNumber: string;
+      details: SubaccountDetails;
+    }) => Promise<{ subaccount_code: string }>;
     fetchSubaccount: (code: string) => Promise<SubaccountState>;
-    deactivate: (code: string) => Promise<unknown>;
     refund: (reference: string) => Promise<unknown>;
-    /** The subaccount's split: DriveRush's percentage (the deal). */
-    setSplit: SplitDeps["setSplit"];
   };
+  /** The school's subaccounts put in step (paystack-sync.ts), service role. */
+  sync: Omit<SyncDeps, "log" | "now">;
   /** As the caller (RLS and the functions' checks). Refusals throw `Refused`. */
   asCaller: {
     startCheckout: (input: CheckoutRequest) => Promise<StartedCheckout>;
     schoolRole: (schoolId: string) => Promise<string | null>;
-    bankWaiting: (schoolId: string) => Promise<boolean>;
     setSchoolPayments: (input: {
       schoolId: string;
       code: string;
@@ -109,12 +117,15 @@ export type ChangeDeps = {
   /** With the service role: what no client may do. */
   service: {
     banks: () => Promise<KenyanBank[]>;
-    /** The school's name and its owner's contact, for Paystack's dashboard. */
-    schoolContact: (schoolId: string) => Promise<SchoolContact>;
-    /** The school's deal today (`school_deal_percent`), a new subaccount's split. */
-    dealPercent: (schoolId: string) => Promise<number>;
-    splitsDue: SplitDeps["splitsDue"];
-    recordSplit: SplitDeps["recordSplit"];
+    /** What a new subaccount is made with (`paystack_school_details`). */
+    schoolDetails: (schoolId: string) => Promise<SchoolDetails>;
+    /** `record_school_subaccount`: every subaccount made is kept at once. */
+    recordSubaccount: (input: {
+      schoolId: string;
+      code: string;
+      source: "bank-request" | "bank-set";
+      by: string;
+    }) => Promise<void>;
     subaccountOf: (schoolId: string) => Promise<string | null>;
     shareOf: (reference: string) => Promise<number>;
     recordCheckoutUrl: (reference: string, url: string) => Promise<void>;
@@ -175,31 +186,15 @@ export function bankLabel(
   return `${name} ••${account.slice(-4)}`;
 }
 
-/** Switches an old subaccount off on Paystack; best effort, logged. */
-async function switchOff(deps: ChangeDeps, code: string | null | undefined) {
-  if (!code || code.startsWith("ACCT_demo_")) return;
-  try {
-    await deps.paystack.deactivate(code);
-  } catch (error) {
-    deps.log(
-      `[payments] could not switch off ${code}: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
-}
-
 /**
- * The school's live subaccount brought to its deal's split, once a bank
- * goes live or the deal changed. The change itself is done either way:
- * a split Paystack refused is logged, and the daily job tries again.
+ * The school's subaccounts put as the database now says (the deal's split,
+ * the replaced one switched off, the details): after each bank change, and
+ * for staff on demand. The change itself is done either way: one Paystack
+ * refused is logged and recorded, and the quarter-hour sweep tries again.
  */
-function splitInStep(deps: ChangeDeps, schoolId: string) {
-  return syncSplits(
-    {
-      setSplit: deps.paystack.setSplit,
-      splitsDue: deps.service.splitsDue,
-      recordSplit: deps.service.recordSplit,
-      log: deps.log,
-    },
+function inStep(deps: ChangeDeps, schoolId: string) {
+  return syncSchool(
+    { ...deps.sync, now: () => Date.now(), log: deps.log },
     schoolId,
   );
 }
@@ -289,8 +284,11 @@ export function checkout(
 /**
  * A new subaccount for the bank, or a refusal: a bank not on Paystack's
  * list (the picker offers only those) is refused before Paystack is asked.
- * Paystack's dashboard shows it under the school's name, with its owner's
- * contact and our ids, for whoever verifies it there.
+ * Made with everything DriveRush says it is (the school's name, its
+ * owner's contact, the deal's split, our ids for whoever verifies it on
+ * Paystack's dashboard) and recorded at once, so even one whose change the
+ * database then refuses is known and switched off. Never a bank edited in
+ * place: each bank is its own subaccount, checked before it goes live.
  */
 async function subaccountFor(
   bank: { schoolId: string; bankCode: string; accountNumber: string },
@@ -305,40 +303,48 @@ async function subaccountFor(
   if (!banks.some((b) => b.code === bank.bankCode)) {
     return { ok: false, refusal: { message: "unknown_bank" } };
   }
-  const [contact, percent] = await Promise.all([
-    deps.service.schoolContact(bank.schoolId),
-    deps.service.dealPercent(bank.schoolId),
-  ]);
+  const school = await deps.service.schoolDetails(bank.schoolId);
+  const details = detailsOf({
+    school_id: bank.schoolId,
+    role: source === "bank-set" ? "live" : "pending",
+    want_active: true,
+    ...school,
+  });
+  let made: { subaccount_code: string };
   try {
-    const made = await deps.paystack.createSubaccount({
-      businessName: contact.schoolName,
+    made = await deps.paystack.createSubaccount({
       bankCode: bank.bankCode,
       accountNumber: bank.accountNumber,
-      description: "DriveRush school pass payouts",
-      contactEmail: contact.email,
-      contactName: contact.name,
-      contactPhone: contact.phone,
-      percent,
-      metadata: {
-        school_id: bank.schoolId,
-        sent_by: caller.userId,
-        source,
-      },
+      details,
     });
-    return {
-      ok: true,
-      code: made.subaccount_code,
-      label: bankLabel(banks, bank.bankCode, bank.accountNumber),
-    };
   } catch (error) {
     return { ok: false, refusal: paystackRefusal(error) };
   }
+  try {
+    await deps.service.recordSubaccount({
+      schoolId: bank.schoolId,
+      code: made.subaccount_code,
+      source,
+      by: caller.userId,
+    });
+  } catch (error) {
+    // The sweep finds it by the school's id in its metadata and records it.
+    deps.log(
+      `[payments] ${made.subaccount_code} not recorded: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  return {
+    ok: true,
+    code: made.subaccount_code,
+    label: bankLabel(banks, bank.bankCode, bank.accountNumber),
+  };
 }
 
 /**
- * The owner sends their bank for DriveRush's check. The owner gate and the
- * one-waiting-bank rule come first, so Paystack makes a subaccount only for
- * a request the database will take (it checks both again).
+ * The owner sends their bank for DriveRush's check, or another in place of
+ * one still waiting (owner, 2026-12-11: a waiting bank is replaced). The
+ * owner gate comes first, so Paystack makes a subaccount only for a request
+ * the database will take (it checks again, with its daily limit).
  */
 export function requestBank(
   caller: Caller,
@@ -349,25 +355,20 @@ export function requestBank(
     if ((await deps.asCaller.schoolRole(request.schoolId)) !== "owner") {
       return refused({ message: "forbidden", code: "42501" });
     }
-    if (await deps.asCaller.bankWaiting(request.schoolId)) {
-      return refused({ message: "bank_waiting" });
-    }
     const made = await subaccountFor(request, "bank-request", caller, deps);
     if (!made.ok) return refused(made.refusal);
-    let replaced: string | null;
     try {
-      replaced = await deps.service.requestBank({
+      await deps.service.requestBank({
         schoolId: request.schoolId,
         actorId: caller.userId,
         subaccountCode: made.code,
         bankLabel: made.label,
         accountName: request.accountName,
       });
-    } catch (error) {
-      await switchOff(deps, made.code);
-      throw error;
+    } finally {
+      // Taken: the one it replaced switched off. Refused: this one.
+      await inStep(deps, request.schoolId);
     }
-    await switchOff(deps, replaced);
     return done();
   });
 }
@@ -385,21 +386,17 @@ export function setBank(
     if (!isSu(caller)) return refused({ message: "forbidden", code: "42501" });
     const made = await subaccountFor(request, "bank-set", caller, deps);
     if (!made.ok) return refused(made.refusal);
-    let replaced: string | null;
     try {
-      replaced = await deps.asCaller.setSchoolPayments({
+      await deps.asCaller.setSchoolPayments({
         schoolId: request.schoolId,
         code: request.code,
         subaccountCode: made.code,
         bankLabel: made.label,
         accountName: request.accountName,
       });
-    } catch (error) {
-      await switchOff(deps, made.code);
-      throw error;
+    } finally {
+      await inStep(deps, request.schoolId);
     }
-    await switchOff(deps, replaced);
-    await splitInStep(deps, request.schoolId);
     return done();
   });
 }
@@ -413,16 +410,17 @@ export function reviewBank(
   deps: ChangeDeps,
 ): Promise<ChangeResult> {
   return refusalsAnswered(async () => {
-    await switchOff(deps, await deps.asCaller.reviewBank(request));
-    if (request.approve) await splitInStep(deps, request.schoolId);
+    await deps.asCaller.reviewBank(request);
+    await inStep(deps, request.schoolId);
     return done();
   });
 }
 
 /**
- * Staff, after a deal change (or to try again): the school's split on
- * Paystack brought to its deal. A deal that starts later is set by the
- * daily job on its first day. Paystack refusing is said back.
+ * Staff, to see it done now (or try again): the school's subaccounts on
+ * Paystack put as the database says. A deal change needs no call (the
+ * database wakes the function itself); a deal that starts later is put in
+ * by the quarter-hour sweep on its first day. Paystack refusing is said back.
  */
 export function syncSplit(
   caller: Caller,
@@ -433,7 +431,7 @@ export function syncSplit(
     if (!isStaff(caller)) {
       return refused({ message: "forbidden", code: "42501" });
     }
-    const tally = await splitInStep(deps, request.schoolId);
+    const tally = await inStep(deps, request.schoolId);
     return tally.failed > 0 ? refused({ message: "paystack" }) : done();
   });
 }
@@ -467,8 +465,7 @@ export function bankStatus(
       request.which,
     );
     if (!code) return refused({ message: "not_found" });
-    if (code.startsWith("ACCT_demo_"))
-      return { ok: true as const, ...DEMO_STATE };
+    if (isMadeUp(code)) return { ok: true as const, ...DEMO_STATE };
     try {
       const state = await deps.paystack.fetchSubaccount(code);
       return {

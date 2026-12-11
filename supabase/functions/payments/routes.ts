@@ -18,13 +18,13 @@ import { confirmPayment } from "../_shared/payments/confirm.ts";
 import {
   createRefund,
   createSubaccount,
-  deactivateSubaccount,
   fetchSubaccount,
   initializeTransaction,
+  listSubaccounts,
   paystackBase,
   type PaystackConfig,
   refundProcessed,
-  setSubaccountSplit,
+  updateSubaccount,
   verifyTransaction,
 } from "../_shared/paystack/client.ts";
 import {
@@ -41,9 +41,14 @@ import {
   syncSplit,
 } from "./changes.ts";
 import type { Deps } from "./handler.ts";
-import { importPayouts, type JobDeps, reconcile } from "./jobs.ts";
+import {
+  importPayouts,
+  type JobDeps,
+  reconcile,
+  syncPaystack,
+} from "./jobs.ts";
+import type { SyncDeps } from "./paystack-sync.ts";
 import { confirmMine, type MyPayment } from "./return-page.ts";
-import type { SplitDeps } from "./split.ts";
 import { paystackWebhook } from "./webhook.ts";
 
 type Db = SupabaseClient<Database>;
@@ -88,31 +93,68 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
     ...(wiring.fetch ? { fetch: wiring.fetch } : {}),
   };
 
-  // The schools' splits on Paystack (split.ts), with the service role.
-  const splits: Omit<SplitDeps, "log"> = {
-    setSplit: (code, percent) => setSubaccountSplit(paystack, code, percent),
-    splitsDue: async (schoolId) => {
-      const { data, error } = await db.rpc(
-        "paystack_splits_due",
-        schoolId ? { p_school_id: schoolId } : {},
-      );
-      if (error) throw new Error(`paystack_splits_due: ${error.message}`);
-      return data ?? [];
+  // The schools' subaccounts on Paystack (paystack-sync.ts), with the
+  // service role.
+  const sync: Omit<SyncDeps, "log" | "now"> = {
+    paystack: {
+      fetch: (code) => fetchSubaccount(paystack, code),
+      update: (code, details) => updateSubaccount(paystack, code, details),
+      list: () => listSubaccounts(paystack),
     },
-    recordSplit: async (due) => {
-      const { data, error } = await db.rpc("record_paystack_split", {
-        p_school_id: due.school_id,
-        p_subaccount_code: due.subaccount_code,
-        p_percent: due.percent,
-      });
-      if (error) throw new Error(`record_paystack_split: ${error.message}`);
-      return data === true;
+    db: {
+      expected: async (schoolId) => {
+        const { data, error } = await db.rpc(
+          "paystack_expected",
+          schoolId ? { p_school_id: schoolId } : {},
+        );
+        if (error) throw new Error(`paystack_expected: ${error.message}`);
+        return data ?? [];
+      },
+      record: async (state) => {
+        const { error } = await db.rpc("record_paystack_state", {
+          p_code: state.code,
+          ...(state.percent === null ? {} : { p_percent: state.percent }),
+          ...(state.active === null ? {} : { p_active: state.active }),
+          ...(state.verified === null ? {} : { p_verified: state.verified }),
+          ...(state.appliedHash === null
+            ? {}
+            : { p_applied_hash: state.appliedHash }),
+          p_fixed: state.fixed,
+          ...(state.error === null ? {} : { p_error: state.error }),
+        });
+        if (error) throw new Error(`record_paystack_state: ${error.message}`);
+      },
+      adopt: async (schoolId, code) => {
+        const { data, error } = await db.rpc("record_school_subaccount", {
+          p_school_id: schoolId,
+          p_code: code,
+          p_source: "found",
+        });
+        if (error) {
+          throw new Error(`record_school_subaccount: ${error.message}`);
+        }
+        return data === true;
+      },
+      requested: async () => {
+        const { data, error } = await db.rpc("paystack_sync_requested");
+        if (error) {
+          throw new Error(`paystack_sync_requested: ${error.message}`);
+        }
+        return data ?? [];
+      },
+      done: async (schoolId, requestedAt) => {
+        const { error } = await db.rpc("paystack_sync_done", {
+          p_school_id: schoolId,
+          p_requested_at: requestedAt,
+        });
+        if (error) throw new Error(`paystack_sync_done: ${error.message}`);
+      },
     },
   };
 
   const jobDeps: JobDeps = {
     paystack,
-    splits,
+    sync,
     claimChecks: async (limit) => {
       const { data, error } = await db.rpc("claim_payment_checks", {
         p_limit: limit,
@@ -217,10 +259,9 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
         initialize: (input) => initializeTransaction(paystack, input),
         createSubaccount: (input) => createSubaccount(paystack, input),
         fetchSubaccount: (code) => fetchSubaccount(paystack, code),
-        deactivate: (code) => deactivateSubaccount(paystack, code),
         refund: (reference) => createRefund(paystack, reference),
-        setSplit: splits.setSplit,
       },
+      sync,
       asCaller: {
         startCheckout: async (input) => {
           const rows = orRefused(
@@ -249,20 +290,6 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
               .maybeSingle(),
           );
           return row?.role ?? null;
-        },
-        bankWaiting: async (schoolId) => {
-          const row = orRefused(
-            await them
-              .from("school_payment_settings")
-              .select("pending_subaccount_code, requested_at")
-              .eq("school_id", schoolId)
-              .maybeSingle(),
-          );
-          return Boolean(
-            row?.pending_subaccount_code &&
-            row.requested_at &&
-            Date.parse(row.requested_at) > Date.now() - 60 * 60 * 1000,
-          );
         },
         setSchoolPayments: async (input) =>
           orRefused(
@@ -310,51 +337,29 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
           if (error) throw new Error(`paystack_banks: ${error.message}`);
           return data ?? [];
         },
-        schoolContact: async (schoolId) => {
-          const [school, profile, owner] = await Promise.all([
-            db.from("schools").select("name").eq("id", schoolId).single(),
-            db
-              .from("school_profiles")
-              .select("phone, email")
-              .eq("school_id", schoolId)
-              .maybeSingle(),
-            db
-              .from("school_members")
-              .select("user_id")
-              .eq("school_id", schoolId)
-              .eq("role", "owner")
-              .order("created_at")
-              .limit(1)
-              .maybeSingle(),
-          ]);
-          if (school.error) throw new Error(`schools: ${school.error.message}`);
-          const person = owner.data
-            ? await db
-                .from("profiles")
-                .select("full_name, email")
-                .eq("id", owner.data.user_id)
-                .maybeSingle()
-            : null;
-          return {
-            schoolName: school.data.name,
-            email: person?.data?.email ?? profile.data?.email ?? null,
-            name: person?.data?.full_name ?? null,
-            phone: profile.data?.phone?.replace(/\s/g, "") ?? null,
-          };
-        },
-        dealPercent: async (schoolId) => {
-          const { data, error } = await db.rpc("school_deal_percent", {
+        schoolDetails: async (schoolId) => {
+          const { data, error } = await db.rpc("paystack_school_details", {
             p_school_id: schoolId,
           });
-          if (error || typeof data !== "number") {
+          const row = data?.[0];
+          if (error || !row) {
             throw new Error(
-              `school_deal_percent: ${error?.message ?? "no answer"}`,
+              `paystack_school_details: ${error?.message ?? "no school"}`,
             );
           }
-          return data;
+          return row;
         },
-        splitsDue: splits.splitsDue,
-        recordSplit: splits.recordSplit,
+        recordSubaccount: async (input) => {
+          const { error } = await db.rpc("record_school_subaccount", {
+            p_school_id: input.schoolId,
+            p_code: input.code,
+            p_source: input.source,
+            p_by: input.by,
+          });
+          if (error) {
+            throw new Error(`record_school_subaccount: ${error.message}`);
+          }
+        },
         subaccountOf: async (schoolId) => {
           const { data, error } = await db
             .from("school_payment_settings")
@@ -417,7 +422,9 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
       const result =
         job.task === "reconcile"
           ? await reconcile(jobDeps)
-          : await importPayouts(jobDeps);
+          : job.task === "paystack"
+            ? await syncPaystack(jobDeps)
+            : await importPayouts(jobDeps);
       console.log(JSON.stringify(result));
       return result;
     },

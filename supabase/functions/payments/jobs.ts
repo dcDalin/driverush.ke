@@ -14,14 +14,19 @@
  *              recorded as paid is not asked about again. Then
  *              Paystack's Kenyan banks, for the bank forms (one call a day
  *              keeps public.paystack_banks current; no page asks Paystack).
- *              Last, each school's split on Paystack is brought in step
- *              with its deal (a deal that started today; split.ts).
+ *   paystack   the schools the database marked (a change Paystack shows),
+ *              each one's subaccounts put in step (paystack-sync.ts).
+ *
+ * reconcile ends with the subaccounts' sweep: Paystack's whole list against
+ * the database (a deal that starts today, an edit made on Paystack's
+ * dashboard, a mark a woken run missed).
  *
  * Plain functions of their dependencies, so `deno test` runs them with a
  * fake Paystack and fake database calls.
  */
 import type {
   DailyResult,
+  PaystackSyncResult,
   ReconcileResult,
 } from "../_shared/contracts/payments.ts";
 import type { Json } from "../_shared/database.types.ts";
@@ -38,7 +43,7 @@ import {
   verifyTransaction,
 } from "../_shared/paystack/client.ts";
 import { toJson } from "./json.ts";
-import { type SplitDeps, syncSplits } from "./split.ts";
+import { sweep, type SyncDeps, syncMarked } from "./paystack-sync.ts";
 
 /** How many payments one run checks (the rest wait for the next quarter hour). */
 export const RECONCILE_BATCH = 25;
@@ -71,8 +76,8 @@ export type JobDeps = {
   recordSettlement: (record: SettlementRecord) => Promise<string | null>;
   /** `replace_paystack_banks`: how many banks the forms now list. */
   replaceBanks: (banks: Json) => Promise<number>;
-  /** The schools' splits on Paystack (a deal that started today). */
-  splits: Omit<SplitDeps, "log">;
+  /** The schools' subaccounts on Paystack (paystack-sync.ts). */
+  sync: Omit<SyncDeps, "log" | "now">;
   now: () => number;
   log: (line: string) => void;
 };
@@ -86,6 +91,7 @@ export async function reconcile(deps: JobDeps): Promise<ReconcileResult> {
     failed: 0,
     waiting: 0,
     problems: 0,
+    subaccounts: { checked: 0, fixed: 0, failed: 0, found: 0 },
   };
   for (const reference of references) {
     tally.checked += 1;
@@ -108,7 +114,25 @@ export async function reconcile(deps: JobDeps): Promise<ReconcileResult> {
       deps.log(`[reconcile] ${reference}: ${messageOf(error)}`);
     }
   }
+  try {
+    tally.subaccounts = await sweep(syncDeps(deps));
+  } catch (error) {
+    tally.problems += 1;
+    deps.log(`[paystack-sync] sweep: ${messageOf(error)}`);
+  }
   return tally;
+}
+
+const syncDeps = (deps: JobDeps): SyncDeps => ({
+  ...deps.sync,
+  now: deps.now,
+  log: deps.log,
+});
+
+/** Task `paystack`: the schools the database marked, put in step now. */
+export async function syncPaystack(deps: JobDeps): Promise<PaystackSyncResult> {
+  const tally = await syncMarked(syncDeps(deps));
+  return { task: "paystack", ...tally };
 }
 
 /** Nairobi's date `days` before now, YYYY-MM-DD. */
@@ -130,7 +154,6 @@ export async function importPayouts(deps: JobDeps): Promise<DailyResult> {
     known: 0,
     problems: 0,
     banks: 0,
-    splits: 0,
   };
   for (const subaccount of accounts) {
     let payouts: PaystackSettlement[];
@@ -185,16 +208,6 @@ export async function importPayouts(deps: JobDeps): Promise<DailyResult> {
   } catch (error) {
     result.problems += 1;
     deps.log(`[banks] ${messageOf(error)}`);
-  }
-  // A deal that starts today (or a split Paystack refused before): every
-  // school's split brought in step with its deal.
-  try {
-    const splits = await syncSplits({ ...deps.splits, log: deps.log }, null);
-    result.splits = splits.set;
-    result.problems += splits.failed;
-  } catch (error) {
-    result.problems += 1;
-    deps.log(`[split] ${messageOf(error)}`);
   }
   return result;
 }

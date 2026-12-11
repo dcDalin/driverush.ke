@@ -317,7 +317,22 @@ export const KINDS: readonly KindDef[] = [
     description: "DriveRush set what it keeps of each pass.",
     title: (p) => `DriveRush keeps ${p.percent ?? 0}% of each pass`,
     body: (p) =>
-      `From ${day(p.starts)} to ${day(p.ends)}. Read your agreement.`,
+      `From ${day(p.starts)} to ${day(p.ends)}. Accept it to keep adding students.`,
+  },
+  {
+    // Owner, 2026-12-11: until the owner accepts the deal in force, the
+    // school takes no new students. Three days after the notice, and seven.
+    key: "deal_to_accept",
+    audience: "school",
+    category: "Money",
+    inApp: true,
+    email: true,
+    roles: ["owner"],
+    label: "A deal to accept",
+    description: "DriveRush's new agreement, still waiting for you.",
+    title: () => "Accept your agreement with DriveRush",
+    body: (p) =>
+      `DriveRush keeps ${p.percent ?? 0}% of each pass from ${day(p.starts)}. Until you accept it, you cannot add or take new students.`,
   },
   {
     key: "deal_ending",
@@ -556,6 +571,18 @@ export const KINDS: readonly KindDef[] = [
     description: "A school sent its bank.",
     title: (p) => `${p.school ?? "A school"} sent a bank to check`,
     body: () => "Open Payments in the console.",
+  },
+  {
+    key: "deal_not_accepted_staff",
+    audience: "staff",
+    category: "Console",
+    inApp: true,
+    email: true,
+    label: "A deal not accepted",
+    description: "A school's owner has not accepted its deal for a week.",
+    title: (p) => `${p.school ?? "A school"} has not accepted its deal`,
+    body: (p) =>
+      `A week on, ${p.percent ?? 0}% is not accepted, so it takes no new students. Call the owner.`,
   },
   {
     key: "deal_ending_staff",

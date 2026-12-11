@@ -253,85 +253,189 @@ export async function listKenyanBanks(
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-const subaccountData = z.object({
-  subaccount_code: z.string(),
-  business_name: z.string(),
-  account_number: z.string(),
-  settlement_bank: z.string(),
-});
-
-/** Who Paystack's dashboard shows for a school's subaccount. */
-export type SubaccountInput = {
-  /** The school's name (never the account holder's). */
-  businessName: string;
-  bankCode: string;
-  accountNumber: string;
-  description: string;
-  contactEmail?: string | null;
-  contactName?: string | null;
-  contactPhone?: string | null;
-  /** Ours, for finding the school again (`school_id`, who sent it). */
-  metadata: Record<string, string>;
-  /** The school's deal: DriveRush's percentage, Paystack's percentage_charge. */
-  percent: number;
+/**
+ * What DriveRush keeps in a subaccount's metadata: our ids at the top (how
+ * the sweep knows a subaccount is ours) and the same as `custom_fields`,
+ * which Paystack's dashboard shows to whoever verifies it there.
+ */
+export type SubaccountMetadata = {
+  schoolId: string;
+  school: string;
+  /** The school's pass code, for finding it in the console. */
+  schoolCode: string | null;
+  /** live, pending (waiting for DriveRush's check) or retired. */
+  role: string;
 };
 
+const ROLE_SAID: Record<string, string> = {
+  live: "Live bank",
+  pending: "Waiting for DriveRush's check",
+  retired: "Replaced, switched off",
+};
+
+/** Paystack's metadata for a school's subaccount (a JSON string). */
+export function metadataFor(meta: SubaccountMetadata): string {
+  return JSON.stringify({
+    school_id: meta.schoolId,
+    custom_fields: [
+      { display_name: "School", variable_name: "school", value: meta.school },
+      {
+        display_name: "DriveRush school id",
+        variable_name: "school_id",
+        value: meta.schoolId,
+      },
+      {
+        display_name: "Pass code",
+        variable_name: "school_code",
+        value: meta.schoolCode ?? "",
+      },
+      {
+        display_name: "DriveRush",
+        variable_name: "driverush_role",
+        value: ROLE_SAID[meta.role] ?? meta.role,
+      },
+    ],
+  });
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
- * A school's subaccount, with the school's deal as its `percentage_charge`
- * (owner, 2026-12-11: Paystack's records and emails say the agreed split;
- * `setSubaccountSplit` keeps it in step when the deal changes). Every
- * school pass still sends DriveRush's cut as an exact `transaction_charge`,
- * which overrides it: rounded down to the shilling, with the self-enrolment
- * fee on the same charge. The school's name and its owner's contact make it
- * readable on Paystack's dashboard, where someone verifies it before its
- * first payout.
+ * The DriveRush school a subaccount's metadata names, or null: an object
+ * or a JSON string, our id at the top or in `custom_fields`. Anything else
+ * is not ours (the Paystack business was another's first), and is never
+ * touched.
+ */
+export function schoolIdOf(metadata: unknown): string | null {
+  let value = metadata;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  const top = record["school_id"];
+  if (typeof top === "string" && UUID.test(top)) return top.toLowerCase();
+  const fields = record["custom_fields"];
+  if (Array.isArray(fields)) {
+    for (const field of fields) {
+      if (
+        field &&
+        typeof field === "object" &&
+        (field as Record<string, unknown>)["variable_name"] === "school_id"
+      ) {
+        const found = (field as Record<string, unknown>)["value"];
+        if (typeof found === "string" && UUID.test(found)) {
+          return found.toLowerCase();
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Everything DriveRush says a school's subaccount is, besides its bank:
+ * sent whole on every update (Paystack's docs do not mark the name and the
+ * description optional there), so nothing is left as someone typed it on
+ * Paystack's dashboard.
+ */
+export type SubaccountDetails = {
+  /** The school's name (never the account holder's). */
+  businessName: string;
+  description: string;
+  contactEmail: string | null;
+  contactName: string | null;
+  contactPhone: string | null;
+  /** The school's deal: DriveRush's percentage, Paystack's percentage_charge. */
+  percent: number;
+  /** On (the school's live or waiting bank) or switched off. */
+  active: boolean;
+  metadata: SubaccountMetadata;
+};
+
+/** The details as Paystack's body: contact fields only when known. */
+function detailsBody(details: SubaccountDetails) {
+  return {
+    business_name: details.businessName,
+    description: details.description,
+    percentage_charge: details.percent,
+    ...(details.contactEmail
+      ? { primary_contact_email: details.contactEmail }
+      : {}),
+    ...(details.contactName
+      ? { primary_contact_name: details.contactName }
+      : {}),
+    ...(details.contactPhone
+      ? { primary_contact_phone: details.contactPhone }
+      : {}),
+    metadata: metadataFor(details.metadata),
+  };
+}
+
+/** A subaccount as Paystack answers it (fetch, list and update). */
+const subaccountState = z
+  .object({
+    subaccount_code: z.string(),
+    business_name: z.string().nullable().optional(),
+    description: z.string().nullable().optional(),
+    /** The bank's name (Paystack answers the name, not the code). */
+    settlement_bank: z.string().nullable().optional(),
+    account_number: z.string().nullable().optional(),
+    /** Kenya cannot resolve accounts, so this may be empty. */
+    account_name: z.string().nullable().optional(),
+    /** Fetch and update answer it; the list does not. */
+    is_verified: z.boolean().nullable().optional(),
+    /** The list answers 1 or 0, fetch and update true or false. */
+    active: z
+      .union([z.boolean(), z.number()])
+      .nullable()
+      .optional()
+      .transform((v) => (v === null || v === undefined ? v : Boolean(v))),
+    /** DriveRush's percentage of each payment, unless a charge overrides it. */
+    percentage_charge: z.number().nullable().optional(),
+    primary_contact_email: z.string().nullable().optional(),
+    primary_contact_name: z.string().nullable().optional(),
+    primary_contact_phone: z.string().nullable().optional(),
+    metadata: z.unknown().optional(),
+  })
+  .loose();
+export type SubaccountState = z.infer<typeof subaccountState>;
+
+/**
+ * A school's subaccount at its bank, made with everything DriveRush says it
+ * is (owner, 2026-12-11): the school's deal as its `percentage_charge`, so
+ * Paystack's records and emails say the agreed split; the school's name and
+ * its owner's contact; our ids in its metadata. Every school pass still
+ * sends DriveRush's cut as an exact `transaction_charge`, which overrides
+ * the percentage (rounded down to the shilling, the self-enrolment fee on
+ * the same charge).
  */
 export function createSubaccount(
   config: PaystackConfig,
-  input: SubaccountInput,
+  input: {
+    bankCode: string;
+    accountNumber: string;
+    details: SubaccountDetails;
+  },
 ) {
-  const contact = {
-    ...(input.contactEmail
-      ? { primary_contact_email: input.contactEmail }
-      : {}),
-    ...(input.contactName ? { primary_contact_name: input.contactName } : {}),
-    ...(input.contactPhone
-      ? { primary_contact_phone: input.contactPhone }
-      : {}),
-  };
-  return call(config, "/subaccount", subaccountData, {
+  return call(config, "/subaccount", subaccountState, {
     method: "POST",
     body: {
-      business_name: input.businessName,
+      ...detailsBody(input.details),
       settlement_bank: input.bankCode,
       account_number: input.accountNumber,
-      percentage_charge: input.percent,
-      description: input.description,
-      ...contact,
-      metadata: JSON.stringify(input.metadata),
     },
   });
 }
 
-const subaccountState = z.object({
-  subaccount_code: z.string(),
-  business_name: z.string(),
-  /** The bank's name (Paystack answers the name, not the code). */
-  settlement_bank: z.string().nullable().optional(),
-  account_number: z.string().nullable().optional(),
-  /** Kenya cannot resolve accounts, so this may be empty. */
-  account_name: z.string().nullable().optional(),
-  is_verified: z.boolean().nullable().optional(),
-  active: z.boolean().nullable().optional(),
-  /** DriveRush's percentage of each payment, unless a charge overrides it. */
-  percentage_charge: z.number().nullable().optional(),
-});
-export type SubaccountState = z.infer<typeof subaccountState>;
-
 /**
- * What Paystack holds for a subaccount: its bank, account and whether
- * someone has verified it on Paystack's dashboard (a new subaccount's
- * first payout waits for that, and no API can do it).
+ * What Paystack holds for a subaccount: its bank, account, split, contact,
+ * metadata and whether someone has verified it on Paystack's dashboard (a
+ * new subaccount's first payout waits for that, and no API can do it).
  */
 export function fetchSubaccount(
   config: PaystackConfig,
@@ -345,36 +449,54 @@ export function fetchSubaccount(
 }
 
 /**
- * Sets a school's split on its subaccount: the percentage of each payment
- * DriveRush keeps (the school's deal), what Paystack's records show.
+ * Puts a subaccount as DriveRush says it is: its details, split and whether
+ * it is on (Paystack has no delete: a replaced bank is switched off). Never
+ * its bank: a new bank is a new subaccount, checked before it goes live.
+ * Answers what Paystack now holds, for the caller to check.
  */
-export function setSubaccountSplit(
+export function updateSubaccount(
   config: PaystackConfig,
   subaccountCode: string,
-  percent: number,
+  details: SubaccountDetails,
 ) {
   return call(
     config,
     `/subaccount/${encodeURIComponent(subaccountCode)}`,
-    z.unknown(),
-    { method: "PUT", body: { percentage_charge: percent } },
+    subaccountState,
+    {
+      method: "PUT",
+      body: { ...detailsBody(details), active: details.active },
+    },
   );
 }
 
+/** How many subaccounts one page of the list asks for. */
+const SUBACCOUNT_PAGE = 100;
+/** A runaway guard: 2,000 subaccounts. */
+const MAX_SUBACCOUNT_PAGES = 20;
+
 /**
- * Switches a school's old subaccount off, so a replaced or turned-down bank
- * can never be paid by mistake. Paystack keeps it for its records.
+ * Every subaccount on the integration, a page at a time until a short one
+ * (Paystack's list: `perPage`, `page`).
  */
-export function deactivateSubaccount(
+export async function listSubaccounts(
   config: PaystackConfig,
-  subaccountCode: string,
-) {
-  return call(
-    config,
-    `/subaccount/${encodeURIComponent(subaccountCode)}`,
-    z.unknown(),
-    { method: "PUT", body: { active: false } },
-  );
+): Promise<SubaccountState[]> {
+  const all: SubaccountState[] = [];
+  for (let page = 1; page <= MAX_SUBACCOUNT_PAGES; page += 1) {
+    const query = new URLSearchParams({
+      perPage: String(SUBACCOUNT_PAGE),
+      page: String(page),
+    });
+    const batch = await call(
+      config,
+      `/subaccount?${query}`,
+      z.array(subaccountState),
+    );
+    all.push(...batch);
+    if (batch.length < SUBACCOUNT_PAGE) break;
+  }
+  return all;
 }
 
 function fromHex(hex: string): Uint8Array | null {
