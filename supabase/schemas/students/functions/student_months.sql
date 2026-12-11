@@ -89,10 +89,8 @@ begin
     raise exception 'too_many_emails' using errcode = 'P0001';
   end if;
   -- Said once for the whole list, not once an email (owner, 2026-12-11).
-  if not private.school_takes_payments(
-    (select b.school_id from public.school_branches as b where b.id = p_branch_id)) then
-    raise exception 'payments_not_ready' using errcode = 'P0001';
-  end if;
+  perform private.assert_school_takes_students(
+    (select b.school_id from public.school_branches as b where b.id = p_branch_id));
   -- One batch (owner, 2026-11-30): each link's source is 'bulk', and each
   -- student's audit row carries the batch, so a notification can stand for
   -- the whole class. Local to this transaction.

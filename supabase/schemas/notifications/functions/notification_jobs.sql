@@ -312,6 +312,38 @@ begin
     end if;
   end loop;
 
+  -- A deal the owner has not accepted (owner, 2026-12-11): until they do,
+  -- the school takes no new students. The school's newest deal only, once
+  -- it is three days old and again at seven (when DriveRush staff hear of
+  -- it too); counted from the notice (or from when it was set).
+  for v_row in
+    select d.id, d.school_id, d.driverush_percent, d.starts_on, sc.name as school_name,
+           p_now - coalesce(d.notified_at, d.created_at) as age
+      from public.school_deals as d
+      join public.schools as sc on sc.id = d.school_id and sc.status = 'active'
+     where d.acknowledged_at is null
+       and coalesce(d.notified_at, d.created_at) <= p_now - interval '3 days'
+       and not exists (select 1 from public.school_deals as later
+                        where later.school_id = d.school_id
+                          and later.created_at > d.created_at)
+  loop
+    select count(*)::integer + v_count into v_count
+      from private.notify_school_people(v_row.school_id, null, null, array['owner']::public.school_role[]) as p
+     where private.notify(p.user_id, 'deal_to_accept', v_row.school_id,
+             jsonb_build_object('school', v_row.school_name, 'percent', v_row.driverush_percent,
+                                'starts', v_row.starts_on),
+             '/school/' || v_row.school_id::text || '/agreement',
+             'deal-accept:' || v_row.id::text || case when v_row.age >= interval '7 days' then ':7' else ':3' end) is not null;
+    if v_row.age >= interval '7 days' then
+      select count(*)::integer + v_count into v_count
+        from private.staff_people() as st
+       where private.notify(st.user_id, 'deal_not_accepted_staff', v_row.school_id,
+               jsonb_build_object('school', v_row.school_name, 'percent', v_row.driverush_percent),
+               '/console/schools/' || v_row.school_id::text || '/payments',
+               'deal-accept:' || v_row.id::text) is not null;
+    end if;
+  end loop;
+
   -- A school's deal ending within 30 days (owner, 2026-12-03): its owner
   -- and DriveRush staff, once per deal, while it is the school's latest (a
   -- newer deal already set says nothing). Only deals ending in the window.

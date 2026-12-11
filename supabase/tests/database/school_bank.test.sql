@@ -11,7 +11,7 @@
 -- ===================================================
 begin;
 
-select plan(36);
+select plan(41);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -47,15 +47,10 @@ select is(tests.value_as(pg_temp.w('staff'), format('select string_agg(pending_b
   'Equity ••1111', 'staff see it in their list');
 
 select is(
-  tests.sqlstate_as('service', format($$select public.school_request_bank(%L, %L, 'ACCT_second', 'KCB ••2222', 'Test School A Ltd')$$,
-    pg_temp.w('school_a'), pg_temp.w('owner_a'))),
-  'P0001', 'asking again within the hour is refused (bank_waiting): each try is a Paystack subaccount');
-update public.school_payment_settings set requested_at = now() - interval '2 hours'
- where school_id = pg_temp.w('school_a')::uuid;
-select is(
   tests.run_as('service', format($$select public.school_request_bank(%L, %L, 'ACCT_second', 'KCB ••2222', 'Test School A Ltd')$$,
     pg_temp.w('school_a'), pg_temp.w('owner_a'))),
-  'ACCT_first', 'after the hour, asking again replaces the waiting request (for the server to switch it off)');
+  'ACCT_first', 'sending another at once replaces the waiting one (owner, 2026-12-11; it is switched off on Paystack)');
+select is((pg_temp.settings()).pending_subaccount_code, 'ACCT_second', 'the new one waits in its place');
 
 -- ── Staff approve ──────────────────────────────────────────────────────
 select is(tests.run_as(pg_temp.w('staff'), format('select coalesce(public.admin_review_bank(%L, true, null), ''none'')', pg_temp.w('school_a'))),
@@ -66,23 +61,24 @@ select is((pg_temp.settings()).pending_subaccount_code, null, 'and nothing waits
 select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format($$select public.school_add_student(%L, 'now@bank.test')$$, pg_temp.w('a1'))),
   'ok', 'with a bank approved, the school adds students');
 
--- ── The split on Paystack (owner, 2026-12-11) ──────────────────────────
-select is((pg_temp.settings()).split_percent, null, 'a bank just gone live: its split is not known yet');
-select is(tests.value_as('service', format('select percent::text from public.paystack_splits_due(%L)', pg_temp.w('school_a'))),
-  tests.value_as('service', format('select public.school_deal_percent(%L)::text', pg_temp.w('school_a'))),
-  'so it is due, at the school''s deal');
-select is(tests.value_as('service', format($$select public.record_paystack_split(%L, 'ACCT_first', 25)::text$$, pg_temp.w('school_a'))),
-  'false', 'a split for a subaccount that is not live is not recorded');
-select is(tests.run_as('service', format($$select public.record_paystack_split(%L, 'ACCT_second', private.deal_percent(%L))::text$$, pg_temp.w('school_a'), pg_temp.w('school_a'))),
-  'true', 'Paystack''s answer for the live one is');
-select is(tests.value_as('service', format('select count(*)::text from public.paystack_splits_due(%L)', pg_temp.w('school_a'))),
-  '0', 'and nothing is due');
+-- ── Its subaccounts, kept in step on Paystack (owner, 2026-12-11) ──────
+select is(tests.run_as('service', format($$select public.record_school_subaccount(%L, 'ACCT_second', 'bank-request')::text$$, pg_temp.w('school_a'))),
+  'true', 'each subaccount made is recorded');
+select is(tests.run_as('service', format($$select public.record_school_subaccount(%L, 'ACCT_second', 'found')::text$$, pg_temp.w('school_a'))),
+  'false', '...once');
+select tests.run_as('service', format($$select public.record_school_subaccount(%L, 'ACCT_first', 'bank-request')$$, pg_temp.w('school_a')));
+select is(tests.value_as('service', format($$select string_agg(code || ' ' || role || ' ' || want_active || ' ' || percent, ', ' order by code) from public.paystack_expected(%L)$$, pg_temp.w('school_a'))),
+  format('ACCT_first retired false %s, ACCT_second live true %s', private.deal_percent(pg_temp.w('school_a')::uuid), private.deal_percent(pg_temp.w('school_a')::uuid)),
+  'the live one on at the deal, the one it replaced off');
+update public.school_payment_settings set paystack_sync_requested_at = null where school_id = pg_temp.w('school_a')::uuid;
 select tests.run_as(pg_temp.w('staff'), format('select public.admin_set_school_deal(%L, 15)', pg_temp.w('school_a')));
-select is(tests.value_as('service', format('select percent::text from public.paystack_splits_due(%L)', pg_temp.w('school_a'))),
-  '15', 'a new deal makes it due again, at the new percentage');
-select is(tests.sqlstate_as(pg_temp.w('staff'), 'select count(*) from public.paystack_splits_due(null)'),
-  '42501', 'only the payments function asks');
-select is(tests.sqlstate_as(pg_temp.w('owner_a'), format($$select public.record_paystack_split(%L, 'ACCT_second', 0)$$, pg_temp.w('school_a'))),
+select isnt((pg_temp.settings()).paystack_sync_requested_at, null, 'a new deal marks the school for Paystack');
+select is(tests.run_as('service', $$select public.record_paystack_state('ACCT_second', 15, true, false, 'h', '{"split 40% to 15%"}')::text$$),
+  'true', 'Paystack''s answer is recorded');
+select is((select split_percent from public.school_subaccounts where code = 'ACCT_second'), 15, 'with the split it holds');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select count(*) from public.paystack_expected(%L)', pg_temp.w('school_a'))),
+  '42501', 'only the payments function asks what Paystack should hold');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), $$select public.record_paystack_state('ACCT_second', 0, true, true, null, '{}', null)$$),
   '42501', 'and only it records');
 select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.admin_review_bank(%L, true, null)', pg_temp.w('school_a'))),
   'P0001', 'there is nothing more to review (nothing_to_review)');
@@ -95,6 +91,22 @@ select is(tests.run_as(pg_temp.w('staff'), format($$select public.admin_review_b
   'ACCT_third', 'turning it down hands back the request to switch off');
 select is(tests.value_as(pg_temp.w('owner_a'), format('select review_note from public.school_pass_info(%L)', pg_temp.w('school_a'))),
   'The account name does not match.', 'the owner reads why');
+
+-- ── Withdrawn by the owner, and a day's limit ──────────────────────────
+select tests.run_as('service', format($$select public.school_request_bank(%L, %L, 'ACCT_fourth', 'Coop ••4444', null)$$,
+  pg_temp.w('school_a'), pg_temp.w('owner_a')));
+select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select public.school_withdraw_bank(%L)', pg_temp.w('school_a'))),
+  '42501', 'an admin cannot withdraw the bank');
+select tests.run_as(pg_temp.w('owner_a'), format('select public.school_withdraw_bank(%L)', pg_temp.w('school_a')));
+select is((pg_temp.settings()).pending_subaccount_code, null, 'the owner withdraws the one waiting');
+select is((pg_temp.settings()).paystack_subaccount_code, 'ACCT_second', '...and the live bank keeps being paid');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_withdraw_bank(%L)', pg_temp.w('school_a'))),
+  'P0001', 'with nothing waiting, nothing to withdraw (nothing_to_review)');
+select tests.run_as('service', format($$select public.school_request_bank(%L, %L, 'ACCT_fifth', 'Coop ••5555', null)$$,
+  pg_temp.w('school_a'), pg_temp.w('owner_a')));
+select is(tests.sqlstate_as('service', format($$select public.school_request_bank(%L, %L, 'ACCT_sixth', 'Coop ••6666', null)$$,
+  pg_temp.w('school_a'), pg_temp.w('owner_a'))),
+  'P0001', 'a sixth bank in a day is refused (bank_limit): each is a Paystack subaccount');
 
 -- ── Prices: a floor from the plan, no ceiling ──────────────────────────
 select is(tests.value_as(pg_temp.w('owner_a'), format('select min_price_kes::text from public.school_pass_info(%L)', pg_temp.w('school_a'))),

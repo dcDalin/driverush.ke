@@ -26,6 +26,9 @@ create function pg_temp.next_in(p_ref text) returns interval language sql as $$
 
 -- Only this file's payments are pending checks.
 update public.payments set next_check_at = null where status = 'pending';
+-- And no school's subaccounts are due their sweep (paystack_sync.test.sql).
+update public.school_subaccounts set checked_at = now();
+update public.school_payment_settings set paystack_sync_requested_at = null;
 
 -- ── When a payment is checked ──────────────────────────────────────────
 select pg_temp.pay('dr_jobs_a');

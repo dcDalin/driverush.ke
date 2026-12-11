@@ -180,6 +180,16 @@
     "description": "DriveRush set what it keeps of each pass."
   },
   {
+    "key": "deal_to_accept",
+    "audience": "school",
+    "category": "Money",
+    "default_in_app": true,
+    "default_email": true,
+    "roles": ["owner"],
+    "label": "A deal to accept",
+    "description": "DriveRush's new agreement, still waiting for you."
+  },
+  {
     "key": "deal_ending",
     "audience": "school",
     "category": "Money",
@@ -358,6 +368,16 @@
     "roles": [],
     "label": "A bank to check",
     "description": "A school sent its bank."
+  },
+  {
+    "key": "deal_not_accepted_staff",
+    "audience": "staff",
+    "category": "Console",
+    "default_in_app": true,
+    "default_email": true,
+    "roles": [],
+    "label": "A deal not accepted",
+    "description": "A school's owner has not accepted its deal for a week."
   },
   {
     "key": "deal_ending_staff",

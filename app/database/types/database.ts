@@ -3303,6 +3303,7 @@ export type Database = {
           created_at: string;
           is_active: boolean;
           paystack_subaccount_code: string | null;
+          paystack_sync_requested_at: string | null;
           pending_account_name: string | null;
           pending_bank_label: string | null;
           pending_subaccount_code: string | null;
@@ -3313,8 +3314,6 @@ export type Database = {
           reviewed_at: string | null;
           reviewed_by: string | null;
           school_id: string;
-          split_percent: number | null;
-          split_set_at: string | null;
           updated_at: string;
           updated_by: string | null;
         };
@@ -3326,6 +3325,7 @@ export type Database = {
           created_at?: string;
           is_active?: boolean;
           paystack_subaccount_code?: string | null;
+          paystack_sync_requested_at?: string | null;
           pending_account_name?: string | null;
           pending_bank_label?: string | null;
           pending_subaccount_code?: string | null;
@@ -3336,8 +3336,6 @@ export type Database = {
           reviewed_at?: string | null;
           reviewed_by?: string | null;
           school_id: string;
-          split_percent?: number | null;
-          split_set_at?: string | null;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -3348,6 +3346,7 @@ export type Database = {
           created_at?: string;
           is_active?: boolean;
           paystack_subaccount_code?: string | null;
+          paystack_sync_requested_at?: string | null;
           pending_account_name?: string | null;
           pending_bank_label?: string | null;
           pending_subaccount_code?: string | null;
@@ -3358,8 +3357,6 @@ export type Database = {
           reviewed_at?: string | null;
           reviewed_by?: string | null;
           school_id?: string;
-          split_percent?: number | null;
-          split_set_at?: string | null;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -3547,6 +3544,63 @@ export type Database = {
           },
           {
             foreignKeyName: "school_student_links_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      school_subaccounts: {
+        Row: {
+          active: boolean | null;
+          applied_hash: string | null;
+          checked_at: string | null;
+          code: string;
+          fixed: string[] | null;
+          fixed_at: string | null;
+          is_verified: boolean | null;
+          last_error: string | null;
+          made_at: string;
+          made_by: string | null;
+          school_id: string;
+          source: string;
+          split_percent: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean | null;
+          applied_hash?: string | null;
+          checked_at?: string | null;
+          code: string;
+          fixed?: string[] | null;
+          fixed_at?: string | null;
+          is_verified?: boolean | null;
+          last_error?: string | null;
+          made_at?: string;
+          made_by?: string | null;
+          school_id: string;
+          source: string;
+          split_percent?: number | null;
+        };
+        Update: {
+          active?: boolean | null;
+          applied_hash?: string | null;
+          checked_at?: string | null;
+          code?: string;
+          fixed?: string[] | null;
+          fixed_at?: string | null;
+          is_verified?: boolean | null;
+          last_error?: string | null;
+          made_at?: string;
+          made_by?: string | null;
+          school_id?: string;
+          source?: string;
+          split_percent?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "school_subaccounts_school_id_fkey";
             columns: ["school_id"];
             isOneToOne: false;
             referencedRelation: "schools";
@@ -3888,6 +3942,25 @@ export type Database = {
           setup: number;
           sponsoring: number;
           total: number;
+        }[];
+      };
+      admin_school_subaccounts: {
+        Args: { p_school_id: string };
+        Returns: {
+          active: boolean;
+          checked_at: string;
+          code: string;
+          fixed: string[];
+          fixed_at: string;
+          is_verified: boolean;
+          last_error: string;
+          made_at: string;
+          percent: number;
+          role: string;
+          source: string;
+          split_percent: number;
+          sync_requested_at: string;
+          want_active: boolean;
         }[];
       };
       admin_set_plan_price: {
@@ -4288,12 +4361,47 @@ export type Database = {
         }[];
       };
       payout_accounts: { Args: Record<PropertyKey, never>; Returns: string[] };
-      paystack_splits_due: {
+      paystack_expected: {
         Args: { p_school_id?: string };
         Returns: {
+          active: boolean;
+          applied_hash: string;
+          business_name: string;
+          checked_at: string;
+          code: string;
+          contact_email: string;
+          contact_name: string;
+          contact_phone: string;
+          is_verified: boolean;
+          made_at: string;
           percent: number;
+          role: string;
+          school_code: string;
           school_id: string;
-          subaccount_code: string;
+          split_percent: number;
+          want_active: boolean;
+        }[];
+      };
+      paystack_school_details: {
+        Args: { p_school_id: string };
+        Returns: {
+          business_name: string;
+          contact_email: string;
+          contact_name: string;
+          contact_phone: string;
+          percent: number;
+          school_code: string;
+        }[];
+      };
+      paystack_sync_done: {
+        Args: { p_requested_at: string; p_school_id: string };
+        Returns: boolean;
+      };
+      paystack_sync_requested: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          requested_at: string;
+          school_id: string;
         }[];
       };
       profile_by_username: {
@@ -4329,11 +4437,24 @@ export type Database = {
         Args: { p_events: Json; p_sent_at: string };
         Returns: Json;
       };
-      record_paystack_split: {
+      record_paystack_state: {
         Args: {
-          p_percent: number;
+          p_active?: boolean;
+          p_applied_hash?: string;
+          p_code: string;
+          p_error?: string;
+          p_fixed?: string[];
+          p_percent?: number;
+          p_verified?: boolean;
+        };
+        Returns: boolean;
+      };
+      record_school_subaccount: {
+        Args: {
+          p_by?: string;
+          p_code: string;
           p_school_id: string;
-          p_subaccount_code: string;
+          p_source: string;
         };
         Returns: boolean;
       };
@@ -4430,7 +4551,6 @@ export type Database = {
         Args: { p_name: string; p_school_id: string; p_town: string };
         Returns: string;
       };
-      school_deal_percent: { Args: { p_school_id: string }; Returns: number };
       school_decline_member_invite: {
         Args: { p_invite_id: string };
         Returns: undefined;
@@ -4535,6 +4655,7 @@ export type Database = {
           account_name: string;
           bank_label: string;
           code: string;
+          deal_accepted: boolean;
           driverush_percent: number;
           driverush_share_kes: number;
           min_price_kes: number;
@@ -4546,6 +4667,7 @@ export type Database = {
           requested_at: string;
           review_note: string;
           reviewed_at: string;
+          takes_students: boolean;
         }[];
       };
       school_release_student: {
@@ -4760,6 +4882,10 @@ export type Database = {
           p_website_url: string;
           p_whatsapp: string;
         };
+        Returns: undefined;
+      };
+      school_withdraw_bank: {
+        Args: { p_school_id: string };
         Returns: undefined;
       };
       set_job_secret: {
@@ -5020,6 +5146,7 @@ export type Database = {
         | "price_changed"
         | "bank_sent"
         | "bank_reviewed"
+        | "bank_withdrawn"
         | "deal_set"
         | "deal_acknowledged"
         | "livery_published"
@@ -5254,6 +5381,7 @@ export const Constants = {
         "price_changed",
         "bank_sent",
         "bank_reviewed",
+        "bank_withdrawn",
         "deal_set",
         "deal_acknowledged",
         "livery_published",

@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(200);
+select plan(204);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -40,6 +40,7 @@ insert into probed values
   ('start_pass_checkout'), ('school_pass_info'), ('school_set_pass_price'), ('school_earnings'), ('school_earnings_totals'),
   ('admin_set_school_payments'), ('my_pass_offers'),
   ('admin_set_school_deal'), ('admin_mark_deal_notified'), ('school_acknowledge_deal'),
+  ('admin_school_subaccounts'), ('school_withdraw_bank'),
   ('admin_hand_over_school'), ('admin_list_schools'), ('admin_school_counts'),
   ('admin_review_bank'), ('admin_list_bank_requests'), ('admin_list_payments'), ('admin_payment_totals'),
   ('school_resend_student_invite'), ('school_resend_member_invite'),
@@ -307,6 +308,18 @@ select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.school_ack
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_acknowledge_deal(%L)',
   (select id from public.school_deals where school_id = pg_temp.w('school_a')::uuid order by created_at desc limit 1))), 'ok',
   'the owner does');
+-- ...and keeps it accepted: no new students before (owner, 2026-12-11).
+select tests.run_as(pg_temp.w('owner_a'), format('select public.school_acknowledge_deal(%L)',
+  (select id from public.school_deals where school_id = pg_temp.w('school_a')::uuid order by created_at desc limit 1)));
+-- Paystack's subaccounts are staff's to read; a waiting bank the owner's to withdraw.
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select count(*) from public.admin_school_subaccounts(%L)', pg_temp.w('school_a'))), '42501',
+  'a school owner cannot read the school''s Paystack record');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select count(*) from public.admin_school_subaccounts(%L)', pg_temp.w('school_a'))), 'ok',
+  'DriveRush staff read it');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.school_withdraw_bank(%L)', pg_temp.w('school_a'))), '42501',
+  'DriveRush staff never withdraw a school''s bank');
+select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select public.school_withdraw_bank(%L)', pg_temp.w('school_a'))), '42501',
+  'nor does a branch admin');
 -- How a learner first came (owner, 2026-12-06): their own row only.
 select is(tests.sqlstate_as('anon', $$select public.record_acquisition('tiktok', 'paid', 'launch')$$), '42501',
   'a guest cannot record how someone came');

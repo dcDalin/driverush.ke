@@ -136,7 +136,9 @@ $$;
 -- its branch is p_branch_id (the learner picked it; optional, owner
 -- 2026-12-05), else the link's branch, else the school's first open branch
 -- (oldest, then by name), which the school sees was assigned and can move
--- them from. The school must be public and take payments. A learner the school
+-- them from. The school must be public and take payments, and take new
+-- students: one whose owner has not accepted its deal in force sells only
+-- to its own students (school_not_taking_students). A learner the school
 -- did not bring pays the self-enrolment fee on top (self_enrolment.sql). An
 -- own pass costs its price now (private.current_price: the su's live offer,
 -- else the list price). The pass's length and list price are fixed on the
@@ -235,6 +237,15 @@ begin
        or v_settings.paystack_subaccount_code is null
        or not private.is_active_school(v_school.id) then
       raise exception 'bad_code' using errcode = 'P0001';
+    end if;
+    -- A school whose owner has not accepted its deal in force takes no new
+    -- students (owner, 2026-12-11): whoever is already its student renews,
+    -- anyone else (an invite, the code, "Find my school") waits.
+    if not private.school_deal_accepted(v_school.id)
+       and not exists (select 1 from public.school_student_links as l
+                        where l.school_id = v_school.id and l.user_id = v_uid
+                          and l.status = 'active') then
+      raise exception 'school_not_taking_students' using errcode = 'P0001';
     end if;
 
     if p_branch_id is not null then

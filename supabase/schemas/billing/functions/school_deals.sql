@@ -7,12 +7,14 @@
 -- term (6 months by default), subject to change: every change is a new deal
 -- (public.school_deals, append-only), audited (`deal_set`) and told to the
 -- owner (the `deal_changed` notification, and the server's email with the
--- agreement as a PDF). The owner reads it on the dashboard's Agreement page
--- and says they have read it (school_acknowledge_deal). The deal in force is
--- also the split on the school's Paystack subaccount (owner, 2026-12-11):
--- the payments function sets it when the subaccount is made, once a bank
--- goes live, after a deal change (split-sync) and daily for deals that
--- start later (paystack_splits_due, record_paystack_split).
+-- agreement as a PDF). DriveRush is the source of truth (owner,
+-- 2026-12-11): a deal applies from its first day, to every checkout and as
+-- the split on the school's Paystack subaccounts (paystack_sync.sql: the
+-- payments function hears of it within seconds of the commit), whatever
+-- the owner does. The owner accepts it on the dashboard's Agreement page
+-- (school_acknowledge_deal); until they accept the deal in force the school
+-- takes no new students (assert_school_takes_students, start_pass_checkout,
+-- pass_school_search), and the daily job reminds them.
 --
 -- The deal in force is the latest that has started, by Kenyan date
 -- (current_deal); a school without one pays the plan's default_percent.
@@ -46,7 +48,7 @@ $$;
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: deal_cut_kes, school_pass_info, pass_school_by_code, my_pass_offers, start_pass_checkout, set_school_deal, admin_conversion, paystack_splits_due, school_deal_percent
+-- Callers: deal_cut_kes, school_pass_info, pass_school_by_code, my_pass_offers, start_pass_checkout, set_school_deal, admin_conversion, paystack_expected
 create or replace function private.deal_percent(p_school_id uuid)
 returns integer
 language sql
@@ -102,7 +104,7 @@ $$;
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: school_add_student, school_add_students, school_resend_student_invite, school_enrol_self_joined
+-- Callers: assert_school_takes_students
 create or replace function private.school_takes_payments(p_school_id uuid)
 returns boolean
 language sql
@@ -118,52 +120,55 @@ as $$
   );
 $$;
 
--- The live subaccounts whose split on Paystack is not the school's deal
--- today (owner, 2026-12-11): a new live bank (split unknown), a deal that
--- changed or started. The payments function sets each one's
--- percentage_charge to the deal's percentage and records it
--- (record_paystack_split). One school, or every school when null.
+-- Whether the school's owner accepted the deal in force (owner,
+-- 2026-12-11): DriveRush sets the deal and it applies from its first day
+-- whatever the owner does (DriveRush is the source of truth), but a school
+-- takes no new students until its owner accepts it on the Agreement page
+-- (school_acknowledge_deal). A school with no deal in force (none set, or
+-- its first starts later) has nothing to accept.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: Edge Function payments (bank-set, bank-review, split-sync, /jobs daily)
-create or replace function private.paystack_splits_due(p_school_id uuid default null)
-returns table (school_id uuid, subaccount_code text, percent integer)
+-- Callers: assert_school_takes_students, start_pass_checkout, pass_school_search, school_pass_info
+create or replace function private.school_deal_accepted(p_school_id uuid)
+returns boolean
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select ps.school_id, ps.paystack_subaccount_code, private.deal_percent(ps.school_id)
-    from public.school_payment_settings as ps
-   where ps.paystack_subaccount_code is not null
-     and (p_school_id is null or ps.school_id = p_school_id)
-     and ps.split_percent is distinct from private.deal_percent(ps.school_id)
-   order by ps.school_id;
+  select coalesce((
+    select d.acknowledged_at is not null
+      from public.school_deals as d
+     where d.school_id = p_school_id
+       and d.starts_on <= private.kenya_today()
+     order by d.starts_on desc, d.created_at desc
+     limit 1
+  ), true);
 $$;
 
--- Paystack now holds p_percent as this subaccount's split: recorded, if it
--- is still the school's live one (a bank replaced meanwhile is not).
+-- A school takes new students only with a bank DriveRush approved live
+-- (`payments_not_ready`) and its deal in force accepted by its owner
+-- (`deal_not_accepted`), owner 2026-12-11. Raises the first that is
+-- missing; a school that takes students passes quietly.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: Edge Function payments (after Paystack said yes)
-create or replace function private.record_paystack_split(
-  p_school_id uuid,
-  p_subaccount_code text,
-  p_percent integer
-)
-returns boolean
+-- Callers: school_add_student, school_add_students, school_resend_student_invite, school_enrol_self_joined
+create or replace function private.assert_school_takes_students(p_school_id uuid)
+returns void
 language plpgsql
+stable
 security definer
 set search_path = ''
 as $$
 begin
-  update public.school_payment_settings
-     set split_percent = p_percent, split_set_at = now()
-   where school_id = p_school_id
-     and paystack_subaccount_code = p_subaccount_code;
-  return found;
+  if not private.school_takes_payments(p_school_id) then
+    raise exception 'payments_not_ready' using errcode = 'P0001';
+  end if;
+  if not private.school_deal_accepted(p_school_id) then
+    raise exception 'deal_not_accepted' using errcode = 'P0001';
+  end if;
 end;
 $$;
 
@@ -289,8 +294,10 @@ begin
 end;
 $$;
 
--- The owner says they have read their school's deal: recorded once, with
--- who and when. Only the school's owner (never an admin, never staff).
+-- The owner accepts their school's deal (owner, 2026-12-11; "I've read
+-- this" before, which counts as accepted): recorded once, with who and
+-- when, and audited (`deal_acknowledged`). Only the school's owner (never
+-- an admin, never staff). A school takes new students again at once.
 --
 -- Access:  authenticated (the school's owner)
 -- Guard:   school (private.is_school_owner)
@@ -361,54 +368,9 @@ as $$
   select private.school_acknowledge_deal(p_deal_id);
 $$;
 
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: Edge Function payments (a new subaccount's split)
-create or replace function public.school_deal_percent(p_school_id uuid)
-returns integer
-language sql
-stable
-security invoker
-set search_path = ''
-as $$
-  select private.deal_percent(p_school_id);
-$$;
-
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: Edge Function payments (bank-set, bank-review, split-sync, /jobs daily)
-create or replace function public.paystack_splits_due(p_school_id uuid default null)
-returns table (school_id uuid, subaccount_code text, percent integer)
-language sql
-stable
-security invoker
-set search_path = ''
-as $$
-  select * from private.paystack_splits_due(p_school_id);
-$$;
-
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: Edge Function payments (after Paystack said yes)
-create or replace function public.record_paystack_split(
-  p_school_id uuid,
-  p_subaccount_code text,
-  p_percent integer
-)
-returns boolean
-language sql
-security invoker
-set search_path = ''
-as $$
-  select private.record_paystack_split(p_school_id, p_subaccount_code, p_percent);
-$$;
-
 revoke all on function private.school_takes_payments(uuid) from public;
-revoke all on function private.paystack_splits_due(uuid) from public;
-revoke all on function private.record_paystack_split(uuid, text, integer) from public;
-revoke all on function public.school_deal_percent(uuid) from public;
-revoke all on function public.paystack_splits_due(uuid) from public;
-revoke all on function public.record_paystack_split(uuid, text, integer) from public;
+revoke all on function private.school_deal_accepted(uuid) from public;
+revoke all on function private.assert_school_takes_students(uuid) from public;
 revoke all on function private.current_deal(uuid) from public;
 revoke all on function private.deal_percent(uuid) from public;
 revoke all on function private.deal_cut_kes(uuid, integer) from public;
@@ -421,11 +383,8 @@ revoke all on function public.admin_mark_deal_notified(uuid) from public;
 revoke all on function private.school_acknowledge_deal(uuid) from public;
 revoke all on function public.school_acknowledge_deal(uuid) from public;
 grant execute on function private.school_takes_payments(uuid) to service_role;
-grant execute on function private.paystack_splits_due(uuid) to service_role;
-grant execute on function private.record_paystack_split(uuid, text, integer) to service_role;
-grant execute on function public.school_deal_percent(uuid) to service_role;
-grant execute on function public.paystack_splits_due(uuid) to service_role;
-grant execute on function public.record_paystack_split(uuid, text, integer) to service_role;
+grant execute on function private.school_deal_accepted(uuid) to service_role;
+grant execute on function private.assert_school_takes_students(uuid) to service_role;
 grant execute on function private.current_deal(uuid) to service_role;
 grant execute on function private.deal_percent(uuid) to service_role;
 grant execute on function private.deal_cut_kes(uuid, integer) to service_role;
@@ -457,18 +416,12 @@ comment on function private.admin_mark_deal_notified(uuid) is
 comment on function public.admin_mark_deal_notified(uuid) is
   'Staff (the server, after the email): the deal''s notice went to the owner.';
 comment on function private.school_acknowledge_deal(uuid) is
-  'School owner only: they have read the deal (recorded once).';
+  'School owner only: they accept the deal (recorded once); a school takes new students only once its deal in force is accepted.';
 comment on function public.school_acknowledge_deal(uuid) is
-  'School owner only: they have read the deal (recorded once).';
+  'School owner only: they accept the deal (recorded once); a school takes new students only once its deal in force is accepted.';
 comment on function private.school_takes_payments(uuid) is
   'Whether a school takes students and payments: passes on and a bank DriveRush approved live.';
-comment on function private.paystack_splits_due(uuid) is
-  'Live subaccounts whose split on Paystack is not the school''s deal today.';
-comment on function private.record_paystack_split(uuid, text, integer) is
-  'Records the split Paystack now holds for a school''s live subaccount.';
-comment on function public.school_deal_percent(uuid) is
-  'The Edge Function''s way in to deal_percent (service role only).';
-comment on function public.paystack_splits_due(uuid) is
-  'The Edge Function''s way in to paystack_splits_due (service role only).';
-comment on function public.record_paystack_split(uuid, text, integer) is
-  'The Edge Function''s way in to record_paystack_split (service role only).';
+comment on function private.school_deal_accepted(uuid) is
+  'Whether the school''s owner accepted its deal in force (true when it has none).';
+comment on function private.assert_school_takes_students(uuid) is
+  'Raises payments_not_ready (no approved bank live) or deal_not_accepted (the owner has not accepted the deal in force).';

@@ -166,15 +166,16 @@ begin
 
   -- Each school's deal with DriveRush (owner, 2026-12-03; a percentage
   -- since 2026-12-06): the percentage of each pass DriveRush keeps, for six
-  -- months. Heltz is on the usual 25% (its owner has read it); Top Gear
-  -- agreed 20% and has not read it yet.
+  -- months. Heltz is on the usual 25%; Top Gear agreed 20%. Both owners
+  -- accepted theirs (owner, 2026-12-11: until they do, a school takes no
+  -- new students).
   insert into public.school_deals (school_id, driverush_percent, starts_on, ends_on, note,
                                    notified_at, acknowledged_at, acknowledged_by)
   values
     (v_heltz, 25, private.kenya_today(), (private.kenya_today() + interval '6 months')::date,
      null, now(), now(), (select id from auth.users where email = 'owner@heltz.test')),
     (v_topgear, 20, private.kenya_today(), (private.kenya_today() + interval '6 months')::date,
-     'Launch partner rate.', now(), null, null);
+     'Launch partner rate.', now(), now(), (select id from auth.users where email = 'owner@topgear.test'));
 
   -- Rows are stored as the app saves them: { json: <the store's saved value> },
   -- on the learner's own track (a school track copies the board when paid).

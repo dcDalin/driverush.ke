@@ -92,6 +92,19 @@ create policy "school_payment_settings: owner or staff read"
   using ((select private.is_staff()) or school_id in (select private.my_owned_school_ids()));
 
 -- ===================================================
+-- ACCESS: public.school_subaccounts
+-- ===================================================
+-- Reads:  No client: staff through admin_school_subaccounts.
+-- Writes: No client: record_school_subaccount, record_paystack_state (the
+--         payments function, service role).
+-- Grants: anon: none; authenticated: none
+alter table public.school_subaccounts enable row level security;
+
+create policy "school_subaccounts: clients no access"
+  on public.school_subaccounts for all to anon, authenticated
+  using (false) with check (false);
+
+-- ===================================================
 -- ACCESS: public.school_deals
 -- ===================================================
 -- Reads:  The school's owner and admins (its Agreement page); DriveRush staff.

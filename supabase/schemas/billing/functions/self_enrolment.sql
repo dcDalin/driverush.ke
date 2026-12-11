@@ -116,6 +116,9 @@ begin
        and ps.paystack_subaccount_code is not null
        and (ps.code::text ilike v_like || '%' or s.name ilike '%' || v_like || '%')
        and private.is_active_school(s.id)
+       -- A school whose owner has not accepted its deal in force takes no
+       -- new students (owner, 2026-12-11): not offered.
+       and private.school_deal_accepted(s.id)
      order by upper(ps.code::text) = upper(v_q) desc,
               s.name ilike v_like || '%' desc,
               s.name
@@ -147,9 +150,7 @@ begin
      or v_link.school_enrolled_at is not null then
     raise exception 'not_self_joined' using errcode = 'P0001';
   end if;
-  if not private.school_takes_payments(v_link.school_id) then
-    raise exception 'payments_not_ready' using errcode = 'P0001';
-  end if;
+  perform private.assert_school_takes_students(v_link.school_id);
   update public.school_student_links
      set school_enrolled_at = now(), school_enrolled_by = auth.uid()
    where id = p_link_id;

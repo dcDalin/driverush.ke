@@ -5,9 +5,15 @@
 -- (private.setup_jobs, notification_jobs.sql):
 --
 --   payment-reconcile  every quarter hour: if a pending payment is due a
---                      check, wakes the Edge Function `payments` (route
---                      /jobs, task reconcile), which asks Paystack how each
---                      ended and settles or fails it. Nothing due, no call.
+--                      check, or the schools' subaccounts are due their
+--                      sweep (paystack_sync.sql), wakes the Edge Function
+--                      `payments` (route /jobs, task reconcile), which asks
+--                      Paystack how each payment ended and settles or fails
+--                      it, then puts every subaccount in step with the
+--                      database. Nothing due, no call.
+--
+-- A change Paystack should hear of wakes the same function at once (task
+-- paystack, from private.request_paystack_sync), without waiting for cron.
 --   payment-daily      once a day: the same function imports Paystack's
 --                      payouts (task daily).
 --   ledger-recognise,
@@ -159,13 +165,14 @@ end;
 $$;
 
 -- Wakes the Edge Function `payments` for a job, with the secret from Vault.
--- `reconcile` only when a payment is due a check; `daily` always. Not set up
+-- `reconcile` only when a payment is due a check or the subaccounts their
+-- sweep; `daily` and `paystack` (the schools marked for Paystack) always. Not set up
 -- (no secret, a stack without functions): nothing, quietly. The answer
 -- comes back to pg_net, which keeps it six hours (net._http_response).
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: pg_cron (payment-reconcile, payment-daily), tests
+-- Callers: pg_cron (payment-reconcile, payment-daily), request_paystack_sync, tests
 create or replace function private.kick_payment_jobs(p_task text)
 returns bigint
 language plpgsql
@@ -176,10 +183,10 @@ declare
   v_url text;
   v_secret text;
 begin
-  if p_task is null or p_task not in ('reconcile', 'daily') then
+  if p_task is null or p_task not in ('reconcile', 'daily', 'paystack') then
     raise exception 'bad_task' using errcode = '22023';
   end if;
-  if p_task = 'reconcile' and not private.payment_check_due() then
+  if p_task = 'reconcile' and not (private.payment_check_due() or private.paystack_sweep_due()) then
     return null;
   end if;
   select decrypted_secret into v_url from vault.decrypted_secrets where name = 'functions_url';

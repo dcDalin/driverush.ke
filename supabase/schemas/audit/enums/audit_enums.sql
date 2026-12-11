@@ -38,6 +38,7 @@ create type public.school_audit_action as enum (
   'price_changed',
   'bank_sent',
   'bank_reviewed',
+  'bank_withdrawn',
   -- DriveRush's share of each pass (owner, 2026-12-03)
   'deal_set',
   'deal_acknowledged',

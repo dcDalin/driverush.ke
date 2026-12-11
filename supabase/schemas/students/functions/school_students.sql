@@ -11,7 +11,8 @@
 -- days. A school
 -- invites at most private.student_invite_daily_cap() new students in a
 -- Nairobi day (invite_limit). A school adds no one until it takes payments
--- (payments_not_ready: an approved bank, private.school_takes_payments).
+-- (payments_not_ready: an approved bank) and its owner accepted the deal
+-- in force (deal_not_accepted; private.assert_school_takes_students).
 --
 -- Access:  authenticated (school owner or branch admin, never DriveRush staff)
 -- Guard:   admin (private.can_manage_branch: owner or admin of the branch, school active)
@@ -42,11 +43,9 @@ begin
   if not exists (select 1 from public.schools where id = v_branch.school_id and status = 'active') then
     raise exception 'school_inactive' using errcode = 'P0001';
   end if;
-  -- No students before the school takes payments (owner, 2026-12-11): a
-  -- bank DriveRush approved, with the deal's split on Paystack.
-  if not private.school_takes_payments(v_branch.school_id) then
-    raise exception 'payments_not_ready' using errcode = 'P0001';
-  end if;
+  -- No students before the school takes payments and its owner accepted
+  -- the deal in force (owner, 2026-12-11).
+  perform private.assert_school_takes_students(v_branch.school_id);
 
   -- Already open with this school: an enrolment is refused (nothing to
   -- send); a waiting invite is sent again, within the limits, and renewed.

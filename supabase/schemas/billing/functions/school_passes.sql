@@ -83,7 +83,9 @@ returns table (
   pending_account_name text,
   requested_at timestamptz,
   reviewed_at timestamptz,
-  review_note text
+  review_note text,
+  deal_accepted boolean,
+  takes_students boolean
 )
 language plpgsql
 stable
@@ -116,7 +118,12 @@ begin
            case when v_owner_view then ps.pending_account_name end,
            case when v_owner_view then ps.requested_at end,
            case when v_owner_view then ps.reviewed_at end,
-           case when v_owner_view then ps.review_note end
+           case when v_owner_view then ps.review_note end,
+           -- Whether the owner accepted the deal in force, and so whether
+           -- the school takes new students now (owner, 2026-12-11).
+           private.school_deal_accepted(p_school_id),
+           ps.is_active and ps.paystack_subaccount_code is not null
+             and private.school_deal_accepted(p_school_id)
       from public.school_payment_settings as ps
      where ps.school_id = p_school_id;
 end;
@@ -227,9 +234,12 @@ $$;
 
 -- Records the bank an owner asked for, after the server made its Paystack
 -- subaccount, as waiting for DriveRush. Makes the school's settings (code from
--- its short name, the usual first price) if it has none. Returns the
--- subaccount of an earlier request this one replaces (null if none), for the
--- server to switch off on Paystack.
+-- its short name, the usual first price) if it has none. A bank already
+-- waiting is replaced (owner, 2026-12-11: the owner changes their mind
+-- without asking anyone); at most five a day, since each one is a new
+-- Paystack subaccount (`bank_limit`). Returns the subaccount it replaces
+-- (null if none); the payments function switches it off, as it does every
+-- subaccount that is no longer the school's live or waiting one.
 --
 -- Access:  service_role
 -- Guard:   owner (p_actor must own the school: the server checks the owner
@@ -264,13 +274,12 @@ begin
   end if;
   select ps.pending_subaccount_code into v_replaced
     from public.school_payment_settings as ps where ps.school_id = p_school_id for update;
-  -- One bank waits for DriveRush's check at a time: a change within the
-  -- hour is refused (each one is a new Paystack subaccount).
-  if exists (select 1 from public.school_payment_settings as ps
-              where ps.school_id = p_school_id
-                and ps.pending_subaccount_code is not null
-                and ps.requested_at > now() - interval '1 hour') then
-    raise exception 'bank_waiting' using errcode = 'P0001';
+  -- One bank waits for DriveRush's check at a time (a new one replaces it),
+  -- and at most five are sent a day.
+  if (select count(*) from public.school_audit_events as e
+       where e.school_id = p_school_id and e.action = 'bank_sent'
+         and e.occurred_at > now() - interval '1 day') >= 5 then
+    raise exception 'bank_limit' using errcode = 'P0001';
   end if;
   insert into public.school_payment_settings (
     school_id, code, price_kes, pending_subaccount_code, pending_bank_label,
@@ -290,6 +299,41 @@ begin
         updated_by = excluded.updated_by;
   perform private.audit(p_school_id, 'bank_sent', p_actor => p_actor);
   return v_replaced;
+end;
+$$;
+
+-- The owner takes back the bank they sent, before DriveRush has checked it
+-- (owner, 2026-12-11). The bank already live, if any, keeps being paid; the
+-- payments function switches the withdrawn subaccount off on Paystack (the
+-- settings trigger wakes it).
+--
+-- Access:  authenticated (the school's owner)
+-- Guard:   school (private.is_school_owner: never an admin, never staff)
+-- Callers: school dashboard (session)
+create or replace function private.school_withdraw_bank(p_school_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_settings public.school_payment_settings;
+begin
+  if not private.is_school_owner(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  select * into v_settings from public.school_payment_settings as ps
+   where ps.school_id = p_school_id for update;
+  if v_settings.pending_subaccount_code is null then
+    raise exception 'nothing_to_review' using errcode = 'P0001';
+  end if;
+  update public.school_payment_settings
+     set pending_subaccount_code = null, pending_bank_label = null,
+         pending_account_name = null, requested_at = null,
+         requested_by = null, updated_by = auth.uid()
+   where school_id = p_school_id;
+  perform private.audit(p_school_id, 'bank_withdrawn',
+                        p_detail => jsonb_build_object('bank', v_settings.pending_bank_label));
 end;
 $$;
 
@@ -330,9 +374,6 @@ begin
            pending_subaccount_code = null, pending_bank_label = null,
            pending_account_name = null, requested_at = null,
            reviewed_by = auth.uid(), reviewed_at = now(), review_note = null,
-           -- The new subaccount's split is the payments function's to set
-           -- and record (paystack_splits_due), right after this.
-           split_percent = null, split_set_at = null,
            updated_by = auth.uid()
      where school_id = p_school_id;
     perform private.audit(p_school_id, 'bank_reviewed',
@@ -421,12 +462,6 @@ begin
                             else ps.account_name end,
         reviewed_by = coalesce(excluded.reviewed_by, ps.reviewed_by),
         reviewed_at = coalesce(excluded.reviewed_at, ps.reviewed_at),
-        -- A new subaccount: its split is set and recorded by the payments
-        -- function right after (paystack_splits_due).
-        split_percent = case when v_new is not null and v_new is distinct from ps.paystack_subaccount_code
-                             then null else ps.split_percent end,
-        split_set_at = case when v_new is not null and v_new is distinct from ps.paystack_subaccount_code
-                            then null else ps.split_set_at end,
         is_active = excluded.is_active,
         updated_by = excluded.updated_by;
   return case when v_new is not null and v_old is distinct from v_new then v_old end;
@@ -613,7 +648,9 @@ returns table (
   pending_account_name text,
   requested_at timestamptz,
   reviewed_at timestamptz,
-  review_note text
+  review_note text,
+  deal_accepted boolean,
+  takes_students boolean
 )
 language sql
 stable
@@ -680,6 +717,18 @@ security invoker
 set search_path = ''
 as $$
   select private.school_request_bank(p_school_id, p_actor, p_subaccount_code, p_bank_label, p_account_name);
+$$;
+
+-- Access:  authenticated (the school's owner)
+-- Guard:   school (the private body checks private.is_school_owner)
+-- Callers: school dashboard (session)
+create or replace function public.school_withdraw_bank(p_school_id uuid)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.school_withdraw_bank(p_school_id);
 $$;
 
 -- Access:  authenticated (DriveRush su or admin)
@@ -803,6 +852,8 @@ revoke all on function private.school_earnings(uuid, uuid, timestamptz, timestam
 revoke all on function public.school_earnings(uuid, uuid, timestamptz, timestamptz) from public;
 revoke all on function private.school_request_bank(uuid, uuid, text, text, text) from public;
 revoke all on function public.school_request_bank(uuid, uuid, text, text, text) from public;
+revoke all on function private.school_withdraw_bank(uuid) from public;
+revoke all on function public.school_withdraw_bank(uuid) from public;
 revoke all on function private.admin_review_bank(uuid, boolean, text) from public;
 revoke all on function public.admin_review_bank(uuid, boolean, text) from public;
 revoke all on function private.admin_set_school_payments(uuid, text, text, text, text, boolean) from public;
@@ -823,6 +874,8 @@ grant execute on function private.school_earnings(uuid, uuid, timestamptz, times
 grant execute on function public.school_earnings(uuid, uuid, timestamptz, timestamptz) to service_role;
 grant execute on function private.school_request_bank(uuid, uuid, text, text, text) to service_role;
 grant execute on function public.school_request_bank(uuid, uuid, text, text, text) to service_role;
+grant execute on function private.school_withdraw_bank(uuid) to service_role;
+grant execute on function public.school_withdraw_bank(uuid) to service_role;
 grant execute on function private.admin_review_bank(uuid, boolean, text) to service_role;
 grant execute on function public.admin_review_bank(uuid, boolean, text) to service_role;
 grant execute on function private.admin_set_school_payments(uuid, text, text, text, text, boolean) to service_role;
@@ -854,6 +907,10 @@ comment on function private.school_request_bank(uuid, uuid, text, text, text) is
   'Server (after its owner check): the bank an owner asked for, waiting for staff. Returns the request it replaces.';
 comment on function public.school_request_bank(uuid, uuid, text, text, text) is
   'Server (after its owner check): the bank an owner asked for, waiting for staff. Returns the request it replaces.';
+comment on function private.school_withdraw_bank(uuid) is
+  'School owner only: takes back the bank waiting for DriveRush (the payments function switches its subaccount off).';
+comment on function public.school_withdraw_bank(uuid) is
+  'School owner only: takes back the bank waiting for DriveRush (the payments function switches its subaccount off).';
 comment on function private.admin_review_bank(uuid, boolean, text) is
   'Staff: approve or turn down a bank an owner asked for. Returns the subaccount to switch off.';
 comment on function public.admin_review_bank(uuid, boolean, text) is

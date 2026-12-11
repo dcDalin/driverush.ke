@@ -70,3 +70,80 @@ comment on function private.school_deals_append_only() is
 create or replace trigger school_deals_append_only
   before update or delete on public.school_deals
   for each row execute function private.school_deals_append_only();
+
+-- Paystack hears of every change it shows (owner, 2026-12-11; paystack_sync.sql):
+-- a deal set, a bank recorded, replaced, withdrawn or approved, the school
+-- renamed, a new owner, the owner's name or email, the school's phone or
+-- email. Each marks the school and wakes the payments function after the
+-- commit (private.request_paystack_sync; a school with no subaccount is
+-- left alone).
+create or replace function private.paystack_sync_trigger()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_school uuid;
+begin
+  case tg_table_name
+    when 'school_deals' then
+      perform private.request_paystack_sync(new.school_id);
+    when 'school_payment_settings' then
+      perform private.request_paystack_sync(new.school_id);
+    when 'schools' then
+      perform private.request_paystack_sync(new.id);
+    when 'school_profiles' then
+      perform private.request_paystack_sync(new.school_id);
+    when 'school_members' then
+      if tg_op <> 'DELETE' and new.role = 'owner' then
+        perform private.request_paystack_sync(new.school_id);
+      end if;
+      if tg_op <> 'INSERT' and old.role = 'owner' then
+        perform private.request_paystack_sync(old.school_id);
+      end if;
+    when 'profiles' then
+      for v_school in
+        select m.school_id from public.school_members as m
+         where m.user_id = new.id and m.role = 'owner'
+      loop
+        perform private.request_paystack_sync(v_school);
+      end loop;
+    else
+      null;
+  end case;
+  return null;
+end;
+$$;
+
+revoke all on function private.paystack_sync_trigger() from public;
+grant execute on function private.paystack_sync_trigger() to service_role;
+
+comment on function private.paystack_sync_trigger() is
+  'Trigger: a change Paystack shows (deal, bank, school name, owner, contact) marks the school for the payments function.';
+
+create or replace trigger school_deals_paystack_sync
+  after insert on public.school_deals
+  for each row execute function private.paystack_sync_trigger();
+
+create or replace trigger school_payment_settings_paystack_sync
+  after insert or update of paystack_subaccount_code, pending_subaccount_code on public.school_payment_settings
+  for each row execute function private.paystack_sync_trigger();
+
+create or replace trigger schools_paystack_sync
+  after update of name on public.schools
+  for each row when (old.name is distinct from new.name)
+  execute function private.paystack_sync_trigger();
+
+create or replace trigger school_profiles_paystack_sync
+  after insert or update of phone, email on public.school_profiles
+  for each row execute function private.paystack_sync_trigger();
+
+create or replace trigger school_members_paystack_sync
+  after insert or update of role, user_id or delete on public.school_members
+  for each row execute function private.paystack_sync_trigger();
+
+create or replace trigger profiles_paystack_sync
+  after update of full_name, email on public.profiles
+  for each row when (old.full_name is distinct from new.full_name or old.email is distinct from new.email)
+  execute function private.paystack_sync_trigger();

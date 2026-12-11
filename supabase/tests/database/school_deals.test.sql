@@ -119,6 +119,10 @@ select is(tests.sqlstate_as(pg_temp.w('learner_b'), format($$select * from publi
 update public.plans set limits = limits || '{"min_school_price_kes": 100}'::jsonb where code = 'school_pass';
 select tests.run_as(pg_temp.w('owner_a'), format('select public.school_set_pass_price(%L, 1000)', pg_temp.w('school_a')));
 
+-- Its owner accepts the deal in force: until then the school sells only to
+-- its own students (owner, 2026-12-11; paystack_sync.test.sql).
+select tests.run_as(pg_temp.w('owner_a'), format('select public.school_acknowledge_deal(%L)', (select id from d2)));
+
 -- ── The checkout's split comes from the deal ───────────────────────────
 create temp table ref as select tests.run_as(pg_temp.w('learner_b'),
   format($$select reference from public.start_pass_checkout('school_pass', 'DEALA', %L)$$, pg_temp.w('a1'))) as r;
