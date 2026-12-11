@@ -8,6 +8,7 @@
    each held up the first paint. A component's own CSS that only some pages
    use is still imported by the component. */
 @import "./components/pass/offer-banner.css";
+@import "./components/pass/offer-christmas.css";
 @import "./components/pass/offer-countdown.css";
 @import "./components/board/course-label.css";
 @import "./components/brand/traffic-loader.css";

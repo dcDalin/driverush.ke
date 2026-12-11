@@ -1,0 +1,135 @@
+/*
+ * The offer banner's Christmas dress (offer-christmas.tsx). Transform and
+ * opacity only, so it runs on the compositor and stays smooth on a cheap
+ * phone. Lights lit and still, no snow, no sleigh for reduced motion.
+ */
+
+/* A string of lights along the top edge. */
+.dr-xmas-lights {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.875rem;
+  pointer-events: none;
+}
+
+@keyframes dr-xmas-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.35;
+  }
+}
+
+.dr-xmas-bulb {
+  position: absolute;
+  top: 4px;
+  width: 5px;
+  height: 7px;
+  margin-left: -2.5px;
+  border-radius: 45% 45% 50% 50% / 35% 35% 65% 65%;
+  background: var(--dr-bulb);
+  box-shadow:
+    0 0 6px 1px var(--dr-bulb),
+    inset 0 2px 0 0 rgb(40 8 12 / 0.45);
+  animation: dr-xmas-twinkle 2.2s ease-in-out infinite;
+  animation-delay: var(--dr-bulb-at, 0s);
+}
+
+/* Snow drifts down behind the words. */
+.dr-xmas-snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+@keyframes dr-xmas-fall {
+  from {
+    transform: translate3d(0, -12px, 0);
+  }
+  50% {
+    transform: translate3d(var(--dr-drift), 60px, 0);
+  }
+  to {
+    transform: translate3d(0, 132px, 0);
+  }
+}
+
+.dr-xmas-flake {
+  position: absolute;
+  top: 0;
+  border-radius: 9999px;
+  background: #fff;
+  opacity: 0.55;
+  animation: dr-xmas-fall var(--dr-fall) linear var(--dr-fall-at) infinite;
+}
+
+.dr-xmas-flake:nth-child(3n) {
+  opacity: 0.85;
+}
+
+/* Now and then Santa's sleigh crosses the card, bobbing as it flies. */
+.dr-xmas-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: dr-xmas-fly 18s linear 4s infinite backwards;
+}
+
+@keyframes dr-xmas-fly {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  32%,
+  to {
+    transform: translate3d(calc(100% + 6rem), -6px, 0);
+  }
+}
+
+.dr-xmas-sleigh {
+  position: absolute;
+  top: 18%;
+  right: 100%;
+  color: rgb(255 255 255 / 0.26);
+  animation: dr-xmas-bob 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes dr-xmas-bob {
+  to {
+    transform: translate3d(0, 4px, 0) rotate(-2deg);
+  }
+}
+
+/* The hat on the price has a little wobble now and then. */
+@keyframes dr-xmas-hat {
+  0%,
+  80%,
+  100% {
+    transform: rotate(-24deg);
+  }
+  86% {
+    transform: rotate(-12deg);
+  }
+  92% {
+    transform: rotate(-30deg);
+  }
+}
+
+.dr-xmas-hat {
+  transform: rotate(-24deg);
+  transform-origin: 30% 85%;
+  animation: dr-xmas-hat 6s ease-in-out 2s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dr-xmas-bulb,
+  .dr-xmas-hat {
+    animation: none;
+  }
+
+  .dr-xmas-snow,
+  .dr-xmas-sky {
+    display: none;
+  }
+}

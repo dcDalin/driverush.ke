@@ -1,7 +1,8 @@
 /**
  * The launch offer banner's words (`components/pass/offer-banner.tsx`,
  * owner 2026-12-08): the lines that take turns under the price, and its
- * button.
+ * button. An offer that ends over Christmas dresses up for it (owner,
+ * 2026-12-11: the KES 10 month ends on 31 Dec).
  */
 import { kenyaDate } from "~/lib/kenya-dates";
 const kes = (n: number) => `KES ${n.toLocaleString("en-KE")}`;
@@ -15,6 +16,19 @@ export function lastDaySaid(endsAt: string): string {
   });
 }
 
+/**
+ * An offer whose last day falls between 1 Dec and 6 Jan in Nairobi is a
+ * Christmas one: the banner wears lights, snow and Santa. Read from the
+ * offer, not the clock, so server and browser draw the same.
+ */
+export function isChristmasOffer(endsAt: string | null): boolean {
+  if (!endsAt) return false;
+  // Nairobi is UTC+3 all year; the last day is the moment before the end.
+  const last = new Date(Date.parse(endsAt) - 1 + 3 * 3_600_000);
+  const month = last.getUTCMonth() + 1;
+  return month === 12 || (month === 1 && last.getUTCDate() <= 6);
+}
+
 /** The lines that take turns under the price: why pay now. */
 export function nudgeLines(offer: {
   price_kes: number;
@@ -22,7 +36,9 @@ export function nudgeLines(offer: {
   offer_ends_at: string | null;
 }): string[] {
   return [
-    "Every board level, all theory, 83 road signs.",
+    isChristmasOffer(offer.offer_ends_at)
+      ? "Unwrap every level, all theory, 83 signs."
+      : "Every board level, all theory, 83 road signs.",
     // A chapati is about KES 20 to 30 at a kibanda. Always three lines:
     // the banner's CSS takes turns in thirds.
     offer.price_kes <= 20

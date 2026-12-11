@@ -13,6 +13,11 @@
  * (a head script in `root.tsx`, `html[data-offer-hidden]`) for a learner
  * whose pass runs (`dr:has-pass`, kept here) or who closed it this visit.
  * Motion is CSS only (`offer-banner.css`), and still for reduced motion.
+ *
+ * An offer that ends over the holidays wears Christmas (owner, 2026-12-11;
+ * `isChristmasOffer`, `offer-christmas.tsx`): "Christmas offer" on the badge,
+ * a Santa hat on the price, twinkling lights along the top, snow, and Santa's
+ * sleigh crossing now and then.
  */
 
 import * as React from "react";
@@ -21,6 +26,12 @@ import { Link, useLocation } from "react-router";
 import { kes } from "~/components/account/pass-offers";
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon, CloseIcon } from "~/components/brand/icons";
+import {
+  ChristmasLights,
+  ChristmasSleigh,
+  ChristmasSnow,
+  SantaHat,
+} from "~/components/pass/offer-christmas";
 import { OfferCountdown } from "~/components/pass/offer-countdown";
 import { Button } from "~/components/ui/button";
 import { Money } from "~/components/ui/money";
@@ -28,7 +39,11 @@ import { analytics } from "~/lib/analytics";
 import { useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
 import { countdownParts, useNow } from "~/lib/pass/countdown";
-import { nudgeLines, payLabel } from "~/lib/pass/offer-banner";
+import {
+  isChristmasOffer,
+  nudgeLines,
+  payLabel,
+} from "~/lib/pass/offer-banner";
 import { usePassOffer } from "~/lib/pass/use-pass-offer";
 import { cn } from "~/lib/utils";
 
@@ -130,14 +145,33 @@ export function OfferBanner() {
     offer.offer_ends_at !== null &&
     countdownParts(offer.offer_ends_at, now).lastDay;
   const lines = nudgeLines(offer);
+  const christmas = isChristmasOffer(offer.offer_ends_at);
+  const label = lastDay
+    ? "Last day"
+    : christmas
+      ? "Christmas offer"
+      : (offer.offer_label ?? "Launch offer");
 
   return (
     <aside
-      aria-label="Launch offer"
+      aria-label={christmas ? "Christmas offer" : "Launch offer"}
       data-offer-banner
+      data-christmas={christmas || undefined}
       className="dr-offer-bar relative mx-auto mt-2 w-[calc(100%-1.5rem)] max-w-3xl overflow-hidden rounded-2xl bg-linear-to-br from-rush to-rush-deep text-white shadow-[0_3px_0_0_var(--rush-lip)] sm:w-[calc(100%-3rem)]"
     >
-      <div className="relative z-[1] flex flex-wrap items-center gap-x-4 gap-y-2.5 py-2.5 pr-2.5 pl-4">
+      {christmas ? (
+        <>
+          <ChristmasSnow />
+          <ChristmasSleigh />
+          <ChristmasLights />
+        </>
+      ) : null}
+      <div
+        className={cn(
+          "relative z-[1] flex flex-wrap items-center gap-x-4 gap-y-2.5 py-2.5 pr-2.5 pl-4",
+          christmas && "pt-4",
+        )}
+      >
         <div className="min-w-0 flex-1 basis-56 max-sm:pr-8">
           <p className="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase ring-1 ring-white/25">
@@ -145,7 +179,7 @@ export function OfferBanner() {
                 <span className="dr-offer-ping absolute inline-flex size-full rounded-full bg-white/80" />
                 <span className="relative inline-flex size-2 rounded-full bg-white" />
               </span>
-              {lastDay ? "Last day" : (offer.offer_label ?? "Launch offer")}
+              {label}
             </span>
             <span className="inline-flex items-baseline gap-2">
               <span className="text-[14px] font-medium text-white/90">
@@ -153,6 +187,9 @@ export function OfferBanner() {
               </span>
               <strong className="relative inline-flex items-baseline font-money text-[22px] leading-none font-bold tracking-tight">
                 <span className="sr-only">{kes(offer.price_kes)}</span>
+                {christmas ? (
+                  <SantaHat className="dr-xmas-hat absolute -top-[11px] -left-[8px] z-[1] w-[20px]" />
+                ) : null}
                 <span aria-hidden className="dr-offer-price">
                   KES{" "}
                   <span
