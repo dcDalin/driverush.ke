@@ -206,6 +206,158 @@ function lockupWithSite(fonts, box) {
   ].join("");
 }
 
+/** The side lockup's proportions, per unit of the P's height. */
+const SIDE = { markW: P_W / P_H, gap: 0.2, word: 0.42 };
+SIDE.colW = WORD_A * SIDE.word;
+SIDE.aspect = SIDE.markW + SIDE.gap + SIDE.colW;
+
+/**
+ * The lockup for a car's side, as large as the doors allow: the P the full
+ * height, PRECISION beside it nearly half as tall, AUTOMOTIV centred under
+ * the word, a red rule, and the website under that. Fitted in a pixel box
+ * and centred, never stretched.
+ */
+function sideLockup(fonts, box) {
+  const H = Math.min(box.h, box.w / SIDE.aspect);
+  const x = box.x + (box.w - SIDE.aspect * H) / 2;
+  const y = box.y + (box.h - H) / 2;
+  const cx = x + (SIDE.markW + SIDE.gap) * H;
+  const colW = SIDE.colW * H;
+  const wh = SIDE.word * H;
+  const fill = COLORS.black;
+  return [
+    mark({ x, y, w: SIDE.markW * H, h: H }),
+    place(`<g fill="${fill}">${WORD_PATH}</g>`, WORD, {
+      x: cx,
+      y: y + 0.03 * H,
+      w: colW,
+      h: wh,
+    }),
+    place(`<g fill="${fill}">${SUB_PATH}</g>`, SUB, {
+      x: cx,
+      y: y + 0.52 * H,
+      w: colW,
+      h: 0.12 * H,
+    }),
+    `<rect x="${cx.toFixed(1)}" y="${(y + 0.72 * H).toFixed(1)}" width="${colW.toFixed(1)}" height="${(0.025 * H).toFixed(1)}" fill="${COLORS.red}"/>`,
+    website(fonts, { x: cx, y: y + 0.8 * H, w: colW, h: 0.17 * H }),
+  ].join("");
+}
+
+/** The side banner: the P its full height, PRECISION beside it nearly as tall. */
+const BANNER = { markW: P_W / P_H, gap: 0.3, word: 0.84 };
+BANNER.aspect = BANNER.markW + BANNER.gap + WORD_A * BANNER.word;
+
+function banner(box) {
+  const H = Math.min(box.h, box.w / BANNER.aspect);
+  const x = box.x + (box.w - BANNER.aspect * H) / 2;
+  const y = box.y + (box.h - H) / 2;
+  const wh = BANNER.word * H;
+  return [
+    mark({ x, y, w: BANNER.markW * H, h: H }),
+    place(`<g fill="${COLORS.black}">${WORD_PATH}</g>`, WORD, {
+      x: x + (BANNER.markW + BANNER.gap) * H,
+      y: y + (H - wh) / 2,
+      w: WORD_A * wh,
+      h: wh,
+    }),
+  ].join("");
+}
+
+/**
+ * Under the banner: AUTOMOTIV, a red rule, and the website, as wide as the
+ * box allows. Its aspect (width per height) is `siteAspect(fonts)`.
+ */
+const SITE_LINE = 0.5; // the website's height, per the block's
+function siteAspect(fonts) {
+  return aspectOf(fonts[URL_FONT], WEBSITE, URL_TRACKING) * SITE_LINE;
+}
+function siteBlock(fonts, box) {
+  const a = siteAspect(fonts);
+  const H = Math.min(box.h, box.w / a);
+  const w = a * H;
+  const x = box.x + (box.w - w) / 2;
+  const y = box.y + (box.h - H) / 2;
+  return [
+    place(`<g fill="${COLORS.black}">${SUB_PATH}</g>`, SUB, {
+      x,
+      y,
+      w,
+      h: 0.24 * H,
+    }),
+    `<rect x="${x.toFixed(1)}" y="${(y + 0.36 * H).toFixed(1)}" width="${w.toFixed(1)}" height="${(0.04 * H).toFixed(1)}" fill="${COLORS.red}"/>`,
+    website(fonts, { x, y: y + (1 - SITE_LINE) * H, w, h: SITE_LINE * H }),
+  ].join("");
+}
+
+/**
+ * Whether a cell of a side's paint map takes lettering: clear paint, or a
+ * short gap in it (a door handle, at most `gap` cells along the row, clear
+ * on both ends), which real wraps letter straight across. A long run (a
+ * moulding, a window) never does.
+ */
+function letterable(m, i, j, gap = 4) {
+  const row = m.rows[j];
+  if (!row || i < 0 || i >= row.length) return false;
+  if (row[i] === "1") return true;
+  let l = i;
+  while (l >= 0 && row[l] !== "1") l--;
+  let r = i;
+  while (r < row.length && row[r] !== "1") r++;
+  return l >= 0 && r < row.length && r - l - 1 <= gap;
+}
+
+/**
+ * The band of a side, between `zA` and `zB` and from `yA` up to `yB`, that
+ * a lockup of `aspect` (width per height) reads largest in, on both sides
+ * alike: every band of rows is tried, and the longest run of letterable
+ * columns through it. Trimmed by `inset`.
+ */
+function bestZone(k, zA, zB, yA, yB, aspect, inset = 0.02) {
+  const maps = ["left", "right"].map((v) => k.L.map[v]);
+  const m = maps[0];
+  const i0 = Math.ceil((zA - m.a0) / m.cell);
+  const i1 = Math.floor((zB - m.a0) / m.cell);
+  const j0 = Math.ceil((yA - m.y0) / m.cell);
+  const j1 = Math.floor((yB - m.y0) / m.cell);
+  const ok = (i, j) =>
+    maps.every((mm) => {
+      const z = m.a0 + (i + 0.5) * m.cell;
+      return letterable(mm, Math.floor((z - mm.a0) / mm.cell), j);
+    });
+  let best = null;
+  let bestH = 0;
+  for (let a = j0; a < j1; a++) {
+    for (let b = j1; b > a + 2; b--) {
+      let run = 0;
+      for (let i = i0; i <= i1; i++) {
+        let clear = i < i1;
+        for (let j = a; clear && j < b; j++) clear = ok(i, j);
+        if (clear) {
+          run++;
+          continue;
+        }
+        if (run) {
+          const h = (b - a) * m.cell - 2 * inset;
+          const w = run * m.cell - 2 * inset;
+          const H = Math.min(h, w / aspect);
+          if (H > bestH) {
+            bestH = H;
+            best = {
+              z0: m.a0 + (i - run) * m.cell + inset,
+              z1: m.a0 + i * m.cell - inset,
+              y0: m.y0 + a * m.cell + inset,
+              y1: m.y0 + b * m.cell - inset,
+            };
+          }
+        }
+        run = 0;
+      }
+    }
+  }
+  return best;
+}
+
 // ---- the cubes -------------------------------------------------------------------------
 
 /** A small seeded random, so every build draws the same cubes. */
@@ -328,42 +480,103 @@ function car(k, fonts) {
   const rz1 = L.wheels.rear.z - L.wheels.rear.r - 0.08;
   const rulerTop = rulerY + 0.1;
 
-  // The lettering's zone: the front door's front half (a van's, its whole
-  // sliding door under the windows). The cubes start where it ends and, on
-  // the van, climb the tall blank panel behind it.
-  const doorSpan = L.door.z1 - L.door.z0;
-  const textZ0 = L.door.z0 + 0.04;
-  const textZ1 = L.door.z0 + doorSpan * (van ? 0.9 : 0.46);
-  const textY0 = rulerTop + 0.02;
-  const textY1 = L.belt - 0.03;
+  // PRECISION runs the length of the side on the band it reads largest in
+  // (above the wheel arches, or the doors between them), and
+  // AUTOMOTIV with the website goes on the doors under it (owner,
+  // 2026-12-12: the logos must read from the side, spanning its length).
+  // The cubes keep to the rear quarter, under the word.
+  // Below the windows: the van's paint map counts its sliding window as
+  // panel, so its lettering stops at the belt too.
+  const top0 = L.belt - 0.02;
+  const dA = Math.max(L.door.z0, L.wheels.front.z + L.wheels.front.r) + 0.03;
+  const dB =
+    Math.min(
+      van ? L.door.z1 + 0.6 : L.door.z1,
+      L.wheels.rear.z - L.wheels.rear.r,
+    ) - 0.03;
+  const sa = siteAspect(fonts);
+  const heightOf = (r, aspect) =>
+    r ? Math.min(r.y1 - r.y0, (r.z1 - r.z0) / aspect) : 0;
+
+  // The word and the website are placed together: for each height the side
+  // could split at, the word on the clear band above it along the whole
+  // side, the website block on the doors below it; the split whose word
+  // reads largest wins, the website counting half.
+  const place2 = (y0) => {
+    let best = { name: null, site: null, score: 0 };
+    for (let split = y0 + 0.1; split < top0 - 0.12; split += 0.025) {
+      const n = bestZone(
+        k,
+        box.zmin + 0.15,
+        box.zmax - 0.15,
+        split + 0.03,
+        top0,
+        BANNER.aspect,
+      );
+      const w = bestZone(k, dA, dB, y0, split, sa);
+      const score = heightOf(n, BANNER.aspect) + 0.5 * heightOf(w, sa);
+      if (score > best.score) best = { name: n, site: w, score };
+    }
+    return best;
+  };
+  // Where a moulding leaves the doors no room above the ruler, the website
+  // takes the ruler's place.
+  let placed = place2(rulerTop + 0.015);
+  let withRuler = true;
+  if (!placed.site) {
+    placed = place2(L.sill + 0.03);
+    withRuler = false;
+  }
+  const { name, site } = placed;
+  const textZ1 = site ? site.z1 + 0.02 : dB;
 
   const field = cubeField({
-    zStart: textZ1 + 0.18,
-    zFull: van ? L.wheels.rear.z - 0.15 : L.door.z1 - 0.05,
-    zEnd: box.zmax,
+    zStart: textZ1 + 0.04,
+    zFull: textZ1 + (van ? 0.45 : 0.3),
+    zEnd: name && name.z1 < box.zmax - 0.3 ? name.z1 + 0.06 : box.zmax,
     y0: rulerTop + 0.01,
-    y1: van ? box.ymax - 0.08 : L.belt - 0.01,
-    a: van ? 0.1 : 0.08,
+    y1: name && name.z1 > textZ1 ? name.y0 - 0.025 : top0,
+    a: van ? 0.1 : 0.07,
     seed: k.kind.length * 31 + 7,
   });
+  // Behind the word, the cubes rise the full height of the rear quarter.
+  const behind =
+    name && name.z1 < box.zmax - 0.3
+      ? cubeField({
+          zStart: name.z1 + 0.06,
+          zFull: name.z1 + 0.3,
+          zEnd: box.zmax,
+          y0: rulerTop + 0.01,
+          y1: van ? box.ymax - 0.08 : top0 + 0.01,
+          a: van ? 0.1 : 0.07,
+          seed: k.kind.length * 17 + 3,
+        })
+      : "";
   const foot = k.rect(-far, -far, far, L.sill, c.red);
 
   const sides = ["left", "right"]
     .map((view) =>
-      k.inView(view, white + foot + field + ruler(rz0, rz1, rulerY)),
+      k.inView(
+        view,
+        white +
+          foot +
+          field +
+          behind +
+          (withRuler ? ruler(rz0, rz1, rulerY) : ""),
+      ),
     )
     .join("");
 
-  // The lockup and website on the front door, on its largest clear white.
+  // The banner and the website block, on both sides.
   const art = [];
-  const zone = k.clearRect("both", textZ0, textZ1, textY0, textY1, {
-    inset: 0.02,
-  });
-  if (zone) {
-    for (const view of ["left", "right"]) {
-      const b = k.boxPx(view, zone.z0, zone.y1, zone.z1, zone.y0);
-      const s = k.scale(view);
-      art.push(k.pixels(view, lockupWithSite(fonts, k.cap(b, 0.4 * s))));
+  for (const view of ["left", "right"]) {
+    if (name) {
+      const b = k.boxPx(view, name.z0, name.y1, name.z1, name.y0);
+      art.push(k.pixels(view, banner(b)));
+    }
+    if (site) {
+      const b = k.boxPx(view, site.z0, site.y1, site.z1, site.y0);
+      art.push(k.pixels(view, siteBlock(fonts, b)));
     }
   }
 
@@ -421,7 +634,7 @@ function lorry(k, fonts) {
   const len = load.z1 - load.z0;
 
   const textZ0 = load.z0 + 0.2;
-  const textZ1 = load.z0 + len * 0.47;
+  const textZ1 = load.z0 + len * 0.6;
   const rulerY = load.rail + 0.03;
   const field = cubeField({
     zStart: textZ1 + 0.25,
@@ -440,8 +653,8 @@ function lorry(k, fonts) {
 
   const art = ["left", "right"].map((view) => {
     const s = k.scale(view);
-    const b = k.boxPx(view, textZ0, load.y1 - 0.12, textZ1, rulerY + 0.16);
-    return k.pixels(view, lockupWithSite(fonts, k.cap(b, 0.95 * s)));
+    const b = k.boxPx(view, textZ0, load.y1 - 0.15, textZ1, rulerY + 0.2);
+    return k.pixels(view, sideLockup(fonts, k.cap(b, 1.1 * s)));
   });
   const front =
     white +
