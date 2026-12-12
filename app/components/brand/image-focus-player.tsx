@@ -43,7 +43,7 @@ import {
 } from "~/lib/pelican-store";
 import { useActiveTime } from "~/lib/progress/events/active-time";
 import type { SignRounds } from "~/lib/signs/use-sign-rounds";
-import { type RunScope, runTally } from "~/lib/trainer-rounds";
+import { ROUND_SIZE, type RunScope, runTally } from "~/lib/trainer-rounds";
 import { cn } from "~/lib/utils";
 
 const STREAK_CALLOUTS = new Set([3, 5, 10]);
@@ -178,6 +178,29 @@ export function ImageFocusPlayer({
     [s.board, s.settings.categories, s.settings.chart],
   );
   const total = practiced.length;
+  // A linked round (`?cat=`, `?chart=`): the card says what it plays and
+  // frames its chart, since links never touch the saved settings.
+  const linkedRound = link?.kind === "round" ? link : null;
+  const linkedChart = s.board?.charts?.find(
+    (c) => c.id === (linkedRound?.chart ?? s.settings.chart),
+  );
+  const linkedLabel = React.useMemo(() => {
+    if (!linkedRound) return undefined;
+    const size = getPracticeRegions(s.board, {
+      categories: linkedRound.categories ?? s.settings.categories,
+      chart: linkedRound.chart ?? s.settings.chart,
+    }).length;
+    const category =
+      linkedRound.categories?.length === 1
+        ? getSignCategory(linkedRound.categories[0]!).label.toLowerCase()
+        : undefined;
+    const chartAt = s.board?.charts?.findIndex(
+      (c) => c.id === linkedRound.chart,
+    );
+    return `Start ${Math.min(ROUND_SIZE, size)} ${category ?? "signs"}${
+      chartAt != null && chartAt >= 0 ? ` from chart ${chartAt + 1}` : ""
+    }`;
+  }, [linkedRound, s.board, s.settings.categories, s.settings.chart]);
   const poolIds = React.useMemo(() => practiced.map((r) => r.id), [practiced]);
   const counts = signCounts(s.progress, poolIds);
 
@@ -222,7 +245,7 @@ export function ImageFocusPlayer({
           imageSrc={s.board.imageSrc}
           imageWidth={s.board.imageWidth}
           imageHeight={s.board.imageHeight}
-          chart={s.board.charts?.find((c) => c.id === settings.chart)}
+          chart={linkedChart}
           className="rounded-lg border border-line"
         />
         {gate?.limited ? (
@@ -238,6 +261,7 @@ export function ImageFocusPlayer({
           <>
             <TrainerReadyPanel
               link={link}
+              startLabel={linkedLabel}
               poolSize={total}
               chartSize={total}
               selfGrading={settings.selfGrading}

@@ -10,23 +10,17 @@
 import type * as React from "react";
 import { Link } from "react-router";
 
+import { SignImage } from "~/components/brand/sign-image";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
-import { regionSpriteStyle, SIGN_CATEGORIES } from "~/lib/image-focus";
+import { SIGN_CATEGORIES } from "~/lib/image-focus";
 import { isDue, MASTERED_BOX, type SignProgress } from "~/lib/pelican-progress";
-import {
-  CHART_SRC,
-  hasSign3D,
-  SIGN_PAGES,
-  signPagePath,
-} from "~/lib/road-sign-pages";
+import { hasSign3D, SIGN_PAGES, signPagePath } from "~/lib/road-sign-pages";
 import { signClassPage } from "~/lib/sign-class-pages";
 import { trainerHref } from "~/lib/trainer-rounds";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { useSignProgress } from "~/lib/use-sign-progress";
 import { cn } from "~/lib/utils";
-
-const THUMB_PAD = 0;
 
 /** Classes that actually have signs, in the chart's order. */
 const CLASSES = SIGN_CATEGORIES.map((category) => ({
@@ -83,10 +77,9 @@ export function SignClassList() {
           open={index === 0}
           summary={
             <>
-              <span
-                aria-hidden
-                className="size-8 shrink-0 rounded-lg border border-line bg-white"
-                style={regionSpriteStyle(signs[0]!.crop, CHART_SRC, THUMB_PAD)}
+              <SignImage
+                sign={signs[0]!}
+                className="size-8 shrink-0 rounded-lg border border-line"
               />
               <span className="min-w-0 flex-1">{category.label}</span>
               <span className="shrink-0 text-[13px] font-normal text-ink-3 tabular-nums">
@@ -151,11 +144,10 @@ export function SignClassList() {
                   key={sign.id}
                   className="dr-skip-offscreen grid grid-cols-[64px_1fr] items-start gap-3 rounded-2xl border border-line bg-paper p-3"
                 >
-                  <div
-                    role="img"
-                    aria-label={`Road sign: ${sign.name}`}
-                    className="size-16 rounded-xl border border-line bg-white"
-                    style={regionSpriteStyle(sign.crop, CHART_SRC, THUMB_PAD)}
+                  <SignImage
+                    sign={sign}
+                    label={`Road sign: ${sign.name}`}
+                    className="size-16 rounded-xl border border-line"
                   />
                   <div className="min-w-0">
                     <div className="flex items-start justify-between gap-2">

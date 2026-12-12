@@ -31,7 +31,7 @@ export function useTrainerLink(
       setParams(
         (prev) => {
           const next = new URLSearchParams(prev);
-          for (const key of ["codes", "cat", "go"]) next.delete(key);
+          for (const key of ["codes", "cat", "chart", "go"]) next.delete(key);
           return next;
         },
         { replace: true, preventScrollReset: true },

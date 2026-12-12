@@ -16,10 +16,11 @@ import {
   RefreshIcon,
 } from "~/components/brand/icons";
 import { ShareButton } from "~/components/brand/share-button";
+import { SignImage } from "~/components/brand/sign-image";
 import { Button } from "~/components/ui/button";
 import { Progress } from "~/components/ui/progress";
 import pelican from "~/data/road-signs-pelican.json";
-import { type FocusRegion, regionSpriteStyle } from "~/lib/image-focus";
+import type { FocusRegion } from "~/lib/image-focus";
 import { ease } from "~/lib/motion";
 import type { SignCounts } from "~/lib/pelican-progress";
 import { liveStreak, readPracticeStreak } from "~/lib/practice-streak";
@@ -48,12 +49,10 @@ const ITEM = {
   show: { opacity: 1, y: 0, transition: { duration: 0.34, ease: ease.snap } },
 } satisfies Variants;
 
-const CHART_SRC = pelican.imageSrc as string;
 const CHART_BY_CODE = new Map(
   (pelican.regions as FocusRegion[]).map((r) => [r.code, r]),
 );
 const THUMBNAILS_SHOWN = 6;
-const THUMB_PAD = 0;
 
 export type MissedSign = { id: string; code?: string; name: string };
 
@@ -70,15 +69,15 @@ function MissedThumbnails({ signs }: { signs: readonly MissedSign[] }) {
             title={sign.name}
             aria-label={sign.name}
             className="dr-pop size-12 rounded-lg border border-line bg-white"
-            style={
-              {
-                "--i": index + 4,
-                ...(region
-                  ? regionSpriteStyle(signCrop(region), CHART_SRC, THUMB_PAD)
-                  : {}),
-              } as React.CSSProperties
-            }
-          />
+            style={{ "--i": index + 4 } as React.CSSProperties}
+          >
+            {region && (
+              <SignImage
+                sign={{ crop: signCrop(region) }}
+                className="size-full rounded-[inherit]"
+              />
+            )}
+          </li>
         );
       })}
       {more > 0 && (

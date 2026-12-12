@@ -11,6 +11,7 @@ import { ROUND_SIZE, type RunScope } from "~/lib/trainer-rounds";
 
 export function TrainerReadyPanel({
   link,
+  startLabel,
   poolSize,
   chartSize,
   selfGrading,
@@ -22,6 +23,8 @@ export function TrainerReadyPanel({
 }: {
   /** A deep link to honour, if the learner arrived on one. */
   link: RunScope | null;
+  /** The start button's words for a linked round, such as "Start 5 warning signs from chart 2". */
+  startLabel?: string;
   /** Signs a round would draw from, after any category filter. */
   poolSize: number;
   /** Signs in a whole-chart run. */
@@ -38,9 +41,11 @@ export function TrainerReadyPanel({
   const primaryLabel =
     link?.kind === "drill"
       ? `Drill ${link.ids.length === 1 ? "this sign" : `these ${link.ids.length} signs`}`
-      : selfGrading
-        ? `Start ${roundSize} signs`
-        : `Start ${chartSize} signs`;
+      : startLabel
+        ? startLabel
+        : selfGrading
+          ? `Start ${roundSize} signs`
+          : `Start ${chartSize} signs`;
   const knownPct = chartSize > 0 ? (counts.known / chartSize) * 100 : 0;
   const started = counts.known + counts.learning > 0;
 
