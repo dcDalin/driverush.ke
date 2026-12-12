@@ -32,6 +32,7 @@ import { chromium } from "@playwright/test";
 
 import { THEORY_COURSE } from "../app/content/theory/course";
 import { BLOCK_STILLS } from "../app/lib/lesson/world/block-stills.gen";
+import { bringSceneUp } from "./lib/scene-up";
 import { signedInContext } from "./lib/signed-in";
 
 const DEV_URL = process.env.DEV_URL ?? "http://localhost:5730";
@@ -123,12 +124,7 @@ try {
       // A block can redraw while the page settles: find it afresh, and a
       // scene that will not come up is reported, never the end of the run.
       try {
-        const frame = page.locator(`[data-still-key="${key}"]`).first();
-        await frame.scrollIntoViewIfNeeded({ timeout: 30_000 });
-        await page.waitForSelector(
-          `[data-still-key="${key}"][data-still-ready]`,
-          { timeout: 120_000 },
-        );
+        const frame = await bringSceneUp(page, key);
         await page.waitForTimeout(600);
         const webp = toWebp(await frame.screenshot({ type: "png" }));
         const hash = createHash("sha256").update(webp).digest("hex");

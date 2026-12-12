@@ -670,7 +670,10 @@ another or into something fixed (marked with `markStill` or `<Still>`), or one t
 `window.__sceneFaults`. Two sweeps read it, with the dev server running:
 `npm run scenes:collide` plays every street scene and every run of it on
 `/tools/world`; `npm run scenes:collide:lessons` opens every other scene
-block in its lesson's preview. Both must end with no faults. Lessons are
+block in its lesson's preview. Both must end with no faults. A lesson has
+one canvas, which the preview's last scene keeps, so the lesson sweep and
+the stills bring each scene up as the player does, by hiding its step a
+moment and showing it again (`scripts/lib/scene-up.ts`). Lessons are
 behind the sign-in wall, so the lesson sweep and `npm run scenes:stills`
 sign in first, as the local demo account Dan (`scripts/lib/signed-in.ts`;
 another with `SCENES_AS=<email>`): the local demo must be seeded. Traffic that

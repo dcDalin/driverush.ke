@@ -15,9 +15,11 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import type { Locator } from "@playwright/test";
 import { chromium } from "@playwright/test";
 
 import { THEORY_COURSE } from "../app/content/theory/course";
+import { bringSceneUp } from "./lib/scene-up";
 import { signedInContext } from "./lib/signed-in";
 
 const DEV_URL = process.env.DEV_URL ?? "http://localhost:5730";
@@ -74,13 +76,9 @@ try {
       els.map((el) => el.getAttribute("data-still-key") ?? ""),
     );
     for (const key of keys) {
-      const frame = page.locator(`[data-still-key="${key}"]`).first();
+      let frame: Locator;
       try {
-        await frame.scrollIntoViewIfNeeded({ timeout: 30_000 });
-        await page.waitForSelector(
-          `[data-still-key="${key}"][data-still-ready]`,
-          { timeout: 120_000 },
-        );
+        frame = await bringSceneUp(page, key);
       } catch {
         found.push(`${key}: did not come up`);
         continue;
