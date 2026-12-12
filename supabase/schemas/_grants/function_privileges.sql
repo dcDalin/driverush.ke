@@ -224,6 +224,13 @@ grant execute on function public.set_notification_preference(text, uuid, boolean
 grant execute on function private.set_notification_preference(text, uuid, boolean, boolean) to authenticated;
 grant execute on function public.set_notification_scope(uuid, text) to authenticated;
 grant execute on function private.set_notification_scope(uuid, text) to authenticated;
+-- Web push (owner, 2026-12-12): the caller's own phone and push switches.
+grant execute on function public.set_notification_push(text, uuid, boolean) to authenticated;
+grant execute on function private.set_notification_push(text, uuid, boolean) to authenticated;
+grant execute on function public.save_push_subscription(text, text, text, text) to authenticated;
+grant execute on function private.save_push_subscription(text, text, text, text) to authenticated;
+grant execute on function public.remove_push_subscription(text) to authenticated;
+grant execute on function private.remove_push_subscription(text) to authenticated;
 -- The audit trail (owner, 2026-11-30): a student's history, the activity.
 grant execute on function public.school_student_history(uuid, uuid) to authenticated;
 grant execute on function private.school_student_history(uuid, uuid) to authenticated;

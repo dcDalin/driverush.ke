@@ -8,8 +8,8 @@
 --                             (supabase/functions/_shared/notification-kinds.ts) by
 --                             private.notification_kinds_sync
 --   notifications             one row per person told, by private.notify
---   notification_preferences  a person's in-app and email switches per kind,
---                             everywhere or for one school
+--   notification_preferences  a person's in-app, email and push switches per
+--                             kind, everywhere or for one school
 --   notification_scopes       per school: everything, my branches and my
 --                             students, or nothing
 
@@ -19,6 +19,9 @@ create table public.notification_kinds (
   category text not null,
   default_in_app boolean not null,
   default_email boolean not null,
+  -- Web push (owner, 2026-12-12): on by default for the learner's kinds,
+  -- sent only to a phone that allowed it (push_subscriptions).
+  default_push boolean not null default false,
   -- Who in a school may get a school kind.
   roles public.school_role[] not null default '{}',
   label text not null,
@@ -51,6 +54,11 @@ create table public.notifications (
   archived_at timestamptz,
   email_state text not null default 'none'
     check (email_state in ('none', 'queued', 'sent', 'failed')),
+  -- By push instead of email (owner, 2026-12-12): one channel each, push
+  -- when the person has a phone that allowed it and the switch is on.
+  push_state text not null default 'none'
+    check (push_state in ('none', 'queued', 'sent', 'failed')),
+  check (email_state <> 'queued' or push_state <> 'queued'),
   unique (recipient_id, dedupe_key)
 );
 
@@ -78,10 +86,12 @@ create table public.notification_preferences (
   school_id uuid references public.schools (id) on delete cascade,
   in_app boolean not null,
   email boolean not null,
+  -- Null: the kind's default (most people never touch push).
+  push boolean,
   updated_at timestamptz not null default now()
 );
 
--- One switch pair per (person, kind, school or everywhere).
+-- One switch set per (person, kind, school or everywhere).
 create unique index notification_preferences_one_idx
   on public.notification_preferences (user_id, kind, coalesce(school_id, '00000000-0000-0000-0000-000000000000'::uuid));
 create index notification_preferences_kind_idx on public.notification_preferences (kind);
@@ -89,7 +99,7 @@ create index notification_preferences_school_idx
   on public.notification_preferences (school_id) where school_id is not null;
 
 comment on table public.notification_preferences is
-  'A person''s in-app and email switches per kind, everywhere or for one school. Written by set_notification_preference.';
+  'A person''s in-app, email and push switches per kind, everywhere or for one school. Written by set_notification_preference and set_notification_push.';
 
 create table public.notification_scopes (
   user_id uuid not null references auth.users (id) on delete cascade,

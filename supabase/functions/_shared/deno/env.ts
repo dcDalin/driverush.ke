@@ -24,6 +24,16 @@ export const NotificationEmailsEnv = z.object({
     .optional(),
   MAILPIT_URL: z.url().optional(),
   EMAIL_FROM: z.string().min(3).optional(),
+  /**
+   * Web push (owner, 2026-12-12): the VAPID pair as a JSON JWK pair, and
+   * who the push services may write to about it (mailto:). Without them a
+   * push goes as an email instead.
+   */
+  VAPID_KEYS: z.string().startsWith("{").optional(),
+  VAPID_SUBJECT: z
+    .string()
+    .regex(/^(mailto:|https:\/\/)/)
+    .optional(),
 });
 export type NotificationEmailsEnv = z.infer<typeof NotificationEmailsEnv>;
 

@@ -13,11 +13,16 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../_shared/database.types.ts";
 import { NotificationEmailsEnv, readEnv } from "../_shared/deno/env.ts";
 import { sendEmail, sendEmailBatch } from "../_shared/send-email.ts";
+import { makePusher, type PushTarget } from "./send-push.ts";
 import { type Claimed, type ClaimedOutbound, handle } from "./handler.ts";
 
 const settings = readEnv(NotificationEmailsEnv, Deno.env.toObject());
+// The VAPID pair is read once per instance, not once per push.
+const pusher = settings.ok
+  ? makePusher(settings.env.VAPID_KEYS, settings.env.VAPID_SUBJECT)
+  : Promise.resolve(null);
 
-Deno.serve((request) => {
+Deno.serve(async (request) => {
   if (!settings.ok) {
     console.error(
       `[notification-emails] settings missing or wrong: ${settings.problems.join(", ")}`,
@@ -32,6 +37,7 @@ Deno.serve((request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     },
   );
+  const push = await pusher;
   return handle(request, {
     secret: env.NOTIFICATION_EMAILS_SECRET,
     tokenSecret: env.EMAIL_TOKEN_SECRET,
@@ -41,8 +47,25 @@ Deno.serve((request) => {
         p_batch: batch,
       });
       if (error) throw new Error(error.message);
-      return (data ?? []) as Claimed[];
+      return (data ?? []).map((row) => ({
+        ...row,
+        channel: row.channel === "push" ? "push" : "email",
+        subscriptions: (row.subscriptions ?? null) as PushTarget[] | null,
+      })) as Claimed[];
     },
+    ackPush: async (msgId, notificationId, ack) => {
+      const { error } = await db.rpc("ack_notification_push", {
+        p_msg_id: msgId,
+        p_notification_id: notificationId,
+        p_state: ack.state,
+        p_ok: ack.ok,
+        p_failed: ack.failed,
+        p_gone: ack.gone,
+      });
+      if (error)
+        console.error(`[notification-emails] push ack: ${error.message}`);
+    },
+    ...(push ? { push } : {}),
     ack: async (msgId, notificationId, state) => {
       const { error } = await db.rpc("ack_notification_email", {
         p_msg_id: msgId,

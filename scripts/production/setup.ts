@@ -55,9 +55,11 @@ import {
   RETIRED_FROM_VERCEL,
   siteSettings,
   SUPABASE_ONLY,
+  VAPID_SUBJECT,
   VERCEL,
   type VercelEnvRow,
 } from "./project";
+import { makeVapidKeys, publicKeyOf } from "./vapid";
 
 const ROOT = join(import.meta.dirname, "../..");
 const REF = PROJECT.supabaseRef;
@@ -124,9 +126,23 @@ for (const key of GIVEN_KEYS) {
     (await value(key, "not in Vercel yet", GIVEN[key] === "secret"));
 }
 
+// Web push's VAPID pair (owner, 2026-12-12): made once and kept in Vercel
+// beside its public half; never made again, or every phone that allowed
+// notifications would have to allow them again.
+const vapidKept = await held("VAPID_KEYS");
+const vapidKeys = vapidKept ?? (await makeVapidKeys()).keys;
+if (!vapidKept) console.log("Made: VAPID_KEYS (web push).");
+const vapidPublicKey = publicKeyOf(vapidKeys);
+
 const kept = { POSTHOG_HOST: await held("POSTHOG_HOST") };
 const emailFrom = (await held("EMAIL_FROM")) || DEFAULTS.EMAIL_FROM;
-const settings = siteSettings(given, generated, supabaseKeys, kept);
+const settings = siteSettings(
+  given,
+  generated,
+  supabaseKeys,
+  vapidPublicKey,
+  kept,
+);
 // The site's own check, before anything is written: a wrong value stops here.
 parseServerEnv({ ...settings, NODE_ENV: "production" });
 
@@ -174,6 +190,8 @@ if (missingSupabase.length)
 const records = Object.entries({
   ...settings,
   NOTIFICATION_EMAILS_SECRET: generated.NOTIFICATION_EMAILS_SECRET,
+  // Kept here only: the site reads its public half, the function the pair.
+  VAPID_KEYS: vapidKeys,
 })
   .filter(
     ([key]) =>
@@ -228,6 +246,9 @@ await supabase(`/projects/${REF}/secrets`, {
       ...(resendKey ? { RESEND_API_KEY: resendKey } : {}),
       EMAIL_FROM: emailFrom,
       SITE_URL: PROJECT.origin,
+      // Web push: the function signs with the pair, as DriveRush.
+      VAPID_KEYS: vapidKeys,
+      VAPID_SUBJECT: VAPID_SUBJECT,
       // Auth's, read by supabase/config.toml's remotes block (env()) when
       // Supabase's GitHub integration applies it on a push to main.
       ...authSecrets(given, resendKey),

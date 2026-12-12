@@ -420,6 +420,95 @@ self.addEventListener("message", (event) => {
   }
 });
 
+/*
+ * Web push (owner, 2026-12-12): a notification the learner allowed, sent by
+ * the Edge Function notification-emails as `{title, body, url, tag}`. A
+ * newer one of the same kind (`tag`) replaces the last. A tap opens its
+ * page in DriveRush's own window if one is open, else a new one; the page
+ * is always ours (only the path of `url` is used), and its `ch=push` is
+ * counted and taken off by the page (`useNudgeOpened`).
+ */
+function pushPath(url) {
+  try {
+    const parsed = new URL(url, self.location.origin);
+    return parsed.pathname + parsed.search + parsed.hash;
+  } catch {
+    return "/home";
+  }
+}
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : "" };
+  }
+  const title =
+    typeof data.title === "string" && data.title ? data.title : "DriveRush";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: typeof data.body === "string" ? data.body : "",
+      tag: typeof data.tag === "string" ? data.tag : undefined,
+      icon: "/pwa/icon-maskable-192.png",
+      lang: "en-KE",
+      data: { path: pushPath(data.url ?? "/home") },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const path = event.notification.data?.path ?? "/home";
+  const url = new URL(path, self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const open = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+      const ours = open.find(
+        (client) => new URL(client.url).origin === self.location.origin,
+      );
+      if (ours) {
+        try {
+          await ours.focus();
+          if (await ours.navigate(url)) return;
+        } catch {
+          // A window this worker does not control: open a new one below.
+        }
+      }
+      await self.clients.openWindow(url);
+    })(),
+  );
+});
+
+// The browser changed this phone's push address (rare: keys rotated). The
+// new one is saved for the signed-in account the same way the page saves it.
+self.addEventListener("pushsubscriptionchange", (event) => {
+  const key = event.oldSubscription?.options?.applicationServerKey;
+  if (!key) return;
+  event.waitUntil(
+    (async () => {
+      const subscription =
+        event.newSubscription ??
+        (await self.registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: key,
+        }));
+      await fetch("/api/me/push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          intent: "save",
+          subscription: subscription.toJSON(),
+          replaces: event.oldSubscription?.endpoint ?? null,
+        }),
+      });
+    })().catch(() => {}),
+  );
+});
+
 self.addEventListener("install", (event) => {
   // Never fails: anything not saved now is saved when it is first opened.
   event.waitUntil(saveShell().catch(() => {}));

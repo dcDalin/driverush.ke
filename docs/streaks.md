@@ -35,6 +35,29 @@ Nothing here asks the server: the chip and the sheet read the phone's
 streak store (on a learner page, the account's copy until the phone holds
 it, `useStoreString`).
 
+## Notifications on the phone (the push opt-in)
+
+Owner, 2026-12-12. "Want a heads-up before your streak dies or someone
+overtakes you?" with Allow and Not now (`app/components/push/push-opt-in.tsx`).
+Never on a first visit, and the browser's own prompt only after Allow:
+
+| Where                                         | When                                                                        |
+| --------------------------------------------- | --------------------------------------------------------------------------- |
+| `/home`, under Today                          | three days in a row or more                                                 |
+| `/leaderboard`, above the tabs                | every visit, the weekly race being the reason                               |
+| The streak sheet, a row                       | always: says where this phone stands (off, on, blocked, add to home screen) |
+| `/account/notifications/settings`, at the top | always, with "Turn off here"; each kind has a Push switch beside Email      |
+
+The cards hide for 14 days after Not now (`askedRecently`). On an iPhone in
+Safari outside the installed app the card says to add DriveRush to the home
+screen first: Apple sends pushes only to the installed app. What the
+browser can do is `app/lib/push/push.ts` (`pushState`: unsupported,
+install-first, blocked, off, on); a phone allowed is saved through
+`/api/me/push`, again once a day while signed in (`keepPushFresh`), and
+unsubscribed at sign-out (`forgetPush`), so the next person on a shared
+phone hears nothing of the last account. How a push is sent:
+[notifications.md](notifications.md#web-push).
+
 ## Where a nudge's button lands: `/go`
 
 Nudge emails link to `/go/drive` or `/go/redo` (`notify_nudges`), never to a
@@ -70,6 +93,8 @@ same way. `nudge_opened` by `kind` is how a nudge earns its place.
 
 - `app/lib/practice-streak.test.ts`: freezes, the days kept, the week strip,
   an old streak read from its length, milestones.
+- `app/lib/push/push.test.ts`: the VAPID key's bytes, Not now for 14 days,
+  what `/api/me/push` accepts.
 - `app/lib/nudges/go.test.ts`: the next level, today's drive in place of a
   locked level or an ended pass, the mock, the redo pick, a pinned level,
   the parameters riding through and coming off.

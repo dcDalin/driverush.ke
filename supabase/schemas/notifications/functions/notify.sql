@@ -28,16 +28,18 @@ begin
     raise exception 'bad_kinds' using errcode = '22023';
   end if;
   insert into public.notification_kinds
-    (key, audience, category, default_in_app, default_email, roles, label, description, retired_at, updated_at)
+    (key, audience, category, default_in_app, default_email, default_push, roles, label, description,
+     retired_at, updated_at)
   select k ->> 'key', k ->> 'audience', k ->> 'category',
          (k ->> 'default_in_app')::boolean, (k ->> 'default_email')::boolean,
+         coalesce((k ->> 'default_push')::boolean, false),
          coalesce(array(select jsonb_array_elements_text(k -> 'roles'))::public.school_role[], '{}'),
          k ->> 'label', k ->> 'description', null, now()
     from jsonb_array_elements(p_kinds) as k
   on conflict (key) do update
     set audience = excluded.audience, category = excluded.category,
         default_in_app = excluded.default_in_app, default_email = excluded.default_email,
-        roles = excluded.roles, label = excluded.label, description = excluded.description,
+        default_push = excluded.default_push, roles = excluded.roles, label = excluded.label, description = excluded.description,
         retired_at = null, updated_at = now();
   get diagnostics v_upserted = row_count;
   update public.notification_kinds
@@ -56,14 +58,15 @@ $$;
 -- Guard:   none (the grant is the gate)
 -- Callers: private.notify
 create or replace function private.notification_switches(p_user uuid, p_kind text, p_school_id uuid)
-returns table (in_app boolean, email boolean)
+returns table (in_app boolean, email boolean, push boolean)
 language sql
 stable
 security definer
 set search_path = ''
 as $$
   select coalesce(ps.in_app, pg.in_app, k.default_in_app),
-         coalesce(ps.email, pg.email, k.default_email)
+         coalesce(ps.email, pg.email, k.default_email),
+         coalesce(ps.push, pg.push, k.default_push)
     from public.notification_kinds as k
     left join public.notification_preferences as ps
       on ps.user_id = p_user and ps.kind = k.key and p_school_id is not null and ps.school_id = p_school_id
@@ -140,15 +143,22 @@ as $$
 declare
   v_in_app boolean;
   v_email boolean;
+  v_push boolean;
   v_id uuid;
   v_new boolean := true;
 begin
   if p_recipient is null or p_recipient is not distinct from p_actor then
     return null;
   end if;
-  select s.in_app, s.email into v_in_app, v_email
+  select s.in_app, s.email, s.push into v_in_app, v_email, v_push
     from private.notification_switches(p_recipient, p_kind, p_school_id) as s;
-  if not coalesce(v_in_app, false) and not coalesce(v_email, false) then
+  -- One channel out (owner, 2026-12-12): push to a phone that allowed it,
+  -- else email.
+  v_push := coalesce(v_push, false) and private.push_ready(p_recipient);
+  if v_push then
+    v_email := false;
+  end if;
+  if not coalesce(v_in_app, false) and not coalesce(v_email, false) and not v_push then
     return null;
   end if;
 
@@ -156,10 +166,11 @@ begin
     -- A class added at once: one notification, its count going up.
     insert into public.notifications as n
       (recipient_id, kind, school_id, actor_id, audit_event_id, student_link_id,
-       params, path, dedupe_key, email_state, archived_at)
+       params, path, dedupe_key, email_state, push_state, archived_at)
     values (p_recipient, p_kind, p_school_id, p_actor, p_event, p_link,
             coalesce(p_params, '{}'::jsonb) || jsonb_build_object('count', 1), p_path, p_dedupe,
             case when v_email then 'queued' else 'none' end,
+            case when v_push then 'queued' else 'none' end,
             case when v_in_app then null else clock_timestamp() end)
     on conflict (recipient_id, dedupe_key) do update
       set params = n.params || jsonb_build_object('count', coalesce((n.params ->> 'count')::integer, 1) + 1)
@@ -168,18 +179,19 @@ begin
   else
     insert into public.notifications
       (recipient_id, kind, school_id, actor_id, audit_event_id, student_link_id,
-       params, path, dedupe_key, email_state, archived_at)
+       params, path, dedupe_key, email_state, push_state, archived_at)
     values (p_recipient, p_kind, p_school_id, p_actor, p_event, p_link,
             coalesce(p_params, '{}'::jsonb), p_path, p_dedupe,
             case when v_email then 'queued' else 'none' end,
+            case when v_push then 'queued' else 'none' end,
             case when v_in_app then null else clock_timestamp() end)
     on conflict (recipient_id, dedupe_key) do nothing
     returning id into v_id;
   end if;
 
-  -- By email: into the queue the Edge Function sends from. A missing queue
-  -- (not set up yet) never stops the change that caused it.
-  if v_id is not null and v_email and v_new then
+  -- By email or push: into the queue the Edge Function sends from. A
+  -- missing queue (not set up yet) never stops the change that caused it.
+  if v_id is not null and (v_email or v_push) and v_new then
     begin
       perform pgmq.send('notification_emails', jsonb_build_object('notification_id', v_id));
     exception when others then
@@ -502,7 +514,8 @@ returns table (
   description text,
   school_id uuid,
   in_app boolean,
-  email boolean
+  email boolean,
+  push boolean
 )
 language sql
 stable
@@ -515,7 +528,7 @@ as $$
     union all
     select m.school_id from public.school_members as m where m.user_id = auth.uid()
   )
-  select k.key, k.audience, k.category, k.label, k.description, pl.school_id, s.in_app, s.email
+  select k.key, k.audience, k.category, k.label, k.description, pl.school_id, s.in_app, s.email, s.push
     from public.notification_kinds as k
     cross join places as pl
     cross join lateral private.notification_switches(auth.uid(), k.key, pl.school_id) as s
@@ -563,6 +576,41 @@ begin
   values (auth.uid(), p_kind, p_school_id, coalesce(p_in_app, false), coalesce(p_email, false), now())
   on conflict (user_id, kind, coalesce(school_id, '00000000-0000-0000-0000-000000000000'::uuid))
   do update set in_app = excluded.in_app, email = excluded.email, updated_at = now();
+end;
+$$;
+
+-- Turns push on or off for a kind, everywhere (p_school_id null) or for one
+-- school they run; the in-app and email switches stay as they are.
+--
+-- Access:  authenticated (anyone signed in; acts on the caller's own row)
+-- Guard:   self (their own preference; a school's only if they run it)
+-- Callers: /account/notifications/settings (session)
+create or replace function private.set_notification_push(p_kind text, p_school_id uuid, p_on boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_in_app boolean;
+  v_email boolean;
+begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.notification_kinds where key = p_kind and retired_at is null) then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  if p_school_id is not null and not private.is_school_member(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  select s.in_app, s.email into v_in_app, v_email
+    from private.notification_switches(auth.uid(), p_kind, p_school_id) as s;
+  insert into public.notification_preferences (user_id, kind, school_id, in_app, email, push, updated_at)
+  values (auth.uid(), p_kind, p_school_id, coalesce(v_in_app, false), coalesce(v_email, false),
+          coalesce(p_on, false), now())
+  on conflict (user_id, kind, coalesce(school_id, '00000000-0000-0000-0000-000000000000'::uuid))
+  do update set push = excluded.push, updated_at = now();
 end;
 $$;
 
@@ -660,7 +708,8 @@ returns table (
   description text,
   school_id uuid,
   in_app boolean,
-  email boolean
+  email boolean,
+  push boolean
 )
 language sql
 stable
@@ -688,6 +737,18 @@ as $$
 $$;
 
 -- Access:  authenticated (anyone signed in; acts on the caller's own row)
+-- Guard:   self (their own preference; a school's only if they run it)
+-- Callers: /account/notifications/settings (session)
+create or replace function public.set_notification_push(p_kind text, p_school_id uuid, p_on boolean)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.set_notification_push(p_kind, p_school_id, p_on);
+$$;
+
+-- Access:  authenticated (anyone signed in; acts on the caller's own row)
 -- Guard:   self (a school they run)
 -- Callers: /account/notifications/settings (session)
 create or replace function public.set_notification_scope(p_school_id uuid, p_scope text)
@@ -712,6 +773,8 @@ revoke all on function private.mark_notifications_read(uuid[], uuid) from public
 revoke all on function private.my_notification_settings() from public;
 revoke all on function private.set_notification_preference(text, uuid, boolean, boolean) from public;
 revoke all on function private.set_notification_scope(uuid, text) from public;
+revoke all on function private.set_notification_push(text, uuid, boolean) from public;
+revoke all on function public.set_notification_push(text, uuid, boolean) from public;
 revoke all on function public.my_notifications(uuid, boolean, timestamptz, integer, uuid) from public;
 revoke all on function public.my_unread_counts() from public;
 revoke all on function public.mark_notifications_read(uuid[], uuid) from public;
@@ -731,6 +794,8 @@ grant execute on function private.mark_notifications_read(uuid[], uuid) to servi
 grant execute on function private.my_notification_settings() to service_role;
 grant execute on function private.set_notification_preference(text, uuid, boolean, boolean) to service_role;
 grant execute on function private.set_notification_scope(uuid, text) to service_role;
+grant execute on function private.set_notification_push(text, uuid, boolean) to service_role;
+grant execute on function public.set_notification_push(text, uuid, boolean) to service_role;
 grant execute on function public.my_notifications(uuid, boolean, timestamptz, integer, uuid) to service_role;
 grant execute on function public.my_unread_counts() to service_role;
 grant execute on function public.mark_notifications_read(uuid[], uuid) to service_role;
@@ -741,7 +806,11 @@ grant execute on function public.set_notification_scope(uuid, text) to service_r
 comment on function private.notification_kinds_sync(jsonb) is
   'Keeps notification_kinds in step with the code: upserts, retires those taken out (never deletes).';
 comment on function private.notification_switches(uuid, text, uuid) is
-  'In-app and email for a person and kind: their school switch, else everywhere, else the default.';
+  'In-app, email and push for a person and kind: their school switch, else everywhere, else the default.';
+comment on function private.set_notification_push(text, uuid, boolean) is
+  'Turns push on or off for the caller and a kind, everywhere or for one school they run.';
+comment on function public.set_notification_push(text, uuid, boolean) is
+  'The app''s way in to set_notification_push.';
 comment on function private.notify_school_people(uuid, uuid, uuid, public.school_role[]) is
   'The people of a school a school kind reaches, by role and scope (all, mine, none).';
 comment on function private.notify(uuid, text, uuid, jsonb, text, text, uuid, uuid, uuid) is

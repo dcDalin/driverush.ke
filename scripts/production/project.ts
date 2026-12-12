@@ -39,6 +39,9 @@ export const VERCEL = {
   projectId: "prj_ZPYqlPRH7Bw2XejSpBIhIJcEBYBV",
 } as const;
 
+/** Who the pushes say they are from (VAPID's contact, a Supabase secret). */
+export const VAPID_SUBJECT = "mailto:hello@driverush.ke";
+
 /** Next to the Supabase project (eu-west-1): vercel.json `regions`. */
 export const VERCEL_REGION = "dub1";
 
@@ -150,6 +153,8 @@ export function siteSettings(
   given: Record<GivenKey, string>,
   generated: Record<GeneratedKey, string>,
   supabase: SupabaseKeys,
+  /** The VAPID pair's public half (`vapid.ts`), kept with the pair. */
+  vapidPublicKey: string,
   kept: Partial<Record<"POSTHOG_HOST", string>> = {},
 ): Record<string, string> {
   return {
@@ -168,6 +173,7 @@ export function siteSettings(
     GA_MEASUREMENT_ID: given.GA_MEASUREMENT_ID,
     META_PIXEL_ID: given.META_PIXEL_ID,
     TIKTOK_PIXEL_ID: given.TIKTOK_PIXEL_ID,
+    VAPID_PUBLIC_KEY: vapidPublicKey,
   };
 }
 

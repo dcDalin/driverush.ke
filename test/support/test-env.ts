@@ -23,6 +23,9 @@ export const TEST_ENV = {
   GA_MEASUREMENT_ID: "G-TEST000000",
   META_PIXEL_ID: "1000000000000000",
   TIKTOK_PIXEL_ID: "TESTPIXEL000000000",
+  // The local pair's public half (`supabase/functions/.env`).
+  VAPID_PUBLIC_KEY:
+    "BELlXwgo9eZJ-yj0Cm3OcFnVxEXfrO3cQivYY0TnAmbMQhEsG1K99BVVTLjbbcB8QcrVlS30BzeUpbotrrvRUC8",
 } as const;
 
 /**

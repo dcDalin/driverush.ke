@@ -71,15 +71,18 @@ the Terminal panel. It asks for a Supabase access token and a Vercel token
 (typed hidden, never saved), then:
 
 - **Vercel, Production**: makes `SESSION_SECRET`, `HONEYPOT_SECRET`,
-  `EMAIL_TOKEN_SECRET` and `NOTIFICATION_EMAILS_SECRET` the
+  `EMAIL_TOKEN_SECRET`, `NOTIFICATION_EMAILS_SECRET` and the web push
+  pair `VAPID_KEYS` (its public half is `VAPID_PUBLIC_KEY`) the
   first time (never remade: a new `SESSION_SECRET` signs everyone out, a
-  new `EMAIL_TOKEN_SECRET` breaks every "Stop these emails" link sent);
+  new `EMAIL_TOKEN_SECRET` breaks every "Stop these emails" link sent, a
+  new VAPID pair leaves every phone that allowed notifications deaf);
   asks once for what the owner gives (Paystack, Resend, Google's client,
   PostHog, GA, the two pixels: `GIVEN` in `scripts/production/project.ts`)
   and keeps it in Vercel; sets `APP_ENV=production` and `APP_ORIGIN`. The
   whole set passes `app/lib/env/schema.ts` before anything is written.
 - **Supabase**, once the first push has run the migrations: Realtime
-  private channels only, the project secrets (the Edge Function's, and the
+  private channels only, the project secrets (the Edge Function's, with
+  `VAPID_KEYS` and `VAPID_SUBJECT`, and the
   three Auth reads: `RESEND_SMTP_PASSWORD`, `GOOGLE_OAUTH_CLIENT_ID`,
   `GOOGLE_OAUTH_SECRET`), the catalog, the Vault secrets and the database
   jobs; last, `supabase config diff` of the live Auth settings against

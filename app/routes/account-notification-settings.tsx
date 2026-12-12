@@ -2,7 +2,9 @@
  * `/account/notifications/settings` (owner, 2026-11-30): what the signed-in
  * person hears, so it never gets too busy. For each school they run: how
  * much of it (everything, my branches and the students I added, or
- * nothing), then each kind with an In the app and an Email switch. Then
+ * nothing), then each kind with In the app, Email and (2026-12-12) Push
+ * switches, push going to this phone once allowed here (the row at the
+ * top, `PushOptIn`), instead of the email. Then
  * their own kinds (as a learner, team invites) and, for staff, the
  * console's. Each switch saves at once (`useInlineAction`).
  */
@@ -17,6 +19,7 @@ import {
 } from "~/components/account/account-page";
 import { Streamed } from "~/components/data/streamed";
 import { PageHero } from "~/components/page/page-hero";
+import { PushOptIn } from "~/components/push/push-opt-in";
 import { Button } from "~/components/ui/button";
 import { Label } from "~/components/ui/label";
 import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
@@ -27,6 +30,7 @@ import {
   myNotificationSettings,
   type NotificationSetting,
   setNotificationPreference,
+  setNotificationPush,
   setNotificationScope,
 } from "~/database/notifications";
 import { listMySchools } from "~/database/schools/queries";
@@ -77,6 +81,12 @@ const ChangeSchema = z.discriminatedUnion("intent", [
     email: Flag,
   }),
   z.object({
+    intent: z.literal("set-push"),
+    kind: z.string().regex(/^[a-z_]{3,48}$/),
+    schoolId: IdSchema.optional(),
+    on: Flag,
+  }),
+  z.object({
     intent: z.literal("set-scope"),
     schoolId: IdSchema,
     scope: z.enum(["all", "mine", "none"]),
@@ -102,7 +112,13 @@ export async function action({ request }: Route.ActionArgs) {
           inApp: v.inApp,
           email: v.email,
         })
-      : await setNotificationScope(supabase, v.schoolId, v.scope);
+      : v.intent === "set-push"
+        ? await setNotificationPush(supabase, {
+            kind: v.kind,
+            schoolId: v.schoolId ?? null,
+            on: v.on,
+          })
+        : await setNotificationScope(supabase, v.schoolId, v.scope);
   if (result.error)
     return dataWithError({ ok: false as const }, result.error, { headers });
   return data({ ok: true as const }, { headers });
@@ -117,7 +133,8 @@ const SCOPES = [
 function KindRow({ s }: { s: NotificationSetting }) {
   const id = `${s.kind}:${s.school_id ?? "all"}`;
   const { pending, submit } = useInlineAction(`pref:${id}`);
-  const busy = pending !== null;
+  const push = useInlineAction(`push:${id}`);
+  const busy = pending !== null || push.pending !== null;
   const save = (inApp: boolean, email: boolean) =>
     submit({
       intent: "set-pref",
@@ -153,6 +170,24 @@ function KindRow({ s }: { s: NotificationSetting }) {
           />
           <Label htmlFor={`${id}:email`} className="text-[13px]">
             Email
+          </Label>
+        </span>
+        <span className="flex items-center gap-2">
+          <Switch
+            id={`${id}:push`}
+            checked={s.push}
+            disabled={busy}
+            onCheckedChange={(on) =>
+              push.submit({
+                intent: "set-push",
+                kind: s.kind,
+                ...(s.school_id ? { schoolId: s.school_id } : {}),
+                on: String(on),
+              })
+            }
+          />
+          <Label htmlFor={`${id}:push`} className="text-[13px]">
+            Push
           </Label>
         </span>
       </div>
@@ -281,7 +316,7 @@ function KindRowSkeleton({
         <span className="text-[13.5px] text-ink-3">{description}</span>
       </div>
       <div className="flex shrink-0 items-center gap-4">
-        {["In the app", "Email"].map((word) => (
+        {["In the app", "Email", "Push"].map((word) => (
           <span key={word} className="flex items-center gap-2">
             <Skeleton className="h-7 w-14 rounded-full bg-line" />
             <span className="text-[13px] leading-none font-medium">{word}</span>
@@ -419,6 +454,7 @@ export default function NotificationSettings({
         }
       />
       <AccountColumn width="wide">
+        <PushOptIn surface="settings" variant="row" />
         <Streamed
           resolve={settings}
           fallback={<SettingsSkeleton schools={schools} staff={staff} />}

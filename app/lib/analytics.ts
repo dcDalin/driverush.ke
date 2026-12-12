@@ -840,4 +840,15 @@ export const analytics = {
    */
   nudgeOpened: (args: { kind: string; channel: string; path: string }) =>
     emit("nudge_opened", args, false),
+
+  /**
+   * The push opt-in (2026-12-12, `PushOptIn`): shown, and what the learner
+   * did (allowed, blocked in the browser's prompt, not now, failed).
+   */
+  pushOptIn: (args: {
+    surface: "home" | "leaderboard" | "streak_sheet" | "settings";
+    outcome:
+      "shown" | "allowed" | "blocked" | "not_now" | "failed" | "turned_off";
+    state: string;
+  }) => emit("push_opt_in", args, false),
 };

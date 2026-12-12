@@ -93,6 +93,7 @@ schema_paths = [
   # notifications: in the app and by email, per kind (owner, 2026-11-30)
   './schemas/notifications/tables/notifications.sql',
   './schemas/notifications/tables/outbound_emails.sql',
+  './schemas/notifications/tables/push_subscriptions.sql',
 
   # progress: the learner's saved progress, one row per app store; the
   # course catalog progress is counted against
@@ -147,6 +148,7 @@ schema_paths = [
   './schemas/schools/functions/school_admins.sql',
   './schemas/schools/functions/member_invites.sql',
   './schemas/schools/functions/school_invites.sql',
+  './schemas/notifications/functions/push.sql',
   './schemas/notifications/functions/notify.sql',
   './schemas/billing/functions/payment_jobs.sql',
   './schemas/notifications/functions/outbound_emails.sql',

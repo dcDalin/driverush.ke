@@ -89,6 +89,11 @@ export type KindDef = {
   /** On by default in the app, and by email. */
   inApp: boolean;
   email: boolean;
+  /**
+   * By push to a phone that allowed it, instead of the email (owner,
+   * 2026-12-12). Left out: on for the learner's kinds, off for the rest.
+   */
+  push?: boolean;
   /** In a school, who may get it (school kinds only). */
   roles?: ("owner" | "admin")[];
   /** The preferences page's words. */
@@ -572,8 +577,9 @@ export const KINDS: readonly KindDef[] = [
   // ── Nudges (owner, 2026-12-12) ───────────────────────────────────────
   // Made by private.notify_nudges (19:00 Nairobi) and private.notify_weekly
   // (`week_recap`): at most one a day, while the learner is in their month
-  // before the test. Email only, never on the bell; the emails' words are
-  // `emails/nudge-words.ts`, these short lines are the push's.
+  // before the test. By push to a phone that allowed it, else by email
+  // (the weekly recap always by email), never on the bell; the emails'
+  // words are `emails/nudge-words.ts`, these short lines are the push's.
   {
     key: "test_pace",
     audience: "learner",
@@ -720,6 +726,8 @@ export const KINDS: readonly KindDef[] = [
     category: "Your practice",
     inApp: false,
     email: true,
+    // A little board of five: an email, never a push.
+    push: false,
     label: "Your week on the leaderboard",
     description: "On Monday morning: where you finished, and a fresh week.",
     title: (p) =>
@@ -837,6 +845,11 @@ export function notificationWords(
   return { title: kind.title(p), body: kind.body(p) };
 }
 
+/** Whether a kind goes by push by default: its own say, else the learner's kinds. */
+export function pushByDefault(k: KindDef): boolean {
+  return k.push ?? k.audience === "learner";
+}
+
 /** The catalogue as the database keeps it (the JSON the build writes). */
 export function kindsCatalog() {
   return KINDS.map((k) => ({
@@ -845,6 +858,7 @@ export function kindsCatalog() {
     category: k.category,
     default_in_app: k.inApp,
     default_email: k.email,
+    default_push: pushByDefault(k),
     roles: k.roles ?? [],
     label: k.label,
     description: k.description,

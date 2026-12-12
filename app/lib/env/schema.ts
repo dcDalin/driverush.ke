@@ -100,6 +100,16 @@ export const serverEnvSchema = z.object({
       /^[A-Z0-9]{10,30}$/,
       "TIKTOK_PIXEL_ID is the pixel's code (capital letters and digits)",
     ),
+  // ── Web push (sent to the browser) ───────────────────────────────
+  // The public half of the VAPID pair (owner, 2026-12-12): a phone
+  // subscribes with it; the Edge Function signs with the pair
+  // (`VAPID_KEYS`, a Supabase secret only). Made by setup:production.
+  VAPID_PUBLIC_KEY: z
+    .string({ error: "VAPID_PUBLIC_KEY is required" })
+    .regex(
+      /^B[A-Za-z0-9_-]{86}$/,
+      "VAPID_PUBLIC_KEY is a raw P-256 public key, base64url (87 characters from B)",
+    ),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -114,6 +124,7 @@ export const CLIENT_KEYS = [
   "GA_MEASUREMENT_ID",
   "META_PIXEL_ID",
   "TIKTOK_PIXEL_ID",
+  "VAPID_PUBLIC_KEY",
 ] as const satisfies readonly (keyof ServerEnv)[];
 
 export type ClientEnv = Pick<ServerEnv, (typeof CLIENT_KEYS)[number]>;
@@ -127,6 +138,7 @@ export const clientEnvSchema = z.object({
   GA_MEASUREMENT_ID: z.string().min(1),
   META_PIXEL_ID: z.string().min(1),
   TIKTOK_PIXEL_ID: z.string().min(1),
+  VAPID_PUBLIC_KEY: z.string().min(1),
 });
 
 /** Every key the server reads, for `.env.example`'s parity test. */

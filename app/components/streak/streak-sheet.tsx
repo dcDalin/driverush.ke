@@ -10,6 +10,7 @@ import { Link } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
 import { FlameIcon, FreezeIcon } from "~/components/brand/icons";
+import { PushOptIn } from "~/components/push/push-opt-in";
 import { Button } from "~/components/ui/button";
 import { Progress } from "~/components/ui/progress";
 import {
@@ -164,6 +165,7 @@ export function StreakSheet({
               </Link>
             </Button>
           )}
+          <PushOptIn surface="streak_sheet" variant="row" />
         </div>
       </SheetContent>
     </Sheet>

@@ -10,8 +10,10 @@ import { WithSnapshot } from "~/components/data/with-snapshot";
 import { HomeSchools } from "~/components/home/home-schools";
 import { HomeSkeleton } from "~/components/home/home-skeleton";
 import { HomeToday } from "~/components/home/home-today";
+import { PushOptIn } from "~/components/push/push-opt-in";
 import { signedInOf } from "~/lib/auth/gate.server";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
+import { usePracticeStreak } from "~/lib/practice-streak";
 import { learnerSnapshot } from "~/lib/progress/snapshot.server";
 import { learnerClientLoader } from "~/lib/progress/snapshot-phone";
 import { warmBoard, warmScenes } from "~/lib/three/warm";
@@ -63,5 +65,16 @@ function HomeBody() {
     () => (theoryStarted ? warmScenes() : undefined),
     [theoryStarted],
   );
-  return <HomeToday />;
+  // The push opt-in at a proud moment (2026-12-12): three days in a row.
+  const streak = usePracticeStreak();
+  return (
+    <>
+      <HomeToday />
+      {streak && streak.days >= 3 ? (
+        <div className="mx-auto -mt-4 w-full max-w-xl px-5 pb-8">
+          <PushOptIn surface="home" />
+        </div>
+      ) : null}
+    </>
+  );
 }

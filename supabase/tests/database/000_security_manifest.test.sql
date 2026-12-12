@@ -154,6 +154,12 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.my_notification_settings()', 'authenticated', 'self', 'the caller''s own preferences', 'notification settings (session)'),
   ('set_notification_preference(text, uuid, boolean, boolean)', 'authenticated', 'self', 'their own row; a school''s only if they run it', 'notification settings (session)'),
   ('private.set_notification_preference(text, uuid, boolean, boolean)', 'authenticated', 'self', 'their own row; a school''s only if they run it', 'notification settings (session)'),
+  ('set_notification_push(text, uuid, boolean)', 'authenticated', 'self', 'their own row; a school''s only if they run it', 'notification settings (session)'),
+  ('private.set_notification_push(text, uuid, boolean)', 'authenticated', 'self', 'their own row; a school''s only if they run it', 'notification settings (session)'),
+  ('save_push_subscription(text, text, text, text)', 'authenticated', 'self', 'the caller''s own phone', 'database/notifications/push.ts (session)'),
+  ('private.save_push_subscription(text, text, text, text)', 'authenticated', 'self', 'the caller''s own phone', 'database/notifications/push.ts (session)'),
+  ('remove_push_subscription(text)', 'authenticated', 'self', 'only the caller''s own phone', 'database/notifications/push.ts (session)'),
+  ('private.remove_push_subscription(text)', 'authenticated', 'self', 'only the caller''s own phone', 'database/notifications/push.ts (session)'),
   ('set_notification_scope(uuid, text)', 'authenticated', 'self', 'their own row, a school they run', 'notification settings (session)'),
   ('private.set_notification_scope(uuid, text)', 'authenticated', 'self', 'their own row, a school they run', 'notification settings (session)'),
   ('private.notification_kinds_sync(jsonb)', 'service_role', 'none', 'the grant is the gate', 'the *_notification_kinds.sql migrations, the full seed'),
@@ -207,6 +213,9 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.claim_notification_emails(integer)', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
   ('ack_notification_email(bigint, uuid, text)', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
   ('private.ack_notification_email(bigint, uuid, text)', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
+  ('ack_notification_push(bigint, uuid, text, uuid[], uuid[], uuid[])', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
+  ('private.ack_notification_push(bigint, uuid, text, uuid[], uuid[], uuid[])', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
+  ('private.push_ready(uuid)', 'service_role', 'none', 'the grant is the gate', 'private.notify'),
   ('stop_notification_email(uuid, text)', 'service_role', 'none', 'the grant is the gate', '/account/notifications/stop (server, after the token)'),
   ('private.stop_notification_email(uuid, text)', 'service_role', 'none', 'the grant is the gate', '/account/notifications/stop (server)'),
   ('private.notify_daily(timestamp with time zone)', 'service_role', 'none', 'the grant is the gate', 'pg_cron notify-daily'),
@@ -635,6 +644,7 @@ insert into tests.table_access (tbl, anon, authenticated, reads, writes) values
   ('paystack_banks', '', 'SELECT', 'anyone signed in', 'replace_paystack_banks (payments function, daily)'),
   ('school_subaccounts', '', '', 'no client; staff through admin_school_subaccounts', 'record_school_subaccount, record_paystack_state (the payments function)'),
   ('outbound_emails', '', '', 'no client; the email function (service role)', 'private.queue_email (the changes that send an email); claim/ack_outbound_email'),
+  ('push_subscriptions', '', '', 'no client; the email function (service role)', 'save/remove_push_subscription; ack_notification_push, prune_notifications'),
   ('user_roles', '', 'SELECT', 'own; su', 'handle_new_user; grant/revoke_platform_role');
 
 create table tests.policy_access (
@@ -730,6 +740,7 @@ insert into tests.policy_access (tbl, policy, cmd, roles) values
   ('learner_points', 'learner_points: clients no access', 'ALL', 'anon,authenticated'),
   ('school_subaccounts', 'school_subaccounts: clients no access', 'ALL', 'anon,authenticated'),
   ('outbound_emails', 'outbound_emails: clients no access', 'ALL', 'anon,authenticated'),
+  ('push_subscriptions', 'push_subscriptions: clients no access', 'ALL', 'anon,authenticated'),
   ('learner_points_week', 'learner_points_week: clients no access', 'ALL', 'anon,authenticated'),
   ('learner_board_standings', 'learner_board_standings: clients no access', 'ALL', 'anon,authenticated'),
   ('cost_categories', 'cost_categories: clients no access', 'ALL', 'anon,authenticated'),

@@ -114,9 +114,10 @@ end;
 $$;
 
 -- Writes the day's nudges at once: rows of {user_id, kind, params, path,
--- in_app, email} (switches already applied by the caller), one per learner
+-- in_app, email, push} (switches already applied by the caller; push only
+-- with a phone that allowed it, and then never email too), one per learner
 -- (the dedupe key is the day, so a second nudge the same day is nothing),
--- then one pgmq.send_batch for the emails and one wake of the Edge Function.
+-- then one pgmq.send_batch for the emails and pushes and one wake of the Edge Function.
 -- Never on the bell unless the learner turned the kind on there. Returns how
 -- many were made.
 --
@@ -138,19 +139,21 @@ begin
   end if;
   with made as (
     insert into public.notifications
-      (recipient_id, kind, school_id, params, path, dedupe_key, email_state, archived_at)
+      (recipient_id, kind, school_id, params, path, dedupe_key, email_state, push_state, archived_at)
     select r.user_id, r.kind, null, coalesce(r.params, '{}'::jsonb), r.path,
            'nudge:' || r.user_id::text || ':' || p_today::text,
-           case when r.email then 'queued' else 'none' end,
+           case when r.email and not coalesce(r.push, false) then 'queued' else 'none' end,
+           case when coalesce(r.push, false) then 'queued' else 'none' end,
            case when r.in_app then null else clock_timestamp() end
       from jsonb_to_recordset(p_rows) as r(user_id uuid, kind text, params jsonb, path text,
-                                           in_app boolean, email boolean)
-     where r.in_app or r.email
+                                           in_app boolean, email boolean, push boolean)
+     where r.in_app or r.email or coalesce(r.push, false)
     on conflict (recipient_id, dedupe_key) do nothing
-    returning id, email_state
+    returning id, email_state, push_state
   )
   select count(*)::integer,
-         array_agg(jsonb_build_object('notification_id', m.id)) filter (where m.email_state = 'queued')
+         array_agg(jsonb_build_object('notification_id', m.id))
+           filter (where m.email_state = 'queued' or m.push_state = 'queued')
     into v_count, v_msgs
     from made as m;
 
@@ -506,20 +509,29 @@ begin
      where l.in_window and l.running and l.last_active < p_now - interval '4 days'
        and not exists (select 1 from sent as s where s.user_id = l.user_id and s.kind = 'pass_idle'
                           and s.last_at >= p_now - interval '7 days')
+  ), phones as (
+    -- The learners with a phone that takes pushes (push_subscriptions).
+    select distinct ps.user_id
+      from public.push_subscriptions as ps
+     where ps.failures < 3 and ps.user_id in (select c.user_id from cands as c)
   ), switched as (
     -- Each kind's switch for them (everywhere, else the kind's default).
+    -- Push (owner, 2026-12-12): only to a phone that allowed it, read once
+    -- per learner (phones), and then instead of the email.
     select c.*, coalesce(pg.in_app, k.default_in_app) as in_app,
-           coalesce(pg.email, k.default_email) as email
+           coalesce(pg.email, k.default_email) as email,
+           coalesce(pg.push, k.default_push) and ph.user_id is not null as push
       from cands as c
       join public.notification_kinds as k on k.key = c.kind and k.retired_at is null
       left join public.notification_preferences as pg
         on pg.user_id = c.user_id and pg.kind = c.kind and pg.school_id is null
+      left join phones as ph on ph.user_id = c.user_id
   ), pick as (
-    select distinct on (c.user_id) c.user_id, c.kind, c.params, c.path, c.in_app, c.email
+    select distinct on (c.user_id) c.user_id, c.kind, c.params, c.path, c.in_app, c.email, c.push
       from switched as c
       join gate as g on g.user_id = c.user_id
       left join ignored as i on i.user_id = c.user_id
-     where (c.in_app or c.email)
+     where (c.in_app or c.email or c.push)
        and not coalesce(g.told_today, false)
        -- Backoff: the window's closing words always go; the rest stop after
        -- three unanswered in a row, and at four in seven days.
@@ -535,7 +547,7 @@ begin
            -- v: which wording, from the learner and the day.
            'params', jsonb_strip_nulls(p.params)
                      || jsonb_build_object('v', abs(hashtext(p.user_id::text || v_today::text)) % 4),
-           'path', p.path, 'in_app', p.in_app, 'email', p.email))
+           'path', p.path, 'in_app', p.in_app, 'email', p.email, 'push', p.push))
     into v_rows
     from pick as p;
 

@@ -2070,6 +2070,7 @@ export type Database = {
           category: string;
           default_email: boolean;
           default_in_app: boolean;
+          default_push: boolean;
           description: string;
           key: string;
           label: string;
@@ -2083,6 +2084,7 @@ export type Database = {
           category: string;
           default_email: boolean;
           default_in_app: boolean;
+          default_push?: boolean;
           description: string;
           key: string;
           label: string;
@@ -2095,6 +2097,7 @@ export type Database = {
           category?: string;
           default_email?: boolean;
           default_in_app?: boolean;
+          default_push?: boolean;
           description?: string;
           key?: string;
           label?: string;
@@ -2110,6 +2113,7 @@ export type Database = {
           id: string;
           in_app: boolean;
           kind: string;
+          push: boolean | null;
           school_id: string | null;
           updated_at: string;
           user_id: string;
@@ -2120,6 +2124,7 @@ export type Database = {
           id?: string;
           in_app: boolean;
           kind: string;
+          push?: boolean | null;
           school_id?: string | null;
           updated_at?: string;
           user_id: string;
@@ -2129,6 +2134,7 @@ export type Database = {
           id?: string;
           in_app?: boolean;
           kind?: string;
+          push?: boolean | null;
           school_id?: string | null;
           updated_at?: string;
           user_id?: string;
@@ -2192,6 +2198,7 @@ export type Database = {
           kind: string;
           params: NonNullable<Json>;
           path: string | null;
+          push_state: string;
           read_at: string | null;
           recipient_id: string;
           school_id: string | null;
@@ -2209,6 +2216,7 @@ export type Database = {
           kind: string;
           params?: NonNullable<Json>;
           path?: string | null;
+          push_state?: string;
           read_at?: string | null;
           recipient_id: string;
           school_id?: string | null;
@@ -2225,6 +2233,7 @@ export type Database = {
           kind?: string;
           params?: NonNullable<Json>;
           path?: string | null;
+          push_state?: string;
           read_at?: string | null;
           recipient_id?: string;
           school_id?: string | null;
@@ -2840,6 +2849,46 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      push_subscriptions: {
+        Row: {
+          auth: string;
+          created_at: string;
+          endpoint: string;
+          failures: number;
+          id: string;
+          last_ok_at: string | null;
+          p256dh: string;
+          seen_at: string;
+          user_agent: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          auth: string;
+          created_at?: string;
+          endpoint: string;
+          failures?: number;
+          id?: string;
+          last_ok_at?: string | null;
+          p256dh: string;
+          seen_at?: string;
+          user_agent?: string | null;
+          user_id: string;
+        };
+        Update: {
+          auth?: string;
+          created_at?: string;
+          endpoint?: string;
+          failures?: number;
+          id?: string;
+          last_ok_at?: string | null;
+          p256dh?: string;
+          seen_at?: string;
+          user_agent?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
       };
       referral_rewards: {
         Row: {
@@ -3756,6 +3805,17 @@ export type Database = {
         Args: { p_msg_id: number; p_notification_id: string; p_state: string };
         Returns: undefined;
       };
+      ack_notification_push: {
+        Args: {
+          p_failed?: string[];
+          p_gone?: string[];
+          p_msg_id: number;
+          p_notification_id: string;
+          p_ok?: string[];
+          p_state: string;
+        };
+        Returns: undefined;
+      };
       ack_outbound_email: {
         Args: { p_email_id: string; p_msg_id: number; p_state: string };
         Returns: undefined;
@@ -4063,6 +4123,7 @@ export type Database = {
       claim_notification_emails: {
         Args: { p_batch?: number };
         Returns: {
+          channel: string;
           email: string;
           kind: string;
           msg_id: number;
@@ -4072,6 +4133,7 @@ export type Database = {
           path: string;
           recipient_id: string;
           school_name: string;
+          subscriptions: Json;
         }[];
       };
       claim_outbound_emails: {
@@ -4234,6 +4296,7 @@ export type Database = {
           in_app: boolean;
           kind: string;
           label: string;
+          push: boolean;
           school_id: string;
         }[];
       };
@@ -4503,11 +4566,24 @@ export type Database = {
         Args: { p_raw: Json; p_reference: string };
         Returns: undefined;
       };
+      remove_push_subscription: {
+        Args: { p_endpoint: string };
+        Returns: undefined;
+      };
       replace_paystack_banks: { Args: { p_banks: Json }; Returns: number };
       revoke_platform_role: {
         Args: {
           p_role: Database["public"]["Enums"]["app_role"];
           p_user_id: string;
+        };
+        Returns: undefined;
+      };
+      save_push_subscription: {
+        Args: {
+          p_auth: string;
+          p_endpoint: string;
+          p_p256dh: string;
+          p_user_agent?: string;
         };
         Returns: undefined;
       };
@@ -4939,6 +5015,10 @@ export type Database = {
           p_kind: string;
           p_school_id: string;
         };
+        Returns: undefined;
+      };
+      set_notification_push: {
+        Args: { p_kind: string; p_on: boolean; p_school_id: string };
         Returns: undefined;
       };
       set_notification_scope: {

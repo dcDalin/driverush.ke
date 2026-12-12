@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(204);
+select plan(207);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -51,6 +51,7 @@ insert into probed values
   ('my_schools'), ('my_member_invites'), ('school_accept_member_invite'), ('school_decline_member_invite'),
   ('my_notifications'), ('my_unread_counts'), ('mark_notifications_read'), ('my_notification_settings'),
   ('set_notification_preference'), ('set_notification_scope'), ('my_theory_progress'),
+  ('set_notification_push'), ('save_push_subscription'), ('remove_push_subscription'),
   ('my_leaderboard_rank'), ('my_leaderboard_school'), ('leaderboard'),
   ('my_profile'), ('username_available'), ('complete_onboarding'), ('update_my_profile'),
   ('profile_by_username'),
@@ -444,6 +445,12 @@ select is(tests.sqlstate_as(pg_temp.w('learner_free'), format($$select public.se
   'a learner cannot set a switch for a school they do not run');
 select is(tests.sqlstate_as(pg_temp.w('admin_b1'), format($$select public.set_notification_scope(%L, 'all')$$, pg_temp.w('school_a'))), '42501',
   'another school''s admin cannot set a scope for this school');
+select is(tests.sqlstate_as(pg_temp.w('learner_free'), format($$select public.set_notification_push('student_invited', %L, true)$$, pg_temp.w('school_a'))), '42501',
+  'a learner cannot set push for a school they do not run');
+select is(tests.sqlstate_as('anon', $$select public.save_push_subscription('https://push.example/x', repeat('a', 87), repeat('b', 22))$$), '42501',
+  'anon cannot save a phone for push');
+select is(tests.sqlstate_as('anon', $$select public.remove_push_subscription('https://push.example/x')$$), '42501',
+  'anon cannot remove a phone');
 
 -- ── Leaderboards (owner, 2026-12-03): a school's board is its people's ──
 select is(tests.sqlstate_as('anon', $$select count(*) from public.my_leaderboard_rank('all', 'week')$$), '42501',

@@ -73,3 +73,19 @@ if (typeof window !== "undefined") {
     forgetPrompt();
   });
 }
+
+/**
+ * Safari on an iPhone or iPad, where Share has "Add to Home Screen". Other
+ * iOS browsers and the apps' own browsers (Instagram, TikTok, Facebook) are
+ * left out: their share menus differ or lack it, so the note would mislead.
+ */
+export function isIosSafari(): boolean {
+  const ua = navigator.userAgent;
+  const ios =
+    /iPhone|iPad|iPod/.test(ua) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!ios || !/Safari/.test(ua)) return false;
+  return !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|FBAN|FBAV|Instagram|Line\/|musical_ly|TikTok|Snapchat|Twitter/.test(
+    ua,
+  );
+}

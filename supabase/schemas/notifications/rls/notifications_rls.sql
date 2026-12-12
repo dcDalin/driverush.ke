@@ -39,3 +39,12 @@ create policy "notification_preferences: own read"
 create policy "notification_scopes: own read"
   on public.notification_scopes for select to authenticated
   using (user_id = (select auth.uid()));
+
+-- push_subscriptions (owner, 2026-12-12): no client reads or writes (saved
+-- and removed through save/remove_push_subscription, read by the Edge
+-- Function with the service role).
+alter table public.push_subscriptions enable row level security;
+
+create policy "push_subscriptions: clients no access"
+  on public.push_subscriptions for all to anon, authenticated
+  using (false) with check (false);

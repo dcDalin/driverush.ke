@@ -1,7 +1,8 @@
 /**
  * The signed-in person's notifications (owner, 2026-11-30), through
  * `supabase/schemas/notifications/functions/notify.sql`: the bell's list and
- * unread counts, marking read, and their switches. Every function answers
+ * unread counts, marking read, their switches and (2026-12-12) the phones
+ * that allowed push (`push.sql`). Every function answers
  * for the caller only (`auth.uid()` in the database). Reads throw; changes
  * return a Result.
  */
@@ -105,6 +106,59 @@ export async function setNotificationPreference(
       p_in_app: inApp,
       p_email: email,
     }),
+  );
+}
+
+/** Push on or off for a kind, everywhere or for one school; the rest kept. */
+export async function setNotificationPush(
+  supabase: Client,
+  {
+    kind,
+    schoolId,
+    on,
+  }: { kind: string; schoolId: string | null; on: boolean },
+) {
+  return toResult(
+    await supabase.rpc("set_notification_push", {
+      p_kind: kind,
+      p_school_id: schoolId as string,
+      p_on: on,
+    }),
+  );
+}
+
+/** Saves the caller's phone for push (Allow, and each day after). */
+export async function savePushSubscription(
+  supabase: Client,
+  {
+    endpoint,
+    p256dh,
+    auth,
+    userAgent,
+  }: {
+    endpoint: string;
+    p256dh: string;
+    auth: string;
+    userAgent: string | null;
+  },
+) {
+  return toResult(
+    await supabase.rpc("save_push_subscription", {
+      p_endpoint: endpoint,
+      p_p256dh: p256dh,
+      p_auth: auth,
+      ...(userAgent ? { p_user_agent: userAgent.slice(0, 300) } : {}),
+    }),
+  );
+}
+
+/** Forgets the caller's phone for push. */
+export async function removePushSubscription(
+  supabase: Client,
+  endpoint: string,
+) {
+  return toResult(
+    await supabase.rpc("remove_push_subscription", { p_endpoint: endpoint }),
   );
 }
 

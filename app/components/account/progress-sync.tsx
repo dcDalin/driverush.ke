@@ -61,6 +61,14 @@ export function ProgressSync() {
     if (userId && navigator.onLine) savePrivatePages();
   }, [userId]);
 
+  // Signed in with push on: the phone saved again once a day (2026-12-12).
+  React.useEffect(() => {
+    if (!userId || !navigator.onLine) return;
+    void import("~/lib/push/push")
+      .then(({ keepPushFresh }) => keepPushFresh(userId))
+      .catch(() => {});
+  }, [userId]);
+
   // Signed in: send practice events. Started as soon as the learner is known
   // (not waiting for their passes), so its code is loaded before a signal
   // drops. Events that could not reach the outbox wait in localStorage.
@@ -89,6 +97,10 @@ export function ProgressSync() {
     const reload = wasSignedIn.current;
     wasSignedIn.current = false;
     forgetSavedPages();
+    // This phone stops taking the signed-out account's pushes.
+    void import("~/lib/push/push")
+      .then(({ forgetPush }) => forgetPush())
+      .catch(() => {});
     void Promise.all([
       import("~/lib/progress/sync"),
       // The next person on this phone gets a new device id; the account's

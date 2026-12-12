@@ -9,6 +9,7 @@ const ENV = {
   GA_MEASUREMENT_ID: "G-TEST",
   META_PIXEL_ID: "1000000000000000",
   TIKTOK_PIXEL_ID: "TESTPIXEL000000000",
+  VAPID_PUBLIC_KEY: "B".repeat(87),
 };
 
 /** A page with just enough of a browser for the pixels' snippets. */

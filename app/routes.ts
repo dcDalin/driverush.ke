@@ -411,6 +411,7 @@ export default [
   route("api/me/school-invites", "routes/api/me.school-invites.ts"),
   // The bell (owner, 2026-11-30): the person's notifications, marked read.
   route("api/me/notifications", "routes/api/me.notifications.ts"),
+  route("api/me/push", "routes/api/me.push.ts"),
   route("api/me/places", "routes/api/me.places.ts"),
   route("api/me/tracks", "routes/api/me.tracks.ts"),
   // The learner's theory lessons as the database counts them (Gonasi's way).

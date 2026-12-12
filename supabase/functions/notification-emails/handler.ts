@@ -28,6 +28,15 @@
  * batch cannot). One-by-one sends are paced under Resend's rate limit
  * (`pauseMs`); a 429 or any failure is left in the queue, to come back
  * after its visibility time.
+ *
+ * Web push (owner, 2026-12-12): a notification the database chose to push
+ * (the person has a phone that allowed it and the kind's push switch is
+ * on) comes with the person's phones. Its short words (the bell's, from
+ * `notification-kinds.ts`) go to every phone at once, 20 pushes in flight
+ * at most, never through React Email. One phone took it: sent. None did
+ * and some failed: tried again later. None is left (all gone, or none to
+ * send to, or no VAPID pair here): `no_push`, and the database sends it as
+ * an email instead when the email switch is on.
  */
 import { z } from "zod";
 
@@ -38,12 +47,14 @@ import {
 } from "../_shared/email-token.ts";
 import { notificationEmail } from "../_shared/emails/notification.tsx";
 import { renderOutbound } from "../_shared/emails/outbound.ts";
+import { notificationWords } from "../_shared/notification-kinds.ts";
 import {
   type BatchStatus,
   batchKey,
   type Email,
   type SendResult,
 } from "../_shared/send-email.ts";
+import type { PushMessage, PushOutcome, PushTarget } from "./send-push.ts";
 
 export type Claimed = {
   msg_id: number;
@@ -55,6 +66,18 @@ export type Claimed = {
   school_name: string | null;
   params: unknown;
   path: string | null;
+  /** How it goes (2026-12-12); an older database says nothing: email. */
+  channel?: "email" | "push" | null;
+  /** For a push, the person's phones. */
+  subscriptions?: PushTarget[] | null;
+};
+
+/** How a push went, phone by phone (`ack_notification_push`). */
+export type PushAck = {
+  state: "sent" | "retry" | "no_push";
+  ok: string[];
+  failed: string[];
+  gone: string[];
 };
 
 /** One of DriveRush's own emails, claimed (`claim_outbound_emails`). */
@@ -82,6 +105,13 @@ export type Deps = {
     emailId: string,
     state: "sent" | "retry",
   ) => Promise<void>;
+  ackPush: (
+    msgId: number,
+    notificationId: string,
+    ack: PushAck,
+  ) => Promise<void>;
+  /** One push to one phone; absent (no VAPID pair), every push is no_push. */
+  push?: (target: PushTarget, message: PushMessage) => Promise<PushOutcome>;
   send: (email: Email) => Promise<SendResult>;
   /** Many emails in one call under one key (Resend's batch); absent, one by one. */
   sendBatch?: (emails: Email[], idempotencyKey: string) => Promise<BatchStatus>;
@@ -100,6 +130,32 @@ const DAY_MS = 86_400_000;
  */
 export function signedAt(now: number): number {
   return Math.floor(now / DAY_MS) * DAY_MS;
+}
+
+/** Pushes in flight at once: enough for the 19:00 burst, polite to the services. */
+export const PUSH_LANES = 20;
+
+/** A phone's outcomes for one notification, as the database takes them. */
+export function pushAck(
+  outcomes: readonly { id: string; outcome: PushOutcome }[],
+): PushAck {
+  const pick = (o: PushOutcome) =>
+    outcomes.filter((x) => x.outcome === o).map((x) => x.id);
+  const ok = pick("ok");
+  const failed = pick("failed");
+  return {
+    state: ok.length > 0 ? "sent" : failed.length > 0 ? "retry" : "no_push",
+    ok,
+    failed,
+    gone: pick("gone"),
+  };
+}
+
+/** Where a push opens: the notification's page, marked as the push's. */
+export function pushUrl(siteUrl: string, path: string | null): string {
+  const base = siteUrl.replace(/\/$/, "");
+  const to = path && path.startsWith("/") ? path : "/account/notifications";
+  return `${base}${to}${to.includes("?") ? "&" : "?"}ch=push`;
 }
 
 /** Runs `work` over `items`, `limit` at a time. */
@@ -155,7 +211,10 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
     batch = parsed.data.batch ?? batch;
   }
 
-  const rows = await deps.claim(batch);
+  const claimed = await deps.claim(batch);
+  const rows = claimed.filter((r) => r.channel !== "push");
+  const pushes = claimed.filter((r) => r.channel === "push");
+  let pushed = 0;
   let sent = 0;
   let retry = 0;
   let sends = 0;
@@ -170,6 +229,40 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
     if (state === "sent") sent += 1;
     else retry += 1;
   };
+
+  // The pushes first: every phone of every notification, side by side.
+  const jobs = pushes.flatMap((row) =>
+    deps.push
+      ? (row.subscriptions ?? []).map((target) => ({ row, target }))
+      : [],
+  );
+  const outcomes = new Map<string, { id: string; outcome: PushOutcome }[]>();
+  const messages = new Map<string, PushMessage>();
+  for (const row of pushes) {
+    const words = notificationWords(row.kind, row.params);
+    messages.set(row.notification_id, {
+      title: words.title,
+      body: words.body,
+      url: pushUrl(deps.siteUrl, row.path),
+      tag: row.kind,
+    });
+    outcomes.set(row.notification_id, []);
+  }
+  await pool(jobs, PUSH_LANES, async ({ row, target }) => {
+    let outcome: PushOutcome = "failed";
+    try {
+      outcome = await deps.push!(target, messages.get(row.notification_id)!);
+    } catch {
+      // A sender that throws is a failure, never a lost phone.
+    }
+    outcomes.get(row.notification_id)!.push({ id: target.id, outcome });
+  });
+  await pool(pushes, 10, async (row) => {
+    const result = pushAck(outcomes.get(row.notification_id) ?? []);
+    await deps.ackPush(row.msg_id, row.notification_id, result);
+    if (result.state === "sent") pushed += 1;
+    else if (result.state === "retry") retry += 1;
+  });
 
   // Each email made first; one whose words or stop link fail is left.
   const ready: { row: Claimed; mail: Email }[] = [];
@@ -265,5 +358,10 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
       retry += 1;
     }
   }
-  return json(200, { claimed: rows.length + own.length, sent, retry });
+  return json(200, {
+    claimed: claimed.length + own.length,
+    sent,
+    pushed,
+    retry,
+  });
 }

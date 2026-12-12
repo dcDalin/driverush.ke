@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { parseServerEnv, SERVER_KEYS } from "../../app/lib/env/schema";
+import { TEST_ENV } from "../../test/support/test-env";
 import {
   backupDbUrl,
   backupStamp,
@@ -41,9 +42,11 @@ const given = (): Record<GivenKey, string> => ({
   TIKTOK_PIXEL_ID: "ABCDEFGHIJ12",
 });
 
+const VAPID_PUBLIC = TEST_ENV.VAPID_PUBLIC_KEY;
+
 describe("the live site's settings", () => {
   it("gives the site every setting it reads, except local-only ones", () => {
-    const env = siteSettings(given(), generated, SUPABASE);
+    const env = siteSettings(given(), generated, SUPABASE, VAPID_PUBLIC);
     expect(Object.keys(env).sort()).toEqual(
       SERVER_KEYS.filter((key) => !LOCAL_ONLY.includes(key)).sort(),
     );
@@ -52,14 +55,14 @@ describe("the live site's settings", () => {
   it("passes the site's own check", () => {
     expect(
       parseServerEnv({
-        ...siteSettings(given(), generated, SUPABASE),
+        ...siteSettings(given(), generated, SUPABASE, VAPID_PUBLIC),
         NODE_ENV: "production",
       }).APP_ENV,
     ).toBe("production");
   });
 
   it("keeps Paystack's key in Supabase only, and takes it out of Vercel", () => {
-    const env = siteSettings(given(), generated, SUPABASE);
+    const env = siteSettings(given(), generated, SUPABASE, VAPID_PUBLIC);
     expect(Object.keys(env).some((key) => key.startsWith("PAYSTACK"))).toBe(
       false,
     );
@@ -124,5 +127,21 @@ describe("db:backup", () => {
     expect(backupStamp(new Date("2026-12-09T03:07:41Z"))).toBe(
       "2026-12-09-0307",
     );
+  });
+});
+
+describe("web push's VAPID pair", () => {
+  it("is a P-256 pair whose public half the site accepts", async () => {
+    const { makeVapidKeys, publicKeyOf } = await import("./vapid");
+    const made = await makeVapidKeys();
+    expect(publicKeyOf(made.keys)).toBe(made.publicKey);
+    const env = siteSettings(given(), generated, SUPABASE, made.publicKey);
+    expect(() =>
+      parseServerEnv({ ...env, NODE_ENV: "production" }),
+    ).not.toThrow();
+    expect(JSON.parse(made.keys)).toMatchObject({
+      publicKey: { kty: "EC", crv: "P-256" },
+      privateKey: { kty: "EC", crv: "P-256" },
+    });
   });
 });

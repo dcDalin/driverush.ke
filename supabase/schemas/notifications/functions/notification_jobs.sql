@@ -146,7 +146,11 @@ returns table (
   kind text,
   school_name text,
   params jsonb,
-  path text
+  path text,
+  -- email or push (owner, 2026-12-12), and for a push the person's phones
+  -- ([{id, endpoint, p256dh, auth}], read here, not one by one).
+  channel text,
+  subscriptions jsonb
 )
 language plpgsql
 security definer
@@ -162,18 +166,28 @@ begin
     v_id := (v_msg.message ->> 'notification_id')::uuid;
     if v_msg.read_ct > 5 then
       perform pgmq.archive('notification_emails', v_msg.msg_id);
-      update public.notifications set email_state = 'failed' where id = v_id;
+      update public.notifications
+         set email_state = case when email_state = 'queued' then 'failed' else email_state end,
+             push_state = case when push_state = 'queued' then 'failed' else push_state end
+       where id = v_id;
       continue;
     end if;
     return query
       select v_msg.msg_id, n.id, n.recipient_id, u.email::text,
              coalesce(nullif(btrim(p.full_name), ''), split_part(u.email::text, '@', 1)),
-             n.kind, s.name, n.params, n.path
+             n.kind, s.name, n.params, n.path,
+             case when n.push_state = 'queued' then 'push' else 'email' end,
+             case when n.push_state = 'queued' then
+               coalesce((select jsonb_agg(jsonb_build_object('id', ps.id, 'endpoint', ps.endpoint,
+                                                             'p256dh', ps.p256dh, 'auth', ps.auth))
+                           from public.push_subscriptions as ps
+                          where ps.user_id = n.recipient_id and ps.failures < 3), '[]'::jsonb)
+             end
         from public.notifications as n
         join auth.users as u on u.id = n.recipient_id
         left join public.profiles as p on p.id = n.recipient_id
         left join public.schools as s on s.id = n.school_id
-       where n.id = v_id and n.email_state = 'queued';
+       where n.id = v_id and (n.email_state = 'queued' or n.push_state = 'queued');
     if not found then
       -- Gone (pruned, the account deleted) or sent already: nothing to send.
       perform pgmq.delete('notification_emails', v_msg.msg_id);
@@ -419,7 +433,8 @@ end;
 $$;
 
 -- Nightly: read notifications go after 90 days, unread after 180, in
--- batches (no long lock, no bloat). Returns how many went.
+-- batches (no long lock, no bloat), and phones not seen for 60 days.
+-- Returns how many notifications went.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -442,12 +457,17 @@ begin
                       -- Nudges after 60 days (the job looks back no further),
                       -- once sent: never on the bell, a row a learner a day.
                       or (n.kind = any (private.nudge_kinds()) and n.email_state <> 'queued'
+                          and n.push_state <> 'queued'
                           and n.created_at < p_now - interval '60 days')
                    limit p_batch);
     get diagnostics v_gone = row_count;
     v_total := v_total + v_gone;
     exit when v_gone < p_batch;
   end loop;
+  -- Phones not seen for 60 days (owner, 2026-12-12): the learner has moved
+  -- on (or the browser forgot us without saying).
+  delete from public.push_subscriptions as ps
+   where greatest(ps.seen_at, coalesce(ps.last_ok_at, ps.seen_at)) < p_now - interval '60 days';
   return v_total;
 end;
 $$;
@@ -467,7 +487,11 @@ returns table (
   kind text,
   school_name text,
   params jsonb,
-  path text
+  path text,
+  -- email or push (owner, 2026-12-12), and for a push the person's phones
+  -- ([{id, endpoint, p256dh, auth}], read here, not one by one).
+  channel text,
+  subscriptions jsonb
 )
 language sql
 security invoker

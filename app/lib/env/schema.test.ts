@@ -38,6 +38,7 @@ describe("the settings", () => {
       "GA_MEASUREMENT_ID",
       "META_PIXEL_ID",
       "TIKTOK_PIXEL_ID",
+      "VAPID_PUBLIC_KEY",
     ])
       expect(() => parseServerEnv(without(key)), key).toThrow(key);
   });

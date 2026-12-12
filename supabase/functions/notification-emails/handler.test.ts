@@ -2,11 +2,15 @@ import { assertEquals, assertMatch, assertStringIncludes } from "@std/assert";
 
 import { readStopToken } from "../_shared/email-token.ts";
 import type { BatchStatus, Email } from "../_shared/send-email.ts";
+import type { PushMessage, PushTarget } from "./send-push.ts";
 import {
   type Claimed,
   type ClaimedOutbound,
   type Deps,
   handle,
+  type PushAck,
+  pushAck,
+  pushUrl,
 } from "./handler.ts";
 
 const SECRET = "a-long-enough-bearer-secret";
@@ -40,6 +44,7 @@ function fakes(over: Partial<Deps> = {}) {
   const sent: Email[] = [];
   const acks: [number, string, string][] = [];
   const outboundAcks: [number, string, string][] = [];
+  const pushAcks: [number, string, PushAck][] = [];
   const deps: Deps = {
     secret: SECRET,
     tokenSecret: TOKEN_SECRET,
@@ -47,6 +52,10 @@ function fakes(over: Partial<Deps> = {}) {
     claim: () => Promise.resolve([row]),
     ack: (msgId, id, state) => {
       acks.push([msgId, id, state]);
+      return Promise.resolve();
+    },
+    ackPush: (msgId, id, ack) => {
+      pushAcks.push([msgId, id, ack]);
       return Promise.resolve();
     },
     claimOutbound: () => Promise.resolve([]),
@@ -61,7 +70,7 @@ function fakes(over: Partial<Deps> = {}) {
     pauseMs: 0,
     ...over,
   };
-  return { deps, sent, acks, outboundAcks };
+  return { deps, sent, acks, outboundAcks, pushAcks };
 }
 
 const post = (body = "", secret = SECRET) =>
@@ -100,7 +109,12 @@ Deno.test(
     const { deps, sent, acks } = fakes();
     const res = await handle(post('{"batch": 10}'), deps);
     assertEquals(res.status, 200);
-    assertEquals(await res.json(), { claimed: 1, sent: 1, retry: 0 });
+    assertEquals(await res.json(), {
+      claimed: 1,
+      sent: 1,
+      pushed: 0,
+      retry: 0,
+    });
     const [mail] = sent;
     assertEquals(mail?.to, "owner@heltz.test");
     assertEquals(mail?.subject, "Amina joined");
@@ -134,7 +148,7 @@ Deno.test("leaves an email it could not send for another try", async () => {
     send: () => Promise.resolve({ sent: false, via: "resend" }),
   });
   const res = await handle(post(), deps);
-  assertEquals(await res.json(), { claimed: 1, sent: 0, retry: 1 });
+  assertEquals(await res.json(), { claimed: 1, sent: 0, pushed: 0, retry: 1 });
   assertEquals(acks, [[7, row.notification_id, "retry"]]);
 });
 
@@ -203,7 +217,7 @@ Deno.test("sends DriveRush's own emails the database queued", async () => {
     claimOutbound: () => Promise.resolve([invite]),
   });
   const res = await handle(post(), deps);
-  assertEquals(await res.json(), { claimed: 1, sent: 1, retry: 0 });
+  assertEquals(await res.json(), { claimed: 1, sent: 1, pushed: 0, retry: 0 });
   assertEquals(sent[0]?.to, "wanjiru@learner.test");
   assertEquals(
     sent[0]?.subject,
@@ -226,7 +240,12 @@ Deno.test(
         Promise.resolve([{ ...invite, params: { school: "Heltz" } }]),
     });
     const res = await handle(post(), deps);
-    assertEquals(await res.json(), { claimed: 1, sent: 0, retry: 1 });
+    assertEquals(await res.json(), {
+      claimed: 1,
+      sent: 0,
+      pushed: 0,
+      retry: 1,
+    });
     assertEquals(sent.length, 0);
     assertEquals(outboundAcks, [[9, invite.email_id, "retry"]]);
   },
@@ -290,7 +309,7 @@ function batchFakes(status: BatchStatus, over: Partial<Deps> = {}) {
 Deno.test("sends the claimed notifications in one batch call", async () => {
   const { deps, calls, sent, acks } = batchFakes("sent");
   const res = await handle(post(), deps);
-  assertEquals(await res.json(), { claimed: 2, sent: 2, retry: 0 });
+  assertEquals(await res.json(), { claimed: 2, sent: 2, pushed: 0, retry: 0 });
   assertEquals(calls.length, 1);
   assertEquals(
     calls[0]!.emails.map((e) => e.to),
@@ -324,7 +343,12 @@ Deno.test(
   async () => {
     const { deps, sent, acks } = batchFakes("retry");
     const res = await handle(post(), deps);
-    assertEquals(await res.json(), { claimed: 2, sent: 0, retry: 2 });
+    assertEquals(await res.json(), {
+      claimed: 2,
+      sent: 0,
+      pushed: 0,
+      retry: 2,
+    });
     assertEquals(sent.length, 0);
     assertEquals(
       acks.every(([, , state]) => state === "retry"),
@@ -346,7 +370,12 @@ Deno.test(
     });
     const res = await handle(post(), deps);
     assertEquals(calls.length, 1);
-    assertEquals(await res.json(), { claimed: 2, sent: 1, retry: 1 });
+    assertEquals(await res.json(), {
+      claimed: 2,
+      sent: 1,
+      pushed: 0,
+      retry: 1,
+    });
     assertEquals(acks, [
       [7, row.notification_id, "sent"],
       [8, second.notification_id, "retry"],
@@ -354,3 +383,138 @@ Deno.test(
     assertEquals(sent.length, 0);
   },
 );
+
+// ── Web push (2026-12-12) ───────────────────────────────────────────────
+
+const phone = (id: string): PushTarget => ({
+  id,
+  endpoint: `https://push.example/${id}`,
+  p256dh: "B".repeat(87),
+  auth: "a".repeat(22),
+});
+
+const nudge: Claimed = {
+  msg_id: 21,
+  notification_id: "22222222-2222-2222-2222-222222222222",
+  recipient_id: "3f8d7ce4-4f15-41de-b225-38f4071af31b",
+  email: "amina@learner.test",
+  name: "Amina",
+  kind: "streak_at_risk",
+  school_name: null,
+  params: { days: 6, v: 0 },
+  path: "/go/drive?nudge=streak_at_risk",
+  channel: "push",
+  subscriptions: [phone("p1"), phone("p2")],
+};
+
+Deno.test(
+  "a push goes to every phone with the bell's short words, never as an email",
+  async () => {
+    const got: [string, PushMessage][] = [];
+    const { deps, sent, pushAcks } = fakes({
+      claim: () => Promise.resolve([nudge]),
+      push: (target, message) => {
+        got.push([target.id, message]);
+        return Promise.resolve(target.id === "p1" ? "ok" : "gone");
+      },
+    });
+    const res = await handle(post(), deps);
+    assertEquals(await res.json(), {
+      claimed: 1,
+      sent: 0,
+      pushed: 1,
+      retry: 0,
+    });
+    assertEquals(sent.length, 0);
+    assertEquals(got.map(([id]) => id).sort(), ["p1", "p2"]);
+    const message = got[0]![1];
+    assertEquals(message.tag, "streak_at_risk");
+    assertEquals(
+      message.url,
+      "https://driverush.ke/go/drive?nudge=streak_at_risk&ch=push",
+    );
+    assertMatch(message.title, /\S/);
+    assertEquals(pushAcks, [
+      [
+        21,
+        nudge.notification_id,
+        { state: "sent", ok: ["p1"], failed: [], gone: ["p2"] },
+      ],
+    ]);
+  },
+);
+
+Deno.test(
+  "a push no phone took goes back to the database as no_push (then an email)",
+  async () => {
+    const { deps, pushAcks } = fakes({
+      claim: () => Promise.resolve([nudge]),
+      push: () => Promise.resolve("gone"),
+    });
+    await handle(post(), deps);
+    assertEquals(pushAcks[0]?.[2].state, "no_push");
+    assertEquals(pushAcks[0]?.[2].gone, ["p1", "p2"]);
+  },
+);
+
+Deno.test(
+  "a push that failed is tried again; a sender that throws is a failure",
+  async () => {
+    const { deps, pushAcks } = fakes({
+      claim: () => Promise.resolve([nudge]),
+      push: (target) =>
+        target.id === "p1"
+          ? Promise.resolve("failed")
+          : Promise.reject(new Error("boom")),
+    });
+    const res = await handle(post(), deps);
+    assertEquals((await res.json()).retry, 1);
+    assertEquals(pushAcks[0]?.[2], {
+      state: "retry",
+      ok: [],
+      failed: ["p1", "p2"],
+      gone: [],
+    });
+  },
+);
+
+Deno.test(
+  "without a VAPID pair every push is no_push, and the emails still go",
+  async () => {
+    const { deps, sent, pushAcks } = fakes({
+      claim: () => Promise.resolve([nudge, row]),
+    });
+    const res = await handle(post(), deps);
+    assertEquals(await res.json(), {
+      claimed: 2,
+      sent: 1,
+      pushed: 0,
+      retry: 0,
+    });
+    assertEquals(sent.length, 1);
+    assertEquals(pushAcks[0]?.[2].state, "no_push");
+  },
+);
+
+Deno.test("pushAck and pushUrl", () => {
+  assertEquals(pushAck([]).state, "no_push");
+  assertEquals(
+    pushAck([
+      { id: "a", outcome: "failed" },
+      { id: "b", outcome: "gone" },
+    ]).state,
+    "retry",
+  );
+  assertEquals(
+    pushUrl("https://driverush.ke/", "/leaderboard"),
+    "https://driverush.ke/leaderboard?ch=push",
+  );
+  assertEquals(
+    pushUrl("https://driverush.ke", null),
+    "https://driverush.ke/account/notifications?ch=push",
+  );
+  assertEquals(
+    pushUrl("https://driverush.ke", "https://evil.example"),
+    "https://driverush.ke/account/notifications?ch=push",
+  );
+});

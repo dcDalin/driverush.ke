@@ -221,6 +221,51 @@ Locally `npm run db:start` serves the function, with the local values in
 `supabase/seeds/local_demo.sql` sets up the queue, the jobs and the Vault
 secrets, so notification emails land in Mailpit within a minute.
 
+## Web push
+
+Owner, 2026-12-12. A notification goes to a phone that allowed DriveRush's
+notifications instead of by email: one channel, never both. Push is a
+switch beside In the app and Email (`notification_preferences.push`, else
+the kind's `default_push`: on for the learner's kinds, `KindDef.push` to
+say otherwise; `week_recap` stays an email). `private.notify` and the
+nudges choose push when the switch is on and the person has a phone that
+takes pushes (`private.push_ready`: saved, not failing three times running),
+setting `push_state` to `queued` instead of `email_state`; the message goes
+on the same queue, `notification_emails`. Everything is in
+`supabase/schemas/notifications/functions/push.sql`.
+
+| Part             | Where                                                                                                                                                                               |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Phones           | `push_subscriptions` (endpoint, keys; no client access), 10 a person, moved to the account that saves it last                                                                       |
+| Saved, forgotten | `save_push_subscription`, `remove_push_subscription` (the caller's own), from `/api/me/push`                                                                                        |
+| Switches         | `set_notification_push` (keeps In the app and Email as they are)                                                                                                                    |
+| Claimed          | `claim_notification_emails` says `channel` and hands over the person's phones, read in the claim                                                                                    |
+| Sent             | `notification-emails/handler.ts`: the bell's short words (`notificationWords`), every phone at once, 20 in flight; `send-push.ts` encrypts and signs (`@negrel/webpush`, WebCrypto) |
+| Acknowledged     | `ack_notification_push`: phones ok (failures reset), failed (+1) or gone (deleted); the notification `sent`, `retry`, or `no_push`                                                  |
+| Shown            | `public/sw.js`: `push` shows it (a newer one of the same kind replaces it), `notificationclick` opens its page in our window, `pushsubscriptionchange` saves a rotated address      |
+
+**No phone took it.** All gone, none left, or no VAPID pair on the
+function: `no_push`. The notification's push is `failed` and, when its email
+switch is on, it becomes an email at once (the same queue message, visible
+again). A push that failed is tried again until the claim gives up on it
+(five reads); by then its phones have failed three times and are no longer
+used, so the next notification goes by email.
+
+**Cheap.** Pushes are a few hundred bytes each and never go through React
+Email; the phones come with the claim (no read per notification); a push
+service keeps a message four hours at most (`PUSH_TTL_SECONDS`), so the
+19:00 nudge never lands after midnight; the nightly prune drops phones not
+seen for 60 days (most learners are done in a month).
+
+**Keys.** The VAPID pair: `VAPID_KEYS` (a JSON JWK pair) and `VAPID_SUBJECT`
+(`mailto:`) are the function's secrets; its public half, `VAPID_PUBLIC_KEY`,
+is the site's (`clientEnv()`, the key a phone subscribes with). `npm run
+setup:production` makes the pair once and keeps it in Vercel; a new pair
+would leave every saved phone unable to take pushes until it allows again.
+The local pair is in `supabase/functions/.env` and `.env.example`.
+
+The opt-in and where it shows: [streaks.md](streaks.md#notifications-on-the-phone-the-push-opt-in).
+
 ## DriveRush's own emails
 
 Owner, 2026-12-09: the site sends no email. Every email DriveRush sends
@@ -436,8 +481,9 @@ one a day, the most useful one, with one button straight into the work
 in cheeky words about the driving, never the person
 (`supabase/functions/_shared/emails/nudge-words.ts`, a few wordings a kind
 picked by `params.v` so the same nudge never reads the same twice running).
-They are notification kinds of the category "Your practice", email only,
-each with its switch and stop link. Everything is in
+They are notification kinds of the category "Your practice", by push to a
+phone that allowed it, else by email ([Web push](#web-push)), each with its
+switches and stop link. Everything is in
 `supabase/schemas/notifications/functions/notification_nudges.sql`.
 
 **The month (the window).** A learner hears nudges from joining until the
@@ -506,6 +552,8 @@ days, as far back as the job ever looks.
 | `EMAIL_TOKEN_SECRET`           | the Edge Function and the site (Vercel), the same value | signs and checks stop links; change it and old links stop working |
 | `RESEND_API_KEY`, `EMAIL_FROM` | the Edge Function only (the site sends no email)        | how emails are sent                                               |
 | `SITE_URL`                     | the Edge Function                                       | the site the email's links open                                   |
+| `VAPID_KEYS`, `VAPID_SUBJECT`  | the Edge Function only                                  | signs web pushes; without them a push goes as an email            |
+| `VAPID_PUBLIC_KEY`             | the site (Vercel), sent to the browser                  | the key a phone subscribes with: the pair's public half           |
 
 Locally they are in `supabase/functions/.env`; live, `npm run setup:production`
 sets them ([deploying.md](deploying.md)).

@@ -28,6 +28,7 @@ import {
   RankBadge,
 } from "~/components/leaderboard/leaderboard-list";
 import { PageHero } from "~/components/page/page-hero";
+import { PushOptIn } from "~/components/push/push-opt-in";
 import { Button } from "~/components/ui/button";
 import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
@@ -278,6 +279,7 @@ export default function Leaderboard({ loaderData }: Route.ComponentProps) {
         lede="Who scored most this week. A new week starts every Monday."
       />
       <AccountColumn width="wide">
+        <PushOptIn surface="leaderboard" />
         <Tabs value={tab} onValueChange={setTab} className="w-full">
           <TabsList aria-label="Which leaderboard" className="w-full">
             {tabs.map((t) => (
