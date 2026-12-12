@@ -49,6 +49,7 @@ describe("promotion fixtures", () => {
       "faras",
       "gonasi",
       "heltz-exclusive",
+      "precision",
       "savanna-tyres",
     ]);
     for (const { slug, fixture } of fixtures) expect(fixture.slug).toBe(slug);
@@ -172,5 +173,43 @@ describe("Gonasi, the first sponsor", () => {
       }
     }
     expect(existsSync(join(PROMOS, "gonasi", "topboard.webp"))).toBe(false);
+  });
+});
+
+describe("Precision Automotive, the first paid promotion", () => {
+  const precision = fixtures.find((f) => f.slug === "precision");
+
+  it("is a company's exclusive livery on a white body", () => {
+    expect(precision?.fixture).toMatchObject({
+      title: "Precision Automotive",
+      kind: "livery",
+      advertiser: { name: "Precision Automotive", kind: "company" },
+      useSchoolLivery: false,
+      placements: [],
+    });
+    expect(precision?.fixture.advertiser.school).toBeUndefined();
+    expect(precision?.fixture.advertiser.contactEmail).toMatch(/\.test$/);
+    // Owner, 2026-12-12: no black vehicles.
+    expect(precision?.fixture.colours.paint.toLowerCase()).toBe("#f7f7f4");
+  });
+
+  it("wraps every board vehicle, square at 2048 and 1024, with no roof board", async () => {
+    const m = precision?.fixture.media;
+    const dir = precision?.dir ?? "";
+    expect(Object.keys(m?.wraps ?? {}).sort()).toEqual(
+      [...PROMO_WRAP_CARS].sort(),
+    );
+    expect(m?.top_board).toBeUndefined();
+    expect(m?.logo).toBeTruthy();
+    for (const wrap of [m?.wrap, ...Object.values(m?.wraps ?? {})]) {
+      for (const [file, size] of [
+        [wrap?.hi, 2048],
+        [wrap?.lo, 1024],
+      ] as const) {
+        const meta = await sharp(resolve(dir, file ?? "")).metadata();
+        expect([meta.width, meta.height], file).toEqual([size, size]);
+      }
+    }
+    expect(existsSync(join(PROMOS, "precision", "topboard.webp"))).toBe(false);
   });
 });

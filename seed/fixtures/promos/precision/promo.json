@@ -1,0 +1,44 @@
+{
+  "slug": "precision",
+  "title": "Precision Automotive",
+  "kind": "livery",
+  "note": "DriveRush's first paid promotion (owner, 2026-12-12): Precision Automotive, a garage and service centre in Karen and Kilimani, Nairobi (precisionkenya.com), a company and not a driving school. Its exclusive livery on all eight board vehicles, with no roof board. Precision runs no fleet, so the wrap is drawn in its brand from its logo, on a white body (owner: no black vehicles). Art drawn by npm run build:sponsors precision (scripts/sponsor-art/precision/). The contact and deal below are placeholders; the live ones are set in the console.",
+  "advertiser": {
+    "name": "Precision Automotive",
+    "kind": "company",
+    "contactName": "Precision Automotive",
+    "contactEmail": "partners@precision.test",
+    "notes": "First paid promotion: an exclusive livery on every board vehicle. No roof board."
+  },
+  "colours": {
+    "paint": "#f7f7f4",
+    "ink": "#e8322f"
+  },
+  "weight": 7,
+  "deal": {},
+  "media": {
+    "wrap": {
+      "hi": "saloon-wrap4-hi.webp",
+      "lo": "saloon-wrap4-lo.webp"
+    },
+    "wraps": {
+      "hatchback": {
+        "hi": "hatchback-wrap4-hi.webp",
+        "lo": "hatchback-wrap4-lo.webp"
+      },
+      "wagon": { "hi": "wagon-wrap4-hi.webp", "lo": "wagon-wrap4-lo.webp" },
+      "crossover": {
+        "hi": "crossover-wrap4-hi.webp",
+        "lo": "crossover-wrap4-lo.webp"
+      },
+      "suv": { "hi": "suv-wrap4-hi.webp", "lo": "suv-wrap4-lo.webp" },
+      "pickup": { "hi": "pickup-wrap4-hi.webp", "lo": "pickup-wrap4-lo.webp" },
+      "van": { "hi": "van-wrap4-hi.webp", "lo": "van-wrap4-lo.webp" },
+      "lorry": { "hi": "lorry-wrap4-hi.webp", "lo": "lorry-wrap4-lo.webp" }
+    },
+    "logo": {
+      "file": "logo.webp"
+    }
+  },
+  "placements": []
+}

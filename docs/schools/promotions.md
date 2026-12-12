@@ -10,6 +10,9 @@ DriveRush staff run two kinds of paid promotion from the console (owner,
   2026-12-04): saloon, hatchback, SUV and pickup, no roof board. The first
   sponsor is Gonasi, the edtech platform (owner, 2026-12-10): all eight
   vehicles, no roof board, a wrap drawn in its brand since it runs no cars.
+  The first paid promotion is Precision Automotive, a Nairobi garage
+  (owner, 2026-12-12): all eight vehicles, no roof board, on a white body
+  (no black vehicles: they read badly on the board).
   At most **5** are live at the same moment. Everyone with no running
   school pass sees them take turns, on their own paid pass too: there are
   never plain cars (owner, 2026-12-10). A ride-hailing
@@ -239,17 +242,18 @@ The overview has a "Promotions live" tile.
 
 ## Local testing
 
-`npm run db:reset` has no promotions. Four fixtures make a working setup
+`npm run db:reset` has no promotions. Five fixtures make a working setup
 (`seed/README.md`):
 
 ```bash
 npm run promo:publish faras -- --live             # Faras, a premium client: saloon, hatchback, SUV and pickup, no roof board
 npm run promo:publish gonasi -- --live            # Gonasi, the first sponsor: all eight vehicles, no roof board
+npm run promo:publish precision -- --live         # Precision Automotive, the first paid promotion: all eight vehicles, white body
 npm run promo:publish heltz-exclusive -- --live   # an exclusive livery for the seeded heltz school
 npm run promo:publish savanna-tyres -- --live     # a made-up company's ad in every place: billboard, shop board, roof board, banner, lesson card
 ```
 
-The full demo (`npm run db:seed`) publishes and switches on all four. A
+The full demo (`npm run db:seed`) publishes and switches on all five. A
 company's livery art is made as in [livery-generation.md](livery-generation.md);
 Faras is the worked example (`scripts/sponsor-art/faras.json`,
 `faras/design.mjs`, `faras/trace.mjs`); Gonasi (`gonasi/`) is the one for a
