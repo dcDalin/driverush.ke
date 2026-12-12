@@ -112,4 +112,33 @@ describe("<BoardPhysics>", () => {
     );
     expect(said.faults.map((fault) => fault.id)).toContain("collision");
   });
+
+  it("starts a new attempt on the start line, the scene drawn again", async () => {
+    drive.seat = "south";
+    drive.assist = false;
+    run(FIRST_DRIVE);
+    const r = await renderScene(<Table challenge={FIRST_DRIVE} />);
+    await settle(() => stepping(), 5000);
+    await step(r, 2);
+    const start = { x: car.x, z: car.z };
+    // Up the road a few metres.
+    stick.x = 0;
+    stick.y = -1;
+    await step(r, 90);
+    stick.y = 0;
+    expect(start.z - car.z).toBeGreaterThan(2);
+    // "Again": the attempt starts over and the page draws the table again
+    // (`startLevel`, then a render). The render must not put the car back
+    // where it was last drawn.
+    run(FIRST_DRIVE);
+    // The same tree as `renderScene` mounted: re-rendered, not remounted.
+    await r.update(
+      <React.Suspense fallback={null}>
+        <Table challenge={FIRST_DRIVE} />
+      </React.Suspense>,
+    );
+    await step(r, 2);
+    expect(car.z).toBeCloseTo(start.z, 1);
+    expect(car.x).toBeCloseTo(start.x, 1);
+  });
 });

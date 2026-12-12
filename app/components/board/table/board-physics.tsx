@@ -73,18 +73,15 @@ function Scenery() {
     const pieces = fixedPieces();
     return FIXED_KINDS.map((kind) => ({
       kind,
+      // One object for good: a body's props must not change (`PLAYER_TAG`).
+      tag: { kind } satisfies BodyTag,
       pieces: pieces.filter((piece) => piece.kind === kind),
     }));
   }, []);
   return (
     <>
-      {byKind.map(({ kind, pieces }) => (
-        <RigidBody
-          key={kind}
-          type="fixed"
-          colliders={false}
-          userData={{ kind } satisfies BodyTag}
-        >
+      {byKind.map(({ kind, tag, pieces }) => (
+        <RigidBody key={kind} type="fixed" colliders={false} userData={tag}>
           {pieces.map((piece, i) => (
             <Piece key={i} piece={piece} />
           ))}
@@ -121,6 +118,15 @@ const carCollider = {
   frictionCombineRule: CoefficientCombineRule[CAR_COLLIDER.frictionRule],
   restitutionCombineRule: CoefficientCombineRule[CAR_COLLIDER.restitutionRule],
 };
+
+/**
+ * The learner's car's tag, one object for good. A body's props must not
+ * change from render to render: react-three-rapier takes a changed prop
+ * (a new `userData` object counts) as new options and puts the body back
+ * where its mesh was last drawn, undoing `resetPhysics`. "Again" on a done
+ * drive then left the car in the green box, and it passed at once.
+ */
+const PLAYER_TAG: BodyTag = { kind: "player" };
 
 /** The cars as bodies, for one task; handed to the drive once they are in. */
 function Cars({
@@ -163,7 +169,7 @@ function Cars({
         enabledRotations={[false, true, false]}
         enabledTranslations={[true, false, true]}
         canSleep={false}
-        userData={{ kind: "player" } satisfies BodyTag}
+        userData={PLAYER_TAG}
       >
         <RoundCuboidCollider args={carShape(size)} {...carCollider} />
       </RigidBody>
