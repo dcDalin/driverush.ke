@@ -48,3 +48,11 @@ alter table public.push_subscriptions enable row level security;
 create policy "push_subscriptions: clients no access"
   on public.push_subscriptions for all to anon, authenticated
   using (false) with check (false);
+
+-- nudge_outcomes (owner, 2026-12-12): no client reads or writes (written and
+-- read by the nudge job).
+alter table public.nudge_outcomes enable row level security;
+
+create policy "nudge_outcomes: clients no access"
+  on public.nudge_outcomes for all to anon, authenticated
+  using (false) with check (false);

@@ -84,6 +84,8 @@ export type NotificationParams = {
   tries?: number;
   /** The next theory chapter's title (`unit_next`; `level` is the one finished). */
   next?: string;
+  /** `friend_overtook`: they invited the friend (else the friend invited them). */
+  invited?: boolean;
   /** Which wording, 0 to 3, picked by the job so the same nudge never reads the same twice running. */
   v?: number;
 };
@@ -678,6 +680,22 @@ export const KINDS: readonly KindDef[] = [
     description: "The day before 7, 14 or 30 days in a row.",
     title: (p) => `Tomorrow is day ${p.target ?? 7}`,
     body: () => "Drive today and it's yours.",
+  },
+  {
+    key: "friend_overtook",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "A friend passed you",
+    description:
+      "When a friend you invited (or who invited you) passes you on this week's leaderboard.",
+    title: (p) =>
+      p.invited
+        ? `${p.friend ?? "Your friend"}, who YOU invited, just overtook you`
+        : `${p.friend ?? "Your friend"} just overtook you`,
+    body: (p) =>
+      `#${p.was ?? "?"} to #${p.rank ?? "?"}. Group chat is going to hear about this.`,
   },
   {
     key: "overtaken",

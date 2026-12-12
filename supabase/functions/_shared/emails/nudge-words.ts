@@ -23,6 +23,7 @@ export const NUDGE_KINDS = [
   "streak_milestone_next",
   "overtaken",
   "overtaken_school",
+  "friend_overtook",
   "so_close",
   "week_ending",
   "week_recap",
@@ -333,6 +334,38 @@ function words(
             `${rival} just passed you on ${school}'s board. Same instructor, same board. Show them.`,
           ],
           button: "Take it back",
+        },
+      ]);
+    }
+
+    case "friend_overtook": {
+      const friend = p.friend ?? "Your friend";
+      const was = n(p.was, 2);
+      const rank = n(p.rank, was + 1);
+      return pick(p, [
+        {
+          subject: p.invited
+            ? `${friend}, who YOU invited, just overtook you`
+            : `${friend} just overtook you`,
+          kicker: "This week's board",
+          heading: p.invited
+            ? "You brought them here. Now look."
+            : "The one who brought you here is ahead.",
+          lines: [
+            `You were #${was} this week. Now you're #${rank}, and ${friend} is above you. Group chat is going to hear about this.`,
+          ],
+          button: "Take it back",
+        },
+        {
+          subject: lead(name, `${friend} is ahead of you this week`),
+          kicker: "This week's board",
+          heading: `${friend} passed you.`,
+          lines: [
+            p.invited
+              ? `You showed them DriveRush and they repaid you by passing you. #${was} to #${rank}. Teach them some respect.`
+              : `#${was} to #${rank}. ${friend} invited you here, and now they're winning. Fix that.`,
+          ],
+          button: "Reclaim my spot",
         },
       ]);
     }

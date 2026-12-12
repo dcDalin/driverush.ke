@@ -37,7 +37,7 @@ set search_path = ''
 as $$
   select array['test_pace', 'ready_set_date', 'test_result_ask', 'graduated',
                'streak_at_risk', 'streak_saved', 'streak_lost', 'streak_milestone_next',
-               'overtaken', 'overtaken_school', 'so_close', 'week_ending', 'week_recap',
+               'overtaken', 'overtaken_school', 'friend_overtook', 'so_close', 'week_ending', 'week_recap',
                'pass_last_day', 'pass_idle', 'offer_ending',
                'classmates_ahead', 'class_ready', 'stuck_level', 'redo_for_points',
                'mock_ready', 'unit_next', 'fix_mistakes', 'signs_progress', 'other_course'];
@@ -173,6 +173,48 @@ begin
 end;
 $$;
 
+-- What the nudges of the last three days brought back (nudge_outcomes): per
+-- Nairobi day and kind, how many were sent and how many of those learners
+-- practised within 24 hours of theirs. Read off the notifications' time
+-- index (three days of nudges) and each learner's activity days; done again
+-- for three days so a phone that synced late still counts. Rows older than
+-- 90 days go. Returns how many rows it wrote.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: notify_nudges, tests
+create or replace function private.record_nudge_outcomes(p_now timestamptz default now())
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_today date := private.nairobi_day(p_now);
+  v_from timestamptz := ((private.nairobi_day(p_now) - 3)::timestamp at time zone 'Africa/Nairobi');
+  v_to timestamptz := (private.nairobi_day(p_now)::timestamp at time zone 'Africa/Nairobi');
+  v_count integer;
+begin
+  insert into public.nudge_outcomes as o (day, kind, sent, returned)
+  select private.nairobi_day(n.created_at), n.kind, count(*)::integer,
+         (count(*) filter (where exists (
+            select 1 from public.learner_daily_activity as a
+             where a.user_id = n.recipient_id
+               and a.day between private.nairobi_day(n.created_at) and private.nairobi_day(n.created_at) + 1
+               and a.last_at > n.created_at and a.first_at < n.created_at + interval '24 hours')))::integer
+    from public.notifications as n
+   where n.created_at >= v_from and n.created_at < v_to
+     and n.kind = any (private.nudge_kinds())
+   group by 1, 2
+  on conflict (day, kind) do update
+    set sent = excluded.sent, returned = excluded.returned, refreshed_at = now();
+  get diagnostics v_count = row_count;
+
+  delete from public.nudge_outcomes as o where o.day < v_today - 90;
+  return v_count;
+end;
+$$;
+
 -- The nudges, once a day (pg_cron notify-nudges, 19:00 Nairobi). One
 -- statement: this month's learners (each part off its own index), the gates
 -- (nudged or told today, backoff, 4 in 7), every kind that applies as a row
@@ -204,6 +246,7 @@ declare
   v_rows jsonb;
 begin
   perform private.refresh_board_standings(p_now);
+  perform private.record_nudge_outcomes(p_now);
 
   select pp.price_kes, pp.list_price_kes, pp.offer_ends_at
     into v_price, v_list, v_offer_ends
@@ -445,6 +488,31 @@ begin
       join public.profiles as rp on rp.id = rv.user_id
      where l.in_window and not l.today and b.prev_rank is not null and b.rank > b.prev_rank
        and rp.username is not null
+
+    -- A friend (one they invited, or the one who invited them: profiles'
+    -- referred_by) passed them on Kenya's week board.
+    union all
+    select l.user_id, 'friend_overtook', 45,
+           jsonb_build_object('friend', '@' || private.shown_username(fp.username::text, fp.is_private),
+                              'invited', f.invited, 'rank', b.rank, 'was', b.prev_rank),
+           '/go/drive?nudge=friend_overtook'
+      from l
+      join me as b on b.user_id = l.user_id and b.scope = 'kenya'
+      cross join lateral (
+        select x.id, x.invited
+          from (select q.id, true as invited from public.profiles as q where q.referred_by = l.user_id
+                union all
+                select q.referred_by, false from public.profiles as q
+                 where q.id = l.user_id and q.referred_by is not null) as x
+          join public.learner_board_standings as r
+            on r.user_id = x.id and r.scope = 'kenya' and r.school_key = b.school_key
+         where r.week_start = b.week_start and r.rank < b.rank
+           and (r.prev_rank is null or r.prev_rank > b.prev_rank)
+         order by r.rank desc limit 1
+      ) as f
+      join public.profiles as fp on fp.id = f.id
+     where l.in_window and not l.today and b.prev_rank is not null and b.rank > b.prev_rank
+       and fp.username is not null
 
     -- Someone passed them on Kenya's week board: the top hundred, or a fall
     -- of three places or more.
@@ -702,20 +770,41 @@ begin
       left join public.notification_preferences as pg
         on pg.user_id = c.user_id and pg.kind = c.kind and pg.school_id is null
       left join phones as ph on ph.user_id = c.user_id
+  ), rates as (
+    -- Each kind's last 30 days (nudge_outcomes): sent, and brought back.
+    select o.kind, sum(o.sent)::numeric as sent, sum(o.returned)::numeric as back
+      from public.nudge_outcomes as o
+     where o.day >= v_today - 30
+     group by o.kind
+  ), weight as (
+    -- The weighted pick (owner, 2026-12-12): a kind that brings learners
+    -- back more often than nudges do overall moves up, one that does worse
+    -- moves down, a slot (10) for every 10 points of return rate, at most
+    -- 25 either way. Each kind's rate is pulled toward the overall one by
+    -- 20 imaginary sends, so a kind with few sends barely moves.
+    select r.kind,
+           greatest(-25, least(25, round((ov.rate - (r.back + 20 * ov.rate) / (r.sent + 20)) * 100)))::integer as adj
+      from rates as r
+      cross join (select coalesce(sum(x.back) / nullif(sum(x.sent), 0), 0) as rate from rates as x) as ov
   ), pick as (
     select distinct on (c.user_id) c.user_id, c.kind, c.params, c.path, c.in_app, c.email, c.push
       from switched as c
       join gate as g on g.user_id = c.user_id
       left join ignored as i on i.user_id = c.user_id
+      left join weight as wt on wt.kind = c.kind
      where (c.in_app or c.email or c.push)
        and not coalesce(g.told_today, false)
        -- Backoff: the window's closing words always go; the rest stop after
        -- three unanswered in a row, and at four in seven days.
        and (c.kind in ('graduated', 'test_result_ask')
             or (coalesce(i.n, 0) < 3 and g.week_n < 4))
-     -- Variety: a kind sent in the last three days goes behind every other.
+     -- The urgent ones keep their places (the test, the pass's last day, a
+     -- week-long streak); the rest are weighed by what brings learners
+     -- back. Variety: a kind sent in the last three days goes behind every
+     -- other.
      order by c.user_id,
-              c.prio + case when c.kind = any (coalesce(g.lately, '{}')) then 1000 else 0 end,
+              case when c.prio > 30 then greatest(31, c.prio + coalesce(wt.adj, 0)) else c.prio end
+                     + case when c.kind = any (coalesce(g.lately, '{}')) then 1000 else 0 end,
               c.kind
   )
   select jsonb_agg(jsonb_build_object(
@@ -805,11 +894,13 @@ $$;
 revoke all on function private.nudge_kinds() from public;
 revoke all on function private.refresh_board_standings(timestamptz) from public;
 revoke all on function private.send_nudges(date, jsonb) from public;
+revoke all on function private.record_nudge_outcomes(timestamptz) from public;
 revoke all on function private.notify_nudges(timestamptz) from public;
 revoke all on function private.notify_week_recap(timestamptz) from public;
 grant execute on function private.nudge_kinds() to service_role;
 grant execute on function private.refresh_board_standings(timestamptz) to service_role;
 grant execute on function private.send_nudges(date, jsonb) to service_role;
+grant execute on function private.record_nudge_outcomes(timestamptz) to service_role;
 grant execute on function private.notify_nudges(timestamptz) to service_role;
 grant execute on function private.notify_week_recap(timestamptz) to service_role;
 
@@ -822,3 +913,4 @@ comment on function private.notify_nudges(timestamptz) is
   'The nudges, once a day: the most useful one per learner in their month before the test.';
 comment on function private.notify_week_recap(timestamptz) is
   'Monday: where each learner finished last week, and a fresh board.';
+comment on function private.record_nudge_outcomes(timestamptz) is 'What the last three days of nudges brought back, per day and kind (nudge_outcomes).';

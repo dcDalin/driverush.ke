@@ -502,6 +502,7 @@ their pass ended. Staff and school people never get them.
 | `streak_at_risk`        | practised yesterday, not today, no freeze left: the streak ends at midnight                   | 30 at 7 days or more, else 80 |
 | `streak_saved`          | a freeze covered a missed day                                                                 | 30 or 80                      |
 | `overtaken_school`      | a classmate who was below them yesterday is above them on the school's week board             | 40                            |
+| `friend_overtook`       | a friend (one they invited, or the one who invited them) passed them on Kenya's week board    | 45                            |
 | `overtaken`             | the same on Kenya's week board (the top 100, or a fall of 3 places or more)                   | 50                            |
 | `week_ending`           | Sunday: 2,000 points (two drives) reach the top 3, 10 or 50                                   | 60                            |
 | `streak_milestone_next` | a drive today makes 7, 14 or 30 days in a row                                                 | 70                            |
@@ -532,10 +533,31 @@ pass notices or another nudge today (Nairobi day); fewer than three nudges
 unanswered since they last practised (then nothing until they practise);
 fewer than four in seven days. The closing words (`graduated`,
 `test_result_ask`) skip the backoff. A kind sent in the last three days goes
-behind every other that applies (variety: its priority plus 1,000). The lowest priority wins.
+behind every other that applies (variety: its priority plus 1,000).
+
+**The weighted pick** (owner, 2026-12-12). Before choosing, the run records
+what the last three days of nudges brought back (`public.nudge_outcomes`,
+`private.record_nudge_outcomes`): per Nairobi day and kind, how many were
+sent and how many of those learners practised within 24 hours of theirs
+(their `learner_daily_activity`). Each kind's rate over 30 days, pulled
+toward the overall rate by 20 imaginary sends so a rare kind barely moves,
+shifts its priority by 10 for every 10 points it beats or trails the
+overall rate, at most 25 either way. The urgent kinds keep their places
+(priority 30 or less: the window's closing words, `test_pace`,
+`pass_last_day`, a streak of a week or more), and a weighed kind never
+moves above them. With no history the order is the table's. To see the
+rates:
+
+````sql
+select kind, sum(sent) as sent, sum(returned) as back,
+       round(100.0 * sum(returned) / nullif(sum(sent), 0)) as rate
+  from public.nudge_outcomes where day >= current_date - 30
+ group by kind order by rate desc;
+``` The lowest priority wins.
 
 **The rival** is the nearest learner now above them who was below them at
-the last run, named as the boards name them: `@username`, or `@m****` for a
+the last run (for `friend_overtook`, the nearest such friend: `profiles.referred_by`
+either way), named as the boards name them: `@username`, or `@m****` for a
 private profile (`private.shown_username`). Places come from
 `learner_board_standings` ([leaderboards.md](leaderboards.md)), refreshed at
 the start of the run.
@@ -594,3 +616,4 @@ sets them ([deploying.md](deploying.md)).
 
 To take a kind out, remove it from `KINDS` and rebuild: the next sync
 retires it.
+````

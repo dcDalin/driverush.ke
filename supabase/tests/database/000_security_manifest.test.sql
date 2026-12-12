@@ -231,6 +231,7 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.refresh_board_standings(timestamp with time zone)', 'service_role', 'none', 'the grant is the gate', 'notify_nudges'),
   ('private.send_nudges(date, jsonb)', 'service_role', 'none', 'the grant is the gate', 'notify_nudges, notify_week_recap'),
   ('private.notify_nudges(timestamp with time zone)', 'service_role', 'none', 'the grant is the gate', 'pg_cron notify-nudges'),
+  ('private.record_nudge_outcomes(timestamp with time zone)', 'service_role', 'none', 'the grant is the gate', 'notify_nudges'),
   ('private.notify_week_recap(timestamp with time zone)', 'service_role', 'none', 'the grant is the gate', 'notify_weekly'),
   ('private.prune_notifications(timestamp with time zone, integer)', 'service_role', 'none', 'the grant is the gate', 'pg_cron prune-notifications'),
   ('school_class_overview(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; every branch of the school', 'overview, console (session)'),
@@ -645,6 +646,7 @@ insert into tests.table_access (tbl, anon, authenticated, reads, writes) values
   ('school_subaccounts', '', '', 'no client; staff through admin_school_subaccounts', 'record_school_subaccount, record_paystack_state (the payments function)'),
   ('outbound_emails', '', '', 'no client; the email function (service role)', 'private.queue_email (the changes that send an email); claim/ack_outbound_email'),
   ('push_subscriptions', '', '', 'no client; the email function (service role)', 'save/remove_push_subscription; ack_notification_push, prune_notifications'),
+  ('nudge_outcomes', '', '', 'no client; notify_nudges (the weighted pick)', 'record_nudge_outcomes'),
   ('user_roles', '', 'SELECT', 'own; su', 'handle_new_user; grant/revoke_platform_role');
 
 create table tests.policy_access (
@@ -741,6 +743,7 @@ insert into tests.policy_access (tbl, policy, cmd, roles) values
   ('school_subaccounts', 'school_subaccounts: clients no access', 'ALL', 'anon,authenticated'),
   ('outbound_emails', 'outbound_emails: clients no access', 'ALL', 'anon,authenticated'),
   ('push_subscriptions', 'push_subscriptions: clients no access', 'ALL', 'anon,authenticated'),
+  ('nudge_outcomes', 'nudge_outcomes: clients no access', 'ALL', 'anon,authenticated'),
   ('learner_points_week', 'learner_points_week: clients no access', 'ALL', 'anon,authenticated'),
   ('learner_board_standings', 'learner_board_standings: clients no access', 'ALL', 'anon,authenticated'),
   ('cost_categories', 'cost_categories: clients no access', 'ALL', 'anon,authenticated'),

@@ -473,6 +473,17 @@
     "description": "The day before 7, 14 or 30 days in a row."
   },
   {
+    "key": "friend_overtook",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "default_push": true,
+    "roles": [],
+    "label": "A friend passed you",
+    "description": "When a friend you invited (or who invited you) passes you on this week's leaderboard."
+  },
+  {
     "key": "overtaken",
     "audience": "learner",
     "category": "Your practice",

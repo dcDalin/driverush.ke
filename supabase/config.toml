@@ -94,6 +94,7 @@ schema_paths = [
   './schemas/notifications/tables/notifications.sql',
   './schemas/notifications/tables/outbound_emails.sql',
   './schemas/notifications/tables/push_subscriptions.sql',
+  './schemas/notifications/tables/nudge_outcomes.sql',
 
   # progress: the learner's saved progress, one row per app store; the
   # course catalog progress is counted against
