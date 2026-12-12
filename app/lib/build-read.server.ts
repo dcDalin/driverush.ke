@@ -9,6 +9,8 @@
  * `BUILD_READ_TIMEOUT_MS`, then its fallback (no schools, no promotions, no
  * prices) for the rest of the build, and the page marks its lists old so
  * the browser asks for them at once (`useFreshList`, `usePassOffer`).
+ * Before the first page, `prerenderWarmUp` (`vite.config.ts`) loads the
+ * app and does these reads once, outside React Router's 10 seconds.
  */
 
 /** The longest one database read may take while the build prerenders. */

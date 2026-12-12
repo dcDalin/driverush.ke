@@ -1,10 +1,11 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import mdx from "@mdx-js/rollup";
 import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
+import type { ServerBuild } from "react-router";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
@@ -168,6 +169,74 @@ function buildStamp(): Plugin {
 }
 
 /**
+ * Loads the app and answers `/` once before the build prerenders its pages
+ * (2026-12-12). React Router gives each prerendered page 10 seconds and no
+ * retry, and 8.5 lets us set neither. On Vercel's builder the first page
+ * took 6.7 to 8.6 seconds (loading the server bundle, the first render, the
+ * root loader's database reads) and failed a deploy at 10 (d9ea764b);
+ * on a Mac it takes 0.1. Vite waits for this hook before the preview
+ * server listens, so this runs before React Router's clock starts, with no
+ * limit but its own. React Router's handler then imports the same bundle
+ * (one module cache per process): the code is compiled and the root's lists
+ * are already read (`board_schools`, the promotions, the pass prices, kept
+ * a few minutes), so every page, the first too, is quick. A warm-up that
+ * fails or runs long changes nothing: the pages are built as before.
+ */
+const WARM_UP_LIMIT_MS = 45_000;
+
+function serverEntries(root: string): string[] {
+  const dir = path.join(root, "build", "server");
+  const top = path.join(dir, "index.js");
+  if (existsSync(top)) return [top];
+  // Vercel's preset: one folder per server bundle.
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => path.join(dir, entry.name, "index.js"))
+    .filter((file) => existsSync(file));
+}
+
+async function warmUp(root: string): Promise<void> {
+  const { createRequestHandler } = await import("react-router");
+  for (const entry of serverEntries(root)) {
+    // The same address React Router imports it by, so the same module.
+    const build = (await import(pathToFileURL(path.resolve(entry)).href)) as
+      ServerBuild | (() => Promise<ServerBuild>);
+    const handle = createRequestHandler(build, "production");
+    for (const page of ["/_.data", "/"]) {
+      await (await handle(new Request(`http://localhost${page}`))).text();
+    }
+  }
+}
+
+function prerenderWarmUp(): Plugin {
+  return {
+    name: "driverush:prerender-warm-up",
+    async configurePreviewServer(server) {
+      // Only the build's own preview server, while it prerenders.
+      if (process.env.IS_RR_BUILD_REQUEST !== "yes") return;
+      const started = Date.now();
+      let timer: NodeJS.Timeout | undefined;
+      try {
+        await Promise.race([
+          warmUp(server.config.root),
+          new Promise((_, reject) => {
+            timer = setTimeout(
+              () => reject(new Error(`over ${WARM_UP_LIMIT_MS} ms`)),
+              WARM_UP_LIMIT_MS,
+            );
+          }),
+        ]);
+        console.log(`Prerender warm-up: ${Date.now() - started} ms`);
+      } catch (error) {
+        console.warn("Prerender warm-up skipped:", error);
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+  };
+}
+
+/**
  * Source maps are only built when they will be sent to PostHog error tracking
  * (`scripts/upload-sourcemaps.mjs` uploads them, then deletes them so they are
  * never served).
@@ -229,16 +298,50 @@ const CHUNK_GROUPS = {
   ],
 };
 
+/**
+ * Every dependency is bundled into the server build, none left for Node to
+ * find in node_modules. Vercel bills the CPU of each cold start, and loading
+ * ~2,300 separate files (date-fns alone was 826) cost ~2.3 s of it every
+ * time (2026-12-08); bundled and tree-shaken it is a few files. Guarded by
+ * `npm run cold-start:budget`, see docs/deploying.md, "Cold starts".
+ * Left outside: `sharp` (native code, loaded only when a picture is saved),
+ * and React Router with React, because the server adapter (Vercel's, or
+ * react-router-serve) loads them from node_modules: one copy for both.
+ * The build only: in `npm run dev` Vite's module runner would have to run
+ * every CommonJS package as an ES module, and fails on the first one
+ * (`module is not defined`).
+ *
+ * Until 2026-12-12 this sat in the top-level `ssr`, which Vercel's server
+ * bundle never saw: it loaded three.js, drei, Rapier, Radix and the rest
+ * from node_modules, 2.2 s on a Mac, 7 s and more on Vercel's builder.
+ */
+const SERVER_BUNDLE = {
+  noExternal: true as const,
+  external: [
+    "sharp",
+    "react",
+    "react-dom",
+    "react-router",
+    "@react-router/node",
+    "@react-router/express",
+  ],
+};
+
 export default defineConfig(({ command }) => ({
   cacheDir: devCacheDir(),
   build: {
     sourcemap: UPLOAD_SOURCEMAPS,
   },
-  // The browser's bundle only: the server's is one file loaded once.
   environments: {
+    // The browser's bundle only: the server's is one file loaded once.
     client: {
       build: { rolldownOptions: { output: { codeSplitting: CHUNK_GROUPS } } },
     },
+    // The server's: see SERVER_BUNDLE. Under `environments.ssr`, not the
+    // top-level `ssr`, which reaches only Vite's own `ssr` environment:
+    // React Router builds each of Vercel's server bundles (`ssrBundle_*`)
+    // from `environments.ssr`.
+    ...(command === "build" ? { ssr: { resolve: SERVER_BUNDLE } } : {}),
   },
   // DriveRush's own port block (573x dev, 574x built previews): 5173 is
   // Vite's default and other projects on this Mac use it. Supabase's
@@ -322,6 +425,7 @@ export default defineConfig(({ command }) => ({
     },
     tailwindcss(),
     reactRouter(),
+    prerenderWarmUp(),
     offlineList("sw-board.json", ["/app/routes/board-play.tsx"]),
     offlineList(
       "sw-theory.json",
@@ -348,29 +452,4 @@ export default defineConfig(({ command }) => ({
       { find: /^~shared\//, replacement: `${SHARED_DIR}/` },
     ],
   },
-  // Every dependency is bundled into the server build, none left for Node to
-  // find in node_modules. Vercel bills the CPU of each cold start, and loading
-  // ~2,300 separate files (date-fns alone was 826) cost ~2.3 s of it every
-  // time (2026-12-08); bundled and tree-shaken it is a few files. Guarded by
-  // `npm run cold-start:budget`, see docs/deploying.md, "Cold starts".
-  // Left outside: `sharp` (native code, loaded only when a picture is saved),
-  // and React Router with React, because the server adapter (Vercel's, or
-  // react-router-serve) loads them from node_modules: one copy for both.
-  // The build only: in `npm run dev` Vite's module runner would have to run
-  // every CommonJS package as an ES module, and fails on the first one
-  // (`module is not defined`).
-  ssr:
-    command === "build"
-      ? {
-          noExternal: true,
-          external: [
-            "sharp",
-            "react",
-            "react-dom",
-            "react-router",
-            "@react-router/node",
-            "@react-router/express",
-          ],
-        }
-      : {},
 }));

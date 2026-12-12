@@ -327,15 +327,36 @@ server build left every dependency in `node_modules`, so a start loaded about
 request itself took 30 to 50 ms.
 
 So `vite.config.ts` bundles every dependency into the server build
-(`ssr.noExternal: true`). Only these stay outside: `sharp` (native code,
+(`SERVER_BUNDLE`, set as `environments.ssr.resolve`). It must sit there and
+not in the top-level `ssr`: React Router builds Vercel's server bundles
+(`build/server/nodejs_*`) from `environments.ssr`, and until 2026-12-12 the
+top-level setting reached only the local build, so production loaded
+three.js, drei, Rapier, Radix and the rest from `node_modules` at every
+start (2.2 s on a Mac). `scripts/vite-config.test.ts` keeps it there. Only
+these stay outside: `sharp` (native code,
 loaded when a picture is saved) and React with React Router, which the
 server adapter loads from `node_modules` itself, so there is one copy of
 each. A start is now about 230 modules and a quarter of a second.
 
-`npm run cold-start` measures it on a build (`scripts/cold-start.mjs`);
+`npm run cold-start` measures it on a build (`scripts/cold-start.mjs`; the
+local layout, so build with `VERCEL=1 npx react-router build` in a copy to
+see Vercel's);
 `npm run cold-start:budget` fails over 400 modules or 1.2 s of CPU. Run it
 after a change to what the server loads. If it fails, something heavy is
 loaded when the server starts: bundle it, or import it where it is used.
+
+### Prerendering on Vercel
+
+React Router builds the public pages by asking a preview server for each,
+10 seconds a page and no retry (8.5 lets us set neither). The first page
+also paid for loading the server and its first database reads: 6.7 to 8.6 s
+on Vercel's builder, and a deploy failed at 10 (2026-12-12). So
+`vite.config.ts`'s `prerenderWarmUp` loads the app and answers `/` once
+before the preview server listens, when React Router's clock has not
+started (it logs `Prerender warm-up: N ms`), and the root's database reads
+give up after 3 s while the build prerenders (`app/lib/build-read.server.ts`).
+A failed deploy with `Prerender: Request failed for ... timeout` is this:
+read the warm-up line in the log, then redeploy.
 
 `npm run start` sets `NODE_ENV=production` itself: `react-router-serve`
 loads React before it would set it, and React and react-dom must agree.
