@@ -1,6 +1,7 @@
 /**
- * `/road-signs/warning-signs`, `/mandatory-signs` and `/prohibitory-signs`: a
- * guide to one class of sign, then every sign in it. One file serves all three
+ * `/road-signs/warning-signs`, `/mandatory-signs`, `/prohibitory-signs` and
+ * `/information-signs`: a guide to one class of sign, then the signs in it.
+ * One file serves all four
  * routes (see `routes.ts`); the path picks the class. The text is MDX in
  * `app/guides/`, the list comes from the chart's data.
  */
@@ -24,12 +25,14 @@ const BODIES = mdxBodies({
   warning: () => import("~/guides/warning-signs.mdx"),
   mandatory: () => import("~/guides/mandatory-signs.mdx"),
   prohibitory: () => import("~/guides/prohibitory-signs.mdx"),
+  informatory: () => import("~/guides/information-signs.mdx"),
 } satisfies Partial<Record<SignCategoryId, unknown>>);
 
 const ART: Partial<Record<SignCategoryId, React.ReactNode>> = {
   warning: <OpenRoadScene />,
   mandatory: <LearnerScene />,
   prohibitory: <RoadClosedScene />,
+  informatory: <OpenRoadScene />,
 };
 
 export async function loader({ url }: Route.LoaderArgs) {

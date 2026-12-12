@@ -9,6 +9,13 @@ import pelican from "~/data/road-signs-pelican.json";
 /** How many signs the trainers cover. Copy states this number, never "every". */
 export const SIGN_COUNT = pelican.regions.length;
 
+/**
+ * How many of them spin in 3D: the warning and regulatory signs (the
+ * information signs have no models). Kept here as a number so a page can say
+ * it without loading the 3D list; `sign-copy.test.ts` holds it to the list.
+ */
+export const SIGN_3D_COUNT = 82;
+
 /** Every sign on the chart, by the id progress is saved under. */
 export const SIGN_IDS: readonly string[] = pelican.regions.map((r) => r.id);
 

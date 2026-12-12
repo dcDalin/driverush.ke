@@ -8,7 +8,7 @@ import { SignCredit } from "~/components/brand/sign-credit";
 import { SignImage } from "~/components/brand/sign-image";
 import { Button } from "~/components/ui/button";
 import type { SignCategoryId } from "~/lib/image-focus";
-import { SIGN_PAGES, signPagePath } from "~/lib/road-sign-pages";
+import { hasSign3D, SIGN_PAGES, signPagePath } from "~/lib/road-sign-pages";
 import { signClassPage } from "~/lib/sign-class-pages";
 import { trainerHref } from "~/lib/trainer-rounds";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
@@ -16,6 +16,8 @@ import { linkPrefetch } from "~/lib/ui/link-prefetch";
 export function ClassSigns({ category }: { category: SignCategoryId }) {
   const page = signClassPage(category)!;
   const signs = SIGN_PAGES.filter((s) => s.category === category);
+  // The information signs have no 3D models: no button to a drill of none.
+  const in3D = signs.some(hasSign3D);
   return (
     <section className="mt-12" aria-labelledby="class-signs">
       <h2
@@ -39,17 +41,19 @@ export function ClassSigns({ category }: { category: SignCategoryId }) {
             On the chart
           </Link>
         </Button>
-        <Button variant="paper" size="sm" className="rounded-full" asChild>
-          <Link
-            prefetch={linkPrefetch()}
-            to={trainerHref("/road-signs/3d", {
-              category: page.category,
-              go: true,
-            })}
-          >
-            In 3D
-          </Link>
-        </Button>
+        {in3D && (
+          <Button variant="paper" size="sm" className="rounded-full" asChild>
+            <Link
+              prefetch={linkPrefetch()}
+              to={trainerHref("/road-signs/3d", {
+                category: page.category,
+                go: true,
+              })}
+            >
+              In 3D
+            </Link>
+          </Button>
+        )}
       </div>
       <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
         {signs.map((sign) => (

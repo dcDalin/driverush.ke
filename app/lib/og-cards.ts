@@ -28,7 +28,7 @@ export const OG_HEIGHT = 630;
  * Bumped when the cards are redrawn: a new address is the only way to get
  * WhatsApp and Facebook, which keep a link's picture, to fetch the new one.
  */
-const OG_VERSION = 2;
+const OG_VERSION = 3;
 
 export type OgCardId =
   "default" | "board" | "pelican" | "signs3d" | "road-signs";

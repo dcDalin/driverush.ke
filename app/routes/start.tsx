@@ -18,6 +18,7 @@ import { Money } from "~/components/ui/money";
 import { signUpHref } from "~/lib/auth/hrefs";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { usePassOffer } from "~/lib/pass/use-pass-offer";
+import { SIGN_COUNT } from "~/lib/road-signs";
 import { pageMeta } from "~/lib/site";
 
 const TITLE = "Pass the Model Town Board on your phone";
@@ -33,7 +34,7 @@ export function meta() {
 
 const POINTS = [
   `All ${COURSE_LEVELS.length} board levels on a real 3D table, with lessons for every move`,
-  "Mock tests like the NTSA's, every road sign and the whole theory course",
+  `Mock tests like the NTSA's, ${SIGN_COUNT} road signs and the whole theory course`,
   "On any phone, by M-Pesa. A month at a time, no subscription",
 ];
 

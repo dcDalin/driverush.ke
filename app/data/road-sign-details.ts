@@ -175,9 +175,9 @@ export const SIGN_DETAILS: Record<string, string> = {
     "An additional panel never stands alone. This one tells you how long the stretch covered by the main sign above it is.",
   // The second chart (information signs, and W.34 to W.38), added 2026-12-12.
   "1.1":
-    "Shows a side road coming up, where it leads and how far away it is, here Taveta in 1 km. The green background means the road it names is a trunk road.",
+    "Shows a side road coming up, the town it leads to and how far away the turn is. The green background means the road it names is a trunk road.",
   "1.2":
-    "A large sign before a junction showing where each road goes, with the road numbers. Green marks trunk roads, such as the A 104 to Eldoret.",
+    "A large sign before a junction showing where each road goes, with the road numbers. Green marks the trunk roads.",
   "1.3":
     "Draws the crossroads ahead with the town and road number each way, so you know your turn before you get there.",
   "1.4":
@@ -213,7 +213,7 @@ export const SIGN_DETAILS: Record<string, string> = {
   "1.20":
     "A small white plate with a route letter, used along minor roads to confirm the route you are following.",
   "1.21":
-    "A plate with a short town code and a distance, such as ELD 50 for Eldoret, 50 km away.",
+    "A plate with a short code for a town and the distance to it in kilometres.",
   "1.22":
     "Points the way to an airport, with an aircraft so you can recognise it at a glance.",
   "1.23":
@@ -264,8 +264,7 @@ export const SIGN_DETAILS: Record<string, string> = {
   "1.57": "Marks a youth hostel, a simple and cheap place to stay.",
   "1.58":
     "Marks the way to a ferry, where vehicles cross the water by boat, such as at Likoni in Mombasa.",
-  "S.1":
-    "Plates naming the street you are on or turning into, such as Moi Avenue.",
+  "S.1": "Plates naming the street you are on or turning into.",
   "S.2":
     "A red reflective triangle set on the road behind a broken-down vehicle, to warn the traffic coming up behind it.",
   "S.3":

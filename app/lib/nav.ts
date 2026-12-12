@@ -89,6 +89,7 @@ const SIGN_GUIDE_PATHS = [
   "/road-signs/warning-signs",
   "/road-signs/mandatory-signs",
   "/road-signs/prohibitory-signs",
+  "/road-signs/information-signs",
 ];
 
 /** Which tab a page belongs to. `null` for pages outside all four. */

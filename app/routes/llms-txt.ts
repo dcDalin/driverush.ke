@@ -27,7 +27,7 @@ import {
   signHeading,
   signPagePath,
 } from "~/lib/road-sign-pages";
-import { SIGN_COUNT } from "~/lib/road-signs";
+import { SIGN_3D_COUNT, SIGN_COUNT } from "~/lib/road-signs";
 import { SIGN_CLASS_PAGES } from "~/lib/sign-class-pages";
 import { absUrl } from "~/lib/site";
 
@@ -42,7 +42,7 @@ export function buildLlmsTxt(): string {
   const lines = [
     "# DriveRush",
     "",
-    `> DriveRush (driverush.ke) is a free learner-driver site for Kenya, with a free account. It has a 3D Model Town Board simulator with ${levels} levels, the ${SIGN_COUNT} Kenyan road signs on the Pelican chart and in 3D, and guides to the NTSA driving test, licence fees and driving schools in Kenya.`,
+    `> DriveRush (driverush.ke) is a free learner-driver site for Kenya, with a free account. It has a 3D Model Town Board simulator with ${levels} levels, the ${SIGN_COUNT} Kenyan road signs on the Pelican chart (${SIGN_3D_COUNT} of them also in 3D), and guides to the NTSA driving test, licence fees and driving schools in Kenya.`,
     "",
     "Key facts, as the linked pages state them:",
     "",
@@ -110,7 +110,11 @@ export function buildLlmsTxt(): string {
       "Pelican chart trainer",
       "learn the signs on the chart",
     ),
-    link("/road-signs/3d", "3D signs trainer", "learn the signs as 3D models"),
+    link(
+      "/road-signs/3d",
+      "3D signs trainer",
+      `learn ${SIGN_3D_COUNT} warning and regulatory signs as 3D models`,
+    ),
     ...SIGN_CLASS_PAGES.map((p) => link(p.path, p.title, p.lede)),
     link(
       "/downloads/kenya-road-signs-chart.pdf",

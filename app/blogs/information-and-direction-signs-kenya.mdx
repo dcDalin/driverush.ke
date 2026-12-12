@@ -1,0 +1,102 @@
+---
+title: "Direction and information signs in Kenya: green, white and blue"
+description: "How to read Kenya's rectangular road signs: green and white direction signs before and after a junction, blue service signs, and the plates that tell you where you are."
+slug: information-and-direction-signs-kenya
+date: "2026-12-12"
+readingMinutes: 6
+tone: practical
+category: Road signs
+tags: [road signs, direction signs, information signs, NTSA, Highway Code]
+lede: The rectangles never order you about. They tell you where you are and where the road goes, if you read them in time.
+kicker: "Dispatch № 16 · Road signs"
+---
+
+import { Link } from "react-router";
+import { SignRow } from "~/components/brand/sign-row";
+import {
+  Alert,
+  AlertBody,
+  AlertTitle,
+  AlertDescription,
+} from "~/components/ui/alert";
+import { Button } from "~/components/ui/button";
+
+Most road sign advice is about the triangles and circles, because they warn and order. The rectangles get skipped. But on a trip between towns they are the signs you read most, and missing one costs you more than a mark: it costs you the wrong road, a U-turn and half an hour.
+
+<Alert variant="info" className="my-7">
+  <AlertBody>
+    <AlertTitle>The short version</AlertTitle>
+    <AlertDescription>
+      Green is a trunk road, white is any other road, blue is a service. Read
+      the sign before the junction to choose your lane, and the one after it to
+      check you chose right.
+    </AlertDescription>
+  </AlertBody>
+</Alert>
+
+## Three colours
+
+A rectangle informs (NTSA's learner handbook, page 8). Its colour tells you what it informs you about:
+
+- **Green** carries the towns and road numbers of a trunk road, the main roads between towns. The road number is in yellow.
+- **White** does the same for every other road. The chart calls these the non-trunk signs.
+- **Blue** points to a service or a place: a hospital, parking, fuel, a bus stop.
+
+<SignRow slugs="advance-direction-sign-1-3,direction-sign-for-non-trunk-road-1-12,hospital" />
+
+## Before the junction: choose early
+
+The [advance direction sign](/road-signs/advance-direction-sign) is the one to watch for. It stands a little before a junction or roundabout and draws it: your road, the roads leaving it, and where each one goes.
+
+Find your town on it, then look at which arm of the drawing it sits on. That tells you your lane and your signal while there is still room to get into position. On a roundabout sign, count the exits round to your town's arm, so you know before you arrive whether you are leaving early or going most of the way round.
+
+<SignRow slugs="advance-direction-sign,advance-direction-sign-for-roundabout-junction,advance-direction-sign-for-non-trunk-roads" />
+
+## After the junction: check
+
+Just past the junction, a [route confirmatory sign](/road-signs/route-confirmatory-sign-1-15) lists the towns ahead on this road with the distance to each. If your town is there, you took the right road. The numbers are kilometres to each town, not a speed and not a turn-off distance.
+
+Further on, a small plate with only the road number, such as A3, tells you that you are still on it. Read the number as well as the town: two roads can lead to one place.
+
+<SignRow slugs="route-confirmatory-sign-1-15,route-confirmatory-sign-1-16,route-confirmatory-sign-1-18" />
+
+## The blue squares
+
+Services are the easiest signs on the chart, because the picture is the meaning: a white H for a [hospital](/road-signs/hospital), a red cross for a [first aid station](/road-signs/first-aid-station), a bed for a [hotel or motel](/road-signs/hotel-or-motel), a P for [parking](/road-signs/parking-place). Near a hospital, keep the horn quiet (handbook, page 7) and expect ambulances.
+
+<SignRow slugs="first-aid-station,refuelling-services,parking-place,bus-stop,taxi,hotel-or-motel" />
+
+## Rectangles that look like orders
+
+A few blue rectangles are about how traffic moves, and they are the ones people mix up with the blue circles:
+
+- **[One way traffic](/road-signs/one-way-traffic)** is a white arrow on a blue rectangle: the street runs one way. A white arrow on a blue circle, [direction to be followed](/road-signs/direction-to-be-followed), is an order to go that way.
+- **[No through road](/road-signs/no-through-road)** means the road ahead leads nowhere onward. Don't drive down it to save time.
+- **[Priority over oncoming traffic](/road-signs/priority-over-oncoming-traffic)** stands at a narrow road or bridge: the white arrow is your direction, and you go first.
+- **[In](/road-signs/in), [Out](/road-signs/out) and [No exit](/road-signs/no-exit)** are the small plates at a car park, fuel station or compound gate.
+
+<SignRow slugs="one-way-traffic,no-through-road,priority-over-oncoming-traffic,in,out,no-exit" />
+
+## Where you are
+
+A [place identification sign](/road-signs/place-identification-sign) names the town you have reached, and [street name plates](/road-signs/street-names) name the street. They are worth reading even when you know the way: if you ever have to call for help after a crash, the street name and a landmark are the first things the emergency services need (handbook, page 63).
+
+## Practise them
+
+There are 57 information signs on the chart. Learn them in the families above rather than one by one, and say each name out loud as you go.
+
+<div className="my-7 grid gap-3 sm:grid-cols-2 not-prose">
+  <Button variant="rush" size="lg" asChild>
+    <Link to="/road-signs/pelican?cat=informatory&go=1">
+      Drill the information signs
+    </Link>
+  </Button>
+  <Button variant="paper" size="lg" asChild>
+    <Link to="/road-signs/information-signs">All information signs</Link>
+  </Button>
+</div>
+
+## Sources
+
+- [Kenya Learner Driver Handbook](https://www.lunardrivingschool.com/wp-content/uploads/2023/09/KENYA-LEARNER-DRIVER-HANDBOOK-Light-Motor-Vehicle.pdf), compiled by NTSA, 2016. Page 8 (sign shapes), page 7 (the horn) and page 63 (calling the emergency services).
+- The sign artwork, names and codes are from the chart used in the DriveRush trainers.

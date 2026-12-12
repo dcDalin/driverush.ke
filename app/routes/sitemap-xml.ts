@@ -35,7 +35,7 @@ import {
 import { SIGN_CLASS_PAGES } from "~/lib/sign-class-pages";
 import { absUrl } from "~/lib/site";
 
-const STATIC_LAST_MODIFIED = "2026-11-11";
+const STATIC_LAST_MODIFIED = "2026-12-12";
 
 type Entry = {
   path: string;

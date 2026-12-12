@@ -34,7 +34,7 @@ import { signInHref, signUpHref } from "~/lib/auth/hrefs";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { freeLabel } from "~/lib/board/free-copy";
 import { HOME_DEMO } from "~/lib/lesson/home-demo";
-import { SIGN_COUNT } from "~/lib/road-signs";
+import { SIGN_3D_COUNT, SIGN_COUNT } from "~/lib/road-signs";
 import { ROUND_SIZE } from "~/lib/trainer-rounds";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { cn } from "~/lib/utils";
@@ -253,7 +253,7 @@ function Signs() {
           Then the signs. <em>All {SIGN_COUNT} of them.</em>
         </>
       }
-      lede={`Kenyan road signs, two ways: spin each one in 3D, or name it on the Pelican chart. Free, ${ROUND_SIZE} at a time.`}
+      lede={`Kenyan road signs, two ways: name each one on the Pelican chart, or spin ${SIGN_3D_COUNT} of them in 3D. Free, ${ROUND_SIZE} at a time.`}
     >
       <SignTrainerList className="mx-auto max-w-xl text-left" />
     </PageSection>

@@ -16,6 +16,7 @@ const NOT_SIGN_SLUGS = new Set([
   "warning-signs",
   "mandatory-signs",
   "prohibitory-signs",
+  "information-signs",
   "pelican",
   "3d",
 ]);

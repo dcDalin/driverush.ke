@@ -12,7 +12,7 @@ export default [
   layout("routes/layouts/site-layout.tsx", [
     index("routes/home.tsx"),
     route("road-signs", "routes/road-signs.tsx"),
-    // Class guides. One file, three routes: the path picks the class.
+    // Class guides. One file, four routes: the path picks the class.
     route("road-signs/warning-signs", "routes/road-sign-class.tsx", {
       id: "sign-class-warning",
     }),
@@ -21,6 +21,9 @@ export default [
     }),
     route("road-signs/prohibitory-signs", "routes/road-sign-class.tsx", {
       id: "sign-class-prohibitory",
+    }),
+    route("road-signs/information-signs", "routes/road-sign-class.tsx", {
+      id: "sign-class-informatory",
     }),
     // One page per sign. The trainers and class guides above take priority.
     route("road-signs/:slug", "routes/road-sign.tsx"),

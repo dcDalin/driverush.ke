@@ -84,6 +84,7 @@ const OPEN = [
   "/model-town-board/diagram",
   "/road-signs",
   "/road-signs/warning-signs",
+  "/road-signs/information-signs",
   "/road-signs/stop",
   "/guides",
   "/ntsa-test",

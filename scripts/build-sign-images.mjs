@@ -26,6 +26,7 @@ const NOT_SIGNS = new Set([
   "warning-signs",
   "mandatory-signs",
   "prohibitory-signs",
+  "information-signs",
   "pelican",
   "3d",
 ]);

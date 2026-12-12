@@ -30,8 +30,8 @@ export const ROAD_SIGNS_IMAGE_SIZE = { width: 3072, height: 1080 } as const;
  *
  *  ⚠️  Warning      W.1–W.38   (39 signs)
  *  🔴  Priority     R.1–R.2    (2 signs)
- *  🔵  Mandatory    M.1–M.11   (11 signs)
- *  🚫  Prohibitory  P.1–P.39   (29 signs)
+ *  🔵  Mandatory    M.1–M.11   (10 signs; M.6 is not on the chart)
+ *  🚫  Prohibitory  P.1–P.39   (33 signs)
  *  📋  Additional panels  A.1–A.1b  (4 entries)
  *  ℹ️  Information  1.1–1.58, S.1–S.3  (57 signs, on the second chart)
  */
@@ -57,7 +57,7 @@ export const SIGN_CATEGORIES = [
     label: "Mandatory signs",
     prefix: "M",
     emoji: "🔵",
-    count: 11,
+    count: 10,
     shape: "Solid blue circle",
   },
   {
@@ -65,7 +65,7 @@ export const SIGN_CATEGORIES = [
     label: "Prohibitory signs",
     prefix: "P",
     emoji: "🚫",
-    count: 29,
+    count: 33,
     shape: "White circle with a red ring",
   },
   {

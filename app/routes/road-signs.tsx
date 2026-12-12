@@ -27,7 +27,12 @@ import {
   signHeading,
   signPagePath,
 } from "~/lib/road-sign-pages";
-import { SIGN_COUNT, SIGN_GAMES, SIGN_IDS } from "~/lib/road-signs";
+import {
+  SIGN_3D_COUNT,
+  SIGN_COUNT,
+  SIGN_GAMES,
+  SIGN_IDS,
+} from "~/lib/road-signs";
 import { SIGN_CLASS_PAGES } from "~/lib/sign-class-pages";
 import { absUrl, breadcrumbLd, pageMeta, ROAD_SIGN_KEYWORDS } from "~/lib/site";
 import { ROUND_SIZE, trainerHref } from "~/lib/trainer-rounds";
@@ -234,7 +239,7 @@ export default function RoadSigns() {
                 kind: "page",
                 path: "/road-signs",
                 title: `${SIGN_COUNT} Kenyan road signs, with what each one means`,
-                text: "The Pelican chart, plus 3D signs you can spin. Free with an account.",
+                text: `Warning, regulatory, information and direction signs on the Pelican chart, and ${SIGN_3D_COUNT} you can spin in 3D. Free with an account.`,
               }}
             />
           </div>
@@ -329,7 +334,7 @@ export default function RoadSigns() {
                 <div className="overflow-hidden rounded-2xl border border-line bg-white p-2 sm:p-4">
                   <img
                     src={CHART_SRC}
-                    alt="Kenyan road signs chart: warning, regulatory, mandatory, information, traffic-light and road-marking signs used on Kenya's roads and in the NTSA test"
+                    alt={`Kenyan road signs chart: the ${SIGN_COUNT} warning, regulatory, information and direction signs used on Kenya's roads and in the NTSA test`}
                     width={ROAD_SIGNS_IMAGE_SIZE.width}
                     height={ROAD_SIGNS_IMAGE_SIZE.height}
                     loading="lazy"

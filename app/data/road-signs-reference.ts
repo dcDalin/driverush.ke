@@ -322,61 +322,55 @@ export const SIGN_CATEGORIES: SignCategory[] = [
     tone: "green",
     icon: PinIcon,
     summary:
-      "These are the rectangular signs that help you rather than command you: where you are, where a road goes, where the hospital, parking or matatu stage is, which way a one-way street runs. Blue panels point to facilities and local routes. Green and white-on-black panels carry place names, distances and major-road directions.",
+      "Rectangles that inform rather than command. Green signs carry the towns and road numbers of trunk roads, white signs those of other roads, and blue signs point to services: a hospital, parking, a bus stop, fuel. Some show the way before a junction, some confirm the road after it, and small blue plates mark the way in and out of a compound.",
     signs: [
       {
-        name: "One-way street",
+        name: "Advance direction sign",
         meaning:
-          "Traffic on this street runs one way only, in the direction of the arrow.",
+          "Stands before a junction or roundabout and draws it, with where each road leads. Choose your road and lane here, while you have time.",
       },
       {
-        name: "Parking",
+        name: "Route confirmatory sign",
         meaning:
-          "Parking is allowed here. Check any plate below for times, fees or who it is for.",
+          "Stands after a junction and lists the towns ahead on this road, with the distance to each: you took the right road.",
       },
       {
-        name: "Pedestrian (zebra) crossing",
+        name: "One way traffic",
         meaning:
-          "A marked crossing where pedestrians have right of way. Slow down, and stop to let them cross.",
+          "Traffic on this road runs one way only, the way the arrow points.",
       },
       {
-        name: "Bus stop or matatu stage",
+        name: "No through road",
         meaning:
-          "The official place public-service vehicles pick up and set down. Keep it clear.",
+          "The road ahead leads nowhere onward. You will have to come back the same way.",
+      },
+      {
+        name: "Pedestrian crossing",
+        meaning:
+          "Marks a crossing where people on foot go first. Slow down and be ready to stop.",
       },
       {
         name: "Hospital",
         meaning:
-          "A hospital with casualty facilities is signed off this route.",
+          "A hospital ahead or off this road. Keep the horn quiet near it.",
       },
       {
-        name: "Petrol station or services",
+        name: "Parking place",
         meaning:
-          "Fuel and roadside services ahead. Useful on long inter-town stretches.",
+          "Parking is allowed here. Check any plate below for times or who it is for.",
       },
       {
-        name: "No through road or dead end",
+        name: "Bus stop",
+        meaning: "Where buses and matatus pick up and set down. Keep it clear.",
+      },
+      {
+        name: "Refuelling services",
+        meaning: "A fuel station ahead or off this road.",
+      },
+      {
+        name: "In, Out and No exit",
         meaning:
-          "This road does not lead anywhere onward. You will have to come back.",
-      },
-      {
-        name: "Diversion",
-        meaning:
-          "Follow the marked alternative route. The normal road ahead is closed or restricted.",
-      },
-      {
-        name: "Direction sign, place names and distances",
-        meaning: "Confirms the route to a town or junction and how far it is.",
-      },
-      {
-        name: "Toll station ahead",
-        meaning:
-          "A toll point is coming on this road. Have payment ready and slow down.",
-      },
-      {
-        name: "Speed enforcement or camera zone",
-        meaning:
-          "Speed is being checked along here. Your limit has not changed, the watching has.",
+          "Small blue plates at a car park, fuel station or compound: the way in, the way out, and the way that is not out.",
       },
     ],
   },
@@ -508,47 +502,5 @@ export const SIGN_CATEGORIES: SignCategory[] = [
           "The painted lane is reserved during the hours shown. Keep out of it then.",
       },
     ],
-  },
-];
-
-export type SignFaq = {
-  /** Question, phrased the way someone would type it into search. */
-  q: string;
-  /** Answer, kept plain so the visible accordion and FAQPage JSON-LD share it. */
-  a: string;
-};
-
-export const SIGN_FAQ: SignFaq[] = [
-  {
-    q: "What are the four types of road signs in Kenya?",
-    a: "The NTSA Highway Code, which follows the Traffic Signs Rules, groups them into four classes: Class A regulatory signs (mandatory instructions plus prohibitions and limits), Class B warning signs, Class C traffic-light signals, and Class D carriageway and kerb markings. Alongside these, drivers also meet blue and green information and direction signs.",
-  },
-  {
-    q: "How many road signs are there in Kenya?",
-    a: "Several hundred are listed in full in the Traffic Signs Rules, but in everyday driving and in the NTSA test you deal with roughly a hundred or so common ones across the four classes. Learning the shape-and-colour pattern matters more than counting them: a red triangle warns, a red ring or octagon prohibits, a blue circle commands, and a rectangle informs.",
-  },
-  {
-    q: "What is the difference between a warning sign and a prohibition sign?",
-    a: "Shape and colour tell you before you can even read the symbol. A warning sign is a red-bordered triangle. It tells you what to expect ahead, like a bend, a school or animals, and never orders you to do anything. A prohibition sign is a red-ringed circle, with STOP a red octagon and GIVE WAY a red triangle. It tells you what you must not do or sets a limit you must keep. A blue circle is the opposite of a prohibition: something you must do.",
-  },
-  {
-    q: "What does the STOP sign look like in Kenya?",
-    a: "A red octagon with STOP in white letters, the one road sign that is not a triangle, circle or rectangle. The shape is deliberate: you can recognise it even when it is faded, dirty or seen from behind. It means a full stop at the line every time, then look right, left and right again, and move off only when the road is clear, never a roll-through.",
-  },
-  {
-    q: "Are Kenyan road signs the same as the Highway Code signs?",
-    a: "Yes. The road signs you see in Kenya are the ones set out in the Highway Code published by the NTSA, which is based on the Traffic Signs Rules. They follow the international shape-and-colour conventions, so the patterns you learn here are the same ones used across much of the world.",
-  },
-  {
-    q: "Do road signs come up in the NTSA test?",
-    a: "Yes. Identifying road signs and knowing what each one means is a core part of the NTSA theory and oral test for every licence class (A, B, C and D). It is also some of the easiest marks to bank, because the signs follow a pattern you can learn in an afternoon and lock in with a few minutes of recall a day.",
-  },
-  {
-    q: "Where can I get a Kenya road signs PDF or chart?",
-    a: "The complete set is in the Traffic Signs Rules on the Kenya Law site and in the Roads and Bridges design manual, and the NTSA Highway Code summarises them for drivers. This page lists the common ones grouped by class, and the trainers above drill them off a sign chart so you do not just read them once, you remember them.",
-  },
-  {
-    q: "What is the fastest way to memorise road signs?",
-    a: "Do not reread a list, recall it. Look at a sign, name it before the answer shows, and let the ones you miss come back sooner than the ones you know. That is spaced recall, and it is exactly what the Pelican trainer on this page does. Five honest minutes a day beats an hour the night before the test.",
   },
 ];

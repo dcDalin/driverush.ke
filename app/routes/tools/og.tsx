@@ -222,33 +222,34 @@ const PELICAN_SIDES = [
 const SIGNS_3D = ["W_1", "P_1", "R_1"];
 /**
  * The road-signs card's wall, three rows of eight, the last cut by the
- * card's edge (there are more). Hand-picked across all four classes: the
- * first ones on the chart are all red triangles.
+ * card's edge (there are more). Hand-picked across the classes, blue
+ * information squares among them: the first ones on the chart are all red
+ * triangles.
  */
 const ROAD_SIGNS_WALL = [
   "W.5",
   "P.3",
   "M.2",
   "R.1",
+  "1.31",
   "P.1",
   "M.1",
-  "W.13(a)",
   "P.4",
   "M.10",
   "W.20",
+  "1.28",
   "R.2",
   "W.1",
-  "P.11",
+  "1.48",
   "M.5",
-  "W.7",
   "P.10",
   "M.3",
+  "1.41",
   "W.9",
   "P.2",
-  "W.24",
+  "1.30",
   "M.8",
   "P.20",
-  "W.16",
   "M.4",
 ];
 
@@ -501,10 +502,11 @@ function RoadSignsCard() {
   return (
     <Card id="road-signs">
       <Wordmark />
-      <Headline>
+      {/* 64, not 76: "All 145." no longer fits the safe square on one line. */}
+      <Headline size={64}>
         Kenya road signs. <em>{`All ${REGIONS.length}.`}</em>
       </Headline>
-      <Lede top={204}>Every sign on the Pelican chart, and what it means.</Lede>
+      <Lede top={204}>On the Pelican chart, each with what it means.</Lede>
       {ROAD_SIGNS_WALL.map((code, i) => {
         const col = i % 8;
         const row = Math.floor(i / 8);

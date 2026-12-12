@@ -1,6 +1,6 @@
 /**
  * One guide page per big sign class, at `/road-signs/<class>-signs`. Only the
- * three classes with enough signs to fill a page get one: priority (2 signs) and
+ * four classes with enough signs to fill a page get one: priority (2 signs) and
  * additional panels (4) stay as sections of the `/road-signs` hub. The long text
  * is MDX in `app/guides/`; the route adds the class's signs below it.
  */
@@ -33,7 +33,7 @@ export const SIGN_CLASS_PAGES: SignClassPage[] = [
       "All 39 Kenyan warning signs: 34 triangles in five groups, plus level crossing and chevron markers, with the mirror-image pairs people mix up.",
     lede: "The red triangles, in five groups, with the pairs people read backwards and what to do when you see one.",
     published: "2026-11-10",
-    checked: "2026-11-21",
+    checked: "2026-12-12",
   },
   {
     category: "mandatory",
@@ -58,6 +58,18 @@ export const SIGN_CLASS_PAGES: SignClassPage[] = [
     lede: "The red rings that tell you what you may not do, in six groups, with how to read the numbers and the bars.",
     published: "2026-11-10",
     checked: "2026-11-10",
+  },
+  {
+    category: "informatory",
+    path: "/road-signs/information-signs",
+    name: "Information signs",
+    title: "Information and direction signs in Kenya",
+    heading: "Information and direction signs in Kenya",
+    description:
+      "The 57 Kenyan information signs: green and white direction signs, route signs after a junction, blue service signs and the markers in between.",
+    lede: "The rectangles that tell you where you are, where a road goes and where to find help, and what their colours mean.",
+    published: "2026-12-12",
+    checked: "2026-12-12",
   },
 ];
 

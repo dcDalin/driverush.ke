@@ -48,6 +48,7 @@ import { stopFree } from "~/lib/lesson/theory-paywall";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 import { learnerSnapshot } from "~/lib/progress/snapshot.server";
 import { learnerClientLoader } from "~/lib/progress/snapshot-phone";
+import { SIGN_COUNT } from "~/lib/road-signs";
 import { useCourseProgress } from "~/lib/use-course-progress";
 import { cn } from "~/lib/utils";
 
@@ -161,7 +162,7 @@ function LearnBody() {
         <SectionHead
           id="learn-signs-title"
           title="Road signs"
-          line="Two trainers to learn them, and every sign's own page."
+          line={`Two trainers to learn them, and a page for each of the ${SIGN_COUNT}.`}
         />
         <LearnSigns walls={walls} guest={session.status === "signed-out"} />
       </section>

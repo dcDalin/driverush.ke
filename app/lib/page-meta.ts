@@ -47,6 +47,10 @@ const ROUTES: Record<string, Entry> = {
     group: "Sign class",
     path: "/road-signs/prohibitory-signs",
   },
+  "sign-class-informatory": {
+    group: "Sign class",
+    path: "/road-signs/information-signs",
+  },
   "routes/road-sign": {
     group: "Sign page",
     template: "/road-signs/:slug",
