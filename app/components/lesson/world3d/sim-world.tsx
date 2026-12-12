@@ -100,6 +100,14 @@ function SimWorld({
     () => run.input.actors.map((a) => bodyPlan(a, run.metre, size)),
     [run, size],
   );
+  // One tag object per body for good: react-three-rapier takes a changed
+  // prop (a new `userData` object counts) as new options, and puts the body
+  // back where its mesh was last drawn and its starting velocity on again.
+  const tags = React.useMemo(
+    () =>
+      plans.map((plan) => ({ kind: "actor", id: plan.id }) satisfies BodyTag),
+    [plans],
+  );
   const traffic = React.useMemo(
     () => newTraffic(rapier, world, run.metre),
     [rapier, world, run],
@@ -178,7 +186,7 @@ function SimWorld({
           angularDamping={plan.angularDamping}
           enabledRotations={[false, true, false]}
           colliders={false}
-          userData={{ kind: "actor", id: plan.id } satisfies BodyTag}
+          userData={tags[i]}
           onCollisionEnter={hit}
         >
           <CuboidCollider
