@@ -140,6 +140,10 @@ export default [
 
   // The game, lessons and dashboards: full screen, behind the wall too.
   layout("routes/layouts/signed-in.tsx", { id: "signed-in-app" }, [
+    // Where a nudge's button lands (owner, 2026-12-12): sends the learner on
+    // to the next drive, or the level a redo wins most on (`lib/nudges/go`).
+    route("go/drive", "routes/go.tsx", { id: "go-drive" }),
+    route("go/redo", "routes/go.tsx", { id: "go-redo" }),
     // The game alone, with no page under it. Every way into driving links here.
     route("model-town-board/play", "routes/board-play.tsx"),
     // A lesson level of the board course, in the lesson player (owner,

@@ -257,6 +257,22 @@
   animation: dr-pulse 1600ms ease-in-out 300ms infinite;
 }
 
+/*
+ * The streak chip's flame after 18:00 with the day not kept yet
+ * (`streak-chip.tsx`): a slow glow, transform and opacity only.
+ */
+@keyframes dr-ember {
+  50% {
+    opacity: 0.7;
+    transform: scale(1.12);
+  }
+}
+
+.dr-ember {
+  transform-origin: 50% 80%;
+  animation: dr-ember 1800ms ease-in-out infinite;
+}
+
 /* A part drawn for real from stand-in figures while its own stream in
    (SkeletonGhost): its layout is the real one, so nothing moves when the
    figures land. Every run of text is a bar its own width, pictures and
@@ -409,6 +425,7 @@ p {
   .dr-flag::after,
   .dr-count,
   .dr-skeleton,
+  .dr-ember,
   .dr-ghost,
   .dr-ghost.contents > *,
   .dr-ghost.contents > .contents > *,

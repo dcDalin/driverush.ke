@@ -119,6 +119,19 @@ refresh update.
   first five, through `/api/leaderboard`.
 - Links: the account menu (Leaderboards, Your settings) and the home page.
 
+## Standings for the nudges
+
+`public.learner_board_standings` (owner, 2026-12-12) keeps one row per
+learner and board (Kenya, and their school's: the school their leaderboard
+shows) for this week: their place and points now, and at the last run
+(`prev_rank`, `prev_points`). `private.refresh_board_standings`, at the
+start of the nudge job, ranks the week's listed learners once (the same
+rule as `private.leaderboard_scores`) and moves today's place into `prev`
+when the day changed; a new week or a new school starts again, and rows not
+ranked today are deleted. So "someone passed you" is a join on this table,
+never a count per learner, and it never grows past this week's learners.
+No client reads it. The nudges: [notifications.md](notifications.md#nudges).
+
 ## Tests
 
 - pgTAP `supabase/tests/database/leaderboards.test.sql`: points from drives

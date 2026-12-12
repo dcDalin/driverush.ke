@@ -238,6 +238,9 @@ create table public.learner_track_summary (
   blob_streak_days integer,
   blob_streak_last_day date,
   blob_best_streak integer,
+  -- Streak freezes the phone has saved (0 to 2; `practice-streak.ts`), as of
+  -- blob_streak_last_day: a missed day they cover keeps the streak (nudges).
+  blob_streak_freezes smallint check (blob_streak_freezes is null or blob_streak_freezes between 0 and 10),
   test_date date,
   test_result text check (test_result is null or test_result in ('passed', 'failed', 'not_yet')),
   test_result_day date,

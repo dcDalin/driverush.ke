@@ -12,7 +12,7 @@ import { createClient } from "@supabase/supabase-js";
 
 import type { Database } from "../_shared/database.types.ts";
 import { NotificationEmailsEnv, readEnv } from "../_shared/deno/env.ts";
-import { sendEmail } from "../_shared/send-email.ts";
+import { sendEmail, sendEmailBatch } from "../_shared/send-email.ts";
 import { type Claimed, type ClaimedOutbound, handle } from "./handler.ts";
 
 const settings = readEnv(NotificationEmailsEnv, Deno.env.toObject());
@@ -77,5 +77,19 @@ Deno.serve((request) => {
           EMAIL_FROM: env.EMAIL_FROM,
         },
       }),
+    // Resend's batch (2026-12-12): the notification emails in one call.
+    // Mailpit has none, so locally they go one by one, as before.
+    ...(env.RESEND_API_KEY
+      ? {
+          sendBatch: (emails, idempotencyKey) =>
+            sendEmailBatch(emails, {
+              idempotencyKey,
+              source: {
+                RESEND_API_KEY: env.RESEND_API_KEY,
+                EMAIL_FROM: env.EMAIL_FROM,
+              },
+            }),
+        }
+      : {}),
   });
 });

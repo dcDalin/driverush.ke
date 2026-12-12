@@ -165,3 +165,108 @@ export async function sendEmail(
     return { sent: false, via: env.RESEND_API_KEY ? "resend" : "mailpit" };
   }
 }
+
+/** The most emails one Resend batch call takes. */
+export const BATCH_MAX = 100;
+
+/**
+ * How a batch went:
+ *   sent         Resend took every email (or had already, under this key).
+ *   retry        nothing was sent (a 429, Resend down, the network): try later.
+ *   rejected     Resend refused the batch as a whole (one bad email fails
+ *                all of them): send them one by one, so only it fails.
+ *   unavailable  no Resend key (Mailpit locally, or nothing): send one by one.
+ */
+export type BatchStatus = "sent" | "retry" | "rejected" | "unavailable";
+
+/**
+ * Sends up to `BATCH_MAX` emails in one Resend call (`POST /emails/batch`),
+ * under one idempotency key: the same key with the same emails within 24
+ * hours is answered with the first answer and sends nothing again. Never
+ * throws. Attachments are not taken in a batch: a list with one is
+ * `rejected`, for the caller to send one by one.
+ */
+export async function sendEmailBatch(
+  emails: Email[],
+  {
+    source,
+    idempotencyKey,
+    fetchFn = fetch,
+  }: {
+    source: Record<string, string | undefined>;
+    idempotencyKey: string;
+    fetchFn?: Fetch;
+  },
+): Promise<BatchStatus> {
+  const parsed = emailEnvSchema.safeParse(source);
+  const env = parsed.success ? parsed.data : {};
+  if (!env.RESEND_API_KEY) return "unavailable";
+  if (emails.length === 0) return "sent";
+  if (emails.length > BATCH_MAX || emails.some((e) => e.attachments?.length)) {
+    return "rejected";
+  }
+  const from = env.EMAIL_FROM ?? DEFAULT_FROM;
+  try {
+    const res = await fetchFn("https://api.resend.com/emails/batch", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify(
+        emails.map((email) => ({
+          from,
+          to: [email.to],
+          subject: email.subject,
+          text: email.text,
+          html: email.html,
+          ...(email.replyTo ? { reply_to: [email.replyTo] } : {}),
+          ...(email.tags?.length ? { tags: email.tags } : {}),
+          ...(email.headers ? { headers: email.headers } : {}),
+        })),
+      ),
+    });
+    if (res.ok) return "sent";
+    if (res.status === 429 || res.status >= 500) {
+      console.error(`[email] batch: Resend answered ${res.status}, later`);
+      return "retry";
+    }
+    if (res.status === 409) {
+      const body = (await res.json().catch(() => null)) as {
+        name?: string;
+      } | null;
+      // The key names exactly these notifications: used before means they
+      // went (the body differs only if the words changed since).
+      if (body?.name === "invalid_idempotent_request") {
+        console.warn(`[email] batch ${idempotencyKey} already sent`);
+        return "sent";
+      }
+      return "retry";
+    }
+    console.error(`[email] batch: Resend refused it (${res.status})`);
+    return "rejected";
+  } catch (error) {
+    console.error(
+      "[email] batch failed:",
+      error instanceof Error ? error.message : error,
+    );
+    return "retry";
+  }
+}
+
+/** A batch's idempotency key: its kind, the day, and a hash of its ids. */
+export async function batchKey(
+  prefix: string,
+  ids: readonly string[],
+  day: string,
+): Promise<string> {
+  const bytes = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode([...ids].sort().join(",")),
+  );
+  const hex = [...new Uint8Array(bytes)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return `${prefix}/${day}/${hex}`;
+}

@@ -49,6 +49,7 @@ import { useFlashToasts } from "~/lib/forms/use-flash-toasts";
 import { useFreshBuild } from "~/lib/fresh-build";
 import { gaHeadScript } from "~/lib/ga";
 import { PUBLIC_PAGE_CACHE } from "~/lib/http-cache";
+import { useNudgeOpened } from "~/lib/nudges/use-nudge-opened";
 import { loadPassPrices } from "~/lib/pass/pass-prices.server";
 import { readActivePromos } from "~/lib/promos/catalog.server";
 import { primePromos, usePromosRefresh } from "~/lib/promos/store";
@@ -400,6 +401,8 @@ export default function App() {
   usePromosRefresh(loaderData?.schoolsAt ?? null);
   // Show the message an action left (remix-toast) with the house toaster.
   useFlashToasts();
+  // A nudge's button followed (`?nudge=&ch=`): counted once, then taken off.
+  useNudgeOpened();
   const frame = frameKey(useMatches());
   const shell = (
     <>

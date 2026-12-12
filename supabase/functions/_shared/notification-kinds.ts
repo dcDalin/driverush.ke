@@ -58,6 +58,28 @@ export type NotificationParams = {
   active?: number;
   joined?: number;
   ready?: number;
+  // ── Nudges (owner, 2026-12-12; `private.notify_nudges`) ──────────────
+  /** The learner who passed them, as the leaderboards name them (masked when private). */
+  rival?: string;
+  /** Their place on the week's board now, and before the rival passed them. */
+  rank?: number;
+  was?: number;
+  /** Points behind the next place up (`so_close`), or behind `target`. */
+  gap?: number;
+  /** Their points this week. */
+  points?: number;
+  /** The place a drive or two would reach (`week_ending`: 3, 10 or 50, or the next). */
+  target?: number;
+  /** Streak freezes still saved. */
+  freezes?: number;
+  /** How ready for the test, 0 to 100 (`test_pace`, `ready_set_date`). */
+  readiness?: number;
+  /** Levels a day that reach ready by the test (`test_pace`). */
+  perDay?: number;
+  /** Board levels still to do (`pass_last_day`). */
+  left?: number;
+  /** Which wording, 0 to 3, picked by the job so the same nudge never reads the same twice running. */
+  v?: number;
 };
 
 export type KindDef = {
@@ -546,6 +568,198 @@ export const KINDS: readonly KindDef[] = [
         ? "Your NTSA test is tomorrow"
         : `Your NTSA test is in ${p.days ?? 7} days`,
     body: () => "A mock test today shows you what to practise.",
+  },
+  // ── Nudges (owner, 2026-12-12) ───────────────────────────────────────
+  // Made by private.notify_nudges (19:00 Nairobi) and private.notify_weekly
+  // (`week_recap`): at most one a day, while the learner is in their month
+  // before the test. Email only, never on the bell; the emails' words are
+  // `emails/nudge-words.ts`, these short lines are the push's.
+  {
+    key: "test_pace",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "On pace for your test",
+    description: "When you fall behind the pace to be ready by your test date.",
+    title: (p) =>
+      `Your test is in ${p.days ?? "a few"} days. You're ${p.readiness ?? 0}% ready`,
+    body: (p) =>
+      `${p.perDay ?? 2} levels a day gets you there. Clock's ticking.`,
+  },
+  {
+    key: "ready_set_date",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "Set your test date",
+    description: "When you have no NTSA test date yet.",
+    title: () => "When's your NTSA test?",
+    body: () => "Set the date and we'll pace you to it. No date, no plan.",
+  },
+  {
+    key: "test_result_ask",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "How did the test go?",
+    description: "Once, a few days after your test date.",
+    title: () => "So? How did the test go?",
+    body: () => "Passed, or not yet? Tell us and we'll know what to do next.",
+  },
+  {
+    key: "graduated",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "You passed",
+    description: "Once, when you tell us you passed the NTSA test.",
+    title: () => "You passed. Legend.",
+    body: () => "Know someone still learning? Send them your link.",
+  },
+  {
+    key: "streak_at_risk",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "Your streak ends tonight",
+    description: "In the evening, when your streak ends at midnight.",
+    title: (p) => `Your ${p.days ?? 2}-day streak dies at midnight`,
+    body: () => "One drive. Two minutes. Tuko?",
+  },
+  {
+    key: "streak_saved",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "A freeze saved your streak",
+    description: "When a freeze covered a missed day.",
+    title: (p) => `A freeze saved your ${p.days ?? 2}-day streak`,
+    body: (p) =>
+      p.freezes
+        ? "Lucky you. Don't make it a habit."
+        : "No freezes left. Miss today and it's gone.",
+  },
+  {
+    key: "streak_lost",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "Your streak ended",
+    description: "Once, the day after a streak of five days or more ends.",
+    title: (p) => `RIP your ${p.days ?? 5}-day streak`,
+    body: () => "Your best still stands. Beat it.",
+  },
+  {
+    key: "streak_milestone_next",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "A streak milestone tomorrow",
+    description: "The day before 7, 14 or 30 days in a row.",
+    title: (p) => `Tomorrow is day ${p.target ?? 7}`,
+    body: () => "Drive today and it's yours.",
+  },
+  {
+    key: "overtaken",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "Someone passed you",
+    description: "When someone passes you on this week's leaderboard.",
+    title: (p) => `${p.rival ?? "Someone"} just drove past you`,
+    body: (p) =>
+      `#${p.was ?? "?"} to #${p.rank ?? "?"}. You're letting that slide?`,
+  },
+  {
+    key: "overtaken_school",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "A classmate passed you",
+    description: "When a classmate passes you on your school's weekly board.",
+    title: (p) =>
+      `${p.rival ?? "A classmate"} overtook you at ${p.school ?? "your school"}`,
+    body: () => "Your instructor will hear about this.",
+  },
+  {
+    key: "so_close",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "So close to the next place",
+    description: "When one good drive would move you up the weekly board.",
+    title: (p) => `${p.gap ?? "A few"} points behind #${p.target ?? "?"}`,
+    body: () => "That's one clean drive. Just saying.",
+  },
+  {
+    key: "week_ending",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "The week's board resets tonight",
+    description: "On Sunday, when a drive or two would move you up.",
+    title: (p) => `Board resets tonight. You're #${p.rank ?? "?"}`,
+    body: (p) =>
+      `Two clean drives and you're #${p.target ?? "?"}. Or sleep. Your call.`,
+  },
+  {
+    key: "week_recap",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "Your week on the leaderboard",
+    description: "On Monday morning: where you finished, and a fresh week.",
+    title: (p) =>
+      p.rank ? `You finished #${p.rank} last week` : "Fresh week. Empty board.",
+    body: () => "Everyone's back at zero. First drive today puts you on it.",
+  },
+  {
+    key: "pass_last_day",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "Your pass ends tomorrow",
+    description: "The day before your pass ends, if levels are left.",
+    title: () => "Your pass ends tomorrow",
+    body: (p) =>
+      `${p.left ?? "Some"} levels still to drive. Use them or lose them.`,
+  },
+  {
+    key: "pass_idle",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "Your pass is waiting",
+    description:
+      "When your pass runs and you have not practised for a few days.",
+    title: () => "You paid for this month",
+    body: (p) => `The board misses you. Pass runs until ${day(p.ends)}.`,
+  },
+  {
+    key: "offer_ending",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "An offer ends soon",
+    description: "When a price offer you can use ends in two days.",
+    title: (p) => `${p.price ? kes(p.price) : "The offer"} ends ${day(p.ends)}`,
+    body: () => "The full course at this price. Then it goes back up.",
   },
   // ── For anyone: a school invites them onto its team ──────────────────
   {

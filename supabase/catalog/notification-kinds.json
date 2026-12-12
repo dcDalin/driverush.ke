@@ -350,6 +350,166 @@
     "description": "A week and a day before the test date you set."
   },
   {
+    "key": "test_pace",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "On pace for your test",
+    "description": "When you fall behind the pace to be ready by your test date."
+  },
+  {
+    "key": "ready_set_date",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "Set your test date",
+    "description": "When you have no NTSA test date yet."
+  },
+  {
+    "key": "test_result_ask",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "How did the test go?",
+    "description": "Once, a few days after your test date."
+  },
+  {
+    "key": "graduated",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "You passed",
+    "description": "Once, when you tell us you passed the NTSA test."
+  },
+  {
+    "key": "streak_at_risk",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "Your streak ends tonight",
+    "description": "In the evening, when your streak ends at midnight."
+  },
+  {
+    "key": "streak_saved",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "A freeze saved your streak",
+    "description": "When a freeze covered a missed day."
+  },
+  {
+    "key": "streak_lost",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "Your streak ended",
+    "description": "Once, the day after a streak of five days or more ends."
+  },
+  {
+    "key": "streak_milestone_next",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "A streak milestone tomorrow",
+    "description": "The day before 7, 14 or 30 days in a row."
+  },
+  {
+    "key": "overtaken",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "Someone passed you",
+    "description": "When someone passes you on this week's leaderboard."
+  },
+  {
+    "key": "overtaken_school",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "A classmate passed you",
+    "description": "When a classmate passes you on your school's weekly board."
+  },
+  {
+    "key": "so_close",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "So close to the next place",
+    "description": "When one good drive would move you up the weekly board."
+  },
+  {
+    "key": "week_ending",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "The week's board resets tonight",
+    "description": "On Sunday, when a drive or two would move you up."
+  },
+  {
+    "key": "week_recap",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "Your week on the leaderboard",
+    "description": "On Monday morning: where you finished, and a fresh week."
+  },
+  {
+    "key": "pass_last_day",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "Your pass ends tomorrow",
+    "description": "The day before your pass ends, if levels are left."
+  },
+  {
+    "key": "pass_idle",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "Your pass is waiting",
+    "description": "When your pass runs and you have not practised for a few days."
+  },
+  {
+    "key": "offer_ending",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "roles": [],
+    "label": "An offer ends soon",
+    "description": "When a price offer you can use ends in two days."
+  },
+  {
     "key": "team_invite",
     "audience": "account",
     "category": "Invitations",

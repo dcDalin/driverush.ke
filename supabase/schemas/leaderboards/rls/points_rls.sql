@@ -21,3 +21,15 @@ create policy "learner_points: clients no access"
 create policy "learner_points_week: clients no access"
   on public.learner_points_week for all to anon, authenticated
   using (false) with check (false);
+
+-- ===================================================
+-- ACCESS: public.learner_board_standings
+-- ===================================================
+-- Reads:  No client: private.notify_nudges reads it (names go out masked).
+-- Writes: No client: private.refresh_board_standings.
+-- Grants: anon: none; authenticated: none
+alter table public.learner_board_standings enable row level security;
+
+create policy "learner_board_standings: clients no access"
+  on public.learner_board_standings for all to anon, authenticated
+  using (false) with check (false);

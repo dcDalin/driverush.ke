@@ -119,6 +119,7 @@ schema_paths = [
 
   # leaderboards: points per learner, all time and per week (owner, 2026-12-03)
   './schemas/leaderboards/tables/learner_points.sql',
+  './schemas/leaderboards/tables/learner_board_standings.sql',
 
   # referrals: the free days a learner earns by inviting a friend who buys a
   # pass (owner, 2026-12-03)
@@ -151,6 +152,7 @@ schema_paths = [
   './schemas/notifications/functions/outbound_emails.sql',
   './schemas/notifications/functions/notification_jobs.sql',
   './schemas/notifications/functions/notification_follow_ups.sql',
+  './schemas/notifications/functions/notification_nudges.sql',
   './schemas/schools/functions/school_members_list.sql',
   './schemas/schools/functions/school_profiles.sql',
   './schemas/schools/functions/school_liveries.sql',

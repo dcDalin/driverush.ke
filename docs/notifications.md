@@ -295,7 +295,7 @@ Unsubscribe button works too.
 
 ## The jobs
 
-`private.setup_jobs()` makes the queue and schedules three pg_cron jobs, by
+`private.setup_jobs()` makes the queues and schedules the pg_cron jobs, by
 name, so running it again changes nothing. Queues, jobs and Vault secrets
 are data, not schema: the local seed and `npm run setup:production` make
 them, and `db diff` never sees them.
@@ -305,8 +305,9 @@ them, and `db diff` never sees them.
 | `notification-emails` | every minute             | `private.kick_notification_emails`: wakes the Edge Function when emails wait                                                  |
 | `notify-daily`        | 03:00 (06:00 in Nairobi) | `private.notify_daily`: passes ending in 7 and 1 days, students quiet a week, students now ready, deals ending within 30 days |
 | `notify-follow-ups`   | 15:00 (18:00 in Nairobi) | `private.notify_follow_ups`: the learners' and new owners' follow-up emails ([below](#follow-up-emails))                      |
-| `notify-weekly`       | Monday 05:00 (08:00)     | `private.notify_weekly`: each school owner's week                                                                             |
-| `prune-notifications` | 00:30                    | `private.prune_notifications`: read notifications after 90 days, unread after 180, in batches                                 |
+| `notify-weekly`       | Monday 05:00 (08:00)     | `private.notify_weekly`: the learners' week recap ([nudges](#nudges)), then each school owner's week                          |
+| `notify-nudges`       | 16:00 (19:00 in Nairobi) | `private.notify_nudges`: at most one nudge per learner ([below](#nudges))                                                     |
+| `prune-notifications` | 00:30                    | `private.prune_notifications`: read notifications after 90 days, unread after 180, sent nudges after 60, in batches           |
 
 The daily job reads only today's window through range indexes
 (`learner_subscriptions_ending_idx`, `learner_track_summary_school_quiet_idx`,
@@ -358,13 +359,13 @@ Each step has its own angle (`comeBackWords` in
 `supabase/functions/_shared/emails/follow-up-words.ts`), never the same
 nudge twice:
 
-| Step    | Practised before                                 | Never practised                    |
-| ------- | ------------------------------------------------ | ---------------------------------- |
-| 1 day   | keep the streak, the next level is a few minutes | (`first_drive`)                    |
-| 3 days  | the next level by name, progress saved           | two minutes to level 1             |
-| 7 days  | we saved your place                              | a week since you joined            |
-| 14 days | before the moves fade, the levels already done   | the board is half the NTSA test    |
-| 30 days | the last reminder: should we stop?               | the last reminder: should we stop? |
+| Step    | Practised before                                                                                              | Never practised                    |
+| ------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| 1 day   | the next level is a few minutes (with a streak of 2 or more the day is `streak_at_risk`'s, [Nudges](#nudges)) | (`first_drive`)                    |
+| 3 days  | the next level by name, progress saved                                                                        | two minutes to level 1             |
+| 7 days  | we saved your place                                                                                           | a week since you joined            |
+| 14 days | before the moves fade, the levels already done                                                                | the board is half the NTSA test    |
+| 30 days | the last reminder: should we stop?                                                                            | the last reminder: should we stop? |
 
 What the learner's pass says in it:
 
@@ -398,11 +399,104 @@ a hello, steps or numbers, a price box, one button, the invite card, a
 `supabase/functions/_shared/emails/follow-up-words.ts`; `notification.tsx`
 picks that look for a follow-up and the plain one for every other kind. A
 follow-up's reply goes to the contact email. Every notification email is
-tagged with its kind (Resend counts opens and clicks by tag), and the Edge
-Function sends each with the Resend idempotency key
-`notification/<id>`, so one whose acknowledgement was lost is not sent
-twice on the retry. It paces its sends under Resend's rate limit (2 a
-second). `npm run emails:preview` draws every one.
+tagged with its kind (Resend counts opens and clicks by tag).
+
+The Edge Function sends the notification emails it claims (up to 100) in
+one call to Resend's batch (`POST /emails/batch`, `sendEmailBatch` in
+`supabase/functions/_shared/send-email.ts`; owner, 2026-12-12), so the
+19:00 nudges are a few calls, not minutes of paced sends. The batch's
+idempotency key is `notifications/<UTC day>/<hash of its notification ids>`
+and every email in it is the same bytes all day (the stop link is signed at
+the day's start, `signedAt` in `handler.ts`), so a batch that went but
+whose acknowledgements were lost is answered by Resend, not sent again,
+when it comes back the same day. How each answer is taken:
+
+| Resend answers                      | The handler                                                    |
+| ----------------------------------- | -------------------------------------------------------------- |
+| 200                                 | acks every email sent (10 acks at a time)                      |
+| 429, 5xx, no answer                 | leaves all of them in the queue for another try                |
+| 409, the key used with another body | takes them as sent (the key names exactly these notifications) |
+| any other refusal (one bad address) | sends them one by one, so only the bad one fails               |
+
+One by one is also how they go with no Resend key (Mailpit locally) and how
+DriveRush's own emails go (a deal notice carries a PDF, which a batch
+cannot): each with the key `notification/<id>` (or its own), paced under
+Resend's rate limit. Left out on purpose: a retry that crosses midnight UTC,
+or is claimed with other emails after a lost acknowledgement, is a new key,
+so in that rare case an email can go twice. `npm run emails:preview` draws
+every one.
+
+## Nudges
+
+Owner, 2026-12-12. Duolingo-style pulls back to the app, made for a
+product people need for about a month: the sprint to the NTSA test. At most
+one a day, the most useful one, with one button straight into the work
+(`/go/drive`, `/go/redo`, which pick the next level when it is opened;
+[streaks.md](streaks.md#where-a-nudges-button-lands-go)),
+in cheeky words about the driving, never the person
+(`supabase/functions/_shared/emails/nudge-words.ts`, a few wordings a kind
+picked by `params.v` so the same nudge never reads the same twice running).
+They are notification kinds of the category "Your practice", email only,
+each with its switch and stop link. Everything is in
+`supabase/schemas/notifications/functions/notification_nudges.sql`.
+
+**The month (the window).** A learner hears nudges from joining until the
+first of: they passed (one `graduated`: share your link with a friend still
+learning, then silence), three days after their test date with no result
+(one `test_result_ask`; "not yet" and a new date opens it again), 45 days
+after joining with no pass running and no test ahead, or 14 days after
+their pass ended. Staff and school people never get them.
+
+| Kind                    | When                                                                                          | Priority                    |
+| ----------------------- | --------------------------------------------------------------------------------------------- | --------------------------- |
+| `graduated`             | passed the test in the last week (once)                                                       | 0                           |
+| `test_result_ask`       | the test date 3 to 10 days gone, no result (once a test)                                      | 0                           |
+| `test_pace`             | a test date ahead and 2 levels a day or more to be ready (80% of the levels), or quiet 2 days | 1                           |
+| `pass_last_day`         | the pass ends tomorrow and levels are left on its track                                       | 2                           |
+| `streak_at_risk`        | practised yesterday, not today, no freeze left: the streak ends at midnight                   | 3 at 7 days or more, else 8 |
+| `streak_saved`          | a freeze covered a missed day                                                                 | 3 or 8                      |
+| `overtaken_school`      | a classmate who was below them yesterday is above them on the school's week board             | 4                           |
+| `overtaken`             | the same on Kenya's week board (the top 100, or a fall of 3 places or more)                   | 5                           |
+| `week_ending`           | Sunday: 2,000 points (two drives) reach the top 3, 10 or 50                                   | 6                           |
+| `streak_milestone_next` | a drive today makes 7, 14 or 30 days in a row                                                 | 7                           |
+| `offer_ending`          | the su's offer ends within 2 days, to those the app offers it (never with a pass)             | 9                           |
+| `streak_lost`           | a streak of 5 days or more ended last night (once a streak)                                   | 10                          |
+| `so_close`              | within 1,000 points (one clean task) of the next place, practised in 3 days                   | 11                          |
+| `ready_set_date`        | no test date, joined 3 days ago or more (twice at most, 10 days apart)                        | 12                          |
+| `pass_idle`             | a pass running and 4 quiet days (weekly)                                                      | 13                          |
+| `week_recap`            | Monday 08:00: where they finished last week, or "fresh week, empty board"                     | (Monday)                    |
+
+**Who gets one.** Not practised today; nothing from the follow-ups, the
+pass notices or another nudge today (Nairobi day); fewer than three nudges
+unanswered since they last practised (then nothing until they practise);
+fewer than four in seven days. The closing words (`graduated`,
+`test_result_ask`) skip the backoff. A kind sent in the last three days goes
+behind every other that applies (variety). The lowest priority wins.
+
+**The rival** is the nearest learner now above them who was below them at
+the last run, named as the boards name them: `@username`, or `@m****` for a
+private profile (`private.shown_username`). Places come from
+`learner_board_standings` ([leaderboards.md](leaderboards.md)), refreshed at
+the start of the run.
+
+**The streak** is the phone's when it is as new as the server's (the phone
+knows the freezes: `blob_streak_freezes`, synced from the `streak` store),
+else the server's. Missed days a freeze covers keep it alive, as on the
+phone (`app/lib/practice-streak.ts`).
+
+**Cheap by design** (owner, 2026-12-12: efficient queues, crons and
+functions). One statement: this month's learners off their own indexes
+(`learner_track_summary_own_active_idx`, `_school_quiet_idx`,
+`_test_date_idx`, `profiles_onboarded_at_idx`,
+`learner_subscriptions_ending_idx`), what they were sent lately grouped once,
+every kind as a join, the first row per learner (`distinct on`); then one
+insert and one `pgmq.send_batch` (`private.send_nudges`, the dedupe key
+`nudge:<user>:<day>`), and the Edge Function woken once. Never a loop with a
+query per learner, never a count per learner on the boards. On the local
+demo (530 learners) the run takes about 170 ms; with 20,000 synthetic
+learners, choosing takes about 0.8 s and writing 15,800 nudges and their
+queue messages about 2.4 s, once a day. Sent nudges are pruned after 60
+days, as far back as the job ever looks.
 
 ## Settings
 

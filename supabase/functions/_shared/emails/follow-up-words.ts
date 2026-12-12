@@ -9,6 +9,7 @@
  */
 import type { NotificationParams } from "../notification-kinds.ts";
 import { daySaid, kesSaid } from "./deal-words.ts";
+import { isNudgeKind, nudgeWords } from "./nudge-words.ts";
 import type { WelcomeProps } from "./welcome.tsx";
 
 /** What a follow-up needs besides the look's shared parts. */
@@ -280,6 +281,18 @@ export function followUpWords(input: {
   const href = `${origin}${input.path ?? "/home"}`;
   const name = firstNameOf(input.name);
   const hi = (text: string) => (name ? `${text}, ${name}` : text);
+
+  // A nudge (owner, 2026-12-12): its own words, and the link says it came
+  // by email so `/go/*` can count it.
+  if (isNudgeKind(input.kind)) {
+    const path = input.path ?? "/go/drive";
+    return nudgeWords({
+      kind: input.kind,
+      params: p,
+      name,
+      href: `${origin}${path}${path.includes("?") ? "&" : "?"}ch=email`,
+    });
+  }
 
   switch (input.kind) {
     case "first_drive":

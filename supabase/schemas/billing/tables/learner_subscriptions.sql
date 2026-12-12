@@ -32,8 +32,8 @@ create table public.learner_subscriptions (
 create index learner_subscriptions_user_idx on public.learner_subscriptions (user_id, ends_at);
 create index learner_subscriptions_track_idx on public.learner_subscriptions (track_id, user_id, ends_at);
 create index learner_subscriptions_plan_idx on public.learner_subscriptions (plan_id);
--- Passes ending in a week or a day (private.notify_daily): a range on the
--- end, never every pass ever sold.
+-- Passes ending in a week or a day (private.notify_daily), tomorrow or
+-- lately (private.notify_nudges): a range on the end, never every pass ever sold.
 create index learner_subscriptions_ending_idx
   on public.learner_subscriptions (ends_at) where status = 'active';
 

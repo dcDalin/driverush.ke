@@ -19,6 +19,7 @@ import * as React from "react";
 import { Reminder, TestDayPicker } from "~/components/board/test-card";
 import { Icon } from "~/components/brand/icon";
 import { FlameIcon, FreezeIcon } from "~/components/brand/icons";
+import { openStreakSheet } from "~/components/streak/streak-sheet-store";
 import { Button } from "~/components/ui/button";
 import { Progress } from "~/components/ui/progress";
 import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
@@ -116,16 +117,21 @@ export function TheoryToday({
   return (
     <section aria-label="Today" className={cn(FRAME, className)}>
       <div className="flex items-start gap-3">
-        <span
+        {/* The flame opens the streak sheet (the top bar's chip owns it). */}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Open your streak"
+          onClick={() => openStreakSheet("theory_today")}
           className={cn(
-            "grid size-10 shrink-0 place-items-center rounded-full",
+            "size-10 shrink-0 rounded-full",
             streak.days > 0
-              ? "text-rush-foreground bg-rush"
+              ? "text-rush-foreground bg-rush hover:bg-rush"
               : "bg-state-todo text-ink-2",
           )}
         >
           <Icon icon={FlameIcon} size={22} />
-        </span>
+        </Button>
         <span className="min-w-0 flex-1">
           <span className="block font-display text-[17px] leading-tight font-bold">
             {streak.days > 0

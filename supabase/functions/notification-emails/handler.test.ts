@@ -1,7 +1,7 @@
-import { assertEquals, assertStringIncludes } from "@std/assert";
+import { assertEquals, assertMatch, assertStringIncludes } from "@std/assert";
 
 import { readStopToken } from "../_shared/email-token.ts";
-import type { Email } from "../_shared/send-email.ts";
+import type { BatchStatus, Email } from "../_shared/send-email.ts";
 import {
   type Claimed,
   type ClaimedOutbound,
@@ -263,3 +263,94 @@ Deno.test("attaches the agreement to a deal notice", async () => {
   assertEquals(pdf?.contentType, "application/pdf");
   assertStringIncludes(atob(pdf?.contentBase64 ?? "").slice(0, 8), "%PDF");
 });
+
+// ----- Resend's batch (2026-12-12) -----
+
+const second: Claimed = {
+  ...row,
+  msg_id: 8,
+  notification_id: "22222222-2222-2222-2222-222222222222",
+  email: "admin@heltz.test",
+};
+
+function batchFakes(status: BatchStatus, over: Partial<Deps> = {}) {
+  const calls: { emails: Email[]; key: string }[] = [];
+  const made = fakes({
+    claim: () => Promise.resolve([row, second]),
+    sendBatch: (emails, key) => {
+      calls.push({ emails, key });
+      return Promise.resolve(status);
+    },
+    now: () => Date.UTC(2026, 11, 12, 16, 0, 5),
+    ...over,
+  });
+  return { ...made, calls };
+}
+
+Deno.test("sends the claimed notifications in one batch call", async () => {
+  const { deps, calls, sent, acks } = batchFakes("sent");
+  const res = await handle(post(), deps);
+  assertEquals(await res.json(), { claimed: 2, sent: 2, retry: 0 });
+  assertEquals(calls.length, 1);
+  assertEquals(
+    calls[0]!.emails.map((e) => e.to),
+    ["owner@heltz.test", "admin@heltz.test"],
+  );
+  assertMatch(calls[0]!.key, /^notifications\/2026-12-12\/[0-9a-f]{64}$/);
+  assertEquals(sent.length, 0);
+  assertEquals(acks.map(([id, , state]) => [id, state]).sort(), [
+    [7, "sent"],
+    [8, "sent"],
+  ]);
+});
+
+Deno.test("a batch tried again the same day is the same batch", async () => {
+  const early = batchFakes("sent");
+  await handle(post(), early.deps);
+  // Later the same day, claimed in the other order (acks lost, say).
+  const late = batchFakes("sent", {
+    claim: () => Promise.resolve([second, row]),
+    now: () => Date.UTC(2026, 11, 12, 23, 59, 0),
+  });
+  await handle(post(), late.deps);
+  assertEquals(late.calls[0]!.key, early.calls[0]!.key);
+  const byTo = (c: typeof early.calls) =>
+    [...c[0]!.emails].sort((a, b) => a.to.localeCompare(b.to));
+  assertEquals(byTo(late.calls), byTo(early.calls));
+});
+
+Deno.test(
+  "leaves the whole batch for later when Resend cannot take it",
+  async () => {
+    const { deps, sent, acks } = batchFakes("retry");
+    const res = await handle(post(), deps);
+    assertEquals(await res.json(), { claimed: 2, sent: 0, retry: 2 });
+    assertEquals(sent.length, 0);
+    assertEquals(
+      acks.every(([, , state]) => state === "retry"),
+      true,
+    );
+  },
+);
+
+Deno.test(
+  "sends a refused batch one by one, so one bad email fails alone",
+  async () => {
+    const { deps, calls, sent, acks } = batchFakes("rejected", {
+      send: (email) =>
+        Promise.resolve(
+          email.to === "admin@heltz.test"
+            ? { sent: false, via: "resend" }
+            : { sent: true, via: "resend" },
+        ),
+    });
+    const res = await handle(post(), deps);
+    assertEquals(calls.length, 1);
+    assertEquals(await res.json(), { claimed: 2, sent: 1, retry: 1 });
+    assertEquals(acks, [
+      [7, row.notification_id, "sent"],
+      [8, second.notification_id, "retry"],
+    ]);
+    assertEquals(sent.length, 0);
+  },
+);

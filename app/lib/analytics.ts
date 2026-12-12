@@ -823,4 +823,21 @@ export const analytics = {
 
   /** The browser reports the app was installed, from our card or its menu. */
   appInstalled: () => emit("app_installed", {}),
+
+  // ----- streaks and nudges (owner, 2026-12-12) -----
+
+  /** The streak sheet opened: from the top bar's chip or a streak spot. PostHog only. */
+  streakSheetOpened: (args: {
+    surface: "chip" | "theory_today" | "board_levels";
+    days: number;
+    practised_today: boolean;
+    freezes: number;
+  }) => emit("streak_sheet_opened", args, false),
+
+  /**
+   * A nudge's button was followed (`?nudge=<kind>&ch=<email|push>` on a
+   * `/go` link, `notify_nudges`): what each kind brings back.
+   */
+  nudgeOpened: (args: { kind: string; channel: string; path: string }) =>
+    emit("nudge_opened", args, false),
 };

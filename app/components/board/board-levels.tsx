@@ -28,10 +28,12 @@ import { Icon } from "~/components/brand/icon";
 import {
   CheckIcon,
   ChevronRightIcon,
+  FlameIcon,
   LockIcon,
 } from "~/components/brand/icons";
 import { InstallNudge } from "~/components/brand/install-nudge";
 import { CourseStart } from "~/components/course/course-start";
+import { openStreakSheet } from "~/components/streak/streak-sheet-store";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -142,8 +144,23 @@ export function CourseCard({
               <dt className="text-[11px] font-semibold tracking-wider text-ink-3 uppercase">
                 Days in a row
               </dt>
-              <dd className="m-0 mt-0.5 font-display text-[20px] leading-none font-bold text-ink tabular-nums">
-                {streak?.days ?? 0}
+              <dd className="m-0 mt-0.5">
+                {/* Opens the streak sheet (the top bar's chip owns it). */}
+                <Button
+                  variant="ghost"
+                  onClick={() => openStreakSheet("board_levels")}
+                  aria-label={`${streak?.days ?? 0} days in a row. Open your streak.`}
+                  className="h-auto gap-1 rounded-full px-2 py-0.5 font-display text-[20px] leading-none font-bold text-ink tabular-nums"
+                >
+                  <Icon
+                    icon={FlameIcon}
+                    size={16}
+                    className={
+                      streak?.practisedToday ? "text-rush" : "text-ink-3"
+                    }
+                  />
+                  {streak?.days ?? 0}
+                </Button>
               </dd>
             </div>
             <div>

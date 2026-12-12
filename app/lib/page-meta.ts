@@ -61,6 +61,9 @@ const ROUTES: Record<string, Entry> = {
   "routes/theory": { group: "Theory course", path: "/theory" },
   "theory-review": { group: "Theory review", path: "/theory/review" },
   "theory-mistakes": { group: "Theory review", path: "/theory/mistakes" },
+  // A nudge's button (owner, 2026-12-12): passed through on the way on.
+  "go-drive": { group: "Nudge link", path: "/go/drive" },
+  "go-redo": { group: "Nudge link", path: "/go/redo" },
   "routes/theory-road-test": {
     group: "Theory road test",
     template: "/theory/:chapter/road-test",

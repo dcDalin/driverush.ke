@@ -15,11 +15,19 @@
  *      (`_shared/emails/outbound.ts`). Their queue wakes this function the
  *      moment the change commits.
  *
- * Sending well (owner, 2026-12-08): one Resend idempotency key per
- * notification, so a send that worked but whose ack was lost is never sent
- * twice on the retry; sends paced under Resend's rate limit (`pauseMs`
- * between them, 2 a second by default); a 429 or any failure is left in the
- * queue, to come back after its visibility time.
+ * Sending well (owner, 2026-12-08; batches 2026-12-12): the notification
+ * emails claimed go to Resend in one batch call (`sendBatch`, up to 100),
+ * so the 19:00 nudges are a handful of calls, not minutes of paced sends.
+ * The batch's idempotency key is the day and a hash of its notification
+ * ids, and every email in it is the same bytes all day (the stop link is
+ * signed at the day's start, `signedAt`), so a batch that went but whose
+ * acks were lost is answered, not sent again, when it comes back. A batch
+ * Resend refuses as a whole (one bad address) is sent one by one, each
+ * keyed on its notification, as is everything when there is no Resend key
+ * (Mailpit locally) and DriveRush's own emails (some carry a PDF, which a
+ * batch cannot). One-by-one sends are paced under Resend's rate limit
+ * (`pauseMs`); a 429 or any failure is left in the queue, to come back
+ * after its visibility time.
  */
 import { z } from "zod";
 
@@ -30,7 +38,12 @@ import {
 } from "../_shared/email-token.ts";
 import { notificationEmail } from "../_shared/emails/notification.tsx";
 import { renderOutbound } from "../_shared/emails/outbound.ts";
-import type { Email, SendResult } from "../_shared/send-email.ts";
+import {
+  type BatchStatus,
+  batchKey,
+  type Email,
+  type SendResult,
+} from "../_shared/send-email.ts";
 
 export type Claimed = {
   msg_id: number;
@@ -70,9 +83,39 @@ export type Deps = {
     state: "sent" | "retry",
   ) => Promise<void>;
   send: (email: Email) => Promise<SendResult>;
+  /** Many emails in one call under one key (Resend's batch); absent, one by one. */
+  sendBatch?: (emails: Email[], idempotencyKey: string) => Promise<BatchStatus>;
   /** Milliseconds between two sends (Resend allows 2 a second); 0 in tests. */
   pauseMs?: number;
+  /** The time now (tests pin it). */
+  now?: () => number;
 };
+
+const DAY_MS = 86_400_000;
+
+/**
+ * When a stop link is signed: the start of the UTC day, so an email is the
+ * same bytes all day and a retried batch matches the first (a stop link
+ * lasts a year, so the hours lost do not matter).
+ */
+export function signedAt(now: number): number {
+  return Math.floor(now / DAY_MS) * DAY_MS;
+}
+
+/** Runs `work` over `items`, `limit` at a time. */
+async function pool<T>(
+  items: readonly T[],
+  limit: number,
+  work: (item: T) => Promise<void>,
+) {
+  let next = 0;
+  const lane = async () => {
+    while (next < items.length) await work(items[next++]!);
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, lane),
+  );
+}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -120,15 +163,25 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   const paced = async () => {
     if (sends++ > 0 && pause > 0) await sleep(pause);
   };
+  const now = (deps.now ?? Date.now)();
+  const at = signedAt(now);
+  const ack = async (row: Claimed, state: "sent" | "retry") => {
+    await deps.ack(row.msg_id, row.notification_id, state);
+    if (state === "sent") sent += 1;
+    else retry += 1;
+  };
+
+  // Each email made first; one whose words or stop link fail is left.
+  const ready: { row: Claimed; mail: Email }[] = [];
   for (const row of rows) {
-    await paced();
     try {
       const token = await signStopToken(
         { user: row.recipient_id, kind: row.kind },
         deps.tokenSecret,
+        at,
       );
       // A token we cannot read back is a broken secret: never send it.
-      if (!(await readStopToken(token, deps.tokenSecret)))
+      if (!(await readStopToken(token, deps.tokenSecret, now)))
         throw new Error("token");
       const mail = notificationEmail({
         kind: row.kind,
@@ -139,18 +192,48 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
         origin: deps.siteUrl,
         stopHref: `${deps.siteUrl.replace(/\/$/, "")}/account/notifications/stop?t=${encodeURIComponent(token)}`,
       });
-      const result = await deps.send({
-        to: row.email,
-        ...mail,
-        idempotencyKey: `notification/${row.notification_id}`,
+      ready.push({
+        row,
+        mail: {
+          to: row.email,
+          ...mail,
+          idempotencyKey: `notification/${row.notification_id}`,
+        },
       });
-      if (!result.sent) throw new Error(`not sent (${result.via})`);
-      await deps.ack(row.msg_id, row.notification_id, "sent");
-      sent += 1;
     } catch {
-      // Left in the queue: it comes back after the visibility time.
-      await deps.ack(row.msg_id, row.notification_id, "retry");
-      retry += 1;
+      await ack(row, "retry");
+    }
+  }
+
+  // Then all of them in one call, when Resend is there to take it.
+  let status: BatchStatus = "unavailable";
+  if (deps.sendBatch && ready.length > 0) {
+    await paced();
+    const key = await batchKey(
+      "notifications",
+      ready.map((r) => r.row.notification_id),
+      new Date(at).toISOString().slice(0, 10),
+    );
+    status = await deps.sendBatch(
+      ready.map((r) => r.mail),
+      key,
+    );
+  }
+  if (status === "sent" || status === "retry") {
+    // Acks side by side: a batch of 100 is not 100 round trips in a row.
+    await pool(ready, 10, ({ row }) => ack(row, status as "sent" | "retry"));
+  } else {
+    // One by one: no Resend key (Mailpit), or a batch refused as a whole.
+    for (const { row, mail } of ready) {
+      await paced();
+      try {
+        const result = await deps.send(mail);
+        if (!result.sent) throw new Error(`not sent (${result.via})`);
+        await ack(row, "sent");
+      } catch {
+        // Left in the queue: it comes back after the visibility time.
+        await ack(row, "retry");
+      }
     }
   }
 

@@ -28,6 +28,7 @@ and the house rules for code.
 | Exclusive liveries and paid ads         | [schools/promotions.md](schools/promotions.md)                                                                                                |
 | Making a school's or partner's livery   | [schools/livery-generation.md](schools/livery-generation.md)                                                                                  |
 | Points and the leaderboards             | [leaderboards.md](leaderboards.md)                                                                                                            |
+| The streak, its sheet, the `/go` links  | [streaks.md](streaks.md)                                                                                                                      |
 | Sign-in, onboarding, usernames, privacy | [accounts.md](accounts.md)                                                                                                                    |
 | Learner invites and their free days     | [invites.md](invites.md)                                                                                                                      |
 | Writing or updating a guide for schools | [help-centre.md](help-centre.md)                                                                                                              |
@@ -47,6 +48,7 @@ and the house rules for code.
 | [progress.md](progress.md)                     | Guide     | Practice events, the outbox and offline, merging phones, what schools and staff read            |
 | [accounts.md](accounts.md)                     | Guide     | The sign-in wall, the account pages, emails, onboarding, usernames, who sees a name             |
 | [leaderboards.md](leaderboards.md)             | Guide     | Points, the weekly and all-time boards, who is listed, names, privacy, the tests                |
+| [streaks.md](streaks.md)                       | Guide     | The streak and its freezes, the chip and sheet, where a nudge's button lands (`/go`)            |
 | [invites.md](invites.md)                       | Guide     | Learner invite links, who counts as invited, the 7 free days, refunds, nudges, the tests        |
 | [lessons.md](lessons.md)                       | Guide     | Theory lessons: the MDX files, the blocks, the rules, the preview, adding a block               |
 | [3d.md](3d.md)                                 | Patterns  | 3D on React Three Fiber, drei and Rapier: the rules, offline, normal phones, tests              |

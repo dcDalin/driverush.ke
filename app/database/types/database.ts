@@ -750,6 +750,43 @@ export type Database = {
           },
         ];
       };
+      learner_board_standings: {
+        Row: {
+          points: number;
+          prev_points: number | null;
+          prev_rank: number | null;
+          rank: number;
+          ranked_on: string;
+          school_key: string;
+          scope: string;
+          user_id: string;
+          week_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          points: number;
+          prev_points?: number | null;
+          prev_rank?: number | null;
+          rank: number;
+          ranked_on: string;
+          school_key: string;
+          scope: string;
+          user_id: string;
+          week_start: string;
+        };
+        Update: {
+          points?: number;
+          prev_points?: number | null;
+          prev_rank?: number | null;
+          rank?: number;
+          ranked_on?: string;
+          school_key?: string;
+          scope?: string;
+          user_id?: string;
+          week_start?: string;
+        };
+        Relationships: [];
+      };
       learner_chapter_progress: {
         Row: {
           completed_at: string | null;
@@ -1720,6 +1757,7 @@ export type Database = {
           blob_mock_best_clean: number | null;
           blob_mock_best_total: number | null;
           blob_streak_days: number | null;
+          blob_streak_freezes: number | null;
           blob_streak_last_day: string | null;
           board_seconds: number;
           broadcast_at: string | null;
@@ -1770,6 +1808,7 @@ export type Database = {
           blob_mock_best_clean?: number | null;
           blob_mock_best_total?: number | null;
           blob_streak_days?: number | null;
+          blob_streak_freezes?: number | null;
           blob_streak_last_day?: string | null;
           board_seconds?: number;
           broadcast_at?: string | null;
@@ -1819,6 +1858,7 @@ export type Database = {
           blob_mock_best_clean?: number | null;
           blob_mock_best_total?: number | null;
           blob_streak_days?: number | null;
+          blob_streak_freezes?: number | null;
           blob_streak_last_day?: string | null;
           board_seconds?: number;
           broadcast_at?: string | null;

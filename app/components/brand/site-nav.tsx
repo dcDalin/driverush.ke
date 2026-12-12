@@ -1,7 +1,8 @@
 /**
  * Shared top bar. On a phone it is the brand (`NavBrand`: the DriveRush
  * logo, the learner's school's logo, or their pass switcher) and the
- * account button (sign in, or the learner's initial): the
+ * account button (sign in, or the learner's initial), with the streak
+ * chip and the bell once signed in: the
  * tab bar at the bottom does the moving around (`tab-bar.tsx`). On a wide
  * screen it carries the same four places as links, and one button that starts
  * the board course or carries on with it (the course learners and schools
@@ -22,6 +23,7 @@ import { SITE_TAB_ICONS } from "~/components/brand/site-tab-icons";
 import { useActiveTab } from "~/components/brand/use-active-tab";
 import { useTheoryStart } from "~/components/lesson/use-theory-start";
 import { NotificationBell } from "~/components/notifications/notification-bell";
+import { StreakChip } from "~/components/streak/streak-chip";
 import { Button } from "~/components/ui/button";
 import { siteTabs } from "~/lib/nav";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
@@ -86,6 +88,7 @@ export function SiteNav() {
       trailing={
         <>
           {/* Signed in only (the page is the same for everyone until then). */}
+          <StreakChip />
           <NotificationBell />
           <AccountButton />
           <Button

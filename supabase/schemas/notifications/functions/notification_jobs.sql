@@ -83,6 +83,7 @@ begin
   perform cron.schedule('notify-daily', '0 3 * * *', 'select private.notify_daily()');
   perform cron.schedule('notify-follow-ups', '0 15 * * *', 'select private.notify_follow_ups()');
   perform cron.schedule('notify-weekly', '0 5 * * 1', 'select private.notify_weekly()');
+  perform cron.schedule('notify-nudges', '0 16 * * *', 'select private.notify_nudges()');
   perform cron.schedule('prune-notifications', '30 0 * * *', 'select private.prune_notifications()');
   perform cron.schedule('payment-reconcile', '*/15 * * * *', 'select private.kick_payment_jobs(''reconcile'')');
   perform cron.schedule('payment-daily', '40 2 * * *', 'select private.kick_payment_jobs(''daily'')');
@@ -438,6 +439,10 @@ begin
      where id in (select n.id from public.notifications as n
                    where (n.read_at is not null and n.created_at < p_now - interval '90 days')
                       or n.created_at < p_now - interval '180 days'
+                      -- Nudges after 60 days (the job looks back no further),
+                      -- once sent: never on the bell, a row a learner a day.
+                      or (n.kind = any (private.nudge_kinds()) and n.email_state <> 'queued'
+                          and n.created_at < p_now - interval '60 days')
                    limit p_batch);
     get diagnostics v_gone = row_count;
     v_total := v_total + v_gone;

@@ -178,12 +178,17 @@ begin
   elsif new.store = 'streak' then
     if private.json_num_in(v_new, 'days', 0, 100000)
        and coalesce(v_new ->> 'lastDay', '') ~ '^\d{4}-\d{2}-\d{2}$' then
-      insert into public.learner_track_summary as ts (track_id, user_id, blob_streak_days, blob_streak_last_day, blob_best_streak)
+      insert into public.learner_track_summary as ts
+        (track_id, user_id, blob_streak_days, blob_streak_last_day, blob_best_streak, blob_streak_freezes)
       values (new.track_id, new.user_id, (v_new ->> 'days')::numeric::integer, (v_new ->> 'lastDay')::date,
-              case when private.json_num_in(v_new, 'best', 0, 100000) then (v_new ->> 'best')::numeric::integer end)
+              case when private.json_num_in(v_new, 'best', 0, 100000) then (v_new ->> 'best')::numeric::integer end,
+              -- The freezes saved (the nudges: a missed day a freeze covers keeps the streak).
+              case when private.json_num_in(v_new, 'freezes', 0, 10) then (v_new ->> 'freezes')::numeric::integer
+                   else 0 end)
       on conflict (track_id) do update
         set blob_streak_days = excluded.blob_streak_days,
             blob_streak_last_day = excluded.blob_streak_last_day,
+            blob_streak_freezes = excluded.blob_streak_freezes,
             blob_best_streak = greatest(ts.blob_best_streak, excluded.blob_best_streak)
       where ts.blob_streak_last_day is null or excluded.blob_streak_last_day >= ts.blob_streak_last_day;
       v_changed := true;

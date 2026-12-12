@@ -243,6 +243,16 @@ A daily link opened on another day is an ordinary drive of that task.
 | `daily_drive_started` | The game opens on today's drive         | `challenge_id`                                                                                |
 | `daily_drive_passed`  | Today's drive is passed                 | `challenge_id`, `clean`, `stars`, `tries`, `streak_days` (counting today)                     |
 
+### Streaks and nudges
+
+The streak chip and sheet, and a nudge's button followed
+([streaks.md](streaks.md)).
+
+| Event                 | Fires when                                                                | Key properties                                                                           |
+| --------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `streak_sheet_opened` | The streak sheet opens (PostHog only)                                     | `surface` (`chip`, `theory_today`, `board_levels`), `days`, `practised_today`, `freezes` |
+| `nudge_opened`        | A page opens from a nudge's link, `?nudge=` on the address (PostHog only) | `kind`, `channel` (`email`, `unknown`), `path`                                           |
+
 `board_faulted` broken down by `rule` is the "which rules trip people up"
 report; `board_level_started` → `board_level_completed` by `number` shows the
 level where the course loses people.

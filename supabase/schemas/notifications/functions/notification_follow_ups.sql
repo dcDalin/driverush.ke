@@ -286,8 +286,10 @@ begin
                         where ts.user_id = p.id and ts.first_active_at is not null)
   loop
     v_step := private.come_back_step(v_today - private.nairobi_day(v_row.since));
-    -- The day after sign-up is first_drive's.
-    continue when v_step is null or (not v_row.started and v_step = 1);
+    -- The day after sign-up is first_drive's; the day after practice with a
+    -- streak going is the nudges' (streak_at_risk at 19:00, notification_nudges.sql).
+    continue when v_step is null or (not v_row.started and v_step = 1)
+               or (v_step = 1 and v_row.streak >= 2);
     -- Sent this step, or a later one, this spell? (An email from before the
     -- steps carried none: it was the week's.)
     continue when coalesce((select max(coalesce((n.params ->> 'step')::integer, 7))
@@ -414,6 +416,10 @@ declare
   v_row record;
   v_today date := private.nairobi_day(p_now);
 begin
+  -- The learners' Monday first (owner, 2026-12-12): where they finished
+  -- last week, and a fresh board (notification_nudges.sql).
+  v_count := private.notify_week_recap(p_now);
+
   for v_row in
     select s.id as school_id, s.name as school_name, w.students, w.joined, w.active, w.ready
       from public.schools as s
@@ -447,7 +453,7 @@ $$;
 
 revoke all on function private.notify_weekly(timestamptz) from public;
 grant execute on function private.notify_weekly(timestamptz) to service_role;
-comment on function private.notify_weekly(timestamptz) is 'The school owners'' weekly report, every Monday.';
+comment on function private.notify_weekly(timestamptz) is 'Every Monday: the learners'' week recap, and the school owners'' weekly report.';
 
 revoke all on function private.board_level_free(text) from public;
 revoke all on function private.follow_up_kinds() from public;

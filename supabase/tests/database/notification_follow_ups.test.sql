@@ -143,6 +143,7 @@ select is(pg_temp.got(pg_temp.w('owner_a')::uuid, 'school_week'), 1,
 -- (owner, 2026-12-10) Runs on later days stand in for the daily job.
 create temp table q as select
   tests.make_persona('ladder') as ladder,
+  tests.make_persona('streaky') as streaky,
   tests.make_persona('held') as held,
   tests.make_persona('fresh2') as fresh2,
   tests.make_persona('passed') as passed,
@@ -159,7 +160,9 @@ create function pg_temp.back(p_user uuid) returns jsonb language sql as $$
    order by created_at desc, (params ->> 'step')::integer desc limit 1 $$;
 
 -- Practised yesterday, then nothing.
-select pg_temp.own(pg_temp.q('ladder'), pg_temp.lv('free'), now() - interval '1 day', 2);
+select pg_temp.own(pg_temp.q('ladder'), pg_temp.lv('free'), now() - interval '1 day', 1);
+-- The same with a two-day streak: the day after is the nudges' (streak_at_risk).
+select pg_temp.own(pg_temp.q('streaky'), pg_temp.lv('free'), now() - interval '1 day', 2);
 -- Quiet three days, but told something else today.
 select pg_temp.own(pg_temp.q('held'), pg_temp.lv('free'), now() - interval '3 days');
 select private.notify(pg_temp.q('held'), 'invite_friends', null, '{}'::jsonb, '/account/invites', 'test-held');
@@ -195,9 +198,8 @@ select private.notify_follow_ups(now() + interval '40 days');
 
 select is(pg_temp.steps(pg_temp.q('ladder')), array[1, 3, 7, 14, 30],
   'a quiet learner hears 1, 3, 7, 14 and 30 days on, once each, then nothing');
-select is((select params ->> 'days' from public.notifications
-            where recipient_id = pg_temp.q('ladder') and kind = 'come_back' and params ->> 'step' = '1'), '2',
-  '...the day after with the streak they had');
+select is(pg_temp.steps(pg_temp.q('streaky')), array[3, 7, 14, 30],
+  '...but with a streak going, the day after is left to the streak nudge');
 select is((select min((params ->> 'step')::integer) from public.notifications
             where recipient_id = pg_temp.q('held') and kind = 'come_back'), 3,
   'a step the two-day cap held back goes once the cap lets it');
