@@ -19,7 +19,7 @@ import type { CSSProperties } from "react";
  * is here too, because thumbnails crop it by percentages and need its shape.
  * `road-signs-data.test.ts` keeps these in step with the board's JSON.
  */
-export const ROAD_SIGNS_IMAGE_SRC = "/assets/road-signs/road-signs.v3.svg";
+export const ROAD_SIGNS_IMAGE_SRC = "/assets/road-signs/road-signs.v4.svg";
 export const ROAD_SIGNS_IMAGE_SIZE = { width: 3072, height: 1080 } as const;
 
 /**
@@ -221,7 +221,7 @@ export type FocusChart = RegionBox & { id: string; label: string };
 
 /** A complete authored board: the image + its settings + its regions. */
 export type ImageFocusData = {
-  /** Image URL/path, e.g. `/assets/road-signs/road-signs.v3.svg`. */
+  /** Image URL/path, e.g. `/assets/road-signs/road-signs.v4.svg`. */
   imageSrc: string;
   /** Intrinsic image width in px (for reference / coordinate sanity checks). */
   imageWidth: number;

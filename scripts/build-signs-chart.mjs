@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * The Pelican chart the trainers, thumbnails and sign pages read: both charts
- * side by side in one picture, `public/assets/road-signs/road-signs.v3.svg`
+ * side by side in one picture, `public/assets/road-signs/road-signs.v4.svg`
  * (3072x1080). Chart 1 (warning, regulatory, `road-signs.v2.svg`, 1920x1080)
  * sits at x 0 as drawn; chart 2 (information, `road-signs-2.v1.svg`,
  * 1750x1750) has its outer margin cut (`viewBox`) and is scaled by 8/11 to
@@ -10,19 +10,20 @@
  * know there are two charts.
  *
  * Each chart goes in as a nested <svg> with its ids prefixed, so gradients
- * and masks never clash, and long decimals are cut to two places.
+ * and masks never clash, and long decimals are cut to two places (never
+ * inside a transform, where a small scale is the whole picture).
  *
  *   npm run build:signs-chart
  *
  * Re-run when either chart is redrawn, then re-measure the regions and crops
  * (`app/data/road-signs-pelican.json`, `app/data/road-sign-crops.json`) and
- * bump the file's version (v3 → v4) everywhere it is named.
+ * bump the file's version (v4 → v5) everywhere it is named.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const DIR = path.join(process.cwd(), "public/assets/road-signs");
-const OUT = path.join(DIR, "road-signs.v3.svg");
+const OUT = path.join(DIR, "road-signs.v4.svg");
 
 const MERGED = { width: 3072, height: 1080 };
 const CHARTS = [
@@ -56,8 +57,14 @@ function inner(chart) {
     .replace(/\bid="([^"]+)"/g, `id="${chart.prefix}-$1"`)
     .replace(/url\(#([^)]+)\)/g, `url(#${chart.prefix}-$1)`)
     .replace(/href="#([^"]+)"/g, `href="#${chart.prefix}-$1"`)
-    // Two decimal places is a hundredth of a pixel: plenty, and a third smaller.
-    .replace(/(\d\.\d\d)\d+/g, "$1");
+    // Two decimal places is a hundredth of a pixel: plenty, and a third
+    // smaller. Not in a transform: a pattern scales its picture by a
+    // thousandth or so, and cut to 0.00 the picture vanished (the bus on
+    // the bus stop sign, 2026-12-12).
+    .replace(
+      /(\s(?:transform|gradientTransform|patternTransform)="[^"]*")|(\d\.\d\d)\d+/g,
+      (all, keep, cut) => keep ?? cut,
+    );
   return `<svg x="${chart.x}" y="${chart.y}" width="${chart.width}" height="${chart.height}" viewBox="${viewBox}" fill="none">${body}</svg>`;
 }
 

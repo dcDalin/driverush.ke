@@ -13,7 +13,7 @@ to date when an asset or an agreement changes. No personal contact details here.
 
 ## Chart and 3D models
 
-- **Made by:** the DriveRush team, in-house. Files: `public/assets/road-signs/road-signs.v2.svg` (chart 1: warning, regulatory), `public/assets/road-signs/road-signs-2.v1.svg` (chart 2: information signs and W.34 to W.38, added 2026-12-12), `public/assets/road-signs/models/`. `road-signs.v3.svg` is the two side by side, built from them by `npm run build:signs-chart`.
+- **Made by:** the DriveRush team, in-house. Files: `public/assets/road-signs/road-signs.v2.svg` (chart 1: warning, regulatory), `public/assets/road-signs/road-signs-2.v1.svg` (chart 2: information signs and W.34 to W.38, added 2026-12-12), `public/assets/road-signs/models/`. `road-signs.v4.svg` is the two side by side, built from them by `npm run build:signs-chart`.
 - **Chart 2 fix:** sign 1.37 (Out) was drawn without its blue panel, so its white OUT was invisible; the committed file adds the panel, copied from 1.36 (In).
 - **Contractors:** _to fill in: anyone paid to draw or model these, and where the assignment of rights is kept_
 - Do not credit Pelican Signs as the author of this artwork.
