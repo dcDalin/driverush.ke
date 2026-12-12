@@ -1,7 +1,7 @@
 /**
  * A head script, first paint's hint for the road signs (owner, 2026-12-05:
  * nothing may flip as progress is read). The signs page is public and
- * prerendered for a first visit ("Start 10 signs", "0 of 83"); a learner
+ * prerendered for a first visit ("Start 10 signs", "0 of 145"); a learner
  * whose phone has sign progress gets `<html data-signs="pelican 3d">` (the
  * trainers with any), so those parts wait as skeletons until the page has
  * read the progress (`sign-progress.css`). The same for a practice streak

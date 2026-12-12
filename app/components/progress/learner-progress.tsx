@@ -32,6 +32,7 @@ import { kenyaDay } from "~/lib/daily-drive";
 import { kenyaDates } from "~/lib/kenya-dates";
 import { formatDuration, plural, sinceDay } from "~/lib/progress/format";
 import { PROGRESS_LIMITS } from "~/lib/progress/limits";
+import { SIGN_COUNT } from "~/lib/road-signs";
 import { cn } from "~/lib/utils";
 
 const DATE = kenyaDates({
@@ -134,7 +135,7 @@ function Figures({ summary }: { summary: ProgressFigures }) {
       <StatTile
         label="Signs mastered"
         value={summary.signs_mastered}
-        note="of 83"
+        note={`of ${SIGN_COUNT}`}
       />
       {summary.theory_total ? (
         <StatTile

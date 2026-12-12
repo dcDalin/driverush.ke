@@ -9,7 +9,7 @@ import { boxOf, isDue, type SignProgress } from "./pelican-progress";
 export const ROUND_SIZE = 10;
 
 export type RunScope =
-  | { kind: "round"; categories?: SignCategoryId[] }
+  | { kind: "round"; categories?: SignCategoryId[]; chart?: string }
   | { kind: "chart" }
   | { kind: "drill"; ids: string[] };
 
@@ -63,9 +63,17 @@ export function runTally(
 
 // ---- deep links --------------------------------------------------------------
 
-type LinkableSign = { id: string; code?: string; category: string };
+type LinkableSign = {
+  id: string;
+  code?: string;
+  category: string;
+  chart?: string;
+};
 
-/** `?codes=W.1,W.2` drills those signs; `?cat=warning` runs a round of that class. */
+/**
+ * `?codes=W.1,W.2` drills those signs; `?cat=warning` runs a round of that
+ * class; `?chart=chart-2` a round from that chart (the two combine).
+ */
 export function parseTrainerLink(
   params: URLSearchParams,
   signs: readonly LinkableSign[],
@@ -79,20 +87,31 @@ export function parseTrainerLink(
     if (ids.length > 0) return { kind: "drill", ids };
   }
   const category = params.get("cat");
-  if (category && signs.some((s) => s.category === category)) {
-    return { kind: "round", categories: [category as SignCategoryId] };
-  }
-  return null;
+  const hasCategory = !!category && signs.some((s) => s.category === category);
+  const chart = params.get("chart");
+  const hasChart = !!chart && signs.some((s) => s.chart === chart);
+  if (!hasCategory && !hasChart) return null;
+  return {
+    kind: "round",
+    ...(hasCategory ? { categories: [category as SignCategoryId] } : {}),
+    ...(hasChart ? { chart } : {}),
+  };
 }
 
 /** Build a trainer URL. `go` starts the run on arrival, skipping the ready card. */
 export function trainerHref(
   path: string,
-  opts: { codes?: readonly string[]; category?: string; go?: boolean } = {},
+  opts: {
+    codes?: readonly string[];
+    category?: string;
+    chart?: string;
+    go?: boolean;
+  } = {},
 ): string {
   const params = new URLSearchParams();
   if (opts.codes?.length) params.set("codes", opts.codes.join(","));
   if (opts.category) params.set("cat", opts.category);
+  if (opts.chart) params.set("chart", opts.chart);
   if (opts.go) params.set("go", "1");
   const query = params.toString();
   return query ? `${path}?${query}` : path;

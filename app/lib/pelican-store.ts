@@ -30,6 +30,8 @@ import {
   type SignProgress,
 } from "./pelican-progress";
 import {
+  ALL_CHARTS,
+  type ChartChoice,
   DEFAULT_PELICAN_SETTINGS,
   normalizeSettings,
   type PelicanUserSettings,
@@ -76,14 +78,22 @@ function warmAhead(queue: FocusRegion[], pos: number, playAudio: boolean) {
   for (const region of queue.slice(pos, pos + 3)) warmVoice(region.audioSrc);
 }
 
+/** What a run may draw from: sign classes (none = all) and one chart or all. */
+export type PracticeFilter = {
+  categories: SignCategoryId[];
+  chart: ChartChoice;
+};
+
 function practiceRegions(
   board: ImageFocusData | null,
-  categories: SignCategoryId[],
+  { categories, chart }: PracticeFilter,
 ): FocusRegion[] {
   if (!board) return [];
-  return categories.length === 0
-    ? board.regions
-    : board.regions.filter((r) => categories.includes(r.category));
+  return board.regions.filter(
+    (r) =>
+      (categories.length === 0 || categories.includes(r.category)) &&
+      (chart === ALL_CHARTS || r.chart === chart),
+  );
 }
 function ordered(signs: FocusRegion[], s: PelicanUserSettings): FocusRegion[] {
   return orderRegions(signs, {
@@ -98,7 +108,7 @@ function buildQueue(
   progress: SignProgress,
 ): FocusRegion[] {
   if (scope.kind === "chart") {
-    return ordered(practiceRegions(board, s.categories), s);
+    return ordered(practiceRegions(board, s), s);
   }
   if (scope.kind === "drill") {
     const ids = new Set(scope.ids);
@@ -107,7 +117,10 @@ function buildQueue(
       s,
     );
   }
-  const pool = practiceRegions(board, scope.categories ?? s.categories);
+  const pool = practiceRegions(board, {
+    categories: scope.categories ?? s.categories,
+    chart: scope.chart ?? s.chart,
+  });
   return pickRound(ordered(pool, s), progress);
 }
 
@@ -141,6 +154,7 @@ function computeSettingsSig(s: PelicanUserSettings): string {
   // a resume. Visual prefs (blur, dim, audio) can mutate freely.
   return JSON.stringify({
     c: [...s.categories].sort(),
+    h: s.chart,
     o: s.order,
     r: s.reverse,
   });
@@ -332,7 +346,7 @@ export const usePelicanStore = create<PelicanState>()(
         const next = { ...get().settings, ...p };
         set({ settings: next });
         const touchedOrder =
-          "categories" in p || "order" in p || "reverse" in p;
+          "categories" in p || "chart" in p || "order" in p || "reverse" in p;
         // Any change that affects the queue means "the run the user is
         // doing isn't the run they'd be doing now" — so wipe both the
         // saved checkpoint and the in-flight tallies. Continuing with stale
@@ -793,9 +807,9 @@ export const usePelicanStore = create<PelicanState>()(
 // ---------------------------------------------------------------------------
 export function getPracticeRegions(
   board: ImageFocusData | null,
-  categories: SignCategoryId[],
+  filter: PracticeFilter,
 ): FocusRegion[] {
-  return practiceRegions(board, categories);
+  return practiceRegions(board, filter);
 }
 
 export function getMasteredCount(

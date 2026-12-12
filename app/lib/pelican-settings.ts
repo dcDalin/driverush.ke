@@ -9,9 +9,15 @@ import type { SignCategoryId } from "./image-focus";
 export type SignOrder = "sequential" | "shuffle";
 export type RevealMode = "auto" | "manual";
 
+/** Which chart of the sheet to practise: `"all"` or a chart id (`chart-2`). */
+export type ChartChoice = string;
+export const ALL_CHARTS: ChartChoice = "all";
+
 export type PelicanUserSettings = {
   /** Sign categories to practise. Empty array = every category. */
   categories: SignCategoryId[];
+  /** The chart to practise, or every chart. */
+  chart: ChartChoice;
   /** Walk signs in board order vs a fresh shuffle each run. */
   order: SignOrder;
   /** Play sequential order last → first (ignored when shuffled). */
@@ -36,6 +42,7 @@ export type PelicanUserSettings = {
 
 export const DEFAULT_PELICAN_SETTINGS: PelicanUserSettings = {
   categories: [],
+  chart: ALL_CHARTS,
   // Shuffled by default so back-to-back runs don't just memorise positions —
   // the player has to recognise each sign on its own merits.
   order: "shuffle",
@@ -62,5 +69,6 @@ export function normalizeSettings(
     ...DEFAULT_PELICAN_SETTINGS,
     ...raw,
     categories: Array.isArray(raw.categories) ? raw.categories : [],
+    chart: typeof raw.chart === "string" ? raw.chart : ALL_CHARTS,
   };
 }

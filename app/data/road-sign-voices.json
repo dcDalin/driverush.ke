@@ -1,0 +1,759 @@
+{
+  "model": "eleven_multilingual_v2",
+  "voices": [
+    {
+      "id": "Xb7hH8MSUJpSbSDYk0k2",
+      "name": "Alice",
+      "about": "ElevenLabs premade, British woman, clear educator"
+    },
+    {
+      "id": "onwK4e9ZLuTAKqWW03F9",
+      "name": "Daniel",
+      "about": "ElevenLabs premade, British man, steady broadcaster"
+    },
+    {
+      "id": "XrExE9yKIg1WjnnlVkGX",
+      "name": "Matilda",
+      "about": "ElevenLabs premade, woman, knowledgeable and professional"
+    },
+    {
+      "id": "JBFqnCBsd6RMkjVDRZzb",
+      "name": "George",
+      "about": "ElevenLabs premade, British man, warm"
+    }
+  ],
+  "say": {
+    "W.13(b)": "River bend crossing, or drift, ahead",
+    "A.1": "Additional panel: direction",
+    "A.2": "Additional panel: distance ahead",
+    "A.3": "Additional panel: extra detail",
+    "A.1b": "Additional panel: road length"
+  },
+  "clips": {
+    "W.1": {
+      "voice": "Alice",
+      "text": "Bend left",
+      "v": 2
+    },
+    "W.2": {
+      "voice": "Daniel",
+      "text": "Bend right",
+      "v": 2
+    },
+    "W.3": {
+      "voice": "Matilda",
+      "text": "Successive bends to the left",
+      "v": 2
+    },
+    "W.4": {
+      "voice": "George",
+      "text": "Successive bends to the right",
+      "v": 2
+    },
+    "W.5": {
+      "voice": "Alice",
+      "text": "Steep descent ahead",
+      "v": 2
+    },
+    "W.6": {
+      "voice": "Daniel",
+      "text": "Steep ascent ahead",
+      "v": 2
+    },
+    "W.7": {
+      "voice": "Matilda",
+      "text": "Road narrows ahead",
+      "v": 2
+    },
+    "W.8": {
+      "voice": "George",
+      "text": "Road narrows from right",
+      "v": 2
+    },
+    "W.9": {
+      "voice": "Alice",
+      "text": "Road narrows from left",
+      "v": 2
+    },
+    "W.10": {
+      "voice": "Daniel",
+      "text": "River bank or quayside",
+      "v": 2
+    },
+    "W.11": {
+      "voice": "Matilda",
+      "text": "Uneven road surface ahead",
+      "v": 2
+    },
+    "W.12": {
+      "voice": "George",
+      "text": "Severe bump ahead",
+      "v": 2
+    },
+    "W.13(a)": {
+      "voice": "Alice",
+      "text": "Severe dip ahead",
+      "v": 2
+    },
+    "W.13(b)": {
+      "voice": "Daniel",
+      "text": "River bend crossing, or drift, ahead",
+      "v": 2
+    },
+    "W.14": {
+      "voice": "Matilda",
+      "text": "Slippery road",
+      "v": 2
+    },
+    "W.15": {
+      "voice": "George",
+      "text": "Loose surface road",
+      "v": 2
+    },
+    "W.16": {
+      "voice": "Alice",
+      "text": "Danger of falling and fallen rocks ahead",
+      "v": 2
+    },
+    "W.17": {
+      "voice": "Daniel",
+      "text": "Pedestrian crossing",
+      "v": 2
+    },
+    "W.18": {
+      "voice": "Matilda",
+      "text": "Children crossing ahead",
+      "v": 2
+    },
+    "W.19": {
+      "voice": "George",
+      "text": "Cyclists",
+      "v": 2
+    },
+    "W.20": {
+      "voice": "Alice",
+      "text": "Cattle crossing ahead",
+      "v": 2
+    },
+    "W.21": {
+      "voice": "Daniel",
+      "text": "Wild animals",
+      "v": 2
+    },
+    "W.22": {
+      "voice": "Matilda",
+      "text": "Road works ahead",
+      "v": 2
+    },
+    "W.23": {
+      "voice": "George",
+      "text": "Traffic light signals ahead",
+      "v": 2
+    },
+    "W.24": {
+      "voice": "Alice",
+      "text": "Low-flying aircraft crossing ahead",
+      "v": 2
+    },
+    "W.25": {
+      "voice": "Daniel",
+      "text": "Two-way traffic ahead",
+      "v": 2
+    },
+    "W.26": {
+      "voice": "Matilda",
+      "text": "Hazard ahead",
+      "v": 2
+    },
+    "W.27": {
+      "voice": "George",
+      "text": "Road junction ahead",
+      "v": 2
+    },
+    "W.28(a)": {
+      "voice": "Alice",
+      "text": "Junction ahead: stop or give way",
+      "v": 2
+    },
+    "W.28(b)": {
+      "voice": "Daniel",
+      "text": "Junction ahead with road entering from right",
+      "v": 2
+    },
+    "W.29": {
+      "voice": "Matilda",
+      "text": "Junction ahead with acceleration lane from right",
+      "v": 2
+    },
+    "W.30": {
+      "voice": "George",
+      "text": "Roundabout ahead",
+      "v": 2
+    },
+    "W.31": {
+      "voice": "Alice",
+      "text": "Rail crossing with barrier",
+      "v": 2
+    },
+    "W.32": {
+      "voice": "Daniel",
+      "text": "Rail crossing without barrier",
+      "v": 2
+    },
+    "R.1": {
+      "voice": "Matilda",
+      "text": "Stop",
+      "v": 2
+    },
+    "R.2": {
+      "voice": "George",
+      "text": "Give way",
+      "v": 2
+    },
+    "M.1": {
+      "voice": "Alice",
+      "text": "Direction to be followed",
+      "v": 2
+    },
+    "M.2": {
+      "voice": "Daniel",
+      "text": "Vehicles travel straight",
+      "v": 2
+    },
+    "M.3": {
+      "voice": "Matilda",
+      "text": "Vehicles turn right junction",
+      "v": 2
+    },
+    "M.4": {
+      "voice": "George",
+      "text": "Vehicles travel straight or right",
+      "v": 2
+    },
+    "M.5": {
+      "voice": "Alice",
+      "text": "Pass to the left",
+      "v": 2
+    },
+    "M.7": {
+      "voice": "Daniel",
+      "text": "Compulsory cycle track",
+      "v": 2
+    },
+    "M.8": {
+      "voice": "Matilda",
+      "text": "Compulsory pedestrian foot path",
+      "v": 2
+    },
+    "M.9": {
+      "voice": "George",
+      "text": "Compulsory track for cattle",
+      "v": 2
+    },
+    "M.10": {
+      "voice": "Alice",
+      "text": "Compulsory minimum speed",
+      "v": 2
+    },
+    "M.11": {
+      "voice": "Daniel",
+      "text": "End of compulsory minimum speed",
+      "v": 2
+    },
+    "P.1": {
+      "voice": "Matilda",
+      "text": "No entry",
+      "v": 2
+    },
+    "P.2": {
+      "voice": "George",
+      "text": "Road closed",
+      "v": 2
+    },
+    "P.3": {
+      "voice": "Alice",
+      "text": "Entry forbidden to all vehicles",
+      "v": 2
+    },
+    "P.4": {
+      "voice": "Daniel",
+      "text": "Entry forbidden to all motor cycles",
+      "v": 2
+    },
+    "P.5": {
+      "voice": "Matilda",
+      "text": "Entry forbidden to all bicycles",
+      "v": 2
+    },
+    "P.7": {
+      "voice": "George",
+      "text": "No entry for pedestrians",
+      "v": 2
+    },
+    "P.8": {
+      "voice": "Alice",
+      "text": "No entry for animal drawn vehicles",
+      "v": 2
+    },
+    "P.9": {
+      "voice": "Daniel",
+      "text": "No entry to all hand carts",
+      "v": 2
+    },
+    "P.10": {
+      "voice": "Matilda",
+      "text": "No entry for farm vehicles",
+      "v": 2
+    },
+    "P.11": {
+      "voice": "George",
+      "text": "No entry for heavy commercial vehicles",
+      "v": 2
+    },
+    "P.12": {
+      "voice": "Alice",
+      "text": "No entry for power driven vehicles",
+      "v": 2
+    },
+    "P.13": {
+      "voice": "Daniel",
+      "text": "No entry for power driven or animal vehicles",
+      "v": 2
+    },
+    "P.14": {
+      "voice": "Matilda",
+      "text": "No entry for vehicles exceeding width shown",
+      "v": 2
+    },
+    "P.15": {
+      "voice": "George",
+      "text": "No entry for vehicles exceeding height shown",
+      "v": 2
+    },
+    "P.16": {
+      "voice": "Alice",
+      "text": "No entry for vehicles exceeding weight shown",
+      "v": 2
+    },
+    "P.17": {
+      "voice": "Daniel",
+      "text": "No entry for vehicles exceeding weight shown on one axle",
+      "v": 2
+    },
+    "P.18": {
+      "voice": "Matilda",
+      "text": "No entry for vehicles exceeding length shown",
+      "v": 2
+    },
+    "P.19": {
+      "voice": "George",
+      "text": "No entry: vehicles must keep minimum distance shown",
+      "v": 2
+    },
+    "P.20": {
+      "voice": "Alice",
+      "text": "No left turn",
+      "v": 2
+    },
+    "P.21": {
+      "voice": "Daniel",
+      "text": "No right turn",
+      "v": 2
+    },
+    "P.22": {
+      "voice": "Matilda",
+      "text": "No U-turn",
+      "v": 2
+    },
+    "P.23": {
+      "voice": "George",
+      "text": "Overtaking of four-wheeled vehicles prohibited",
+      "v": 2
+    },
+    "P.24": {
+      "voice": "Alice",
+      "text": "Overtaking of goods vehicles prohibited",
+      "v": 2
+    },
+    "P.25": {
+      "voice": "Daniel",
+      "text": "Speed limit",
+      "v": 2
+    },
+    "P.26": {
+      "voice": "Matilda",
+      "text": "Sounding of horns or sirens prohibited",
+      "v": 2
+    },
+    "P.27a": {
+      "voice": "George",
+      "text": "Stop at control post",
+      "v": 2
+    },
+    "P.27b": {
+      "voice": "Alice",
+      "text": "Stop: children school",
+      "v": 2
+    },
+    "P.28": {
+      "voice": "Daniel",
+      "text": "Priority for on-coming traffic",
+      "v": 2
+    },
+    "P.29": {
+      "voice": "Matilda",
+      "text": "End of all prohibitions",
+      "v": 2
+    },
+    "P.30": {
+      "voice": "George",
+      "text": "End of speed limit",
+      "v": 2
+    },
+    "P.32": {
+      "voice": "Alice",
+      "text": "Parking prohibited",
+      "v": 2
+    },
+    "P.33": {
+      "voice": "Daniel",
+      "text": "Parking or waiting prohibited",
+      "v": 2
+    },
+    "P.39": {
+      "voice": "Matilda",
+      "text": "No stopping zone",
+      "v": 2
+    },
+    "A.1": {
+      "voice": "George",
+      "text": "Additional panel: direction",
+      "v": 2
+    },
+    "A.2": {
+      "voice": "Alice",
+      "text": "Additional panel: distance ahead",
+      "v": 2
+    },
+    "A.3": {
+      "voice": "Daniel",
+      "text": "Additional panel: extra detail",
+      "v": 2
+    },
+    "A.1b": {
+      "voice": "Matilda",
+      "text": "Additional panel: road length",
+      "v": 2
+    },
+    "1.1": {
+      "voice": "George",
+      "text": "Advance direction sign",
+      "v": 2
+    },
+    "1.2": {
+      "voice": "Alice",
+      "text": "Advance direction sign",
+      "v": 2
+    },
+    "1.3": {
+      "voice": "Daniel",
+      "text": "Advance direction sign",
+      "v": 2
+    },
+    "1.4": {
+      "voice": "Matilda",
+      "text": "Advance direction sign for roundabout junction",
+      "v": 2
+    },
+    "1.5": {
+      "voice": "George",
+      "text": "Advance direction sign on a slip road at a grade separated junction",
+      "v": 2
+    },
+    "1.6": {
+      "voice": "Alice",
+      "text": "Advance direction sign for non-trunk roads",
+      "v": 2
+    },
+    "1.7": {
+      "voice": "Daniel",
+      "text": "Junction between trunk road and non-trunk road",
+      "v": 2
+    },
+    "1.8": {
+      "voice": "Matilda",
+      "text": "Direction sign for non-trunk road",
+      "v": 2
+    },
+    "1.9": {
+      "voice": "George",
+      "text": "Direction sign for trunk road",
+      "v": 2
+    },
+    "1.10": {
+      "voice": "Alice",
+      "text": "Direction sign for non-trunk road",
+      "v": 2
+    },
+    "1.12": {
+      "voice": "Daniel",
+      "text": "Direction sign for non-trunk road",
+      "v": 2
+    },
+    "1.13": {
+      "voice": "Matilda",
+      "text": "Direction sign for non-trunk road",
+      "v": 2
+    },
+    "1.14": {
+      "voice": "George",
+      "text": "Route confirmatory sign",
+      "v": 2
+    },
+    "1.15": {
+      "voice": "Alice",
+      "text": "Route confirmatory sign",
+      "v": 2
+    },
+    "1.16": {
+      "voice": "Daniel",
+      "text": "Route confirmatory sign",
+      "v": 2
+    },
+    "1.17": {
+      "voice": "Matilda",
+      "text": "Route confirmatory sign",
+      "v": 2
+    },
+    "1.18": {
+      "voice": "George",
+      "text": "Route confirmatory sign",
+      "v": 2
+    },
+    "1.19": {
+      "voice": "Alice",
+      "text": "Route confirmatory sign",
+      "v": 2
+    },
+    "1.20": {
+      "voice": "Daniel",
+      "text": "Route confirmatory sign",
+      "v": 2
+    },
+    "1.21": {
+      "voice": "Matilda",
+      "text": "Miscellaneous directional sign",
+      "v": 2
+    },
+    "1.22": {
+      "voice": "George",
+      "text": "To airport",
+      "v": 2
+    },
+    "1.23": {
+      "voice": "Alice",
+      "text": "To hospital",
+      "v": 2
+    },
+    "1.25": {
+      "voice": "Daniel",
+      "text": "Free car park",
+      "v": 2
+    },
+    "1.26": {
+      "voice": "Matilda",
+      "text": "Toilets",
+      "v": 2
+    },
+    "1.27": {
+      "voice": "George",
+      "text": "Place identification sign",
+      "v": 2
+    },
+    "1.28": {
+      "voice": "Alice",
+      "text": "Parking place",
+      "v": 2
+    },
+    "1.29": {
+      "voice": "Daniel",
+      "text": "Parking ahead",
+      "v": 2
+    },
+    "1.30": {
+      "voice": "Matilda",
+      "text": "Pedestrian crossing",
+      "v": 2
+    },
+    "1.31": {
+      "voice": "George",
+      "text": "Hospital",
+      "v": 2
+    },
+    "1.32": {
+      "voice": "Alice",
+      "text": "One way traffic",
+      "v": 2
+    },
+    "1.33": {
+      "voice": "Daniel",
+      "text": "One way traffic",
+      "v": 2
+    },
+    "1.34": {
+      "voice": "Matilda",
+      "text": "No through road",
+      "v": 2
+    },
+    "1.35": {
+      "voice": "George",
+      "text": "Cyclists only",
+      "v": 2
+    },
+    "1.36": {
+      "voice": "Alice",
+      "text": "In",
+      "v": 2
+    },
+    "1.37": {
+      "voice": "Daniel",
+      "text": "Out",
+      "v": 2
+    },
+    "1.38": {
+      "voice": "Matilda",
+      "text": "No entry",
+      "v": 2
+    },
+    "1.39": {
+      "voice": "George",
+      "text": "No exit",
+      "v": 2
+    },
+    "1.40": {
+      "voice": "Alice",
+      "text": "Taxi",
+      "v": 2
+    },
+    "1.41": {
+      "voice": "Daniel",
+      "text": "Bus stop",
+      "v": 2
+    },
+    "1.42": {
+      "voice": "Matilda",
+      "text": "Priority over oncoming traffic",
+      "v": 2
+    },
+    "1.45": {
+      "voice": "George",
+      "text": "First aid station",
+      "v": 2
+    },
+    "1.46": {
+      "voice": "Alice",
+      "text": "Breakdown services",
+      "v": 2
+    },
+    "1.47": {
+      "voice": "Daniel",
+      "text": "Telephone",
+      "v": 2
+    },
+    "1.48": {
+      "voice": "Matilda",
+      "text": "Refuelling services",
+      "v": 2
+    },
+    "1.49": {
+      "voice": "George",
+      "text": "Hotel or motel",
+      "v": 2
+    },
+    "1.50": {
+      "voice": "Alice",
+      "text": "Restaurant",
+      "v": 2
+    },
+    "1.51": {
+      "voice": "Daniel",
+      "text": "Refreshments",
+      "v": 2
+    },
+    "1.52": {
+      "voice": "Matilda",
+      "text": "Picnic site",
+      "v": 2
+    },
+    "1.53": {
+      "voice": "George",
+      "text": "Public footpath",
+      "v": 2
+    },
+    "1.54": {
+      "voice": "Alice",
+      "text": "Camping site",
+      "v": 2
+    },
+    "1.55": {
+      "voice": "Daniel",
+      "text": "Caravan site",
+      "v": 2
+    },
+    "1.56": {
+      "voice": "Matilda",
+      "text": "Camping and caravan site",
+      "v": 2
+    },
+    "1.57": {
+      "voice": "George",
+      "text": "Youth hostel",
+      "v": 2
+    },
+    "1.58": {
+      "voice": "Alice",
+      "text": "Ferry",
+      "v": 2
+    },
+    "S.1": {
+      "voice": "Daniel",
+      "text": "Street names",
+      "v": 2
+    },
+    "S.2": {
+      "voice": "Matilda",
+      "text": "Lifesaver",
+      "v": 2
+    },
+    "S.3": {
+      "voice": "George",
+      "text": "Chevrons",
+      "v": 2
+    },
+    "W.34": {
+      "voice": "Alice",
+      "text": "Single track crossing",
+      "v": 2
+    },
+    "W.35": {
+      "voice": "Daniel",
+      "text": "Multiple track crossing",
+      "v": 2
+    },
+    "W.36": {
+      "voice": "Matilda",
+      "text": "Arrow marking for an extremely dangerous change of direction",
+      "v": 2
+    },
+    "W.37": {
+      "voice": "George",
+      "text": "Exit from main road",
+      "v": 2
+    },
+    "W.38": {
+      "voice": "Alice",
+      "text": "Hazard demarcation",
+      "v": 2
+    }
+  }
+}

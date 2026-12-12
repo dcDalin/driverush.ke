@@ -19,6 +19,8 @@ export type NotificationParams = {
   actor?: string;
   admin?: string;
   count?: number;
+  /** What `count` is out of: the catalog's live signs (`signs_progress`). */
+  total?: number;
   price?: number;
   /** A school's deal: the percentage of each pass DriveRush keeps. */
   percent?: number;
@@ -891,7 +893,7 @@ export const KINDS: readonly KindDef[] = [
     label: "Road signs",
     description:
       "When you have signs left to learn and a few quiet days on them.",
-    title: (p) => `You know ${p.count ?? "some"} of 83 signs`,
+    title: (p) => `You know ${p.count ?? "some"} of ${p.total ?? 145} signs`,
     body: () => "The examiner won't accept 'I think it means stop'.",
   },
   {

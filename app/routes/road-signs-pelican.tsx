@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router";
 
+import { ChartPreview } from "~/components/brand/chart-preview";
 import { Icon } from "~/components/brand/icon";
 import {
   ArrowLeftIcon,
@@ -66,6 +67,7 @@ export default function PelicanSigns() {
   const start = usePelicanStore((s) => s.start);
   const exit = usePelicanStore((s) => s.exit);
   const categories = usePelicanStore((s) => s.settings.categories);
+  const chart = usePelicanStore((s) => s.settings.chart);
   const setSettingsOpen = usePelicanStore((s) => s.setSettingsOpen);
 
   // The trainer is client-side: stash the board and load the chart. Start waits
@@ -92,7 +94,7 @@ export default function PelicanSigns() {
     start: gate.begin,
     exit,
   });
-  const practiceCount = getPracticeRegions(board, categories).length;
+  const practiceCount = getPracticeRegions(board, { categories, chart }).length;
 
   return (
     <main className="min-h-screen text-ink">
@@ -123,14 +125,13 @@ export default function PelicanSigns() {
         />
 
         {!ready ? (
-          <div className="relative aspect-video w-full overflow-hidden rounded-3xl border border-line bg-white shadow-[0_3px_0_0_var(--color-paper-lip)]">
+          <div className="relative overflow-hidden rounded-3xl border border-line bg-white shadow-[0_3px_0_0_var(--color-paper-lip)]">
             {/* In the server's HTML, so the download starts straight away. */}
-            <img
-              src={board.imageSrc}
-              alt=""
-              width={1920}
-              height={1080}
-              className="block size-full object-contain opacity-30"
+            <ChartPreview
+              imageSrc={board.imageSrc}
+              imageWidth={board.imageWidth}
+              imageHeight={board.imageHeight}
+              imageClassName="opacity-30"
             />
             <div className="absolute inset-0 flex items-center justify-center">
               <LoadingPanel label="Loading the chart" size="lg" />
@@ -139,7 +140,7 @@ export default function PelicanSigns() {
         ) : practiceCount === 0 ? (
           <div className="flex flex-col items-center gap-4 rounded-3xl border border-line bg-surface px-6 py-12 text-center shadow-[0_3px_0_0_var(--color-paper-lip)]">
             <span className="text-[15px] font-semibold text-ink-2">
-              No signs match your category filter
+              No signs match your filters
             </span>
             <Button
               variant="ink"
@@ -158,7 +159,7 @@ export default function PelicanSigns() {
 
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
           <span className="text-[14px] font-semibold text-ink-3">
-            Same signs, in 3D
+            The chart's signs, in 3D
           </span>
           <Button variant="paper" size="sm" className="rounded-full" asChild>
             <Link to="/road-signs/3d">
@@ -174,7 +175,7 @@ export default function PelicanSigns() {
           steps={[
             {
               title: "Pick what to practise",
-              body: `Practise all ${SIGN_COUNT} signs, or open the settings and choose one class at a time, such as warning or prohibitory signs. You can keep them in chart order or shuffle them for each run.`,
+              body: `Practise all ${SIGN_COUNT} signs, or open the settings and choose one chart, or one class at a time, such as warning or information signs. You can keep them in chart order or shuffle them for each run.`,
             },
             {
               title: "We zoom into one sign",
@@ -196,7 +197,7 @@ export default function PelicanSigns() {
           why={{
             title: "Why learn the signs on a chart",
             body: [
-              "Seeing the signs laid out together shows you the system behind them. Triangles warn you, red rings forbid, blue circles give orders, and the two priority signs have shapes all of their own. Once you see the pattern, a sign you've never studied still tells you what kind of message it carries.",
+              "Seeing the signs laid out together shows you the system behind them. Triangles warn you, red rings forbid, blue circles give orders, rectangles inform, and the two priority signs have shapes all of their own. Once you see the pattern, a sign you've never studied still tells you what kind of message it carries.",
               "A chart also gives your memory a map. You remember where a sign sat and what was next to it, which helps when two signs look alike. Naming each one before you see the answer is harder than reading a list, and that effort is what makes it stick.",
             ],
           }}
@@ -205,7 +206,7 @@ export default function PelicanSigns() {
             "Learn one class at a time, then switch to shuffle so the order can't give the answer away.",
             "Be strict when you mark yourself. If you hesitated or only got half the name, tap Missed it.",
             "When a sign keeps beating you, open its page from the list below. Each one explains the signs it's often confused with.",
-            "Once the chart feels easy, try the same signs in 3D, where you see them from an angle like on the road.",
+            "Once the chart feels easy, try its signs in 3D, where you see them from an angle like on the road.",
           ]}
         />
       </div>

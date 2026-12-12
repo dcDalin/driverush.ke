@@ -414,7 +414,7 @@ export function followUpWords(input: {
               },
               {
                 title: "Run through the road signs",
-                body: "Two quick rounds a day keeps all 83 fresh.",
+                body: "Two quick rounds a day keeps all 145 fresh.",
               },
             ],
         // A week out with no pass: every level and the mock test for it.

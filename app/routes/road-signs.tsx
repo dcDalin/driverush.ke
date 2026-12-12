@@ -17,9 +17,11 @@ import {
   type SignTone,
 } from "~/data/road-signs-reference";
 import { signUpHref } from "~/lib/auth/hrefs";
+import { ROAD_SIGNS_IMAGE_SIZE } from "~/lib/image-focus";
 import { ogCardAlt, ogCardPath } from "~/lib/og-cards";
 import { masteredCount } from "~/lib/pelican-progress";
 import {
+  CHART_SRC,
   isSignConfirmed,
   SIGN_PAGES,
   signHeading,
@@ -37,7 +39,7 @@ import type { Route } from "./+types/road-signs";
 const PATH = "/road-signs";
 /** Classes the trainers don't drill, so the text reference is all there is. */
 const REFERENCE_ONLY = SIGN_CATEGORIES.filter((c) =>
-  ["information", "signals", "markings"].includes(c.slug),
+  ["signals", "markings"].includes(c.slug),
 );
 
 export function meta(_: Route.MetaArgs) {
@@ -326,10 +328,10 @@ export default function RoadSigns() {
               <figure className="m-0 p-3 sm:p-5">
                 <div className="overflow-hidden rounded-2xl border border-line bg-white p-2 sm:p-4">
                   <img
-                    src="/assets/road-signs/road-signs.v2.svg"
+                    src={CHART_SRC}
                     alt="Kenyan road signs chart: warning, regulatory, mandatory, information, traffic-light and road-marking signs used on Kenya's roads and in the NTSA test"
-                    width={1920}
-                    height={1080}
+                    width={ROAD_SIGNS_IMAGE_SIZE.width}
+                    height={ROAD_SIGNS_IMAGE_SIZE.height}
                     loading="lazy"
                     className="mx-auto block w-full"
                   />
@@ -345,12 +347,12 @@ export default function RoadSigns() {
         <GuideFold
           id="more"
           title="Also on the road"
-          hint="Information signs, signals and road markings."
+          hint="Traffic signals and road markings."
         >
           <section className="grid gap-5 pt-4">
             <p className="m-0 text-[16px] leading-relaxed text-ink-3">
-              Information signs, signals and road markings you&apos;ll meet out
-              there. The trainers don&apos;t drill these yet.
+              Traffic signals and road markings you&apos;ll meet out there. The
+              trainers don&apos;t drill these yet.
             </p>
             <div className="grid gap-3">
               {REFERENCE_ONLY.map((cat) => (

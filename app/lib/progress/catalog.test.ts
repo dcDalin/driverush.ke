@@ -101,10 +101,10 @@ describe("the course catalog", { timeout: 30_000 }, () => {
   });
 
   it("knows every road sign by its code, in at least one trainer", () => {
-    expect(committed.signs.length).toBe(83);
+    expect(committed.signs.length).toBe(145);
     for (const sign of committed.signs)
       expect(sign.pelican ?? sign.signs3d).toBeTruthy();
-    expect(new Set(committed.signs.map((s) => s.code)).size).toBe(83);
+    expect(new Set(committed.signs.map((s) => s.code)).size).toBe(145);
   });
 });
 

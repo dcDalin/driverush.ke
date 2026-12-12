@@ -14,7 +14,12 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { regionSpriteStyle, SIGN_CATEGORIES } from "~/lib/image-focus";
 import { isDue, MASTERED_BOX, type SignProgress } from "~/lib/pelican-progress";
-import { CHART_SRC, SIGN_PAGES, signPagePath } from "~/lib/road-sign-pages";
+import {
+  CHART_SRC,
+  hasSign3D,
+  SIGN_PAGES,
+  signPagePath,
+} from "~/lib/road-sign-pages";
 import { signClassPage } from "~/lib/sign-class-pages";
 import { trainerHref } from "~/lib/trainer-rounds";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
@@ -111,22 +116,25 @@ export function SignClassList() {
                   On the chart
                 </Link>
               </Button>
-              <Button
-                variant="paper"
-                size="sm"
-                className="rounded-full"
-                asChild
-              >
-                <Link
-                  prefetch={linkPrefetch()}
-                  to={trainerHref("/road-signs/3d", {
-                    category: category.id,
-                    go: true,
-                  })}
+              {/* The information signs have no 3D models yet. */}
+              {signs.some((sign) => hasSign3D(sign)) && (
+                <Button
+                  variant="paper"
+                  size="sm"
+                  className="rounded-full"
+                  asChild
                 >
-                  In 3D
-                </Link>
-              </Button>
+                  <Link
+                    prefetch={linkPrefetch()}
+                    to={trainerHref("/road-signs/3d", {
+                      category: category.id,
+                      go: true,
+                    })}
+                  >
+                    In 3D
+                  </Link>
+                </Button>
+              )}
               {signClassPage(category.id) && (
                 <Link
                   prefetch={linkPrefetch()}

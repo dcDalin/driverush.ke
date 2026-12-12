@@ -23,6 +23,7 @@ import { type FocusRegion, regionSpriteStyle } from "~/lib/image-focus";
 import { ease } from "~/lib/motion";
 import type { SignCounts } from "~/lib/pelican-progress";
 import { liveStreak, readPracticeStreak } from "~/lib/practice-streak";
+import { hasSign3D } from "~/lib/road-sign-pages";
 import type { SharePayload } from "~/lib/share";
 import { signCrop } from "~/lib/sign-crops";
 import {
@@ -147,7 +148,10 @@ export function TrainerResultCard({
     trainer === "pelican"
       ? { path: "/road-signs/3d", label: "in 3D" }
       : { path: "/road-signs/pelican", label: "on the chart" };
-  const missedCodes = missed.flatMap((s) => (s.code ? [s.code] : []));
+  // Only signs the other trainer has: the information signs have no 3D model.
+  const missedCodes = missed.flatMap((s) =>
+    s.code && (trainer !== "pelican" || hasSign3D(s)) ? [s.code] : [],
+  );
   const headline = !selfGraded
     ? `That's all ${signsTotal} signs.`
     : allKnown
@@ -314,7 +318,7 @@ export function TrainerResultCard({
                 onClick={crossLink ? undefined : onExit}
               >
                 {crossLink?.label ??
-                  `Try ${missed.length > 0 ? "them" : "signs"} ${other.label}`}
+                  `Try ${missedCodes.length > 0 ? "them" : "signs"} ${other.label}`}
               </Link>
             </Button>
             <div className="flex gap-2 [&>*]:flex-1">

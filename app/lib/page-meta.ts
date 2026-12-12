@@ -6,7 +6,7 @@
  * Two labels go on every Google Analytics page view:
  *
  *  - `content_group`: a handful of buckets ("Sign page", "Board game") that
- *    GA4 reports on out of the box. 83 sign pages read as one line.
+ *    GA4 reports on out of the box. 145 sign pages read as one line.
  *  - `page_template`: the route's pattern (`/road-signs/:slug`), so a report
  *    can be split by template without regex over raw paths.
  *

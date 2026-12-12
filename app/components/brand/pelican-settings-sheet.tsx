@@ -30,6 +30,7 @@ import {
   type SignCategoryId,
 } from "~/lib/image-focus";
 import { masteredCount } from "~/lib/pelican-progress";
+import { ALL_CHARTS } from "~/lib/pelican-settings";
 import { usePelicanStore } from "~/lib/pelican-store";
 
 /** The trainer's right-side settings sheet — entirely driven by the Zustand store. */
@@ -43,7 +44,16 @@ export function PelicanSettingsSheet() {
   const resetSettings = usePelicanStore((s) => s.resetSettings);
   const resetProgress = usePelicanStore((s) => s.resetProgress);
 
-  const regions = React.useMemo(() => board?.regions ?? [], [board]);
+  const allRegions = React.useMemo(() => board?.regions ?? [], [board]);
+  const charts = board?.charts ?? [];
+  // The class chips count, and play, only the chosen chart's signs.
+  const regions = React.useMemo(
+    () =>
+      settings.chart === ALL_CHARTS
+        ? allRegions
+        : allRegions.filter((r) => r.chart === settings.chart),
+    [allRegions, settings.chart],
+  );
   const shuffled = settings.order === "shuffle";
 
   const countByCat = React.useMemo(() => {
@@ -54,9 +64,8 @@ export function PelicanSettingsSheet() {
 
   const visibleCats: SignCategory[] = React.useMemo(
     () =>
-      SIGN_CATEGORIES.filter(
-        (c) => c.id !== "other" || (countByCat.get("other") ?? 0) > 0,
-      ),
+      // Only classes the chosen chart has: chart 2 is warning and information.
+      SIGN_CATEGORIES.filter((c) => (countByCat.get(c.id) ?? 0) > 0),
     [countByCat],
   );
   const universeIds = React.useMemo(
@@ -82,7 +91,7 @@ export function PelicanSettingsSheet() {
     : regions.filter((r) => settings.categories.includes(r.category)).length;
   const mastered = masteredCount(
     progress,
-    regions.map((r) => r.id),
+    allRegions.map((r) => r.id),
   );
 
   return (
@@ -96,7 +105,7 @@ export function PelicanSettingsSheet() {
           {/* ---- What to practise ---- */}
           <SettingSection
             title="What to practise"
-            description={`${practiceCount} of ${regions.length} sign${regions.length === 1 ? "" : "s"}`}
+            description={`${practiceCount} of ${allRegions.length} sign${allRegions.length === 1 ? "" : "s"}`}
             icon={TrafficLightIcon}
             action={
               <ChipToggle
@@ -107,6 +116,34 @@ export function PelicanSettingsSheet() {
               </ChipToggle>
             }
           >
+            {charts.length > 1 ? (
+              <div
+                role="group"
+                aria-label="Chart"
+                className="mb-3 flex flex-wrap gap-1.5"
+              >
+                {[
+                  {
+                    id: ALL_CHARTS,
+                    label: "Both charts",
+                    n: allRegions.length,
+                  },
+                  ...charts.map((c, i) => ({
+                    id: c.id,
+                    label: `Chart ${i + 1}: ${c.label}`,
+                    n: allRegions.filter((r) => r.chart === c.id).length,
+                  })),
+                ].map((c) => (
+                  <ChipToggle
+                    key={c.id}
+                    active={settings.chart === c.id}
+                    onToggle={() => setSetting({ chart: c.id })}
+                  >
+                    {`${c.label} · ${c.n}`}
+                  </ChipToggle>
+                ))}
+              </div>
+            ) : null}
             {regions.length === 0 ? (
               <p className="font-sans text-[10.5px] font-medium tracking-wider text-ink-3 uppercase">
                 No signs on the board yet

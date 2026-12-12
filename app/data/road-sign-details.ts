@@ -173,4 +173,111 @@ export const SIGN_DETAILS: Record<string, string> = {
     "An additional panel never stands alone. This one narrows down the main sign above it, for example to certain times or vehicles.",
   "A.1b":
     "An additional panel never stands alone. This one tells you how long the stretch covered by the main sign above it is.",
+  // The second chart (information signs, and W.34 to W.38), added 2026-12-12.
+  "1.1":
+    "Shows a side road coming up, where it leads and how far away it is, here Taveta in 1 km. The green background means the road it names is a trunk road.",
+  "1.2":
+    "A large sign before a junction showing where each road goes, with the road numbers. Green marks trunk roads, such as the A 104 to Eldoret.",
+  "1.3":
+    "Draws the crossroads ahead with the town and road number each way, so you know your turn before you get there.",
+  "1.4":
+    "Draws the roundabout ahead with each exit and where it leads, so you know which exit to take before you arrive.",
+  "1.5":
+    "A grade separated junction is one where roads cross at different levels, on a bridge or flyover, joined by slip roads. This sign stands on the slip road and shows the junction at its end.",
+  "1.6":
+    "The same kind of sign as the green ones, on a white background because the roads it shows are not trunk roads.",
+  "1.7":
+    "Shows a junction where a trunk road meets a smaller road. The trunk road's numbers sit on green patches; the minor road's are plain.",
+  "1.8":
+    "Stands at the junction and points down a minor road, giving its destination and number, here Kongoni on the D 323.",
+  "1.9":
+    "A green, arrow-shaped sign at the junction pointing along a trunk road, with its destinations and road numbers.",
+  "1.10":
+    "Points the way to a place along the road shown, here Malindi on the B8. Read the road number as well as the town, since two roads can lead to one place.",
+  "1.12":
+    "A white sign naming a place and the minor road that leads to it, here Ainabkoi on the C 56.",
+  "1.13":
+    "The same sign shaped like an arrow, pointing the way at the junction, here to Ainabkoi on the C 56.",
+  "1.14":
+    "Stands after a junction to confirm where this road leads and how far, with arrows for the roads that branch off.",
+  "1.15":
+    "A green sign after a junction listing the towns ahead on this trunk road, here the A3, with the distance to each.",
+  "1.16":
+    "A small green plate with just the trunk road's number, here A3, to reassure you that you are on it.",
+  "1.17":
+    "A small green plate with a route letter, used along trunk roads to confirm the route you are following.",
+  "1.18":
+    "A white sign after a junction on a minor road, here the C 33, listing the places ahead and how far each one is.",
+  "1.19":
+    "A small white plate with a minor road's number, here C60, confirming which road you are on.",
+  "1.20":
+    "A small white plate with a route letter, used along minor roads to confirm the route you are following.",
+  "1.21":
+    "A plate with a short town code and a distance, such as ELD 50 for Eldoret, 50 km away.",
+  "1.22":
+    "Points the way to an airport, with an aircraft so you can recognise it at a glance.",
+  "1.23":
+    "Points the way to a hospital and names it. The hospital sign itself, a white H on blue, marks the hospital.",
+  "1.25": "Points the way to a car park where you do not pay to park.",
+  "1.26":
+    "Shows the way to public toilets, often at stages, markets and fuel stations.",
+  "1.27":
+    "Names the town or place you have reached, here Mombasa. Speed limits usually drop in built-up areas.",
+  "1.28": "A white P on a blue square marks a place where parking is allowed.",
+  "1.29":
+    "Tells you there is a parking place ahead and how far away, here 500 m.",
+  "1.30":
+    "A blue square sign that marks the crossing itself. The red triangle warning sign is the one that tells you a crossing is coming up.",
+  "1.31":
+    "Marks a hospital. Ambulances often enter and leave here, sometimes in a hurry.",
+  "1.32":
+    "A blue plate with a white arrow along a one way street, showing the only direction you may drive.",
+  "1.33":
+    "The same plate with the words ONE WAY, often at the junction where a one way street starts.",
+  "1.34":
+    "The road ends without joining another road for vehicles. It is a dead end.",
+  "1.35": "Marks a road or track set aside for people on bicycles.",
+  "1.36": "Marks the entrance to a car park, fuel station or compound.",
+  "1.37": "Marks the exit from a car park, fuel station or compound.",
+  "1.38":
+    "A plate at a car park or compound gate that is only a way out. It is not the round red No entry sign that closes a road.",
+  "1.39":
+    "Marks a gate or opening that is not a way out, so you need to leave by another one.",
+  "1.40": "Marks a taxi rank, where taxis wait for passengers.",
+  "1.41": "Marks a place where buses stop to let passengers on and off.",
+  "1.42":
+    "Stands at a narrow road or bridge where only one direction can pass at a time. The white arrow is your direction, which goes first.",
+  "1.45": "Marks a place where first aid is given.",
+  "1.46":
+    "Marks a place that offers breakdown help, such as towing or roadside repairs.",
+  "1.47": "Marks a public telephone.",
+  "1.48": "Marks a fuel station.",
+  "1.49": "Marks a hotel or motel, somewhere to stay the night.",
+  "1.50": "Marks a place that serves meals.",
+  "1.51": "Marks a place that serves drinks and light refreshments.",
+  "1.52": "Marks a picnic site where you can stop, rest and eat.",
+  "1.53": "Marks a public footpath for people on foot.",
+  "1.54": "Marks a place where you can camp in a tent.",
+  "1.55":
+    "Marks a site for caravans, homes on wheels that are towed behind a vehicle.",
+  "1.56": "Marks a site that takes both tents and caravans.",
+  "1.57": "Marks a youth hostel, a simple and cheap place to stay.",
+  "1.58":
+    "Marks the way to a ferry, where vehicles cross the water by boat, such as at Likoni in Mombasa.",
+  "S.1":
+    "Plates naming the street you are on or turning into, such as Moi Avenue.",
+  "S.2":
+    "A red reflective triangle set on the road behind a broken-down vehicle, to warn the traffic coming up behind it.",
+  "S.3":
+    "Red and yellow diagonal stripes, seen on the back of lorries and on barriers, so they show up clearly by day and at night.",
+  "W.34":
+    "A white cross with a red border, standing right at a level crossing with one railway line.",
+  "W.35":
+    "The double cross marks a level crossing with more than one railway line.",
+  "W.36":
+    "A board of yellow and black chevrons on the outside of a very sharp bend, pointing the way the road turns.",
+  "W.37":
+    "A chevron marker at the point where an exit or slip road leaves the main road.",
+  "W.38":
+    "Yellow and black diagonal stripes on a post or barrier, marking an obstruction at the roadside or between lanes.",
 };

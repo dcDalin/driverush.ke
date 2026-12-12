@@ -465,7 +465,7 @@ export function welcomeLearnerEmail({
     },
     {
       title: "Learn the road signs",
-      body: "A few quick rounds a day on the Pelican chart and you will know all 83.",
+      body: "A few quick rounds a day on the Pelican chart and you will know all 145.",
     },
     {
       title: "Read the theory",

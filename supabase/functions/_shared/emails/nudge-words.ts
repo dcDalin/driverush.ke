@@ -641,20 +641,22 @@ function words(
 
     case "signs_progress": {
       const count = n(p.count, 0);
+      // The picker sends the live total (145 since 2026-12-12).
+      const total = n(p.total, 145);
       return pick(p, [
         {
-          subject: lead(name, `you know ${count} of 83 signs`),
+          subject: lead(name, `you know ${count} of ${total} signs`),
           kicker: "Road signs",
-          heading: `${count} of 83. The examiner wants all of them.`,
+          heading: `${count} of ${total}. The examiner wants all of them.`,
           lines: [
             "The examiner won't accept 'I think it means stop'. Ten minutes of signs and you're further along.",
           ],
           button: "10 minutes of signs",
         },
         {
-          subject: `${83 - count} road signs to go`,
+          subject: `${total - count} road signs to go`,
           kicker: "Road signs",
-          heading: `${83 - count} signs you can't read yet.`,
+          heading: `${total - count} signs you can't read yet.`,
           lines: [
             "You haven't touched the signs in days. They didn't learn themselves while you were away.",
           ],

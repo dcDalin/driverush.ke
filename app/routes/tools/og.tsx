@@ -607,8 +607,20 @@ function Signs3D() {
   );
 }
 
+/** The two charts as drawn, one to a printed page (the trainers use them merged). */
+const PRINT_CHARTS = [
+  {
+    src: "/assets/road-signs/road-signs.v2.svg",
+    title: "Warning and regulatory signs",
+  },
+  {
+    src: "/assets/road-signs/road-signs-2.v1.svg",
+    title: "Information signs",
+  },
+];
+
 /**
- * The road signs chart as a page to print. The chart is our own artwork; the
+ * The road signs chart as pages to print. The chart is our own artwork; the
  * Pelican Signs logo is used with their permission, credited the agreed way
  * (`lib/sign-credits.ts`), never as a partner and never as the chart's author.
  */
@@ -616,33 +628,45 @@ function PrintableChart() {
   return (
     <div className="bg-white p-0 font-sans text-[#0e1014]">
       <style>{`@page { size: A4 landscape; margin: 8mm; } html, body { background: #fff; }`}</style>
-      <div className="flex items-end justify-between gap-6 border-b-2 border-[#0e1014] pb-2">
-        <div>
-          <h1 className="m-0 font-display text-[22px] leading-none font-extrabold tracking-tight uppercase">
-            Kenya road signs chart
-          </h1>
-          <p className="m-0 mt-1 text-[11px]">
-            {SIGN_COUNT} signs with their meanings at driverush.ke/road-signs
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-[9px] tracking-widest uppercase">
-          Featuring
+      {PRINT_CHARTS.map((chart, i) => (
+        <section
+          key={chart.src}
+          className="flex h-[190mm] break-inside-avoid flex-col"
+          style={i > 0 ? { breakBefore: "page" } : undefined}
+        >
+          <div className="flex items-end justify-between gap-6 border-b-2 border-[#0e1014] pb-2">
+            <div>
+              <h1 className="m-0 font-display text-[22px] leading-none font-extrabold tracking-tight uppercase">
+                Kenya road signs chart
+                <span className="ml-2 text-[14px] font-bold">
+                  {i + 1} of {PRINT_CHARTS.length}: {chart.title}
+                </span>
+              </h1>
+              <p className="m-0 mt-1 text-[11px]">
+                {SIGN_COUNT} signs with their meanings at
+                driverush.ke/road-signs
+              </p>
+            </div>
+            <div className="flex items-center gap-2 text-[9px] tracking-widest uppercase">
+              Featuring
+              <img
+                src={SIGN_BRAND.logo}
+                alt={SIGN_BRAND.name}
+                className="h-7 w-auto border border-[#0e1014]"
+              />
+            </div>
+          </div>
           <img
-            src={SIGN_BRAND.logo}
-            alt={SIGN_BRAND.name}
-            className="h-7 w-auto border border-[#0e1014]"
+            src={chart.src}
+            alt={`Kenya road signs chart, ${chart.title.toLowerCase()}`}
+            className="mx-auto mt-2 block min-h-0 w-auto max-w-full flex-1 object-contain"
           />
-        </div>
-      </div>
-      <img
-        src="/assets/road-signs/road-signs.v2.svg"
-        alt="Kenya road signs chart"
-        className="mt-2 block h-auto w-full"
-      />
-      <p className="m-0 mt-1 text-[8px] text-[#5b6068]">
-        Free from DriveRush (driverush.ke). Not affiliated with the NTSA.
-        Practise the signs free at driverush.ke/road-signs.
-      </p>
+          <p className="m-0 mt-1 text-[8px] text-[#5b6068]">
+            Free from DriveRush (driverush.ke). Not affiliated with the NTSA.
+            Practise the signs free at driverush.ke/road-signs.
+          </p>
+        </section>
+      ))}
     </div>
   );
 }
@@ -664,7 +688,7 @@ export default function OgStudio() {
   const [params] = useSearchParams();
   const requested = params.get("card") as keyof typeof RENDERERS | null;
 
-  // The printable chart: one A4 page, landscape, for
+  // The printable chart: two A4 pages, landscape, for
   // `scripts/build-sign-images.mjs` to print to `public/downloads/`.
   if (params.get("print") === "chart") return <PrintableChart />;
   // Every board question, on A4 pages, for `scripts/build-board-pdf.mjs`.

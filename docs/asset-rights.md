@@ -13,7 +13,8 @@ to date when an asset or an agreement changes. No personal contact details here.
 
 ## Chart and 3D models
 
-- **Made by:** the DriveRush team, in-house. Files: `public/assets/road-signs/road-signs.v2.svg`, `public/assets/road-signs/models/`.
+- **Made by:** the DriveRush team, in-house. Files: `public/assets/road-signs/road-signs.v2.svg` (chart 1: warning, regulatory), `public/assets/road-signs/road-signs-2.v1.svg` (chart 2: information signs and W.34 to W.38, added 2026-12-12), `public/assets/road-signs/models/`. `road-signs.v3.svg` is the two side by side, built from them by `npm run build:signs-chart`.
+- **Chart 2 fix:** sign 1.37 (Out) was drawn without its blue panel, so its white OUT was invisible; the committed file adds the panel, copied from 1.36 (In).
 - **Contractors:** _to fill in: anyone paid to draw or model these, and where the assignment of rights is kept_
 - Do not credit Pelican Signs as the author of this artwork.
 - **Missing:** the 3D model for M.5 (Pass to the left). `M_5.glb` was an exact copy of the M.7 bicycle, so it was deleted and M.5 is out of the 3D trainer until it's re-exported. Add it back in `app/data/road-signs-3d.json` or `/tools/sign-3d`. The chart trainer still has M.5.
@@ -107,9 +108,9 @@ The theory scenes are real 3D (`app/components/lesson/world3d/`), built by `npm 
 
 ## Voice clips
 
-- **Made with:** ElevenLabs, on a paid plan. The clips in `public/assets/road-signs/sounds/` carry ElevenLabs content tags.
+- **Made with:** ElevenLabs, on a paid plan, by `npm run signs:voices` (`scripts/build-sign-voices.ts`, owner 2026-12-12: each clip says the sign's name, in a few voices taken in turn). The voices and which one says each sign are in `app/data/road-sign-voices.json`. The key is `ELEVENLABS_API_KEY` in `.env.local` only.
 - **Receipt:** _to fill in: where the proof of the paid plan is kept_
-- **File names:** some clip names don't match their sign's code, because the chart's codes are one off from the source list. M.7 plays `M.6.mp3`, M.8 plays `M.7.mp3`, M.9 plays `M.8.mp3`, and P.16 and P.17 play each other's. `audioSrc` in the data files is the source of truth. `P.38.mp3` is unused.
+- **File names:** `<code>.mp3`, one per sign; `audioSrc` carries the clip's version (`?v=`) so a remade clip reaches phones. The first set (2026-11) was named one off from the chart's codes for M.7 to M.9 and P.16/P.17; the remade set ends that.
 
 ## Promo video music
 
@@ -129,5 +130,5 @@ The theory scenes are real 3D (`app/components/lesson/world3d/`), built by `npm 
 1. Remove `SignCredit` and the footer line that says the name and logo are used with permission.
 2. Rename the trainer in the copy, and move `/road-signs/pelican` to a new URL with a 301.
 3. Remove the logo from the 3D models: it's one material per model (`lambert8_Pelican_Logo*`), on 78 of 84 models, about 4% of the geometry.
-4. Remove the Hi-Way Signs banner and Pelican logo from the chart: 31 elements around x 826-1077, y 463-673. No sign overlaps them.
+4. Remove the Hi-Way Signs banner and Pelican logo from both charts: on chart 1, 31 elements around x 826-1077, y 463-673; on chart 2, the banner and logo around x 439-777, y 512-855 (two embedded pictures among them). No sign overlaps them. Then `npm run build:signs-chart`.
 5. Remove "Pelican" from the SEO keywords in `app/lib/site.ts`, the social cards and the blog posts, then regenerate the cards with `npm run build:og`.

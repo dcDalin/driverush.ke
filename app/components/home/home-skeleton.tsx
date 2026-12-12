@@ -108,7 +108,7 @@ export function HomeSkeleton() {
             <span className={TILE.body}>
               <span className={TILE.title}>{COURSE_WORDS[course].title}</span>
               <span className={TILE.line}>{COURSE_WORDS[course].line}</span>
-              {/* How far: the bar and "12 of 83 signs known" (12.5px). */}
+              {/* How far: the bar and "12 of 145 signs known" (12.5px). */}
               <span className="mt-0.5 grid gap-1">
                 <Skeleton className={cn("h-1.5 w-full rounded-full", BONE)} />
                 <span className="flex h-[18.75px] items-center">

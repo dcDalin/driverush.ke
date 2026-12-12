@@ -37,8 +37,8 @@ export function nudgeLines(offer: {
 }): string[] {
   return [
     isChristmasOffer(offer.offer_ends_at)
-      ? "Unwrap every level, all theory, 83 signs."
-      : "Every board level, all theory, 83 road signs.",
+      ? "Unwrap every level, all theory, 145 signs."
+      : "Every board level, all theory, 145 road signs.",
     // A chapati is about KES 20 to 30 at a kibanda. Always three lines:
     // the banner's CSS takes turns in thirds.
     offer.price_kes <= 20

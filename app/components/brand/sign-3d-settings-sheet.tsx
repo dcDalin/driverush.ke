@@ -55,9 +55,8 @@ export function Sign3DSettingsSheet() {
 
   const visibleCats: SignCategory[] = React.useMemo(
     () =>
-      SIGN_CATEGORIES.filter(
-        (c) => c.id !== "other" || (countByCat.get("other") ?? 0) > 0,
-      ),
+      // Only classes with models: the information signs have none in 3D.
+      SIGN_CATEGORIES.filter((c) => (countByCat.get(c.id) ?? 0) > 0),
     [countByCat],
   );
   const universeIds = React.useMemo(

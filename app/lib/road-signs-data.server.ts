@@ -11,6 +11,7 @@ import path from "node:path";
 import {
   DEFAULT_IMAGE_FOCUS_SETTINGS,
   type ImageFocusData,
+  ROAD_SIGNS_IMAGE_SIZE,
   ROAD_SIGNS_IMAGE_SRC,
 } from "./image-focus";
 
@@ -33,8 +34,8 @@ export function isDevWriteEnabled(): boolean {
 export function emptyBoard(): ImageFocusData {
   return {
     imageSrc: ROAD_SIGNS_IMAGE_SRC,
-    imageWidth: 1920,
-    imageHeight: 1080,
+    imageWidth: ROAD_SIGNS_IMAGE_SIZE.width,
+    imageHeight: ROAD_SIGNS_IMAGE_SIZE.height,
     settings: { ...DEFAULT_IMAGE_FOCUS_SETTINGS },
     regions: [],
   };

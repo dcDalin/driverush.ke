@@ -3,6 +3,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { useShallow } from "zustand/react/shallow";
 
+import { ChartPreview } from "~/components/brand/chart-preview";
 import { Icon } from "~/components/brand/icon";
 import {
   CheckIcon,
@@ -169,8 +170,12 @@ export function ImageFocusPlayer({
   React.useEffect(() => () => usePelicanStore.getState().pause(), []);
 
   const practiced = React.useMemo(
-    () => getPracticeRegions(s.board, s.settings.categories),
-    [s.board, s.settings.categories],
+    () =>
+      getPracticeRegions(s.board, {
+        categories: s.settings.categories,
+        chart: s.settings.chart,
+      }),
+    [s.board, s.settings.categories, s.settings.chart],
   );
   const total = practiced.length;
   const poolIds = React.useMemo(() => practiced.map((r) => r.id), [practiced]);
@@ -213,14 +218,12 @@ export function ImageFocusPlayer({
   if (!s.overlayOpen) {
     return (
       <div className={className}>
-        <ImageFocusStage
+        <ChartPreview
           imageSrc={s.board.imageSrc}
-          region={null}
-          focused={false}
-          blurIntensity={settings.blurIntensity}
-          dimIntensity={settings.dimIntensity}
-          animationDuration={s.board.settings.animationDuration}
-          className="bg-white"
+          imageWidth={s.board.imageWidth}
+          imageHeight={s.board.imageHeight}
+          chart={s.board.charts?.find((c) => c.id === settings.chart)}
+          className="rounded-lg border border-line"
         />
         {gate?.limited ? (
           <SignsLimitCard

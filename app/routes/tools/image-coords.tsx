@@ -44,6 +44,7 @@ import {
   type ImageFocusData,
   type ImageFocusSettings,
   moveRegionToIndex,
+  ROAD_SIGNS_IMAGE_SIZE,
   ROAD_SIGNS_IMAGE_SRC,
   SIGN_CATEGORIES,
   type SignCategoryId,
@@ -97,8 +98,8 @@ export async function action({ request }: Route.ActionArgs) {
 function makeDefaultData(): ImageFocusData {
   return {
     imageSrc: ROAD_SIGNS_IMAGE_SRC,
-    imageWidth: 1920,
-    imageHeight: 1080,
+    imageWidth: ROAD_SIGNS_IMAGE_SIZE.width,
+    imageHeight: ROAD_SIGNS_IMAGE_SIZE.height,
     settings: { ...DEFAULT_IMAGE_FOCUS_SETTINGS },
     regions: [],
   };

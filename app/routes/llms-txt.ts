@@ -5,7 +5,7 @@
  * A resource route, like `sitemap-xml.ts`, built from the same data so it
  * never lists a page the sitemap leaves out (unconfirmed sign pages stay out).
  * Keep the facts here to what the pages themselves say: the same copy rules
- * apply (83 signs, free with a free account, NTSA's own fees, no ranking of schools).
+ * apply (145 signs, free with a free account, NTSA's own fees, no ranking of schools).
  */
 import { getAllPosts } from "~/lib/blog";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";

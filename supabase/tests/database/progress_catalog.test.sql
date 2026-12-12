@@ -33,7 +33,7 @@ create temp table cat as
 
 select is((select count(*)::int from public.catalog_levels where course_id = 'board' and retired_at is null), 57,
   'db:reset loads the 57 levels of the board course (56 and the mock test; the levels lessons took the place of stay, retired)');
-select is((select count(*)::int from public.catalog_signs), 83, 'and the 83 road signs by code');
+select is((select count(*)::int from public.catalog_signs), 145, 'and the 145 road signs by code');
 select is((select count(*)::int from public.catalog_level_aliases where alias = 'four-lane'), 2,
   'an old level split in two is an alias of both');
 

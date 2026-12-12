@@ -236,6 +236,9 @@ declare
   v_week date := private.points_week(p_now);
   v_sunday boolean := extract(isodow from private.nairobi_day(p_now)) = 7;
   v_nudges text[] := private.nudge_kinds();
+  -- The Pelican set's live signs (145 since 2026-12-12), from the catalog.
+  v_signs integer := (select count(*)::integer from public.catalog_signs as cs
+                       where cs.retired_at is null and cs.pelican_id is not null);
   -- Anything that counts as "told today": the follow-ups, the nudges and
   -- the pass notices.
   v_gate text[] := private.nudge_kinds() || private.follow_up_kinds()
@@ -730,11 +733,12 @@ begin
     -- They trained signs, have signs left, and no sign practice in three
     -- days (their last day off the activity's user-day index). Weekly.
     union all
-    select l.user_id, 'signs_progress', 128, jsonb_build_object('count', l.signs_mastered),
+    select l.user_id, 'signs_progress', 128,
+           jsonb_build_object('count', l.signs_mastered, 'total', v_signs),
            '/road-signs/pelican?go=1&nudge=signs_progress'
       from l
      where l.in_window and not l.today and l.warm
-       and l.sign_seconds > 0 and coalesce(l.signs_mastered, 0) < 83
+       and l.sign_seconds > 0 and coalesce(l.signs_mastered, 0) < v_signs
        and coalesce((select max(d.day) from public.learner_daily_activity as d
                       where d.user_id = l.user_id and d.day >= v_today - 30 and d.sign_seconds > 0),
                     v_today - 30) <= v_today - 3

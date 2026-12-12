@@ -30,7 +30,7 @@ export const SIGN_CLASS_PAGES: SignClassPage[] = [
     title: "Warning road signs in Kenya: the red triangles",
     heading: "Warning road signs in Kenya",
     description:
-      "All 34 Kenyan warning signs in five groups, with the mirror-image pairs people mix up and how far ahead of a hazard each sign stands.",
+      "All 39 Kenyan warning signs: 34 triangles in five groups, plus level crossing and chevron markers, with the mirror-image pairs people mix up.",
     lede: "The red triangles, in five groups, with the pairs people read backwards and what to do when you see one.",
     published: "2026-11-10",
     checked: "2026-11-21",

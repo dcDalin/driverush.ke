@@ -5,7 +5,7 @@
  * all of it, and the part to work on next.
  *
  *   board   the Model Town Board's `readiness` (stars count), what schools see
- *   signs   signs known (a strong review box) in either trainer, of all 83
+ *   signs   signs known (a strong review box) in either trainer, of all 145
  *   theory  theory skills held at a strong review box (`theoryReadiness`)
  *
  * Ready for the test means every part ready and a mock test passed (4 of 5

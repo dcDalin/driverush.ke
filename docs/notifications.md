@@ -517,7 +517,7 @@ their pass ended. Staff and school people never get them.
 | `class_ready`           | two or more of their school are test-ready and they are under 80% (weekly)                    | 122                           |
 | `redo_for_points`       | a passed drive at 700 of 1,000 or less: redo it for the difference (every 5 days)             | 125                           |
 | `fix_mistakes`          | three or more theory questions weak in the last 3 weeks: `/theory/mistakes` (weekly)          | 127                           |
-| `signs_progress`        | trained signs, under 83 known, 3 days without them (weekly)                                   | 128                           |
+| `signs_progress`        | trained signs, some of the catalog's signs still unknown, 3 days without them (weekly)        | 128                           |
 | `pass_idle`             | a pass running and 4 quiet days (weekly)                                                      | 130                           |
 | `other_course`          | 3 days of practice on the board or the theory, never the other (once)                         | 140                           |
 | `week_recap`            | Monday 08:00: where they finished last week, or "fresh week, empty board"                     | (Monday)                      |

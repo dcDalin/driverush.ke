@@ -13,8 +13,14 @@
  */
 import type { CSSProperties } from "react";
 
-/** The one road-sign sheet every trainer board zooms into. Lives in `public/`. */
-export const ROAD_SIGNS_IMAGE_SRC = "/assets/road-signs/road-signs.v2.svg";
+/**
+ * The one road-sign sheet every trainer board zooms into, in `public/`: both
+ * Pelican charts side by side, built by `npm run build:signs-chart`. Its size
+ * is here too, because thumbnails crop it by percentages and need its shape.
+ * `road-signs-data.test.ts` keeps these in step with the board's JSON.
+ */
+export const ROAD_SIGNS_IMAGE_SRC = "/assets/road-signs/road-signs.v3.svg";
+export const ROAD_SIGNS_IMAGE_SIZE = { width: 3072, height: 1080 } as const;
 
 /**
  * Kenyan road-sign categories (NTSA Highway Code), keyed by the official code
@@ -22,11 +28,12 @@ export const ROAD_SIGNS_IMAGE_SRC = "/assets/road-signs/road-signs.v2.svg";
  * show authoring progress ("12 of 34 mapped"). Signs are recognised by shape +
  * colour, so each carries a `shape` hint and an `emoji` for quick scanning.
  *
- *  ⚠️  Warning      W.1–W.32   (34 signs)
+ *  ⚠️  Warning      W.1–W.38   (39 signs)
  *  🔴  Priority     R.1–R.2    (2 signs)
  *  🔵  Mandatory    M.1–M.11   (11 signs)
  *  🚫  Prohibitory  P.1–P.39   (29 signs)
  *  📋  Additional panels  A.1–A.1b  (4 entries)
+ *  ℹ️  Information  1.1–1.58, S.1–S.3  (57 signs, on the second chart)
  */
 export const SIGN_CATEGORIES = [
   {
@@ -34,7 +41,7 @@ export const SIGN_CATEGORIES = [
     label: "Warning signs",
     prefix: "W",
     emoji: "⚠️",
-    count: 34,
+    count: 39,
     shape: "Triangle, red border",
   },
   {
@@ -68,6 +75,14 @@ export const SIGN_CATEGORIES = [
     emoji: "📋",
     count: 4,
     shape: "Supplementary plate fixed below another sign",
+  },
+  {
+    id: "informatory",
+    label: "Information signs",
+    prefix: "1",
+    emoji: "ℹ️",
+    count: 57,
+    shape: "Rectangle: blue for services, green or white for directions",
   },
   {
     id: "other",
@@ -134,6 +149,8 @@ export type FocusRegion = {
   note?: string;
   /** Optional path to a sound played when the answer is revealed. */
   audioSrc?: string;
+  /** Which chart of the sheet the sign is on, an id from `ImageFocusData.charts`. */
+  chart?: string;
   /** Optional per-region reveal-delay override, in seconds. */
   revealDelay?: number;
   /** Playback order (0-based). */
@@ -196,15 +213,23 @@ export type ImageFocusSettings = {
   playAudio: boolean;
 };
 
+/**
+ * One chart on a sheet that holds several side by side, as a box in the same
+ * percentages as a region, so the trainer can play one chart and frame it.
+ */
+export type FocusChart = RegionBox & { id: string; label: string };
+
 /** A complete authored board: the image + its settings + its regions. */
 export type ImageFocusData = {
-  /** Image URL/path, e.g. `/assets/road-signs/road-signs.v2.svg`. */
+  /** Image URL/path, e.g. `/assets/road-signs/road-signs.v3.svg`. */
   imageSrc: string;
   /** Intrinsic image width in px (for reference / coordinate sanity checks). */
   imageWidth: number;
   /** Intrinsic image height in px. */
   imageHeight: number;
   settings: ImageFocusSettings;
+  /** The charts on the sheet, when it holds more than one. */
+  charts?: FocusChart[];
   regions: FocusRegion[];
 };
 
@@ -261,8 +286,8 @@ export function computeRegionTransform(
   };
 }
 
-/** The chart is 1920×1080. Thumbnails need this to keep signs in proportion. */
-const CHART_ASPECT = 16 / 9;
+/** The sheet's shape. Thumbnails need it to keep signs in proportion. */
+const CHART_ASPECT = ROAD_SIGNS_IMAGE_SIZE.width / ROAD_SIGNS_IMAGE_SIZE.height;
 
 /**
  * CSS-sprite crop showing only this region of the chart, for a square box. `pad`

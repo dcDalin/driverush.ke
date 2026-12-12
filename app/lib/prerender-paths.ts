@@ -17,7 +17,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { signSlug } from "./sign-slug";
+import { signSlugs } from "./sign-slug";
 
 /** Matched against a path; a match is rendered on request instead. */
 export const NEVER_PRERENDERED: readonly RegExp[] = [
@@ -47,10 +47,8 @@ export function isPrerendered(path: string): boolean {
 export function signPaths(root: string): string[] {
   const chart = JSON.parse(
     readFileSync(join(root, "app/data/road-signs-pelican.json"), "utf8"),
-  ) as { regions: { name?: string }[] };
-  return chart.regions.map(
-    (region) => `/road-signs/${signSlug(region.name ?? "")}`,
-  );
+  ) as { regions: { name?: string; code?: string }[] };
+  return signSlugs(chart.regions).map((slug) => `/road-signs/${slug}`);
 }
 
 /** Every blog post, by the slug in its frontmatter or its file name (`blog.ts`). */

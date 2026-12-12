@@ -8,7 +8,7 @@ import signs3d from "~/data/road-signs-3d.json";
 import pelican from "~/data/road-signs-pelican.json";
 import type { FocusRegion, RegionBox, SignCategoryId } from "~/lib/image-focus";
 import { signCrop } from "~/lib/sign-crops";
-import { signSlug } from "~/lib/sign-slug";
+import { signSlugs } from "~/lib/sign-slug";
 
 import { TITLE_SUFFIX } from "./site";
 
@@ -33,14 +33,15 @@ export const SIGN_IMAGE_SIZE = 512;
 export const signImagePath = (sign: { slug: string }) =>
   `/assets/road-signs/signs/${sign.slug}.png`;
 
-export const SIGN_PAGES: SignPage[] = (pelican.regions as FocusRegion[]).map(
-  (region) => ({
-    ...region,
-    slug: signSlug(region.name ?? ""),
-    detail: SIGN_DETAILS[region.code ?? ""] ?? "",
-    crop: signCrop(region),
-  }),
-);
+const REGIONS = pelican.regions as FocusRegion[];
+const SLUGS = signSlugs(REGIONS);
+
+export const SIGN_PAGES: SignPage[] = REGIONS.map((region, i) => ({
+  ...region,
+  slug: SLUGS[i]!,
+  detail: SIGN_DETAILS[region.code ?? ""] ?? "",
+  crop: signCrop(region),
+}));
 
 const BY_SLUG = new Map(SIGN_PAGES.map((sign) => [sign.slug, sign]));
 const BY_CODE = new Map(SIGN_PAGES.map((sign) => [sign.code, sign]));
@@ -182,6 +183,11 @@ export const SIGN_CLASS_GUIDE: Record<
     label: "Additional panels",
     singular: "additional panel",
     rule: "Additional panels are small rectangles fixed under a main sign. They add detail such as a distance, a direction or a time, and they never apply on their own.",
+  },
+  informatory: {
+    label: "Information signs",
+    singular: "information sign",
+    rule: "Information signs are rectangles that tell you where you are, where a road goes and what is nearby. Green ones show trunk roads, white ones other roads, and blue squares point out services such as parking, fuel or a hospital.",
   },
 };
 

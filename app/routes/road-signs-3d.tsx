@@ -147,7 +147,7 @@ export default function ThreeDSigns() {
 
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
           <span className="text-[14px] font-semibold text-ink-3">
-            Same signs, on the chart
+            These signs and more, on the chart
           </span>
           <Button variant="paper" size="sm" className="rounded-full" asChild>
             <Link to="/road-signs/pelican">

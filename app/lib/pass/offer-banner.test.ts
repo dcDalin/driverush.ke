@@ -21,7 +21,7 @@ describe("the offer banner's words", () => {
 
   it("takes turns with three lines, the chapati only at pocket change", () => {
     expect(nudgeLines(launch)).toEqual([
-      "Unwrap every level, all theory, 83 signs.",
+      "Unwrap every level, all theory, 145 signs.",
       "Less than a chapati. Seriously.",
       "Back to KES 1,200 after 31 Dec.",
     ]);
@@ -33,7 +33,7 @@ describe("the offer banner's words", () => {
     expect(dearer).toHaveLength(3);
     expect(dearer).not.toContain("Less than a chapati. Seriously.");
     expect(dearer.at(-1)).toBe("Usually KES 1,200.");
-    expect(dearer[0]).toBe("Every board level, all theory, 83 road signs.");
+    expect(dearer[0]).toBe("Every board level, all theory, 145 road signs.");
   });
 
   it("dresses up for Christmas only when the last day is over the holidays", () => {
