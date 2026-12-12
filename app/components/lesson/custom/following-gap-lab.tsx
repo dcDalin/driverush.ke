@@ -48,6 +48,7 @@ import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
 import type { Shot } from "../world3d/camera";
 import type { CastMember } from "../world3d/cast";
+import type { RoadSignSpot } from "../world3d/chart-sign";
 import {
   CountPost,
   Crate,
@@ -88,6 +89,10 @@ const TOWNS = [
   [430, 476],
 ] as const;
 const ROADSIDE = kenyanRoadside(ROAD, -40, ROAD.length + 60, TOWNS, 8);
+/** A trunk road's board after a junction: the towns ahead and how far. */
+const SIGNS: RoadSignSpot[] = [
+  { slug: "route-confirmatory-sign-1-15", x: 40, width: 2.2, clearance: 1.5 },
+];
 const GROUND = labGround(ROAD, TOWNS);
 const TAR = { x0: -60, x1: ROAD.length + 60, z0: EDGES.far, z1: EDGES.near };
 const CAR = KIND.car.length;
@@ -274,6 +279,7 @@ function Explore({ children }: { children?: React.ReactNode }) {
                 items={ROADSIDE}
                 tier={tier}
                 clock={clock}
+                signs={SIGNS}
               />
               {/* the post beside the road: the fixed mark you count from,
                   on your side's shoulder so the lorry never hides it; lit
@@ -614,6 +620,7 @@ function Challenge({
                 items={ROADSIDE}
                 tier={tier}
                 clock={clock}
+                signs={SIGNS}
               />
               <Weather wet={wet} box={shot.box} road={TAR} tier={tier} />
               {/* the road you used: grey while you react, red while you

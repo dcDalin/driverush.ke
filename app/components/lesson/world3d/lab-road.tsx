@@ -13,7 +13,8 @@
  *  - strips painted on the road that keep time with the car (`RoadStrip`:
  *    the thinking and braking distances), words over a spot (`Words`), a
  *    crate that falls and can be shoved (`Crate`), a roadside post to
- *    count from (`CountPost`);
+ *    count from (`CountPost`), and the chart's own signs on the verge
+ *    (`signs`, drawn by `chart-sign.tsx`);
  *  - a camera that rides along (`RideAlong`) and a sun whose shadows
  *    cover the whole shot (`ShotLight`).
  *
@@ -36,6 +37,7 @@ import {
 import { frame, isPerspective, type Shot } from "./camera";
 import { type StandingThing, StandingView } from "./cast";
 import { type PropName, PROPS } from "./catalog";
+import { RoadSigns, type RoadSignSpot } from "./chart-sign";
 import { Building, type BuildingKind, StreetLight } from "./dukas";
 import type { GroundSpec, Pt, Surface } from "./flat-ground";
 import { Prop } from "./props";
@@ -381,6 +383,7 @@ export function Roadside({
   tier,
   clock,
   night = false,
+  signs,
 }: {
   road: LabRoad;
   items: readonly RoadsideItem[];
@@ -388,6 +391,8 @@ export function Roadside({
   clock: Clock;
   /** Dark: a billboard's face is lit by its own floodlights. */
   night?: boolean;
+  /** Chart signs on the verge (`chart-sign.tsx`), tap to hear. */
+  signs?: readonly RoadSignSpot[];
 }) {
   const metre = React.useContext(SceneMetre);
   const { far, near } = roadEdges(road);
@@ -539,6 +544,9 @@ export function Roadside({
               );
           }
         })}
+        {signs?.length ? (
+          <RoadSigns spots={signs} far={far} near={near} tier={tier} />
+        ) : null}
       </group>
     </LessonAdPlaces>
   );

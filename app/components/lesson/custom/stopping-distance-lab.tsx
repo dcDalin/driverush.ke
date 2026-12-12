@@ -42,6 +42,7 @@ import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
 import type { Shot } from "../world3d/camera";
 import type { CastMember } from "../world3d/cast";
+import type { RoadSignSpot } from "../world3d/chart-sign";
 import {
   kenyanRoadside,
   labGround,
@@ -110,6 +111,16 @@ const MATATU = KIND.matatu.length;
 const TOWNS = [[ORIGIN + 22, ORIGIN + 74]] as const;
 const ROADSIDE = kenyanRoadside(ROAD, -30, ROAD.length + 40, TOWNS, 3);
 const GROUND = labGround(ROAD, TOWNS);
+/**
+ * The chart's signs by the road: the town's 50 limit as you come in, and
+ * the bus stop where the matatu has pulled in (just past its front).
+ */
+function signsFor(hazardAt: number): RoadSignSpot[] {
+  return [
+    { slug: "speed-limit", x: ORIGIN + 15, width: 0.75 },
+    { slug: "bus-stop", x: ORIGIN + hazardAt + MATATU + 1.5, width: 0.9 },
+  ];
+}
 /** The tar in view, for a wet road's film. */
 const TAR = {
   x0: -40,
@@ -627,6 +638,7 @@ export function StoppingDistanceLab({
                 items={ROADSIDE}
                 tier={tier}
                 clock={clock}
+                signs={signsFor(hazardAt)}
               />
               <Weather wet={wet} box={shot.box} road={TAR} tier={tier} />
               {/* the strips, in your lane from your nose: grey while you

@@ -33,6 +33,7 @@ import { useQuestion } from "../kit/use-question";
 import { type Footer, useBlock } from "../lesson-runtime";
 import type { Shot } from "../world3d/camera";
 import type { CastMember, StandingThing } from "../world3d/cast";
+import type { RoadSignSpot } from "../world3d/chart-sign";
 import { FogReach } from "../world3d/fog-reach";
 import { Bulb, Glow, Headlamps } from "../world3d/headlights";
 import {
@@ -73,6 +74,14 @@ const NOSE = 12;
 const TOWNS = [[NOSE + 78, NOSE + 120]] as const;
 const ROADSIDE = kenyanRoadside(ROAD, -30, ROAD.length + 40, TOWNS, 5);
 const GROUND = labGround(ROAD, TOWNS);
+/**
+ * The trading centre's 50 limit, 70 m on: past a dipped beam's reach, so
+ * it shows on full beam only (its face throws the light back, as a real
+ * sign's does).
+ */
+const SIGNS: RoadSignSpot[] = [
+  { slug: "speed-limit", x: NOSE + 70, width: 0.75 },
+];
 const ONCOMING_X = NOSE + 150;
 const still = (
   id: string,
@@ -231,6 +240,7 @@ export function HeadlightReach({
                 tier={tier}
                 clock={clock}
                 night
+                signs={SIGNS}
               />
               <Headlamps
                 x={NOSE}

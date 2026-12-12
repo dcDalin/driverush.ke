@@ -7,6 +7,7 @@
 import { BOARD_CARS } from "~/lib/board/cars";
 
 import { VEHICLES } from "./catalog";
+import { LAB_SIGNS } from "./lab-signs.gen";
 import { PEOPLE_FILES, TEXTURES } from "./world-assets.gen";
 
 /** The lesson blocks that draw a 3D scene. */
@@ -52,6 +53,8 @@ export function sceneFiles(): { models: string[]; pictures: string[] } {
       return tex.normal ? [tex.colour, tex.normal] : [tex.colour];
     },
   );
-  files = { models: [...cars, ...people], pictures };
+  // The chart signs on the labs' roads: a few kB each.
+  const signs = Object.values(LAB_SIGNS).map((sign) => sign.src);
+  files = { models: [...cars, ...people], pictures: [...pictures, ...signs] };
   return files;
 }

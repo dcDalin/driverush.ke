@@ -498,6 +498,15 @@ since 2026-12-03). A block hands `SceneStage` plain data and it does the rest:
   budget the build enforces (normal phones on mobile data);
   `/tools/world-assets` shows every model. Credits: `/credits` and
   `docs/asset-rights.md`.
+- **Chart signs on a lab's road** (`world3d/chart-sign.tsx`): a lab road
+  takes `signs` (`Roadside`'s `RoadSignSpot` list: the sign's slug, where
+  along the road, which side), each the chart's own face on a post, or two
+  under a wide board, tap to hear where a sign may speak (`useMaySpeak`).
+  The faces are cut from the chart by `npm run build:lab-signs`
+  (`scripts/build-lab-signs.mjs`, a few kB each, listed in
+  `world3d/lab-signs.gen.ts`): add the slug to its `SIGNS` and run it. A
+  sign stands only where the lesson's road would have it (a town's 50 as
+  you come in, the bus stop where the matatu pulled in).
 - `/tools/world?scene=<name>` plays any street scene alone (`&t=`, `&run=`,
   `&tier=`, `&shot=1`).
 
