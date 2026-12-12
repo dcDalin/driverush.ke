@@ -29,6 +29,15 @@ export const NUDGE_KINDS = [
   "pass_last_day",
   "pass_idle",
   "offer_ending",
+  "classmates_ahead",
+  "class_ready",
+  "stuck_level",
+  "redo_for_points",
+  "mock_ready",
+  "unit_next",
+  "fix_mistakes",
+  "signs_progress",
+  "other_course",
 ] as const;
 
 export type NudgeKind = (typeof NUDGE_KINDS)[number];
@@ -434,5 +443,212 @@ function words(
         ],
         button: "Get the full course",
       };
+
+    case "classmates_ahead": {
+      const school = p.school ?? "your school";
+      const count = n(p.count, 3);
+      return pick(p, [
+        {
+          subject: lead(name, `${count} people at ${school} practised today`),
+          kicker: `${school} today`,
+          heading: `${count} classmates practised today. You didn't.`,
+          lines: [
+            `Same school, same test, same examiner. They're putting in the drives. Just saying.`,
+          ],
+          button: "Catch up",
+        },
+        {
+          subject: `${school} is practising without you`,
+          kicker: `${school} today`,
+          heading: "Your class moved on today.",
+          lines: [
+            `${count} people from ${school} drove the board today. One drive and you're back with them.`,
+          ],
+          button: "Drive now",
+        },
+      ]);
+    }
+
+    case "class_ready": {
+      const school = p.school ?? "your school";
+      const count = n(p.count, 2);
+      const readiness = n(p.readiness, 0);
+      return pick(p, [
+        {
+          subject: lead(name, `${count} people at ${school} are test-ready`),
+          kicker: `${school} this week`,
+          heading: `${count} classmates are test-ready. You're at ${readiness}%.`,
+          lines: [
+            "They'll be booking their NTSA test soon. Do you want to be the one still asking what a box junction is?",
+          ],
+          button: "Get ready",
+        },
+        {
+          subject: `${school}: ${count} ready, you at ${readiness}%`,
+          kicker: `${school} this week`,
+          heading: "Your class is getting ready without you.",
+          lines: [
+            `${count} people at ${school} have hit test-ready on the board. You're at ${readiness}%. Close the gap.`,
+          ],
+          button: "Close the gap",
+        },
+      ]);
+    }
+
+    case "stuck_level": {
+      const level = p.level ?? "One level";
+      const tries = p.tries;
+      return pick(p, [
+        {
+          subject: tries
+            ? `${level} has beaten you ${tries} times`
+            : `${level} is still beating you`,
+          kicker: "Unfinished business",
+          heading: "Time for revenge.",
+          lines: [
+            `${level} stopped you${tries ? ` ${tries} times` : ""}. Watch Show me first, then take it back.`,
+          ],
+          button: "Show me how",
+        },
+        {
+          subject: lead(name, `${level} thinks it won`),
+          kicker: "Unfinished business",
+          heading: `${level} thinks it won.`,
+          lines: [
+            "Everyone gets stuck on one. The ones who pass go back. Watch it once, then drive it.",
+          ],
+          button: "Take it back",
+        },
+      ]);
+    }
+
+    case "redo_for_points": {
+      const level = p.level ?? "a level you passed";
+      const gap = n(p.gap, 500);
+      return pick(p, [
+        {
+          subject: `+${gap} points waiting on ${level}`,
+          kicker: "Points on the table",
+          heading: `You passed ${level}. Barely.`,
+          lines: [
+            `A better score adds the difference to your week: up to ${gap} points. You and I both know you can drive it cleaner.`,
+          ],
+          button: "Redo it",
+        },
+        {
+          subject: lead(name, `${level} is worth ${gap} more points`),
+          kicker: "Points on the table",
+          heading: `${gap} points you left behind.`,
+          lines: [
+            `Redo ${level} and beat your best. The leaderboard pays the difference.`,
+          ],
+          button: "Redo for points",
+        },
+      ]);
+    }
+
+    case "mock_ready":
+      return p.tries
+        ? {
+            subject: lead(name, "the mock test beat you. Rematch?"),
+            kicker: "The mock test",
+            heading: "The mock won round one.",
+            lines: [
+              "Every fail shows you what the examiner will catch. Go again while it's fresh.",
+            ],
+            button: "Rematch",
+          }
+        : {
+            subject: lead(name, "you finished the board. Now prove it"),
+            kicker: "The mock test",
+            heading: "Every level done. Now the mock.",
+            lines: [
+              "The mock test is the board the way the examiner runs it. Pass it and you're ready.",
+            ],
+            button: "Take the mock",
+          };
+
+    case "unit_next": {
+      const done = p.level ?? "That chapter";
+      const next = p.next ?? "the next chapter";
+      return {
+        subject: lead(name, `${done} done. Next: ${next}`),
+        kicker: "Theory",
+        heading: `${done}: done. ${next}: waiting.`,
+        lines: [
+          "You finished a chapter and stopped. Momentum is a thing. Start the next one while you remember the last.",
+        ],
+        button: `Start ${next}`,
+      };
+    }
+
+    case "fix_mistakes": {
+      const count = n(p.count, 3);
+      return pick(p, [
+        {
+          subject: `${count} questions keep catching you out`,
+          kicker: "Your mistakes",
+          heading: `${count} questions. Same ones. Again.`,
+          lines: [
+            "The examiner will ask them. Five minutes on your mistakes and they stop being mistakes.",
+          ],
+          button: "Fix my mistakes",
+        },
+        {
+          subject: lead(name, "your mistakes are waiting for you"),
+          kicker: "Your mistakes",
+          heading: "We kept your wrong answers.",
+          lines: [
+            `${count} theory questions you got wrong are lined up. Get them right twice and they're gone.`,
+          ],
+          button: "Fix them",
+        },
+      ]);
+    }
+
+    case "signs_progress": {
+      const count = n(p.count, 0);
+      return pick(p, [
+        {
+          subject: lead(name, `you know ${count} of 83 signs`),
+          kicker: "Road signs",
+          heading: `${count} of 83. The examiner wants all of them.`,
+          lines: [
+            "The examiner won't accept 'I think it means stop'. Ten minutes of signs and you're further along.",
+          ],
+          button: "10 minutes of signs",
+        },
+        {
+          subject: `${83 - count} road signs to go`,
+          kicker: "Road signs",
+          heading: `${83 - count} signs you can't read yet.`,
+          lines: [
+            "You haven't touched the signs in days. They didn't learn themselves while you were away.",
+          ],
+          button: "Learn some signs",
+        },
+      ]);
+    }
+
+    case "other_course":
+      return p.course === "theory"
+        ? {
+            subject: lead(name, "you've never opened the theory"),
+            kicker: "The other half",
+            heading: "The board is half the test.",
+            lines: [
+              "The NTSA test asks questions too: signs, rules, what happens next. The first three chapters are free.",
+            ],
+            button: "Open the theory",
+          }
+        : {
+            subject: lead(name, "you've never driven the board"),
+            kicker: "The other half",
+            heading: "The theory is half the test.",
+            lines: [
+              "The examiner puts you at a model town board too. The first two units are free. Your first drive takes two minutes.",
+            ],
+            button: "Drive the board",
+          };
   }
 }

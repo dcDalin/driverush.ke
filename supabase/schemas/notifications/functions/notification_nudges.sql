@@ -38,7 +38,9 @@ as $$
   select array['test_pace', 'ready_set_date', 'test_result_ask', 'graduated',
                'streak_at_risk', 'streak_saved', 'streak_lost', 'streak_milestone_next',
                'overtaken', 'overtaken_school', 'so_close', 'week_ending', 'week_recap',
-               'pass_last_day', 'pass_idle', 'offer_ending'];
+               'pass_last_day', 'pass_idle', 'offer_ending',
+               'classmates_ahead', 'class_ready', 'stuck_level', 'redo_for_points',
+               'mock_ready', 'unit_next', 'fix_mistakes', 'signs_progress', 'other_course'];
 $$;
 
 -- Where every learner on this week's boards stands now (Kenya, and their
@@ -229,6 +231,8 @@ begin
            act.last_active,
            best.levels_done, best.levels_total, best.readiness,
            own.test_date, own.test_result, own.test_result_day,
+           own.signs_mastered, own.sign_seconds, own.theory_seconds, own.theory_done,
+           act.board_seconds, act.practice_days,
            st.days as streak, st.last_day as streak_last, st.freezes,
            (v_today - st.last_day - 1) as missed,
            exists (select 1 from public.learner_subscriptions as s
@@ -241,7 +245,9 @@ begin
       join public.profiles as p on p.id = c.user_id and p.onboarded_at is not null
       left join public.learner_track_summary as own on own.user_id = c.user_id and own.school_id is null
       cross join lateral (
-        select max(t.last_active_at) as last_active
+        select max(t.last_active_at) as last_active,
+               coalesce(sum(t.board_seconds), 0)::integer as board_seconds,
+               coalesce(max(t.practice_days), 0) as practice_days
           from public.learner_track_summary as t where t.user_id = c.user_id
       ) as act
       left join lateral (
@@ -307,6 +313,31 @@ begin
        and n.created_at >= p_now - interval '45 days'
      where n.kind = any (v_nudges) and n.kind not in ('graduated', 'test_result_ask')
      group by l.user_id
+  ), school as (
+    -- Each learner's school as the leaderboards show it (the latest current
+    -- enrolment), off the links' user index.
+    select distinct on (k.user_id) k.user_id, k.school_id, sc.name
+      from l
+      join public.school_student_links as k on k.user_id = l.user_id and k.status = 'active'
+      join public.schools as sc on sc.id = k.school_id and sc.status = 'active'
+     where private.link_is_current(k.status, k.expires_at, k.pass_ends_at, p_now)
+     order by k.user_id, k.starts_at desc
+  ), class_today as (
+    -- How many of each of those schools' current students practised today:
+    -- today's activity (its day index), then their links.
+    select k.school_id, count(distinct a.user_id)::integer as n
+      from (select distinct d.user_id from public.learner_daily_activity as d where d.day = v_today) as a
+      join public.school_student_links as k on k.user_id = a.user_id and k.status = 'active'
+     where k.school_id in (select sc.school_id from school as sc)
+       and private.link_is_current(k.status, k.expires_at, k.pass_ends_at, p_now)
+     group by k.school_id
+  ), class_ready as (
+    -- How many on each of those schools' tracks are test-ready.
+    select ts.school_id, count(*)::integer as n
+      from public.learner_track_summary as ts
+     where ts.school_id in (select sc.school_id from school as sc)
+       and ts.ready_at is not null and ts.test_result is distinct from 'passed'
+     group by ts.school_id
   ), me as (
     select b.* from public.learner_board_standings as b
      where b.week_start = v_week and b.ranked_on = v_today
@@ -334,7 +365,7 @@ begin
     -- Behind the pace to be ready by the test date (levels to 80% over the
     -- days left), or quiet two days with a test ahead.
     union all
-    select l.user_id, 'test_pace', 1,
+    select l.user_id, 'test_pace', 10,
            jsonb_build_object('days', l.test_date - v_today, 'readiness', l.readiness,
                               'perDay', ceil((ceil(l.levels_total * 0.8) - l.levels_done)::numeric
                                              / (l.test_date - v_today))::integer),
@@ -349,7 +380,7 @@ begin
 
     -- The pass ends tomorrow and levels are left on its track.
     union all
-    select s.user_id, 'pass_last_day', 2,
+    select s.user_id, 'pass_last_day', 20,
            jsonb_build_object('left', ts.levels_total - ts.levels_done, 'ends', s.ends_at),
            '/go/drive?nudge=pass_last_day'
       from public.learner_subscriptions as s
@@ -365,7 +396,7 @@ begin
     -- The streak dies at midnight: practised yesterday, nothing today, no
     -- freeze left to cover it. Seven days or more outranks a rival.
     union all
-    select l.user_id, 'streak_at_risk', case when l.streak >= 7 then 3 else 8 end,
+    select l.user_id, 'streak_at_risk', case when l.streak >= 7 then 30 else 80 end,
            jsonb_build_object('days', l.streak), '/go/drive?nudge=streak_at_risk'
       from l
      where l.in_window and not l.today and l.streak >= 2 and l.missed = 0 and l.freezes = 0
@@ -373,7 +404,7 @@ begin
 
     -- A freeze covered a missed day; say how many are left.
     union all
-    select l.user_id, 'streak_saved', case when l.streak >= 7 then 3 else 8 end,
+    select l.user_id, 'streak_saved', case when l.streak >= 7 then 30 else 80 end,
            jsonb_build_object('days', l.streak, 'freezes', l.freezes - l.missed),
            '/go/drive?nudge=streak_saved'
       from l
@@ -381,7 +412,7 @@ begin
 
     -- One drive today makes 7, 14 or 30 days in a row.
     union all
-    select l.user_id, 'streak_milestone_next', 7,
+    select l.user_id, 'streak_milestone_next', 70,
            jsonb_build_object('days', l.streak, 'target', l.streak + 1),
            '/go/drive?nudge=streak_milestone_next'
       from l
@@ -389,7 +420,7 @@ begin
 
     -- The streak (five days or more) died last night. Once a streak.
     union all
-    select l.user_id, 'streak_lost', 10, jsonb_build_object('days', l.streak),
+    select l.user_id, 'streak_lost', 100, jsonb_build_object('days', l.streak),
            '/go/drive?nudge=streak_lost'
       from l
      where l.in_window and not l.today and l.streak >= 5 and l.missed = l.freezes + 1
@@ -398,7 +429,7 @@ begin
 
     -- A classmate passed them on their school's week board.
     union all
-    select l.user_id, 'overtaken_school', 4,
+    select l.user_id, 'overtaken_school', 40,
            jsonb_build_object('rival', '@' || private.shown_username(rp.username::text, rp.is_private),
                               'rank', b.rank, 'was', b.prev_rank, 'points', b.points, 'school', sc.name),
            '/go/drive?nudge=overtaken_school'
@@ -418,7 +449,7 @@ begin
     -- Someone passed them on Kenya's week board: the top hundred, or a fall
     -- of three places or more.
     union all
-    select l.user_id, 'overtaken', 5,
+    select l.user_id, 'overtaken', 50,
            jsonb_build_object('rival', '@' || private.shown_username(rp.username::text, rp.is_private),
                               'rank', b.rank, 'was', b.prev_rank, 'points', b.points),
            '/go/drive?nudge=overtaken'
@@ -438,7 +469,7 @@ begin
     -- Sunday: the board resets at midnight and two drives (2,000 points)
     -- reach the top 3, 10 or 50.
     union all
-    select l.user_id, 'week_ending', 6,
+    select l.user_id, 'week_ending', 60,
            jsonb_build_object('rank', b.rank, 'target', band.b, 'gap', band.gap),
            '/go/drive?nudge=week_ending'
       from l
@@ -459,7 +490,7 @@ begin
     -- One clean drive (1,000 points) from the next place up, and practised
     -- lately: redo a level for the difference.
     union all
-    select l.user_id, 'so_close', 11,
+    select l.user_id, 'so_close', 110,
            jsonb_build_object('rank', b.rank, 'target', up.rank, 'gap', up.points - b.points),
            '/go/redo?nudge=so_close'
       from l
@@ -475,7 +506,7 @@ begin
     -- The su's offer ends within two days: to those the app would offer it
     -- (the free road done, or a pass that ended), never with a pass running.
     union all
-    select l.user_id, 'offer_ending', 9,
+    select l.user_id, 'offer_ending', 90,
            jsonb_build_object('price', v_price, 'list', v_list, 'ends', v_offer_ends),
            '/pass?nudge=offer_ending'
       from l
@@ -489,7 +520,7 @@ begin
 
     -- No test date yet: ask for one (twice at most, ten days apart).
     union all
-    select l.user_id, 'ready_set_date', 12, jsonb_build_object('readiness', l.readiness),
+    select l.user_id, 'ready_set_date', 120, jsonb_build_object('readiness', l.readiness),
            '/home?nudge=ready_set_date'
       from l
      where l.in_window and not l.today and l.warm and l.test_date is null
@@ -500,7 +531,7 @@ begin
 
     -- A pass running and four quiet days: they paid for these. Weekly.
     union all
-    select l.user_id, 'pass_idle', 13,
+    select l.user_id, 'pass_idle', 130,
            jsonb_build_object('ends', (select max(s.ends_at) from public.learner_subscriptions as s
                                         where s.user_id = l.user_id and s.status = 'active'
                                           and s.starts_at <= p_now and s.ends_at > p_now)),
@@ -509,6 +540,151 @@ begin
      where l.in_window and l.running and l.last_active < p_now - interval '4 days'
        and not exists (select 1 from sent as s where s.user_id = l.user_id and s.kind = 'pass_idle'
                           and s.last_at >= p_now - interval '7 days')
+
+    -- Three or more classmates practised today; they didn't.
+    union all
+    select l.user_id, 'classmates_ahead', 92,
+           jsonb_build_object('count', ct.n, 'school', sc.name),
+           '/go/drive?nudge=classmates_ahead'
+      from l
+      join school as sc on sc.user_id = l.user_id
+      join class_today as ct on ct.school_id = sc.school_id
+     where l.in_window and not l.today and l.warm and ct.n >= 3
+
+    -- A level has stopped them two days or more (and not two weeks): the
+    -- level, pinned, with Show me. Weekly.
+    union all
+    select l.user_id, 'stuck_level', 95,
+           jsonb_build_object('level', cl.title, 'tries', tp.fails_since_pass),
+           '/go/redo?id=' || cl.id || '&nudge=stuck_level'
+      from l
+      join public.learner_track_summary as ts on ts.user_id = l.user_id
+      join public.catalog_levels as cl on cl.id = ts.stuck_level_id and cl.retired_at is null
+      left join public.learner_task_progress as tp
+        on tp.track_id = ts.track_id and tp.challenge_id = cl.challenge_id
+     where l.in_window and not l.today and l.warm
+       and ts.stuck_since <= p_now - interval '2 days' and ts.stuck_since >= p_now - interval '14 days'
+       and cl.kind <> 'mock'
+       and not exists (select 1 from sent as s where s.user_id = l.user_id and s.kind = 'stuck_level'
+                          and s.last_at >= p_now - interval '7 days')
+
+    -- Every board level done and the mock not passed, with a pass running
+    -- on that track (the mock is walled): take it, or a rematch after a
+    -- fail one to three days ago. Every four days at most.
+    union all
+    select l.user_id, 'mock_ready', 112,
+           jsonb_build_object('tries', nullif(ts.mock_count, 0)),
+           '/model-town-board/play?nudge=mock_ready'
+      from l
+      join public.learner_track_summary as ts on ts.user_id = l.user_id
+     where l.in_window and not l.today and l.warm
+       and ts.levels_total > 0 and ts.levels_done >= ts.levels_total and ts.mock_passes = 0
+       and (ts.mock_count = 0 or ts.last_mock_at >= p_now - interval '3 days')
+       and exists (select 1 from public.learner_subscriptions as q
+                    where q.track_id = ts.track_id and q.status = 'active'
+                      and q.starts_at <= p_now and q.ends_at > p_now)
+       and not exists (select 1 from sent as s where s.user_id = l.user_id and s.kind = 'mock_ready'
+                          and s.last_at >= p_now - interval '4 days')
+
+    -- A theory chapter finished in the last three days and the next not
+    -- started: its first lesson (always free).
+    union all
+    select l.user_id, 'unit_next', 115,
+           jsonb_build_object('level', u.title, 'next', nu.title),
+           '/theory/' || nu.id || '/' || fl.id || '?nudge=unit_next'
+      from l
+      join public.learner_chapter_progress as cp
+        on cp.user_id = l.user_id and cp.is_completed and cp.completed_at >= p_now - interval '3 days'
+      join public.catalog_units as u on u.id = cp.unit_id and u.course_id = 'theory'
+      cross join lateral (
+        select x.id, x.title from public.catalog_units as x
+         where x.course_id = 'theory' and x.retired_at is null and x.position > u.position
+         order by x.position limit 1
+      ) as nu
+      cross join lateral (
+        select y.id from public.catalog_levels as y
+         where y.unit_id = nu.id and y.course_id = 'theory' and y.retired_at is null
+         order by y.position limit 1
+      ) as fl
+     where l.in_window and not l.today and l.warm
+       and not exists (select 1 from public.learner_chapter_progress as np
+                        where np.track_id = cp.track_id and np.unit_id = nu.id and np.completed_lessons > 0)
+       and not exists (select 1 from sent as s where s.user_id = l.user_id and s.kind = 'unit_next'
+                          and s.last_at >= p_now - interval '3 days')
+
+    -- Classmates are test-ready and they're not. Weekly.
+    union all
+    select l.user_id, 'class_ready', 122,
+           jsonb_build_object('count', cr.n, 'school', sc.name, 'readiness', l.readiness),
+           '/go/drive?nudge=class_ready'
+      from l
+      join school as sc on sc.user_id = l.user_id
+      join class_ready as cr on cr.school_id = sc.school_id
+     where l.in_window and not l.today and l.warm and cr.n >= 2 and coalesce(l.readiness, 0) < 80
+       and not exists (select 1 from sent as s where s.user_id = l.user_id and s.kind = 'class_ready'
+                          and s.last_at >= p_now - interval '7 days')
+
+    -- A driven level with the most points left to win (a redo adds only
+    -- the difference over the best), at least 300 of them. Every five days.
+    union all
+    select l.user_id, 'redo_for_points', 125,
+           jsonb_build_object('level', r.title, 'gap', 1000 - r.best_score),
+           '/go/redo?id=' || r.id || '&nudge=redo_for_points'
+      from l
+      cross join lateral (
+        select cl.id, cl.title, tp.best_score
+          from public.learner_task_progress as tp
+          join public.catalog_levels as cl
+            on cl.challenge_id = tp.challenge_id and cl.course_id = 'board'
+           and cl.kind = 'drive' and cl.retired_at is null
+         where tp.user_id = l.user_id and tp.best_stars > 0 and tp.best_score <= 700
+         order by tp.best_score, cl.position limit 1
+      ) as r
+     where l.in_window and not l.today and l.warm
+       and not exists (select 1 from sent as s where s.user_id = l.user_id and s.kind = 'redo_for_points'
+                          and s.last_at >= p_now - interval '5 days')
+
+    -- Three or more theory questions still weak (answered lately, not
+    -- strong, low in the review boxes): the mistakes session. Weekly.
+    union all
+    select l.user_id, 'fix_mistakes', 127, jsonb_build_object('count', w.n),
+           '/theory/mistakes?nudge=fix_mistakes'
+      from l
+      cross join lateral (
+        select count(*)::integer as n from public.learner_skill_progress as sp
+         where sp.user_id = l.user_id and not sp.strong and sp.answers > 0 and sp.box < 2
+           and sp.last_at >= p_now - interval '21 days'
+      ) as w
+     where l.in_window and not l.today and l.warm and w.n >= 3
+       and not exists (select 1 from sent as s where s.user_id = l.user_id and s.kind = 'fix_mistakes'
+                          and s.last_at >= p_now - interval '7 days')
+
+    -- They trained signs, have signs left, and no sign practice in three
+    -- days (their last day off the activity's user-day index). Weekly.
+    union all
+    select l.user_id, 'signs_progress', 128, jsonb_build_object('count', l.signs_mastered),
+           '/road-signs/pelican?go=1&nudge=signs_progress'
+      from l
+     where l.in_window and not l.today and l.warm
+       and l.sign_seconds > 0 and coalesce(l.signs_mastered, 0) < 83
+       and coalesce((select max(d.day) from public.learner_daily_activity as d
+                      where d.user_id = l.user_id and d.day >= v_today - 30 and d.sign_seconds > 0),
+                    v_today - 30) <= v_today - 3
+       and not exists (select 1 from sent as s where s.user_id = l.user_id and s.kind = 'signs_progress'
+                          and s.last_at >= p_now - interval '7 days')
+
+    -- Three days of practice on one course, never the other: the board or
+    -- the theory (each has free parts). Once.
+    union all
+    select l.user_id, 'other_course', 140,
+           jsonb_build_object('course', case when coalesce(l.theory_seconds, 0) = 0 then 'theory' else 'board' end),
+           case when coalesce(l.theory_seconds, 0) = 0 then '/theory?nudge=other_course'
+                else '/go/drive?nudge=other_course' end
+      from l
+     where l.in_window and not l.today and l.warm and l.practice_days >= 3
+       and ((coalesce(l.theory_seconds, 0) = 0 and coalesce(l.theory_done, 0) = 0 and l.board_seconds > 0)
+            or (l.board_seconds = 0 and coalesce(l.theory_seconds, 0) > 0))
+       and not exists (select 1 from sent as s where s.user_id = l.user_id and s.kind = 'other_course')
   ), phones as (
     -- The learners with a phone that takes pushes (push_subscriptions).
     select distinct ps.user_id
@@ -539,7 +715,7 @@ begin
             or (coalesce(i.n, 0) < 3 and g.week_n < 4))
      -- Variety: a kind sent in the last three days goes behind every other.
      order by c.user_id,
-              c.prio + case when c.kind = any (coalesce(g.lately, '{}')) then 100 else 0 end,
+              c.prio + case when c.kind = any (coalesce(g.lately, '{}')) then 1000 else 0 end,
               c.kind
   )
   select jsonb_agg(jsonb_build_object(

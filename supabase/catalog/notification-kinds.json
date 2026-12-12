@@ -561,6 +561,105 @@
     "description": "When a price offer you can use ends in two days."
   },
   {
+    "key": "classmates_ahead",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "default_push": true,
+    "roles": [],
+    "label": "Your classmates practised",
+    "description": "When three or more classmates practised today and you didn't."
+  },
+  {
+    "key": "class_ready",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "default_push": true,
+    "roles": [],
+    "label": "Classmates who are test-ready",
+    "description": "Once a week, when classmates are ready for the test and you're not yet."
+  },
+  {
+    "key": "stuck_level",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "default_push": true,
+    "roles": [],
+    "label": "A level that beat you",
+    "description": "When one level has stopped you for a few days."
+  },
+  {
+    "key": "redo_for_points",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "default_push": true,
+    "roles": [],
+    "label": "Redo a level for points",
+    "description": "When a level you passed has lots of points left to win."
+  },
+  {
+    "key": "mock_ready",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "default_push": true,
+    "roles": [],
+    "label": "The mock test",
+    "description": "When every board level is done and the mock is not passed yet."
+  },
+  {
+    "key": "unit_next",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "default_push": true,
+    "roles": [],
+    "label": "The next theory chapter",
+    "description": "When you finished a chapter and haven't started the next."
+  },
+  {
+    "key": "fix_mistakes",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "default_push": true,
+    "roles": [],
+    "label": "Fix your mistakes",
+    "description": "When a few theory questions keep catching you out."
+  },
+  {
+    "key": "signs_progress",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "default_push": true,
+    "roles": [],
+    "label": "Road signs",
+    "description": "When you have signs left to learn and a few quiet days on them."
+  },
+  {
+    "key": "other_course",
+    "audience": "learner",
+    "category": "Your practice",
+    "default_in_app": false,
+    "default_email": true,
+    "default_push": true,
+    "roles": [],
+    "label": "The other half of the test",
+    "description": "Once, when you practise the board or the theory and never the other."
+  },
+  {
     "key": "team_invite",
     "audience": "account",
     "category": "Invitations",

@@ -493,31 +493,46 @@ learning, then silence), three days after their test date with no result
 after joining with no pass running and no test ahead, or 14 days after
 their pass ended. Staff and school people never get them.
 
-| Kind                    | When                                                                                          | Priority                    |
-| ----------------------- | --------------------------------------------------------------------------------------------- | --------------------------- |
-| `graduated`             | passed the test in the last week (once)                                                       | 0                           |
-| `test_result_ask`       | the test date 3 to 10 days gone, no result (once a test)                                      | 0                           |
-| `test_pace`             | a test date ahead and 2 levels a day or more to be ready (80% of the levels), or quiet 2 days | 1                           |
-| `pass_last_day`         | the pass ends tomorrow and levels are left on its track                                       | 2                           |
-| `streak_at_risk`        | practised yesterday, not today, no freeze left: the streak ends at midnight                   | 3 at 7 days or more, else 8 |
-| `streak_saved`          | a freeze covered a missed day                                                                 | 3 or 8                      |
-| `overtaken_school`      | a classmate who was below them yesterday is above them on the school's week board             | 4                           |
-| `overtaken`             | the same on Kenya's week board (the top 100, or a fall of 3 places or more)                   | 5                           |
-| `week_ending`           | Sunday: 2,000 points (two drives) reach the top 3, 10 or 50                                   | 6                           |
-| `streak_milestone_next` | a drive today makes 7, 14 or 30 days in a row                                                 | 7                           |
-| `offer_ending`          | the su's offer ends within 2 days, to those the app offers it (never with a pass)             | 9                           |
-| `streak_lost`           | a streak of 5 days or more ended last night (once a streak)                                   | 10                          |
-| `so_close`              | within 1,000 points (one clean task) of the next place, practised in 3 days                   | 11                          |
-| `ready_set_date`        | no test date, joined 3 days ago or more (twice at most, 10 days apart)                        | 12                          |
-| `pass_idle`             | a pass running and 4 quiet days (weekly)                                                      | 13                          |
-| `week_recap`            | Monday 08:00: where they finished last week, or "fresh week, empty board"                     | (Monday)                    |
+| Kind                    | When                                                                                          | Priority                      |
+| ----------------------- | --------------------------------------------------------------------------------------------- | ----------------------------- |
+| `graduated`             | passed the test in the last week (once)                                                       | 0                             |
+| `test_result_ask`       | the test date 3 to 10 days gone, no result (once a test)                                      | 0                             |
+| `test_pace`             | a test date ahead and 2 levels a day or more to be ready (80% of the levels), or quiet 2 days | 10                            |
+| `pass_last_day`         | the pass ends tomorrow and levels are left on its track                                       | 20                            |
+| `streak_at_risk`        | practised yesterday, not today, no freeze left: the streak ends at midnight                   | 30 at 7 days or more, else 80 |
+| `streak_saved`          | a freeze covered a missed day                                                                 | 30 or 80                      |
+| `overtaken_school`      | a classmate who was below them yesterday is above them on the school's week board             | 40                            |
+| `overtaken`             | the same on Kenya's week board (the top 100, or a fall of 3 places or more)                   | 50                            |
+| `week_ending`           | Sunday: 2,000 points (two drives) reach the top 3, 10 or 50                                   | 60                            |
+| `streak_milestone_next` | a drive today makes 7, 14 or 30 days in a row                                                 | 70                            |
+| `offer_ending`          | the su's offer ends within 2 days, to those the app offers it (never with a pass)             | 90                            |
+| `classmates_ahead`      | three or more of their school's current students practised today                              | 92                            |
+| `stuck_level`           | a level stopped them 2 to 14 days (`stuck_level_id`), pinned with `/go/redo?id=` (weekly)     | 95                            |
+| `streak_lost`           | a streak of 5 days or more ended last night (once a streak)                                   | 100                           |
+| `so_close`              | within 1,000 points (one clean task) of the next place, practised in 3 days                   | 110                           |
+| `mock_ready`            | every board level done, the mock not passed, a pass on that track (every 4 days)              | 112                           |
+| `unit_next`             | a theory chapter finished in 3 days, the next not started: its first lesson (free)            | 115                           |
+| `ready_set_date`        | no test date, joined 3 days ago or more (twice at most, 10 days apart)                        | 120                           |
+| `class_ready`           | two or more of their school are test-ready and they are under 80% (weekly)                    | 122                           |
+| `redo_for_points`       | a passed drive at 700 of 1,000 or less: redo it for the difference (every 5 days)             | 125                           |
+| `fix_mistakes`          | three or more theory questions weak in the last 3 weeks: `/theory/mistakes` (weekly)          | 127                           |
+| `signs_progress`        | trained signs, under 83 known, 3 days without them (weekly)                                   | 128                           |
+| `pass_idle`             | a pass running and 4 quiet days (weekly)                                                      | 130                           |
+| `other_course`          | 3 days of practice on the board or the theory, never the other (once)                         | 140                           |
+| `week_recap`            | Monday 08:00: where they finished last week, or "fresh week, empty board"                     | (Monday)                      |
+
+The kinds from `classmates_ahead` down that are not about a pass or the
+leaderboard go only to learners who practised in the last 7 days (warm).
+A learner's school is the one the leaderboards show (their latest current
+enrolment). Classmates who practised today are counted once a run from the
+day's activity (`learner_daily_activity_day_idx`) and their links.
 
 **Who gets one.** Not practised today; nothing from the follow-ups, the
 pass notices or another nudge today (Nairobi day); fewer than three nudges
 unanswered since they last practised (then nothing until they practise);
 fewer than four in seven days. The closing words (`graduated`,
 `test_result_ask`) skip the backoff. A kind sent in the last three days goes
-behind every other that applies (variety). The lowest priority wins.
+behind every other that applies (variety: its priority plus 1,000). The lowest priority wins.
 
 **The rival** is the nearest learner now above them who was below them at
 the last run, named as the boards name them: `@username`, or `@m****` for a

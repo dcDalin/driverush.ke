@@ -78,6 +78,12 @@ export type NotificationParams = {
   perDay?: number;
   /** Board levels still to do (`pass_last_day`). */
   left?: number;
+  /** The other course to try (`other_course`). */
+  course?: "board" | "theory";
+  /** Tries on a level since it was last passed (`stuck_level`), or mock tests sat (`mock_ready`). */
+  tries?: number;
+  /** The next theory chapter's title (`unit_next`; `level` is the one finished). */
+  next?: string;
   /** Which wording, 0 to 3, picked by the job so the same nudge never reads the same twice running. */
   v?: number;
 };
@@ -768,6 +774,125 @@ export const KINDS: readonly KindDef[] = [
     description: "When a price offer you can use ends in two days.",
     title: (p) => `${p.price ? kes(p.price) : "The offer"} ends ${day(p.ends)}`,
     body: () => "The full course at this price. Then it goes back up.",
+  },
+  {
+    key: "classmates_ahead",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "Your classmates practised",
+    description:
+      "When three or more classmates practised today and you didn't.",
+    title: (p) =>
+      `${p.count ?? 3} people at ${p.school ?? "your school"} practised today`,
+    body: () => "You didn't. Just saying.",
+  },
+  {
+    key: "class_ready",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "Classmates who are test-ready",
+    description:
+      "Once a week, when classmates are ready for the test and you're not yet.",
+    title: (p) =>
+      `${p.count ?? 2} people at ${p.school ?? "your school"} are test-ready`,
+    body: (p) => `You're at ${p.readiness ?? 0}%. Catch up.`,
+  },
+  {
+    key: "stuck_level",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "A level that beat you",
+    description: "When one level has stopped you for a few days.",
+    title: (p) =>
+      `${p.level ?? "One level"} has beaten you ${p.tries ?? "a few"} times`,
+    body: () => "Watch Show me, then take your revenge.",
+  },
+  {
+    key: "redo_for_points",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "Redo a level for points",
+    description: "When a level you passed has lots of points left to win.",
+    title: (p) =>
+      `+${p.gap ?? "Lots of"} points waiting on ${p.level ?? "a level"}`,
+    body: () =>
+      "You passed it. Badly. Redo it and the board pays the difference.",
+  },
+  {
+    key: "mock_ready",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "The mock test",
+    description:
+      "When every board level is done and the mock is not passed yet.",
+    title: (p) =>
+      p.tries
+        ? "The mock beat you. Rematch?"
+        : "You finished the board. Now prove it",
+    body: () => "The mock test is the closest thing to the real one.",
+  },
+  {
+    key: "unit_next",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "The next theory chapter",
+    description: "When you finished a chapter and haven't started the next.",
+    title: (p) =>
+      `${p.level ?? "A chapter"} done. Next: ${p.next ?? "the next one"}`,
+    body: () => "Momentum is a thing. Use it.",
+  },
+  {
+    key: "fix_mistakes",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "Fix your mistakes",
+    description: "When a few theory questions keep catching you out.",
+    title: (p) => `${p.count ?? 3} questions keep catching you out`,
+    body: () => "The examiner will ask them. Fix them now.",
+  },
+  {
+    key: "signs_progress",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "Road signs",
+    description:
+      "When you have signs left to learn and a few quiet days on them.",
+    title: (p) => `You know ${p.count ?? "some"} of 83 signs`,
+    body: () => "The examiner won't accept 'I think it means stop'.",
+  },
+  {
+    key: "other_course",
+    audience: "learner",
+    category: "Your practice",
+    inApp: false,
+    email: true,
+    label: "The other half of the test",
+    description:
+      "Once, when you practise the board or the theory and never the other.",
+    title: (p) =>
+      p.course === "theory"
+        ? "You've never opened the theory"
+        : "You've never driven the board",
+    body: (p) =>
+      p.course === "theory"
+        ? "The test asks questions too. The first chapters are free."
+        : "The test has a board too. The first units are free.",
   },
   // ── For anyone: a school invites them onto its team ──────────────────
   {
