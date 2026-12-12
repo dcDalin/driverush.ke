@@ -1,33 +1,39 @@
 /**
  * Precision Automotive's cars: an exclusive livery for DriveRush's first
- * paid promotion (owner, 2026-12-12). Precision is a garage and service
- * centre in Nairobi (Karen and Kilimani; precisionkenya.com), a company, not
- * a driving school. It runs no fleet to copy, so this is a wrap drawn in
- * their brand, from their logo (reference-logo.jpg, site-logo.svg).
+ * paid promotion (owner, 2026-12-12). Precision is a garage, tuner and
+ * service centre in Nairobi (Karen and Kilimani; precisionkenya.com), a
+ * company, not a driving school. It runs no fleet to copy, so this is a wrap
+ * drawn in their brand, from their logo (reference-logo.jpg, site-logo.svg).
  *
- * Their logo is black, red and white, but the body is WHITE: black cars
- * read badly on the board (owner, 2026-12-12: "we don't want black
- * vehicles"). Black is kept to the lettering, the P and one pinstripe.
+ * The body is WHITE: black cars read badly on the board (owner, 2026-12-12:
+ * "we don't want black vehicles"). Black is kept to the lettering and the
+ * ruler.
  *
- * Their P sits on an isometric grid, every edge upright or at 30 degrees,
- * so the paint takes that angle: a red band low along each side, as the
- * P's red stem, kicks up at 30 degrees over the rear quarter, a black
- * pinstripe riding its edge. The lockup (the P, PRECISION over AUTOMOTIV)
- * sits in black on the doors above it, the P alone on the bonnet, the
- * stacked logo across the roof for the board's camera, and the lockup small
- * on the back. The van carries the lockup large on its tall side; the lorry
- * on its box.
+ * The idea (owner asked for something more creative, 2026-12-12): their P
+ * is built from the faces of a cube on an isometric grid, so the car is
+ * built from cubes. Over the tail a field of cubes (the old "tumbling
+ * blocks" tiling, each cube a red top and two pale sides, kept light so it
+ * never outshouts the name: owner, 2026-12-12) breaks apart toward the
+ * front, the cubes shrinking and thinning to red outlines, as if the car
+ * were being machined into shape. Along each
+ * sill runs a caliper's scale, ticks every 5 cm: precision, measured.
+ *
+ * The lockup (the P, PRECISION over AUTOMOTIV) sits on the front door with
+ * their website, precisionkenya.com, under it, and on the back; the P
+ * icon alone on the bonnet. The roof stays plain: real cars carry no livery
+ * up there (owner, 2026-12-12). The van and the lorry carry the same on their tall sides.
  *
  * Their cars would have no roof board, so this design draws none (no
  * `topBoard`, no `TOP_BOARD`), and no classroom art: a promotion wears a
  * car only. The P is drawn from its corners (below); the words are traced
- * from their logo (trace.mjs): their face is their own.
+ * from their logo (trace.mjs): their face is their own. The website is set
+ * in Michroma, a wide technical face close to their wordmark's feel.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { pathOf } from "../lib.mjs";
+import { aspectOf, line, pathOf } from "../lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -35,8 +41,15 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const COLORS = {
   white: "#f7f7f4",
   red: "#e8322f",
-  black: "#111111",
+  black: "#141414",
+  // The cubes' two lit sides: pale, so the field stays behind the lettering.
+  blush: "#f4a9a6",
+  mist: "#dcdcd8",
 };
+
+const URL_FONT = "Michroma-Regular.ttf";
+const WEBSITE = "precisionkenya.com";
+const URL_TRACKING = 0.04;
 
 // ---- the P -----------------------------------------------------------------------------
 
@@ -117,8 +130,7 @@ function place(body, src, dst, align = "centre") {
 
 /**
  * PRECISION over AUTOMOTIV, as their logo sets them (AUTOMOTIV centred
- * under the word, about a third of its height), per unit of the block's
- * height: returns its width per unit and a drawer.
+ * under the word, about a third of its height).
  */
 const WORD_A = WORD.w / WORD.h;
 const SUB_H = 0.36; // AUTOMOTIV's height, per PRECISION's
@@ -127,22 +139,21 @@ const BLOCK_H = 1 + SUB_GAP + SUB_H;
 function words(x, y, H, fill = COLORS.black) {
   const wh = H / BLOCK_H; // PRECISION's height
   const ww = WORD_A * wh;
-  const sh = SUB_H * wh;
   return [
-    place(`<g fill="${fill}">${WORD_PATH}</g>`, WORD, {
-      x,
-      y,
-      w: ww,
-      h: wh,
-    }),
+    place(`<g fill="${fill}">${WORD_PATH}</g>`, WORD, { x, y, w: ww, h: wh }),
     place(`<g fill="${fill}">${SUB_PATH}</g>`, SUB, {
       x,
       y: y + wh * (1 + SUB_GAP),
       w: ww,
-      h: sh,
+      h: SUB_H * wh,
     }),
   ].join("");
 }
+
+/** The lockup's proportions, per unit of the P's height. */
+const ROW = { markW: P_W / P_H, blockH: 0.58, gap: 0.22 };
+ROW.blockW = (WORD_A / BLOCK_H) * ROW.blockH;
+ROW.aspect = ROW.markW + ROW.gap + ROW.blockW;
 
 /**
  * The lockup in a row: the P, then the words beside it, their block 58% of
@@ -150,168 +161,221 @@ function words(x, y, H, fill = COLORS.black) {
  * never stretched.
  */
 function rowLockup(box, fill = COLORS.black) {
-  const markW = P_W / P_H; // per unit of the P's height
-  const blockH = 0.58;
-  const blockW = (WORD_A / BLOCK_H) * blockH;
-  const gap = 0.22;
-  const aspect = markW + gap + blockW;
-  const H = Math.min(box.h, box.w / aspect);
-  const x = box.x + (box.w - aspect * H) / 2;
+  const H = Math.min(box.h, box.w / ROW.aspect);
+  const x = box.x + (box.w - ROW.aspect * H) / 2;
   const y = box.y + (box.h - H) / 2;
   return [
-    mark({ x, y, w: markW * H, h: H }),
-    words(x + (markW + gap) * H, y + (H - blockH * H) / 2, blockH * H, fill),
+    mark({ x, y, w: ROW.markW * H, h: H }),
+    words(
+      x + (ROW.markW + ROW.gap) * H,
+      y + (H - ROW.blockH * H) / 2,
+      ROW.blockH * H,
+      fill,
+    ),
   ].join("");
 }
 
-/** The logo stacked: the P over PRECISION over AUTOMOTIV. */
-function stacked(box) {
-  const markH = 1; // per unit of the P's height
-  const wordsW = 2.6; // the words' block width, per P height
-  const wordsH = (wordsW / WORD_A) * BLOCK_H;
-  const gap = 0.16;
-  const totalH = markH + gap + wordsH;
-  const H = Math.min(box.h / totalH, box.w / wordsW);
-  const y = box.y + (box.h - totalH * H) / 2;
-  const cx = box.x + box.w / 2;
+/** The website in a pixel box, centred, never stretched. */
+function website(fonts, box, fill = COLORS.black) {
+  const font = fonts[URL_FONT];
+  const a = aspectOf(font, WEBSITE, URL_TRACKING);
+  const height = Math.min(box.h, box.w / a);
+  const x = box.x + (box.w - height * a) / 2;
+  const y = box.y + (box.h - height) / 2;
+  return `<path d="${line(font, WEBSITE, { x, y, height, tracking: URL_TRACKING })}" fill="${fill}"/>`;
+}
+
+/**
+ * The lockup with the website under it, a red rule between, fitted in a
+ * pixel box: the rule and the website run the lockup's width.
+ */
+function lockupWithSite(fonts, box) {
+  const urlA = aspectOf(fonts[URL_FONT], WEBSITE, URL_TRACKING);
+  // Per unit of the P's height: the lockup, a gap, the rule, a gap, the site.
+  const siteH = ROW.aspect / urlA;
+  const total = 1 + 0.16 + 0.035 + 0.14 + siteH;
+  const H = Math.min(box.h / total, box.w / ROW.aspect);
+  const w = ROW.aspect * H;
+  const x = box.x + (box.w - w) / 2;
+  const y = box.y + (box.h - total * H) / 2;
+  const ruleY = y + 1.16 * H;
   return [
-    mark({ x: cx - box.w / 2, y, w: box.w, h: markH * H }),
-    words(cx - (wordsW * H) / 2, y + (markH + gap) * H, wordsH * H),
+    rowLockup({ x, y, w, h: H }),
+    `<rect x="${x.toFixed(1)}" y="${ruleY.toFixed(1)}" width="${w.toFixed(1)}" height="${(0.035 * H).toFixed(1)}" fill="${COLORS.red}"/>`,
+    website(fonts, { x, y: ruleY + 0.175 * H, w, h: siteH * H }),
   ].join("");
 }
 
-// ---- the band --------------------------------------------------------------------------
+// ---- the cubes -------------------------------------------------------------------------
 
-const TAN30 = Math.tan(Math.PI / 6);
-
-/**
- * The band's top edge: flat at `yFront` up to `kick`, then climbing at 30
- * degrees to `yRear`, then flat again. In metres of side space.
- */
-function edge({ kick, yFront, yRear }) {
-  return (z) => Math.min(yRear, yFront + Math.max(0, z - kick) * TAN30);
+/** A small seeded random, so every build draws the same cubes. */
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 /**
- * The red band on both sides, from `z0` (nose end) to `z1` (tail end):
- * below its top edge everything is red. A black pinstripe rides the edge,
- * a gap above it, along its whole length.
+ * One cube on the isometric grid, its middle at (z, y) in side space, `a`
+ * its edge: a red top and two pale sides. `outline`: its
+ * edges alone, in red.
  */
-function band(k, shape, { bottom = -9, stripe = 0.03, open = true } = {}) {
+function cube(z, y, a, { outline = false } = {}) {
+  const w = (a * R3) / 2;
+  const top = [z, y + a];
+  const ur = [z + w, y + a / 2];
+  const lr = [z + w, y - a / 2];
+  const bot = [z, y - a];
+  const ll = [z - w, y - a / 2];
+  const ul = [z - w, y + a / 2];
+  const mid = [z, y];
+  const d = (pts, closed = true) => pathOf(pts, closed);
   const c = COLORS;
-  const { z0, z1, kick, yFront, yRear } = shape;
-  const topAt = edge(shape);
-  const far = 9;
-  // The edge's corners: where it kicks up and where it levels off.
-  const level = Math.min(z1, kick + (yRear - yFront) / TAN30);
-  const knees = [z0, kick, level, z1].filter(
-    (z, i, all) => z >= z0 && z <= z1 && all.indexOf(z) === i,
-  );
-  const top = knees.map((z) => [z, topAt(z)]);
-  const nose = open ? z0 - far : z0;
-  const red = [
-    [nose, yFront],
-    ...top,
-    [z1 + far, topAt(z1)],
-    [z1 + far, bottom],
-    [nose, bottom],
-  ];
-  const gap = stripe * 0.9;
-  const lift = (dy) => [
-    [nose, yFront + dy],
-    ...top.map(([z, y]) => [z, y + dy]),
-    [z1 + far, topAt(z1) + dy],
-  ];
-  const lower = lift(gap);
-  const upper = lift(gap + stripe);
-  const pin = [...lower, ...upper.reverse()];
+  if (outline) {
+    const s = `fill="none" stroke="${c.red}" stroke-width="${(a * 0.1).toFixed(4)}" stroke-linejoin="round"`;
+    return `<path d="${d([top, ur, lr, bot, ll, ul])}" ${s}/><path d="${d([ul, mid, ur], false)}" ${s}/><path d="${d([mid, bot], false)}" ${s}/>`;
+  }
+  return [
+    `<path d="${d([top, ur, mid, ul])}" fill="${c.red}"/>`,
+    `<path d="${d([ul, mid, bot, ll])}" fill="${c.blush}"/>`,
+    `<path d="${d([mid, ur, lr, bot])}" fill="${c.mist}"/>`,
+  ].join("");
+}
 
-  return ["left", "right"]
-    .map((view) =>
-      k.inView(
-        view,
-        `<path d="${pathOf(red, true)}" fill="${c.red}"/><path d="${pathOf(pin, true)}" fill="${c.black}"/>`,
-      ),
-    )
-    .join("");
+/**
+ * The cube field in side space: the tumbling-blocks tiling between `y0`
+ * and `y1`, solid from `zFull` to `zEnd` (the tail), breaking apart toward
+ * `zStart`: fewer cubes, smaller, then only outlines. `a` is a cube's edge.
+ */
+function cubeField({ zStart, zFull, zEnd, y0, y1, a = 0.085, seed = 7 }) {
+  const rand = seeded(seed);
+  const w = (a * R3) / 2;
+  const rowStep = 1.5 * a;
+  const out = [];
+  const rows = Math.floor((y1 - y0 - 2 * a) / rowStep) + 1;
+  for (let r = 0; r < rows; r++) {
+    const y = y0 + a + r * rowStep;
+    const shift = r % 2 ? w : 0;
+    for (let z = zEnd + 2 * w - shift; z > zStart - 2 * w; z -= 2 * w) {
+      const t = Math.min(1, Math.max(0, (z - zStart) / (zFull - zStart)));
+      const roll = rand();
+      const roll2 = rand();
+      if (t >= 1) {
+        out.push(cube(z, y, a));
+        continue;
+      }
+      if (z < zStart) continue;
+      // Thinning out toward the front: fewer, smaller, then hollow.
+      if (roll > t ** 0.8 * 0.9 + 0.1) continue;
+      const scale = 0.35 + 0.65 * t ** 0.7;
+      const hollow = roll2 > 0.25 + t * 0.9;
+      out.push(cube(z, y, a * scale, { outline: hollow }));
+    }
+  }
+  return out.join("");
+}
+
+// ---- the ruler -------------------------------------------------------------------------
+
+/**
+ * A caliper's scale along the sill from `z0` to `z1` at `y` (side space): a
+ * red rail, black ticks every 5 cm, longer every 25 cm, longest every metre.
+ */
+function ruler(z0, z1, y) {
+  const c = COLORS;
+  const rect = (a0, b0, a1, b1, fill) =>
+    `<path d="${pathOf(
+      [
+        [a0, b0],
+        [a1, b0],
+        [a1, b1],
+        [a0, b1],
+      ],
+      true,
+    )}" fill="${fill}"/>`;
+  const out = [rect(z0, y, z1, y + 0.012, c.red)];
+  const step = 0.05;
+  for (let n = Math.ceil(z0 / step); n * step <= z1 + 1e-6; n++) {
+    const z = n * step;
+    const len = n % 20 === 0 ? 0.075 : n % 5 === 0 ? 0.05 : 0.028;
+    const tw = n % 5 === 0 ? 0.009 : 0.006;
+    out.push(rect(z - tw / 2, y + 0.012, z + tw / 2, y + 0.012 + len, c.black));
+  }
+  return out.join("");
 }
 
 // ---- the vehicles ----------------------------------------------------------------------
 
-export default function precision({ k }) {
-  return k.kind === "lorry" ? lorry(k) : car(k);
+export default function precision({ k, fonts }) {
+  return k.kind === "lorry" ? lorry(k, fonts) : car(k, fonts);
 }
 
-function car(k) {
+function car(k, fonts) {
   const { L, box } = k;
   const c = COLORS;
   const far = 9;
   const van = k.kind === "van";
   const white = k.rect(-far, -far, far, far, c.white);
-  // Low under the doors, kicking up at 30 degrees from the back door's
-  // trailing edge to under the window line.
-  const yFront = L.sill + 0.09;
-  const shape = {
-    z0: box.zmin,
-    z1: box.zmax,
-    yFront,
-    yRear: L.belt - 0.07,
-    kick: van ? L.wheels.rear.z - 0.6 : L.door.z1 - 0.12,
-  };
-  const topAt = edge(shape);
-  const stripeTop = (z) => topAt(z) + 0.03 * 1.9;
 
-  // The ends: white, the front bumper's foot red with its pinstripe, the
-  // back's bumper red as the band ends.
-  const foot = (y) =>
+  // The ruler between the wheel arches, low on the doors.
+  const rulerY = L.sill + 0.035;
+  const rz0 = L.wheels.front.z + L.wheels.front.r + 0.08;
+  const rz1 = L.wheels.rear.z - L.wheels.rear.r - 0.08;
+  const rulerTop = rulerY + 0.1;
+
+  // The lettering's zone: the front door's front half (a van's, its whole
+  // sliding door under the windows). The cubes start where it ends and, on
+  // the van, climb the tall blank panel behind it.
+  const doorSpan = L.door.z1 - L.door.z0;
+  const textZ0 = L.door.z0 + 0.04;
+  const textZ1 = L.door.z0 + doorSpan * (van ? 0.9 : 0.46);
+  const textY0 = rulerTop + 0.02;
+  const textY1 = L.belt - 0.03;
+
+  const field = cubeField({
+    zStart: textZ1 + 0.18,
+    zFull: van ? L.wheels.rear.z - 0.15 : L.door.z1 - 0.05,
+    zEnd: box.zmax,
+    y0: rulerTop + 0.01,
+    y1: van ? box.ymax - 0.08 : L.belt - 0.01,
+    a: van ? 0.1 : 0.08,
+    seed: k.kind.length * 31 + 7,
+  });
+  const foot = k.rect(-far, -far, far, L.sill, c.red);
+
+  const sides = ["left", "right"]
+    .map((view) =>
+      k.inView(view, white + foot + field + ruler(rz0, rz1, rulerY)),
+    )
+    .join("");
+
+  // The lockup and website on the front door, on its largest clear white.
+  const art = [];
+  const zone = k.clearRect("both", textZ0, textZ1, textY0, textY1, {
+    inset: 0.02,
+  });
+  if (zone) {
+    for (const view of ["left", "right"]) {
+      const b = k.boxPx(view, zone.z0, zone.y1, zone.z1, zone.y0);
+      const s = k.scale(view);
+      art.push(k.pixels(view, lockupWithSite(fonts, k.cap(b, 0.4 * s))));
+    }
+  }
+
+  // The ends: white, a red foot under a thin black line.
+  const ends = (y) =>
+    white +
     k.rect(-far, -far, far, y, c.red) +
-    k.rect(-far, y + 0.027, far, y + 0.057, c.black);
-  const front = white + foot(yFront);
-  const back = white + foot(L.sill + 0.12);
+    k.rect(-far, y + 0.02, far, y + 0.035, c.black);
 
-  // The lockup across the doors, on the largest clear white over the band
-  // (a moulding or a handle can split it): the P up to 26 cm.
-  const doorArt = [];
-  if (!van) {
-    const doorEnd = Math.min(L.door.z1, shape.kick + 0.05);
-    const doors = k.clearRect(
-      "both",
-      L.door.z0 + 0.04,
-      doorEnd,
-      stripeTop(doorEnd) + 0.04,
-      L.belt - 0.02,
-      { inset: 0.03 },
-    );
-    if (doors) {
-      for (const view of ["left", "right"]) {
-        const b = k.boxPx(view, doors.z0, doors.y1, doors.z1, doors.y0);
-        doorArt.push(k.pixels(view, rowLockup(k.cap(b, 0.26 * k.scale(view)))));
-      }
-    }
-  }
-  // A van: the lockup large on the tall blank side behind the cab's windows.
-  if (van) {
-    // Between the cab's door and where the band kicks up, from over the
-    // pinstripe to under the roof.
-    const zEnd = shape.kick + 0.25;
-    const panel = k.clearRect(
-      "both",
-      L.door.z0,
-      zEnd,
-      stripeTop(zEnd) + 0.06,
-      box.ymax - 0.12,
-      { inset: 0.05 },
-    );
-    if (panel && panel.y1 - panel.y0 > 0.2) {
-      for (const view of ["left", "right"]) {
-        const b = k.boxPx(view, panel.z0, panel.y1, panel.z1, panel.y0);
-        doorArt.push(k.pixels(view, rowLockup(k.cap(b, 0.42 * k.scale(view)))));
-      }
-    }
-  }
-
-  // The top: the P on the bonnet, the stacked logo on the roof, both
-  // upright as the car drives away.
+  // The top: the P alone on the bonnet, the roof plain white. Real cars
+  // carry no livery on the roof (owner, 2026-12-12: the icon on the hood is
+  // fine, just the icon).
   const top = [k.inView("top", white)];
   const bonnet = L.bonnet;
   if (bonnet.z1 - bonnet.z0 > 0.4) {
@@ -323,98 +387,74 @@ function car(k) {
           x0: bonnet.x0 + 0.2,
           x1: bonnet.x1 - 0.2,
         },
-        (b) => mark(k.cap(b, 0.5 * k.scale("top"))),
+        (b) => mark(k.cap(b, 0.42 * k.scale("top"))),
       ),
     );
   }
-  const roof = L.roof;
-  top.push(
-    k.onTopWith(
-      {
-        z0: roof.z0 + (van ? 0.5 : 0.15),
-        z1: roof.z1 - (van ? 0.5 : 0.15),
-        // Kept off the roof's curved edges, so the word stays flat.
-        x0: roof.x0 + 0.32,
-        x1: roof.x1 - 0.32,
-      },
-      (b) => stacked(k.cap(b, (van ? 1.2 : 0.95) * k.scale("top"))),
-    ),
-  );
 
   return {
     defs: "",
     body: [
-      k.inView("left", white),
-      k.inView("right", white),
-      band(k, shape),
-      k.inView("front", front),
-      k.inView("back", back),
-      ...doorArt,
+      sides,
+      k.inView("front", ends(L.sill + 0.06)),
+      k.inView("back", ends(L.sill + 0.08)),
+      ...art,
       ...top,
-      backLockup(k),
+      backArt(k, fonts),
     ].join("\n"),
   };
 }
 
 /**
- * The lorry: a white cab with its foot red, and a white box with the band
- * along it from the drop-side rail at the nose, kicking up toward the tail,
- * the lockup large on the white over it (the P about 70 cm) and the stacked
- * logo on the box's roof. The box's rear doors take no paint.
+ * The lorry: a white cab, its foot red; a white box with the ruler along its
+ * rail, the cube field solid over its back and breaking up toward the cab,
+ * the lockup and website large on its front half; its roof plain. The box's
+ * rear doors take no paint.
  */
-function lorry(k) {
-  const { L, box } = k;
+function lorry(k, fonts) {
+  const L = k.L;
   const c = COLORS;
   const far = 9;
   const cab = L.cab;
   const load = L.load;
   const white = k.rect(-far, -far, far, far, c.white);
-  const shape = {
-    z0: load.z0 - 0.02,
-    z1: load.z1,
-    yFront: load.rail,
-    yRear: load.y0 + (load.y1 - load.y0) * 0.55,
-    kick: load.z0 + (load.z1 - load.z0) * 0.62,
-  };
-  const topAt = edge(shape);
+  const len = load.z1 - load.z0;
 
+  const textZ0 = load.z0 + 0.2;
+  const textZ1 = load.z0 + len * 0.47;
+  const rulerY = load.rail + 0.03;
+  const field = cubeField({
+    zStart: textZ1 + 0.25,
+    zFull: load.z0 + len * 0.72,
+    zEnd: load.z1,
+    y0: rulerY + 0.14,
+    y1: load.y1 - 0.06,
+    a: 0.13,
+    seed: 41,
+  });
   const cabFoot =
     k.rect(-far, -far, cab.z1, cab.sill + 0.14, c.red) +
-    k.rect(-far, cab.sill + 0.17, cab.z1, cab.sill + 0.21, c.black);
-  const side = white + cabFoot;
-  const front =
-    white +
-    k.rect(-far, -far, far, cab.sill + 0.14, c.red) +
-    k.rect(-far, cab.sill + 0.17, far, cab.sill + 0.21, c.black);
+    k.rect(-far, cab.sill + 0.17, cab.z1, cab.sill + 0.2, c.black);
+  const side =
+    white + cabFoot + field + ruler(load.z0 + 0.1, load.z1 - 0.1, rulerY);
 
   const art = ["left", "right"].map((view) => {
     const s = k.scale(view);
-    const zA = load.z0 + 0.25;
-    const zB = shape.kick + 0.1;
-    const yLow = topAt(zB) + 0.18;
-    const b = k.boxPx(view, zA, load.y1 - 0.15, zB, yLow);
-    return k.pixels(view, rowLockup(k.cap(b, 0.7 * s)));
+    const b = k.boxPx(view, textZ0, load.y1 - 0.12, textZ1, rulerY + 0.16);
+    return k.pixels(view, lockupWithSite(fonts, k.cap(b, 0.95 * s)));
   });
+  const front =
+    white +
+    k.rect(-far, -far, far, cab.sill + 0.14, c.red) +
+    k.rect(-far, cab.sill + 0.17, far, cab.sill + 0.2, c.black);
 
-  const top = [
-    k.inView("top", white),
-    k.onTopWith(
-      {
-        z0: load.z0 + 0.5,
-        z1: load.z1 - 0.5,
-        x0: box.xmin + 0.2,
-        x1: box.xmax - 0.2,
-      },
-      (b) => stacked(k.cap(b, 1.4 * k.scale("top"))),
-    ),
-  ];
+  const top = [k.inView("top", white)];
 
   return {
     defs: "",
     body: [
       k.inView("left", side),
       k.inView("right", side),
-      band(k, shape, { bottom: load.y0 - 0.02, stripe: 0.05, open: false }),
       k.inView("front", front),
       k.inView("back", white),
       ...art,
@@ -424,25 +464,27 @@ function lorry(k) {
 }
 
 /**
- * The lockup small across the boot or tailgate, on the largest clear white
- * between the lamps, the plate and the window (the P at most 18 cm).
+ * The lockup and website across the boot or tailgate, on the largest clear
+ * white between the lamps, the plate and the window (the P at most 24 cm
+ * with the website, so the P itself about 15 cm).
  */
-function backLockup(k) {
+function backArt(k, fonts) {
   const { L, box } = k;
   const r = k.clearRect(
     "back",
     box.xmin,
     box.xmax,
-    L.sill + 0.2,
+    L.sill + 0.16,
     L.belt + 0.05,
   );
-  if (!r || r.y1 - r.y0 < 0.08 || r.z1 - r.z0 < 0.4) return "";
+  if (!r || r.y1 - r.y0 < 0.1 || r.z1 - r.z0 < 0.4) return "";
   const b = k.boxPx("back", r.z0, r.y1, r.z1, r.y0);
-  const capped = k.cap(b, 0.18 * k.scale("back"));
-  const w = Math.min(capped.w, 1.0 * k.scale("back"));
+  const s = k.scale("back");
+  const capped = k.cap(b, 0.24 * s);
+  const w = Math.min(capped.w, 1.0 * s);
   return k.pixels(
     "back",
-    rowLockup({ ...capped, x: capped.x + (capped.w - w) / 2, w }),
+    lockupWithSite(fonts, { ...capped, x: capped.x + (capped.w - w) / 2, w }),
   );
 }
 

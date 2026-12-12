@@ -1,5 +1,5 @@
 {
-  "note": "Precision Automotive (garage and service centre, Karen and Kilimani, Nairobi; precisionkenya.com): DriveRush's first paid promotion (owner, 2026-12-12), a company, not a driving school. It runs no fleet, so this is a wrap drawn in its brand from its logo: a WHITE body (owner: no black vehicles), a red band kicking up at the P's 30 degrees with a black pinstripe, the black and red lockup on the doors and roof; no roof board. A promotion's art, written to seed/fixtures/promos/precision/. See precision/design.mjs.",
+  "note": "Precision Automotive (garage and service centre, Karen and Kilimani, Nairobi; precisionkenya.com): DriveRush's first paid promotion (owner, 2026-12-12), a company, not a driving school. It runs no fleet, so this is a wrap drawn in its brand from its logo: a WHITE body (owner: no black vehicles), a light field of red-topped isometric cubes (the P is built from cube faces) over the tail, breaking apart toward the doors, a caliper's ruler along the sills, the lockup with precisionkenya.com on the doors and back; the P icon alone on the bonnet, the roof plain (real cars carry no livery up there); no roof board. A promotion's art, written to seed/fixtures/promos/precision/. See precision/design.mjs.",
   "promo": true,
   "cars": [
     "saloon",
@@ -12,7 +12,7 @@
     "lorry"
   ],
   "design": "precision/design.mjs",
-  "fonts": [],
+  "fonts": ["Michroma-Regular.ttf"],
   "colors": {
     "base": "#f7f7f4"
   }
