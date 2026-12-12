@@ -241,6 +241,19 @@ export const BLOCK_TYPES = {
     weight: 3,
     required: ["part", "among", "why"],
   },
+  // Signs that talk (owner, 2026-12-12): every chart sign has its name as
+  // a clip (`npm run signs:voices`), played through `kit/sign-voice.ts`.
+  /** Hear a sign's name, pick its picture among three or four. */
+  ListenPick: {
+    kind: "kit",
+    scored: true,
+    weight: 3,
+    required: ["sign", "from", "why"],
+  },
+  /** A deck of signs: name each in your head, then it turns and is said. */
+  NameIt: { kind: "kit", scored: false, weight: 3, required: ["signs"] },
+  /** A lesson's closer: names against the clock, a streak, a best. */
+  SignSprint: { kind: "kit", scored: false, weight: 3 },
 } as const satisfies Record<string, BlockType>;
 
 export type BlockName = keyof typeof BLOCK_TYPES;

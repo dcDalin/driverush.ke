@@ -96,6 +96,34 @@ sources:
   <Option because="The order starts at the sign. The plate says how far it runs.">No overtaking from 12 km on</Option>
 </Choice>
 
+<ListenPick id="rt-hear-fuel" sign="refuelling-services" from="breakdown-services,parking-place,hotel-or-motel" skills="service-signs information-signs" why="A rectangle informs (handbook, p. 8). On the chart, the blue square with a fuel pump marks a fuel station.">
+  Your tank is nearly empty. Which sign did you hear?
+</ListenPick>
+
+<Choice id="rt-before-roundabout" skills="direction-signs" why="An advance direction sign shows the junction or roundabout ahead and where each road leads, so you choose your road and lane early.">
+  <SignArt slug="advance-direction-sign-for-roundabout-junction" label="A sign that draws a roundabout" size="stimulus" />
+  Where does this sign stand?
+  <Option correct>Before a roundabout, so you can choose your exit</Option>
+  <Option because="It is a rectangle: it informs, it does not order. It stands before the roundabout.">At a roundabout you may not enter</Option>
+  <Option because="The sign after a junction lists the towns ahead. This one draws the roundabout to come.">After a roundabout, listing the towns ahead</Option>
+</Choice>
+
+<Choice id="rt-chevron-board" skills="warning-signs act-early" why="A board of yellow and black chevrons stands on the outside of a very sharp bend, pointing the way the road turns.">
+  <SignArt slug="arrow-marking-for-an-extremely-dangerous-change-of-direction" label="A chevron board" size="stimulus" />
+  At night your headlights pick out this board ahead. What does it tell you?
+  <Option because="It is a marker for a bend, not a sign closing the road.">The road is closed: turn round</Option>
+  <Option correct>A very sharp bend: slow down and turn as it points</Option>
+  <Option because="Arrows on a board at a bend show the way the road turns, not a lane to take.">Keep to the lane on the right</Option>
+</Choice>
+
+<Choice id="rt-one-way" skills="service-signs mandatory-vs-prohibitory" why="A blue rectangle with a white arrow marks a one way street and the only direction you may drive along it. A blue circle with an arrow is an order to go that way at that point.">
+  <SignArt slug="one-way-traffic" label="A blue rectangle with a white arrow" size="stimulus" />
+  You see this plate on a street in Kisumu. What does it tell you?
+  <Option correct>The street is one way, in the arrow's direction</Option>
+  <Option because="That is a blue circle with an arrow. This rectangle marks a one way street.">Turn the way the arrow points at the next junction</Option>
+  <Option because="It tells you the direction traffic flows. Driving the other way is against it.">The fastest way to the town centre</Option>
+</Choice>
+
 <Choice id="rt-officer-green" skills="signal-precedence police-signals" why="A green light lets you cross only subject to the directions of a police officer in uniform (Traffic Signs Rules, r. 11(c)).">
   An officer in uniform is directing a busy junction in Mombasa. Your light shows green, but he faces you with his palm raised. What do you do?
   <Option correct>Stop</Option>

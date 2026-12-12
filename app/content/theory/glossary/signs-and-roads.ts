@@ -43,7 +43,8 @@ export const TERMS = {
     term: "Information sign",
     short:
       "A rectangle that tells you where roads go or what is ahead. It informs; it does not order.",
-    more: "Use it to choose your way early, so you are in the right place before the turn.",
+    more: "Use it to choose your way early, so you are in the right place before the turn. Green ones name trunk roads, white ones other roads, blue ones services and places.",
+    art: { sign: "route-confirmatory-sign-1-15" },
   },
   "red-ring": {
     term: "Red ring",
@@ -78,6 +79,30 @@ export const TERMS = {
     short:
       "A road with no way out at its far end: you turn round and come back.",
     more: "You may drive in. It is only that there is no way on.",
+    art: { sign: "no-through-road" },
+  },
+  "direction-sign": {
+    term: "Advance direction sign",
+    short:
+      "A sign before a junction or roundabout that draws it, with where each road leads.",
+    more: "Read it early and pick your lane before you get there. Green names a trunk road; white, a smaller one.",
+    art: { sign: "advance-direction-sign-for-roundabout-junction" },
+  },
+  "route-confirmatory-sign": {
+    term: "Route confirmatory sign",
+    short:
+      "A sign after a junction listing the towns ahead on this road, with the distance to each.",
+    more: "It tells you that you took the right road, and how far you still have to go.",
+    art: { sign: "route-confirmatory-sign-1-15" },
+  },
+  "chevron-board": {
+    term: "Chevron board",
+    short:
+      "Yellow and black arrows on the outside of a very sharp bend, pointing the way the road turns.",
+    more: "Slow down before it: the bend is sharper than it looks, above all at night.",
+    art: {
+      sign: "arrow-marking-for-an-extremely-dangerous-change-of-direction",
+    },
   },
   plate: {
     term: "Plate under a sign",

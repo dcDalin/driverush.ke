@@ -552,6 +552,26 @@ export const LESSON_GLYPHS = {
       ),
     main: box(12, 12.5, 2.75, 19, 1.25),
   },
+  // An advance direction sign: its board, and on it the roundabout drawn
+  // with its exits, the way ahead an arrow.
+  "finding-your-way": {
+    soft: box(12, 12, 18, 18, 2),
+    main: [
+      circle(12, 13, 4.25) + circle(12, 13, 2, { hole: true }),
+      box(12, 7, 2, 5, 0.75) +
+        poly(
+          [
+            [12, 3],
+            [15.25, 6.25],
+            [8.75, 6.25],
+          ],
+          { r: 0.5 },
+        ),
+      box(12, 19, 2, 4, 0.75),
+      box(6.25, 13, 4, 2, 0.75),
+      box(17.75, 13, 4, 2, 0.75),
+    ],
+  },
   "who-wins": {
     soft:
       box(19.5, 15.75, 4.5, 11.5, 1.5) +

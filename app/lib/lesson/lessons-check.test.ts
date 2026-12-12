@@ -114,6 +114,37 @@ sources:
     expect(problems).toMatch(/no skill "no-such-skill"/);
   });
 
+  it("checks the talking sign blocks' signs", () => {
+    const blocks = [
+      `<ListenPick id="lp" sign="hospital" from="hospital,no-such-sign" why="w" skills="stop-sign">Q</ListenPick>`,
+      `<NameIt id="ni" signs="in,out" />`,
+      `<SignSprint id="ss" category="nothing" seconds={200} />`,
+      `<ListenPick id="lp2" sign="route-confirmatory-sign" from="route-confirmatory-sign-1-15,taxi" why="w" skills="stop-sign">Q</ListenPick>`,
+    ].join("\n\n");
+    const problems = checkLessonSource(
+      `${front}\n${teach}\n\n${blocks}\n`,
+      "x",
+    ).join("\n");
+    expect(problems).toMatch(/"no-such-sign" names no sign/);
+    expect(problems).toMatch(/ListenPick from> repeats the sign heard/);
+    expect(problems).toMatch(/NameIt signs>: three to six signs/);
+    expect(problems).toMatch(/category="nothing"> is no class of sign/);
+    expect(problems).toMatch(/needs at least 4 signs/);
+    expect(problems).toMatch(/seconds> is a number from 20 to 90/);
+    expect(problems).toMatch(/two of its signs have the same name/);
+
+    const right = [
+      `<ListenPick id="lp" sign="hospital" from="parking-place,bus-stop,taxi" why="w" skills="stop-sign">Q</ListenPick>`,
+      `<NameIt id="ni" signs="in,out,no-exit" />`,
+      `<SignSprint id="ss" category="informatory" seconds={45} />`,
+    ].join("\n\n");
+    expect(
+      checkLessonSource(`${front}\n${teach}\n\n${right}\n`, "x").filter((p) =>
+        /ListenPick|NameIt|SignSprint/.test(p),
+      ),
+    ).toEqual([]);
+  });
+
   it("checks the frontmatter and the signs named", () => {
     const problems = checkLessonSource(
       `---\nminutes: 4\n---\n\n${actions}\n\n<Choice id="c" why="w">\n  Q <SignArt slug="no-such-sign" />\n  <Option correct>A</Option>\n</Choice>\n`,

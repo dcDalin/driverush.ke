@@ -40,6 +40,11 @@ export function InAnswer({ children }: { children?: React.ReactNode }) {
   );
 }
 
+/** Inside an answer button: a piece that taps must not (one button). */
+export function useInAnswer(): boolean {
+  return React.useContext(InAnswerContext);
+}
+
 function Tappable(props: {
   label: string;
   what: { term: string } | { peek: PeekWhat; title: string };

@@ -33,6 +33,18 @@ export const skills: readonly TheorySkill[] = [
     chapter: "signs-and-signals",
   },
   {
+    id: "direction-signs",
+    title:
+      "Direction signs before a junction and route signs after it: green for trunk roads, white for others",
+    chapter: "signs-and-signals",
+  },
+  {
+    id: "service-signs",
+    title:
+      "The blue signs for services and places, and the signs at a gate: in, out, no exit",
+    chapter: "signs-and-signals",
+  },
+  {
     id: "signal-precedence",
     title: "Who to obey when an officer, a light, a sign and a line disagree",
     chapter: "signs-and-signals",

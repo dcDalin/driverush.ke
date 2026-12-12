@@ -74,12 +74,19 @@ confirm:
   <Item bin="Animals" because="Wild animals: they may cross without warning."><SignArt slug="wild-animals" label="Wild animals" size="sm" /></Item>
 </Sort>
 
-<Choice id="rail" skills="warning-signs" why="At a railway crossing, all vehicles must give way to any train on or near the crossing (Traffic Signs Rules, Sch., W34 and W35).">
-  <SignArt slug="rail-crossing-without-barrier" label="A railway crossing with no barrier" size="stimulus" />
-  You see this sign on a road outside Nakuru. What will you have to do at the crossing?
+<Teach id="markers" title="Markers at the danger itself">
+  A triangle comes before a danger. Some markers stand **at** it, so you can see exactly where it is.
+  <Key><SignArt slug="single-track-crossing" label="A white cross" size="sm" /> A white cross: the railway line itself. Two crosses, more than one line.</Key>
+  <Key><SignArt slug="arrow-marking-for-an-extremely-dangerous-change-of-direction" label="Chevron board" size="sm" /> A <Term id="chevron-board">chevron board</Term>: a very sharp bend. Turn the way the arrows point.</Key>
+  <Key><SignArt slug="hazard-demarcation" label="Striped post" size="sm" /> Yellow and black stripes: something in the way.</Key>
+</Teach>
+
+<Choice id="rail" skills="warning-signs" why="At a railway crossing, all vehicles must give way to any train on or near the crossing (Traffic Signs Rules, Sch., W34 and W35). The white cross stands at a crossing with one line; two crosses, at one with more than one.">
+  <SignArt slug="single-track-crossing" label="A white cross with a red border" size="stimulus" />
+  Near Nakuru, this cross stands right beside the road, at a railway line with no barrier. What do you do?
   <Option correct>Give way to any train on or near the crossing</Option>
   <Option because="A train can't stop or swerve for you. You give way to it, always.">Cross fast, before any train can reach it</Option>
-  <Option because="This sign warns of a crossing with no barrier. Nothing will come down to stop you, so it is up to you.">Stop only if a barrier comes down</Option>
+  <Option because="There is no barrier here. Nothing will come down to stop you, so it is up to you to look both ways.">Wait for a barrier to come down</Option>
 </Choice>
 
 <Choice id="test-rocks" skills="warning-signs act-early" why="This sign warns of falling and fallen rocks ahead (Traffic Signs Rules, Sch., W16). On seeing a warning sign, adjust your speed for the danger it shows (handbook, pp. 8, 37).">
@@ -90,5 +97,9 @@ confirm:
   <Option because="A warning sign is not a STOP. Slow down, look, and stop only if you need to.">Stop at the sign until the road is clear</Option>
   <Option because="By the time you see a rock, the time the sign gave you is gone.">Keep your speed until you see a rock</Option>
 </Choice>
+
+<SignSprint id="sprint" category="warning" seconds={45}>
+  The chart's warning signs, against the clock. Hear a name, tap its sign.
+</SignSprint>
 
 At the start, you could see no children when you passed the sign. That was the point: it comes first, so you slow down before a child steps out, not after. Spend the time a triangle gives you. Next: the rectangles, and the plates under a sign.

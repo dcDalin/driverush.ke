@@ -1,0 +1,81 @@
+---
+objective: Use the signs before and after a junction to pick your road and lane in good time, and to know you are on the right road.
+idea: A direction sign before a junction lets you choose your road early; a route sign after it tells you that you chose right.
+minutes: 6
+sources:
+  - handbook: 2
+    pages: "8"
+  - handbook: 21
+    pages: "74-78"
+---
+
+<Choice id="hook" predict>
+  <SignArt slug="advance-direction-sign-for-roundabout-junction" label="A sign that draws a roundabout" size="stimulus" />
+  You pass this sign a few hundred metres before a roundabout. When will you choose your exit?
+  <Option because="Choosing at the roundabout, you were in the wrong lane with cars all round you. You went round twice to find your way.">At the roundabout, once I can see the exits</Option>
+  <Option because="You found your town on the sign, so you were in the right lane, signalling, long before you reached the roundabout.">Now, from the sign</Option>
+</Choice>
+
+<Teach id="before" title="Before the junction: where each road goes">
+  <SignArt slug="advance-direction-sign-1-2" label="Where each road goes" size="stimulus" />
+  An <Term id="direction-sign">**advance direction sign**</Term> stands before a junction or a roundabout. It draws the junction, with where each road leads and its road number. Find your town on it, and choose your road and your lane there, while you have time.
+  <Key>Green names a trunk road, a main road between towns. White names a smaller road.</Key>
+  <Key>Choose at the sign, not at the junction.</Key>
+</Teach>
+
+<Choice id="what-for" hint="Ask when the sign wants you to make up your mind." skills="direction-signs" why="A rectangle informs (handbook, p. 8). An advance direction sign shows the junction ahead and where each road leads, so you can choose your way early.">
+  What is an advance direction sign for?
+  <Option because="It is information, not an order. Which road you take is up to you.">Telling you which road you must take</Option>
+  <Option correct>Choosing your road before you reach the junction</Option>
+  <Option because="A triangle warns of a junction. This sign tells you where each road leads.">Warning that the road ahead is dangerous</Option>
+</Choice>
+
+<TrueFalse id="green-white" skills="direction-signs sign-shapes" answer="false" because="White names a smaller road. A trunk road, a main road between towns, is named on green." why="On direction signs, green marks a trunk road and white a road that is not one.">
+  On a direction sign, a white background means the road is a trunk road.
+</TrueFalse>
+
+<WorkedExample id="watch-exit" title="Leaving a roundabout on the right road">
+  I am driving to Thika. This sign comes up, drawing the roundabout ahead.
+  <SignArt slug="advance-direction-sign-for-roundabout-junction" label="The roundabout ahead, drawn" size="stimulus" />
+  <Step>Thika is on the right-hand arm: the third exit, so I will go most of the way round.</Step>
+  <Step>I choose now, at the sign: mirrors, signal right, and into the right-hand lane.</Step>
+  <Step>At the roundabout I give way to the right, go round, and signal left before my exit.</Step>
+  <Step>Past the exit, a sign lists Thika and how far. I am on the right road.</Step>
+</WorkedExample>
+
+<Teach id="after" title="After the junction: am I on the right road?">
+  <SignArt slug="route-confirmatory-sign-1-15" label="Towns ahead, and how far" size="stimulus" />
+  A <Term id="route-confirmatory-sign">**route confirmatory sign**</Term> stands after a junction. It lists the towns ahead on this road, with the distance to each. Further on, a small plate may show only the road's number, to tell you that you are still on it.
+  <Tip>Read the road number as well as the town: two roads can lead to one place.</Tip>
+  <Key>After a junction, a list of towns and distances: you are on the road to them.</Key>
+</Teach>
+
+<Choice id="read-distance" skills="direction-signs" why="A route confirmatory sign stands after a junction and lists the towns ahead on this road, with the distance to each.">
+  <SignArt slug="route-confirmatory-sign-1-15" label="Towns ahead, and how far" size="stimulus" />
+  You pass this sign just after a junction. What does 143 tell you?
+  <Option because="The number is a distance, not a speed. Speed limits are in a red ring.">The speed limit to Nanyuki</Option>
+  <Option correct>Nanyuki is 143 km ahead on this road</Option>
+  <Option because="It lists the towns this road goes to. You are on it already.">Turn off in 143 m for Nanyuki</Option>
+</Choice>
+
+<ListenPick id="hear-route" sign="route-confirmatory-sign-1-15" from="advance-direction-sign-for-roundabout-junction,place-identification-sign,no-through-road" skills="direction-signs" why="A route confirmatory sign stands after a junction to confirm where the road leads and how far.">
+  Which sign did you hear?
+</ListenPick>
+
+<NameIt id="gates" signs="in,out,no-exit,one-way-traffic,priority-over-oncoming-traffic">
+  Small blue signs at gates and narrow places. Name each one before it turns.
+</NameIt>
+
+<Choice id="fuel-out" skills="service-signs" why="An IN sign marks the way into a car park, fuel station or compound; an OUT sign, the way out. A NO EXIT sign marks an opening that is not a way out.">
+  <SignArt slug="no-exit" label="No exit" size="stimulus" />
+  You have filled up at a fuel station. The opening nearest you has this sign. How do you leave?
+  <Option because="This opening is not a way out. Cars may be coming in through it.">Through it, carefully</Option>
+  <Option because="Backing out onto the road is a danger to everyone passing.">Reverse out the way you came in</Option>
+  <Option correct>By the opening marked OUT</Option>
+</Choice>
+
+<SignSprint id="sprint" category="informatory" seconds={45}>
+  The chart's information signs, against the clock. Hear a name, tap its sign.
+</SignSprint>
+
+At the start, the sign drew the roundabout before you reached it. Choose at the sign, get into your lane early, and look for the route sign after the junction to know you chose right. Next: when an officer and a light disagree.

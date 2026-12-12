@@ -1,6 +1,6 @@
 // Written by `npm run catalog:build` from supabase/catalog/catalog.json.
 // Each level's revision, sent with its events. Never edit by hand.
-export const CATALOG_HASH = "b7e647f7faf73829";
+export const CATALOG_HASH = "39af28f115428c6a";
 
 export const LEVEL_REVISIONS: Readonly<Record<string, number>> = {
   "first-drive": 1,
@@ -66,13 +66,14 @@ export const LEVEL_REVISIONS: Readonly<Record<string, number>> = {
   "keep-left-and-lines": 8,
   "crossings-and-kerbs": 10,
   "road-test-reading-the-road": 13,
-  "sign-shapes": 6,
+  "sign-shapes": 7,
   "must-and-must-not": 6,
-  "warning-signs": 6,
-  "information-signs": 6,
+  "warning-signs": 7,
+  "information-signs": 7,
+  "finding-your-way": 1,
   "who-wins": 6,
   "arms-and-lights": 6,
-  "road-test-signs-and-signals": 6,
+  "road-test-signs-and-signals": 7,
   "board-features": 6,
   "lanes-and-angles": 5,
   "four-lane-code": 6,
@@ -97,7 +98,7 @@ export const LEVEL_REVISIONS: Readonly<Record<string, number>> = {
   "mirror-signal-manoeuvre": 6,
   "mirrors-and-blind-spots": 7,
   "signal-timing": 8,
-  "horn-and-headlights": 7,
+  "horn-and-headlights": 8,
   "who-you-give-way-to": 8,
   "road-test-talking-to-the-road": 8,
   "turning-at-junctions": 8,
@@ -105,7 +106,7 @@ export const LEVEL_REVISIONS: Readonly<Record<string, number>> = {
   overtaking: 9,
   "bends-and-hills": 7,
   "reversing-and-turns": 8,
-  "crossings-and-hill-parking": 7,
+  "crossings-and-hill-parking": 8,
   "road-test-junctions-and-overtaking": 8,
   "speed-limits": 7,
   "thirty-or-fifty": 5,
@@ -120,7 +121,7 @@ export const LEVEL_REVISIONS: Readonly<Record<string, number>> = {
   "belts-and-children": 8,
   "road-rage": 6,
   "road-test-you-the-driver": 7,
-  "night-driving": 6,
+  "night-driving": 7,
   "rain-and-aquaplaning": 6,
   "fog-dust-mud": 6,
   skids: 8,

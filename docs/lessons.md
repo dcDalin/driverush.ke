@@ -190,6 +190,15 @@ switch on the top bar; the buzz does not. Android buzzes through the
 vibration API; an iPhone, which has none, ticks through a hidden switch
 control (`buzz` in `app/lib/sounds.ts`).
 
+Every sign on our chart has its name spoken (`npm run signs:voices`,
+`audioSrc` on the sign). A `<SignArt>`, and a `<Peek sign>`'s picture,
+says it at a tap through `playVoice` (one voice at a time; a sign rings
+while it speaks, `useSpeaking` in `kit/sign-voice.ts`). It never speaks
+inside an answer, nor in a scored question until it is answered
+(`useMaySpeak`): the name would give the answer away. `<ListenPick>`,
+`<NameIt>` and `<SignSprint>` are built on the same voices; the clips are
+saved by the service worker as they play, not with the course.
+
 ### Celebrations
 
 Three moments are Lottie animations, played once (`lottie-moment.tsx`),
@@ -352,9 +361,12 @@ The body is the lesson's blocks, top to bottom:
 | `<HeadlightReach>`                                | drags the speed against dipped and full beam (`mode="challenge"`: the fastest speed that stops inside dipped beam, scored)                                                                                                                                                                                                                                                                                                   |                                       |
 | `<CabinTour parts ordered? signal? inFirst?>`     | taps each part of the car's cabin in 3D (chapter 5: the 2014 Corolla made right-hand drive, a manual car): the camera turns to it, it works (a pedal goes down, the handbrake lets off, the indicator ticks, a warning lamp lights) and its one job shows; `ordered` for a drill, one part at a time; `signal="left"` ticks the indicator left; `inFirst` leaves the gear lever in first; not scored, done when all are seen |                                       |
 | `<CabinFind part among why>`                      | taps the part asked for among numbered pins in the cabin (all in one shot); a wrong pin says what that part does, the right one works                                                                                                                                                                                                                                                                                        |                                       |
+| `<ListenPick sign from why>`                      | hears a sign's name (it plays as the block opens; the red disc plays it again) and taps its sign among the `from` signs (two or three, never one of the same name); a wrong tile says its own name aloud, the verdict plays the right one; with sound off it reads the name instead                                                                                                                                          |                                       |
+| `<NameIt signs>`                                  | names each sign in their head (3 to 6) before the card turns on its own after 3 seconds, then hears the name and reads what it means; "Missed it" sends the card round once more; done with a tally, not scored                                                                                                                                                                                                              |                                       |
+| `<SignSprint category? signs? seconds?>`          | a timed round (20 to 90 seconds, 45 by default) of hear a name, tap its sign among four of different names; three right in a row doubles the points, six trebles; a miss says the right name; the best score is kept; not scored                                                                                                                                                                                             |                                       |
 | `<LightArt show />`                               | (inline, anywhere) a signal head with those lamps lit                                                                                                                                                                                                                                                                                                                                                                        |                                       |
 | `<LineArt kind />`                                | (inline, anywhere) a stretch of road with one of the painted lines                                                                                                                                                                                                                                                                                                                                                           |                                       |
-| `<SignArt slug />`                                | (inline, anywhere) a sign from our chart                                                                                                                                                                                                                                                                                                                                                                                     |                                       |
+| `<SignArt slug />`                                | (inline, anywhere) a sign from our chart; a tap says its name (sound on), except inside an answer or in a question not yet answered                                                                                                                                                                                                                                                                                          |                                       |
 
 ### The rules (`npm run lessons:check`)
 
@@ -369,6 +381,9 @@ The body is the lesson's blocks, top to bottom:
 - Every wrong answer has a `because`; every scored block has a `why`.
 - Every `<SignArt>` names a real sign, every `<LineArt>` a real line, every
   `<Hotspot>` a real picture and its places; no em dashes.
+- A talking block's signs (`<ListenPick>`, `<NameIt>`, `<SignSprint>`)
+  are real and have their voice; a `<SignSprint>` has a class or at least
+  4 signs.
 
 The shape (owner, 2026-12-02: "explain, then practise", in short cards): a
 situation as an unscored guess (optional); then the idea in 2 or 3 short

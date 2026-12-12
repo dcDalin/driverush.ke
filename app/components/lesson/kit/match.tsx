@@ -45,6 +45,7 @@ import { Pair } from "./pair";
 import { partsOf, Prompt, promptOf, seededShuffle } from "./parts";
 import { richText } from "./rich";
 import { SignArt } from "./sign-art";
+import { InAnswer } from "./term";
 import { cue } from "./use-question";
 
 /**
@@ -606,7 +607,7 @@ function MatchCard({
     >
       <span aria-hidden className="deck-card-frame" />
       <span className="relative flex min-w-0 items-center justify-center gap-2">
-        {children}
+        <InAnswer>{children}</InAnswer>
       </span>
       <span
         aria-hidden

@@ -71,6 +71,9 @@ export const BLOCK_COMPONENTS = {
   RouteWatch: LAZY_PIECES.RouteWatch,
   CabinTour: LAZY_PIECES.CabinTour,
   CabinFind: LAZY_PIECES.CabinFind,
+  ListenPick: LAZY_PIECES.ListenPick,
+  NameIt: LAZY_PIECES.NameIt,
+  SignSprint: LAZY_PIECES.SignSprint,
 } as const;
 
 // The Markdown's own look is `.lesson-prose` (`lesson-type.css`): spacing,

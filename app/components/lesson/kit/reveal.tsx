@@ -19,6 +19,7 @@ import { useRevealRef } from "../glide";
 import { useBlock } from "../lesson-runtime";
 import { partsOf, Prompt, promptOf } from "./parts";
 import { Rich } from "./rich";
+import { InAnswer } from "./term";
 
 type CardProps = {
   title: string;
@@ -91,7 +92,9 @@ export function Reveal({
               )}
             >
               {c.props.art ? (
-                <span className="block">{c.props.art}</span>
+                <span className="block">
+                  <InAnswer>{c.props.art}</InAnswer>
+                </span>
               ) : null}
               <span className="lt-text font-bold text-ink">
                 {c.props.title}

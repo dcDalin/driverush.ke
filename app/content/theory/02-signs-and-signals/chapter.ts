@@ -27,14 +27,19 @@ export const chapter = {
       file: "02-signs-and-signals/04-information-signs.mdx",
     },
     {
+      id: "finding-your-way",
+      title: "Signs that show the way",
+      file: "02-signs-and-signals/05-finding-your-way.mdx",
+    },
+    {
       id: "who-wins",
       title: "The officer, the light, the sign",
-      file: "02-signs-and-signals/05-who-wins.mdx",
+      file: "02-signs-and-signals/06-who-wins.mdx",
     },
     {
       id: "arms-and-lights",
       title: "Arms out of windows",
-      file: "02-signs-and-signals/06-arms-and-lights.mdx",
+      file: "02-signs-and-signals/07-arms-and-lights.mdx",
     },
   ],
   roadTestFile: "02-signs-and-signals/road-test.mdx",

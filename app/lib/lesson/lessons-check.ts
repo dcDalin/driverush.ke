@@ -29,7 +29,7 @@ import { THEORY_COURSE } from "~/content/theory/course";
 import { isGlossaryId } from "~/content/theory/glossary";
 import { skillById, THEORY_SKILLS } from "~/content/theory/skills";
 import { ALL_LEVELS, levelById } from "~/lib/board/curriculum";
-import { signPageBySlug } from "~/lib/road-sign-pages";
+import { SIGN_PAGES, signPageBySlug } from "~/lib/road-sign-pages";
 
 import {
   BLOCK_TYPES,
@@ -229,6 +229,37 @@ function checkCabinBlock(node: Jsx, name: string): string[] {
   return out;
 }
 
+/**
+ * The signs a talking block names (`ListenPick`, `NameIt`, `SignSprint`):
+ * each must be on our chart and have its voice clip.
+ */
+function talkingSigns(
+  list: unknown,
+  tag: string,
+  attr: string,
+  out: string[],
+): string[] {
+  const slugs =
+    typeof list === "string"
+      ? list
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [];
+  for (const slug of slugs) {
+    const sign = signPageBySlug(slug);
+    if (!sign) out.push(`<${tag} ${attr}>: "${slug}" names no sign`);
+    else if (!sign.audioSrc) {
+      out.push(
+        `<${tag} ${attr}>: "${slug}" has no voice (npm run signs:voices)`,
+      );
+    }
+  }
+  return slugs;
+}
+
+const SIGN_CLASSES = new Set(SIGN_PAGES.map((s) => s.category));
+
 export function checkNewBlock(node: Jsx, name: string): string[] {
   const out: string[] = [];
   if (name === "CabinTour" || name === "CabinFind") {
@@ -285,6 +316,62 @@ export function checkNewBlock(node: Jsx, name: string): string[] {
       if (typeof right !== "string" || right.trim() === "") {
         out.push("<Pair> needs right");
       }
+    }
+  }
+  if (name === "ListenPick") {
+    const [heard] = talkingSigns(attrValue(node, "sign"), name, "sign", out);
+    const from = talkingSigns(attrValue(node, "from"), name, "from", out);
+    if (from.length < 2 || from.length > 3) {
+      out.push(
+        `<ListenPick from>: two or three other signs (it has ${from.length})`,
+      );
+    }
+    if (heard && from.includes(heard)) {
+      out.push(`<ListenPick from> repeats the sign heard, "${heard}"`);
+    }
+    // A voice cannot tell two signs of one name apart.
+    const names = [heard, ...from]
+      .map((slug) => (slug ? signPageBySlug(slug)?.name.toLowerCase() : ""))
+      .filter(Boolean);
+    if (new Set(names).size < names.length) {
+      out.push(`<ListenPick>: two of its signs have the same name`);
+    }
+  }
+  if (name === "NameIt") {
+    const deck = talkingSigns(attrValue(node, "signs"), name, "signs", out);
+    if (deck.length < 3 || deck.length > 6) {
+      out.push(`<NameIt signs>: three to six signs (it has ${deck.length})`);
+    }
+    if (new Set(deck).size !== deck.length)
+      out.push("<NameIt signs> repeats a sign");
+  }
+  if (name === "SignSprint") {
+    const named = talkingSigns(attrValue(node, "signs"), name, "signs", out);
+    const category = attrValue(node, "category");
+    if (
+      category !== undefined &&
+      !SIGN_CLASSES.has(
+        String(category) as (typeof SIGN_PAGES)[number]["category"],
+      )
+    ) {
+      out.push(
+        `<SignSprint category="${String(category)}"> is no class of sign`,
+      );
+    }
+    const ofClass =
+      typeof category === "string"
+        ? SIGN_PAGES.filter((s) => s.category === category).length
+        : 0;
+    if (named.length + ofClass < 4) {
+      out.push("<SignSprint> needs at least 4 signs (signs or category)");
+    }
+    const seconds = attrValue(node, "seconds");
+    const secs = Number(seconds);
+    if (
+      seconds !== undefined &&
+      (!Number.isFinite(secs) || secs < 20 || secs > 90)
+    ) {
+      out.push("<SignSprint seconds> is a number from 20 to 90");
     }
   }
   if (name === "FocusQuiz") {

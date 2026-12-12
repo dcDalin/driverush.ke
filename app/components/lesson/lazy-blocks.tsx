@@ -72,6 +72,10 @@ const LOADERS = {
   FocusQuiz: () => import("./kit/focus-quiz").then((m) => m.FocusQuiz),
   LineArt: () => import("./kit/line-art").then((m) => m.LineArt),
   SignArt: () => import("./kit/sign-art").then((m) => m.SignArt),
+  // Signs that talk: each brings the sign chart and the voice clips.
+  ListenPick: () => import("./kit/listen-pick").then((m) => m.ListenPick),
+  NameIt: () => import("./kit/name-it").then((m) => m.NameIt),
+  SignSprint: () => import("./kit/sign-sprint").then((m) => m.SignSprint),
 } satisfies Record<string, () => Promise<Piece>>;
 
 export type LazyTag = keyof typeof LOADERS;

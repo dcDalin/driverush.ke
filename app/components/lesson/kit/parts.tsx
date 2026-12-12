@@ -142,7 +142,7 @@ export function AnswerButton({
             )}
           />
           <span className="flex min-w-0 flex-1 items-center justify-center">
-            {children}
+            <InAnswer>{children}</InAnswer>
           </span>
           {mark ? (
             <span

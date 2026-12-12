@@ -6,9 +6,10 @@
  * photographing it. Open wherever the tools are (not in production).
  *
  *   ?only=<Tag>   just that block (Swipe, Sort, Order, FillBlank, TrueFalse, TypeIn, Match, FocusQuiz,
- *                 Estimate, LaneRoutes, KeepLeft, CabinTour, CabinFind), or one sample by
- *                 its id (cabin-drill, cabin-dashboard)
+ *                 Estimate, LaneRoutes, KeepLeft, CabinTour, CabinFind, ListenPick, NameIt,
+ *                 SignSprint), or one sample by its id (cabin-drill, cabin-dashboard)
  *   &answered=1   the block shown answered (as the authoring preview does)
+ *   &sound=1      the lesson's sound on (the talking sign blocks speak)
  */
 import "~/components/lesson/lesson-type.css";
 
@@ -59,6 +60,9 @@ const {
   CabinTour,
   CabinFind,
   SignArt,
+  ListenPick,
+  NameIt,
+  SignSprint,
 } = LESSON_COMPONENTS;
 
 type Sample = { tag: BlockName; id: string; body: React.ReactNode };
@@ -283,6 +287,38 @@ const SAMPLES: Sample[] = [
     ),
   },
   {
+    tag: "ListenPick",
+    id: "listen-pick",
+    body: (
+      <ListenPick
+        id="listen-pick"
+        sign="hospital"
+        from="parking-place,bus-stop,taxi"
+        why="A blue rectangle with a white H marks a hospital: drive quietly near it (handbook, p. 78)."
+      >
+        Which sign did you hear?
+      </ListenPick>
+    ),
+  },
+  {
+    tag: "NameIt",
+    id: "name-it",
+    body: (
+      <NameIt id="name-it" signs="in,out,no-exit,one-way-traffic">
+        Name each sign in your head before it turns.
+      </NameIt>
+    ),
+  },
+  {
+    tag: "SignSprint",
+    id: "sign-sprint",
+    body: (
+      <SignSprint id="sign-sprint" category="informatory" seconds={30}>
+        Information signs, against the clock.
+      </SignSprint>
+    ),
+  },
+  {
     tag: "FocusQuiz",
     id: "focus-quiz",
     body: (
@@ -371,7 +407,15 @@ const SAMPLES: Sample[] = [
 ];
 
 /** One block played on its own, as the only block of a small lesson. */
-function Play({ sample, answered }: { sample: Sample; answered: boolean }) {
+function Play({
+  sample,
+  answered,
+  sound,
+}: {
+  sample: Sample;
+  answered: boolean;
+  sound: boolean;
+}) {
   const type = BLOCK_TYPES[sample.tag];
   const blocks = React.useMemo(
     () => [
@@ -403,7 +447,7 @@ function Play({ sample, answered }: { sample: Sample; answered: boolean }) {
       active: answered ? 1 : 0,
       saved,
       preview: answered,
-      sound: false,
+      sound,
       setFooter: (_id, footer) => setShown(footer),
       complete: (id, result, feedback) => {
         const footer: Footer = {
@@ -427,7 +471,7 @@ function Play({ sample, answered }: { sample: Sample; answered: boolean }) {
           drafts: { ...s?.drafts, [id]: state },
         })),
     }),
-    [blocks, saved, answered, again],
+    [blocks, saved, answered, again, sound],
   );
   const actions: BlockActionsState = React.useMemo(
     () => ({
@@ -474,6 +518,7 @@ export default function BlocksTool() {
   const [params] = useSearchParams();
   const only = params.get("only");
   const answered = params.get("answered") === "1";
+  const sound = params.get("sound") === "1";
   const shown = only
     ? SAMPLES.filter((s) => s.tag === only || s.id === only)
     : SAMPLES;
@@ -492,7 +537,12 @@ export default function BlocksTool() {
       </header>
       {mounted
         ? shown.map((sample) => (
-            <Play key={sample.id} sample={sample} answered={answered} />
+            <Play
+              key={sample.id}
+              sample={sample}
+              answered={answered}
+              sound={sound}
+            />
           ))
         : null}
     </main>

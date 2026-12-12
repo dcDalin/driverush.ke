@@ -177,15 +177,45 @@ export function stopAllSfx(): void {
 let currentVoice: AudioBufferSourceNode | null = null;
 // Bumped on every play/stop, so only the latest request ever sounds.
 let voiceGen = 0;
+// The clip asked for and not yet finished (loading or playing), so a sign
+// on screen can show it is the one talking.
+let voiceSrc: string | null = null;
+const voiceListeners = new Set<() => void>();
+
+function setVoiceSrc(src: string | null) {
+  if (voiceSrc === src) return;
+  voiceSrc = src;
+  for (const listener of voiceListeners) listener();
+}
+
+/** Be told when a clip starts or stops (`useSyncExternalStore`). */
+export function subscribeVoice(listener: () => void): () => void {
+  voiceListeners.add(listener);
+  return () => voiceListeners.delete(listener);
+}
+
+/** The clip asked for and still sounding (or loading), if any. */
+export function voiceNow(): string | null {
+  return voiceSrc;
+}
 
 /** Play a sign's voice clip, stopping whichever clip is already playing. */
 export function playVoice(src: string | null | undefined): void {
   stopVoice();
   if (!src) return;
   const gen = voiceGen;
+  setVoiceSrc(src);
   void loadBuffer(src).then((buffer) => {
-    if (!buffer || gen !== voiceGen) return;
-    currentVoice = startBuffer(buffer, 1);
+    if (gen !== voiceGen) return;
+    const source = buffer ? startBuffer(buffer, 1) : null;
+    if (!source) {
+      setVoiceSrc(null);
+      return;
+    }
+    currentVoice = source;
+    source.onended = () => {
+      if (gen === voiceGen) setVoiceSrc(null);
+    };
   });
 }
 
@@ -194,6 +224,7 @@ export function stopVoice(): void {
   voiceGen++;
   stopSource(currentVoice);
   currentVoice = null;
+  setVoiceSrc(null);
 }
 
 // ---- warming ---------------------------------------------------------------
