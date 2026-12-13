@@ -40,6 +40,7 @@ import { FACES_TRAFFIC, SceneBillboard } from "./brand-billboard";
 import type { Shot } from "./camera";
 import type { CastMember, GroundAt, StandingThing } from "./cast";
 import type { VehicleName } from "./catalog";
+import { ChartSign, faceHeight } from "./chart-sign";
 import {
   FlatGround,
   type GroundSpec,
@@ -49,7 +50,6 @@ import {
   slabHeightAt,
   type Surface,
 } from "./flat-ground";
-import { RoadSign } from "./road-sign";
 import { Acacias, PowerLine } from "./roadside";
 import { type ScenePlayback, SceneStage } from "./scene-stage";
 import { useLiveRun } from "./use-run";
@@ -593,13 +593,18 @@ export function JunctionStage({
           />
           {/* The sign: on your left, set back down the side road, so it
               never stands over the line or the turn. */}
-          <RoadSign
-            kind={sign}
-            position={[102 / METRE, 0, 196 / METRE]}
-            size={1.5}
-            height={2.6}
-            tier={tier}
-          />
+          {/* The chart's own STOP or GIVE WAY (`chart-sign.tsx`), its
+              face's middle 2.6 m up; no caption, since the sign is what
+              the question asks about. */}
+          <React.Suspense fallback={null}>
+            <ChartSign
+              slug={sign}
+              position={[102 / METRE, 0, 196 / METRE]}
+              width={1.5}
+              clearance={2.6 - faceHeight(sign, 1.5) / 2}
+              tier={tier}
+            />
+          </React.Suspense>
           {sign === "stop" ? (
             <RoadWord text="STOP" x={150} y={184} width={2.6} />
           ) : null}

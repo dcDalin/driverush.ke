@@ -91,7 +91,13 @@ const TOWNS = [
 const ROADSIDE = kenyanRoadside(ROAD, -40, ROAD.length + 60, TOWNS, 8);
 /** A trunk road's board after a junction: the towns ahead and how far. */
 const SIGNS: RoadSignSpot[] = [
-  { slug: "route-confirmatory-sign-1-15", x: 40, width: 2.2, clearance: 1.5 },
+  {
+    slug: "route-confirmatory-sign-1-15",
+    x: 40,
+    width: 2.2,
+    clearance: 1.5,
+    caption: "The towns ahead, and how far",
+  },
 ];
 const GROUND = labGround(ROAD, TOWNS);
 const TAR = { x0: -60, x1: ROAD.length + 60, z0: EDGES.far, z1: EDGES.near };

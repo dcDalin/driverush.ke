@@ -27,12 +27,21 @@ export function useSpeaking(src: string | undefined): boolean {
 /** May a sign here say its name when tapped? */
 export function useMaySpeak(): boolean {
   const lesson = React.use(LessonContext);
+  const may = useMayName();
+  return may && (!lesson || lesson.sound);
+}
+
+/**
+ * May a sign here show its name at all (a lab sign's caption, its voice)?
+ * Not inside an answer, and not in a question still being asked.
+ */
+export function useMayName(): boolean {
+  const lesson = React.use(LessonContext);
   const scope = React.use(BlockContext);
   const inAnswer = useInAnswer();
   if (inAnswer) return false;
   // Outside a lesson (a glossary sheet on a page): a tap is a tap.
   if (!lesson) return true;
-  if (!lesson.sound) return false;
   if (!scope) return true;
   const info = lesson.blocks[scope.index];
   if (!info?.scored) return true;

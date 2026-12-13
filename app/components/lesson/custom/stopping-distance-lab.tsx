@@ -117,8 +117,18 @@ const GROUND = labGround(ROAD, TOWNS);
  */
 function signsFor(hazardAt: number): RoadSignSpot[] {
   return [
-    { slug: "speed-limit", x: ORIGIN + 15, width: 0.75 },
-    { slug: "bus-stop", x: ORIGIN + hazardAt + MATATU + 1.5, width: 0.9 },
+    {
+      slug: "speed-limit",
+      x: ORIGIN + 15,
+      width: 0.75,
+      caption: "50 from here",
+    },
+    {
+      slug: "bus-stop",
+      x: ORIGIN + hazardAt + MATATU + 1.5,
+      width: 0.9,
+      caption: "Bus stop: matatus pull in",
+    },
   ];
 }
 /** The tar in view, for a wet road's film. */

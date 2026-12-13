@@ -14,6 +14,7 @@
  *
  * Add a sign to `SIGNS` and run this again; re-run when the chart is redrawn.
  */
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -32,7 +33,39 @@ const SIDE = 256;
 const PAPER = 232;
 
 /** The signs the labs stand by their roads, by page slug. */
-const SIGNS = ["bus-stop", "route-confirmatory-sign-1-15", "speed-limit"];
+const SIGNS = [
+  "bus-stop",
+  "give-way",
+  "route-confirmatory-sign-1-15",
+  "speed-limit",
+  "stop",
+];
+
+/**
+ * A white rim to put back round a sign, as a share of its longest side: on
+ * the chart the STOP plate's white border is the paper round it, cleared
+ * with the paper, but the plate on a post has one (Traffic Signs Rules).
+ */
+const RIM = { stop: 0.04 };
+
+/** Grow a white rim `r` pixels wide round the face's opaque shape. */
+function addRim(data, width, height, r) {
+  for (let step = 0; step < r; step++) {
+    const opaque = new Uint8Array(width * height);
+    for (let i = 0; i < width * height; i++) opaque[i] = data[i * 4 + 3] > 127;
+    for (let i = 0; i < width * height; i++) {
+      if (opaque[i]) continue;
+      const x = i % width;
+      const near =
+        (x > 0 && opaque[i - 1]) ||
+        (x < width - 1 && opaque[i + 1]) ||
+        (i >= width && opaque[i - width]) ||
+        (i < width * (height - 1) && opaque[i + width]);
+      if (!near) continue;
+      data.set([246, 246, 242, 255], i * 4);
+    }
+  }
+}
 
 // Run by tsx (`npm run build:lab-signs`), so the app's own sign data is read.
 const { signPageBySlug } = await import("../app/lib/road-sign-pages.ts");
@@ -85,17 +118,35 @@ for (const slug of SIGNS) {
     width: Math.round((c.width / 100) * W),
     height: Math.round((c.height / 100) * H),
   };
+  // Room for a rim, when the sign gets one: the face shrinks to leave it.
+  const rim = Math.round((RIM[slug] ?? 0) * SIDE);
+  const inner = SIDE - 2 * rim;
   const fit =
     box.width >= box.height
-      ? { width: SIDE, height: Math.round((SIDE * box.height) / box.width) }
-      : { width: Math.round((SIDE * box.width) / box.height), height: SIDE };
-  const { data, info } = await sharp(chart)
+      ? { width: inner, height: Math.round((inner * box.height) / box.width) }
+      : { width: Math.round((inner * box.width) / box.height), height: inner };
+  const cut = await sharp(chart)
     .extract(box)
     .resize(fit.width, fit.height)
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
-  clearPaper(data, info.width, info.height);
+  clearPaper(cut.data, cut.info.width, cut.info.height);
+  const { data, info } = rim
+    ? await sharp(cut.data, {
+        raw: { width: cut.info.width, height: cut.info.height, channels: 4 },
+      })
+        .extend({
+          top: rim,
+          bottom: rim,
+          left: rim,
+          right: rim,
+          background: { r: 0, g: 0, b: 0, alpha: 0 },
+        })
+        .raw()
+        .toBuffer({ resolveWithObject: true })
+    : cut;
+  if (rim) addRim(data, info.width, info.height, rim);
   const webp = await sharp(data, {
     raw: { width: info.width, height: info.height, channels: 4 },
   })
@@ -135,4 +186,9 @@ ${body}
 export type LabSignSlug = keyof typeof LAB_SIGNS;
 `,
 );
+// Written in the repository's own style, so the format check passes.
+execFileSync("npx", ["prettier", "--write", GEN], {
+  cwd: root,
+  stdio: "ignore",
+});
 console.log(`${entries.length} faces, ${GEN.replace(`${root}/`, "")}`);

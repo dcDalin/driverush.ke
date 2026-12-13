@@ -80,7 +80,8 @@ const GROUND = labGround(ROAD, TOWNS);
  * sign's does).
  */
 const SIGNS: RoadSignSpot[] = [
-  { slug: "speed-limit", x: NOSE + 70, width: 0.75 },
+  // No caption: the beam is what shows it.
+  { slug: "speed-limit", x: NOSE + 70, width: 0.75, caption: false },
 ];
 const ONCOMING_X = NOSE + 150;
 const still = (

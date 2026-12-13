@@ -3,7 +3,7 @@
  * the chart on one post or two, one face material per sign however many
  * copies, the verge it stands on, and its name when tapped.
  */
-import type * as THREE from "three";
+import * as THREE from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -30,9 +30,15 @@ vi.mock(import("~/lib/sounds"), async (original) => ({
   playVoice: (src: string | null | undefined) => playVoice(src),
   warmVoice: () => {},
 }));
+// No page in a test: the caption's words (drei's Html) stand in as nothing.
+vi.mock("@react-three/drei", async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  Html: () => null,
+}));
 // Outside a lesson a sign may speak (`useMaySpeak`); tested there.
 
-const { ChartSign, RoadSigns, faceHeight } = await import("./chart-sign");
+const { ChartSign, RoadSigns, faceHeight, inSight } =
+  await import("./chart-sign");
 const { LAB_SIGNS } = await import("./lab-signs.gen");
 
 const named = (root: TestInstance, name: string) =>
@@ -119,5 +125,49 @@ describe("signs by a lab's road", () => {
     expect(across!.position.z).toBeGreaterThan(35);
     expect(yours!.rotation.y).toBeCloseTo(-Math.PI / 2);
     expect(across!.rotation.y).toBeCloseTo(Math.PI / 2);
+  });
+});
+
+describe("a lab sign's caption", () => {
+  // A 50° camera at eye height looking down the road (-z): a plain camera
+  // with its projection set, since 3D folders build no cameras with `new X`.
+  const camera = new THREE.Camera();
+  const top = 0.1 * Math.tan(THREE.MathUtils.degToRad(25));
+  camera.projectionMatrix.makePerspective(
+    (-top * 16) / 9,
+    (top * 16) / 9,
+    top,
+    -top,
+    0.1,
+    500,
+  );
+  camera.position.set(0, 2, 0);
+  camera.lookAt(0, 2, -10);
+  camera.updateMatrixWorld();
+
+  it("shows once the camera comes up to the sign with it in view", () => {
+    expect(inSight(camera, new THREE.Vector3(1, 2.5, -20), 35)).toBe(true);
+  });
+
+  it("waits while the sign is far off, behind, or at the picture's edge", () => {
+    expect(inSight(camera, new THREE.Vector3(0, 2.5, -60), 35)).toBe(false);
+    expect(inSight(camera, new THREE.Vector3(0, 2.5, 10), 35)).toBe(false);
+    expect(inSight(camera, new THREE.Vector3(30, 2.5, -10), 35)).toBe(false);
+  });
+
+  it("is drawn over a sign that has words, and not over one without", async () => {
+    const r = await renderScene(
+      <>
+        <ChartSign
+          slug="bus-stop"
+          position={[0, 0, 0]}
+          caption="Bus stop"
+          tier="low"
+        />
+        <ChartSign slug="stop" position={[5, 0, 0]} tier="low" />
+      </>,
+    );
+    expect(named(r.scene, "caption")).toHaveLength(1);
+    expect(named(r.scene, "face")).toHaveLength(2);
   });
 });

@@ -506,7 +506,15 @@ since 2026-12-03). A block hands `SceneStage` plain data and it does the rest:
   (`scripts/build-lab-signs.mjs`, a few kB each, listed in
   `world3d/lab-signs.gen.ts`): add the slug to its `SIGNS` and run it. A
   sign stands only where the lesson's road would have it (a town's 50 as
-  you come in, the bus stop where the matatu pulled in).
+  you come in, the bus stop where the matatu pulled in). Each one's
+  `caption` (its name when left out, none with `false`) shows over it for
+  a moment as the camera comes within 35 m with it in view, again once it
+  has been out of sight a while, never where a sign may not name itself
+  (`useMayName`: inside an answer or a question not yet answered). Leave it
+  off where the sign is the point (the night lab's 50, which only full
+  beam shows). The junction scene's STOP and GIVE WAY are chart signs too,
+  without a caption, since the question is about them; the build gives
+  STOP back the white rim the chart's paper took (`RIM`).
 - `/tools/world?scene=<name>` plays any street scene alone (`&t=`, `&run=`,
   `&tier=`, `&shot=1`).
 

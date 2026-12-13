@@ -8,6 +8,13 @@ export const LAB_SIGNS = {
     name: "Bus stop",
     audio: "/assets/road-signs/sounds/1.41.mp3?v=2",
   },
+  "give-way": {
+    src: "/assets/lesson/world/sign-give-way.755206a4b9.webp",
+    width: 256,
+    height: 223,
+    name: "Give way",
+    audio: "/assets/road-signs/sounds/R.2.mp3?v=2",
+  },
   "route-confirmatory-sign-1-15": {
     src: "/assets/lesson/world/sign-route-confirmatory-sign-1-15.058196b074.webp",
     width: 256,
@@ -21,6 +28,13 @@ export const LAB_SIGNS = {
     height: 256,
     name: "Speed limit",
     audio: "/assets/road-signs/sounds/P.25.mp3?v=2",
+  },
+  stop: {
+    src: "/assets/lesson/world/sign-stop.be4b168c5c.webp",
+    width: 256,
+    height: 247,
+    name: "Stop",
+    audio: "/assets/road-signs/sounds/R.1.mp3?v=2",
   },
 } as const;
 

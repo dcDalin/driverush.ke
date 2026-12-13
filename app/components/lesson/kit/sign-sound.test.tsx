@@ -19,7 +19,7 @@ import {
 import { ListenPick } from "./listen-pick";
 import { NameIt } from "./name-it";
 import { SignSprint } from "./sign-sprint";
-import { useMaySpeak } from "./sign-voice";
+import { useMayName, useMaySpeak } from "./sign-voice";
 import { InAnswer } from "./term";
 
 function inLesson(
@@ -92,6 +92,20 @@ describe("a sign saying its name", () => {
       ),
     ).toContain("quiet");
     expect(inLesson("Teach", <Speaks />, { sound: false })).toContain("quiet");
+  });
+
+  it("may still show its name with the sound off, under the same rule", () => {
+    const Names = () => <span>{useMayName() ? "names" : "hidden"}</span>;
+    expect(inLesson("Teach", <Names />, { sound: false })).toContain("names");
+    expect(inLesson("Choice", <Names />, { sound: false })).toContain("hidden");
+    expect(
+      inLesson(
+        "Teach",
+        <InAnswer>
+          <Names />
+        </InAnswer>,
+      ),
+    ).toContain("hidden");
   });
 });
 
