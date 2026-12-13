@@ -105,17 +105,10 @@ export function isBotUserAgent(ua: string | null | undefined): boolean {
   return BOT_UA.test(ua);
 }
 
-/**
- * The address the request came from. Cloudflare's proxy sits in front of
- * Netlify (2026-12-13, docs/deploying.md), so Netlify's own header names a
- * Cloudflare server and Cloudflare's names the visitor; Netlify's is next
- * for a request that reached Netlify directly.
- */
+/** The address the request came from, as the host passes it on (Netlify's own header first). */
 export function clientIp(headers: Headers): string | null {
   const real =
-    headers.get("cf-connecting-ip") ??
-    headers.get("x-nf-client-connection-ip") ??
-    headers.get("x-real-ip");
+    headers.get("x-nf-client-connection-ip") ?? headers.get("x-real-ip");
   if (real) return real.trim();
   const forwarded = headers.get("x-forwarded-for");
   return forwarded ? forwarded.split(",")[0]!.trim() : null;

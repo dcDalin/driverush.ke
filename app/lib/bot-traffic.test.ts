@@ -97,18 +97,6 @@ describe("shouldMeasure", () => {
     ).toBe("105.160.1.1");
   });
 
-  it("takes the visitor's address from Cloudflare, not the Cloudflare server Netlify saw", () => {
-    expect(
-      clientIp(
-        new Headers({
-          "cf-connecting-ip": "105.160.1.1",
-          "x-nf-client-connection-ip": "172.70.1.1",
-          "x-forwarded-for": "105.160.1.1, 172.70.1.1",
-        }),
-      ),
-    ).toBe("105.160.1.1");
-  });
-
   it("measures a learner and skips bots and cloud browsers", () => {
     expect(
       shouldMeasure(
