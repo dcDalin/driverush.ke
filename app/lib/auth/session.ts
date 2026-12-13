@@ -7,7 +7,11 @@
  * read the session, so cached and offline pages never depend on it.
  *
  * The Supabase client is loaded on demand, after the page is up, so it never
- * weighs on the first load (cheap phones, slow data).
+ * weighs on the first load (cheap phones, slow data). With no session cookie
+ * it is not loaded at all (2026-12-13, Lighthouse: 55 KB on every signed-out
+ * page): every sign-in and sign-out ends in a full page load
+ * (`redirectDocument`, Google's return through the server), so a page that
+ * starts without the cookie is signed out until the next one.
  */
 import type { Session, User } from "@supabase/supabase-js";
 import * as React from "react";
@@ -16,6 +20,9 @@ export type SessionState =
   | { status: "loading" }
   | { status: "signed-out" }
   | { status: "signed-in"; user: User };
+
+/** Supabase's session cookie, split in parts when long (`signed-in-script.ts`). */
+const SESSION_COOKIE = /(?:^|;\s*)sb-[^=;]*-auth-token(?:\.\d+)?=/;
 
 const LOADING: SessionState = { status: "loading" };
 const SIGNED_OUT: SessionState = { status: "signed-out" };
@@ -38,6 +45,10 @@ function fromSession(session: Session | null): SessionState {
 function start() {
   if (started) return;
   started = true;
+  if (!SESSION_COOKIE.test(document.cookie)) {
+    queueMicrotask(() => set(SIGNED_OUT));
+    return;
+  }
   void loadClient().then(async (supabase) => {
     // getSession() waits for the client to finish starting, which includes
     // exchanging a sign-in code in the address (the Google return trip).

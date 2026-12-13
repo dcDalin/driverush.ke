@@ -90,6 +90,7 @@ export default function Start() {
           <CourseCover
             course="board"
             view="banner"
+            priority
             className="aspect-[1200/630]"
           />
         </div>

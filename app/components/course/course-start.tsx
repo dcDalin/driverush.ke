@@ -23,9 +23,12 @@ import { CourseCover, type CourseId } from "./course-cover";
 /** A course's picture, framed for where it is: a banner, then a tile. */
 export function CoursePicture({
   course,
+  priority = false,
   className,
 }: {
   course: CourseId;
+  /** The page's largest first paint: fetched first (`CourseCover`). */
+  priority?: boolean;
   className?: string;
 }) {
   return (
@@ -33,10 +36,12 @@ export function CoursePicture({
       <CourseCover
         course={course}
         view="banner"
+        priority={priority}
         className="aspect-[2/1] transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none sm:hidden"
       />
       <CourseCover
         course={course}
+        priority={priority}
         className="hidden h-full min-h-44 transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none sm:block"
       />
     </span>

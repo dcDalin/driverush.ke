@@ -2,7 +2,8 @@
  * The way into the trainer from a board guide: the board course's picture
  * and one button, which opens the learner's next level of the course. A
  * raised card in the clean look (owner, 2026-12-03): the whole card is the
- * link, its pill only looks like a button.
+ * link, its pill only looks like a button. It sits at the top of the
+ * guides, so its picture is fetched first (their largest paint).
  */
 import { Link } from "react-router";
 
@@ -42,6 +43,7 @@ export function BoardStartCard() {
       </span>
       <CoursePicture
         course="board"
+        priority
         className="order-first rounded-2xl border border-line sm:order-none sm:aspect-[16/10]"
       />
     </Link>
