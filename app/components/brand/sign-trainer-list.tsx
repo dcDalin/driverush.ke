@@ -42,9 +42,11 @@ export function SignTrainerList({
               {/* Both marks sit in the same slot, so the titles line up. */}
               {game.slug === "pelican" ? (
                 <span className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-line bg-white">
+                  {/* Decoration inside the link: its name is the title's
+                      words ("Pelican chart ..."), not the logo's. */}
                   <img
                     src={SIGN_BRAND.logo}
-                    alt={SIGN_BRAND.name}
+                    alt=""
                     width={SIGN_BRAND.logoWidth}
                     height={SIGN_BRAND.logoHeight}
                     className="block size-full object-contain"
