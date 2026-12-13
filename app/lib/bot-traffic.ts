@@ -105,9 +105,10 @@ export function isBotUserAgent(ua: string | null | undefined): boolean {
   return BOT_UA.test(ua);
 }
 
-/** The address the request came from, as Vercel passes it on. */
+/** The address the request came from, as the host passes it on (Netlify's own header first). */
 export function clientIp(headers: Headers): string | null {
-  const real = headers.get("x-real-ip");
+  const real =
+    headers.get("x-nf-client-connection-ip") ?? headers.get("x-real-ip");
   if (real) return real.trim();
   const forwarded = headers.get("x-forwarded-for");
   return forwarded ? forwarded.split(",")[0]!.trim() : null;

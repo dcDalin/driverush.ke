@@ -1,6 +1,6 @@
 /**
  * Cache-Control values, in one place. Public pages are the same for every
- * visitor (the session is read in the browser), so Vercel's CDN may keep
+ * visitor (the session is read in the browser), so Netlify's CDN may keep
  * them; pages about one person never are.
  */
 

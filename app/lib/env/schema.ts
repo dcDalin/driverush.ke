@@ -42,7 +42,7 @@ const origin = (name: string) =>
     .transform((value) => new URL(value).origin);
 
 export const serverEnvSchema = z.object({
-  /** Set by the runtime (Vite, react-router-serve, Vercel), never by hand. */
+  /** Set by the runtime (Vite, react-router-serve, Netlify), never by hand. */
   NODE_ENV: z
     .enum(["development", "production", "test"], {
       error: "NODE_ENV must be development, production or test",

@@ -2,7 +2,8 @@
 
 **Audience: whoever ships a change.** There is one live DriveRush and local
 development, nothing between (owner, 2026-12-08). Git `main` is
-https://driverush.ke: one Supabase project and Vercel's Production. The
+https://driverush.ke: one Supabase project and one Netlify site (owner,
+2026-12-13: moved from Vercel, whose plan ran out). The
 native integrations do the deploys; there is no CI and no staging. The
 first-time list is [launch-checklist.md](launch-checklist.md).
 
@@ -13,7 +14,7 @@ back into `main` and the branch is deleted, here and on GitHub.
 
 | What         | Where                                                              |
 | ------------ | ------------------------------------------------------------------ |
-| The site     | Vercel project `driverush-ke`, Production, built from `main`       |
+| The site     | Netlify project `driverush-ke` (team `dalin-s-team`), from `main`  |
 | The database | Supabase project `PROD - driverush` (`uknkeasnhufgbpmxpcss`), Free |
 | Local        | `npm run dev` on the local stack (`npm run db:start`)              |
 
@@ -27,17 +28,21 @@ Pushing `main` starts two things at once, in no set order:
    `supabase/config.toml` (`notification-emails`) and the storage buckets.
    Its log: the project's Branches page, "View logs". It never reads
    `supabase/schemas/`: only committed migrations reach the live database.
-2. **Vercel's Git deploy** (`vercel.json`: `main` only, no previews) runs
-   `npm run vercel-build`, which only builds the site: it writes nothing to
-   the database (owner, 2026-12-09). The course catalog and the
-   notification kinds are migrations
+2. **Netlify's Git deploy** (`netlify.toml`: `main` only, no deploy
+   previews or branch deploys) runs `npm run build`, which only builds the
+   site: it writes nothing to the database (owner, 2026-12-09). The course
+   catalog and the notification kinds are migrations
    (`supabase/migrations/*_catalog.sql`, `*_notification_kinds.sql`),
-   applied by step 1. The Supabase keys are in Vercel through the Vercel
-   and Supabase integration (Supabase, organisation Integrations, Vercel;
-   Production only, no public prefix).
+   applied by step 1. `@netlify/vite-plugin-react-router` (`vite.config.ts`)
+   wraps the server in one Netlify Function; the prerendered pages and the
+   browser's files in `build/client` are served before it. The settings,
+   the Supabase keys among them, are Netlify's environment variables
+   (Project configuration, Environment variables), filled by
+   `npm run setup:production`; `SUPABASE_SECRET_KEY` is a secret value.
 
 A change whose code needs a new column: push the migration first, then the
-code, or Redeploy in Vercel once Supabase's log says the migration ran.
+code, or "Trigger deploy" in Netlify once Supabase's log says the migration
+ran.
 
 ## Before a push: the pre-push hook
 
@@ -67,10 +72,10 @@ rebuilt: `npm run db:baseline` refuses. House rules:
 ## The settings: `npm run setup:production`
 
 What the integrations do not set, `scripts/production/setup.ts` does, from
-the Terminal panel. It asks for a Supabase access token and a Vercel token
-(typed hidden, never saved), then:
+the Terminal panel. It asks for a Supabase access token and a Netlify
+personal access token (typed hidden, never saved), then:
 
-- **Vercel, Production**: makes `SESSION_SECRET`, `HONEYPOT_SECRET`,
+- **Netlify**: the Supabase keys (read from Supabase), and makes `SESSION_SECRET`, `HONEYPOT_SECRET`,
   `EMAIL_TOKEN_SECRET`, `NOTIFICATION_EMAILS_SECRET` and the web push
   pair `VAPID_KEYS` (its public half is `VAPID_PUBLIC_KEY`) the
   first time (never remade: a new `SESSION_SECRET` signs everyone out, a
@@ -78,7 +83,7 @@ the Terminal panel. It asks for a Supabase access token and a Vercel token
   new VAPID pair leaves every phone that allowed notifications deaf);
   asks once for what the owner gives (Paystack, Resend, Google's client,
   PostHog, GA, the two pixels: `GIVEN` in `scripts/production/project.ts`)
-  and keeps it in Vercel; sets `APP_ENV=production` and `APP_ORIGIN`. The
+  and keeps it in Netlify; sets `APP_ENV=production` and `APP_ORIGIN`. The
   whole set passes `app/lib/env/schema.ts` before anything is written.
 - **Supabase**, once the first push has run the migrations: Realtime
   private channels only, the project secrets (the Edge Function's, with
@@ -89,7 +94,7 @@ the Terminal panel. It asks for a Supabase access token and a Vercel token
   `supabase/config.toml` (nothing, or what the next push will change).
 
 Run it again whenever a given value changes. A value
-to replace: delete it in Vercel and run setup. A new setting the site reads
+to replace: delete it in Netlify and run setup. A new setting the site reads
 goes in `app/lib/env/schema.ts`, `.env.example` and `siteSettings`
 (`scripts/production/project.test.ts` fails until it is there).
 
@@ -109,7 +114,7 @@ SMTP, Google with its nonce checked) is overridden in the block, and
 `scripts/production/config.test.ts` reads the file the way the
 integration does and fails if a local value (a localhost URL, Mailpit,
 the skipped nonce check) would go live. Its secrets are `env()`, read from
-the project's secrets, which `npm run setup:production` sets from Vercel:
+the project's secrets, which `npm run setup:production` sets from Netlify:
 never a value in the file (the repo is public). A new secret there needs a
 line in `authSecrets` (`scripts/production/project.ts`), and setup run
 once before the push that reads it.
@@ -123,7 +128,7 @@ key (`sk_live_`) of the owner's other Paystack business, "Gonasi"
 (business 1556840), already approved and handed over to DriveRush. Its
 live webhook is `https://uknkeasnhufgbpmxpcss.supabase.co/functions/v1/payments/webhook` (the Edge Function `payments`, owner
 2026-12-09: every Paystack call is Supabase's, and its key is a Supabase
-project secret only, never in Vercel), its live
+project secret only, never in Netlify), its live
 callback URL `https://driverush.ke/pass/done`, its checkout logo the
 DriveRush icon, and a trading-name change to "DriveRush" is in Paystack's
 review. It is a Starter Business: it collects at most KES 600,000 without
@@ -141,8 +146,8 @@ itself (`x-paystack-signature`). Local development never calls Paystack:
 (`scripts/production/make-su.ts`). The next sign-in asks for an
 authenticator app, then the console opens.
 
-**The scheduled jobs** are Supabase's, not Vercel's (owner, 2026-12-09:
-Supabase does the work, Vercel presents). pg_cron runs them
+**The scheduled jobs** are Supabase's, not the site's (owner, 2026-12-09:
+Supabase does the work, the site presents). pg_cron runs them
 (`private.setup_jobs`, which the migration that added them also runs);
 their address and bearer secrets are in Vault, set by
 `npm run setup:production`. Times are UTC:
@@ -176,10 +181,12 @@ locally (`app/routes/layouts/tools-gate.tsx`, `app/lib/tools-gate.server.ts`).
 **Plans.** Supabase is on Free: it pauses a project after a week with no
 database activity (live traffic keeps it up), keeps no backups (we take
 our own: [Backups](#backups)) and has no leaked-password check.
-Vercel is on Hobby, which is for non-commercial use; the owner chose to
-stay on it (2026-11-30), and Pro is the change if Vercel asks. The project
-and the site's functions are both in eu-west-1 (`dub1`, `vercel.json`
-`regions`): every page reads the database, so they stay in one region.
+Netlify is on the Personal plan (owner, 2026-12-13), paid in credits: it
+allows no per-scope settings, so every setting reaches the build and the
+function. The database is in eu-west-1; Netlify's functions run in
+us-east-2 unless a plan lets the region be changed (Project configuration,
+Build & deploy, Functions region), which every page's database reads would
+thank.
 
 ## Backups
 
@@ -213,7 +220,7 @@ public; the command refuses a folder inside it) or anywhere shared.
 | Storage's files (school logos, liveries)  | the owners upload logos again; liveries from `seed/fixtures/liveries/` (`npm run livery:publish <slug>`) |
 | Auth settings, the Edge Function, buckets | git (`supabase/config.toml`), on the next push                                                           |
 | Project secrets, Vault secrets            | `npm run setup:production`                                                                               |
-| The queue and the scheduled jobs          | `private.setup_jobs()`, run by setup and every Vercel build                                              |
+| The queue and the scheduled jobs          | `private.setup_jobs()`, run by setup                                                                     |
 | Which migrations have run                 | `supabase migration repair` (below)                                                                      |
 
 `npm run db:backup -- --local` backs up the local stack instead, to try
@@ -246,8 +253,8 @@ Then:
 
 2. Point the repo at the new project: `supabaseRef` and `pooler` in
    `scripts/production/project.ts`, `project_id` in `supabase/config.toml`'s
-   `[remotes.production]` block. Connect the new project's GitHub and
-   Vercel integrations (as in [How a push to main goes live](#how-a-push-to-main-goes-live)).
+   `[remotes.production]` block. Connect the new project's GitHub
+   integration (as in [How a push to main goes live](#how-a-push-to-main-goes-live)).
 3. `npm run setup:production`: project secrets, Realtime, the catalog, the
    Vault and the jobs.
 4. Push `main`: Auth settings, the Edge Function and the buckets.
@@ -260,25 +267,15 @@ throwaway local Supabase stack (its own `project_id` and ports, never the
 shared one), find the rows, and put them back on the live project with a
 small migration or the SQL editor.
 
-## Vercel Pro
+## Netlify usage
 
-The site runs on Vercel Pro (owner, 2026-12-10): $20 a month, which
-includes $20 of usage. Usage past that is billed, not paused, so the site
-never goes down for a limit (on Hobby a team over a limit was paused with
-`503 DEPLOYMENT_PAUSED`). What a month spends, roughly at Vercel's rates:
+The site moved to Netlify on 2026-12-13, when the Vercel plan's usage ran
+out and Vercel disabled the deployment. Netlify's Personal plan is paid in
+credits (build minutes, function requests and compute, bandwidth); the
+team's Usage & billing page shows what a month spends.
 
-- **Fluid Active CPU**, about $0.13 an hour, plus memory and invocations.
-- **CDN requests**, 10M included, then about $2 per million.
-- **Data out**, 1 TB included.
-- **Web Analytics** events and **Speed Insights** events past their free
-  share (`docs/analytics.md`).
-
-Spend Management (Settings, Billing) is set to a budget with emails at 50,
-75 and 100 percent, and never pauses production
-(`docs/launch-checklist.md`).
-
-Staying inside the $20 is the same work that kept the site inside Hobby
-(2026-12-10: 738K CDN requests and 3 h 06 m of CPU a month before these):
+Staying inside it is the same work that kept the site inside Vercel's
+limits (2026-12-10):
 
 - **The service worker** saves the board (about 240 files) only once
   someone is signed in ("save-private", `public/sw.js`); a visitor's phone
@@ -287,49 +284,40 @@ Staying inside the $20 is the same work that kept the site inside Hobby
   most once a day.
 - **Fewer, bigger scripts**: `vite.config.ts` groups the bundle
   (`CHUNK_GROUPS`).
-- **PostHog goes straight to PostHog**, never through Vercel
+- **PostHog goes straight to PostHog**, never through the site
   (`docs/analytics.md`).
 - **Crawlers**: `public/robots.txt` closes the sign-in pages and every page
   behind the wall (`app/lib/robots.test.ts`). Each one only showed a crawler
   a sign-in form, and each visit was a server render; one SEO crawler was
   most of the CPU.
-- **Fewer deploys**: `vercel.json`'s `ignoreCommand`
-  (`scripts/vercel-ignore.ts`) skips a push that changes only docs, tests or
-  database files. Every deploy costs Vercel's screenshot visit and, for
-  every returning learner, the changed files, so batch small fixes into one
-  push.
+- **Fewer deploys**: `netlify.toml`'s `build.ignore`
+  (`scripts/netlify-ignore.ts`) skips a push that changes only docs, tests
+  or database files. Every deploy costs build minutes and, for every
+  returning learner, the changed files, so batch small fixes into one push.
 - **Repeats**: the school and promotion lists are fetched at most once per
   phone every ten minutes (`app/lib/fresh-list.ts`), `/build.txt` once per
   page every half hour, and icons, `/og/` pictures and the manifest are
-  cached a day or a week (`vercel.json` `headers`).
+  cached a day or a week (`netlify.toml` `headers`). Public pages the
+  server renders carry `s-maxage` (`app/lib/http-cache.ts`), so Netlify's
+  CDN keeps them.
 - **Cold starts** stay small (below).
 
-To look:
-
-- **Totals and the bill**: the dashboard's Usage page, or
-  `npx vercel usage --scope dalin-oluochs-projects`.
-- **Where the CPU goes**: `vercel metrics`, for example by page:
-
-```bash
-npx vercel metrics vercel.function_invocation.function_cpu_time_ms --scope dalin-oluochs-projects --project driverush-ke --prod --since 7d -a sum --group-by requestPath --order-by value
-```
-
-Group by `clientUserAgent` to find a crawler, or `functionStartType` to see
-cold starts.
+To look: the project's Logs (Functions) and Metrics pages, and the team's
+Usage & billing.
 
 ## Cold starts
 
-Vercel (Fluid compute) bills the CPU its functions spend. The pages built
+A function's CPU is billed (Vercel then, Netlify now). The pages built
 at deploy time cost nothing; what costs is each new function instance
-starting up. On 2026-12-08 that was most of the bill: the
+starting up. On 2026-12-08, on Vercel, that was most of the bill: the
 server build left every dependency in `node_modules`, so a start loaded about
 2,300 files (date-fns alone 826) and spent about 2.3 s of CPU, while a
 request itself took 30 to 50 ms.
 
 So `vite.config.ts` bundles every dependency into the server build
 (`SERVER_BUNDLE`, set as `environments.ssr.resolve`). It must sit there and
-not in the top-level `ssr`: React Router builds Vercel's server bundles
-(`build/server/nodejs_*`) from `environments.ssr`, and until 2026-12-12 the
+not in the top-level `ssr`: React Router builds the server bundle from
+`environments.ssr`, and until 2026-12-12 the
 top-level setting reached only the local build, so production loaded
 three.js, drei, Rapier, Radix and the rest from `node_modules` at every
 start (2.2 s on a Mac). `scripts/vite-config.test.ts` keeps it there. Only
@@ -338,14 +326,13 @@ loaded when a picture is saved) and React with React Router, which the
 server adapter loads from `node_modules` itself, so there is one copy of
 each. A start is now about 230 modules and a quarter of a second.
 
-`npm run cold-start` measures it on a build (`scripts/cold-start.mjs`; the
-local layout, so build with `VERCEL=1 npx react-router build` in a copy to
-see Vercel's);
+`npm run cold-start` measures it on a build (`scripts/cold-start.mjs`;
+Netlify's function imports the same `build/server/index.js`);
 `npm run cold-start:budget` fails over 400 modules or 1.2 s of CPU. Run it
 after a change to what the server loads. If it fails, something heavy is
 loaded when the server starts: bundle it, or import it where it is used.
 
-### Prerendering on Vercel
+### Prerendering in the build
 
 React Router builds the public pages by asking a preview server for each,
 10 seconds a page and no retry (8.5 lets us set neither). The first page

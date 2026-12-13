@@ -7,7 +7,7 @@
  *     ("save-private"), and saves the board again after a deploy changed
  *     it. The worker installs on a visitor's first page with only a few
  *     small files (owner, 2026-12-10: no board for visitors, crawlers or
- *     Vercel's deploy screenshots), and keeps no page that ended at sign-in;
+ *     a host's deploy screenshots), and keeps no page that ended at sign-in;
  *   - `forgetSavedPages`: signed out, it forgets them ("clear-private"):
  *     they were the signed-out account's own.
  */

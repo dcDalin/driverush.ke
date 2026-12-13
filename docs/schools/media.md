@@ -71,7 +71,7 @@ and JPEG only. SVG is refused because it can carry script.
    - The server keeps it for 5 minutes (`school-catalog.server.ts`) and puts
      it in the root loader, so server-rendered pages need no extra request.
    - `/api/board-schools` serves the same list with
-     `s-maxage=300, stale-while-revalidate=86400` for Vercel's CDN. A page
+     `s-maxage=300, stale-while-revalidate=86400` for Netlify's CDN. A page
      older than 10 minutes (the installed app) refreshes from it.
 2. **Immutable files** from Supabase's CDN, cached for a year.
    - Publishing a new livery uploads only the files that changed; the others

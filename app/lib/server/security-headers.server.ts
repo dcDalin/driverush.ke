@@ -1,5 +1,5 @@
 /**
- * Headers every response carries (root middleware; `vercel.json` gives the
+ * Headers every response carries (root middleware; `netlify.toml` gives the
  * prerendered files the same, and a test keeps the two equal):
  *
  *   - no framing anywhere (clickjacking on the dashboards' one-tap actions);

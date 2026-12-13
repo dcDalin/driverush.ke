@@ -2,7 +2,7 @@
  * The few newer built-ins the browser code leans on, for phones whose
  * browser predates them (2026-12-11). Opera 64 on Android (Chrome 91) threw
  * "t.at is not a function" on every page: `useMatches().at(-1)` in the
- * root's `VercelInsights` and the offer banner's countdown. Kenya's phones
+ * root's old Vercel Insights and the offer banner's countdown. Kenya's phones
  * keep old browsers (Opera, Opera Mini's Chrome mode, old Samsung Internet,
  * iOS before 15.4), and the KES 10 ads bring them here.
  *

@@ -1,6 +1,6 @@
 /**
  * The changes that need Paystack, asked of Supabase (owner, 2026-12-09:
- * the Paystack key lives only in Supabase; Vercel presents). Each goes to
+ * the Paystack key lives only in Supabase; the site presents). Each goes to
  * the Edge Function `payments` with the caller's own session, so the
  * database's checks and RLS decide as they would for the caller; the
  * function answers done or a refusal, said here in the site's words.

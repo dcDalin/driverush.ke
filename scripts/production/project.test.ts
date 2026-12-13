@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { parse } from "smol-toml";
 import { describe, expect, it } from "vitest";
 
 import { parseServerEnv, SERVER_KEYS } from "../../app/lib/env/schema";
@@ -13,14 +14,13 @@ import {
   type GeneratedKey,
   GIVEN_KEYS,
   type GivenKey,
+  KEPT_ONLY,
   LOCAL_ONLY,
   pickApiKeys,
-  productionRow,
+  productionValue,
   PROJECT,
-  RETIRED_FROM_VERCEL,
   siteSettings,
   SUPABASE_ONLY,
-  VERCEL_REGION,
 } from "./project";
 
 const ROOT = join(import.meta.dirname, "../..");
@@ -61,15 +61,13 @@ describe("the live site's settings", () => {
     ).toBe("production");
   });
 
-  it("keeps Paystack's key in Supabase only, and takes it out of Vercel", () => {
+  it("keeps Paystack's key in Supabase only", () => {
     const env = siteSettings(given(), generated, SUPABASE, VAPID_PUBLIC);
     expect(Object.keys(env).some((key) => key.startsWith("PAYSTACK"))).toBe(
       false,
     );
     expect(SUPABASE_ONLY.PAYSTACK_SECRET_KEY.test("sk_live_abc")).toBe(true);
     expect(SUPABASE_ONLY.PAYSTACK_SECRET_KEY.test("pk_live_abc")).toBe(false);
-    expect(RETIRED_FROM_VERCEL).toContain("PAYSTACK_SECRET_KEY");
-    expect(RETIRED_FROM_VERCEL).toContain("CRON_SECRET");
   });
 
   it("asks for each given value once, by its own name", () => {
@@ -77,13 +75,12 @@ describe("the live site's settings", () => {
     expect(GIVEN_KEYS).toContain("GOOGLE_OAUTH_SECRET");
   });
 
-  it("runs the site's functions next to the database", () => {
-    const vercel = JSON.parse(
-      readFileSync(join(ROOT, "vercel.json"), "utf8"),
-    ) as { regions?: string[]; git?: { deploymentEnabled?: unknown } };
-    expect(vercel.regions).toEqual([VERCEL_REGION]);
-    // Vercel deploys main only: no preview builds on the live keys.
-    expect(vercel.git?.deploymentEnabled).toEqual({ "*": false, main: true });
+  it("builds main only: no previews on the live keys", () => {
+    const netlify = parse(readFileSync(join(ROOT, "netlify.toml"), "utf8")) as {
+      context?: Record<string, { ignore?: string }>;
+    };
+    expect(netlify.context?.["deploy-preview"]?.ignore).toBe("exit 0");
+    expect(netlify.context?.["branch-deploy"]?.ignore).toBe("exit 0");
   });
 
   it("prefers the new API keys over the legacy ones", () => {
@@ -104,13 +101,26 @@ describe("the live site's settings", () => {
     expect(() => pickApiKeys([])).toThrow();
   });
 
-  it("finds the Vercel record that serves Production", () => {
+  it("reads the value Netlify serves the production deploy", () => {
     const rows = [
-      { id: "1", key: "HONEYPOT_SECRET", target: ["preview"] },
-      { id: "2", key: "HONEYPOT_SECRET", target: ["production", "preview"] },
+      {
+        key: "HONEYPOT_SECRET",
+        values: [
+          { context: "all", value: "every" },
+          { context: "production", value: "live" },
+        ],
+      },
+      { key: "SESSION_SECRET", values: [{ context: "all", value: "s" }] },
+      { key: "VAPID_KEYS", is_secret: true, values: [{ context: "all" }] },
     ];
-    expect(productionRow(rows, "HONEYPOT_SECRET")?.id).toBe("2");
-    expect(productionRow(rows, "SESSION_SECRET")).toBeUndefined();
+    expect(productionValue(rows, "HONEYPOT_SECRET")?.value).toBe("live");
+    expect(productionValue(rows, "SESSION_SECRET")?.value).toBe("s");
+    expect(productionValue(rows, "VAPID_KEYS")?.secret).toBe(true);
+    expect(productionValue(rows, "GA_MEASUREMENT_ID")).toBeUndefined();
+  });
+
+  it("keeps what only setup reads off the function", () => {
+    expect(KEPT_ONLY).toEqual(["NOTIFICATION_EMAILS_SECRET", "VAPID_KEYS"]);
   });
 });
 

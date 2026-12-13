@@ -3,7 +3,7 @@
  * errors in error tracking show the real file and line instead of minified
  * code, then deletes the maps so the site never serves them.
  *
- * Needs, on the host that builds (Vercel → Settings → Environment Variables):
+ * Needs, on the host that builds (Netlify, Project configuration, Environment variables, scope Builds):
  *   POSTHOG_CLI_API_KEY     a personal API key with "error tracking: write"
  *   POSTHOG_CLI_PROJECT_ID  the PostHog project id (the number in its URL)
  *
@@ -22,7 +22,7 @@ if (!process.env.POSTHOG_CLI_API_KEY) {
   process.exit(0);
 }
 
-const version = (process.env.VERCEL_GIT_COMMIT_SHA ?? "dev").slice(0, 7);
+const version = (process.env.COMMIT_REF ?? "dev").slice(0, 7);
 
 const result = spawnSync(
   "posthog-cli",

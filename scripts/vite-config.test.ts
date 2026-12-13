@@ -1,18 +1,19 @@
 /**
- * The build's settings that only show on Vercel (2026-12-12).
+ * The build's settings that only show on the host (2026-12-12, then Vercel;
+ * Netlify since 2026-12-13).
  *
- * - Every server bundle is built with the dependencies bundled in
- *   (`SERVER_BUNDLE` in `vite.config.ts`): React Router builds Vercel's
- *   server bundles from `environments.ssr`, never from the top-level `ssr`,
- *   which left three.js and the rest in node_modules on Vercel only (a
- *   slower cold start, and a build whose first prerendered page timed out).
- *   `npm run cold-start:budget` measures the local build, which never saw it.
- * - Vercel's ignore step runs a file that exists: it named a `.mjs` that
- *   was never there, so every push was built.
+ * - The server bundle is built with the dependencies bundled in
+ *   (`SERVER_BUNDLE` in `vite.config.ts`): React Router builds it from
+ *   `environments.ssr`, never from the top-level `ssr`, which left three.js
+ *   and the rest in node_modules on Vercel (a slower cold start, and a
+ *   build whose first prerendered page timed out).
+ * - The host's ignore step runs a file that exists: Vercel's named a `.mjs`
+ *   that was never there, so every push was built.
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { parse } from "smol-toml";
 import type { UserConfig } from "vite";
 import { describe, expect, it } from "vitest";
 
@@ -45,12 +46,12 @@ describe("the server build", () => {
   });
 });
 
-describe("Vercel's ignore step", () => {
+describe("Netlify's ignore step", () => {
   it("runs a script that exists", () => {
-    const vercel = JSON.parse(
-      readFileSync(path.join(ROOT, "vercel.json"), "utf8"),
-    ) as { ignoreCommand?: string };
-    const script = /^node (\S+)$/.exec(vercel.ignoreCommand ?? "")?.[1];
+    const netlify = parse(
+      readFileSync(path.join(ROOT, "netlify.toml"), "utf8"),
+    ) as { build?: { ignore?: string } };
+    const script = /^node (\S+)$/.exec(netlify.build?.ignore ?? "")?.[1];
     expect(script).toBeDefined();
     expect(existsSync(path.join(ROOT, script ?? ""))).toBe(true);
   });

@@ -25,7 +25,6 @@ import {
   InviteWelcome,
   ReferralClaim,
 } from "~/components/account/referral-claim";
-import { VercelInsights } from "~/components/analytics/vercel-insights";
 import { NavigationProgressBar } from "~/components/brand/navigation-progress-bar";
 import { RouteError } from "~/components/brand/route-error";
 import { SiteFrame } from "~/components/brand/site-frame";
@@ -125,7 +124,7 @@ export function shouldRevalidate() {
 
 /**
  * Public pages are the same for everyone (product pages sit behind the
- * wall, which never lets a cache keep them), so Vercel's CDN may keep a
+ * wall, which never lets a cache keep them), so Netlify's CDN may keep a
  * server-rendered one for an hour and
  * serve it stale while it renders the next. Prerendered pages are files and
  * never get here. Pages about one person override this with `privatePage`
@@ -137,7 +136,7 @@ export function headers() {
 
 /**
  * Every request: posts only from this site (CSRF), the security headers on
- * every answer (prerendered files get them from vercel.json), and no answer
+ * every answer (prerendered files get them from netlify.toml), and no answer
  * about a person kept by a shared cache (`lib/server/`).
  */
 export const middleware: Route.MiddlewareFunction[] = [
@@ -255,7 +254,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           // After a deploy: the worker saves the theory course's new files
           // if the build changed them (`refresh` in `public/sw.js`; the
           // board's are a signed-in page's "save-private"). Once per tab:
-          // each ask is a Vercel request (owner, 2026-12-10).
+          // each ask is a request to the host (owner, 2026-12-10).
           if (!askedThisTab()) r.active?.postMessage("refresh");
         })
         .catch(() => {
@@ -432,8 +431,6 @@ export default function App() {
       <ReferralClaim />
       {/* The board's livery for the learner's school, plan or neither. */}
       <EntitlementLivery />
-      {/* Vercel's page counts and real phones' Web Vitals (production). */}
-      <VercelInsights />
     </>
   );
   return loaderData?.honeypotInputProps ? (

@@ -8,7 +8,8 @@
 /.react-router/
 /build/
 
-# Vercel (the CLI's project link, pulled settings, `vercel build` output)
+# Netlify (the CLI's site link, the build's functions) and the old Vercel link
+/.netlify/
 /.vercel/
 
 # Claude Code (machine-local permission grants; launch.json is shared)

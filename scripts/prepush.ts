@@ -1,6 +1,6 @@
 /**
  * The checks before anything reaches GitHub (`.husky/pre-push`, owner
- * 2026-12-08): there is no CI. A push to main goes live at once (Vercel
+ * 2026-12-08): there is no CI. A push to main goes live at once (Netlify
  * builds it, Supabase's GitHub integration applies its migrations), so it
  * is tested here first:
  *

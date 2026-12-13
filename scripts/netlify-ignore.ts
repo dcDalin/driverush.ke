@@ -1,10 +1,8 @@
 /**
- * Vercel's "Ignored Build Step" (`vercel.json` `ignoreCommand`): a push to
- * `main` that changes nothing the site is built from is not built or
- * deployed (owner, 2026-12-10). Each deploy costs build minutes, a headless
- * visit by Vercel's screenshotter (about 460 requests) and a fresh download
- * of the changed files for every returning learner, all on the free plan's
- * limits (`docs/deploying.md`, Vercel's free limits).
+ * Netlify's ignore command (`netlify.toml` `build.ignore`): a push to `main`
+ * that changes nothing the site is built from is not built or deployed
+ * (owner, 2026-12-10). Each deploy costs build credits and a fresh download
+ * of the changed files for every returning learner.
  *
  * Exit 0 skips the build, exit 1 builds. Anything unsure builds: no earlier
  * deploy known, a commit the shallow clone lacks, or a file not on the list.
@@ -40,13 +38,19 @@ export function needsBuild(files: readonly string[]): boolean {
 }
 
 function changedFiles(): string[] | null {
-  const previous = process.env.VERCEL_GIT_PREVIOUS_SHA;
-  if (!previous) return null;
+  // The commit of the last deploy Netlify built (none on the first).
+  const previous = process.env.CACHED_COMMIT_REF;
+  const current = process.env.COMMIT_REF ?? "HEAD";
+  if (!previous || previous === current) return null;
   try {
-    const out = execFileSync("git", ["diff", "--name-only", previous, "HEAD"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    });
+    const out = execFileSync(
+      "git",
+      ["diff", "--name-only", previous, current],
+      {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      },
+    );
     return out.split("\n").filter(Boolean);
   } catch {
     // The shallow clone lacks the last deployed commit: build.

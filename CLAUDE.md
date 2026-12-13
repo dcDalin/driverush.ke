@@ -53,19 +53,21 @@ missing backticked path, a broken link or an em dash in the docs.
   never committed: the repo is public). `npm run db:refresh` = `db:sync` +
   `db:seed`. Guide: `seed/README.md`.
 - One live environment, no staging and no CI (owner, 2026-12-08): git
-  `main` is driverush.ke (one Supabase project on Free, Vercel Production),
-  deployed by the native integrations (Vercel's Git deploy of `main` only,
-  `npm run vercel-build` only building (it writes nothing to the
+  `main` is driverush.ke (one Supabase project on Free, one Netlify site,
+  `driverush-ke` on the Personal plan: moved from Vercel 2026-12-13),
+  deployed by the native integrations (Netlify's Git deploy of `main` only,
+  `netlify.toml`, `npm run build` only building (it writes nothing to the
   database; the course catalog and notification kinds are migrations
-  `npm run catalog:build`/`notifications:build` write, owner 2026-12-09);
+  `npm run catalog:build`/`notifications:build` write, owner 2026-12-09;
+  `@netlify/vite-plugin-react-router` makes the one server function);
   Supabase's GitHub
   integration applying `supabase/migrations`, the Edge Function and
   `supabase/config.toml`'s Auth settings through its `[remotes.production]`
   block (owner, 2026-12-08: git is the source of truth, push = deploy;
-  `scripts/production/config.test.ts` stops a local value going live); the
-  Vercel and Supabase integration writing the Supabase keys). What they do
-  not set (secrets, one-time switches), `npm run setup:production` does
-  (`scripts/production/`); the su
+  `scripts/production/config.test.ts` stops a local value going live).
+  Every setting (the Supabase keys too) is a Netlify environment variable
+  set by `npm run setup:production` (`scripts/production/`), as are the
+  Supabase secrets and one-time switches; the su
   is `npm run make-su -- <email>`. Backups are ours (Free keeps none):
   `npm run db:backup` weekly and before a risky migration, to
   `~/Backups/driverush/` (restore: `docs/deploying.md`, Backups). Guide: `docs/deploying.md`. Tests run
@@ -411,7 +413,7 @@ missing backticked path, a broken link or an em dash in the docs.
   session, from `app/database/billing/paystack-changes.ts`; the bank list in
   `paystack_banks`, refreshed daily), the dashboard's Passes tab, the
   console's Payments page (every payment, month totals, banks to check).
-  `PAYSTACK_SECRET_KEY` is a Supabase project secret only, never in Vercel
+  `PAYSTACK_SECRET_KEY` is a Supabase project secret only, never in Netlify
   (it also signs the webhooks; Paystack has no webhook secret). Payments are mocked
   locally (owner, 2026-12-05): `npm run dev` starts the one stand-in
   Paystack (`e2e/support/fake-paystack.ts`, 5751, shared with the e2e and
@@ -514,8 +516,8 @@ missing backticked path, a broken link or an em dash in the docs.
   analytics from test, the stand-in Paystack in development and test and
   Paystack itself in production). The Supabase keys are `SUPABASE_URL`,
   `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`, the names the
-  Vercel and Supabase integration writes. Tests start from
-  `test/support/test-env.ts`. Production's settings: the integration's
-  Supabase keys, the rest from `npm run setup:production` (random secrets
-  made once, given values asked once and kept in Vercel;
+  Vercel and Supabase integration used to write. Tests start from
+  `test/support/test-env.ts`. Production's settings: all from
+  `npm run setup:production` (random secrets made once, given values asked
+  once and kept in Netlify;
   `docs/launch-checklist.md`, `docs/deploying.md`).

@@ -20,7 +20,7 @@ const THIS_BUILD = import.meta.env.VITE_APP_VERSION as string | undefined;
 export const BUILD_FILE = "/build.txt";
 /**
  * At most this often per open page, so a learner flicking between apps or
- * pages costs nothing (owner, 2026-12-10: every check is a Vercel request).
+ * pages costs nothing (owner, 2026-12-10: every check is a request to the host).
  */
 const EVERY_MS = 30 * 60 * 1000;
 /**

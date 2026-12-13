@@ -4,6 +4,10 @@
  * headers that stop framing and sniffing, posts from another site (CSRF),
  * missing secrets in production, and the developer tools' file writes.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { parse } from "smol-toml";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { newGoogleTrip } from "~/lib/auth/google.server";
@@ -20,7 +24,6 @@ import {
 } from "~/lib/server/security-headers.server";
 import { action as passAction } from "~/routes/pass";
 
-import vercel from "../../vercel.json";
 import { seededBranchId } from "../db/helpers";
 import { remixFields, routeArgs, run, signInCookies } from "../routes/harness";
 import { queuedEmails } from "../support/queued-emails";
@@ -166,21 +169,14 @@ describe("headers on every page", () => {
     expect(csp).toContain("object-src 'none'");
   });
 
-  it("the prerendered files carry the same headers (vercel.json)", () => {
-    const all =
-      (
-        vercel as {
-          headers?: {
-            source: string;
-            headers: { key: string; value: string }[];
-          }[];
-        }
-      ).headers ?? [];
-    const rule = all.find((h) => h.source === "/(.*)");
+  it("the prerendered files carry the same headers (netlify.toml)", () => {
+    const netlify = parse(
+      readFileSync(join(import.meta.dirname, "../../netlify.toml"), "utf8"),
+    ) as { headers?: { for: string; values: Record<string, string> }[] };
+    const rule = netlify.headers?.find((h) => h.for === "/*");
     expect(rule, "a catch-all header rule").toBeDefined();
-    const set = Object.fromEntries(rule!.headers.map((h) => [h.key, h.value]));
     for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
-      expect(set[key], key).toBe(value);
+      expect(rule!.values[key], key).toBe(value);
     }
   });
 });

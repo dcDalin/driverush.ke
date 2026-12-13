@@ -1,13 +1,15 @@
 /**
  * The one live DriveRush (owner, 2026-12-08): git `main` is driverush.ke,
- * on one Supabase project and Vercel's Production, with the native
- * integrations doing the deploys (docs/deploying.md). Plain data and pure
+ * on one Supabase project and one Netlify site (owner, 2026-12-13: moved
+ * from Vercel), with the native integrations doing the deploys
+ * (docs/deploying.md). Plain data and pure
  * functions for `npm run setup:production` (`setup.ts`),
  * `npm run make-su` (`make-su.ts`) and `npm run db:backup` (`backup.ts`).
  *
- * The Supabase project is in eu-west-1 (Ireland), so Vercel's functions run
- * in `dub1` (vercel.json `regions`). Project refs and Vercel ids are not
- * secret: the ref is in every page's Supabase URL.
+ * The Supabase project is in eu-west-1 (Ireland), so the site's Netlify
+ * Function runs there too (Netlify, Project configuration, Build & deploy,
+ * Functions region). Project refs and Netlify ids are not secret: the ref
+ * is in every page's Supabase URL.
  */
 
 export const PROJECT = {
@@ -33,20 +35,17 @@ export function backupStamp(at: Date) {
   return at.toISOString().slice(0, 16).replace("T", "-").replace(":", "");
 }
 
-/** Vercel project `driverush-ke` on the "Dalin Oluoch's projects" team. */
-export const VERCEL = {
-  orgId: "team_FDJiV4BAZTQFzSgNu1PMT5H0",
-  projectId: "prj_ZPYqlPRH7Bw2XejSpBIhIJcEBYBV",
+/** The Netlify project `driverush-ke` and its team, `dalin-s-team`. */
+export const NETLIFY = {
+  accountId: "6b1e4b80d72bc57b14d41475",
+  siteId: "b9c2ae95-fe11-4e86-b23c-404449060c10",
 } as const;
 
 /** Who the pushes say they are from (VAPID's contact, a Supabase secret). */
 export const VAPID_SUBJECT = "mailto:hello@driverush.ke";
 
-/** Next to the Supabase project (eu-west-1): vercel.json `regions`. */
-export const VERCEL_REGION = "dub1";
-
 /**
- * Random values the site needs, made the first time and kept in Vercel
+ * Random values the site needs, made the first time and kept in Netlify
  * (never shown, never typed by anyone). The number is the length made.
  * Changing one later has a cost, so setup never remakes a value that
  * exists: SESSION_SECRET signs everyone out, EMAIL_TOKEN_SECRET breaks
@@ -63,8 +62,8 @@ export type GeneratedKey = keyof typeof GENERATED;
 export const GENERATED_KEYS = Object.keys(GENERATED) as GeneratedKey[];
 
 /**
- * What the owner gives once, asked for by setup and then kept in Vercel's
- * Production settings (`secret`: typed hidden). Google's pair is read
+ * What the owner gives once, asked for by setup and then kept in Netlify's
+ * settings (`secret`: typed hidden). Google's pair is read
  * by the site (it runs Google's round trip itself) and by Supabase Auth
  * (which checks the ID token against it).
  */
@@ -89,7 +88,7 @@ export type GivenKey = keyof typeof GIVEN;
 export const GIVEN_KEYS = Object.keys(GIVEN) as GivenKey[];
 
 /**
- * Settings with a sensible value (kept as is once in Vercel; EMAIL_FROM is
+ * Settings with a sensible value (kept as is once in Netlify; EMAIL_FROM is
  * the email function's, a Supabase secret only).
  */
 export const DEFAULTS = {
@@ -97,23 +96,13 @@ export const DEFAULTS = {
   POSTHOG_HOST: "https://us.i.posthog.com",
 } as const;
 
-/**
- * Written into Vercel by the Vercel and Supabase integration, never by
- * setup: the site reads these names as the integration writes them.
- */
-export const FROM_INTEGRATION = [
-  "SUPABASE_URL",
-  "SUPABASE_PUBLISHABLE_KEY",
-  "SUPABASE_SECRET_KEY",
-] as const;
-
 /** Server settings the live site never has (local development only). */
 export const LOCAL_ONLY = ["NODE_ENV"];
 
 /**
  * Given values only Supabase holds (owner, 2026-12-09: Supabase does the
- * work, Vercel presents): project secrets for the Edge Functions, never in
- * Vercel. Supabase cannot show a secret back, so setup asks each run, and
+ * work, the site presents): project secrets for the Edge Functions, never in
+ * Netlify. Supabase cannot show a secret back, so setup asks each run, and
  * Enter keeps the one Supabase has.
  */
 export const SUPABASE_ONLY = {
@@ -131,16 +120,11 @@ export const SUPABASE_ONLY = {
 } as const;
 
 /**
- * Settings the site once had and no longer reads: setup removes them from
- * Vercel once Supabase holds what replaced them.
+ * Kept in Netlify for setup to read back, never read by the site. On the
+ * Personal plan every setting reaches the function too (no scopes); they
+ * stay well inside the 4 KB AWS allows a function's settings.
  */
-export const RETIRED_FROM_VERCEL = [
-  "CRON_SECRET",
-  "PAYSTACK_SECRET_KEY",
-  "PAYSTACK_API_BASE",
-  "RESEND_API_KEY",
-  "EMAIL_FROM",
-] as const;
+export const KEPT_ONLY = ["NOTIFICATION_EMAILS_SECRET", "VAPID_KEYS"] as const;
 
 export type SupabaseKeys = {
   url: string;
@@ -201,28 +185,30 @@ export function pickApiKeys(rows: readonly ApiKeyRow[]) {
   return { publishableKey, secretKey };
 }
 
-/** Vercel's record of one setting (`GET /v10/projects/:id/env`). */
-export type VercelEnvRow = {
-  id: string;
+/** Netlify's record of one setting (`GET /accounts/:id/env?site_id=`). */
+export type NetlifyEnvRow = {
   key: string;
-  target?: string[] | string | null;
-  type?: string | null;
+  is_secret?: boolean;
+  values?: { context?: string; value?: string }[];
 };
 
-/** The record that serves Production. */
-export function productionRow(rows: readonly VercelEnvRow[], key: string) {
-  return rows.find((row) => {
-    if (row.key !== key) return false;
-    const targets = Array.isArray(row.target) ? row.target : [row.target];
-    return targets.includes("production");
-  });
+/** The value that serves the production deploy: its own, else `all`'s. */
+export function productionValue(rows: readonly NetlifyEnvRow[], key: string) {
+  const row = rows.find((r) => r.key === key);
+  if (!row) return undefined;
+  const values = row.values ?? [];
+  const value = (
+    values.find((v) => v.context === "production") ??
+    values.find((v) => v.context === "all")
+  )?.value;
+  return { secret: Boolean(row.is_secret), value };
 }
 
 /**
  * The project secrets supabase/config.toml's remotes block reads (`env()`)
  * when Supabase's GitHub integration applies it on a push to main (owner,
  * 2026-12-08: Auth comes from git; its secrets never go in the public file).
- * Setup sets them from the values Vercel holds, and Resend's key when it
+ * Setup sets them from the values Netlify holds, and Resend's key when it
  * was given this run (empty: Supabase keeps the one it has).
  */
 export function authSecrets(

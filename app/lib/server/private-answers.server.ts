@@ -2,7 +2,7 @@
  * No answer about a person is ever kept by a shared cache (the pen test,
  * 2026-11-28). The root's `headers` marks pages public for the CDN, and a
  * fetcher's `.data` request to a resource route (`/api/me/places`, the
- * account menu) came back with that public header: Vercel's CDN could have
+ * account menu) came back with that public header: the CDN could have
  * served one person's schools to the next for an hour, and the browser
  * served the owner's to the learner who signed in after them on the same
  * phone.

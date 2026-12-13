@@ -1,7 +1,7 @@
 /**
  * Keeps a list the root loader carries (the board's schools, the
  * promotions) fresh in the browser, asking for it at most once per
- * `STALE_MS` per phone (owner, 2026-12-10: Vercel's free plan counts every
+ * `STALE_MS` per phone (owner, 2026-12-10: the host's plan counts every
  * request).
  *
  * A prerendered page carries the list as it was at the build, so from ten

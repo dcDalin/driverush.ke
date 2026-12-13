@@ -1,8 +1,8 @@
 /**
  * What one cold start of the server costs: a fresh Node imports the built
- * server (`build/server/index.js`) the way a new Vercel function does, and we
- * count the modules it loads and the CPU it spends. Vercel bills Fluid Active
- * CPU, and on Hobby most of ours was cold starts (2026-12-08: ~1,900 modules,
+ * server (`build/server/index.js`) the way a new Netlify function does, and we
+ * count the modules it loads and the CPU it spends. On Vercel (the host
+ * until 2026-12-13) most of our billed CPU was cold starts (2026-12-08: ~1,900 modules,
  * ~2.1 s CPU each, from dependencies left outside the server build). See
  * `docs/deploying.md`, "Cold starts".
  *
@@ -55,7 +55,7 @@ if (!existsSync(server)) {
 }
 
 // The tests' complete settings (the server refuses to start without them),
-// under whatever the shell has; production React, as on Vercel.
+// under whatever the shell has; production React, as on Netlify.
 const { TEST_ENV } = await import("../test/support/test-env.ts");
 const env = { ...TEST_ENV, ...process.env, NODE_ENV: "production" };
 

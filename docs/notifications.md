@@ -260,7 +260,7 @@ seen for 60 days (most learners are done in a month).
 **Keys.** The VAPID pair: `VAPID_KEYS` (a JSON JWK pair) and `VAPID_SUBJECT`
 (`mailto:`) are the function's secrets; its public half, `VAPID_PUBLIC_KEY`,
 is the site's (`clientEnv()`, the key a phone subscribes with). `npm run
-setup:production` makes the pair once and keeps it in Vercel; a new pair
+setup:production` makes the pair once and keeps it in Netlify; a new pair
 would leave every saved phone unable to take pushes until it allows again.
 The local pair is in `supabase/functions/.env` and `.env.example`.
 
@@ -586,11 +586,11 @@ days, as far back as the job ever looks.
 | Setting                        | Where                                                   | What                                                              |
 | ------------------------------ | ------------------------------------------------------- | ----------------------------------------------------------------- |
 | `NOTIFICATION_EMAILS_SECRET`   | the Edge Function (secrets) and Vault                   | the bearer secret pg_cron sends                                   |
-| `EMAIL_TOKEN_SECRET`           | the Edge Function and the site (Vercel), the same value | signs and checks stop links; change it and old links stop working |
+| `EMAIL_TOKEN_SECRET`           | the Edge Function and the site (Netlify), the same value | signs and checks stop links; change it and old links stop working |
 | `RESEND_API_KEY`, `EMAIL_FROM` | the Edge Function only (the site sends no email)        | how emails are sent                                               |
 | `SITE_URL`                     | the Edge Function                                       | the site the email's links open                                   |
 | `VAPID_KEYS`, `VAPID_SUBJECT`  | the Edge Function only                                  | signs web pushes; without them a push goes as an email            |
-| `VAPID_PUBLIC_KEY`             | the site (Vercel), sent to the browser                  | the key a phone subscribes with: the pair's public half           |
+| `VAPID_PUBLIC_KEY`             | the site (Netlify), sent to the browser                 | the key a phone subscribes with: the pair's public half           |
 
 Locally they are in `supabase/functions/.env`; live, `npm run setup:production`
 sets them ([deploying.md](deploying.md)).

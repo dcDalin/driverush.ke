@@ -1,7 +1,7 @@
 /**
  * GET /api/promos: the promotions shown now (exclusive liveries and ads, as
  * URLs) for the browser to refresh its list without a page load
- * (`usePromosRefresh`). Public and the same for everyone, so Vercel's CDN
+ * (`usePromosRefresh`). Public and the same for everyone, so Netlify's CDN
  * keeps it and serves a stale copy while it fetches the next.
  */
 import { data } from "react-router";

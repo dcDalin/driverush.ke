@@ -4,14 +4,12 @@
  * Run it from the Terminal panel when setting up, and again whenever a
  * given value changes. Safe to run twice.
  *
- *   Vercel (Production)  the random secrets the first time (then read back),
+ *   Netlify (the site)   the random secrets the first time (then read back),
  *                        what the owner gives (asked once, then kept in
- *                        Vercel), APP_ENV and APP_ORIGIN; the whole set is
- *                        checked against app/lib/env/schema.ts before
- *                        anything is written. The Supabase keys are the
- *                        Vercel and Supabase integration's: written here
- *                        only if it has not yet. Settings the site no
- *                        longer reads are removed (RETIRED_FROM_VERCEL).
+ *                        Netlify), APP_ENV, APP_ORIGIN and the Supabase
+ *                        keys (read from Supabase each run); the whole set
+ *                        is checked against app/lib/env/schema.ts before
+ *                        anything is written.
  *   Supabase             once the first push to main has run the migrations:
  *                        Realtime private channels only, the project
  *                        secrets (the Edge Functions', Paystack's and
@@ -25,9 +23,9 @@
  *                        applies config.toml on every push to main.
  *
  * It asks for a Supabase access token (supabase.com, Account, Access
- * Tokens) and a Vercel token (Account Settings, Tokens), each typed hidden
- * and never saved; SUPABASE_ACCESS_TOKEN and VERCEL_TOKEN in the shell skip
- * the question.
+ * Tokens) and a Netlify token (User settings, Applications, Personal access
+ * tokens), each typed hidden and never saved; SUPABASE_ACCESS_TOKEN and
+ * NETLIFY_AUTH_TOKEN in the shell skip the question.
  */
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -36,47 +34,46 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 
 import { parseServerEnv } from "../../app/lib/env/schema";
-import { supabaseApi, vercelApi } from "./api";
+import { netlifyApi, supabaseApi } from "./api";
 import { ask, value } from "./ask";
 import {
   type ApiKeyRow,
   authSecrets,
   DEFAULTS,
-  FROM_INTEGRATION,
   GENERATED,
   GENERATED_KEYS,
   type GeneratedKey,
   GIVEN,
   GIVEN_KEYS,
   type GivenKey,
+  NETLIFY,
+  type NetlifyEnvRow,
   pickApiKeys,
-  productionRow,
+  productionValue,
   PROJECT,
-  RETIRED_FROM_VERCEL,
   siteSettings,
   SUPABASE_ONLY,
   VAPID_SUBJECT,
-  VERCEL,
-  type VercelEnvRow,
 } from "./project";
 import { makeVapidKeys, publicKeyOf } from "./vapid";
 
 const ROOT = join(import.meta.dirname, "../..");
 const REF = PROJECT.supabaseRef;
-const ENV_PATH = `/v10/projects/${VERCEL.projectId}/env`;
+const ENV_PATH = `/accounts/${NETLIFY.accountId}/env`;
+const SITE = `site_id=${NETLIFY.siteId}`;
 
 const supabaseToken = await value(
   "SUPABASE_ACCESS_TOKEN",
   "supabase.com, Account, Access Tokens",
   true,
 );
-const vercelToken = await value(
-  "VERCEL_TOKEN",
-  "vercel.com, Account Settings, Tokens",
+const netlifyToken = await value(
+  "NETLIFY_AUTH_TOKEN",
+  "app.netlify.com, User settings, Applications, Personal access tokens",
   true,
 );
 const supabase = supabaseApi(supabaseToken);
-const vercel = vercelApi(vercelToken);
+const netlify = netlifyApi(netlifyToken);
 
 // ── Supabase's keys ──────────────────────────────────────────────────────
 
@@ -90,21 +87,18 @@ const supabaseKeys = {
 };
 console.log(`Supabase ${REF}: keys read.`);
 
-// ── Vercel: what it holds, what is made, what is asked ───────────────────
+// ── Netlify: what it holds, what is made, what is asked ──────────────────
 
-const { envs } = await vercel<{ envs: VercelEnvRow[] }>(ENV_PATH);
+const envs = await netlify<NetlifyEnvRow[]>(`${ENV_PATH}?${SITE}`);
 
 async function held(key: string) {
-  const row = productionRow(envs, key);
+  const row = productionValue(envs, key);
   if (!row) return undefined;
-  const { value: kept } = await vercel<{ value?: string }>(
-    `/v1/projects/${VERCEL.projectId}/env/${row.id}`,
-  );
-  if (!kept)
+  if (row.secret || !row.value)
     throw new Error(
-      `${key} is in Vercel but cannot be read back (a "sensitive" value). Delete it there and run setup again.`,
+      `${key} is in Netlify but cannot be read back (a secret value). Delete it there and run setup again.`,
     );
-  return kept;
+  return row.value;
 }
 
 const generated = {} as Record<GeneratedKey, string>;
@@ -123,10 +117,10 @@ for (const key of GIVEN_KEYS) {
   given[key] =
     process.env[key]?.trim() ||
     (await held(key)) ||
-    (await value(key, "not in Vercel yet", GIVEN[key] === "secret"));
+    (await value(key, "not in Netlify yet", GIVEN[key] === "secret"));
 }
 
-// Web push's VAPID pair (owner, 2026-12-12): made once and kept in Vercel
+// Web push's VAPID pair (owner, 2026-12-12): made once and kept in Netlify
 // beside its public half; never made again, or every phone that allowed
 // notifications would have to allow them again.
 const vapidKept = await held("VAPID_KEYS");
@@ -147,12 +141,10 @@ const settings = siteSettings(
 parseServerEnv({ ...settings, NODE_ENV: "production" });
 
 // Paystack's key is the payments function's alone (owner, 2026-12-09).
-// Supabase cannot show it back: from the shell, from Vercel while it still
-// holds the old copy (moved over, then removed below), else asked; Enter
-// keeps the one Supabase has.
+// Supabase cannot show it back: from the shell, else asked; Enter keeps the
+// one Supabase has.
 const paystackKey =
   process.env.PAYSTACK_SECRET_KEY?.trim() ||
-  (await held("PAYSTACK_SECRET_KEY")) ||
   (await ask(
     "PAYSTACK_SECRET_KEY (Paystack, Settings, API Keys; Enter keeps the key Supabase has): ",
     true,
@@ -168,7 +160,6 @@ if (paystackKey.startsWith("sk_test_"))
 // the site sends no email): the same way as Paystack's.
 const resendKey =
   process.env.RESEND_API_KEY?.trim() ||
-  (await held("RESEND_API_KEY")) ||
   (await ask(
     "RESEND_API_KEY (Resend, API Keys; Enter keeps the key Supabase has): ",
     true,
@@ -178,37 +169,30 @@ if (resendKey && !SUPABASE_ONLY.RESEND_API_KEY.test(resendKey)) {
   process.exit(1);
 }
 
-// The integration's Supabase keys stay its own; written only if missing.
-const fromIntegration = new Set<string>(FROM_INTEGRATION);
-const missingSupabase = FROM_INTEGRATION.filter(
-  (key) => !productionRow(envs, key),
-);
-if (missingSupabase.length)
-  console.log(
-    `Vercel has no ${missingSupabase.join(", ")} from the Supabase integration yet: written here.`,
-  );
 const records = Object.entries({
   ...settings,
   NOTIFICATION_EMAILS_SECRET: generated.NOTIFICATION_EMAILS_SECRET,
   // Kept here only: the site reads its public half, the function the pair.
   VAPID_KEYS: vapidKeys,
-})
-  .filter(
-    ([key]) =>
-      !fromIntegration.has(key) ||
-      missingSupabase.includes(key as (typeof FROM_INTEGRATION)[number]),
-  )
-  .map(([key, val]) => ({
-    key,
-    value: val,
-    type: "encrypted",
-    target: ["production"],
-  }));
-await vercel(`${ENV_PATH}?upsert=true`, {
-  method: "POST",
-  body: JSON.stringify(records),
-});
-console.log(`Vercel Production: ${records.length} settings written.`);
+}).map(([key, val]) => ({
+  key,
+  // Every scope: the Personal plan refuses scopes (2026-12-13).
+  values: [{ context: "all", value: val }],
+  is_secret: false,
+}));
+for (const record of records) {
+  if (envs.some((row) => row.key === record.key))
+    await netlify(`${ENV_PATH}/${record.key}?${SITE}`, {
+      method: "PUT",
+      body: JSON.stringify(record),
+    });
+  else
+    await netlify(`${ENV_PATH}?${SITE}`, {
+      method: "POST",
+      body: JSON.stringify([record]),
+    });
+}
+console.log(`Netlify: ${records.length} settings written.`);
 
 // ── Supabase: only once the migrations have run ─────────────────────────
 
@@ -232,7 +216,7 @@ console.log("Realtime: private channels only.");
 
 // The payment jobs' bearer secret (owner, 2026-12-09): only pg_cron (from
 // Vault) and the payments function hold it, so it is made anew each run and
-// set on both sides below, never kept in Vercel.
+// set on both sides below, never kept in Netlify.
 const paymentJobsSecret = randomBytes(32).toString("base64url");
 
 await supabase(`/projects/${REF}/secrets`, {
@@ -256,17 +240,6 @@ await supabase(`/projects/${REF}/secrets`, {
   ),
 });
 console.log("Project secrets set (the Edge Functions' and Auth's).");
-
-// Supabase holds them now: Vercel keeps no copy of what the site stopped
-// reading (Paystack's key among them).
-for (const key of RETIRED_FROM_VERCEL) {
-  const row = productionRow(envs, key);
-  if (!row) continue;
-  await vercel(`/v9/projects/${VERCEL.projectId}/env/${row.id}`, {
-    method: "DELETE",
-  });
-  console.log(`Vercel: ${key} removed (the site no longer reads it).`);
-}
 
 // Auth comes from git (owner, 2026-12-08): Supabase's GitHub integration
 // applies supabase/config.toml and its remotes block on every push to main.

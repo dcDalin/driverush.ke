@@ -1,7 +1,7 @@
 /**
  * Which pages are built as files at deploy time (`react-router.config.ts`
- * `prerender`): every public page that is the same for every visitor. Vercel
- * serves them from its edge with no function run, and a move between them
+ * `prerender`): every public page that is the same for every visitor. Netlify
+ * serves them from its CDN with no function run, and a move between them
  * reads a static `.data` file.
  *
  * Read by the config outside the app's build (no `~/` paths, no MDX plugin),
@@ -32,7 +32,7 @@ export const NEVER_PRERENDERED: readonly RegExp[] = [
   // Theory is behind the wall too, and its pages read the phone's progress.
   /^\/theory(\/|$)/,
   /^\/driving-schools-kenya(\/|$)/,
-  // Retired addresses (`legacy-redirects.ts`); Vercel redirects them first.
+  // Retired addresses (`legacy-redirects.ts`); the server redirects them.
   /^\/(practice|ntsa|design)$/,
   // Short links for our social bios (`social-links.ts`): a redirect, no page.
   /^\/tiktok$/,

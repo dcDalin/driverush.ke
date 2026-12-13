@@ -292,7 +292,7 @@ one page. A busy computer scores lower; the live site is the judge
 (`BASE_URL=https://driverush.ke`). Not in the pre-push run: a page takes
 about half a minute.
 
-What keeps the scores (`docs/deploying.md`, Vercel Pro, for the money side):
+What keeps the scores (`docs/deploying.md`, Netlify usage, for the money side):
 
 - One stylesheet holds up the first paint: the fonts are the site's own
   (`app/fonts.css`), and component CSS every page draws is imported by

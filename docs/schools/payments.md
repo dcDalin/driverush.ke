@@ -542,7 +542,7 @@ The school dashboard and the console update themselves
 ## Setting it up for real
 
 Every setting below is written by `npm run setup:production`
-([deploying.md](../deploying.md)): the site's in Vercel's Production
+([deploying.md](../deploying.md)): the site's in Netlify's settings
 (asked once, then kept), Paystack's key as a Supabase project secret only
 (owner, 2026-12-09: every Paystack call is the Edge Function `payments`'s;
 asked each run, Enter keeps Supabase's).

@@ -821,7 +821,7 @@ sponsorships, profiles and branches send nothing.
 
 ## 12. The payment jobs
 
-Supabase runs them, not Vercel (owner, 2026-12-09): pg_cron
+Supabase runs them, not the site (owner, 2026-12-09): pg_cron
 (`private.setup_jobs`) calls `private.kick_payment_jobs`
 (`supabase/schemas/billing/functions/payment_jobs.sql`), which wakes the
 Edge Function `payments` (`supabase/functions/payments/`, route `/jobs`,
@@ -868,8 +868,8 @@ public part from the page's `window.ENV` (`clientEnv()`,
 Not read by the app: `SEED_SU_EMAIL`, `SEED_SU_PASSWORD` (`seed/seed.ts`),
 `LIVERY_SUPABASE_URL`, `LIVERY_SUPABASE_PUBLISHABLE_KEY`, `LIVERY_STAFF_EMAIL`
 (`seed/livery-publish.ts`), and the tools' and tests' own (`.env.example`).
-In production the Supabase keys come from the Vercel and Supabase
-integration and the rest from `npm run setup:production`
+In production every setting is a Netlify environment variable, filled by
+`npm run setup:production`
 ([deploying](../deploying.md)).
 
 The Edge Function `notification-emails` has its own settings, checked with
@@ -905,9 +905,8 @@ From `package.json`.
 | `test:e2e`                       | Playwright, reusing the dev server                                                                                                                       |
 | `e2e:smoke`, `e2e:all`           | The journeys tagged `@smoke` (in the pre-push hook); every journey on a fresh full demo                                                                  |
 | `prepush`                        | The pre-push hook's checks (`scripts/prepush.ts`): migrations append-only, `check`, `db:diff:check`, `test:db`, `e2e:smoke`                              |
-| `setup:production`               | Vercel's Production settings and the live Supabase side (`scripts/production/setup.ts`): [deploying](../deploying.md)                                    |
+| `setup:production`               | Netlify's settings and the live Supabase side (`scripts/production/setup.ts`): [deploying](../deploying.md)                                              |
 | `make-su -- <email>`             | Makes the first su on the live project (`scripts/production/make-su.ts`)                                                                                 |
-| `vercel-build`                   | Vercel's build: the catalog push, then the site (`scripts/vercel-build.ts`)                                                                              |
 | `livery:publish <slug>`          | Uploads a livery folder as a draft (`--live` publishes locally, `--hosted` targets the hosted project): [livery-generation.md](livery-generation.md)     |
 | `promo:publish <slug>`           | Uploads a promotion folder (`seed/fixtures/promos/<slug>/`), the same flags                                                                              |
 | `build:sponsors <slug>`          | Draws a school's livery art into `seed/fixtures/liveries/`                                                                                               |

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { needsBuild } from "./vercel-ignore";
+import { needsBuild } from "./netlify-ignore";
 
 describe("needsBuild", () => {
   it("skips a push of docs, tests and database files only", () => {
@@ -24,7 +24,7 @@ describe("needsBuild", () => {
     expect(needsBuild(["app/help/add-your-bank.mdx"])).toBe(true);
     expect(needsBuild(["supabase/functions/_shared/help-path.ts"])).toBe(true);
     expect(needsBuild(["package.json"])).toBe(true);
-    expect(needsBuild(["vercel.json"])).toBe(true);
+    expect(needsBuild(["netlify.toml"])).toBe(true);
     expect(needsBuild(["docs/x.md", "vite.config.ts"])).toBe(true);
   });
 

@@ -1,8 +1,6 @@
-/** Supabase's Management API and Vercel's API, for setup and make-su. */
-import { VERCEL } from "./project";
-
+/** Supabase's Management API and Netlify's API, for setup and make-su. */
 export const SUPABASE_API = "https://api.supabase.com/v1";
-export const VERCEL_API = "https://api.vercel.com";
+export const NETLIFY_API = "https://api.netlify.com/api/v1";
 
 export async function call<T>(
   base: string,
@@ -34,12 +32,7 @@ export const supabaseApi =
   <T>(path: string, init?: RequestInit) =>
     call<T>(SUPABASE_API, path, token, init);
 
-export const vercelApi =
+export const netlifyApi =
   (token: string) =>
   <T>(path: string, init?: RequestInit) =>
-    call<T>(
-      VERCEL_API,
-      `${path}${path.includes("?") ? "&" : "?"}teamId=${VERCEL.orgId}`,
-      token,
-      init,
-    );
+    call<T>(NETLIFY_API, path, token, init);

@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import mdx from "@mdx-js/rollup";
+import netlifyReactRouter from "@netlify/vite-plugin-react-router";
 import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import type { ServerBuild } from "react-router";
@@ -119,14 +120,12 @@ function lessonPictures(): string[] {
 }
 
 /**
- * The release every PostHog event and error is stamped with: the commit Vercel
- * is building, or `dev`. A fact about the build, not a setting: set on
+ * The release every PostHog event and error is stamped with: the commit Netlify
+ * is building (`COMMIT_REF`), or `dev`. A fact about the build, not a setting: set on
  * `process.env` here because Vite reads `VITE_*` variables from it after
  * loading this file.
  */
-process.env.VITE_APP_VERSION ??= (
-  process.env.VERCEL_GIT_COMMIT_SHA ?? "dev"
-).slice(0, 7);
+process.env.VITE_APP_VERSION ??= (process.env.COMMIT_REF ?? "dev").slice(0, 7);
 
 /**
  * Every setting checked before the app runs (`app/lib/env/schema.ts`, as
@@ -171,7 +170,8 @@ function buildStamp(): Plugin {
 /**
  * Loads the app and answers `/` once before the build prerenders its pages
  * (2026-12-12). React Router gives each prerendered page 10 seconds and no
- * retry, and 8.5 lets us set neither. On Vercel's builder the first page
+ * retry, and 8.5 lets us set neither. On Vercel's builder (before the move
+ * to Netlify, 2026-12-13) the first page
  * took 6.7 to 8.6 seconds (loading the server bundle, the first render, the
  * root loader's database reads) and failed a deploy at 10 (d9ea764b);
  * on a Mac it takes 0.1. Vite waits for this hook before the preview
@@ -188,7 +188,7 @@ function serverEntries(root: string): string[] {
   const dir = path.join(root, "build", "server");
   const top = path.join(dir, "index.js");
   if (existsSync(top)) return [top];
-  // Vercel's preset: one folder per server bundle.
+  // Server bundles (`serverBundles`), one folder each; none today.
   return readdirSync(dir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => path.join(dir, entry.name, "index.js"))
@@ -261,8 +261,8 @@ function devCacheDir(): string | undefined {
 }
 
 /**
- * Fewer files (owner, 2026-12-10: Vercel's free plan counts every file a
- * phone fetches). Left alone, the bundler cut a chunk for every set of
+ * Fewer files (owner, 2026-12-10: the host counts every file a phone
+ * fetches). Left alone, the bundler cut a chunk for every set of
  * pages that shares a module: the home page loaded 147 scripts, 81 of them
  * under 2 KB. With these groups it loads 114, the same 1.05 MB.
  *
@@ -300,19 +300,19 @@ const CHUNK_GROUPS = {
 
 /**
  * Every dependency is bundled into the server build, none left for Node to
- * find in node_modules. Vercel bills the CPU of each cold start, and loading
+ * find in node_modules. A function's cold start costs CPU, and loading
  * ~2,300 separate files (date-fns alone was 826) cost ~2.3 s of it every
  * time (2026-12-08); bundled and tree-shaken it is a few files. Guarded by
  * `npm run cold-start:budget`, see docs/deploying.md, "Cold starts".
  * Left outside: `sharp` (native code, loaded only when a picture is saved),
- * and React Router with React, because the server adapter (Vercel's, or
+ * and React Router with React, because the server adapter (Netlify's, or
  * react-router-serve) loads them from node_modules: one copy for both.
  * The build only: in `npm run dev` Vite's module runner would have to run
  * every CommonJS package as an ES module, and fails on the first one
  * (`module is not defined`).
  *
  * Until 2026-12-12 this sat in the top-level `ssr`, which Vercel's server
- * bundle never saw: it loaded three.js, drei, Rapier, Radix and the rest
+ * bundles never saw: it loaded three.js, drei, Rapier, Radix and the rest
  * from node_modules, 2.2 s on a Mac, 7 s and more on Vercel's builder.
  */
 const SERVER_BUNDLE = {
@@ -339,8 +339,7 @@ export default defineConfig(({ command }) => ({
     },
     // The server's: see SERVER_BUNDLE. Under `environments.ssr`, not the
     // top-level `ssr`, which reaches only Vite's own `ssr` environment:
-    // React Router builds each of Vercel's server bundles (`ssrBundle_*`)
-    // from `environments.ssr`.
+    // React Router builds its server bundle from `environments.ssr`.
     ...(command === "build" ? { ssr: { resolve: SERVER_BUNDLE } } : {}),
   },
   // DriveRush's own port block (573x dev, 574x built previews): 5173 is
@@ -425,6 +424,10 @@ export default defineConfig(({ command }) => ({
     },
     tailwindcss(),
     reactRouter(),
+    // Netlify: writes `.netlify/v1/functions/react-router-server.mjs`, the
+    // one function that serves every page Netlify has no file for. Harmless
+    // locally (`npm start` still runs `build/server/index.js`).
+    netlifyReactRouter(),
     prerenderWarmUp(),
     offlineList("sw-board.json", ["/app/routes/board-play.tsx"]),
     offlineList(

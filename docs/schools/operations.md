@@ -211,10 +211,10 @@ every journey with `npm run e2e:all`) is run by hand before a big change.
 ## 3. Going live
 
 One live DriveRush (owner, 2026-12-08): git `main` is https://driverush.ke,
-one Supabase project and Vercel's Production. A push to `main` goes live
+one Supabase project and one Netlify site. A push to `main` goes live
 through the native integrations: Supabase's GitHub integration applies the
 new migrations (the course catalog and the notification kinds among
-them) and deploys the Edge Functions; Vercel's Git deploy builds the site
+them) and deploys the Edge Functions; Netlify's Git deploy builds the site
 and writes nothing to the database. `npm run setup:production`
 fills in what they do not set. How it runs: [deploying.md](../deploying.md);
 the first time, step by step: [launch-checklist.md](../launch-checklist.md).
@@ -233,14 +233,14 @@ secrets, the Vault secrets and the database jobs are set by
 `npm run setup:production`
 ([deploying.md](../deploying.md#the-settings-npm-run-setupproduction)).
 
-### 3.2 Vercel and the scheduled jobs
+### 3.2 Netlify and the scheduled jobs
 
-The settings are in Vercel's Production: the Supabase keys from the Vercel
-and Supabase integration, the rest from `npm run setup:production`.
+The settings are Netlify's environment variables, filled by
+`npm run setup:production`.
 Nothing is read at build time, so a changed setting needs only a redeploy
 to restart the functions.
 
-**The scheduled jobs** run in Supabase (pg_cron), not Vercel (owner,
+**The scheduled jobs** run in Supabase (pg_cron), not Netlify (owner,
 2026-12-09; the table is in [deploying](../deploying.md), The scheduled
 jobs). A payment still pending is asked about again by the Edge Function
 `payments` half an hour after its checkout, two hours later, then daily
@@ -329,7 +329,7 @@ Then check:
       code); business verified (KYC), split payments on, the live webhook
       URL set.
 - [ ] Supabase: Realtime "Allow public access" off.
-- [ ] Vercel holds the real Meta and TikTok pixel ids.
+- [ ] Netlify holds the real Meta and TikTok pixel ids.
 - [ ] The course catalog loaded: `select count(*) from public.catalog_levels;`
       matches `supabase/catalog/catalog.json`.
 
@@ -342,7 +342,7 @@ Then check:
   balance, payouts checked against their sales, and the months. A su closes
   a month from Finance, Periods; nothing is dated in a closed month after
   that, and a late event posts in the open one.
-- **Vercel function logs.** The lines worth a search:
+- **Netlify function logs** (the project's Logs, Functions). The lines worth a search:
 
 | Line                                                         | Means                                                                |
 | ------------------------------------------------------------ | -------------------------------------------------------------------- |

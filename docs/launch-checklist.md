@@ -1,8 +1,8 @@
 # Launch checklist: the one live DriveRush
 
 **Audience: the owner, putting driverush.ke live.** One environment: git
-`main`, one Supabase project (`uknkeasnhufgbpmxpcss`, Free), Vercel's
-Production (owner, 2026-12-08). Tick a box by editing this file on GitHub
+`main`, one Supabase project (`uknkeasnhufgbpmxpcss`, Free), one Netlify
+site (owner, 2026-12-08; Netlify since 2026-12-13). Tick a box by editing this file on GitHub
 (the pencil) and changing `[ ]` to `[x]`. How a change goes live day to day:
 [deploying.md](deploying.md).
 
@@ -11,25 +11,21 @@ Production (owner, 2026-12-08). Tick a box by editing this file on GitHub
 - [ ] **Supabase, the project, Settings, Integrations, GitHub**: repository
       `dcDalin/driverush.ke`, working directory `.`, "Deploy to production"
       on, production branch `main`. Leave automatic branching off (Pro).
-- [ ] **Supabase, the organisation, Integrations, Vercel**: connect the
-      project to Vercel's `driverush-ke`, Production only, no public prefix.
-      Vercel then holds `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and
-      `SUPABASE_SECRET_KEY`.
-- [ ] **Vercel, the project, Settings, Git**: connected to
-      `dcDalin/driverush.ke`, production branch `main` (`vercel.json`
-      deploys `main` only).
-- [ ] **Vercel, the team, Settings, Billing**: on Pro (owner, 2026-12-10).
-      Spend Management: a budget of $40 with emails at 50, 75 and 100
-      percent, and "Pause production deployments" off, so the site never
-      stops for a bill. [deploying.md](deploying.md), Vercel Pro.
-- [ ] **Vercel, the project, Analytics and Speed Insights**: enable both
-      ([analytics.md](analytics.md)).
+- [x] **Netlify, the project `driverush-ke`, Build & deploy, Continuous
+      deployment**: linked to `dcDalin/driverush.ke`, production branch
+      `main` (`netlify.toml` builds `main` only).
+- [x] **Netlify, Domain management**: `driverush.ke` (primary) and
+      `www.driverush.ke`, with Cloudflare's DNS pointing at Netlify (DNS
+      only, no orange cloud) and Netlify's certificate.
+- [ ] **Netlify, the team, Usage & billing**: the plan's credits and
+      alerts ([deploying.md](deploying.md), Netlify usage).
 
 ## 2. The settings
 
 - [ ] `npm run setup:production` in the Terminal panel. It asks for a
       Supabase access token (supabase.com, Account, Access Tokens) and a
-      Vercel token (Account Settings, Tokens), then once each for:
+      Netlify personal access token (User settings, Applications), then
+      once each for:
   - Paystack's live secret key (`sk_live_…`) of the "Gonasi" business
     (1556840), handed over to DriveRush until DriveRush's own business is
     approved (owner, 2026-12-08)
@@ -40,13 +36,13 @@ Production (owner, 2026-12-08). Tick a box by editing this file on GitHub
   - GA's "DriveRush" property (`G-…`)
   - the Meta pixel's number and the TikTok pixel's code
 
-  The first run, before any push, fills Vercel and says the database has
+  The first run, before any push, fills Netlify and says the database has
   no schema yet.
 
 ## 3. Go live
 
 - [ ] Push `main`. Supabase's log shows the migrations and the Edge
-      Function deployed; Vercel's Production deployment is Ready.
+      Function deployed; Netlify's production deploy is Published.
 - [ ] `npm run setup:production` again: Realtime, the project secrets
       (the Edge Function's and Auth's), the catalog and the database
       jobs. Auth's settings come with the push (`config.toml`).
@@ -86,12 +82,13 @@ Production (owner, 2026-12-08). Tick a box by editing this file on GitHub
 
 ## If something goes wrong
 
-- **The Vercel build fails on the catalog push**: Supabase has not finished
-  this push's migrations yet. Redeploy once its log is green.
+- **The site's code needs a migration that has not run yet**: Supabase has
+  not finished this push's migrations. Trigger a deploy in Netlify once its
+  log is green.
 - **Supabase's log fails on a migration**: fix it in a new migration and
   push; never edit one that ran.
-- **"cannot be read back (a sensitive value)"**: a setting was made by hand
-  as Sensitive in Vercel. Delete it there and run setup again.
+- **"cannot be read back (a secret value)"**: a setting was made by hand
+  as a secret in Netlify. Delete it there and run setup again.
 - **Supabase answers 401 or 404**: the access token is from another
   account. Make it again, signed in to the account that owns the project.
 - **A lost authenticator phone**: Supabase, the project, Authentication,

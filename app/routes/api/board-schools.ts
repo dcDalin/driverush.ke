@@ -1,7 +1,7 @@
 /**
  * GET /api/board-schools: the board's schools (public profiles and live
  * liveries, as URLs) for the browser to refresh its list without a page
- * load. Public and the same for everyone, so Vercel's CDN keeps it
+ * load. Public and the same for everyone, so Netlify's CDN keeps it
  * (s-maxage) and serves a stale copy while it fetches the next; the service
  * worker keeps one for offline.
  */
