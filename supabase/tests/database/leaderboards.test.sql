@@ -47,7 +47,12 @@ create function pg_temp.tw(k int) returns timestamptz language sql as $$
   select greatest(now() - make_interval(mins => k),
                   private.points_week_start(private.points_week(now())) + interval '1 second')
 $$;
-create function pg_temp.last_week() returns timestamptz language sql as $$ select now() - interval '7 days' $$;
+-- A moment in the middle of last week (its Friday, Nairobi time), never
+-- "7 days ago": an hour before that is the week before last in the first
+-- hour of a Monday.
+create function pg_temp.last_week() returns timestamptz language sql as $$
+  select private.points_week_start(private.points_week(now())) - interval '3 days'
+$$;
 create function pg_temp.person(p_label text) returns uuid language plpgsql as $$
 declare v uuid;
 begin
