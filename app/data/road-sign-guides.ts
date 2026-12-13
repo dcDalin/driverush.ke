@@ -1171,4 +1171,139 @@ export const SIGN_GUIDES: Record<string, SignGuide> = {
     remember:
       "One red slash across blue: no parking. Two slashes forming an X is the stricter sign, so count the bars.",
   },
+  // Information signs, confirmed 2026-12-13 against the Ministry of Roads
+  // manual (Part 5a): fig. 2.15 (map type sign for a roundabout), 2.29
+  // (route confirmatory sign, three destinations), 4.9 (no through way),
+  // 4.11 (the parking P) and 4.15 (hospital).
+  "1.4": {
+    looks:
+      "A green rectangle with a white ring in the middle and a white arm for each road that leaves the roundabout. The town each exit leads to is written at the end of its arm with its road number, the one straight ahead at the top.",
+    where:
+      "Before a roundabout on a trunk road, far enough back to choose your exit and your lane before you reach the give way line. A road number in brackets means the town is reached by turning onto another road after the junction, not by staying on the one the arm starts.",
+    confusedWith: [
+      {
+        code: "W.30",
+        how: "W.30 is the red warning triangle with three arrows in a circle. It only tells you a roundabout is coming. 1.4 tells you which exit goes where.",
+      },
+      {
+        code: "1.3",
+        how: "1.3 draws a crossroads: straight arms meeting in a cross. 1.4 has the ring in the middle, so the junction ahead is a roundabout and you give way to traffic already on it.",
+      },
+      {
+        code: "1.15",
+        how: "1.15 stands after the junction and lists the towns along the road you are now on, with distances. 1.4 stands before the junction and shows the choice still to make.",
+      },
+    ],
+    mistakes: [
+      "Reading the sign only when you are at the roundabout. By then it is late to change lanes; find your town on the sign and pick your lane as you pass it.",
+      "Counting exits from the wrong arm. The bottom of the drawing is the road you are on now, so count your exit from there.",
+      "Missing the brackets and expecting the exit to lead straight to that town.",
+    ],
+    remember:
+      "A ring in the middle means a roundabout: find your town, follow its arm round, and choose your lane before you arrive.",
+  },
+  "1.15": {
+    looks:
+      "A green rectangle listing towns one under another, each with its distance in kilometres on the right, and the trunk road's number in yellow above them. Here it is the A3, with Sagana, Nyeri and Nanyuki.",
+    where:
+      "A short way after a junction on a trunk road, once you have made your turn. It confirms you are on the road you meant to take and tells you how far each town is along it.",
+    confusedWith: [
+      {
+        code: "1.18",
+        how: "1.18 is the same list on a white sign. White means the road is not a trunk road; green, as on 1.15, means it is.",
+      },
+      {
+        code: "1.16",
+        how: "1.16 is only a small plate with the road number, A3, to reassure you that you are still on it. 1.15 adds the towns ahead and their distances.",
+      },
+      {
+        code: "1.4",
+        how: "1.4 stands before the junction and draws your choices. 1.15 stands after it and confirms the choice you made.",
+      },
+    ],
+    mistakes: [
+      "Reading the wrong line. Find your town first, then read the distance on its own line, not the one above or below it.",
+      "Ignoring it. If the road number or towns are not the ones you expected, you took the wrong exit: turn round somewhere safe rather than carrying on.",
+      "Slowing hard on the open road to read every line. A glance at the road number and your town is enough.",
+    ],
+    remember:
+      "Green and after the junction: it is checking your choice. Right road number, right towns, carry on.",
+  },
+  "1.28": {
+    looks:
+      "A blue square with a white border and a large white capital P in the middle. Nothing else on it.",
+    where:
+      "At the entrance to a place where you may park: a car park, a lay-by on a long rural road where drivers can pull off and rest, or parking beside a market or shops. It faces you as you reach the place itself.",
+    confusedWith: [
+      {
+        code: "1.29",
+        how: "1.29 adds a distance, here 500 m: the parking is still ahead. 1.28 means you have arrived.",
+      },
+      {
+        code: "P.32",
+        how: "P.32 is a round blue sign with a red border and a red slash, and it bans parking. Square with a P means you may park; round with red on it means you may not.",
+      },
+      {
+        code: "1.25",
+        how: "1.25 points the way to a free car park. 1.28 marks the parking place itself.",
+      },
+    ],
+    mistakes: [
+      "Braking sharply on the road to turn in. Signal, check your mirror and slow down early, especially on a fast road with a lay-by.",
+      "Parking on the road beside the sign instead of inside the lay-by or car park it marks.",
+      "Pulling out of a lay-by without checking over your shoulder for traffic coming up fast.",
+    ],
+    remember:
+      "Blue square, white P: parking is here. Red on a round sign: it is not.",
+  },
+  "1.31": {
+    looks:
+      "A blue rectangle with a white border, a large white capital H and the word Hospital underneath.",
+    where:
+      "Right by a hospital, facing traffic coming toward it. Expect ambulances turning in and out, often in a hurry, people crossing on foot and vehicles stopping to drop patients off.",
+    confusedWith: [
+      {
+        code: "1.23",
+        how: "1.23 points the way to a hospital and names it. 1.31 marks the hospital itself, so you have arrived.",
+      },
+      {
+        code: "1.28",
+        how: "1.28 is also a white letter on a blue square, but the letter is P for parking. H is for hospital.",
+      },
+      {
+        code: "1.30",
+        how: "1.30 is a blue square too, with a white triangle and a person walking: a pedestrian crossing. Look at what is in the middle.",
+      },
+    ],
+    mistakes: [
+      "Keeping your speed past the gate. Slow down and watch for vehicles turning in, people on foot and patients being helped out of cars.",
+      "Stopping across the entrance to drop someone off, where an ambulance may need to get through.",
+      "Not making room for an ambulance with its lights or siren on. Move over to let it through when it is safe to.",
+    ],
+    remember:
+      "H on blue: a hospital is here. Slow down and keep the gate clear.",
+  },
+  "1.34": {
+    looks:
+      "A blue square with a white border. A thick white bar rises from the bottom and ends in a short red bar across the top, like a capital T.",
+    where:
+      "At the entrance to a road that ends without joining another road for vehicles: a dead end. It goes where you might otherwise expect the road to lead somewhere, so you know before you turn in that you will have to come back out the same way.",
+    confusedWith: [
+      {
+        code: "P.1",
+        how: "P.1 is a round red sign with a white bar across it and means you may not go in at all. On 1.34 you may drive in; the road just does not go through.",
+      },
+      {
+        code: "1.38",
+        how: "1.38 is a blue plate at a gate saying NO ENTRY, so that way is only a way out. 1.34 lets you in; there is just no way through.",
+      },
+    ],
+    mistakes: [
+      "Turning in to use the road as a short cut. It ends, and you will need room to turn round.",
+      "Reversing back out onto the main road. Turn round at the end, then come out forwards.",
+      "Parking where the road narrows near the end, so others cannot turn round.",
+    ],
+    remember:
+      "The T blocks the way: you can go in, but you must come back out.",
+  },
 };

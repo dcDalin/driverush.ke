@@ -64,6 +64,17 @@ export function signPageBySlug(slug: string | undefined): SignPage | undefined {
  * fig. 5.25). Still open: P.39's artwork (one bar, ZONE) is a no-parking sign but
  * it's named "No stopping zone", and P.3 shows a car but is named for all
  * vehicles. Both need new audio before their names can change.
+ *
+ * Added 2026-12-13 from chart 2, by artwork against the same manual: 1.4
+ * (map type sign for a roundabout, fig. 2.15), 1.15 (route confirmatory
+ * sign, three destinations, fig. 2.29), 1.28 (the parking P, fig. 4.11),
+ * 1.31 (hospital, fig. 4.15; ours adds the word) and 1.34 (no through way,
+ * fig. 4.9). Left out: W.34 (the manual's single cross means an unguarded
+ * level crossing, and it has no multiple-track cross), S.3 (the manual's
+ * chevron is black and yellow), 1.29 (the manual's says P 100m in a symbol,
+ * ours "Parking 500 m" in words), the one way, bus stop, taxi, fuel and
+ * in/out plates (not in the manual), and the other direction and route
+ * signs that share one name (their pages would read alike).
  */
 const CONFIRMED_CODES = new Set([
   "W.1",
@@ -115,6 +126,11 @@ const CONFIRMED_CODES = new Set([
   "P.30",
   "P.32",
   "P.33",
+  "1.4",
+  "1.15",
+  "1.28",
+  "1.31",
+  "1.34",
 ]);
 
 export function isSignConfirmed(sign: { code?: string }): boolean {
@@ -196,7 +212,8 @@ const TITLE_ROOM = 60 - TITLE_SUFFIX.length;
 
 /** "Stop sign", without saying "sign" twice for a name that has it already. */
 export function signHeading(name: string): string {
-  return /\bsign$/i.test(name) ? name : `${name} sign`;
+  // "Direction sign for trunk road" has it already, mid-name.
+  return /\bsign\b/i.test(name) ? name : `${name} sign`;
 }
 
 /**
@@ -209,6 +226,7 @@ const SHORT_NAMES: Record<string, string> = {
   "No entry for vehicles exceeding weight shown on one axle":
     "Axle weight limit",
   "Overtaking of four-wheeled vehicles prohibited": "No overtaking",
+  "Advance direction sign for roundabout junction": "Roundabout direction sign",
 };
 
 /** The longest of these that fits in a search result. */
