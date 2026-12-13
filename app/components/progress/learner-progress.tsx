@@ -99,6 +99,11 @@ function StatusBadges({ summary }: { summary: ProgressFigures }) {
   );
 }
 
+/** Time on a trainer, for a tile's note. */
+function practiceNote(seconds = 0) {
+  return seconds > 0 ? `${formatDuration(seconds)} practising` : "not yet";
+}
+
 function Figures({ summary }: { summary: ProgressFigures }) {
   const mock =
     summary.mock_best_total !== null && summary.mock_best_clean !== null
@@ -151,6 +156,20 @@ function Figures({ summary }: { summary: ProgressFigures }) {
           ]
             .filter(Boolean)
             .join(", ")}
+        />
+      ) : null}
+      {summary.signs_graded !== undefined ? (
+        <StatTile
+          label="Sign practice"
+          value={plural(summary.signs_graded, "sign")}
+          note={practiceNote(summary.sign_seconds)}
+        />
+      ) : null}
+      {summary.drill_answered !== undefined ? (
+        <StatTile
+          label="Theory drill"
+          value={plural(summary.drill_answered, "question")}
+          note={practiceNote(summary.drill_seconds)}
         />
       ) : null}
     </div>

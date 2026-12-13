@@ -191,6 +191,15 @@ export type ProgressFigures = {
   skills_total?: number;
   road_tests_passed?: number;
   road_tests_total?: number;
+  /**
+   * Practice on the trainers, from the own track (owner, 2026-12-13):
+   * signs graded and time on the sign trainers, theory drill questions
+   * answered and time in the drill. Absent from an older read.
+   */
+  signs_graded?: number;
+  sign_seconds?: number;
+  drill_answered?: number;
+  drill_seconds?: number;
 };
 
 export type StudentDetail = TrackDetail & {

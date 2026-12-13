@@ -22,6 +22,13 @@ vi.mock("./analytics", () => ({
   ),
 }));
 vi.mock("./practice-streak", () => ({ bumpPracticeStreak: () => {} }));
+const events = vi.hoisted(
+  () => [] as { kind: string; fields: { payload?: unknown } }[],
+);
+vi.mock("./progress/events/emit", () => ({
+  emitEvent: (kind: string, fields: { payload?: unknown }) =>
+    events.push({ kind, fields }),
+}));
 const buzzes = vi.hoisted(() => ({ n: 0 }));
 
 vi.mock("./sounds", () => ({
@@ -108,6 +115,19 @@ describe("the theory drill", () => {
     vi.advanceTimersByTime(1);
     expect(store().phase).toBe("revealed");
     expect(voice.played.at(-1)).toMatch(/\/msm-a\.mp3/);
+  });
+
+  it("counts each graded question in the learner's practice", () => {
+    events.length = 0;
+    store().start({ kind: "drill", ids: ["msm"] });
+    store().revealNow();
+    gradeAndGo("missed");
+    expect(events).toEqual([
+      {
+        kind: "drill_graded",
+        fields: { payload: { question: "msm", result: "missed", box: 0 } },
+      },
+    ]);
   });
 
   it("shows the answer at once when asked, even mid-reading", () => {

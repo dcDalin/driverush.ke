@@ -1,8 +1,9 @@
 /**
  * A learner's profile, `/<username>` (owner, 2026-12-04), opened from a
  * leaderboard row. Public: their name, @username, since when, points, their
- * places this week and all time, and their school. Private: a lock and
- * "This profile is private" (their own schools and DriveRush staff still
+ * places this week and all time, their school, and their practice (minutes
+ * on the sign trainers and the theory drill, signs named, drill answers).
+ * Private: a lock and "This profile is private" (their own schools and DriveRush staff still
  * see it in full; `private.can_see_learner`). Your own has "Edit profile".
  *
  * Outside the wall in `routes.ts`, so an address no route knows and no
@@ -63,9 +64,17 @@ function initials(name: string | null, username: string) {
   ).toUpperCase();
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({
+  label,
+  value,
+  className,
+}: {
+  label: string;
+  value: string;
+  className?: string;
+}) {
   return (
-    <div className={cn(ACCOUNT_CARD, "flex flex-col gap-1 p-4")}>
+    <div className={cn(ACCOUNT_CARD, "flex flex-col gap-1 p-4", className)}>
       <span className="text-[12.5px] font-semibold tracking-wider text-ink-3 uppercase">
         {label}
       </span>
@@ -168,6 +177,20 @@ export default function Profile({ loaderData }: Route.ComponentProps) {
           <Stat
             label="Place all time"
             value={profile.rank ? `#${profile.rank}` : "Not yet"}
+          />
+        </div>
+        {/* Practice on the trainers (owner, 2026-12-13): the practice
+            board's minutes, signs named and drill questions answered. */}
+        <div className="grid grid-cols-2 gap-3">
+          <Stat
+            label="Practice"
+            value={`${formatPoints(profile.practiceMinutes)} min`}
+            className="col-span-2"
+          />
+          <Stat label="Signs named" value={formatPoints(profile.signsGraded)} />
+          <Stat
+            label="Drill answers"
+            value={formatPoints(profile.drillAnswered)}
           />
         </div>
         <section className={cn(ACCOUNT_CARD, "flex items-center gap-3 p-4")}>

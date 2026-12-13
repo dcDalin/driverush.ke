@@ -131,6 +131,10 @@ export type ProfileCard =
       rank: number | null;
       weekRank: number | null;
       school: string | null;
+      /** Minutes on the sign trainers and the theory drill (owner, 2026-12-13). */
+      practiceMinutes: number;
+      signsGraded: number;
+      drillAnswered: number;
     };
 
 /** A learner's page by username (any case), or null when nobody has it. */
@@ -158,5 +162,8 @@ export async function getProfileByUsername(
     rank: (row.rank as number | null) ?? null,
     weekRank: (row.week_rank as number | null) ?? null,
     school: (row.school_name as string | null) ?? null,
+    practiceMinutes: (row.practice_minutes as number | null) ?? 0,
+    signsGraded: (row.signs_graded as number | null) ?? 0,
+    drillAnswered: (row.drill_answered as number | null) ?? 0,
   };
 }

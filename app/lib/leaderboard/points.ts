@@ -8,8 +8,12 @@
  */
 import { scorePercent } from "~/lib/board/score";
 
-/** The boards a learner can look at, and the time they cover. */
-export const BOARDS = ["board", "theory", "all"] as const;
+/**
+ * The boards a learner can look at, and the time they cover. `practice`
+ * (owner, 2026-12-13) ranks minutes on the sign trainers and the theory
+ * drill, not points: its own scale, never in the total.
+ */
+export const BOARDS = ["board", "theory", "all", "practice"] as const;
 export type Board = (typeof BOARDS)[number];
 export const PERIODS = ["week", "all"] as const;
 export type Period = (typeof PERIODS)[number];
@@ -19,11 +23,15 @@ export const LEADERBOARD_TABS = [
   { value: "everyone", label: "Everyone", board: "all" },
   { value: "school", label: "My school", board: "all" },
   { value: "theory", label: "Theory", board: "theory" },
+  { value: "practice", label: "Practice", board: "practice" },
 ] as const;
 export type LeaderboardTab = (typeof LEADERBOARD_TABS)[number]["value"];
 
 export const POINTS_RULE =
   "Every 1% you score on a level or lesson is 10 points; a new best adds the difference.";
+
+export const PRACTICE_RULE =
+  "Practice counts the minutes you spend naming signs and answering the theory drill.";
 
 /** A driving task's points: its 0 to 1,000 score, to the percent, times 10. */
 export function drivePoints(score: number): number {
@@ -45,6 +53,12 @@ export function pointsWord(points: number): string {
   return points === 1 ? "point" : "points";
 }
 
+/** What a board counts, for a number on it: "points" or "minutes". */
+export function scoreWord(board: Board, n: number): string {
+  if (board === "practice") return n === 1 ? "minute" : "minutes";
+  return pointsWord(n);
+}
+
 export type MyRank = {
   rank: number | null;
   points: number;
@@ -58,16 +72,25 @@ export type MyRank = {
  * The line pinned under a board for the learner: where they stand and what
  * the next rank needs. "You're #128 this week, 340 points behind #127."
  */
-export function myRankLine(me: MyRank, period: Period): string {
+export function myRankLine(
+  me: MyRank,
+  period: Period,
+  board: Board = "all",
+): string {
   const when = period === "week" ? " this week" : "";
-  if (me.rank === null)
+  if (me.rank === null) {
+    if (board === "practice")
+      return period === "week"
+        ? "No practice yet this week. Name some signs or run the theory drill."
+        : "No practice yet. Name some signs or run the theory drill.";
     return period === "week"
       ? "No points yet this week. Beat a best score to get on the board."
       : "No points yet. Pass a level or finish a lesson to get on the board.";
+  }
   if (me.rank === 1) return `You're #1${when}. Keep it.`;
   if (me.pointsToNext === null || me.nextRank === null)
     return `You're #${me.rank}${when}.`;
-  return `You're #${me.rank}${when}, ${formatPoints(me.pointsToNext)} ${pointsWord(me.pointsToNext)} behind #${me.nextRank}.`;
+  return `You're #${me.rank}${when}, ${formatPoints(me.pointsToNext)} ${scoreWord(board, me.pointsToNext)} behind #${me.nextRank}.`;
 }
 
 /** The end card's line when a drive or lesson moved the learner up this week. */

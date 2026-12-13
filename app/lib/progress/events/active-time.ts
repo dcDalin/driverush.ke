@@ -10,7 +10,7 @@ import * as React from "react";
 
 import { emitEvent } from "./emit";
 
-export type Surface = "board" | "pelican" | "signs3d" | "theory";
+export type Surface = "board" | "pelican" | "signs3d" | "theory" | "drill";
 
 /** One event at most this long; the rest goes in the next. */
 const EVENT_MAX_S = 1800;

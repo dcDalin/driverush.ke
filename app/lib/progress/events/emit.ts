@@ -24,7 +24,9 @@ export type EventKind =
   | "progress_reset"
   | "block_answered"
   /** A pass offer shown (`lib/pass/offer-shown.ts`): its surface. */
-  | "offer_shown";
+  | "offer_shown"
+  /** A theory drill question graded (`theory-drill-store.ts`). */
+  | "drill_graded";
 
 export type EventFields = {
   level?: string;

@@ -43,6 +43,7 @@ import { signedInOf } from "~/lib/auth/gate.server";
 import { KeepMenu, useKeptMenu } from "~/lib/auth/menu-kept";
 import { useMe } from "~/lib/auth/use-me";
 import {
+  type Board,
   formatPoints,
   LEADERBOARD_TABS,
   type LeaderboardTab,
@@ -50,7 +51,8 @@ import {
   type Period,
   PERIODS,
   POINTS_RULE,
-  pointsWord,
+  PRACTICE_RULE,
+  scoreWord,
 } from "~/lib/leaderboard/points";
 import { stream } from "~/lib/stream";
 import { useTabParam } from "~/lib/ui/use-tab-param";
@@ -64,7 +66,7 @@ export function meta() {
     {
       name: "description",
       content:
-        "Who scored most on the Model Town Board and the theory lessons this week: everyone in Kenya, and your driving school's class.",
+        "Who scored most on the Model Town Board and the theory lessons this week, and who practised most: everyone in Kenya, and your driving school's class.",
     },
     { name: "robots", content: "noindex" },
   ];
@@ -154,19 +156,21 @@ function MyPlaceSkeleton() {
 function MyPlace({
   me,
   period,
+  board,
   staff,
   username,
   isPrivate,
 }: {
   me: Awaited<ReturnType<typeof getMyLeaderboardRank>>;
   period: Period;
+  board: Board;
   staff: boolean;
   username: string | null;
   isPrivate: boolean;
 }) {
   const line = staff
     ? "DriveRush staff are not on the leaderboards."
-    : myRankLine(me, period);
+    : myRankLine(me, period, board);
   return (
     <section aria-label="Your place" className={MY_PLACE}>
       {me.rank !== null ? (
@@ -184,7 +188,7 @@ function MyPlace({
           <span className="text-[12.5px] leading-snug text-ink-3">
             @{username}
             {isPrivate ? " (private)" : ""} · {formatPoints(me.points)}{" "}
-            {pointsWord(me.points)}
+            {scoreWord(board, me.points)}
           </span>
         ) : null}
       </span>
@@ -203,7 +207,33 @@ function MyPlace({
   );
 }
 
-function Empty({ period, school }: { period: Period; school: boolean }) {
+function Empty({
+  period,
+  school,
+  practice,
+}: {
+  period: Period;
+  school: boolean;
+  practice: boolean;
+}) {
+  if (practice)
+    return (
+      <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
+        <span className="flex size-12 items-center justify-center rounded-full bg-paper-2 text-ink-3">
+          <Icon icon={TrophyIcon} size={22} />
+        </span>
+        <p className="m-0 font-display text-[18px] font-bold text-ink">
+          {period === "week" ? "No practice yet this week" : "No practice yet"}
+        </p>
+        <p className="m-0 max-w-sm text-[14px] text-ink-3">
+          Name some road signs or run the theory drill, and your minutes go up
+          here.
+        </p>
+        <Button asChild variant="rush" className="mt-2 rounded-full px-6">
+          <Link to="/theory/drill">Start the drill</Link>
+        </Button>
+      </div>
+    );
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
       <span className="flex size-12 items-center justify-center rounded-full bg-paper-2 text-ink-3">
@@ -237,6 +267,9 @@ export default function Leaderboard({ loaderData }: Route.ComponentProps) {
   const [, setPeriod] = useTabParam(PERIODS, "week", "period");
   const tab = loaderData.tab;
   const period = loaderData.period;
+  const boardOf: Board =
+    LEADERBOARD_TABS.find((t) => t.value === tab)?.board ?? "all";
+  const practice = boardOf === "practice";
   const boardLabel =
     tab === "school" && school
       ? `${school.name}, ${PERIOD_LABELS[period].toLowerCase()}`
@@ -250,14 +283,16 @@ export default function Leaderboard({ loaderData }: Route.ComponentProps) {
         rows={rows}
         showSchool={tab !== "school"}
         label={boardLabel}
+        unit={practice ? "minutes" : "points"}
       />
     ) : (
-      <Empty period={period} school={tab === "school"} />
+      <Empty period={period} school={tab === "school"} practice={practice} />
     );
   const myPlace = (me: Standings["me"]) => (
     <MyPlace
       me={me}
       period={period}
+      board={boardOf}
       staff={staff}
       username={username}
       isPrivate={isPrivate}
@@ -341,8 +376,8 @@ export default function Leaderboard({ loaderData }: Route.ComponentProps) {
         </div>
 
         <p className="m-0 text-center text-[13px] leading-snug text-ink-3">
-          {POINTS_RULE} Learners show by their username, and a private profile
-          as a lock;{" "}
+          {practice ? PRACTICE_RULE : POINTS_RULE} Learners show by their
+          username, and a private profile as a lock;{" "}
           <Link to="/account/settings" className="underline">
             change yours
           </Link>

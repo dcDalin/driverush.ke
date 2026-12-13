@@ -50,6 +50,7 @@ import {
 } from "~/data/theory-drill";
 import { ease, transition } from "~/lib/motion";
 import { signCounts } from "~/lib/pelican-progress";
+import { useActiveTime } from "~/lib/progress/events/active-time";
 import type { SignRounds } from "~/lib/signs/use-sign-rounds";
 import {
   drillClip,
@@ -265,6 +266,9 @@ function DrillOverlay({ gate }: { gate: SignRounds }) {
   );
   const question = s.queue[s.pos];
   const tally = runTally(s.queue, s.runRecalled, s.runMissed);
+  // The run's time counts as drill practice (owner, 2026-12-13), the
+  // result card's does not.
+  useActiveTime("drill", { enabled: s.phase !== "complete" });
 
   // Another run from the result card is a new round: past the day's free
   // rounds it closes the run, and the page shows the limit card.

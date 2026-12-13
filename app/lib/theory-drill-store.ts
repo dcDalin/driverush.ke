@@ -56,6 +56,7 @@ import {
   type SignProgress,
 } from "./pelican-progress";
 import { bumpPracticeStreak } from "./practice-streak";
+import { emitEvent } from "./progress/events/emit";
 import type { DayRounds } from "./signs/limits";
 import {
   BUZZ,
@@ -466,6 +467,15 @@ export const useDrillStore = create<DrillState>()(
           box_before: before,
           box_after: boxOf(progress, question.id),
           first_try: !get().runMissed.includes(question.id),
+        });
+        // Counted in the learner's practice (owner, 2026-12-13): schools,
+        // staff and the practice leaderboard see questions answered.
+        emitEvent("drill_graded", {
+          payload: {
+            question: question.id,
+            result,
+            box: Math.min(5, boxOf(progress, question.id)),
+          },
         });
         set((s) => {
           const runStreak = result === "knew" ? s.runStreak + 1 : 0;

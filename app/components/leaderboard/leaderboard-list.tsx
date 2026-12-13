@@ -51,6 +51,7 @@ export function LeaderboardList({
   showSchool = true,
   className,
   label,
+  unit = "points",
 }: {
   rows: LeaderboardRow[];
   /** A school's own board leaves the school out: it is the same on every row. */
@@ -58,6 +59,8 @@ export function LeaderboardList({
   className?: string;
   /** The list's accessible name. */
   label: string;
+  /** What the numbers count: points, or minutes on the practice board. */
+  unit?: "points" | "minutes";
 }) {
   return (
     <ol aria-label={label} className={cn("m-0 list-none p-0", className)}>
@@ -119,7 +122,13 @@ export function LeaderboardList({
           </span>
           <span className="shrink-0 text-right font-mono text-[14px] font-bold text-ink tabular-nums">
             {formatPoints(row.points)}
-            <span className="sr-only"> points</span>
+            {unit === "minutes" ? (
+              <span aria-hidden className="text-[12px] font-medium text-ink-3">
+                {" "}
+                min
+              </span>
+            ) : null}
+            <span className="sr-only"> {unit}</span>
           </span>
         </li>
       ))}

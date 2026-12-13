@@ -72,7 +72,17 @@ How to change a level: `docs/schools/changing-things.md`, section 7b.
 
 Kinds: `level_started`, `level_completed`, `task_attempt`, `mock_finished`,
 `sign_graded`, `block_answered`, `practice_time`, `paywall_seen`,
-`offer_shown`, `progress_reset`.
+`offer_shown`, `progress_reset`, `drill_graded`.
+
+`drill_graded` (owner, 2026-12-13) is a theory drill question graded:
+`{question, result, box}` (`app/lib/theory-drill-store.ts`), on the own
+track. It counts the day's `drill_answered`; the run's time is
+`practice_time` on the surface `drill` (`drill_seconds`). With the sign
+trainers' `sign_graded` and `sign_seconds` they are the learner's practice:
+in the summary (`signs_graded`, `drill_answered`, `drill_seconds`, own track
+only, as signs), on a school's student page and the console's learner page
+(the Sign practice and Theory drill tiles), on the profile and on the
+practice leaderboard ([leaderboards.md](leaderboards.md#practice)).
 
 `offer_shown` (owner, 2026-12-03) is a pass offer shown:
 `{surface, school?}`, the surface one of `board_wall`, `lesson_wall`,

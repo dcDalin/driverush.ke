@@ -25,6 +25,20 @@ difference."
 Points are a learner's, not a track's: several passes (one track each) do
 not multiply them.
 
+## Practice
+
+Owner, 2026-12-13: time on the sign trainers and the theory drill counts,
+on a board of its own. Practice is whole minutes, not points: the
+`sign_seconds` and `drill_seconds` of the learner's days on the own track
+(`learner_daily_activity`), all time and since Monday. The time is already
+capped: a gap between taps counts at most 60 seconds, an event 30 minutes
+and a day 8 hours (`active-time.ts`, `private.add_activity`). Practice is
+never in the points total, so the Everyone board stays points only.
+`private.refresh_learner_points` keeps it in `learner_points.practice_points`
+and `learner_points_week.practice_gain`. The page's line is `PRACTICE_RULE`:
+"Practice counts the minutes you spend naming signs and answering the
+theory drill."
+
 ## Where they are kept
 
 `supabase/schemas/leaderboards/`:
@@ -103,12 +117,15 @@ refresh update.
 ## In the app
 
 - `/leaderboard` (`app/routes/leaderboard.tsx`): tabs Everyone (board and
-  theory points), My school (when the learner has one) and Theory; This week
-  or All time. Both are in the address (`?tab=`, `?period=`). The top 50, a
+  theory points), My school (when the learner has one), Theory and Practice
+  (minutes, shown "42 min"; its own empty card leads to the drill); This
+  week or All time. Both are in the address (`?tab=`, `?period=`). The top 50, a
   medal for the first three, the learner's place pinned above the tab bar
   ("You're #128 this week, 340 points behind #127"). Behind the wall (the
   service worker and robots.txt leave it alone). A row links to
-  `/<username>` (`app/routes/profile.tsx`); a private one is a lock.
+  `/<username>` (`app/routes/profile.tsx`); a private one is a lock. A
+  profile shows points and places, then practice: minutes, signs named and
+  drill answers.
 - `/account/settings` (`app/routes/account-settings.tsx`): the name, the
   username and public or private ([accounts.md](accounts.md)).
 - The end card of a drive or lesson (`RankMoveLine`): for a signed-in

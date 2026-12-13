@@ -3,12 +3,14 @@ import { describe, expect, it } from "vitest";
 import {
   drivePoints,
   formatPoints,
+  LEADERBOARD_TABS,
   lessonPoints,
   movedUp,
   movedUpLine,
   myRankLine,
   POINTS_RULE,
   pointsWeek,
+  PRACTICE_RULE,
 } from "./points";
 
 const me = {
@@ -52,6 +54,28 @@ describe("points", () => {
         "week",
       ),
     ).toMatch(/No points yet this week/);
+  });
+
+  it("count minutes on the practice board", () => {
+    expect(myRankLine(me, "week", "practice")).toBe(
+      "You're #128 this week, 340 minutes behind #127.",
+    );
+    expect(myRankLine({ ...me, pointsToNext: 1 }, "all", "practice")).toBe(
+      "You're #128, 1 minute behind #127.",
+    );
+    expect(
+      myRankLine(
+        { ...me, rank: null, points: 0, listed: false, pointsToNext: null },
+        "week",
+        "practice",
+      ),
+    ).toBe(
+      "No practice yet this week. Name some signs or run the theory drill.",
+    );
+    expect(PRACTICE_RULE).not.toMatch(/—/);
+    expect(LEADERBOARD_TABS.find((t) => t.value === "practice")?.board).toBe(
+      "practice",
+    );
   });
 
   it("format with thousands", () => {
