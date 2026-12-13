@@ -1,7 +1,7 @@
 /**
  * The one live DriveRush (owner, 2026-12-08): git `main` is driverush.ke,
- * on one Supabase project and one Netlify site (owner, 2026-12-13: moved
- * from Vercel), with the native integrations doing the deploys
+ * on one Supabase project and one Netlify site (owner, 2026-12-13), with
+ * the native integrations doing the deploys
  * (docs/deploying.md). Plain data and pure
  * functions for `npm run setup:production` (`setup.ts`),
  * `npm run make-su` (`make-su.ts`) and `npm run db:backup` (`backup.ts`).

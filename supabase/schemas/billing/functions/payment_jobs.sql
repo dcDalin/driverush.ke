@@ -1,7 +1,7 @@
 -- ===================================================
 -- FUNCTIONS: the payment jobs (owner, 2026-12-09)
 -- ===================================================
--- Supabase does the scheduled work, not Vercel. pg_cron runs these
+-- Supabase does the scheduled work, not the site. pg_cron runs these
 -- (private.setup_jobs, notification_jobs.sql):
 --
 --   payment-reconcile  every quarter hour: if a pending payment is due a

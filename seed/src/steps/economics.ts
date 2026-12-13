@@ -99,7 +99,7 @@ export async function seedEconomics() {
              v.kes, v.campaign
         from months as m
         cross join (values ('Meta ads', 18000, 'board-december'), ('TikTok ads', 11000, 'board-tiktok'),
-                           ('School sales and visits', 15000, null), ('Hosting (Vercel)', 3000, null)) as v (name, kes, campaign)
+                           ('School sales and visits', 15000, null), ('Hosting (Netlify)', 1200, null)) as v (name, kes, campaign)
         join cat as c on c.name = v.name
       union all
       -- Weekly: creators, the last six weeks.

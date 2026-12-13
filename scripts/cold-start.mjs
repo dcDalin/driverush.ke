@@ -1,9 +1,9 @@
 /**
  * What one cold start of the server costs: a fresh Node imports the built
  * server (`build/server/index.js`) the way a new Netlify function does, and we
- * count the modules it loads and the CPU it spends. On Vercel (the host
- * until 2026-12-13) most of our billed CPU was cold starts (2026-12-08: ~1,900 modules,
- * ~2.1 s CPU each, from dependencies left outside the server build). See
+ * count the modules it loads and the CPU it spends. On 2026-12-08 most of
+ * our billed CPU was cold starts (~1,900 modules, ~2.1 s CPU each, from
+ * dependencies left outside the server build). See
  * `docs/deploying.md`, "Cold starts".
  *
  *   npm run cold-start            prints the numbers

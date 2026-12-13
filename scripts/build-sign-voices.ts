@@ -12,7 +12,7 @@
  * service worker kept.
  *
  * The key is ELEVENLABS_API_KEY in `.env.local`, read by this script alone:
- * it is not one of the app's settings, and never goes to Vercel or Supabase.
+ * it is not one of the app's settings, and never goes to Netlify or Supabase.
  *
  *   npm run signs:voices -- --find [words]    library voices to choose from
  *   npm run signs:voices -- --sample          one clip per voice, to listen to

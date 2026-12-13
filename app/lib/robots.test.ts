@@ -1,8 +1,8 @@
 /**
  * robots.txt keeps crawlers off what only shows them a sign-in form (owner,
  * 2026-12-10): an SEO crawler loading `/forgot-password` and
- * `/sign-in?next=…` every few seconds was most of the site's server time on
- * Vercel (the host then). Every page behind the wall and every account page is closed; the
+ * `/sign-in?next=…` every few seconds was most of the site's server time.
+ * Every page behind the wall and every account page is closed; the
  * public, prerendered pages stay open. Both groups (everyone, and the AI
  * crawlers named on their own) carry the same rules.
  */

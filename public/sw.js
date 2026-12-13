@@ -8,9 +8,8 @@
  *  - On install, only a few small files every screen uses (`SHELL`). The
  *    board (its pages and every file the game needs, `precache`) is saved
  *    once someone is signed in ("save-private"): the board is behind the
- *    wall, so a visitor, a crawler or Vercel's deploy screenshots would
- *    download about 240 files for nothing (owner, 2026-12-10: Vercel's free
- *    plan counts every request). A learner on data saver gets the two pages
+ *    wall, so a visitor or a crawler would download about 240 files for
+ *    nothing (owner, 2026-12-10: the host's plan counts every request). A learner on data saver gets the two pages
  *    only; the game's files then come with its first open.
  *  - The build's own files carry a hash in their name and never change, so
  *    they are served from the cache once fetched. So are our other versioned
@@ -549,7 +548,7 @@ async function cacheFirst(request) {
 
 /**
  * How long a saved file with no version is served before it is fetched
- * again. Every fetch is a Vercel request (owner, 2026-12-10), and these
+ * again. Every fetch is a request the host counts (owner, 2026-12-10), and these
  * files (logos, pictures, sounds) change seldom; a changed one shows within
  * a day.
  */

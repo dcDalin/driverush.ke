@@ -1,14 +1,13 @@
 /**
- * The build's settings that only show on the host (2026-12-12, then Vercel;
- * Netlify since 2026-12-13).
+ * The build's settings that only show on the host (2026-12-12).
  *
  * - The server bundle is built with the dependencies bundled in
  *   (`SERVER_BUNDLE` in `vite.config.ts`): React Router builds it from
  *   `environments.ssr`, never from the top-level `ssr`, which left three.js
- *   and the rest in node_modules on Vercel (a slower cold start, and a
+ *   and the rest in node_modules on the host (a slower cold start, and a
  *   build whose first prerendered page timed out).
- * - The host's ignore step runs a file that exists: Vercel's named a `.mjs`
- *   that was never there, so every push was built.
+ * - The host's ignore step runs a file that exists: one named a `.mjs` that
+ *   was never there built every push.
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";

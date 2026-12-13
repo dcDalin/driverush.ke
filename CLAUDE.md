@@ -54,7 +54,7 @@ missing backticked path, a broken link or an em dash in the docs.
   `db:seed`. Guide: `seed/README.md`.
 - One live environment, no staging and no CI (owner, 2026-12-08): git
   `main` is driverush.ke (one Supabase project on Free, one Netlify site,
-  `driverush-ke` on the Personal plan: moved from Vercel 2026-12-13),
+  `driverush-ke` on the Personal plan),
   deployed by the native integrations (Netlify's Git deploy of `main` only,
   `netlify.toml`, `npm run build` only building (it writes nothing to the
   database; the course catalog and notification kinds are migrations
@@ -515,8 +515,8 @@ missing backticked path, a broken link or an em dash in the docs.
   production, Resend in production, Mailpit in development and test, no
   analytics from test, the stand-in Paystack in development and test and
   Paystack itself in production). The Supabase keys are `SUPABASE_URL`,
-  `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`, the names the
-  Vercel and Supabase integration used to write. Tests start from
+  `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`, the names Supabase's
+  own tools use. Tests start from
   `test/support/test-env.ts`. Production's settings: all from
   `npm run setup:production` (random secrets made once, given values asked
   once and kept in Netlify;

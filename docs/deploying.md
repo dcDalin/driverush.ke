@@ -3,7 +3,7 @@
 **Audience: whoever ships a change.** There is one live DriveRush and local
 development, nothing between (owner, 2026-12-08). Git `main` is
 https://driverush.ke: one Supabase project and one Netlify site (owner,
-2026-12-13: moved from Vercel, whose plan ran out). The
+2026-12-13). The
 native integrations do the deploys; there is no CI and no staging. The
 first-time list is [launch-checklist.md](launch-checklist.md).
 
@@ -186,8 +186,7 @@ allows no per-scope settings, so every setting reaches the build and the
 function. The database is in eu-west-1 (Ireland); Netlify's functions run in
 us-east-2 (Ohio), and only Pro lets the region be changed (Project
 configuration, Build & deploy, Functions region). Every database read a
-server render waits on is a round trip Ohio to Ireland, about 85 ms (on
-Vercel the function ran in `dub1`, beside the database), so loaders read
+server render waits on is a round trip Ohio to Ireland, about 85 ms, so loaders read
 in parallel and stream (`docs/forms-and-data.md`). Moving Supabase to
 Ohio instead was weighed and turned down (2026-12-13): a region is fixed
 for a project's life, so it means a new project and a migration of the
@@ -289,13 +288,11 @@ small migration or the SQL editor.
 
 ## Netlify usage
 
-The site moved to Netlify on 2026-12-13, when the Vercel plan's usage ran
-out and Vercel disabled the deployment. Netlify's Personal plan is paid in
+The site is on Netlify's Personal plan (2026-12-13), paid in
 credits (build minutes, function requests and compute, bandwidth); the
 team's Usage & billing page shows what a month spends.
 
-Staying inside it is the same work that kept the site inside Vercel's
-limits (2026-12-10):
+Staying inside it (2026-12-10):
 
 - **The service worker** saves the board (about 240 files) only once
   someone is signed in ("save-private", `public/sw.js`); a visitor's phone
@@ -319,7 +316,7 @@ limits (2026-12-10):
   page every half hour, and icons, `/og/` pictures and the manifest are
   cached a day or a week (`netlify.toml` `headers`). Vite's hashed files
   (`/assets/:file`) and the lesson world's content-named models are kept a
-  year (`immutable`; Vercel did this by itself, Netlify does not), and
+  year (`immutable`; Netlify does not do this by itself), and
   nothing of `public/` may sit at the top of `/assets/`
   (`scripts/production/project.test.ts`). Public pages the server renders
   carry `s-maxage` (`app/lib/http-cache.ts`), and the root's middleware
@@ -334,9 +331,9 @@ Usage & billing.
 
 ## Cold starts
 
-A function's CPU is billed (Vercel then, Netlify now). The pages built
+A function's CPU is billed. The pages built
 at deploy time cost nothing; what costs is each new function instance
-starting up. On 2026-12-08, on Vercel, that was most of the bill: the
+starting up. On 2026-12-08 that was most of the bill: the
 server build left every dependency in `node_modules`, so a start loaded about
 2,300 files (date-fns alone 826) and spent about 2.3 s of CPU, while a
 request itself took 30 to 50 ms.
@@ -364,7 +361,7 @@ loaded when the server starts: bundle it, or import it where it is used.
 React Router builds the public pages by asking a preview server for each,
 10 seconds a page and no retry (8.5 lets us set neither). The first page
 also paid for loading the server and its first database reads: 6.7 to 8.6 s
-on Vercel's builder, and a deploy failed at 10 (2026-12-12). So
+on the host's builder, and a deploy failed at 10 (2026-12-12). So
 `vite.config.ts`'s `prerenderWarmUp` loads the app and answers `/` once
 before the preview server listens, when React Router's clock has not
 started (it logs `Prerender warm-up: N ms`), and the root's database reads

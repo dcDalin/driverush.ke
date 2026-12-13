@@ -40,7 +40,7 @@ test("the sign-in return never leaves the site", async ({ page, baseURL }) => {
 });
 
 // A page rendered on request: prerendered pages (`/guides`) are files the
-// build's server sends as they are, and get these headers from vercel.json
+// build's server sends as they are, and get these headers from netlify.toml
 // (test/security/edges.test.ts holds the two lists equal).
 const RENDERED_PAGE = "/driving-schools-kenya";
 

@@ -170,8 +170,7 @@ function buildStamp(): Plugin {
 /**
  * Loads the app and answers `/` once before the build prerenders its pages
  * (2026-12-12). React Router gives each prerendered page 10 seconds and no
- * retry, and 8.5 lets us set neither. On Vercel's builder (before the move
- * to Netlify, 2026-12-13) the first page
+ * retry, and 8.5 lets us set neither. On the host's builder the first page
  * took 6.7 to 8.6 seconds (loading the server bundle, the first render, the
  * root loader's database reads) and failed a deploy at 10 (d9ea764b);
  * on a Mac it takes 0.1. Vite waits for this hook before the preview
@@ -311,9 +310,9 @@ const CHUNK_GROUPS = {
  * every CommonJS package as an ES module, and fails on the first one
  * (`module is not defined`).
  *
- * Until 2026-12-12 this sat in the top-level `ssr`, which Vercel's server
+ * Until 2026-12-12 this sat in the top-level `ssr`, which the host's server
  * bundles never saw: it loaded three.js, drei, Rapier, Radix and the rest
- * from node_modules, 2.2 s on a Mac, 7 s and more on Vercel's builder.
+ * from node_modules, 2.2 s on a Mac, 7 s and more on the host's builder.
  */
 const SERVER_BUNDLE = {
   noExternal: true as const,

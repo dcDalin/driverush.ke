@@ -437,7 +437,7 @@ Every row is enforced by the database or the server, and tested
 | 2026-12-03 | Own pass KES 1,200; DriveRush's share is a deal per school (KES 50 to 800, 6 months, emailed with the agreement); the paywall is always on (no switch); board free for units 1 and 2 and each later unit to its first drive; 3 sign rounds a day; leaderboards ("First L. · School", opt out); a friend's paid pass gives 7 days            |
 | 2026-12-06 | Every pass a calendar month; a 3-month own pass; the extension dropped; one pass at a time per track; the su runs prices, offers (KES 10 launch month) and free time from the console; school prices never discounted, self-enrolment the fallback; Meta and TikTok ads with pixels behind a consent bar, first-touch attribution, `/start` |
 | 2026-12-06 | DriveRush's cut of a school pass is a percentage of the school's price, 10% to 50% per school deal (25% by default), rounded down to the shilling; the lowest school price is a flat KES 100                                                                                                                                                |
-| 2026-12-08 | One live environment: no staging and no CI; `main` is driverush.ke, deployed by Vercel's and Supabase's own integrations; tests run before every push; production takes real money on the live key of the owner's approved Paystack business "Gonasi" until DriveRush's own is approved                                                     |
+| 2026-12-08 | One live environment: no staging and no CI; `main` is driverush.ke, deployed by Netlify's and Supabase's own integrations; tests run before every push; production takes real money on the live key of the owner's approved Paystack business "Gonasi" until DriveRush's own is approved                                                    |
 
 ## 13. Open questions
 
@@ -453,5 +453,4 @@ Every row is enforced by the database or the server, and tested
   a pass that ends stays the one in
   use until the learner switches; a released learner keeps the school's cars
   until their pass ends.
-- **Hosting.** Vercel's Hobby plan is for non-commercial use; the owner kept it
-  (2026-11-30).
+- **Hosting.** Netlify's Personal plan, about USD 9 a month (2026-12-13).

@@ -1,7 +1,7 @@
 -- ===================================================
 -- TABLE: public.paystack_banks
 -- ===================================================
--- Paystack's Kenyan banks (owner, 2026-12-09: Supabase does the work, Vercel
+-- Paystack's Kenyan banks (owner, 2026-12-09: Supabase does the work, the site
 -- presents): the bank forms' list, kept here so no page asks Paystack. The
 -- Edge Function `payments` replaces it on the daily job
 -- (private.replace_paystack_banks); the local seed holds the stand-in

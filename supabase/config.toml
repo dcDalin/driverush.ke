@@ -233,7 +233,7 @@ schema_paths = [
 [db.seed]
 enabled = true
 # catalog.sql loads the course catalog (written by `npm run catalog:build`);
-# the live project gets it from the Vercel build (scripts/vercel-build.ts).
+# the live project gets it from its migrations.
 # local_demo.sql is local only: it
 # refuses to run anywhere but a CLI stack (private.is_local_stack). Reference
 # rows every database needs (the plans) are a migration, not a seed.
@@ -378,8 +378,8 @@ verify_enabled = false
 # http://127.0.0.1:54721/auth/v1/callback and the hosted project's
 # https://uknkeasnhufgbpmxpcss.supabase.co/auth/v1/callback. Without them
 # the provider stays off. The live project reads the same pair from its
-# secrets (the remotes block below; `npm run setup:production` sets them
-# from Vercel, owner 2026-12-08).
+# secrets (the remotes block below; `npm run setup:production` sets them,
+# owner 2026-12-08).
 [auth.external.google]
 enabled = true
 client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
@@ -428,7 +428,7 @@ backend = "postgres"
 # scripts/production/config.test.ts fails a push that would send a local
 # value (a localhost URL, Mailpit, Google's skipped nonce check) live.
 # Secrets are env(): Supabase project secrets that `npm run setup:production`
-# sets from Vercel, never in this public file.
+# sets, never in this public file.
 [remotes.production]
 project_id = "uknkeasnhufgbpmxpcss"
 
@@ -456,7 +456,7 @@ pass = "env(RESEND_SMTP_PASSWORD)"
 admin_email = "hello@driverush.ke"
 sender_name = "DriveRush"
 
-# The one "DriveRush" OAuth client (the same pair as Vercel's
+# The one "DriveRush" OAuth client (the same pair as Netlify's
 # GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_SECRET).
 [remotes.production.auth.external.google]
 enabled = true

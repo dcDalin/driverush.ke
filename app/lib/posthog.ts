@@ -78,10 +78,10 @@ async function load(): Promise<PostHog | undefined> {
 
   const { default: posthog } = await import("posthog-js");
   posthog.init(TOKEN, {
-    // Straight to PostHog everywhere (owner, 2026-12-10: "record to
-    // posthog, skip vercel"). The old `/ingest` proxy made every event,
-    // flag and replay chunk a Vercel request, a big share of the free plan's
-    // million; ad blockers that block posthog.com now drop some visits.
+    // Straight to PostHog everywhere (owner, 2026-12-10). A `/ingest`
+    // proxy would make every event, flag and replay chunk a request to our
+    // host, counted against its plan; ad blockers that block posthog.com
+    // drop some visits.
     // `ui_host` keeps the toolbar and replay links pointing at PostHog.
     api_host: HOST,
     ui_host: HOST.replace(".i.posthog.com", ".posthog.com"),

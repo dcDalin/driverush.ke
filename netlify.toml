@@ -1,4 +1,4 @@
-# Netlify's settings for driverush.ke (owner, 2026-12-13: moved from Vercel).
+# Netlify's settings for driverush.ke (owner, 2026-12-13).
 # A push to `main` is a deploy (docs/deploying.md). The server is React
 # Router's, wrapped by @netlify/vite-plugin-react-router (vite.config.ts) as
 # one Netlify Function; the prerendered pages and the browser's files are
@@ -51,7 +51,7 @@
 
 # Vite's own output: `/assets/name-HASH.js|css|woff2`, a new name whenever
 # the content changes, so a browser keeps it a year and never asks again
-# (Vercel did this by itself; Netlify asks every visit unless told).
+# (Netlify asks every visit unless told).
 # `:file` is one path segment: only the top of `/assets/`, which holds
 # nothing else (`scripts/production/project.test.ts`). The folders under it
 # are `public/assets/` files kept by name, and keep Netlify's revalidation.
