@@ -1,6 +1,7 @@
 /**
  * The school dashboard's loader and action as each person: the owner sees
- * every branch, a branch admin only theirs, another school's owner nothing;
+ * every branch, a branch admin only theirs, another school's owner and its
+ * own learners nothing;
  * actions validate, check the honeypot, and leave the database's guard the
  * last word.
  */
@@ -37,6 +38,7 @@ beforeAll(async () => {
     "owner@heltz.test",
     "westlands.admin@heltz.test",
     "owner@topgear.test",
+    "amina@learner.test",
   ]) {
     cookies[email] = await signInCookies(email);
   }
@@ -106,6 +108,15 @@ describe("school dashboard loader", () => {
 
   it("turns another school's owner away", async () => {
     expect((await load(cookies["owner@topgear.test"])).data.state).toBe(
+      "not-member",
+    );
+  });
+
+  // A school that is live is public, so its own learner can read its row:
+  // the team the database refuses them must still mean "not a member", not
+  // an error page (a 500 before 2026-12-13).
+  it("turns the school's own learner away", async () => {
+    expect((await load(cookies["amina@learner.test"])).data.state).toBe(
       "not-member",
     );
   });

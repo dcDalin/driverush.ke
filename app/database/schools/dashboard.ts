@@ -106,18 +106,27 @@ export async function getSchoolDashboard(
   ] as const);
   const school = valueOf(schoolRead);
   if (!school) return null;
-  const [branches, team, links, progress, pendingInvites, declined] = [
+  // An active school is public, so a learner sees its row too: who belongs
+  // is told by the team, which the database refuses anyone outside it
+  // (42501). That refusal means "not a member", never an error page; any
+  // other failure still breaks.
+  const staff = isStaffRole(role);
+  const teamRead = rest[1];
+  if (
+    teamRead.status === "rejected" &&
+    (teamRead.reason as { code?: string } | null)?.code === "42501"
+  )
+    return null;
+  const team = valueOf(teamRead);
+  const me = team.find((m) => m.user_id === userId);
+  if (!me && !staff) return null;
+  const [branches, links, progress, pendingInvites, declined] = [
     valueOf(rest[0]),
-    valueOf(rest[1]),
     valueOf(rest[2]),
     valueOf(rest[3]),
     valueOf(rest[4]),
     valueOf(rest[5]),
   ];
-
-  const me = team.find((m) => m.user_id === userId);
-  const staff = isStaffRole(role);
-  if (!me && !staff) return null;
   const myRole: DashboardRole = me?.role ?? "staff";
   const canManage = myRole === "owner" || staff;
   const invites = (canManage ? pendingInvites : []).map((invite) => ({
