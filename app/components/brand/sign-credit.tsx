@@ -33,6 +33,10 @@ export function SignCredit({
           alt={SIGN_BRAND.name}
           width={SIGN_BRAND.logoWidth}
           height={SIGN_BRAND.logoHeight}
+          // Lazy: it sits in the footer on every page, and an eager image
+          // there is one React preloads ahead of the page's own picture.
+          loading="lazy"
+          decoding="async"
           className={cn("block w-auto", size === "md" ? "h-8" : "h-6")}
         />
       </span>

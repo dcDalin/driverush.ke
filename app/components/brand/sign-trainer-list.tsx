@@ -49,6 +49,10 @@ export function SignTrainerList({
                     alt=""
                     width={SIGN_BRAND.logoWidth}
                     height={SIGN_BRAND.logoHeight}
+                    // Lazy, so React does not preload it ahead of the
+                    // page's own picture.
+                    loading="lazy"
+                    decoding="async"
                     className="block size-full object-contain"
                   />
                 </span>
