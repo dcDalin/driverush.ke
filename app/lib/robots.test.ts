@@ -11,6 +11,8 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { STATIC_PAGES } from "~/lib/sitemap-pages";
+
 const ROBOTS = readFileSync(
   path.resolve(__dirname, "../../public/robots.txt"),
   "utf8",
@@ -118,5 +120,12 @@ describe("robots.txt", () => {
         expect(sample, rule).toEqual([]);
       }
     }
+  });
+
+  it("the sitemap's fixed pages are all open", () => {
+    expect(STATIC_PAGES.length).toBeGreaterThan(20);
+    for (const group of all)
+      for (const { path: url } of STATIC_PAGES)
+        expect(allowed(group, url), url).toBe(true);
   });
 });

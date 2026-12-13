@@ -2,8 +2,10 @@
  * XML sitemap served at `/sitemap.xml` (see `routes.ts` and `public/robots.txt`).
  *
  * A resource route: it has a `loader` and no component, so React Router returns
- * the `Response` as-is. List the public, indexable pages here — leave out the
- * internal `/tools` routes, which `robots.txt` also disallows.
+ * the `Response` as-is. List the public, indexable pages here: never a page
+ * `robots.txt` closes (the internal `/tools` routes, and the trainers and
+ * level map behind the sign-in wall), or Search Console reports it "blocked
+ * by robots.txt" (`app/lib/robots.test.ts` checks).
  *
  * Board pages take `BOARD_CHECKED` and sign class pages their own checked
  * date. Other static pages share `STATIC_LAST_MODIFIED`; bump it when those
@@ -11,20 +13,8 @@
  * the sitemap's `lastmod` for each post tracks the source.
  */
 import { getAllPosts } from "~/lib/blog";
-import {
-  BOARD_CHECKED,
-  BOARD_GUIDES,
-  BOARD_LEVELS_PATH,
-  BOARD_PATH,
-  BOARD_QUESTIONS_PDF,
-} from "~/lib/board-guides";
-import { DRIVING_SCHOOL_PAGES } from "~/lib/driving-school-pages";
 import { getAllHelp, helpUpdated } from "~/lib/help";
 import { HELP_PATH, helpPath } from "~/lib/help-sections";
-import {
-  NTSA_QUESTIONS_CHECKED,
-  NTSA_QUESTIONS_PATH,
-} from "~/lib/ntsa-questions-page";
 import {
   isSignConfirmed,
   SIGN_PAGES,
@@ -32,59 +22,13 @@ import {
   signImagePath,
   signPagePath,
 } from "~/lib/road-sign-pages";
-import { SIGN_CLASS_PAGES } from "~/lib/sign-class-pages";
 import { absUrl } from "~/lib/site";
+import { page, type SitemapEntry, STATIC_PAGES } from "~/lib/sitemap-pages";
 
-const STATIC_LAST_MODIFIED = "2026-12-13";
-
-type Entry = {
-  path: string;
-  changefreq: "daily" | "weekly" | "monthly" | "yearly";
-  priority: string;
-  lastmod: string;
-  /** A picture on the page, for image search. */
-  image?: { loc: string; title: string };
-};
+type Entry = SitemapEntry;
 
 /** The post that still works as a hub. These get crawled first. */
 const CORNERSTONE_SLUGS = new Set(["learning-to-drive-in-kenya"]);
-
-function page(
-  path: string,
-  priority: string,
-  changefreq: Entry["changefreq"] = "monthly",
-  lastmod: string = STATIC_LAST_MODIFIED,
-): Entry {
-  return { path, priority, changefreq, lastmod };
-}
-
-const STATIC_PAGES: Entry[] = [
-  page("/", "1.0", "weekly"),
-  // The Model Town Board is what most learners come for.
-  page(BOARD_PATH, "1.0", "weekly", BOARD_CHECKED),
-  page(BOARD_LEVELS_PATH, "0.7", "weekly", BOARD_CHECKED),
-  ...BOARD_GUIDES.map((guide) =>
-    page(guide.path, "0.8", "monthly", BOARD_CHECKED),
-  ),
-  // The free questions PDF, for "model town board pdf" searches.
-  page(BOARD_QUESTIONS_PDF, "0.5", "monthly", BOARD_CHECKED),
-  page("/road-signs", "0.9", "weekly"),
-  page("/guides", "0.6"),
-  page("/ntsa-test", "0.9"),
-  page(NTSA_QUESTIONS_PATH, "0.8", "monthly", NTSA_QUESTIONS_CHECKED),
-  page("/driving-schools-kenya", "0.9"),
-  ...DRIVING_SCHOOL_PAGES.map((school) =>
-    page(school.path, "0.7", "monthly", school.checked),
-  ),
-  ...SIGN_CLASS_PAGES.map((p) => page(p.path, "0.8", "monthly", p.checked)),
-  page("/road-signs/pelican", "0.7", "weekly"),
-  page("/road-signs/3d", "0.7", "weekly"),
-  page("/blogs", "0.7", "weekly"),
-  page("/derevaprep-alternative", "0.5"),
-  page("/about", "0.4", "yearly"),
-  page("/privacy", "0.2", "yearly"),
-  page("/terms", "0.2", "yearly"),
-];
 
 /**
  * Only the signs confirmed against an official source. The others have pages but
