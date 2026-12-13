@@ -55,7 +55,9 @@
     --lt-small: 12.5px;
     --lt-gap: 0.75rem;
     --lt-tile-h: 2.75rem;
-    --lt-scene: 16 / 9;
+    /* Wider still: the camera keeps its height of view, so nothing is cut,
+       and the controls under a lab stay on screen with it. */
+    --lt-scene: 2 / 1;
     --lt-bar-button: 2.75rem;
     --lt-bar-pad: 0.5rem;
     --lt-step-py: 0.375rem;

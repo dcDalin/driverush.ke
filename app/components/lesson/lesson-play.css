@@ -345,6 +345,16 @@
 }
 
 /*
+ * The sign a question is about (`SignArt size="stimulus"`) shares a step
+ * with a 3D scene in some questions: there it gives way on a short screen
+ * (about 90px on an iPhone SE, its full 160px from about 740px tall), so
+ * the scene, the sign and what to do with them fit together.
+ */
+[data-block]:has(.scene-frame) .sign-stimulus {
+  width: clamp(5.5rem, calc(100dvh - 36rem), 10rem);
+}
+
+/*
  * Taps are held back while the page glides to the next block, and a moment
  * after: a thumb on its way down must not land on what slid under it.
  */

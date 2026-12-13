@@ -32,6 +32,7 @@ import {
 } from "~/lib/lesson/street/street";
 import { stillsFor } from "~/lib/lesson/world/stills";
 
+import { glideTo } from "../glide";
 import { useWatchGate } from "../kit/answer-gate";
 import { Prompt, promptOf } from "../kit/parts";
 import { type QuestionState, useQuestion } from "../kit/use-question";
@@ -294,7 +295,12 @@ export function HazardTap({
     return () => window.clearTimeout(id);
   }, [playing, clipEnd]);
 
+  // Start sits under the words, so on a short phone the scene above can be
+  // half off the screen: it is brought into view whole, as it is what the
+  // learner taps while the clip plays.
+  const stage = React.useRef<HTMLDivElement>(null);
   const start = () => {
+    glideTo(stage.current, "reveal");
     setTaps([]);
     setStartedOn(clipRun.take);
     setAttempt((n) => n + 1);
@@ -326,7 +332,7 @@ export function HazardTap({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="relative">
+      <div ref={stage} className="relative">
         <StreetStage
           scene={after ? scene : clip.scene}
           stills={

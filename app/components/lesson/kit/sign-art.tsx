@@ -51,7 +51,9 @@ export function SignArt({
   if (!sign) return null;
   const box = cn(
     "aspect-square rounded-soft align-middle",
-    size === "stimulus" ? "mx-auto mb-3 block w-40" : "inline-block",
+    size === "stimulus"
+      ? "sign-stimulus mx-auto mb-3 block w-40"
+      : "inline-block",
     size === "sm" && "w-14",
     size === "md" && "w-20",
     size === "lg" && "w-28",

@@ -84,8 +84,13 @@ opacity only.
   `lt-prompt`, `lt-tile`, `lt-small`, `lt-eyebrow`). Sizes are fluid
   (`clamp`) and tighten on short screens (`max-height: 740px`) and passport
   or very narrow ones (`max-height: 620px`, `max-width: 330px`): a shorter
-  scene frame (`lt-scene`), shorter answer tiles, a slimmer bar at the
-  foot. Use the classes, not fixed pixel sizes, in any block.
+  scene frame (`lt-scene`: 16:10, then 2:1), shorter answer tiles, a
+  slimmer bar at the foot. Use the classes, not fixed pixel sizes, in any
+  block. A lab keeps its scene and its own controls on one screen (a
+  320 x 568 phone included): its column takes `lt-gap`, and a stimulus
+  sign in a step with a scene gives way on a short screen
+  (`.sign-stimulus` in `lesson-play.css`). `<HazardTap>`'s Start brings
+  its scene into view whole (`glideTo`), as the scene is what is tapped.
   `.lesson-prose` sets Markdown as a page (lists, strong, em, links); a
   `> quote` becomes a `<Rule>`. `<Rule source>`, `<Tip>` and `<Careful>`
   are callouts inside reading (`kit/callouts.tsx`).

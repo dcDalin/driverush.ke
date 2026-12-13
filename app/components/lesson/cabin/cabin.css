@@ -47,6 +47,12 @@
 .cabin-caption {
   min-height: 3.75rem;
 }
+@media (max-height: 620px), (max-width: 330px) {
+  .cabin-caption {
+    /* Its two lines in the small type, and no more. */
+    min-height: 3.375rem;
+  }
+}
 
 /* A part to tap, drawn as the board lessons' pins (`board-blocks.css`): a 44px target round a smaller disc, placed each frame. */
 .cabin-pin {

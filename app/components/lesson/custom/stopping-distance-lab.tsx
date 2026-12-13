@@ -615,7 +615,7 @@ export function StoppingDistanceLab({
   const wet = s.surface === "wet";
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="lt-gap flex flex-col">
       {children ? <Prompt>{children}</Prompt> : null}
       <div className="relative rounded-soft bg-ink/90 p-3 dark:bg-paper-2">
         <SceneStage
