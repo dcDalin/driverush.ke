@@ -73,6 +73,14 @@ export default function handleRequest(
     const { pipe, abort } = renderToPipeableStream(
       <ServerRouter context={routerContext} url={request.url} />,
       {
+        // React moves a finished Suspense boundary larger than this (12.8 KB
+        // by default) to the end of the HTML and swaps it in with a script.
+        // An MDX body (`mdx-bodies.tsx`: blog posts, help guides, board
+        // guides) is ready before render but longer than that, so the page
+        // painted with an empty body, then the text arrived and pushed the
+        // rest down (CLS 0.35 on a blog post, Lighthouse 2026-12-13). Text
+        // that is ready goes out in place; only content still waiting streams.
+        progressiveChunkSize: Number.POSITIVE_INFINITY,
         [readyOption]() {
           shellRendered = true;
           const body = new PassThrough({

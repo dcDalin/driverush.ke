@@ -21,12 +21,15 @@ import { breadcrumbLd, graphLd, guideLd, pageMeta } from "~/lib/site";
 import type { Route } from "./+types/road-sign-class";
 
 /** Each class's text, loaded on its own page only (`mdx-bodies.tsx`). */
-const BODIES = mdxBodies({
-  warning: () => import("~/guides/warning-signs.mdx"),
-  mandatory: () => import("~/guides/mandatory-signs.mdx"),
-  prohibitory: () => import("~/guides/prohibitory-signs.mdx"),
-  informatory: () => import("~/guides/information-signs.mdx"),
-} satisfies Partial<Record<SignCategoryId, unknown>>);
+const BODIES = mdxBodies(
+  {
+    warning: () => import("~/guides/warning-signs.mdx"),
+    mandatory: () => import("~/guides/mandatory-signs.mdx"),
+    prohibitory: () => import("~/guides/prohibitory-signs.mdx"),
+    informatory: () => import("~/guides/information-signs.mdx"),
+  } satisfies Partial<Record<SignCategoryId, unknown>>,
+  { fileFor: (pathname) => signClassPageByPath(pathname)?.category },
+);
 
 const ART: Partial<Record<SignCategoryId, React.ReactNode>> = {
   warning: <OpenRoadScene />,

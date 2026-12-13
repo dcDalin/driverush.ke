@@ -28,14 +28,17 @@ import {
 import type { Route } from "./+types/board-guide";
 
 /** Each guide's text, loaded on its own page only (`mdx-bodies.tsx`). */
-const BODIES = mdxBodies({
-  diagram: () => import("~/guides/board-diagram.mdx"),
-  "lane-options": () => import("~/guides/board-lane-options.mdx"),
-  questions: () => import("~/guides/board-questions.mdx"),
-  roundabout: () => import("~/guides/board-roundabout.mdx"),
-  rules: () => import("~/guides/board-rules.mdx"),
-  parking: () => import("~/guides/board-parking.mdx"),
-} satisfies Record<BoardGuideId, unknown>);
+const BODIES = mdxBodies(
+  {
+    diagram: () => import("~/guides/board-diagram.mdx"),
+    "lane-options": () => import("~/guides/board-lane-options.mdx"),
+    questions: () => import("~/guides/board-questions.mdx"),
+    roundabout: () => import("~/guides/board-roundabout.mdx"),
+    rules: () => import("~/guides/board-rules.mdx"),
+    parking: () => import("~/guides/board-parking.mdx"),
+  } satisfies Record<BoardGuideId, unknown>,
+  { fileFor: (pathname) => boardGuideByPath(pathname)?.id },
+);
 
 export async function loader({ url }: Route.LoaderArgs) {
   const guide = boardGuideByPath(url.pathname);

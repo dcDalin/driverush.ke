@@ -4,10 +4,11 @@
  * (`blog.ts`) stays on the server; the routes hand it over in their loaders.
  * A post's file is named by its slug (`app/blogs/<slug>.mdx`).
  */
-import { mdxBodies, type MdxModule } from "~/lib/mdx-bodies";
+import { mdxBodies, type MdxModule, slugAfter } from "~/lib/mdx-bodies";
 
 export const BLOG_BODIES = mdxBodies(
   import.meta.glob<MdxModule>("../blogs/*.mdx"),
+  { fileFor: (pathname) => slugAfter(pathname, "/blogs/", blogFile) },
 );
 
 /** The post's MDX file, as `BLOG_BODIES` knows it. */
