@@ -11,8 +11,9 @@
  *   2. `npm run check` (types, lint, format, docs, unit tests);
  *   3. on the local stack (`npm run db:start`): the migrations build exactly
  *      supabase/schemas (`db:diff:check`; the live project only ever sees
- *      migrations), the database suites, and the smoke journeys
- *      (`e2e:smoke`, the end-to-end tests tagged @smoke).
+ *      migrations), the database suites, the security suite
+ *      (`test:security`: who may read, write and pay what), and the smoke
+ *      journeys (`e2e:smoke`, the end-to-end tests tagged @smoke).
  *
  * Every journey: `npm run e2e:all`. Skipping the hook (`git push
  * --no-verify`) is for a push that changes no code, such as docs only.
@@ -71,7 +72,7 @@ if (git(["rev-parse", "--verify", "--quiet", "origin/main"]).ok) {
   );
 }
 
-console.log("\npre-push 1/4  npm run check\n");
+console.log("\npre-push 1/5  npm run check\n");
 step("npm run check", run("npm", ["run", "check"]) === 0);
 
 step(
@@ -80,13 +81,16 @@ step(
   "\nStart it (npm run db:start) and push again.",
 );
 
-console.log("\npre-push 2/4  The migrations build exactly supabase/schemas\n");
+console.log("\npre-push 2/5  The migrations build exactly supabase/schemas\n");
 step("db:diff:check", run("npm", ["run", "db:diff:check"]) === 0);
 
-console.log("\npre-push 3/4  The database suites\n");
+console.log("\npre-push 3/5  The database suites\n");
 step("test:db", run("npm", ["run", "test:db"]) === 0);
 
-console.log("\npre-push 4/4  The smoke journeys\n");
+console.log("\npre-push 4/5  The security suite\n");
+step("test:security", run("npm", ["run", "test:security"]) === 0);
+
+console.log("\npre-push 5/5  The smoke journeys\n");
 step(
   "e2e:smoke",
   run("npm", ["run", "e2e:smoke"]) === 0,

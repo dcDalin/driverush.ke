@@ -53,8 +53,9 @@ ran.
    it ran on the live project, and Supabase never runs one twice);
 2. `npm run check`;
 3. on the local stack: `npm run db:diff:check` (the migrations build
-   exactly `supabase/schemas`), `npm run test:db`, and `npm run e2e:smoke`
-   (the journeys tagged `@smoke`).
+   exactly `supabase/schemas`), `npm run test:db`, `npm run test:security`
+   (who may read, write and pay what, through the app and the API), and
+   `npm run e2e:smoke` (the journeys tagged `@smoke`).
 
 The full set of journeys is `npm run e2e:all`, by hand, before a big
 change. Who is covered: [testing.md](testing.md).

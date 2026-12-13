@@ -104,19 +104,19 @@ root.
 
 ### Checking and tests
 
-| Command                                                       | What it does                                                                                              |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `npm run check`                                               | Everything quick: types, lint, formatting, docs, unit tests                                               |
-| `npm run prepush`                                             | What the pre-push hook runs: migrations append-only, `check`, `db:diff:check`, `test:db`, `e2e:smoke`     |
-| `npm run e2e:smoke`                                           | The journeys tagged `@smoke` (in the pre-push hook)                                                       |
-| `npm run typecheck` / `npm run lint` / `npm run format:check` | Each of those on its own (`npm run lint:fix`, `npm run format` to fix)                                    |
-| `npm test`                                                    | The unit tests                                                                                            |
-| `npm run docs:check`                                          | Checks the docs (below)                                                                                   |
-| `npm run test:db`                                             | The database tests (pgTAP) and the data-layer and route tests against the local stack                     |
-| `npm run test:pgtap` / `npm run test:routes`                  | One half of `test:db`                                                                                     |
-| `npm run test:security`                                       | The pen test: attacks on the routes, the API and the database                                             |
-| `npm run test:e2e`                                            | Every journey in a real browser, desktop and phone ([testing.md](testing.md))                             |
-| `npm run fn:check` / `npm run fn:lint` / `npm run fn:test`    | The Edge Functions (`supabase/functions/`) type-checked, linted and tested with Deno (in `npm run check`) |
+| Command                                                       | What it does                                                                                                           |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `npm run check`                                               | Everything quick: types, lint, formatting, docs, unit tests                                                            |
+| `npm run prepush`                                             | What the pre-push hook runs: migrations append-only, `check`, `db:diff:check`, `test:db`, `test:security`, `e2e:smoke` |
+| `npm run e2e:smoke`                                           | The journeys tagged `@smoke` (in the pre-push hook)                                                                    |
+| `npm run typecheck` / `npm run lint` / `npm run format:check` | Each of those on its own (`npm run lint:fix`, `npm run format` to fix)                                                 |
+| `npm test`                                                    | The unit tests                                                                                                         |
+| `npm run docs:check`                                          | Checks the docs (below)                                                                                                |
+| `npm run test:db`                                             | The database tests (pgTAP) and the data-layer and route tests against the local stack                                  |
+| `npm run test:pgtap` / `npm run test:routes`                  | One half of `test:db`                                                                                                  |
+| `npm run test:security`                                       | The pen test: attacks on the routes, the API and the database                                                          |
+| `npm run test:e2e`                                            | Every journey in a real browser, desktop and phone ([testing.md](testing.md))                                          |
+| `npm run fn:check` / `npm run fn:lint` / `npm run fn:test`    | The Edge Functions (`supabase/functions/`) type-checked, linted and tested with Deno (in `npm run check`)              |
 
 ### Watching a journey (the tests teach)
 

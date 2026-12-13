@@ -70,7 +70,8 @@ released student) that the next run would trip on.
 
 There is no CI (owner, 2026-12-08): the tests run on this computer before a
 push. The pre-push hook (`.husky/pre-push`, `npm run prepush`,
-`scripts/prepush.ts`) runs `npm run e2e:smoke`, the journeys tagged
+`scripts/prepush.ts`) runs the security suite (`npm run test:security`)
+and `npm run e2e:smoke`, the journeys tagged
 `@smoke` (signing in, the landing page, a learner's basics and progress,
 buying a pass, notifications), on the local stack as it is. Every journey
 is `npm run e2e:all`, by hand, before a big change: it reseeds first. How a
