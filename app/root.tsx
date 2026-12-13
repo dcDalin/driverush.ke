@@ -8,6 +8,7 @@ import headlineFont from "@fontsource/instrument-serif/files/instrument-serif-la
 import interFont from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import * as React from "react";
 import { ViewTransition } from "react";
+import { preload } from "react-dom";
 import {
   Links,
   Meta,
@@ -293,7 +294,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <html lang={SITE.lang} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
-        <RootStyleSheet />
+        <PreloadRootStyleSheet />
         {/* The page's settings, before any module reads them. */}
         <script dangerouslySetInnerHTML={{ __html: clientEnvScript(env) }} />
         {/* `viewport-fit=cover` lets the page run under the notch and the
@@ -343,19 +344,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * The root's stylesheet (every page's), with `precedence` so React writes it
- * at the top of <head>, ahead of the ~100 module preloads it hoists there.
- * It is the one file that holds up the first paint; behind the preloads it
- * shared the connection with them and painted later (round-2 audit,
- * desktop). Only the root's: React never takes a `precedence` sheet away, so
- * a route's own sheet stays with `<Links />`, which drops it on leaving.
- * `<Links />` lists the root's too; the browser fetches it once.
+ * Asks for the root's stylesheet (every page's) first: a preload React
+ * writes near the top of <head>, ahead of the ~100 module preloads it
+ * hoists there, which the stylesheet shared the connection with (round-2
+ * audit, desktop). Only a preload: the stylesheet itself stays where
+ * `<Links />` puts it, after the head's inline scripts, because a script
+ * after a stylesheet waits for it, and the page would stop parsing until it
+ * arrived (on a slow phone, about 0.9 s later; d884d3f did that).
  */
-function RootStyleSheet() {
+function PreloadRootStyleSheet() {
   const framework = React.useContext(UNSAFE_FrameworkContext);
-  return (framework?.manifest.routes.root?.css ?? []).map((href) => (
-    <link key={href} rel="stylesheet" href={href} precedence="default" />
-  ));
+  for (const href of framework?.manifest.routes.root?.css ?? []) {
+    preload(href, { as: "style" });
+  }
+  return null;
 }
 
 const NO_SCHOOLS: readonly Sponsor[] = [];
