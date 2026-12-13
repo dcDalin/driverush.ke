@@ -9,8 +9,18 @@
  */
 import * as React from "react";
 
-import { type SignPage, signPageBySlug } from "~/lib/road-sign-pages";
-import { subscribeVoice, voiceNow, warmVoice } from "~/lib/sounds";
+import {
+  CHART_SRC,
+  type SignPage,
+  signPageBySlug,
+} from "~/lib/road-sign-pages";
+import {
+  playVoice,
+  stopVoice,
+  subscribeVoice,
+  voiceNow,
+  warmVoice,
+} from "~/lib/sounds";
 
 import { BlockContext, LessonContext } from "../lesson-runtime";
 import { useInAnswer } from "./term";
@@ -83,4 +93,73 @@ export function signsNamed(list: string | undefined): SignPage[] {
     .split(",")
     .map((slug) => signPageBySlug(slug.trim()))
     .filter((sign): sign is SignPage => Boolean(sign));
+}
+
+/**
+ * A block's own voice: what it says later is its to cancel. `say` plays a
+ * clip now or after a pause (cancelling anything this block still had
+ * waiting), `hush` stops it. Leaving the block (it is no longer the one in
+ * play, or it unmounts) hushes it, but only the clip it started itself, so
+ * the next block's first word is never cut by the one before it.
+ */
+export function useBlockVoice(active: boolean): {
+  say: (
+    src: string | undefined,
+    opts?: { delay?: number; onEnd?: () => void },
+  ) => void;
+  hush: () => void;
+} {
+  const timers = React.useRef<number[]>([]);
+  const mine = React.useRef<string | null>(null);
+  const cancel = React.useCallback(() => {
+    for (const t of timers.current) window.clearTimeout(t);
+    timers.current = [];
+  }, []);
+  const hush = React.useCallback(() => {
+    cancel();
+    if (mine.current && voiceNow() === mine.current) stopVoice();
+    mine.current = null;
+  }, [cancel]);
+  const say = React.useCallback(
+    (
+      src: string | undefined,
+      { delay = 0, onEnd }: { delay?: number; onEnd?: () => void } = {},
+    ) => {
+      cancel();
+      const go = () => {
+        mine.current = src ?? null;
+        playVoice(src, onEnd);
+      };
+      if (delay > 0) timers.current.push(window.setTimeout(go, delay));
+      else go();
+    },
+    [cancel],
+  );
+  React.useEffect(() => {
+    if (!active) hush();
+  }, [active, hush]);
+  React.useEffect(() => hush, [hush]);
+  return React.useMemo(() => ({ say, hush }), [say, hush]);
+}
+
+let chartReady: Promise<void> | null = null;
+
+/**
+ * The chart's one picture, every sign's face, fetched and decoded: resolved
+ * once a sign can be drawn at once (or it failed; a sign then draws late).
+ */
+export function loadSignPictures(): Promise<void> {
+  if (typeof Image === "undefined") return Promise.resolve();
+  chartReady ??= new Promise<void>((resolve) => {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = CHART_SRC;
+    const done = () => resolve();
+    if (typeof img.decode === "function") img.decode().then(done, done);
+    else {
+      img.onload = done;
+      img.onerror = done;
+    }
+  });
+  return chartReady;
 }

@@ -12,6 +12,9 @@
  * A wrong pick is crossed out and says its own name, so the learner hears
  * what they picked; the right one says the name again. With the lesson's
  * sound off, the name is written instead and it is a reading question.
+ * The block's voice is its own (`useBlockVoice`): a verdict silences the
+ * name before it speaks, and leaving the block hushes it. The tiles fit
+ * the screen (`.sign-fit`): three in a row, four two by two.
  */
 import "./sign-sound.css";
 
@@ -23,13 +26,13 @@ import { SignImage } from "~/components/brand/sign-image";
 import { Button } from "~/components/ui/button";
 import { pickScore } from "~/lib/lesson/score";
 import { signPageBySlug } from "~/lib/road-sign-pages";
-import { playVoice, stopVoice, warmVoice } from "~/lib/sounds";
+import { warmVoice } from "~/lib/sounds";
 import { cn } from "~/lib/utils";
 
 import { useBlock } from "../lesson-runtime";
 import { WhyAnswers } from "../why";
 import { AnswerButton, type AnswerState, Prompt, seededShuffle } from "./parts";
-import { signsNamed, useSpeaking } from "./sign-voice";
+import { signsNamed, useBlockVoice, useSpeaking } from "./sign-voice";
 import { useQuestion } from "./use-question";
 
 /** After the verdict's own sound, so the two never talk over each other. */
@@ -89,7 +92,11 @@ export function ListenPick({
     ),
   });
 
-  const say = React.useCallback(() => playVoice(target?.audioSrc), [target]);
+  const voice = useBlockVoice(block.active);
+  const say = React.useCallback(
+    () => voice.say(target?.audioSrc),
+    [voice, target],
+  );
   const speaking = useSpeaking(target?.audioSrc);
 
   // Every clip ready before it is wanted: the name, and each sign's own
@@ -105,12 +112,12 @@ export function ListenPick({
   React.useEffect(() => {
     if (!sound || !asking || played.current || block.preview) return;
     played.current = true;
-    const t = window.setTimeout(say, 450);
-    return () => window.clearTimeout(t);
-  }, [sound, asking, say, block.preview]);
+    voice.say(target?.audioSrc, { delay: 450 });
+  }, [sound, asking, voice, target, block.preview]);
 
   // After a verdict: a wrong pick says what it was; right (or shown) says
-  // the name again, now with its picture lit.
+  // the name again, now with its picture lit. The name still talking is
+  // stopped at the verdict, so its sound has the moment to itself.
   const phase = q.phase;
   const answer = q.answer;
   React.useEffect(() => {
@@ -119,12 +126,9 @@ export function ListenPick({
     if (phase === "wrong" && answer !== null) src = tiles[answer]?.audioSrc;
     else if (phase === "right" || phase === "revealed") src = target?.audioSrc;
     if (!src) return;
-    const t = window.setTimeout(() => playVoice(src), AFTER_CUE_MS);
-    return () => window.clearTimeout(t);
-  }, [sound, block.active, phase, answer, tiles, target]);
-
-  // Leaving the block: no voice left talking over the next.
-  React.useEffect(() => () => stopVoice(), []);
+    voice.hush();
+    voice.say(src, { delay: AFTER_CUE_MS });
+  }, [sound, block.active, phase, answer, tiles, target, voice]);
 
   const ruled = new Set(q.missed);
   const stateOf = (i: number): AnswerState => {
@@ -148,7 +152,7 @@ export function ListenPick({
             data-speaking={speaking || undefined}
             aria-label="Play the sign's name"
             onClick={say}
-            className="sign-disc size-20 [&_svg]:size-8"
+            className="sign-disc size-16 [&_svg]:size-7 [@media(min-height:44rem)]:size-20 [@media(min-height:44rem)]:[&_svg]:size-8"
           >
             <Icon icon={SoundIcon} size={32} />
           </Button>
@@ -164,7 +168,13 @@ export function ListenPick({
           {name}
         </p>
       )}
-      <div role="group" aria-label="Signs" className="grid grid-cols-2 gap-3">
+      <div
+        role="group"
+        aria-label="Signs"
+        data-tiles={tiles.length}
+        className="sign-fit"
+        style={{ "--sign-room": "24rem" } as React.CSSProperties}
+      >
         {tiles.map((t, i) => (
           <AnswerButton
             key={t.slug}
@@ -172,13 +182,13 @@ export function ListenPick({
             state={stateOf(i)}
             disabled={q.locked || !block.active}
             onClick={() => q.setAnswer(i)}
-            className="aspect-square p-3"
+            className="aspect-square justify-center p-2"
           >
             <SignImage
               sign={t}
               label={t.name}
               className={cn(
-                "aspect-square w-full max-w-32 rounded-soft",
+                "aspect-square w-full rounded-soft",
                 q.showAnswer && i === right && "dr-confirm",
               )}
             />

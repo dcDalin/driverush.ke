@@ -152,6 +152,8 @@ const QUIET: Partial<Record<SfxName, number>> = {
   next: 0.4,
 };
 const sfxPlaying = new Map<SfxName, AudioBufferSourceNode>();
+/** How loud an SFX plays while a sign's name is being said. */
+const VOICE_DUCK = 0.4;
 // Bumped by stopAllSfx, so a clip still decoding when you pause stays quiet.
 let sfxGen = 0;
 
@@ -161,7 +163,10 @@ export function playSfx(name: SfxName, volume?: number): void {
   void loadBuffer(SOUNDS[name]).then((buffer) => {
     if (!buffer || gen !== sfxGen) return;
     stopSource(sfxPlaying.get(name) ?? null);
-    const source = startBuffer(buffer, volume ?? QUIET[name] ?? SFX_VOLUME);
+    // Under a name being said, a tap or a chime steps back, so the word
+    // is never lost under the click that answered it.
+    const level = volume ?? QUIET[name] ?? SFX_VOLUME;
+    const source = startBuffer(buffer, voiceSrc ? level * VOICE_DUCK : level);
     if (source) sfxPlaying.set(name, source);
   });
 }
@@ -199,10 +204,21 @@ export function voiceNow(): string | null {
   return voiceSrc;
 }
 
-/** Play a sign's voice clip, stopping whichever clip is already playing. */
-export function playVoice(src: string | null | undefined): void {
+/**
+ * Play a sign's voice clip, stopping whichever clip is already playing.
+ * `onEnd` runs when this clip has finished by itself (or could not play),
+ * never when another clip or a stop cut it short: a caller waiting to go
+ * on after a name is never told to go while a newer one is talking.
+ */
+export function playVoice(
+  src: string | null | undefined,
+  onEnd?: () => void,
+): void {
   stopVoice();
-  if (!src) return;
+  if (!src) {
+    onEnd?.();
+    return;
+  }
   const gen = voiceGen;
   setVoiceSrc(src);
   void loadBuffer(src).then((buffer) => {
@@ -210,13 +226,22 @@ export function playVoice(src: string | null | undefined): void {
     const source = buffer ? startBuffer(buffer, 1) : null;
     if (!source) {
       setVoiceSrc(null);
+      onEnd?.();
       return;
     }
     currentVoice = source;
     source.onended = () => {
-      if (gen === voiceGen) setVoiceSrc(null);
+      if (gen !== voiceGen) return;
+      setVoiceSrc(null);
+      onEnd?.();
     };
   });
+}
+
+/** Fetch and decode a clip, resolved once it can play at once (or failed). */
+export function loadVoice(src: string | null | undefined): Promise<boolean> {
+  if (!src) return Promise.resolve(false);
+  return loadBuffer(src).then(Boolean);
 }
 
 /** Stop the voice clip currently playing, if any. */

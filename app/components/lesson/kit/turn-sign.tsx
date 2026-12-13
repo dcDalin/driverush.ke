@@ -24,12 +24,12 @@ import { Sign3DViewer } from "~/components/brand/sign-3d-viewer";
 import { SignImage } from "~/components/brand/sign-image";
 import { Button } from "~/components/ui/button";
 import { sign3DModelSrc, signPageBySlug } from "~/lib/road-sign-pages";
-import { playVoice, warmVoice } from "~/lib/sounds";
+import { warmVoice } from "~/lib/sounds";
 
 import { feel } from "../feel";
 import { useBlock } from "../lesson-runtime";
 import { Prompt } from "./parts";
-import { useSpeaking } from "./sign-voice";
+import { useBlockVoice, useSpeaking } from "./sign-voice";
 
 export function TurnSign({
   slug,
@@ -47,6 +47,8 @@ export function TurnSign({
   const speaking = useSpeaking(sign?.audioSrc);
   // Turned again after it was done: the learner asked for the 3D back.
   const [again, setAgain] = React.useState(false);
+  // Its own voice: hushed when the lesson moves on before the name ends.
+  const voice = useBlockVoice(active || again);
   const live =
     Boolean(model) && !block.preview && (again || (active && !result));
   const said = React.useRef(false);
@@ -58,8 +60,8 @@ export function TurnSign({
   const onModelReady = React.useCallback(() => {
     if (said.current || !sound || !sign?.audioSrc) return;
     said.current = true;
-    playVoice(sign.audioSrc);
-  }, [sound, sign?.audioSrc]);
+    voice.say(sign.audioSrc);
+  }, [sound, sign?.audioSrc, voice]);
 
   React.useEffect(() => {
     if (!active || result || !sign) return;
@@ -131,7 +133,7 @@ export function TurnSign({
             className="shrink-0"
             data-speaking={speaking || undefined}
             aria-label={`Hear ${sign.name}`}
-            onClick={() => playVoice(sign.audioSrc)}
+            onClick={() => voice.say(sign.audioSrc)}
           >
             <Icon icon={SoundIcon} size={14} />
             {speaking ? "Saying it…" : "Hear it"}

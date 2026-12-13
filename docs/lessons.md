@@ -199,6 +199,31 @@ inside an answer, nor in a scored question until it is answered
 `<NameIt>`, `<SignSprint>` and `<TurnSign>` are built on the same voices; the clips are
 saved by the service worker as they play, not with the course.
 
+Each of those blocks talks through its own `useBlockVoice`
+(`kit/sign-voice.ts`), never `playVoice` directly: what it says later
+(a name after a card turns, after a verdict) is a timer it owns and
+cancels, so a quick tap never lets an old name play over the next sign;
+leaving the block hushes the clip it started, and only that one. A
+verdict silences the name before its own sound, and lesson sounds play
+softer while a name is said (`playSfx` ducks under a voice). The tiles
+of `<ListenPick>` and `<SignSprint>` sit in `.sign-fit`
+(`kit/sign-sound.css`), sized to the screen's height so every sign shows
+above the bar on a small phone: three in a row, four two by two, or four
+in a row on a phone held sideways. The sprint is fair to the second: a
+3, 2, 1 count while the chart's picture and the first name load, a clock
+(`sprintClock` in `lib/lesson/sign-sprint.ts`) that stops while a wrong
+answer is put right (the next name waits for the right one's to end),
+while the block is not in play and while the page is hidden, and a beat
+after each new round when a tap does nothing, so a double tap answers
+once.
+
+A signs lesson leads to the sign trainer: a lesson's `drill` in its
+`chapter.ts` (and the chapter's own, for the road test) is a card on its
+end card, a real sign beside a line, that starts a round of the lesson's
+class on `/road-signs/pelican` (`?cat=…&go=1`), or opens the trainer's
+start card when it names no class (`lib/lesson/theory-drills.ts`,
+`drill-card.tsx`).
+
 ### Celebrations
 
 Three moments are Lottie animations, played once (`lottie-moment.tsx`),

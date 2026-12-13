@@ -5,6 +5,7 @@ import { SIGN_PAGES } from "~/lib/road-sign-pages";
 import {
   heardAs,
   nextRound,
+  sprintClock,
   sprintMultiplier,
   sprintPool,
   TILES,
@@ -46,5 +47,31 @@ describe("the sign sprint", () => {
   it("every sign it can name has a voice", () => {
     const pool = sprintPool(undefined, "informatory");
     expect(pool.filter((s) => !s.audioSrc)).toEqual([]);
+  });
+});
+
+describe("the sprint's clock", () => {
+  it("runs down, and stops at nothing", () => {
+    const clock = sprintClock(45_000, 0);
+    expect(clock.left(10_000)).toBe(35_000);
+    expect(clock.left(60_000)).toBe(0);
+  });
+
+  it("loses no time while paused, however long", () => {
+    const clock = sprintClock(30_000, 0);
+    clock.pause(5_000);
+    expect(clock.paused()).toBe(true);
+    expect(clock.left(20_000)).toBe(25_000);
+    clock.resume(20_000);
+    expect(clock.left(21_000)).toBe(24_000);
+  });
+
+  it("takes a second pause or resume as the first", () => {
+    const clock = sprintClock(10_000, 0);
+    clock.pause(1_000);
+    clock.pause(4_000);
+    clock.resume(5_000);
+    clock.resume(8_000);
+    expect(clock.left(6_000)).toBe(8_000);
   });
 });

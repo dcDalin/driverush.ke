@@ -8,9 +8,57 @@ import { SIGN_PAGES, type SignPage } from "~/lib/road-sign-pages";
 export const TILES = 4;
 /** Points for a right answer, times the flame. */
 export const POINTS = 10;
-/** The pause after a right tap, and after a wrong one (time to look). */
+/** The pause after a right tap, before the next name. */
 export const NEXT_MS = 320;
+/**
+ * After a wrong tap the right sign is lit and its name said; the next
+ * round waits for the name to end, then this long, and never longer than
+ * `WRONG_MAX_MS` (a clip that never ends). Without sound, `WRONG_MS`.
+ */
+export const AFTER_NAME_MS = 450;
 export const WRONG_MS = 1300;
+export const WRONG_MAX_MS = 4500;
+/** A fresh round ignores taps this long: a double tap answers once. */
+export const ARM_MS = 220;
+/** The count before the clock starts, a beat each: 3, 2, 1. */
+export const COUNT_FROM = 3;
+export const COUNT_MS = 650;
+
+/**
+ * The sprint's clock: the time left, paused while a wrong answer is put
+ * right, while the block is not the one in play and while the page is
+ * hidden, so no second is lost to anything but answering.
+ */
+export type SprintClock = {
+  left: (now: number) => number;
+  pause: (now: number) => void;
+  resume: (now: number) => void;
+  paused: () => boolean;
+};
+
+export function sprintClock(totalMs: number, now: number): SprintClock {
+  let left = totalMs;
+  let since: number | null = now;
+  const spend = (at: number) => {
+    if (since === null) return;
+    left = Math.max(0, left - (at - since));
+    since = at;
+  };
+  return {
+    left: (at) => {
+      spend(at);
+      return left;
+    },
+    pause: (at) => {
+      spend(at);
+      since = null;
+    },
+    resume: (at) => {
+      if (since === null) since = at;
+    },
+    paused: () => since === null,
+  };
+}
 
 export function sprintMultiplier(streak: number): 1 | 2 | 3 {
   return streak >= 6 ? 3 : streak >= 3 ? 2 : 1;

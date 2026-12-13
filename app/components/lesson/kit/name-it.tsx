@@ -20,14 +20,14 @@ import { Icon } from "~/components/brand/icon";
 import { RotateIcon, SoundIcon } from "~/components/brand/icons";
 import { SignImage } from "~/components/brand/sign-image";
 import { Button } from "~/components/ui/button";
-import { playVoice, stopVoice, warmVoice } from "~/lib/sounds";
+import { warmVoice } from "~/lib/sounds";
 import { cn } from "~/lib/utils";
 
 import { feel } from "../feel";
 import { useBlock } from "../lesson-runtime";
 import { Prompt } from "./parts";
 import { SignArt } from "./sign-art";
-import { signsNamed, useSpeaking } from "./sign-voice";
+import { signsNamed, useBlockVoice, useSpeaking } from "./sign-voice";
 
 /** How long a sign waits, face up, before it turns by itself. */
 export const NAME_IT_MS = 3000;
@@ -64,6 +64,7 @@ export function NameIt({
   const done = block.settled || state.queue.length === 0;
   const sign = deck.find((s) => s.slug === state.queue[0]);
   const speaking = useSpeaking(sign?.audioSrc);
+  const voice = useBlockVoice(active);
 
   const update = React.useCallback(
     (next: DeckState) => {
@@ -80,15 +81,17 @@ export function NameIt({
   const turn = React.useCallback(() => {
     if (!sign) return;
     feel("flip", sound);
-    if (sound) window.setTimeout(() => playVoice(sign.audioSrc), 220);
+    // Said as the card lands; a quick "Knew it" cancels it, so a name is
+    // never heard over the next sign.
+    if (sound) voice.say(sign.audioSrc, { delay: 220 });
     update({ ...state, turned: true });
-  }, [sign, sound, state, update]);
+  }, [sign, sound, state, update, voice]);
 
   const rate = React.useCallback(
     (knew: boolean) => {
       if (!sign) return;
+      voice.hush();
       feel("tap", sound);
-      stopVoice();
       const [, ...rest] = state.queue;
       // A miss comes round once more, at the end of the deck.
       const again = !knew && !state.missed.includes(sign.slug);
@@ -104,7 +107,7 @@ export function NameIt({
         turned: false,
       });
     },
-    [sign, sound, state, update],
+    [sign, sound, state, update, voice],
   );
 
   // Face up for three seconds, then it turns by itself.
@@ -227,8 +230,8 @@ export function NameIt({
         aria-live="polite"
       >
         <div className="name-card-inner">
-          <div className="name-card-face flex min-h-72 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-line bg-tile p-5 lip-tile">
-            <div className="relative grid size-48 place-items-center">
+          <div className="name-card-face flex min-h-[min(18rem,44dvh)] flex-col items-center justify-center gap-3 rounded-2xl border-2 border-line bg-tile p-4 lip-tile">
+            <div className="relative grid size-[min(12rem,30dvh)] place-items-center">
               {waiting ? (
                 <svg
                   key={`${sign.slug}-${state.queue.length}`}
@@ -253,17 +256,17 @@ export function NameIt({
               <SignImage
                 sign={sign}
                 label={state.turned ? undefined : "The sign to name"}
-                className="aspect-square w-36 rounded-soft"
+                className="aspect-square w-[75%] rounded-soft"
               />
             </div>
             <p className="m-0 flex items-center gap-1.5 text-[13px] font-semibold text-ink-2">
               <Icon icon={RotateIcon} size={14} /> Turns in 3 seconds
             </p>
           </div>
-          <div className="name-card-back flex flex-col items-center justify-center gap-3 overflow-y-auto rounded-2xl border-2 border-state-done bg-state-done-soft p-5 text-center">
+          <div className="name-card-back flex flex-col items-center justify-center gap-2.5 overflow-y-auto overscroll-contain rounded-2xl border-2 border-state-done bg-state-done-soft p-4 text-center">
             <SignImage
               sign={sign}
-              className="aspect-square w-24 shrink-0 rounded-soft"
+              className="aspect-square w-[min(6rem,14dvh)] shrink-0 rounded-soft"
             />
             <p className="lt-heading m-0">{sign.name}</p>
             {sign.detail || sign.note ? (
@@ -277,7 +280,7 @@ export function NameIt({
                 variant="paper"
                 size="sm"
                 data-speaking={speaking || undefined}
-                onClick={() => playVoice(sign.audioSrc)}
+                onClick={() => voice.say(sign.audioSrc)}
               >
                 <Icon icon={SoundIcon} size={14} />
                 {speaking ? "Saying it…" : "Hear it again"}

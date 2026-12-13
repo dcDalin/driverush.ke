@@ -69,6 +69,39 @@
   }
 }
 
+/* A grid of sign tiles that fits the screen (`listen-pick.tsx`,
+   `sign-sprint.tsx`): as wide as the column, but never so tall that its
+   last row hides under the lesson's bar, on a small phone or a short
+   window. Square tiles, so the grid's width follows the height left:
+   the block says how much its other parts and the player take
+   (`--sign-room`) and its shape (`--sign-cols` by `--sign-rows`). */
+.sign-fit {
+  display: grid;
+  grid-template-columns: repeat(var(--sign-cols, 2), minmax(0, 1fr));
+  gap: 0.75rem;
+  width: min(
+    100%,
+    max(
+      12rem,
+      (100dvh - var(--sign-room, 20rem)) * var(--sign-cols, 2) /
+        var(--sign-rows, 2)
+    )
+  );
+  margin-inline: auto;
+}
+/* Three signs sit in one row, never a two by two with a hole. */
+.sign-fit[data-tiles="3"] {
+  --sign-cols: 3;
+  --sign-rows: 1;
+}
+/* A phone on its side: four in one row, so all of them show at once. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .sign-fit[data-tiles="4"] {
+    --sign-cols: 4;
+    --sign-rows: 1;
+  }
+}
+
 /* `<NameIt>`: a card that turns over, the sign on its face, the name on
    its back. */
 .name-card {
@@ -105,19 +138,7 @@
   }
 }
 
-/* `<SignSprint>`: the clock bar and the streak's flame. */
-.sprint-clock {
-  transform-origin: left;
-  animation: sprint-clock var(--sprint-ms, 45000ms) linear forwards;
-}
-@keyframes sprint-clock {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
-}
+/* `<SignSprint>`: the streak's flame. */
 .sprint-flame {
   transform-origin: 50% 85%;
   animation: sprint-flame 700ms ease-in-out infinite alternate;

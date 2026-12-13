@@ -14,6 +14,14 @@
  * class (`category`, as the trainer's: warning, informatory, …). Not
  * scored: done once one round is played; the best is kept with the block.
  * With the lesson's sound off, the name is written instead.
+ *
+ * Fair to the second, and the voice never talks over itself: Start counts
+ * 3, 2, 1 while the chart's picture and the first names load, so no round
+ * opens on blank tiles or in silence; the clock stops while a wrong answer
+ * is put right (the next name waits for the right one's to end), and while
+ * the block is not in play or the page is hidden; a fresh round ignores a
+ * tap for a beat, so a double tap answers once. The tiles fit the screen
+ * (`.sign-fit`): all four show with the clock, on any phone.
  */
 import "./sign-sound.css";
 
@@ -24,27 +32,37 @@ import { FlameIcon, SoundIcon } from "~/components/brand/icons";
 import { SignImage } from "~/components/brand/sign-image";
 import { Button } from "~/components/ui/button";
 import {
+  AFTER_NAME_MS,
+  ARM_MS,
+  COUNT_FROM,
+  COUNT_MS,
   NEXT_MS,
   nextRound,
   POINTS,
   type Round,
+  type SprintClock,
+  sprintClock,
   sprintMultiplier,
   sprintPool,
   TILES,
+  WRONG_MAX_MS,
   WRONG_MS,
 } from "~/lib/lesson/sign-sprint";
 import type { SignPage } from "~/lib/road-sign-pages";
-import { playSfx, playVoice, stopVoice, warmVoice } from "~/lib/sounds";
+import { loadVoice, playSfx, warmVoice } from "~/lib/sounds";
 import { cn } from "~/lib/utils";
 
 import { feel } from "../feel";
 import { useBlock } from "../lesson-runtime";
 import { AnswerButton, type AnswerState, Prompt } from "./parts";
 import { SignArt } from "./sign-art";
-import { useSpeaking } from "./sign-voice";
+import { loadSignPictures, useBlockVoice, useSpeaking } from "./sign-voice";
 
 type Saved = { best: number; runs: number };
-type Phase = "ready" | "running" | "over";
+type Phase = "ready" | "counting" | "running" | "over";
+
+/** How long the first pictures and name may take before the clock goes anyway. */
+const LOAD_CAP_MS = 4000;
 
 export function SignSprint({
   signs,
@@ -71,18 +89,25 @@ export function SignSprint({
   const [best, setBest] = React.useState(saved.best);
   const [runs, setRuns] = React.useState(saved.runs);
   const [phase, setPhase] = React.useState<Phase>("ready");
+  const [count, setCount] = React.useState(COUNT_FROM);
   const [round, setRound] = React.useState<Round | null>(null);
   const [score, setScore] = React.useState(0);
   const [streak, setStreak] = React.useState(0);
   const [right, setRight] = React.useState(0);
   const [missed, setMissed] = React.useState<SignPage[]>([]);
-  const [left, setLeft] = React.useState(seconds);
+  const [left, setLeft] = React.useState(seconds * 1000);
   const [newBest, setNewBest] = React.useState(false);
   const { active, result, complete, setFooter, save, sound } = block;
   const speaking = useSpeaking(round?.target.audioSrc);
+  const voice = useBlockVoice(active);
 
   const timers = React.useRef<number[]>([]);
   const recent = React.useRef<string[]>([]);
+  const clock = React.useRef<SprintClock | null>(null);
+  // Why the clock is stopped: putting a wrong answer right, the block not
+  // in play, the page hidden. It runs only when none holds.
+  const holds = React.useRef(new Set<string>());
+  const armedAt = React.useRef(0);
   const later = React.useCallback((ms: number, run: () => void) => {
     timers.current.push(window.setTimeout(run, ms));
   }, []);
@@ -90,13 +115,16 @@ export function SignSprint({
     for (const t of timers.current) window.clearTimeout(t);
     timers.current = [];
   }, []);
-  React.useEffect(
-    () => () => {
-      clearTimers();
-      stopVoice();
-    },
-    [clearTimers],
-  );
+  React.useEffect(() => clearTimers, [clearTimers]);
+
+  const hold = React.useCallback((why: string, on: boolean) => {
+    const c = clock.current;
+    if (on) holds.current.add(why);
+    else holds.current.delete(why);
+    if (!c) return;
+    if (holds.current.size > 0) c.pause(Date.now());
+    else c.resume(Date.now());
+  }, []);
 
   // Every name ready before its round comes.
   React.useEffect(() => {
@@ -108,17 +136,19 @@ export function SignSprint({
       const next = nextRound(pool, recent.current, n);
       if (!next) return;
       recent.current = [next.target.slug, ...recent.current].slice(0, 3);
+      armedAt.current = Date.now() + ARM_MS;
       setRound(next);
-      if (sound) playVoice(next.target.audioSrc);
+      if (sound) voice.say(next.target.audioSrc);
     },
-    [pool, sound],
+    [pool, sound, voice],
   );
 
   // The end of a round: the score, the best kept, the block done.
   const finish = React.useRef<() => void>(() => {});
   finish.current = () => {
     clearTimers();
-    stopVoice();
+    voice.hush();
+    clock.current = null;
     if (sound) playSfx("complete");
     const isBest = score > best;
     const next = { best: Math.max(best, score), runs: runs + 1 };
@@ -135,35 +165,78 @@ export function SignSprint({
     }
   };
 
+  // The clock, read four times a second; it ends the round at nothing.
+  const tick = React.useCallback(() => {
+    const c = clock.current;
+    if (!c) return;
+    const ms = c.left(Date.now());
+    setLeft(ms);
+    if (ms <= 0) finish.current();
+    else later(250, tick);
+  }, [later]);
+
   const start = React.useCallback(() => {
     clearTimers();
+    voice.hush();
     feel("next", sound);
     setScore(0);
     setStreak(0);
     setRight(0);
     setMissed([]);
     setNewBest(false);
-    setLeft(seconds);
-    setPhase("running");
+    setLeft(seconds * 1000);
+    setRound(null);
+    setCount(COUNT_FROM);
+    setPhase("counting");
     recent.current = [];
-    deal(1);
-    const ends = Date.now() + seconds * 1000;
-    const tick = () => {
-      const remain = Math.max(0, Math.ceil((ends - Date.now()) / 1000));
-      setLeft(remain);
-      if (remain <= 0) finish.current();
-      else later(250, tick);
+    holds.current.delete("putting-right");
+    // The first round is chosen now, so its name loads with the pictures
+    // while the count runs; the clock starts when both are in (or late).
+    const first = nextRound(pool, [], 1);
+    const loaded = Promise.race([
+      Promise.all([
+        loadSignPictures(),
+        sound ? loadVoice(first?.target.audioSrc) : Promise.resolve(true),
+      ]),
+      new Promise((resolve) => window.setTimeout(resolve, LOAD_CAP_MS)),
+    ]);
+    let counted = false;
+    let ready = false;
+    const go = () => {
+      if (!counted || !ready) return;
+      setPhase("running");
+      clock.current = sprintClock(seconds * 1000, Date.now());
+      if (holds.current.size > 0) clock.current.pause(Date.now());
+      if (first) {
+        recent.current = [first.target.slug];
+        armedAt.current = Date.now() + ARM_MS;
+        setRound(first);
+        if (sound) voice.say(first.target.audioSrc);
+      } else deal(1);
+      later(250, tick);
     };
-    later(250, tick);
-  }, [deal, seconds, sound, clearTimers, later]);
+    for (let i = 1; i < COUNT_FROM; i++) {
+      later(COUNT_MS * i, () => setCount(COUNT_FROM - i));
+    }
+    later(COUNT_MS * COUNT_FROM, () => {
+      counted = true;
+      go();
+    });
+    void loaded.then(() => {
+      ready = true;
+      go();
+    });
+  }, [clearTimers, voice, sound, seconds, pool, deal, later, tick]);
 
   const tap = (i: number) => {
     if (!round || round.picked !== null || phase !== "running") return;
+    if (Date.now() < armedAt.current) return;
     const tile = round.tiles[i];
     if (!tile) return;
     setRound({ ...round, picked: i });
     if (tile.slug === round.target.slug) {
-      // The tap's own sound is the answer button's.
+      // The tap's own sound is the answer button's; the name is done with.
+      voice.hush();
       const s = streak + 1;
       setStreak(s);
       setRight((n) => n + 1);
@@ -177,11 +250,37 @@ export function SignSprint({
           ? all
           : [...all, round.target],
       );
-      // The right one lit, and its name said again: learnt as it is missed.
-      if (sound) later(300, () => playVoice(round.target.audioSrc));
-      later(WRONG_MS, () => deal(round.n + 1));
+      // Putting it right costs no time: the clock waits while the right
+      // sign is lit and its name said, and the next name waits for it.
+      hold("putting-right", true);
+      let moved = false;
+      const move = () => {
+        if (moved) return;
+        moved = true;
+        hold("putting-right", false);
+        deal(round.n + 1);
+      };
+      if (sound) {
+        voice.say(round.target.audioSrc, {
+          delay: 300,
+          onEnd: () => later(AFTER_NAME_MS, move),
+        });
+        later(WRONG_MAX_MS, move);
+      } else later(WRONG_MS, move);
     }
   };
+
+  // Not in play (scrolled back, the lesson moved on) or the page hidden:
+  // the clock stops, and starts again on return.
+  React.useEffect(() => {
+    hold("away", !active);
+  }, [active, hold]);
+  React.useEffect(() => {
+    const seen = () => hold("hidden", document.hidden);
+    seen();
+    document.addEventListener("visibilitychange", seen);
+    return () => document.removeEventListener("visibilitychange", seen);
+  }, [hold]);
 
   // The bar under the block: Start, then quiet while the clock runs.
   React.useEffect(() => {
@@ -203,12 +302,18 @@ export function SignSprint({
             }
           : undefined,
       });
+    } else if (phase === "counting") {
+      setFooter({ tone: "neutral", message: "Get ready…" });
     } else if (phase === "running") {
-      setFooter({ tone: "neutral", message: "Tap the sign you hear." });
+      setFooter({
+        tone: "neutral",
+        message: sound ? "Tap the sign you hear." : "Tap the sign named.",
+      });
     }
-  }, [active, phase, pool.length, start, setFooter, result, complete]);
+  }, [active, phase, pool.length, start, setFooter, result, complete, sound]);
 
   const mult = sprintMultiplier(streak);
+  const secondsLeft = Math.ceil(left / 1000);
 
   if (phase === "over") {
     return (
@@ -244,11 +349,11 @@ export function SignSprint({
               {missed.map((s, i) => (
                 <li
                   key={s.slug}
-                  className="dr-pop flex flex-col items-center gap-1 text-center"
+                  className="dr-pop flex min-w-0 flex-col items-center gap-1 text-center"
                   style={{ "--i": i } as React.CSSProperties}
                 >
                   <SignArt slug={s.slug} label={s.name} size="md" />
-                  <span className="text-[12px] leading-tight font-semibold text-ink">
+                  <span className="text-[12px] leading-tight font-semibold break-words text-ink">
                     {s.name}
                   </span>
                 </li>
@@ -268,6 +373,25 @@ export function SignSprint({
         >
           Go again
         </Button>
+      </div>
+    );
+  }
+
+  if (phase === "counting") {
+    return (
+      <div
+        className="flex min-h-56 flex-col items-center justify-center gap-2"
+        aria-live="assertive"
+      >
+        <p className="m-0 text-[14px] font-semibold text-ink-2">
+          {sound ? "Listen for the name" : "Read the name"}
+        </p>
+        <p
+          key={count}
+          className="dr-pop m-0 font-money text-[72px] leading-none font-bold text-ink tabular-nums"
+        >
+          {count}
+        </p>
       </div>
     );
   }
@@ -327,40 +451,48 @@ export function SignSprint({
           />
           {mult > 1 ? `×${mult}` : streak}
         </span>
-        <span className="font-money text-[15px] font-bold text-ink-2 tabular-nums">
-          {left}s
+        <span
+          className={cn(
+            "font-money text-[15px] font-bold tabular-nums",
+            secondsLeft <= 5 ? "text-danger-strong" : "text-ink-2",
+          )}
+        >
+          {secondsLeft}s
         </span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-line">
+        {/* The bar follows the clock, so it stops when the clock does. */}
         <div
-          key={runs}
-          className="sprint-clock h-full bg-state-now"
-          style={
-            { "--sprint-ms": `${seconds * 1000}ms` } as React.CSSProperties
-          }
+          className="h-full origin-left bg-state-now transition-transform duration-300 ease-linear"
+          style={{ transform: `scaleX(${left / (seconds * 1000)})` }}
         />
       </div>
-      <div className="flex min-h-14 items-center justify-center">
+      <div className="flex min-h-11 items-center justify-center">
         {sound ? (
           <Button
             type="button"
             variant="ghost"
             size="sm"
             data-speaking={speaking || undefined}
-            onClick={() => playVoice(round.target.audioSrc)}
+            disabled={round.picked !== null}
+            onClick={() => voice.say(round.target.audioSrc)}
           >
             <Icon icon={SoundIcon} size={16} />
             {speaking ? "Listen…" : "Say it again"}
           </Button>
         ) : (
-          <p className="lt-heading m-0 text-center">{round.target.name}</p>
+          <p className="lt-heading m-0 text-center text-balance">
+            {round.target.name}
+          </p>
         )}
       </div>
       <div
         key={round.n}
         role="group"
         aria-label="Signs"
-        className="grid grid-cols-2 gap-3"
+        data-tiles={round.tiles.length}
+        className="sign-fit"
+        style={{ "--sign-room": "19rem" } as React.CSSProperties}
       >
         {round.tiles.map((t, i) => (
           <AnswerButton
@@ -370,14 +502,14 @@ export function SignSprint({
             disabled={round.picked !== null}
             onClick={() => tap(i)}
             className={cn(
-              "dr-pop aspect-square p-3",
+              "dr-pop aspect-square justify-center p-2",
               stateOf(i) === "wrong" && "dr-shake",
             )}
           >
             <SignImage
               sign={t}
               label={t.name}
-              className="aspect-square w-full max-w-28 rounded-soft"
+              className="aspect-square w-full rounded-soft"
             />
           </AnswerButton>
         ))}
