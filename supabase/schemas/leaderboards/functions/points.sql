@@ -121,8 +121,19 @@ as $$
 declare
   v_week date := private.points_week(p_now);
   v_row record;
+  v_practice record;
 begin
   if p_user is null then return; end if;
+
+  -- Practice (owner, 2026-12-13): whole minutes on the sign trainers and the
+  -- theory drill, all time and since Monday, from the learner's days (the
+  -- own track; time is already capped a gap, an event and a day).
+  select coalesce(sum(d.sign_seconds + d.drill_seconds), 0)::bigint / 60 as total,
+         coalesce(sum(d.sign_seconds + d.drill_seconds) filter (where d.day >= v_week), 0)::bigint / 60 as week
+    into v_practice
+    from public.learner_daily_activity as d
+    join public.learner_tracks as t on t.id = d.track_id and t.school_id is null
+   where d.user_id = p_user;
 
   for v_row in
     select 'board' as kind, t.challenge_id as item, private.score_points('board', max(t.best_score)) as points
@@ -159,26 +170,31 @@ begin
     into v_row
     from items;
 
-  if v_row.board + v_row.theory > 0
+  if v_row.board + v_row.theory + v_practice.total > 0
      or exists (select 1 from public.learner_points where user_id = p_user) then
-    insert into public.learner_points as p (user_id, board_points, theory_points, changed_at)
-    values (p_user, v_row.board, v_row.theory, p_now)
+    insert into public.learner_points as p (user_id, board_points, theory_points, practice_points, changed_at)
+    values (p_user, v_row.board, v_row.theory, v_practice.total, p_now)
     on conflict (user_id) do update
       set board_points = excluded.board_points,
           theory_points = excluded.theory_points,
+          practice_points = excluded.practice_points,
           changed_at = excluded.changed_at
-    where (p.board_points, p.theory_points) is distinct from (excluded.board_points, excluded.theory_points);
+    where (p.board_points, p.theory_points, p.practice_points)
+          is distinct from (excluded.board_points, excluded.theory_points, excluded.practice_points);
   end if;
 
-  if v_row.board_gain + v_row.theory_gain > 0
+  if v_row.board_gain + v_row.theory_gain + v_practice.week > 0
      or exists (select 1 from public.learner_points_week where user_id = p_user and week_start = v_week) then
-    insert into public.learner_points_week as w (user_id, week_start, board_gain, theory_gain, changed_at)
-    values (p_user, v_week, v_row.board_gain, v_row.theory_gain, p_now)
+    insert into public.learner_points_week as w (user_id, week_start, board_gain, theory_gain, practice_gain,
+                                                 changed_at)
+    values (p_user, v_week, v_row.board_gain, v_row.theory_gain, v_practice.week, p_now)
     on conflict (user_id, week_start) do update
       set board_gain = excluded.board_gain,
           theory_gain = excluded.theory_gain,
+          practice_gain = excluded.practice_gain,
           changed_at = excluded.changed_at
-    where (w.board_gain, w.theory_gain) is distinct from (excluded.board_gain, excluded.theory_gain);
+    where (w.board_gain, w.theory_gain, w.practice_gain)
+          is distinct from (excluded.board_gain, excluded.theory_gain, excluded.practice_gain);
   end if;
 end;
 $$;

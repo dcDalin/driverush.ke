@@ -47,7 +47,12 @@ as $$
     'skills_total', coalesce(os.skills_total, (select count(*) from public.catalog_skills where retired_at is null)),
     'road_tests_passed', coalesce(os.road_tests_passed, 0),
     'road_tests_total', coalesce(os.road_tests_total, (select count(*) from public.catalog_levels
-                                                        where kind = 'road_test' and retired_at is null))
+                                                        where kind = 'road_test' and retired_at is null)),
+    -- Practice on the trainers, from the own track (owner, 2026-12-13).
+    'signs_graded', coalesce(os.signs_graded, 0),
+    'sign_seconds', coalesce(os.sign_seconds, 0),
+    'drill_answered', coalesce(os.drill_answered, 0),
+    'drill_seconds', coalesce(os.drill_seconds, 0)
   )
   from (select 1) as one
   left join public.learner_track_summary as s on s.track_id = p_track_id

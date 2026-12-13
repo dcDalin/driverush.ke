@@ -939,6 +939,8 @@ export type Database = {
           attempts: number;
           board_seconds: number;
           day: string;
+          drill_answered: number;
+          drill_seconds: number;
           first_at: string | null;
           last_at: string | null;
           levels_done: number;
@@ -955,6 +957,8 @@ export type Database = {
           attempts?: number;
           board_seconds?: number;
           day: string;
+          drill_answered?: number;
+          drill_seconds?: number;
           first_at?: string | null;
           last_at?: string | null;
           levels_done?: number;
@@ -970,6 +974,8 @@ export type Database = {
           attempts?: number;
           board_seconds?: number;
           day?: string;
+          drill_answered?: number;
+          drill_seconds?: number;
           first_at?: string | null;
           last_at?: string | null;
           levels_done?: number;
@@ -1366,6 +1372,7 @@ export type Database = {
         Row: {
           board_points: number;
           changed_at: string;
+          practice_points: number;
           theory_points: number;
           total_points: number | null;
           user_id: string;
@@ -1374,6 +1381,7 @@ export type Database = {
         Insert: {
           board_points?: number;
           changed_at?: string;
+          practice_points?: number;
           theory_points?: number;
           total_points?: never;
           user_id: string;
@@ -1381,6 +1389,7 @@ export type Database = {
         Update: {
           board_points?: number;
           changed_at?: string;
+          practice_points?: number;
           theory_points?: number;
           total_points?: never;
           user_id?: string;
@@ -1391,6 +1400,7 @@ export type Database = {
         Row: {
           board_gain: number;
           changed_at: string;
+          practice_gain: number;
           theory_gain: number;
           total_gain: number | null;
           user_id: string;
@@ -1400,6 +1410,7 @@ export type Database = {
         Insert: {
           board_gain?: number;
           changed_at?: string;
+          practice_gain?: number;
           theory_gain?: number;
           total_gain?: never;
           user_id: string;
@@ -1408,6 +1419,7 @@ export type Database = {
         Update: {
           board_gain?: number;
           changed_at?: string;
+          practice_gain?: number;
           theory_gain?: number;
           total_gain?: never;
           user_id?: string;
@@ -1761,6 +1773,8 @@ export type Database = {
           blob_streak_last_day: string | null;
           board_seconds: number;
           broadcast_at: string | null;
+          drill_answered: number | null;
+          drill_seconds: number;
           first_active_at: string | null;
           last_active_at: string | null;
           last_mock_at: string | null;
@@ -1782,6 +1796,7 @@ export type Database = {
           road_tests_total: number | null;
           school_id: string | null;
           sign_seconds: number;
+          signs_graded: number | null;
           signs_mastered: number | null;
           skills_strong: number | null;
           skills_total: number | null;
@@ -1812,6 +1827,8 @@ export type Database = {
           blob_streak_last_day?: string | null;
           board_seconds?: number;
           broadcast_at?: string | null;
+          drill_answered?: number | null;
+          drill_seconds?: number;
           first_active_at?: string | null;
           last_active_at?: string | null;
           last_mock_at?: string | null;
@@ -1833,6 +1850,7 @@ export type Database = {
           road_tests_total?: number | null;
           school_id?: string | null;
           sign_seconds?: number;
+          signs_graded?: number | null;
           signs_mastered?: number | null;
           skills_strong?: number | null;
           skills_total?: number | null;
@@ -1862,6 +1880,8 @@ export type Database = {
           blob_streak_last_day?: string | null;
           board_seconds?: number;
           broadcast_at?: string | null;
+          drill_answered?: number | null;
+          drill_seconds?: number;
           first_active_at?: string | null;
           last_active_at?: string | null;
           last_mock_at?: string | null;
@@ -1883,6 +1903,7 @@ export type Database = {
           road_tests_total?: number | null;
           school_id?: string | null;
           sign_seconds?: number;
+          signs_graded?: number | null;
           signs_mastered?: number | null;
           skills_strong?: number | null;
           skills_total?: number | null;
@@ -2269,6 +2290,31 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      nudge_outcomes: {
+        Row: {
+          day: string;
+          kind: string;
+          refreshed_at: string;
+          returned: number;
+          sent: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: string;
+          kind: string;
+          refreshed_at?: string;
+          returned: number;
+          sent: number;
+        };
+        Update: {
+          day?: string;
+          kind?: string;
+          refreshed_at?: string;
+          returned?: number;
+          sent?: number;
+        };
+        Relationships: [];
       };
       outbound_emails: {
         Row: {
@@ -4511,13 +4557,16 @@ export type Database = {
         Args: { p_username: string };
         Returns: {
           avatar_url: string;
+          drill_answered: number;
           full_name: string;
           is_me: boolean;
           is_private: boolean;
           member_since: string;
           points: number;
+          practice_minutes: number;
           rank: number;
           school_name: string;
+          signs_graded: number;
           username: string;
           visible: boolean;
           week_points: number;
@@ -5201,7 +5250,8 @@ export type Database = {
         | "paywall_seen"
         | "progress_reset"
         | "block_answered"
-        | "offer_shown";
+        | "offer_shown"
+        | "drill_graded";
       ledger_account_type:
         "asset" | "liability" | "equity" | "revenue" | "expense";
       ledger_side: "debit" | "credit";
@@ -5428,6 +5478,7 @@ export const Constants = {
         "progress_reset",
         "block_answered",
         "offer_shown",
+        "drill_graded",
       ],
       ledger_account_type: [
         "asset",

@@ -165,7 +165,8 @@ create table public.learner_skill_progress (
 create index learner_skill_progress_skill_idx on public.learner_skill_progress (skill_id);
 
 -- One day (Nairobi) of practice on one track: for streaks, time spent and
--- the charts. Signs and theory are practised on the own track.
+-- the charts. Signs, theory and the theory drill are practised on the own
+-- track (owner, 2026-12-13: the drill's time and questions count too).
 create table public.learner_daily_activity (
   track_id uuid not null,
   user_id uuid not null,
@@ -173,10 +174,12 @@ create table public.learner_daily_activity (
   board_seconds integer not null default 0,
   sign_seconds integer not null default 0,
   theory_seconds integer not null default 0,
+  drill_seconds integer not null default 0,
   attempts integer not null default 0,
   passes integer not null default 0,
   levels_done integer not null default 0,
   signs_graded integer not null default 0,
+  drill_answered integer not null default 0,
   mocks integer not null default 0,
   first_at timestamptz,
   last_at timestamptz,
@@ -218,6 +221,12 @@ create table public.learner_track_summary (
   mock_best_total smallint,
   last_mock_at timestamptz,
   signs_mastered integer,
+  -- Practice on the trainers (own track only, as signs; owner, 2026-12-13):
+  -- signs graded on either sign trainer, theory drill questions graded and
+  -- the drill's time. Sign time is `sign_seconds`.
+  signs_graded integer,
+  drill_answered integer,
+  drill_seconds integer not null default 0,
   -- Theory (own track only, as signs): lessons finished, of how many, the
   -- weighted mean of the best scores in finished lessons, and skills strong
   -- (box 2 or more) of how many.

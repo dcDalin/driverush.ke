@@ -285,6 +285,8 @@ $$;
 -- caller may see in full (private.can_see_learner). A private profile seen
 -- by anyone else is only its masked username and `is_private`.
 -- Points and ranks are the everyone board's (board and theory together).
+-- Practice (owner, 2026-12-13): minutes on the sign trainers and the theory
+-- drill, signs graded and drill questions answered (the own track).
 --
 -- Access:  authenticated
 -- Guard:   signed in (a private profile private.can_see_learner)
@@ -293,7 +295,8 @@ create or replace function private.profile_by_username(p_username text)
 returns table (username text, is_private boolean, visible boolean, is_me boolean,
                full_name text, avatar_url text, member_since timestamptz,
                points integer, week_points integer, rank integer, week_rank integer,
-               school_name text)
+               school_name text, practice_minutes integer, signs_graded integer,
+               drill_answered integer)
 language plpgsql
 stable
 security definer
@@ -316,7 +319,8 @@ begin
   if not v_visible then
     return query select private.mask_username(v_p.username::text), true, false, false,
                         null::text, null::text, null::timestamptz, null::integer, null::integer,
-                        null::integer, null::integer, null::text;
+                        null::integer, null::integer, null::text, null::integer, null::integer,
+                        null::integer;
     return;
   end if;
   return query
@@ -327,7 +331,12 @@ begin
                       where w.user_id = v_p.id and w.week_start = private.points_week(now())), 0),
            (select st.rank from private.leaderboard_standing(v_p.id, 'all', 'all') as st),
            (select st.rank from private.leaderboard_standing(v_p.id, 'all', 'week') as st),
-           (select x.school_name from private.leaderboard_school(v_p.id) as x);
+           (select x.school_name from private.leaderboard_school(v_p.id) as x),
+           coalesce((select lp.practice_points from public.learner_points as lp where lp.user_id = v_p.id), 0),
+           coalesce(os.signs_graded, 0), coalesce(os.drill_answered, 0)
+      from (select 1) as one
+      left join public.learner_tracks as t on t.user_id = v_p.id and t.school_id is null
+      left join public.learner_track_summary as os on os.track_id = t.id;
 end;
 $$;
 
@@ -338,7 +347,8 @@ create or replace function public.profile_by_username(p_username text)
 returns table (username text, is_private boolean, visible boolean, is_me boolean,
                full_name text, avatar_url text, member_since timestamptz,
                points integer, week_points integer, rank integer, week_rank integer,
-               school_name text)
+               school_name text, practice_minutes integer, signs_graded integer,
+               drill_answered integer)
 language sql
 stable
 security invoker

@@ -1,8 +1,10 @@
 -- ===================================================
 -- FUNCTIONS: the leaderboards (owner, 2026-12-03)
 -- ===================================================
--- Three boards: everyone, one driving school's current students, and
--- theory; each this week (from Monday, Nairobi) or all time. A row is a
+-- Boards of points: the board course, theory and both; and practice
+-- (owner, 2026-12-13): minutes on the sign trainers and the theory drill,
+-- its own scale. Each for everyone or one driving school's current
+-- students, this week (from Monday, Nairobi) or all time. A row is a
 -- rank, the learner's username (owner, 2026-12-04; masked "m****" when
 -- their profile is private), their school and their points: never an id
 -- or an email. Listed: every onboarded learner with points above zero.
@@ -58,6 +60,9 @@ create or replace view private.leaderboard_scores as
       select 'all', 'all', null, p.user_id, p.total_points, p.changed_at
         from public.learner_points as p where p.total_points > 0
       union all
+      select 'practice', 'all', null, p.user_id, p.practice_points, p.changed_at
+        from public.learner_points as p where p.practice_points > 0
+      union all
       select 'board', 'week', w.week_start, w.user_id, w.board_gain, w.changed_at
         from public.learner_points_week as w where w.board_gain > 0
       union all
@@ -66,6 +71,9 @@ create or replace view private.leaderboard_scores as
       union all
       select 'all', 'week', w.week_start, w.user_id, w.total_gain, w.changed_at
         from public.learner_points_week as w where w.total_gain > 0
+      union all
+      select 'practice', 'week', w.week_start, w.user_id, w.practice_gain, w.changed_at
+        from public.learner_points_week as w where w.practice_gain > 0
     ) as s
    where exists (select 1 from public.profiles as pr
                   where pr.id = s.user_id and pr.onboarded_at is not null)
@@ -77,7 +85,7 @@ revoke all on private.leaderboard_scores from public, anon, authenticated;
 grant select on private.leaderboard_scores to service_role;
 
 comment on view private.leaderboard_scores is
-  'Everyone listed on every leaderboard (board, theory, both; all time or a week), read off the points indexes.';
+  'Everyone listed on every leaderboard (board, theory, both, practice minutes; all time or a week), read off the points indexes.';
 
 -- Whether a learner is on a school's board: one of its current students
 -- (an active link, its pass running or ended less than 30 days ago).
@@ -122,7 +130,7 @@ declare
   v_next_above integer;
   v_entrants integer;
 begin
-  if p_board is null or p_board not in ('board', 'theory', 'all')
+  if p_board is null or p_board not in ('board', 'theory', 'all', 'practice')
      or p_period is null or p_period not in ('week', 'all') then
     raise exception 'bad_board' using errcode = 'P0001';
   end if;
@@ -210,7 +218,7 @@ begin
   if auth.uid() is null then
     raise exception 'forbidden' using errcode = '42501';
   end if;
-  if p_board is null or p_board not in ('board', 'theory', 'all')
+  if p_board is null or p_board not in ('board', 'theory', 'all', 'practice')
      or p_period is null or p_period not in ('week', 'all') then
     raise exception 'bad_board' using errcode = 'P0001';
   end if;
@@ -296,7 +304,7 @@ begin
   if v_user is null then
     raise exception 'forbidden' using errcode = '42501';
   end if;
-  if p_board is null or p_board not in ('board', 'theory', 'all')
+  if p_board is null or p_board not in ('board', 'theory', 'all', 'practice')
      or p_period is null or p_period not in ('week', 'all') then
     raise exception 'bad_board' using errcode = 'P0001';
   end if;
@@ -312,11 +320,11 @@ begin
     -- Not listed: their own points all the same.
     if p_period = 'all' then
       select case p_board when 'board' then p.board_points when 'theory' then p.theory_points
-                          else p.total_points end
+                          when 'practice' then p.practice_points else p.total_points end
         into v_points from public.learner_points as p where p.user_id = v_user;
     else
       select case p_board when 'board' then w.board_gain when 'theory' then w.theory_gain
-                          else w.total_gain end
+                          when 'practice' then w.practice_gain else w.total_gain end
         into v_points from public.learner_points_week as w
        where w.user_id = v_user and w.week_start = private.points_week(now());
     end if;

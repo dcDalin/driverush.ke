@@ -322,7 +322,7 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.nairobi_day(timestamp with time zone)', 'service_role', 'none', '', 'progress functions'),
   ('private.live_streak(integer, date, timestamp with time zone)', 'service_role', 'none', '', 'progress reads'),
   ('private.resolve_levels(text)', 'service_role', 'none', '', 'called by apply_learner_event, merge_progress_blob, ingest'),
-  ('private.add_activity(uuid, uuid, timestamp with time zone, integer, integer, integer, integer, integer, integer, integer, integer)', 'service_role', 'none', '', 'called by apply_learner_event'),
+  ('private.add_activity(uuid, uuid, timestamp with time zone, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer)', 'service_role', 'none', '', 'called by apply_learner_event'),
   ('private.track_theory_state(uuid)', 'service_role', 'none', '', 'called by refresh_track_summary'),
   ('private.refresh_theory_progress(uuid, timestamp with time zone)', 'service_role', 'none', '', 'called by refresh_track_summary'),
   ('private.add_lesson_attempt(uuid, uuid, text, uuid, timestamp with time zone, boolean, smallint, smallint, integer, integer, integer)', 'service_role', 'none', '', 'called by apply_learner_event'),

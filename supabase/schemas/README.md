@@ -3,7 +3,7 @@
 The declarative source of truth for the database, copied from the
 thinkrush-monorepo pattern. Every `.sql` file here is listed, in load order, in
 `supabase/config.toml` `[db.migrations] schema_paths`; that list is all
-`supabase db diff` reads.
+the declarative diff (`supabase db schema declarative sync`) reads.
 
 ## The workflow
 
@@ -13,9 +13,17 @@ Supabase project (owner, 2026-12-08): it is never rebuilt
 edited. Every change is a new migration:
 
 1. Edit the files here (never the database by hand).
-2. `npm run db:diff -- <name>`: a new migration for tables and columns,
-   with any function bodies, grants, comments and CHECK changes it misses
-   copied in verbatim under a `-- ── supabase/schemas/<path>` header.
+2. `npm run db:diff -- <name>` (`scripts/db-diff.ts`): a new migration for
+   tables and columns. Since the Supabase CLI 3, `supabase db diff` no
+   longer reads this folder, so the script runs the declarative sync
+   without applying it, and takes out what it writes about data: the
+   pg_cron jobs and the pgmq queues (`private.setup_jobs()` makes them;
+   their removal would stop every job live). A change needing a new enum
+   value comes as several files, the value alone first. Read every file
+   (the sync writes function bodies, grants and comments too; copy in by
+   hand anything it misses, such as a CHECK change, under a
+   `-- ── supabase/schemas/<path>` header), and add any data a change needs
+   (a backfill) at the end.
 3. `npm run db:reset`, `npm run db:gen-types`, `npm run db:sync` (the seed).
 4. `npm run test:db` (pgTAP, then the Vitest database suite) and
    `npm run db:diff:check` (must report no changes).

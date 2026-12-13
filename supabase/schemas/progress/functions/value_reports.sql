@@ -247,7 +247,7 @@ begin
      order by l.user_id, l.starts_at desc
   ),
   practice as (
-    select e.user_id, sum(d.board_seconds + d.sign_seconds + d.theory_seconds) as seconds
+    select e.user_id, sum(d.board_seconds + d.sign_seconds + d.theory_seconds + d.drill_seconds) as seconds
       from enrolled as e
       join public.learner_daily_activity as d on d.track_id in (e.track_id, e.own_track_id)
      where d.day >= v_month and d.day < v_next

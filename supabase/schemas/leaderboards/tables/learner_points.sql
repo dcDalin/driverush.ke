@@ -38,12 +38,16 @@ create table public.learner_points (
   board_points integer not null default 0 check (board_points >= 0),
   theory_points integer not null default 0 check (theory_points >= 0),
   total_points integer generated always as (board_points + theory_points) stored,
+  -- Minutes practised on the sign trainers and the theory drill (owner,
+  -- 2026-12-13): the practice board, its own scale, never in the total.
+  practice_points integer not null default 0 check (practice_points >= 0),
   -- When the points last changed: on a tie, who got there first is shown first.
   changed_at timestamptz not null default now()
 );
 create index learner_points_board_idx on public.learner_points (board_points desc) where board_points > 0;
 create index learner_points_theory_idx on public.learner_points (theory_points desc) where theory_points > 0;
 create index learner_points_total_idx on public.learner_points (total_points desc) where total_points > 0;
+create index learner_points_practice_idx on public.learner_points (practice_points desc) where practice_points > 0;
 
 -- A learner's points gained in one week (Monday, Nairobi): what the weekly
 -- boards rank. A row per week a learner raised a best, kept as history.
@@ -53,12 +57,15 @@ create table public.learner_points_week (
   board_gain integer not null default 0 check (board_gain >= 0),
   theory_gain integer not null default 0 check (theory_gain >= 0),
   total_gain integer generated always as (board_gain + theory_gain) stored,
+  -- Minutes practised on signs and the drill that week.
+  practice_gain integer not null default 0 check (practice_gain >= 0),
   changed_at timestamptz not null default now(),
   primary key (user_id, week_start)
 );
 create index learner_points_week_board_idx on public.learner_points_week (week_start, board_gain desc);
 create index learner_points_week_theory_idx on public.learner_points_week (week_start, theory_gain desc);
 create index learner_points_week_total_idx on public.learner_points_week (week_start, total_gain desc);
+create index learner_points_week_practice_idx on public.learner_points_week (week_start, practice_gain desc);
 
 comment on table public.learner_point_items is
   'Points: one task or lesson for one learner, its best in points ever and before this week.';

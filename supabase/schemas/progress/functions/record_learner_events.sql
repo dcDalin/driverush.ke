@@ -154,8 +154,14 @@ begin
     return coalesce(p ->> 'trainer', '') in ('pelican', 'signs3d')
        and coalesce(p ->> 'result', '') in ('knew', 'missed')
        and private.json_num_in(p, 'box', 0, 5);
+  when 'drill_graded' then
+    -- A theory drill question graded (owner, 2026-12-13): {question,
+    -- result, box} (`app/lib/theory-drill-store.ts`).
+    return coalesce(p ->> 'question', '') ~ '^[a-z0-9][a-z0-9-]{0,59}$'
+       and coalesce(p ->> 'result', '') in ('knew', 'missed')
+       and private.json_num_in(p, 'box', 0, 5);
   when 'practice_time' then
-    if coalesce(p ->> 'surface', '') not in ('board', 'pelican', 'signs3d', 'theory')
+    if coalesce(p ->> 'surface', '') not in ('board', 'pelican', 'signs3d', 'theory', 'drill')
        or not private.json_num_in(p, 'seconds', 1, 1800) then
       return false;
     end if;
@@ -297,13 +303,13 @@ begin
     end if;
     if v_created is not null and v_at < v_created - interval '2 days' then v_at := v_created; end if;
 
-    -- Which track. Signs, theory, the paywall and offers, sign and theory practice and
+    -- Which track. Signs, theory, the drill, the paywall and offers, sign and theory practice and
     -- a guest's practice are the learner's own; board practice goes where
     -- the phone says, if the track is theirs and its pass ran when it
     -- happened. A board lesson is board practice: only the theory course's
     -- lessons and road tests are the learner's own.
     v_track := null;
-    if v_kind in ('sign_graded', 'paywall_seen', 'offer_shown', 'block_answered')
+    if v_kind in ('sign_graded', 'paywall_seen', 'offer_shown', 'block_answered', 'drill_graded')
        or (v_kind in ('level_started', 'level_completed')
            and exists (select 1 from public.catalog_levels
                         where id = v_event ->> 'level' and course_id = 'theory'
@@ -362,11 +368,11 @@ begin
     perform private.apply_learner_event(v_row);
   end loop;
 
-  -- Sign and theory events count on every track's summary (a school sees
-  -- signs, theory and their time too).
+  -- Sign, theory and drill events count on every track's summary (a school
+  -- sees signs, theory, the drill and their time too).
   if exists (select 1 from public.learner_events where id = any (v_new)
-              and (kind in ('sign_graded', 'block_answered')
-                   or (kind = 'practice_time' and payload ->> 'surface' = 'theory'))) then
+              and (kind in ('sign_graded', 'block_answered', 'drill_graded')
+                   or (kind = 'practice_time' and payload ->> 'surface' <> 'board'))) then
     select coalesce(array_agg(id), '{}') into v_tracks from public.learner_tracks where user_id = p_user_id;
   end if;
   foreach v_t in array v_tracks loop

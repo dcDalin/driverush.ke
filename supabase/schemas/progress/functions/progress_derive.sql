@@ -60,7 +60,8 @@ as $$
 $$;
 
 -- Adds to one track's day of practice (Nairobi), keeping the day under the
--- daily cap of counted seconds (board first, then signs, then theory).
+-- daily cap of counted seconds (board first, then signs, then theory, then
+-- the theory drill).
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -69,7 +70,8 @@ create or replace function private.add_activity(
   p_track uuid, p_user uuid, p_at timestamptz,
   p_board_seconds integer default 0, p_sign_seconds integer default 0,
   p_attempts integer default 0, p_passes integer default 0, p_levels integer default 0,
-  p_signs integer default 0, p_mocks integer default 0, p_theory_seconds integer default 0
+  p_signs integer default 0, p_mocks integer default 0, p_theory_seconds integer default 0,
+  p_drill_seconds integer default 0, p_drill integer default 0
 )
 returns void
 language plpgsql
@@ -82,28 +84,32 @@ declare
   v_board integer;
   v_sign integer;
   v_theory integer;
+  v_drill integer;
 begin
-  select coalesce(board_seconds + sign_seconds + theory_seconds, 0) into v_used
+  select coalesce(board_seconds + sign_seconds + theory_seconds + drill_seconds, 0) into v_used
     from public.learner_daily_activity
    where track_id = p_track and day = private.nairobi_day(p_at);
   v_used := coalesce(v_used, 0);
   v_board := least(p_board_seconds, greatest(0, v_cap - v_used));
   v_sign := least(p_sign_seconds, greatest(0, v_cap - v_used - v_board));
   v_theory := least(p_theory_seconds, greatest(0, v_cap - v_used - v_board - v_sign));
+  v_drill := least(p_drill_seconds, greatest(0, v_cap - v_used - v_board - v_sign - v_theory));
 
   insert into public.learner_daily_activity as d
-    (track_id, user_id, day, board_seconds, sign_seconds, theory_seconds, attempts, passes,
-     levels_done, signs_graded, mocks, first_at, last_at)
-  values (p_track, p_user, private.nairobi_day(p_at), v_board, v_sign, v_theory, p_attempts,
-          p_passes, p_levels, p_signs, p_mocks, p_at, p_at)
+    (track_id, user_id, day, board_seconds, sign_seconds, theory_seconds, drill_seconds, attempts,
+     passes, levels_done, signs_graded, drill_answered, mocks, first_at, last_at)
+  values (p_track, p_user, private.nairobi_day(p_at), v_board, v_sign, v_theory, v_drill, p_attempts,
+          p_passes, p_levels, p_signs, p_drill, p_mocks, p_at, p_at)
   on conflict (track_id, day) do update
     set board_seconds = d.board_seconds + v_board,
         sign_seconds = d.sign_seconds + v_sign,
         theory_seconds = d.theory_seconds + v_theory,
+        drill_seconds = d.drill_seconds + v_drill,
         attempts = d.attempts + p_attempts,
         passes = d.passes + p_passes,
         levels_done = d.levels_done + p_levels,
         signs_graded = d.signs_graded + p_signs,
+        drill_answered = d.drill_answered + p_drill,
         mocks = d.mocks + p_mocks,
         first_at = least(d.first_at, p_at),
         last_at = greatest(d.last_at, p_at);
@@ -448,10 +454,18 @@ begin
     elsif p ->> 'surface' = 'theory' then
       perform private.add_activity(e.track_id, e.user_id, e.occurred_at,
                                    p_theory_seconds => (p ->> 'seconds')::integer);
+    elsif p ->> 'surface' = 'drill' then
+      perform private.add_activity(e.track_id, e.user_id, e.occurred_at,
+                                   p_drill_seconds => (p ->> 'seconds')::integer);
     else
       perform private.add_activity(e.track_id, e.user_id, e.occurred_at,
                                    p_sign_seconds => (p ->> 'seconds')::integer);
     end if;
+
+  -- A theory drill question graded (owner, 2026-12-13): counted, nothing
+  -- more (the drill's boxes live in its saved store).
+  when 'drill_graded' then
+    perform private.add_activity(e.track_id, e.user_id, e.occurred_at, p_drill => 1);
 
   when 'progress_reset' then
     if p ->> 'store' = 'board' then
@@ -629,14 +643,15 @@ begin
   -- own track (a school sees its learners' signs too). The own track counts
   -- every track of the learner.
   with days as (
-    select d.day, sum(d.board_seconds + d.sign_seconds + d.theory_seconds)::integer as seconds,
+    select d.day, sum(d.board_seconds + d.sign_seconds + d.theory_seconds + d.drill_seconds)::integer as seconds,
            max(d.last_at) as last_at
       from public.learner_daily_activity as d
      where d.user_id = v_track.user_id
        and (d.track_id = p_track_id
             or (v_track.school_id is null)
             or (d.track_id = v_own and (d.sign_seconds > 0 or d.signs_graded > 0
-                                        or d.theory_seconds > 0)))
+                                        or d.theory_seconds > 0 or d.drill_seconds > 0
+                                        or d.drill_answered > 0)))
      group by d.day
   )
   select count(*)::integer as days, coalesce(sum(seconds), 0)::integer as seconds,
@@ -665,7 +680,10 @@ begin
 
   select coalesce(sum(attempts), 0)::integer as attempts, coalesce(sum(passes), 0)::integer as passes,
          coalesce(sum(board_seconds), 0)::integer as board, coalesce(sum(sign_seconds), 0)::integer as sign,
-         coalesce(sum(theory_seconds), 0)::integer as theory
+         coalesce(sum(theory_seconds), 0)::integer as theory,
+         coalesce(sum(drill_seconds), 0)::integer as drill,
+         coalesce(sum(signs_graded), 0)::integer as signs_graded,
+         coalesce(sum(drill_answered), 0)::integer as drill_answered
     into v_attempts
     from public.learner_daily_activity
    where track_id = p_track_id or (v_track.school_id is null and user_id = v_track.user_id);
@@ -705,6 +723,7 @@ begin
     stuck_level_id, stuck_since, attempts, passes, board_seconds, sign_seconds, total_seconds,
     practice_days, streak_days, streak_last_day, best_streak, first_active_at, last_active_at,
     mock_count, mock_passes, mock_best_clean, mock_best_total, last_mock_at, signs_mastered,
+    signs_graded, drill_answered, drill_seconds,
     theory_seconds, theory_done, theory_total, theory_score, skills_strong, skills_total,
     road_tests_passed, road_tests_total, ready_at, refreshed_at)
   values (
@@ -716,6 +735,10 @@ begin
     case when v_days.first_day is null then null else v_days.first_day::timestamptz end,
     v_days.last_at,
     v_mock.n, v_mock.passes, v_mock.best_clean, v_mock.best_total, v_mock.last_at, v_signs,
+    -- Trainer practice, like signs, on the own track only.
+    case when v_track.school_id is null then v_attempts.signs_graded end,
+    case when v_track.school_id is null then v_attempts.drill_answered end,
+    case when v_track.school_id is null then v_attempts.drill else 0 end,
     v_attempts.theory, v_theory.done, v_theory.total, v_theory.score, v_theory.skills_strong,
     v_theory.skills_total, v_theory.road_tests_passed, v_theory.road_tests_total,
     case when v_state.readiness >= v_lim.ready_readiness then p_now end,
@@ -747,6 +770,8 @@ begin
                             and (excluded.mock_best_clean is null or ts.blob_mock_best_clean > excluded.mock_best_clean)
                            then ts.blob_mock_best_total else excluded.mock_best_total end,
     last_mock_at = excluded.last_mock_at, signs_mastered = excluded.signs_mastered,
+    signs_graded = excluded.signs_graded, drill_answered = excluded.drill_answered,
+    drill_seconds = excluded.drill_seconds,
     theory_seconds = excluded.theory_seconds, theory_done = excluded.theory_done,
     theory_total = excluded.theory_total, theory_score = excluded.theory_score,
     skills_strong = excluded.skills_strong, skills_total = excluded.skills_total,
@@ -781,7 +806,7 @@ $$;
 revoke all on function private.nairobi_day(timestamptz) from public;
 revoke all on function private.live_streak(integer, date, timestamptz) from public;
 revoke all on function private.resolve_levels(text) from public;
-revoke all on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer, integer) from public;
+revoke all on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) from public;
 revoke all on function private.add_lesson_attempt(uuid, uuid, text, uuid, timestamptz, boolean, smallint, smallint, integer, integer, integer) from public;
 revoke all on function private.apply_learner_event(public.learner_events) from public;
 revoke all on function private.track_course_state(uuid, text) from public;
@@ -790,7 +815,7 @@ revoke all on function private.refresh_track_summary(uuid, timestamptz) from pub
 grant execute on function private.nairobi_day(timestamptz) to service_role;
 grant execute on function private.live_streak(integer, date, timestamptz) to service_role;
 grant execute on function private.resolve_levels(text) to service_role;
-grant execute on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer, integer) to service_role;
+grant execute on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) to service_role;
 grant execute on function private.add_lesson_attempt(uuid, uuid, text, uuid, timestamptz, boolean, smallint, smallint, integer, integer, integer) to service_role;
 grant execute on function private.apply_learner_event(public.learner_events) to service_role;
 grant execute on function private.track_course_state(uuid, text) to service_role;
@@ -800,7 +825,7 @@ grant execute on function private.refresh_track_summary(uuid, timestamptz) to se
 comment on function private.nairobi_day(timestamptz) is 'The Nairobi day a moment falls in.';
 comment on function private.live_streak(integer, date, timestamptz) is 'A streak as it stands today: its days if its last day is today or yesterday, else 0.';
 comment on function private.resolve_levels(text) is 'The catalog levels an id names now (itself, or what it was renamed or split into).';
-comment on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer, integer) is 'Adds to one track''s Nairobi day of practice, under the daily cap.';
+comment on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) is 'Adds to one track''s Nairobi day of practice, under the daily cap.';
 comment on function private.add_lesson_attempt(uuid, uuid, text, uuid, timestamptz, boolean, smallint, smallint, integer, integer, integer) is 'Adds one event of a theory lesson''s go to its attempt row (earliest start, first finish, counts).';
 comment on function private.apply_learner_event(public.learner_events) is 'Applies one event to the progress tables: raises bests, adds counts, keeps firsts.';
 comment on function private.track_course_state(uuid, text) is 'Levels done, total, readiness and next level of a track, as the app counts them.';

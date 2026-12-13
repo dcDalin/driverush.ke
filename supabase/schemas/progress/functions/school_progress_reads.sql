@@ -68,7 +68,12 @@ returns table (
   road_tests_total integer,
   school_enrolled_at timestamptz,
   school_enrolled_by_name text,
-  branch_choice public.branch_choice
+  branch_choice public.branch_choice,
+  -- Practice on the trainers, from the own track (owner, 2026-12-13).
+  signs_graded integer,
+  sign_seconds integer,
+  drill_answered integer,
+  drill_seconds integer
 )
 language sql
 stable
@@ -117,7 +122,9 @@ as $$
               then coalesce(nullif(btrim(ep.full_name), ''), eu.email::text) end,
          -- A self-joined learner's branch: picked or assigned (owner,
          -- 2026-12-05).
-         l.branch_choice
+         l.branch_choice,
+         coalesce(os.signs_graded, 0), coalesce(os.sign_seconds, 0),
+         coalesce(os.drill_answered, 0), coalesce(os.drill_seconds, 0)
     from public.school_student_links as l
     left join public.learner_tracks as t on t.user_id = l.user_id and t.school_id = l.school_id
     left join public.learner_tracks as own on own.user_id = l.user_id and own.school_id is null
@@ -253,12 +260,13 @@ as $$
      where l.course_id = 'board' and l.retired_at is null and l.kind <> 'mock'
   ),
   days as (
-    select d.day, sum(d.board_seconds + d.sign_seconds + d.theory_seconds)::integer as seconds
+    select d.day, sum(d.board_seconds + d.sign_seconds + d.theory_seconds + d.drill_seconds)::integer as seconds
       from public.learner_daily_activity as d
      where d.day >= private.nairobi_day(p_now) - 83
        and (d.track_id = p_track_id
             or (d.track_id = p_own_track_id and p_track_id <> p_own_track_id
-                and (d.sign_seconds > 0 or d.signs_graded > 0 or d.theory_seconds > 0)))
+                and (d.sign_seconds > 0 or d.signs_graded > 0 or d.theory_seconds > 0
+                     or d.drill_seconds > 0 or d.drill_answered > 0)))
      group by d.day
   )
   select jsonb_build_object(
@@ -520,7 +528,9 @@ begin
       'theory_done', v_row.theory_done, 'theory_total', v_row.theory_total,
       'theory_score', v_row.theory_score, 'skills_strong', v_row.skills_strong,
       'skills_total', v_row.skills_total, 'road_tests_passed', v_row.road_tests_passed,
-      'road_tests_total', v_row.road_tests_total)
+      'road_tests_total', v_row.road_tests_total,
+      'signs_graded', v_row.signs_graded, 'sign_seconds', v_row.sign_seconds,
+      'drill_answered', v_row.drill_answered, 'drill_seconds', v_row.drill_seconds)
   ) || case when v_row.track_id is null
             then jsonb_build_object('units', '[]'::jsonb, 'weakest', '[]'::jsonb, 'faults', '[]'::jsonb,
                                     'mocks', '[]'::jsonb, 'signs', '[]'::jsonb, 'days', '[]'::jsonb,
