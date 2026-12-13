@@ -18,6 +18,12 @@ export const skills: readonly TheorySkill[] = [
     chapter: "signs-and-signals",
   },
   {
+    id: "access-and-size-limits",
+    title:
+      "Red rings that keep some road users out or set a size limit, and who waits at a narrow place",
+    chapter: "signs-and-signals",
+  },
+  {
     id: "warning-signs",
     title: "What the warning signs warn of",
     chapter: "signs-and-signals",
@@ -25,6 +31,12 @@ export const skills: readonly TheorySkill[] = [
   {
     id: "act-early",
     title: "Act on a warning sign when you see it, before the danger",
+    chapter: "signs-and-signals",
+  },
+  {
+    id: "road-ahead-warnings",
+    title:
+      "Warnings about the road itself: bends, hills, a narrowing, the surface, a junction or lights ahead",
     chapter: "signs-and-signals",
   },
   {

@@ -21,7 +21,12 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     },
     {
       id: "give-way-card",
-      hash: "8436ebe97f41",
+      hash: "4da93e07fc54",
+      weight: 2,
+    },
+    {
+      id: "give-way-3d",
+      hash: "a445eae9eb6d",
       weight: 2,
     },
     {
@@ -75,6 +80,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     {
       id: "turns",
       hash: "df6616d4c178",
+      weight: 2,
+    },
+    {
+      id: "lights-ahead-3d",
+      hash: "af9de0fdf94e",
       weight: 2,
     },
     {
@@ -255,7 +265,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     },
     {
       id: "kept-clear",
-      hash: "e9cc85d3c62e",
+      hash: "5bcfd6b13eb1",
       weight: 2,
     },
     {
@@ -270,7 +280,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     },
     {
       id: "crossing",
-      hash: "5265d3959dd2",
+      hash: "28d8af2617b7",
       weight: 2,
     },
     {
@@ -347,6 +357,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 2,
     },
     {
+      id: "stop-3d",
+      hash: "0bf6f7bd8502",
+      weight: 2,
+    },
+    {
       id: "triangle-exception",
       hash: "661aa0ff6d7d",
       weight: 2,
@@ -389,6 +404,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 3,
     },
     {
+      id: "no-u-turn-3d",
+      hash: "1d0155f2631a",
+      weight: 2,
+    },
+    {
       id: "road-closed",
       hash: "3bf7392b480d",
       weight: 3,
@@ -409,6 +429,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 3,
     },
     {
+      id: "blue-circles",
+      hash: "f6db24a43177",
+      weight: 3,
+    },
+    {
       id: "blue-is-advice",
       hash: "6d6f52c98b03",
       weight: 2,
@@ -424,8 +449,90 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 3,
     },
     {
+      id: "sprint",
+      hash: "95ce82ae6555",
+      weight: 3,
+    },
+    {
       id: "read-1",
-      hash: "6c8c5ab60492",
+      hash: "70e858880834",
+      weight: 1,
+    },
+  ],
+  "who-may-pass": [
+    {
+      id: "hook",
+      hash: "bdb48f959e25",
+      weight: 3,
+    },
+    {
+      id: "picture-keeps-out",
+      hash: "3d1b07688124",
+      weight: 2,
+    },
+    {
+      id: "may-you-go",
+      hash: "1628ad9cc08e",
+      weight: 4,
+    },
+    {
+      id: "kept-out",
+      hash: "f7853c917066",
+      weight: 3,
+    },
+    {
+      id: "numbers-are-limits",
+      hash: "23460c8376f9",
+      weight: 2,
+    },
+    {
+      id: "height-3d",
+      hash: "6a8a7fd021d7",
+      weight: 2,
+    },
+    {
+      id: "height-load",
+      hash: "adde0f58ee67",
+      weight: 3,
+    },
+    {
+      id: "hear-width",
+      hash: "898917adca71",
+      weight: 3,
+    },
+    {
+      id: "watch-lorry",
+      hash: "267bf5434727",
+      weight: 3,
+    },
+    {
+      id: "narrow-place",
+      hash: "301ab602df00",
+      weight: 2,
+    },
+    {
+      id: "narrow-bridge",
+      hash: "6254fb149800",
+      weight: 3,
+    },
+    {
+      id: "more-rings",
+      hash: "5a2e8bdf6c8e",
+      weight: 3,
+    },
+    {
+      id: "end-all",
+      hash: "8af6850ee977",
+      weight: 2,
+    },
+    {
+      id: "sprint",
+      hash: "2fb756b8f546",
+      weight: 3,
+    },
+    {
+      id: "read-1",
+      hash: "c21e8c8a1306",
       weight: 1,
     },
   ],
@@ -492,7 +599,84 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     },
     {
       id: "read-1",
-      hash: "fdb2c7368610",
+      hash: "2358b74a9223",
+      weight: 1,
+    },
+  ],
+  "road-ahead": [
+    {
+      id: "hook",
+      hash: "81c842f123f5",
+      weight: 3,
+    },
+    {
+      id: "shape-of-road",
+      hash: "2f06681121f7",
+      weight: 2,
+    },
+    {
+      id: "bends-3d",
+      hash: "e5d3c5c823f6",
+      weight: 2,
+    },
+    {
+      id: "narrows-right",
+      hash: "6ae373c0d397",
+      weight: 3,
+    },
+    {
+      id: "road-shape",
+      hash: "481e2e7ea65a",
+      weight: 3,
+    },
+    {
+      id: "surface",
+      hash: "6d78a6337993",
+      weight: 2,
+    },
+    {
+      id: "hear-loose",
+      hash: "fd678cef1709",
+      weight: 3,
+    },
+    {
+      id: "watch-murram",
+      hash: "2a3c22b7a6be",
+      weight: 3,
+    },
+    {
+      id: "junction-ahead",
+      hash: "8c792f5f2622",
+      weight: 2,
+    },
+    {
+      id: "lights-ahead",
+      hash: "7f10341b8029",
+      weight: 3,
+    },
+    {
+      id: "hazard-ahead",
+      hash: "d98fddaddbe8",
+      weight: 3,
+    },
+    {
+      id: "junctions",
+      hash: "0fba536b30d8",
+      weight: 3,
+    },
+    {
+      id: "what-it-changes",
+      hash: "72f211d57ea1",
+      weight: 4,
+    },
+    {
+      id: "sprint",
+      hash: "7897734a7f4a",
+      weight: 3,
+    },
+    {
+      id: "read-1",
+      hash: "5bda79aab321",
       weight: 1,
     },
   ],
@@ -523,14 +707,24 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 3,
     },
     {
-      id: "no-through-right",
-      hash: "7820a1950324",
+      id: "look-alikes",
+      hash: "3a9cac330cd6",
+      weight: 2,
+    },
+    {
+      id: "crossing-here",
+      hash: "9cb270fe5b0d",
       weight: 3,
     },
     {
       id: "plates",
       hash: "384aa416a431",
       weight: 2,
+    },
+    {
+      id: "plate-kinds",
+      hash: "b92b97fe9b45",
+      weight: 3,
     },
     {
       id: "watch-plate",
@@ -553,11 +747,17 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 4,
     },
     {
+      id: "roadside",
+      hash: "a9e83008c3e6",
+      weight: 3,
+    },
+    {
       id: "read-1",
       hash: "128df3749616",
       weight: 1,
     },
   ],
+  "roundabout-ways": [],
   "finding-your-way": [
     {
       id: "hook",
@@ -580,6 +780,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 2,
     },
     {
+      id: "pointing",
+      hash: "5d99c0b57b65",
+      weight: 3,
+    },
+    {
       id: "watch-exit",
       hash: "6a141368bd19",
       weight: 3,
@@ -597,6 +802,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     {
       id: "hear-route",
       hash: "09c1cc23e69e",
+      weight: 3,
+    },
+    {
+      id: "route-plate",
+      hash: "68013a5ac794",
       weight: 3,
     },
     {
@@ -677,7 +887,6 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 1,
     },
   ],
-  "roundabout-ways": [],
   "arms-and-lights": [
     {
       id: "hook",
@@ -1229,7 +1438,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     },
     {
       id: "bodas-filter",
-      hash: "e6d0759aa741",
+      hash: "e5ec90482df6",
       weight: 2,
     },
     {
@@ -1393,7 +1602,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     },
     {
       id: "puddles",
-      hash: "b6ea98026d0a",
+      hash: "a33b07a29c96",
       weight: 2,
     },
     {
@@ -2167,7 +2376,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     },
     {
       id: "zebra-and-hill",
-      hash: "9b55cd0f1765",
+      hash: "2075ee97f174",
       weight: 2,
     },
     {
@@ -2200,6 +2409,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     {
       id: "two-halves",
       hash: "2401975ae8d0",
+      weight: 2,
+    },
+    {
+      id: "side-road-3d",
+      hash: "a501c46a17cc",
       weight: 2,
     },
     {
@@ -2434,6 +2648,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 2,
     },
     {
+      id: "descent-3d",
+      hash: "27fe84e7fe87",
+      weight: 2,
+    },
+    {
       id: "up-or-down",
       hash: "5c8f84822213",
       weight: 4,
@@ -2514,7 +2733,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     },
     {
       id: "nothing-moves",
-      hash: "b08a823240a1",
+      hash: "5e6261ffd528",
       weight: 2,
     },
     {
@@ -2587,6 +2806,11 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     {
       id: "limits",
       hash: "f83dee5891bb",
+      weight: 2,
+    },
+    {
+      id: "limit-3d",
+      hash: "c773e1d43c09",
       weight: 2,
     },
     {
@@ -2961,7 +3185,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     },
     {
       id: "position",
-      hash: "ea8b6d7c4e30",
+      hash: "7381efd93404",
       weight: 2,
     },
     {
@@ -3487,7 +3711,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     },
     {
       id: "clean-lights",
-      hash: "3bdec39be8ea",
+      hash: "21077d325a69",
       weight: 2,
     },
     {
@@ -4035,7 +4259,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     },
     {
       id: "warn-the-traffic",
-      hash: "6f25d51da4dd",
+      hash: "3f9df988984f",
       weight: 2,
     },
     {
@@ -4117,7 +4341,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     },
     {
       id: "stay-on-the-line",
-      hash: "b35a7be42414",
+      hash: "13a4fca43b46",
       weight: 2,
     },
     {
@@ -4613,7 +4837,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     },
     {
       id: "weight-and-papers",
-      hash: "49d5426bf972",
+      hash: "8bdd2021d8ae",
       weight: 2,
     },
     {

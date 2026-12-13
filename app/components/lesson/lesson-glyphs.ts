@@ -434,6 +434,8 @@ function plus(cx: number, cy: number, a: number, t: number): P[] {
 }
 const matatu = van(10, 20, 1);
 const matatuLow = van(10, 21.5, 0.85);
+/** The vehicle a red ring keeps out, small enough to sit inside it. */
+const kept = van(12, 15.5, 0.5);
 
 export const LESSON_GLYPHS = {
   // 1 Reading the road
@@ -520,6 +522,16 @@ export const LESSON_GLYPHS = {
         box(17, 12, 1.75, 8, 0.6, { angle: -45 }),
     ],
   },
+  // A red ring keeping a lorry out: the picture is who may not pass.
+  "who-may-pass": {
+    soft: kept.body,
+    main: [
+      circle(12, 12, 10) + circle(12, 12, 7, { hole: true }),
+      kept.stripe,
+      ...kept.wheels,
+      box(12, 12, 1.75, 15, 0.6, { angle: 45 }),
+    ],
+  },
   "warning-signs": {
     soft: poly(towards(TRI, 0.58), { r: 0.75 }),
     main:
@@ -527,6 +539,22 @@ export const LESSON_GLYPHS = {
       poly(towards(TRI, 0.58), { hole: true, r: 0.75 }) +
       box(12, 12.5, 2, 4.5, 1) +
       circle(12, 16.4, 1.1),
+  },
+  // A triangle drawing the road itself: a run of bends ahead.
+  "road-ahead": {
+    soft: poly(towards(TRI, 0.58), { r: 0.75 }),
+    main: [
+      poly(TRI, { r: 2 }) + poly(towards(TRI, 0.58), { hole: true, r: 0.75 }),
+      thick(
+        [
+          [10.25, 17.25],
+          [10.25, 14.5],
+          [13.75, 12.25],
+          [13.75, 9.25],
+        ],
+        1.9,
+      ),
+    ],
   },
   "information-signs": {
     soft:

@@ -74,6 +74,7 @@ export const BLOCK_COMPONENTS = {
   ListenPick: LAZY_PIECES.ListenPick,
   NameIt: LAZY_PIECES.NameIt,
   SignSprint: LAZY_PIECES.SignSprint,
+  TurnSign: LAZY_PIECES.TurnSign,
 } as const;
 
 // The Markdown's own look is `.lesson-prose` (`lesson-type.css`): spacing,

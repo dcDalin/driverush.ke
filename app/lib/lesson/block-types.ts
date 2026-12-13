@@ -254,6 +254,8 @@ export const BLOCK_TYPES = {
   NameIt: { kind: "kit", scored: false, weight: 3, required: ["signs"] },
   /** A lesson's closer: names against the clock, a streak, a best. */
   SignSprint: { kind: "kit", scored: false, weight: 3 },
+  /** The real sign in 3D (the 3D trainer's model), turned with a finger. */
+  TurnSign: { kind: "kit", scored: false, weight: 2, required: ["slug"] },
 } as const satisfies Record<string, BlockType>;
 
 export type BlockName = keyof typeof BLOCK_TYPES;

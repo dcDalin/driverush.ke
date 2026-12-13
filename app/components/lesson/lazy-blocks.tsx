@@ -76,6 +76,8 @@ const LOADERS = {
   ListenPick: () => import("./kit/listen-pick").then((m) => m.ListenPick),
   NameIt: () => import("./kit/name-it").then((m) => m.NameIt),
   SignSprint: () => import("./kit/sign-sprint").then((m) => m.SignSprint),
+  // The 3D trainer's sign models: brings three, drei and the sign viewer.
+  TurnSign: () => import("./kit/turn-sign").then((m) => m.TurnSign),
 } satisfies Record<string, () => Promise<Piece>>;
 
 export type LazyTag = keyof typeof LOADERS;

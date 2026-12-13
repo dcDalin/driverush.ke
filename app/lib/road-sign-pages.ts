@@ -46,6 +46,9 @@ export const SIGN_PAGES: SignPage[] = REGIONS.map((region, i) => ({
 const BY_SLUG = new Map(SIGN_PAGES.map((sign) => [sign.slug, sign]));
 const BY_CODE = new Map(SIGN_PAGES.map((sign) => [sign.code, sign]));
 const CODES_IN_3D = new Set(signs3d.signs.map((sign) => sign.code));
+const MODEL_BY_CODE = new Map(
+  signs3d.signs.map((sign) => [sign.code, sign.modelSrc]),
+);
 
 export function signPageBySlug(slug: string | undefined): SignPage | undefined {
   return slug ? BY_SLUG.get(slug) : undefined;
@@ -147,6 +150,11 @@ export function signPagePath(sign: { slug: string }): string {
 
 export function hasSign3D(sign: { code?: string }): boolean {
   return !!sign.code && CODES_IN_3D.has(sign.code);
+}
+
+/** The sign's 3D model (the 3D trainer's GLB), when it has one. */
+export function sign3DModelSrc(sign: { code?: string }): string | undefined {
+  return sign.code ? MODEL_BY_CODE.get(sign.code) : undefined;
 }
 
 /** The next few signs in the same class, in chart order, wrapping at the end. */

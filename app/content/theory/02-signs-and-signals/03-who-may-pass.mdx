@@ -1,0 +1,98 @@
+---
+objective: Read the red rings that keep some road users out or set a size limit, and know at once whether your vehicle may go on.
+idea: A picture in a red ring keeps out only what it shows, and a number in one is a limit your vehicle and its load must fit.
+minutes: 5
+sources:
+  - handbook: 2
+    pages: "8"
+  - handbook: 21
+    pages: "72-74"
+  - law: Traffic Signs Rules
+    part: "Sch. Class A"
+  - law: Traffic Signs Rules
+    part: "r. 24"
+---
+
+<Choice id="hook" columns predict>
+  You are driving a saloon car. Which of these two signs keeps you out?
+  <Option because="This one shows a lorry. It keeps heavy goods vehicles out, and a saloon car may go on."><SignArt slug="no-entry-for-heavy-commercial-vehicles" label="A red ring with a lorry crossed out" /></Option>
+  <Option because="This one shows a car and a motorcycle. It keeps out every vehicle with an engine, yours included."><SignArt slug="no-entry-for-power-driven-vehicles" label="A red ring with a car and a motorcycle crossed out" /></Option>
+</Choice>
+
+<Teach id="picture-keeps-out" title="A picture keeps that one out">
+  <SignArt slug="entry-forbidden-to-all-motor-cycles" label="Red ring, a motorcycle crossed out" size="stimulus" />
+  A <Term id="red-ring">**red ring**</Term> with a picture in it keeps out what the picture shows, and only that. A motorcycle means no motorcycles, boda bodas too. A lorry means no heavy goods vehicles. A man walking means no people on foot. Everyone the picture leaves out may go on, so read the picture before you stop or turn away.
+  <Key><SignArt slug="no-entry-to-all-hand-carts" label="A hand cart crossed out" size="sm" /> The picture is who is kept out. Everyone else may go on.</Key>
+</Teach>
+
+<Swipe id="may-you-go" skills="access-and-size-limits regulatory-signs" hint="Look for a car in the picture." left="Go on" right="Not you" why="A red-ringed sign with a vehicle or a road user in it forbids entry to that kind only (Traffic Signs Rules, Sch., P4 to P13).">
+  You drive a saloon car. May you go on past each sign?
+  <Item side="left" because="A motorcycle crossed out: motorcycles may not go on. A car may."><SignArt slug="entry-forbidden-to-all-motor-cycles" label="A motorcycle crossed out" size="lg" /></Item>
+  <Item side="right" because="A car and a motorcycle: no vehicle with an engine. That is you."><SignArt slug="no-entry-for-power-driven-vehicles" label="A car and a motorcycle crossed out" size="lg" /></Item>
+  <Item side="left" because="A lorry: heavy goods vehicles are kept out, not cars."><SignArt slug="no-entry-for-heavy-commercial-vehicles" label="A lorry crossed out" size="lg" /></Item>
+  <Item side="left" because="A hand cart: mikokoteni are kept out. A car may go on."><SignArt slug="no-entry-to-all-hand-carts" label="A hand cart crossed out" size="lg" /></Item>
+  <Item side="right" because="A car is in the picture, with a motorcycle and carts. Every one of them is kept out, you too."><SignArt slug="no-entry-for-power-driven-or-animal-vehicles" label="A car, a motorcycle and carts crossed out" size="lg" /></Item>
+</Swipe>
+
+<NameIt id="kept-out" signs="entry-forbidden-to-all-bicycles,no-entry-for-pedestrians,no-entry-for-animal-drawn-vehicles,no-entry-for-farm-vehicles,entry-forbidden-to-all-motor-cycles,no-entry-for-heavy-commercial-vehicles">
+  Who does each ring keep out? Name it in your head before the card turns.
+</NameIt>
+
+<Teach id="numbers-are-limits" title="A number in a red ring is a limit">
+  <SignArt slug="no-entry-for-vehicles-exceeding-height-shown" label="Red ring, 3.5 m between two points" size="stimulus" />
+  A number in a red ring is the most your vehicle may be. Points above and below it: height, often at a low bridge. Points at the sides: width. A T: weight in tonnes, and a T over an axle, the weight on any one axle. A lorry over an arrow: length. Count your load and any roof rack. Over the limit, you may not pass: find another road before you reach it.
+  <Key>Points up and down: height. Points at the sides: width. T: tonnes.</Key>
+</Teach>
+
+<TurnSign id="height-3d" slug="no-entry-for-vehicles-exceeding-height-shown">
+  A height limit as it stands before a low bridge. Turn it round.
+</TurnSign>
+
+<Choice id="height-load" hint="Measure the vehicle with its load, not as it left the factory." skills="access-and-size-limits regulatory-signs" why="A red-ringed sign with a measurement forbids any vehicle over that height, width, weight or length, load included (Traffic Signs Rules, Sch., P14 to P18).">
+  <SignArt slug="no-entry-for-vehicles-exceeding-height-shown" label="A 3.5 m height limit" size="stimulus" />
+  Your pickup is 2 m tall, but today it carries mattresses stacked to 3.8 m. This sign stands before a bridge. What do you do?
+  <Option correct>Turn off before the bridge and find another road</Option>
+  <Option because="The limit counts the load. At 3.8 m you are over the 3.5 on the sign, whatever the pickup measures empty.">Go on: the pickup itself is well under 3.5 m</Option>
+  <Option because="Going slowly does not make you lower. The load still hits the bridge.">Go under slowly, in the middle of the road</Option>
+</Choice>
+
+<ListenPick id="hear-width" sign="no-entry-for-vehicles-exceeding-width-shown" from="no-entry-for-vehicles-exceeding-height-shown,no-entry-for-vehicles-exceeding-length-shown,no-entry-for-vehicles-exceeding-weight-shown-on-one-axle" skills="access-and-size-limits" why="Points at the sides of the number show a width limit; points above and below, a height limit; a lorry over a measured arrow, a length limit; a T over an axle, the weight on one axle (Traffic Signs Rules, Sch., P14, P15, P17 and P18).">
+  Which limit did you hear? Tap its sign.
+</ListenPick>
+
+<WorkedExample id="watch-lorry" title="A loaded lorry's way into town">
+  Driving a loaded lorry towards a town centre.
+  <Step>At the first turn into town, a red ring with a lorry crossed out. That is me: heavy goods vehicles stay out of this road.</Step>
+  <Step>I take the way round. Before a bridge there, a red ring with 5 T. My lorry and its load weigh more than five tonnes, so not this way either.</Step>
+  <Step>The third road has no ring at all, so I take it.</Step>
+  <Step>A saloon car behind me went straight on at the first sign. The picture was a lorry, not a car, so it was right to.</Step>
+</WorkedExample>
+
+<Teach id="narrow-place" title="At a narrow place: who waits">
+  <SignArt slug="priority-for-on-coming-traffic" label="Red ring, a red arrow up and a black arrow down" size="stimulus" />
+  Some bridges and road works are too narrow for two vehicles to pass. Two arrows say who goes first, and the one pointing up is you. In a red ring, it is an order against you: traffic coming towards you goes first, so you wait. On a blue square you have the way, but you still go only when the far end is clear.
+  <Key><SignArt slug="priority-over-oncoming-traffic" label="Blue square, two arrows" size="sm" /> Red ring: you wait. Blue square: you go first.</Key>
+</Teach>
+
+<Choice id="narrow-bridge" skills="access-and-size-limits regulatory-signs" why="A red-ringed sign with two arrows gives priority to oncoming traffic: you give way to vehicles coming the other way (Traffic Signs Rules, Sch., P28). The blue information sign with the same arrows gives you priority instead (Sch., 1.42).">
+  <SignArt slug="priority-for-on-coming-traffic" label="A red ring with two arrows" size="stimulus" />
+  You reach a one-lane bridge with this sign. A matatu is just coming onto the far end. What do you do?
+  <Option correct>Wait before the bridge until the matatu is off it</Option>
+  <Option because="A red ring is an order, and this one gives the far side the way. Flashing your lights does not change it.">Flash your lights and go: you are nearer the bridge</Option>
+  <Option because="Two vehicles cannot pass on it. That is why the sign is there.">Go on, keeping well to the left</Option>
+</Choice>
+
+<NameIt id="more-rings" signs="overtaking-of-goods-vehicles-prohibited,no-entry-vehicles-must-keep-minimum-distance-shown,no-stopping-zone,stop-children-school,end-of-all-prohibitions">
+  Five more red rings. Name each before it turns, then hear what it orders.
+</NameIt>
+
+<TrueFalse id="end-all" skills="access-and-size-limits regulatory-signs" answer="true" because="It is true. The stripes end the bans signed before it on this road; the general speed limits still apply, and a sign after it is a new order." why="A plain disc with black stripes across it marks the end of all the prohibitions signed before it (Traffic Signs Rules, Sch., P29). Stripes end an order; they do not end the rules of the road (handbook, p. 73).">
+  <SignArt slug="end-of-all-prohibitions" label="A plain disc with black stripes across it" size="stimulus" />
+  This sign ends the bans signed before it, but not the general speed limits.
+</TrueFalse>
+
+<SignSprint id="sprint" category="prohibitory" seconds={45}>
+  The chart's red rings, against the clock. Hear a name, tap its sign.
+</SignSprint>
+
+At the start, the ring with a lorry let your saloon car on, and the ring with a car and a motorcycle kept you out. A picture keeps out only what it shows; a number is a limit you and your load must fit. Next: the triangles, and what to do the moment you see one.

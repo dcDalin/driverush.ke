@@ -45,6 +45,10 @@ sources:
   <Option because="Blue is an order, not a choice. You pass on the left whether or not anything is coming.">Pass on the left only if traffic is coming</Option>
 </Choice>
 
+<TurnSign id="no-u-turn-3d" slug="no-u-turn">
+  A red ring as it stands at the roadside. Turn it round: the order is on the face, for the traffic coming towards it.
+</TurnSign>
+
 <Choice id="road-closed" skills="regulatory-signs mandatory-vs-prohibitory" why="A plain red-ringed circle means the road is closed to all vehicles (Traffic Signs Rules, Sch., P2).">
   <SignArt slug="road-closed" label="A plain red ring" size="stimulus" />
   A white circle with a red ring and nothing inside it. What does it mean?
@@ -75,6 +79,10 @@ sources:
   <Option because="A blue circle is an order, not advice. This one keeps every vehicle off the path.">Yes: a blue sign is only a suggestion</Option>
 </Choice>
 
+<NameIt id="blue-circles" signs="direction-to-be-followed,vehicles-travel-straight-or-right,compulsory-cycle-track,compulsory-track-for-cattle,compulsory-minimum-speed,end-of-compulsory-minimum-speed">
+  Blue circles: what must you do? Name each one in your head before it turns.
+</NameIt>
+
 <TrueFalse id="blue-is-advice" skills="mandatory-vs-prohibitory regulatory-signs" answer="false" because="A blue circle is an order to do something. It binds you as much as a red ring does." why="Both red-ringed and blue circular signs are Class A regulatory signs, and failing to comply with one is an offence (Traffic Signs Rules, r. 24).">
   A blue circle is only advice. The red ones are the real orders.
 </TrueFalse>
@@ -92,4 +100,8 @@ sources:
   <Option because="The stripes cancel the 40, not every rule of the road. The general limits still apply.">No speed limit at all from here</Option>
 </Choice>
 
-At the start, the red ring with 50 set the fastest you may go, and the blue circle with 30 the slowest. Red forbids, blue commands, and both are the law. Next: the triangles, and what to do the moment you see one.
+<SignSprint id="sprint" category="mandatory" signs="no-entry,road-closed,no-left-turn,no-right-turn,no-u-turn,speed-limit,end-of-speed-limit,overtaking-of-four-wheeled-vehicles-prohibited,parking-prohibited" seconds={45}>
+  Red rings and blue circles, against the clock. Hear a name, tap its sign.
+</SignSprint>
+
+At the start, the red ring with 50 set the fastest you may go, and the blue circle with 30 the slowest. Red forbids, blue commands, and both are the law. Next: the red rings that keep some road users out, and the limits they set.

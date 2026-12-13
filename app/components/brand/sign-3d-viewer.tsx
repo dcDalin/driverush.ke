@@ -86,6 +86,8 @@ export type Sign3DViewerProps = {
   zoom?: number;
   autoRotate?: boolean;
   interactive?: boolean;
+  /** Off, the wheel scrolls the page instead of zooming (a lesson). */
+  zoomable?: boolean;
   /** Caption shown under the loader while the scene boots. */
   loaderLabel?: string;
   /** Light loader caption, for the dark fullscreen overlay. */
@@ -103,6 +105,7 @@ export function Sign3DViewer({
   zoom,
   autoRotate = false,
   interactive = true,
+  zoomable = true,
   loaderLabel = "Loading the sign",
   onDark = false,
   backdrop = true,
@@ -169,6 +172,7 @@ export function Sign3DViewer({
               zoom={zoom}
               autoRotate={autoRotate && !reducedMotion}
               interactive={interactive}
+              zoomable={zoomable}
               backdrop={backdrop}
             />
           </React.Suspense>

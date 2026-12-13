@@ -6,7 +6,7 @@
  * photographing it. Open wherever the tools are (not in production).
  *
  *   ?only=<Tag>   just that block (Swipe, Sort, Order, FillBlank, TrueFalse, TypeIn, Match, FocusQuiz,
- *                 Estimate, LaneRoutes, KeepLeft, CabinTour, CabinFind, ListenPick, NameIt,
+ *                 Estimate, LaneRoutes, KeepLeft, CabinTour, CabinFind, ListenPick, NameIt, TurnSign,
  *                 SignSprint), or one sample by its id (cabin-drill, cabin-dashboard)
  *   &answered=1   the block shown answered (as the authoring preview does)
  *   &sound=1      the lesson's sound on (the talking sign blocks speak)
@@ -62,6 +62,7 @@ const {
   SignArt,
   ListenPick,
   NameIt,
+  TurnSign,
   SignSprint,
 } = LESSON_COMPONENTS;
 
@@ -307,6 +308,16 @@ const SAMPLES: Sample[] = [
       <NameIt id="name-it" signs="in,out,no-exit,one-way-traffic">
         Name each sign in your head before it turns.
       </NameIt>
+    ),
+  },
+  {
+    tag: "TurnSign",
+    id: "turn-sign",
+    body: (
+      <TurnSign id="turn-sign" slug="stop">
+        Turn the STOP sign round. Even from behind, its eight sides say what it
+        is.
+      </TurnSign>
     ),
   },
   {

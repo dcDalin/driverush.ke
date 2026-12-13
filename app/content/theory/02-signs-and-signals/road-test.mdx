@@ -179,3 +179,23 @@ sources:
   <Option because="Children ready to cross is a different signal: the sign held out on a slant. Upright and facing you, it means stop now.">Be ready to stop: children are about to cross</Option>
   <Option because="The sign faces the road, at the drivers. It is for you.">It is for the children, not for drivers</Option>
 </Choice>
+
+<ListenPick id="rt-hear-motorcycles" sign="entry-forbidden-to-all-motor-cycles" from="entry-forbidden-to-all-bicycles,no-entry-for-pedestrians,no-entry-for-heavy-commercial-vehicles" skills="access-and-size-limits regulatory-signs" why="A red-ringed sign with a vehicle or a road user in it forbids entry to that kind only: here motorcycles, boda bodas included (Traffic Signs Rules, Sch., P4).">
+  Which sign did you hear? Tap it.
+</ListenPick>
+
+<Choice id="rt-axle" skills="access-and-size-limits" why="A T over an axle limits the weight on any one axle, so a vehicle within its total weight can still be over it (Traffic Signs Rules, Sch., P17).">
+  <SignArt slug="no-entry-for-vehicles-exceeding-weight-shown-on-one-axle" label="2 T over an axle" size="stimulus" />
+  What does this limit?
+  <Option correct>The weight on any one axle</Option>
+  <Option because="A weight limit for the whole vehicle is a plain number with a T. This one has the axle drawn under it.">The vehicle's whole weight</Option>
+  <Option because="A gap to keep is drawn as two vehicles with a distance between them.">The gap to the vehicle ahead</Option>
+</Choice>
+
+<Choice id="rt-junction-ahead" skills="road-ahead-warnings act-early" why="This sign warns of a junction ahead where you will have to stop or give way (Traffic Signs Rules, Sch., W28(a)). Slow down in good time, before the line (handbook, p. 8).">
+  <SignArt slug="junction-ahead-stop-or-give-way" label="A junction drawn in a triangle" size="stimulus" />
+  You pass this sign on a fast road. What should you get ready for?
+  <Option correct>A stop or give way line at the junction ahead</Option>
+  <Option because="A triangle warns; it is not the order itself. The order waits at the junction.">Stopping here, at the sign</Option>
+  <Option because="Lights have their own triangle, drawn with three lamps.">Traffic lights round the bend</Option>
+</Choice>

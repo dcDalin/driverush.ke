@@ -46,11 +46,18 @@ sources:
   Which sign did you hear? Pick the one that marks it.
 </ListenPick>
 
-<Choice id="no-through-right" skills="information-signs" why="An information sign marks a road with no through road ahead, or on the right or the left (handbook, p. 78).">
-  You are looking for a way through to the Kiambu road. A sign shows that the road on your right is a no through road. What do you do?
-  <Option because="The sign tells you that road has no way out at the far end. You would only have to turn round.">Turn right: it is the nearest road towards Kiambu</Option>
-  <Option correct>Keep going, and look for another road</Option>
-  <Option because="It is information, not an order: you may drive in. It is only that the road has no way on.">Stop: you may not pass a road with this sign</Option>
+<Teach id="look-alikes" title="Same picture, different shape">
+  <SignArt slug="no-entry-1-38" label="NO ENTRY on a blue plate" size="stimulus" />
+  Some blue plates share a picture or a word with a sign of another shape, so read the shape too. NO ENTRY on a blue plate marks a gate of a car park or compound that is only a way out. The red disc with a white bar closes the road itself. A person walking on a blue square marks the crossing itself; in a red triangle, a crossing coming up.
+  <Key><SignArt slug="pedestrian-crossing-1-30" label="Crossing, on a blue square" size="sm" /> Blue square: it is here. Red triangle: it is coming.</Key>
+</Teach>
+
+<Choice id="crossing-here" skills="information-signs sign-shapes" why="A blue square with a person walking marks the pedestrian crossing itself (Traffic Signs Rules, Sch., 1.30); the red triangle with the same picture warns that a crossing is ahead (Sch., W17; handbook, p. 8).">
+  <SignArt slug="pedestrian-crossing-1-30" label="A person walking on a blue square" size="stimulus" />
+  Where is the crossing this sign marks?
+  <Option correct>Right here, where the sign stands</Option>
+  <Option because="That is the red triangle with the same picture: it warns of a crossing ahead. A blue square marks the crossing itself.">Some way ahead: get ready for it</Option>
+  <Option because="A person crossed out in a red ring keeps people on foot out. This blue square marks where they cross.">People on foot may not use this road</Option>
 </Choice>
 
 <Teach id="plates" title="A plate is part of the order">
@@ -59,6 +66,10 @@ sources:
   <Key><SignArt slug="additional-panel-road-length" label="A distance plate" size="sm" /> A plate under an order: when, how far, or for whom.</Key>
   <Key>Inside the plate's hours or distance, obey the order in full.</Key>
 </Teach>
+
+<NameIt id="plate-kinds" signs="additional-panel-direction,additional-panel-distance-ahead,additional-panel-extra-detail,additional-panel-road-length">
+  Four plates you will find under a sign. Name each before it turns, then hear what it adds.
+</NameIt>
 
 <WorkedExample id="watch-plate" title="A short cut with a plate">
   A short cut in Thika has <Peek sign="no-entry">NO ENTRY</Peek> at its mouth. A plate under it reads 06:00 to 09:00.
@@ -92,5 +103,9 @@ sources:
   <Item side="right" because="The plate is part of the order, and noon is inside its hours. No parking.">A plate reading 08:00 to 16:00 under NO PARKING, at noon</Item>
   <Item side="left" because="A rectangle on its own informs. It tells you how far; which way you go is up to you.">A rectangle saying Nakuru is 40 km ahead</Item>
 </Swipe>
+
+<NameIt id="roadside" signs="telephone,restaurant,refreshments,picnic-site,camping-site,ferry">
+  On a long road, blue squares say what is ahead. Name each one before it turns.
+</NameIt>
 
 At the start, the plate under NO ENTRY read 06:00 to 09:00, and it was 07:30. The plate was part of the order, so the order was on and you stayed out. Rectangles guide you; plates say when and how far. Next: the signs that show the way at a junction.

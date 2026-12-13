@@ -1,0 +1,104 @@
+---
+objective: Read the triangles about the road itself (bends, hills, a narrowing, the surface, a junction or lights ahead) and set your speed and place before you get there.
+idea: A triangle about the road tells you what the road does next, so you set your speed and your place on it before you reach that spot.
+minutes: 5
+sources:
+  - handbook: 2
+    pages: "8"
+  - handbook: 21
+    pages: "74-78"
+  - law: Traffic Signs Rules
+    part: "Sch. Class B"
+  - law: Traffic Signs Rules
+    part: "r. 11"
+---
+
+<Choice id="hook" predict>
+  <SignArt slug="river-bend-crossing-drift-ahead" label="A triangle with water drawn over the road" size="stimulus" />
+  It rained hard all night. On a country road you pass this sign. What is ahead?
+  <Option because="That is it: a drift, a low place where a stream runs across the road instead of under a bridge. After rain it can be deep and fast.">Water running across the road</Option>
+  <Option because="A bridge would carry you over the water. This picture draws the water on the road itself.">A bridge over a river</Option>
+  <Option because="That warning draws a car going off the edge of a quay. Here the water runs across the road.">A river bank with no barrier</Option>
+</Choice>
+
+<Teach id="shape-of-road" title="Bends and hills you can't see past">
+  <SignArt slug="successive-bends-to-the-left" label="A run of bends" size="stimulus" />
+  Some triangles draw the road ahead. A run of bends: each one hides the next, so slow down before the first and keep left the whole way. A steep climb: lorries crawl, and you can't see over the top. A road that narrows from one side: traffic on that side is pushed across, so make room early, not at the pinch.
+  <Key><SignArt slug="road-narrows-from-right" label="Narrows from the right" size="sm" /> The picture is the road ahead. Set your speed and place before you reach it.</Key>
+</Teach>
+
+<TurnSign id="bends-3d" slug="successive-bends-to-the-left">
+  A run of bends, as the sign stands at the roadside. Turn it round.
+</TurnSign>
+
+<Choice id="narrows-right" hint="Whose side of the road runs out, and where do they go?" skills="road-ahead-warnings warning-signs" why="This sign warns that the road narrows on the right-hand side (Traffic Signs Rules, Sch., W8). On a road where you keep left, that squeezes oncoming traffic towards you. On any warning sign, slow down and get ready for what it shows (handbook, p. 8).">
+  <SignArt slug="road-narrows-from-right" label="Road narrows from the right" size="stimulus" />
+  On a two-way road you pass this sign. What should you get ready for?
+  <Option correct>Oncoming traffic pushed towards your side: slow down and keep left</Option>
+  <Option because="You keep left, so it is the far side that runs out, the side oncoming traffic is on.">Your own side of the road running out</Option>
+  <Option because="Oncoming vehicles lose road and drift towards you. That is your business too.">Nothing: it is the other side of the road</Option>
+</Choice>
+
+<NameIt id="road-shape" signs="successive-bends-to-the-right,steep-ascent-ahead,steep-descent-ahead,road-narrows-from-left,uneven-road-surface-ahead,severe-dip-ahead">
+  The road drawn in a triangle. Name each one in your head before it turns.
+</NameIt>
+
+<Teach id="surface" title="The surface under your tyres">
+  <SignArt slug="loose-surface-road" label="Stones thrown up behind a car" size="stimulus" />
+  Others warn of the surface. Loose gravel or murram gives less grip, and stones fly up. A rough surface unsettles the steering, a dip can hide a stopped car, and a drift puts water on the road. Slow down before you reach it, while your tyres still grip well. Braking on gravel or in water comes late and pulls the car about.
+  <Key>Brake on the good surface, before the bad one.</Key>
+</Teach>
+
+<ListenPick id="hear-loose" sign="loose-surface-road" from="slippery-road,uneven-road-surface-ahead,severe-dip-ahead" skills="road-ahead-warnings warning-signs" why="Stones thrown up behind a car warn of a loose surface; a car skidding, a slippery road; a wavy road, an uneven surface; a dip drawn in the road, a severe dip (Traffic Signs Rules, Sch., W11, W13(a), W14 and W15).">
+  Which warning did you hear? Tap its sign.
+</ListenPick>
+
+<WorkedExample id="watch-murram" title="Off the tarmac after rain">
+  A country road after rain, the tarmac about to end.
+  <Step>A triangle with stones flying up behind a car: a loose surface ahead. I ease off now, on the tarmac, while I still have grip.</Step>
+  <Step>I drop back from the pickup ahead, so its stones don't crack my windscreen.</Step>
+  <Step>Next, a dip drawn in a triangle. A car stopped in the dip would be hidden, so I slow again and keep left.</Step>
+  <Step>At the bottom, water across the road: a drift. I can't tell how deep it is, so I stop and look before I go on.</Step>
+</WorkedExample>
+
+<Teach id="junction-ahead" title="A junction or lights ahead">
+  <SignArt slug="junction-ahead-stop-or-give-way" label="A junction drawn in a triangle" size="stimulus" />
+  Some triangles warn of a junction you can't see yet. One says you will have to stop or give way there, so slow down long before the line. Another, a road joining from the right: a car may pull out. Lights round a bend or over a crest have their own triangle. And an exclamation mark is a danger with no sign of its own.
+  <Key><SignArt slug="hazard-ahead" label="An exclamation mark" size="sm" /> An exclamation mark: a danger with no picture. Slow down and look.</Key>
+</Teach>
+
+<Choice id="lights-ahead" skills="road-ahead-warnings act-early" why="This sign warns of traffic lights ahead (Traffic Signs Rules, Sch., W23), often where a bend or a crest hides them. Slow down so you can stop if they are red (handbook, p. 8).">
+  <SignArt slug="traffic-light-signals-ahead" label="Traffic lights in a triangle" size="stimulus" />
+  You pass this sign just before a crest. You can't see any lights yet. What do you do?
+  <Option correct>Ease off, ready to stop if the lights over the crest are red</Option>
+  <Option because="If they are red when they come into view, you need room to stop. That room is made now.">Keep your speed until you can see their colour</Option>
+  <Option because="It warns of lights, which may be green when you get there. Slow down; stop only if you need to.">Stop at the sign and wait</Option>
+</Choice>
+
+<Choice id="hazard-ahead" skills="road-ahead-warnings act-early" why="A triangle with an exclamation mark warns of a danger that no other sign shows (Traffic Signs Rules, Sch., W26). Slow down and look out for it (handbook, p. 8).">
+  <SignArt slug="hazard-ahead" label="An exclamation mark in a triangle" size="stimulus" />
+  This triangle has no picture, only an exclamation mark. What does it ask of you?
+  <Option correct>Slow down and look: a danger the other signs don't show is ahead</Option>
+  <Option because="It is the most general warning, used where the danger has no sign of its own.">Nothing: a sign with no picture was left unfinished</Option>
+  <Option because="Triangles warn; they don't close roads. Slow down, look, and go on with care.">The road is closed ahead</Option>
+</Choice>
+
+<NameIt id="junctions" signs="junction-ahead-with-road-entering-from-right,junction-ahead-with-acceleration-lane-from-right,traffic-light-signals-ahead,exit-from-main-road,cyclists,multiple-track-crossing">
+  More warnings of what joins or crosses your road. Name each before it turns.
+</NameIt>
+
+<Sort id="what-it-changes" skills="road-ahead-warnings warning-signs" hint="Ask what you would set before reaching it: your line, your braking, or your watch for others." bins={["The road's shape", "The surface", "Others joining"]} why="Warning signs show what is ahead: the road's shape (W3, W6, W8), its surface (W11, W13(a), W15), and junctions where others join (W28(b), W29) (Traffic Signs Rules, Sch., Class B).">
+  What does each warning tell you about the road ahead? Sort them.
+  <Item bin="The road's shape" because="A run of bends: slow down before the first, keep left all the way."><SignArt slug="successive-bends-to-the-right" label="A run of bends" size="sm" /></Item>
+  <Item bin="The surface" because="Loose gravel or murram: less grip, and stones thrown up."><SignArt slug="loose-surface-road" label="Stones thrown up behind a car" size="sm" /></Item>
+  <Item bin="Others joining" because="A road joins from the right: a car may pull out in front of you."><SignArt slug="junction-ahead-with-road-entering-from-right" label="A road joining from the right" size="sm" /></Item>
+  <Item bin="The road's shape" because="A steep climb: lorries crawl, and you can't see over the top."><SignArt slug="steep-ascent-ahead" label="A car climbing a hill" size="sm" /></Item>
+  <Item bin="The surface" because="A dip: a car stopped in it would be hidden until you are close."><SignArt slug="severe-dip-ahead" label="A dip in the road" size="sm" /></Item>
+  <Item bin="Others joining" because="Traffic joins from the right on its own lane, building up speed to merge with yours."><SignArt slug="junction-ahead-with-acceleration-lane-from-right" label="A lane joining from the right" size="sm" /></Item>
+</Sort>
+
+<SignSprint id="sprint" signs="successive-bends-to-the-left,successive-bends-to-the-right,steep-ascent-ahead,steep-descent-ahead,road-narrows-from-right,road-narrows-from-left,uneven-road-surface-ahead,severe-dip-ahead,river-bend-crossing-drift-ahead,loose-surface-road,traffic-light-signals-ahead,hazard-ahead,junction-ahead-stop-or-give-way,junction-ahead-with-road-entering-from-right,junction-ahead-with-acceleration-lane-from-right,cyclists" seconds={45}>
+  This lesson's warnings, against the clock. Hear a name, tap its sign.
+</SignSprint>
+
+At the start, the triangle drew water across the road: a drift, and after a night of rain it may run deep. A triangle about the road tells you what it does next, so set your speed and your place before you get there. Next: the rectangles, and the plates under a sign.

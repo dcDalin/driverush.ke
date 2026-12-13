@@ -34,6 +34,10 @@ sources:
   On a direction sign, a white background means the road is a trunk road.
 </TrueFalse>
 
+<NameIt id="pointing" signs="direction-sign-for-trunk-road,direction-sign-for-non-trunk-road-1-13,to-airport,to-hospital,free-car-park,street-names">
+  At the junction itself, boards shaped like arrows point the way. Name each one before it turns.
+</NameIt>
+
 <WorkedExample id="watch-exit" title="Leaving a roundabout on the right road">
   I am driving to Thika. This sign comes up, drawing the roundabout ahead.
   <SignArt slug="advance-direction-sign-for-roundabout-junction" label="The roundabout ahead, drawn" size="stimulus" />
@@ -61,6 +65,14 @@ sources:
 <ListenPick id="hear-route" sign="route-confirmatory-sign-1-15" from="advance-direction-sign-for-roundabout-junction,place-identification-sign,no-through-road" skills="direction-signs" why="A route confirmatory sign stands after a junction to confirm where the road leads and how far.">
   Which sign did you hear?
 </ListenPick>
+
+<Choice id="route-plate" skills="direction-signs" why="A small route confirmatory plate carries only a road's number: on green for a trunk road, on white for another road (Traffic Signs Rules, Sch., 1.16 and 1.19).">
+  <SignArt slug="route-confirmatory-sign-1-16" label="A3 in yellow on a small green plate" size="stimulus" />
+  Past a junction you see this small plate and nothing else. What does it tell you?
+  <Option correct>You are on the A3, a trunk road</Option>
+  <Option because="Distances come on the bigger sign with town names. This plate carries only the road's number.">The next town is 3 km away</Option>
+  <Option because="An exit is shown on a direction sign before the junction. This plate confirms the road you are on.">Take the third exit</Option>
+</Choice>
 
 <NameIt id="gates" signs="in,out,no-exit,one-way-traffic,priority-over-oncoming-traffic">
   Small blue signs at gates and narrow places. Name each one before it turns.

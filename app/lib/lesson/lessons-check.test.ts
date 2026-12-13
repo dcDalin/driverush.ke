@@ -145,6 +145,18 @@ sources:
     ).toEqual([]);
   });
 
+  it("turns only a sign that has a 3D model", () => {
+    const check = (slug: string) =>
+      checkLessonSource(
+        `${front}\n${teach}\n\n<TurnSign id="t" slug="${slug}" />\n`,
+        "x",
+      ).filter((p) => /TurnSign/.test(p));
+    expect(check("no-such-sign").join("\n")).toMatch(/names no sign/);
+    // Keep left (M.5) is the one chart 1 sign the 3D trainer has no model of.
+    expect(check("pass-to-the-left").join("\n")).toMatch(/no 3D model/);
+    expect(check("stop")).toEqual([]);
+  });
+
   it("checks the frontmatter and the signs named", () => {
     const problems = checkLessonSource(
       `---\nminutes: 4\n---\n\n${actions}\n\n<Choice id="c" why="w">\n  Q <SignArt slug="no-such-sign" />\n  <Option correct>A</Option>\n</Choice>\n`,

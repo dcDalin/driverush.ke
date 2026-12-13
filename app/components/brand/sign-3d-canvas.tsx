@@ -42,6 +42,8 @@ export type Sign3DCanvasProps = {
   autoRotate?: boolean;
   /** Allow drag-to-orbit + scroll-zoom. */
   interactive?: boolean;
+  /** Off, a pinch or the wheel scrolls the page instead (a lesson). */
+  zoomable?: boolean;
   /** Told each time a model has actually reached the scene. */
   onModelReady?: (modelSrc: string) => void;
   /** Told when a model could not be downloaded, even on the second ask. */
@@ -740,6 +742,7 @@ function SceneContents({
   onModelFailed,
   attempt = 0,
   backdrop = true,
+  zoomable = true,
 }: Sign3DCanvasProps) {
   const groupRef = React.useRef<THREE.Group | null>(null);
   const controlsRef = React.useRef<OrbitControlsImpl | null>(null);
@@ -832,7 +835,7 @@ function SceneContents({
         ref={controlsRef}
         makeDefault
         enablePan={false}
-        enableZoom={interactive}
+        enableZoom={interactive && zoomable}
         enableRotate={interactive}
         enableDamping
         dampingFactor={0.08}

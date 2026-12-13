@@ -29,7 +29,11 @@ import { THEORY_COURSE } from "~/content/theory/course";
 import { isGlossaryId } from "~/content/theory/glossary";
 import { skillById, THEORY_SKILLS } from "~/content/theory/skills";
 import { ALL_LEVELS, levelById } from "~/lib/board/curriculum";
-import { SIGN_PAGES, signPageBySlug } from "~/lib/road-sign-pages";
+import {
+  SIGN_PAGES,
+  sign3DModelSrc,
+  signPageBySlug,
+} from "~/lib/road-sign-pages";
 
 import {
   BLOCK_TYPES,
@@ -335,6 +339,14 @@ export function checkNewBlock(node: Jsx, name: string): string[] {
       .filter(Boolean);
     if (new Set(names).size < names.length) {
       out.push(`<ListenPick>: two of its signs have the same name`);
+    }
+  }
+  if (name === "TurnSign") {
+    const slug = attrValue(node, "slug");
+    const sign = typeof slug === "string" ? signPageBySlug(slug) : undefined;
+    if (!sign) out.push(`<TurnSign slug="${String(slug)}"> names no sign`);
+    else if (!sign3DModelSrc(sign)) {
+      out.push(`<TurnSign slug="${sign.slug}">: the sign has no 3D model`);
     }
   }
   if (name === "NameIt") {
