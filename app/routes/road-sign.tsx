@@ -5,7 +5,7 @@
  * hands over this sign's write-up (`road-sign-guide.ts`), so the browser never
  * loads every sign's text, and an unknown slug returns a real 404.
  */
-import { Link } from "react-router";
+import { Link, redirect } from "react-router";
 
 import { SignCredit } from "~/components/brand/sign-credit";
 import { SignImage } from "~/components/brand/sign-image";
@@ -27,6 +27,7 @@ import {
   signTitle,
 } from "~/lib/road-sign-pages";
 import { signClassPage } from "~/lib/sign-class-pages";
+import { RENAMED_SIGN_SLUGS } from "~/lib/sign-slug";
 import {
   absUrl,
   breadcrumbLd,
@@ -46,6 +47,8 @@ function clip(text: string, limit: number): string {
 }
 
 export function loader({ params }: Route.LoaderArgs) {
+  const renamed = params.slug ? RENAMED_SIGN_SLUGS[params.slug] : undefined;
+  if (renamed) throw redirect(`/road-signs/${renamed}`, 301);
   const sign = signPageBySlug(params.slug);
   if (!sign) throw new Response("Not found", { status: 404 });
   return { slug: sign.slug, guide: signGuide(sign) ?? null };

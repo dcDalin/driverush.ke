@@ -18,6 +18,9 @@ const DESCRIPTION =
 export function meta(_: Route.MetaArgs) {
   return [
     ...pageMeta({ title: TITLE, description: DESCRIPTION, path: PATH }),
+    // Linked from every page's footer for the licences, but nothing to
+    // search for: kept out of the index and the sitemap (audit, 2026-12-13).
+    { name: "robots", content: "noindex, follow" },
     graphLd(
       breadcrumbLd([
         { name: "Home", url: "/" },

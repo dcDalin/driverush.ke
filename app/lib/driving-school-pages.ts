@@ -67,7 +67,7 @@ const src = (label: string, url: string): SchoolSource => ({ label, url });
 
 const AA_FEES = src(
   "AA Kenya driving school page",
-  "https://www.aakenya.co.ke/Driving-School.html",
+  "https://www.aakenya.co.ke/Driving-School",
 );
 const PETANNS_COURSES = src(
   "Petanns courses page",
@@ -115,9 +115,16 @@ const STEGA_ABOUT = src(
   "https://stegadrivingschool.com/about/",
 );
 
+// bds.co.ke has been suspended by its host since December 2026 (audit,
+// 2026-12-13): the prices were read on the live courses page, which the
+// Web Archive never saved; the rest cites its archived home page.
 const BUDGET_COURSES = src(
-  "Budget Driving School courses page",
+  "Budget Driving School courses page (offline since December 2026)",
   "https://bds.co.ke/courses/",
+);
+const BUDGET_SITE = src(
+  "Budget Driving School website (archived October 2025)",
+  "https://web.archive.org/web/20251009022418/https://bds.co.ke/",
 );
 
 /** A school's page; `checked` and `published` default to the first round of checks. */
@@ -232,7 +239,7 @@ export const DRIVING_SCHOOL_PAGES: readonly DrivingSchoolPage[] = [
       src("Instagram: @aa_kenya_", "https://www.instagram.com/aa_kenya_"),
       src("TikTok: @aa_kenya", "https://www.tiktok.com/@aa_kenya"),
       src("X: @AAKenya", "https://twitter.com/AAKenya"),
-      src("AA Kenya branches", "https://www.aakenya.co.ke/Branches.html"),
+      src("AA Kenya branches", "https://www.aakenya.co.ke/Branches"),
     ],
     phone: "WhatsApp +254 715 235 176; each branch has its own number",
     classes: ["A2", "A3", "B1", "B2", "B3", "G", "truck and bus endorsements"],
@@ -482,7 +489,6 @@ export const DRIVING_SCHOOL_PAGES: readonly DrivingSchoolPage[] = [
       "Budget Driving School Mombasa fees with NTSA's PDL and test booking included: B1 automatic KSh 15,400, B2 manual KSh 17,400, A2 KSh 9,000. Contacts.",
     lede: "The Mombasa school's published totals for each class, with NTSA's provisional licence and test booking already in them.",
     locations: ["Head office: Narok Road, ahead of Moons Cinema, Mombasa"],
-    website: "https://bds.co.ke/",
     social: [
       src(
         "Facebook: Budget Driving School",
@@ -559,7 +565,7 @@ export const DRIVING_SCHOOL_PAGES: readonly DrivingSchoolPage[] = [
     notes: [
       {
         text: "Budget's site says it is an NTSA approved driving school, and also calls itself Budget Driving College.",
-        source: src("Budget Driving School website", "https://bds.co.ke/"),
+        source: BUDGET_SITE,
       },
     ],
     nameClash:

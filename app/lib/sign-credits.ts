@@ -19,5 +19,5 @@ export const SIGN_BRAND = {
 
 export const SIGN_SOURCE = {
   name: "NTSA Highway Code",
-  href: "https://www.ntsa.go.ke",
+  href: "https://ntsa.go.ke/",
 } as const;

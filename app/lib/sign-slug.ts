@@ -22,6 +22,22 @@ const NOT_SIGN_SLUGS = new Set([
 ]);
 
 /**
+ * Signs whose name alone makes a poor address, by chart code: "In" and
+ * "Out" were `/road-signs/in` and `/road-signs/out` (audit, 2026-12-13).
+ * The old addresses redirect here (`RENAMED_SIGN_SLUGS`).
+ */
+const SLUG_BY_CODE: Readonly<Record<string, string>> = {
+  "1.36": "way-in-sign",
+  "1.37": "way-out-sign",
+};
+
+/** A renamed sign's old address and the one it has now. */
+export const RENAMED_SIGN_SLUGS: Readonly<Record<string, string>> = {
+  in: "way-in-sign",
+  out: "way-out-sign",
+};
+
+/**
  * Every sign's address, in chart order. Several signs share a name (the
  * chart has seven "Route confirmatory sign"s), so a sign whose address is
  * already taken, by an earlier sign or another page, gets its code on the
@@ -32,7 +48,9 @@ export function signSlugs(
 ): string[] {
   const taken = new Set(NOT_SIGN_SLUGS);
   return signs.map((sign) => {
-    const plain = signSlug(sign.name ?? "");
+    const plain =
+      (sign.code ? SLUG_BY_CODE[sign.code] : undefined) ??
+      signSlug(sign.name ?? "");
     const slug = taken.has(plain)
       ? `${plain}-${signSlug(sign.code ?? "")}`
       : plain;

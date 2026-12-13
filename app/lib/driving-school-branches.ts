@@ -639,7 +639,10 @@ export const LISTED_BRANCHES: Readonly<Record<string, BranchList>> = {
     ],
   },
   "budget-driving-school": {
-    source: src("Budget Driving School website", "https://bds.co.ke/"),
+    source: src(
+      "Budget Driving School website (archived October 2025)",
+      "https://web.archive.org/web/20251009022418/https://bds.co.ke/",
+    ),
     pins: "the street it names",
     branches: [
       {
