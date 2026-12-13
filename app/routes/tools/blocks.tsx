@@ -305,7 +305,10 @@ const SAMPLES: Sample[] = [
     tag: "NameIt",
     id: "name-it",
     body: (
-      <NameIt id="name-it" signs="in,out,no-exit,one-way-traffic">
+      <NameIt
+        id="name-it"
+        signs="way-in-sign,way-out-sign,no-exit,one-way-traffic"
+      >
         Name each sign in your head before it turns.
       </NameIt>
     ),

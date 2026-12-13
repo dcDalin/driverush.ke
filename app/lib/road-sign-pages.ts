@@ -8,7 +8,7 @@ import signs3d from "~/data/road-signs-3d.json";
 import pelican from "~/data/road-signs-pelican.json";
 import type { FocusRegion, RegionBox, SignCategoryId } from "~/lib/image-focus";
 import { signCrop } from "~/lib/sign-crops";
-import { signSlugs } from "~/lib/sign-slug";
+import { RENAMED_SIGN_SLUGS, signSlugs } from "~/lib/sign-slug";
 
 import { TITLE_SUFFIX } from "./site";
 
@@ -50,8 +50,13 @@ const MODEL_BY_CODE = new Map(
   signs3d.signs.map((sign) => [sign.code, sign.modelSrc]),
 );
 
+/**
+ * A sign by its address. A renamed sign's old address still finds it: a
+ * lesson names its signs by address, and changing a lesson's text would
+ * change its block's revision in the course catalog.
+ */
 export function signPageBySlug(slug: string | undefined): SignPage | undefined {
-  return slug ? BY_SLUG.get(slug) : undefined;
+  return slug ? BY_SLUG.get(RENAMED_SIGN_SLUGS[slug] ?? slug) : undefined;
 }
 
 /**
