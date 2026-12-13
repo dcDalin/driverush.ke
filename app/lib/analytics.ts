@@ -520,6 +520,13 @@ export const analytics = {
     emit("theory_lesson_revised", args),
 
   /**
+   * The end card's way to the sign trainer was taken (`drill-card.tsx`):
+   * `from` is the lesson, or `road-test:<chapter>`; `to` the trainer link.
+   */
+  theoryDrillOpened: (args: { from: string; to: string }) =>
+    emit("theory_drill_opened", args),
+
+  /**
    * A promotion was shown (owner, 2026-12-03): once per place per view, for
    * the advertiser's numbers. `place` is the slot (`billboard`,
    * `lesson_card`, ...) or `car` for an exclusive livery.

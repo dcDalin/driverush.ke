@@ -9,6 +9,7 @@
  *   lessons teach and its drives practise, kept per track like the board.
  */
 import type { BlockInfo } from "./block-types";
+import type { DrillLink } from "./theory-drills";
 import type { BlockResult, LessonStore, SkillBoxes } from "./theory-store";
 
 export type LessonStart = "lesson" | "again" | "redo";
@@ -42,6 +43,11 @@ export type LessonCourse = {
    * done by then). Null: the route's own `next`.
    */
   upNext: (lessonId: string) => { title: string; href: string } | null;
+  /**
+   * Practice outside the course for what the lesson taught, offered on its
+   * end card: theory's signs lessons lead to the sign trainer.
+   */
+  drill?: (lessonId: string) => DrillLink | null;
   /** Questions still to fix, in all and in this lesson, and where to fix them. */
   mistakes?: (lessonId: string) => { all: number; here: number; href: string };
   /** The back button's words on the cover and the end card. */

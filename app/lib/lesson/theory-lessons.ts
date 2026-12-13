@@ -10,6 +10,7 @@ import { courseStops, nextStop } from "./course-progress";
 import type { LessonCourse } from "./lesson-course";
 import { pickMistakes } from "./review";
 import { REVIEW_BLOCKS } from "./review-blocks.gen";
+import { lessonDrill } from "./theory-drills";
 import { blockAnswered, lessonFinished, lessonStarted } from "./theory-events";
 import { useTheoryStore } from "./theory-store";
 
@@ -36,6 +37,7 @@ export const THEORY_LESSONS: LessonCourse = {
       seconds: run.seconds,
     });
   },
+  drill: lessonDrill,
   revised: (lessonId) => analytics.theoryLessonRevised({ lesson: lessonId }),
   upNext: () => {
     const s = useTheoryStore.getState();

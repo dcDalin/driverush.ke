@@ -49,6 +49,7 @@ import {
   roadTestNeeds,
 } from "~/lib/lesson/review";
 import { REVIEW_BLOCKS } from "~/lib/lesson/review-blocks.gen";
+import { chapterDrill } from "~/lib/lesson/theory-drills";
 import { blockAnswered, roadTestPassed } from "~/lib/lesson/theory-events";
 import {
   type BlockResult,
@@ -63,6 +64,7 @@ import { cn } from "~/lib/utils";
 
 import { PlayerFrame, useBlockRunner } from "./block-runner";
 import { ChapterPlate } from "./chapter-plate";
+import { DrillSlot } from "./drill-slot";
 import { preloadLesson } from "./lazy-blocks";
 import { LESSON_COMPONENTS } from "./lesson-components";
 import { LessonScopeContext } from "./lesson-runtime";
@@ -637,6 +639,12 @@ function RoadTestDone({
             <Icon icon={RefreshIcon} size={18} />
             {summary.passed ? "Take it again" : "Try again"}
           </Button>
+          {/* The chapter's practice outside the course: for signs, the
+              whole chart on the sign trainer (owner, 2026-12-13). */}
+          <DrillSlot
+            drill={chapterDrill(chapter)}
+            from={`road-test:${chapter.id}`}
+          />
           <Button
             asChild
             size="lg"

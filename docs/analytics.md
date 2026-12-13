@@ -130,6 +130,7 @@ the lesson's start and end, which is what a funnel needs.
 | `theory_lesson_started`     | A new attempt at a lesson begins (not a return)  | `lesson`, `from` (`lesson`, `again`, or `home` when it began with the landing page's opening question) |
 | `theory_lesson_completed`   | A lesson's last block is done                    | `lesson`, `stars` (1 to 3), `score` (0 to 100), `seconds`                                              |
 | `theory_road_test_finished` | A chapter's road test is finished, passed or not | `chapter`, `passed`, `first_pass`, `right`, `total`                                                    |
+| `theory_drill_opened`       | An end card's way to the sign trainer is taken   | `from` (the lesson, or `road-test:<chapter>`), `to` (the trainer link)                                 |
 
 ### Sign trainers
 

@@ -44,6 +44,7 @@ import { warmFiles, warmScenes } from "~/lib/three/warm";
 import { cn } from "~/lib/utils";
 
 import { PlayerFrame, useBlockRunner } from "./block-runner";
+import { DrillSlot } from "./drill-slot";
 import { feel } from "./feel";
 import { lessonReady, preloadLesson } from "./lazy-blocks";
 import { LESSON_COMPONENTS } from "./lesson-components";
@@ -562,6 +563,7 @@ function LessonDone({
   // Read when the card shows: this lesson is done by now.
   const [upNext] = React.useState(() => course.upNext(lessonId) ?? next);
   const mistakesHref = course.mistakes?.(lessonId).href;
+  const drill = course.drill?.(lessonId) ?? null;
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
   const days = streak ?? 1;
@@ -662,6 +664,9 @@ function LessonDone({
               </Link>
             </Button>
           ) : null}
+          {/* What the lesson taught, practised outside the course: the
+              sign trainer, for a signs lesson (owner, 2026-12-13). */}
+          <DrillSlot drill={drill} from={lessonId} />
           <Button
             type="button"
             variant="quiet"

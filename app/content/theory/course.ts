@@ -10,6 +10,8 @@
  * Each chapter is its folder's `chapter.ts`, listed here in playing order.
  */
 
+import type { SignCategoryId } from "~/lib/image-focus";
+
 import { chapter as readingTheRoad } from "./01-reading-the-road/chapter";
 import { chapter as signsAndSignals } from "./02-signs-and-signals/chapter";
 import { chapter as modelTownBoard } from "./03-model-town-board/chapter";
@@ -24,11 +26,26 @@ import { chapter as yourCar } from "./11-your-car/chapter";
 import { chapter as atACrash } from "./12-at-a-crash/chapter";
 import { chapter as licenceAndTest } from "./13-licence-and-test/chapter";
 
+/**
+ * Practice outside the course for what a lesson or chapter taught: a round
+ * on the Pelican sign trainer, offered on the end card (`drill-card.tsx`).
+ * `category` starts a round of that class at once; with none, the trainer
+ * opens on its own start card. `sign` (a chart code) is the card's picture.
+ */
+export type TheoryDrill = {
+  title: string;
+  text: string;
+  sign: string;
+  category?: SignCategoryId;
+};
+
 export type TheoryLesson = {
   id: string;
   title: string;
   /** The MDX file, relative to this folder. */
   file: string;
+  /** The sign trainer round this lesson leads to, on its end card. */
+  drill?: TheoryDrill;
 };
 
 export type TheoryChapter = {
@@ -44,6 +61,8 @@ export type TheoryChapter = {
    * the chapter's road test, then in Review and Mistakes like any other.
    */
   roadTestFile: string;
+  /** The practice the road test's result card leads to. */
+  drill?: TheoryDrill;
 };
 
 export const THEORY_COURSE = {
