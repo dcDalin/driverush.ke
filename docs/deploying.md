@@ -196,10 +196,30 @@ callback, and every call the phone makes to Supabase itself (progress,
 realtime, payments) would cross from Kenya to Ohio instead of Ireland.
 
 **Getting to Kenya.** Netlify's nearest edge to Nairobi is Frankfurt
-(about 190 ms a round trip). Cloudflare (`driverush.ke`'s DNS) points the
-apex at `driverush-ke.netlify.app` as a flattened CNAME, like `www`: an
-`A` record to Netlify's load balancer (`75.2.60.5`) cost about half a
-second more on every new visit. The records are DNS only, not proxied.
+(about 190 ms a round trip); Cloudflare answers from Nairobi or
+Johannesburg (20 to 100 ms). So `driverush.ke` and `www` are proxied
+through Cloudflare (owner, 2026-12-13): visitors connect to Cloudflare
+near them, which keeps a warm connection to Netlify and caches the static
+files Netlify marks cacheable (`immutable` ones a year). Both records are
+CNAMEs to `driverush-ke.netlify.app` (the apex flattened; an `A` record
+to Netlify's load balancer, `75.2.60.5`, cost half a second more a visit).
+Netlify does not support sitting behind another CDN officially; these
+zone settings keep it working, so do not change them:
+
+- SSL/TLS: Full (strict) (Netlify's own Let's Encrypt certificate; Flexible
+  would loop on Netlify's redirect to https). Always Use HTTPS off
+  (Netlify redirects) so its certificate renewal reaches it.
+- Nothing rewrites the HTML (a rewritten page fails React's hydration):
+  Rocket Loader, Email Address Obfuscation, Automatic HTTPS Rewrites and
+  Speed Brain off; Bot Preference Sync off (it prepends to our
+  `robots.txt`).
+- Caching: Standard, Browser Cache TTL "Respect Existing Headers" (our
+  `max-age=0` files, `sw.js` among them, must not be held 4 hours).
+- The visitor's address is `CF-Connecting-IP` (`app/lib/bot-traffic.ts`);
+  Netlify's own header names a Cloudflare server.
+
+If Netlify's certificate ever fails to renew, set both records to DNS only,
+Retry DNS verification in Netlify's Domain management, then proxy again.
 
 ## Backups
 
