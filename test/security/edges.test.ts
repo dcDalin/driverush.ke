@@ -17,6 +17,7 @@ import { NETLIFY_CDN_CACHE } from "~/lib/http-cache";
 import { isDevWriteEnabled as signs3dWrites } from "~/lib/road-signs-3d-data.server";
 import { isDevWriteEnabled as pelicanWrites } from "~/lib/road-signs-data.server";
 import { appOrigin } from "~/lib/server/app-origin.server";
+import { formBodies, readableBody } from "~/lib/server/form-bodies.server";
 import { privateAnswers } from "~/lib/server/private-answers.server";
 import { sameOriginPosts } from "~/lib/server/same-origin.server";
 import {
@@ -303,5 +304,38 @@ describe("the developer tools' file writes", () => {
       vi.unstubAllEnvs();
       forgetServerEnv();
     }
+  });
+});
+
+describe("changes with no readable body", () => {
+  const post = (headers: Record<string, string>, method = "POST") =>
+    formBodies(
+      {
+        request: new Request("https://driverush.ke/sign-in", {
+          method,
+          headers,
+        }),
+      } as never,
+      async () => new Response("done"),
+    ) as Promise<Response>;
+
+  it("answers 400, not a 500 from the action, for a post with no form", async () => {
+    expect((await post({})).status).toBe(400);
+    expect((await post({ "Content-Type": "text/plain" })).status).toBe(400);
+    expect((await post({ "Content-Type": "multipart/form-data" })).status).toBe(
+      400,
+    );
+    expect((await post({}, "DELETE")).status).toBe(400);
+  });
+
+  it("lets through what the site's forms, fetchers and fetch calls send", async () => {
+    for (const type of [
+      "application/x-www-form-urlencoded",
+      "application/x-www-form-urlencoded;charset=UTF-8",
+      "multipart/form-data; boundary=----WebKitFormBoundaryabc",
+      "application/json",
+    ])
+      expect((await post({ "Content-Type": type })).status, type).toBe(200);
+    expect(readableBody(null)).toBe(false);
   });
 });

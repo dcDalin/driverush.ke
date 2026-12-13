@@ -53,6 +53,7 @@ import { loadPassPrices } from "~/lib/pass/pass-prices.server";
 import { readActivePromos } from "~/lib/promos/catalog.server";
 import { primePromos, usePromosRefresh } from "~/lib/promos/store";
 import type { Promo } from "~/lib/promos/types";
+import { formBodies } from "~/lib/server/form-bodies.server";
 import { privateAnswers } from "~/lib/server/private-answers.server";
 import { sameOriginPosts } from "~/lib/server/same-origin.server";
 import { securityHeaders } from "~/lib/server/security-headers.server";
@@ -135,7 +136,8 @@ export function headers() {
 }
 
 /**
- * Every request: posts only from this site (CSRF), the security headers on
+ * Every request: posts only from this site (CSRF) and only with a body an
+ * action can read (a form or JSON, else 400), the security headers on
  * every answer (prerendered files get them from netlify.toml), and no answer
  * about a person kept by a shared cache (`lib/server/`).
  */
@@ -144,6 +146,7 @@ export const middleware: Route.MiddlewareFunction[] = [
   securityHeaders,
   privateAnswers,
   sameOriginPosts,
+  formBodies,
 ];
 
 export const links: Route.LinksFunction = () => [
