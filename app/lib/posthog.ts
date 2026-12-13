@@ -104,6 +104,13 @@ async function load(): Promise<PostHog | undefined> {
     capture_dead_clicks: true,
     enable_heatmaps: true,
     capture_performance: { web_vitals: true },
+    // Replay and surveys wait for a signed-in learner
+    // (`analytics-identity.ts` starts them after `identify`): most visits
+    // are signed-out readers of public pages, and the recorder and surveys
+    // were 130 KB of script and main-thread work on every one of them
+    // (Lighthouse, 2026-12-13). The project's replay sampling still applies.
+    disable_session_recording: true,
+    disable_surveys: true,
     session_recording: {
       // Learners type free text into practice inputs; mask by default and
       // opt individual nodes out with `data-ph-mask` if anything slips.

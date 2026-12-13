@@ -46,4 +46,13 @@ describe("PostHog alongside the page", () => {
     expect(run).not.toHaveBeenCalled();
     expect(init).not.toHaveBeenCalled();
   });
+
+  it("starts with replay and surveys off: they wait for a signed-in learner", async () => {
+    vi.stubGlobal("ENV", { ...globalThis.ENV, APP_ENV: "development" });
+    const { startPostHog } = await import("./posthog");
+    await startPostHog();
+    const config = init.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(config.disable_session_recording).toBe(true);
+    expect(config.disable_surveys).toBe(true);
+  });
 });

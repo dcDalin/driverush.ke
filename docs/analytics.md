@@ -67,7 +67,7 @@ Configured in `app/lib/posthog.ts`, no call sites needed:
 - `$rageclick` and `$dead_click`: where the UI looks tappable and isn't
 - `$web_vitals`: LCP/CLS/INP per route
 - `$exception`: uncaught errors and unhandled rejections, from production only (owner, 2026-12-09: a dev server's hot reloads and half-saved files buried the real issues and set off the Discord alerts). The error boundaries send render errors through `reportError` (`lib/posthog.ts`), which follows the same rule and skips a 4xx. A page from an older build (a missing script file, a missing page, the back button after a deploy) is loaded whole instead (`lib/fresh-build.ts`), and an `$exception` raised while it reloads is dropped in `before_send`. A move cut short by a lost connection shows "No connection" and sends `navigation_offline` (`path`) instead.
-- Session replay and heatmaps (both must also be enabled in PostHog project settings). Replays leave 3D canvases out (owner, 2026-12-09): reading one stalled the GPU, so a replay shows an empty box where the board or a scene was
+- Session replay and heatmaps (both must also be enabled in PostHog project settings). Replay and surveys run only for a signed-in learner (2026-12-13): `posthog.ts` starts with both off and `analytics-identity.ts` turns them on after `identify` (off again at sign-out), which keeps 130 KB of script off every signed-out public page. Replays leave 3D canvases out (owner, 2026-12-09): reading one stalled the GPU, so a replay shows an empty box where the board or a scene was
 
 Two filters are applied at the source:
 
@@ -375,7 +375,7 @@ built-in Internal / Test users (744655).
 | Driving schools                         | 2394142 | Learners who saw each school (also on Weekly health), tap-through rate, by day, drives in each school's car, site taps, where each school was seen and tapped                                                                                                                       |
 | Home landing, way to a pass, and theory | 2440341 | The home page's funnel and button presses (`start_board` first), the theory question's answers, course tiles opened, the way to a pass (`pass_offer_clicked` by `surface`, and a funnel from the offer to `/pass` to `/pass/done` within a day), then theory lessons and road tests |
 
-**Surveys** (popover, any `driverush.ke` page, 30 days between surveys)
+**Surveys** (popover, any `driverush.ke` page while signed in, 30 days between surveys)
 
 - `Board game: after a level` (01a1fc4f-87f7-0000-bcf5-17c6a81c649e): ease,
   test date, what would help. Fires on `board_level_completed`.
