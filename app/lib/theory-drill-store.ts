@@ -62,6 +62,7 @@ import {
   buzz,
   playSfx,
   playVoice,
+  releaseVoices,
   stopAllSfx,
   stopVoice,
   warmSfx,
@@ -610,6 +611,8 @@ export const useDrillStore = create<DrillState>()(
 
       exit: () => {
         silence();
+        // Its clips are not held while the rest of the site runs.
+        releaseVoices();
         set({
           overlayOpen: false,
           running: false,

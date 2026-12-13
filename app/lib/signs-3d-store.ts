@@ -46,6 +46,7 @@ import {
   buzz,
   playSfx,
   playVoice,
+  releaseVoices,
   stopAllSfx,
   stopVoice,
   warmSfx,
@@ -563,6 +564,7 @@ export const useSigns3DStore = create<Signs3DState>()(
         clearTimers();
         stopAllSfx();
         stopSignAudio();
+        releaseVoices();
         set({
           overlayOpen: false,
           running: false,

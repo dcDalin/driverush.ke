@@ -44,6 +44,7 @@ import {
   buzz,
   playSfx,
   playVoice,
+  releaseVoices,
   stopAllSfx,
   stopVoice,
   warmSfx,
@@ -606,6 +607,7 @@ export const usePelicanStore = create<PelicanState>()(
         clearTimers();
         stopAllSfx();
         stopRegionAudio();
+        releaseVoices();
         // Exit closes the overlay and clears transient run state, but
         // DELIBERATELY preserves the persisted `inProgressRun`. Closing
         // the trainer is "I'm done for now," not "wipe my progress" — the

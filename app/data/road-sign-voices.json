@@ -37,727 +37,727 @@
     "W.1": {
       "voice": "Keith",
       "text": "Bend left",
-      "v": 3
+      "v": 4
     },
     "W.2": {
       "voice": "Yna",
       "text": "Bend right",
-      "v": 3
+      "v": 4
     },
     "W.3": {
       "voice": "Kevin",
       "text": "Successive bends to the left",
-      "v": 3
+      "v": 4
     },
     "W.4": {
       "voice": "Melissa",
       "text": "Successive bends to the right",
-      "v": 3
+      "v": 4
     },
     "W.5": {
       "voice": "Keith",
       "text": "Steep descent ahead",
-      "v": 3
+      "v": 4
     },
     "W.6": {
       "voice": "Yna",
       "text": "Steep ascent ahead",
-      "v": 3
+      "v": 4
     },
     "W.7": {
       "voice": "Kevin",
       "text": "Road narrows ahead",
-      "v": 3
+      "v": 4
     },
     "W.8": {
       "voice": "Melissa",
       "text": "Road narrows from right",
-      "v": 3
+      "v": 4
     },
     "W.9": {
       "voice": "Keith",
       "text": "Road narrows from left",
-      "v": 3
+      "v": 4
     },
     "W.10": {
       "voice": "Yna",
       "text": "River bank or quayside",
-      "v": 3
+      "v": 4
     },
     "W.11": {
       "voice": "Kevin",
       "text": "Uneven road surface ahead",
-      "v": 3
+      "v": 4
     },
     "W.12": {
       "voice": "Melissa",
       "text": "Severe bump ahead",
-      "v": 3
+      "v": 4
     },
     "W.13(a)": {
       "voice": "Keith",
       "text": "Severe dip ahead",
-      "v": 3
+      "v": 4
     },
     "W.13(b)": {
       "voice": "Yna",
       "text": "River bend crossing, or drift, ahead",
-      "v": 3
+      "v": 4
     },
     "W.14": {
       "voice": "Kevin",
       "text": "Slippery road",
-      "v": 3
+      "v": 4
     },
     "W.15": {
       "voice": "Melissa",
       "text": "Loose surface road",
-      "v": 3
+      "v": 4
     },
     "W.16": {
       "voice": "Keith",
       "text": "Danger of falling and fallen rocks ahead",
-      "v": 3
+      "v": 4
     },
     "W.17": {
       "voice": "Yna",
       "text": "Pedestrian crossing",
-      "v": 3
+      "v": 4
     },
     "W.18": {
       "voice": "Kevin",
       "text": "Children crossing ahead",
-      "v": 3
+      "v": 4
     },
     "W.19": {
       "voice": "Melissa",
       "text": "Cyclists",
-      "v": 3
+      "v": 4
     },
     "W.20": {
       "voice": "Keith",
       "text": "Cattle crossing ahead",
-      "v": 3
+      "v": 4
     },
     "W.21": {
       "voice": "Yna",
       "text": "Wild animals",
-      "v": 3
+      "v": 4
     },
     "W.22": {
       "voice": "Kevin",
       "text": "Road works ahead",
-      "v": 3
+      "v": 4
     },
     "W.23": {
       "voice": "Melissa",
       "text": "Traffic light signals ahead",
-      "v": 3
+      "v": 4
     },
     "W.24": {
       "voice": "Keith",
       "text": "Low-flying aircraft crossing ahead",
-      "v": 3
+      "v": 4
     },
     "W.25": {
       "voice": "Yna",
       "text": "Two-way traffic ahead",
-      "v": 3
+      "v": 4
     },
     "W.26": {
       "voice": "Kevin",
       "text": "Hazard ahead",
-      "v": 3
+      "v": 4
     },
     "W.27": {
       "voice": "Melissa",
       "text": "Road junction ahead",
-      "v": 3
+      "v": 4
     },
     "W.28(a)": {
       "voice": "Keith",
       "text": "Junction ahead: stop or give way",
-      "v": 3
+      "v": 4
     },
     "W.28(b)": {
       "voice": "Yna",
       "text": "Junction ahead with road entering from right",
-      "v": 3
+      "v": 4
     },
     "W.29": {
       "voice": "Kevin",
       "text": "Junction ahead with acceleration lane from right",
-      "v": 3
+      "v": 4
     },
     "W.30": {
       "voice": "Melissa",
       "text": "Roundabout ahead",
-      "v": 3
+      "v": 4
     },
     "W.31": {
       "voice": "Keith",
       "text": "Rail crossing with barrier",
-      "v": 3
+      "v": 4
     },
     "W.32": {
       "voice": "Yna",
       "text": "Rail crossing without barrier",
-      "v": 3
+      "v": 4
     },
     "R.1": {
       "voice": "Kevin",
       "text": "Stop",
-      "v": 3
+      "v": 4
     },
     "R.2": {
       "voice": "Melissa",
       "text": "Give way",
-      "v": 3
+      "v": 4
     },
     "M.1": {
       "voice": "Keith",
       "text": "Direction to be followed",
-      "v": 3
+      "v": 4
     },
     "M.2": {
       "voice": "Yna",
       "text": "Vehicles travel straight",
-      "v": 3
+      "v": 4
     },
     "M.3": {
       "voice": "Kevin",
       "text": "Vehicles turn right junction",
-      "v": 3
+      "v": 4
     },
     "M.4": {
       "voice": "Melissa",
       "text": "Vehicles travel straight or right",
-      "v": 3
+      "v": 4
     },
     "M.5": {
       "voice": "Keith",
       "text": "Pass to the left",
-      "v": 3
+      "v": 4
     },
     "M.7": {
       "voice": "Yna",
       "text": "Compulsory cycle track",
-      "v": 3
+      "v": 4
     },
     "M.8": {
       "voice": "Kevin",
       "text": "Compulsory pedestrian foot path",
-      "v": 3
+      "v": 4
     },
     "M.9": {
       "voice": "Melissa",
       "text": "Compulsory track for cattle",
-      "v": 3
+      "v": 4
     },
     "M.10": {
       "voice": "Keith",
       "text": "Compulsory minimum speed",
-      "v": 3
+      "v": 4
     },
     "M.11": {
       "voice": "Yna",
       "text": "End of compulsory minimum speed",
-      "v": 3
+      "v": 4
     },
     "P.1": {
       "voice": "Kevin",
       "text": "No entry",
-      "v": 3
+      "v": 4
     },
     "P.2": {
       "voice": "Melissa",
       "text": "Road closed",
-      "v": 3
+      "v": 4
     },
     "P.3": {
       "voice": "Keith",
       "text": "Entry forbidden to all vehicles",
-      "v": 3
+      "v": 4
     },
     "P.4": {
       "voice": "Yna",
       "text": "Entry forbidden to all motor cycles",
-      "v": 3
+      "v": 4
     },
     "P.5": {
       "voice": "Kevin",
       "text": "Entry forbidden to all bicycles",
-      "v": 3
+      "v": 4
     },
     "P.7": {
       "voice": "Melissa",
       "text": "No entry for pedestrians",
-      "v": 3
+      "v": 4
     },
     "P.8": {
       "voice": "Keith",
       "text": "No entry for animal drawn vehicles",
-      "v": 3
+      "v": 4
     },
     "P.9": {
       "voice": "Yna",
       "text": "No entry to all hand carts",
-      "v": 3
+      "v": 4
     },
     "P.10": {
       "voice": "Kevin",
       "text": "No entry for farm vehicles",
-      "v": 3
+      "v": 4
     },
     "P.11": {
       "voice": "Melissa",
       "text": "No entry for heavy commercial vehicles",
-      "v": 3
+      "v": 4
     },
     "P.12": {
       "voice": "Keith",
       "text": "No entry for power driven vehicles",
-      "v": 3
+      "v": 4
     },
     "P.13": {
       "voice": "Yna",
       "text": "No entry for power driven or animal vehicles",
-      "v": 3
+      "v": 4
     },
     "P.14": {
       "voice": "Kevin",
       "text": "No entry for vehicles exceeding width shown",
-      "v": 3
+      "v": 4
     },
     "P.15": {
       "voice": "Melissa",
       "text": "No entry for vehicles exceeding height shown",
-      "v": 3
+      "v": 4
     },
     "P.16": {
       "voice": "Keith",
       "text": "No entry for vehicles exceeding weight shown",
-      "v": 3
+      "v": 4
     },
     "P.17": {
       "voice": "Yna",
       "text": "No entry for vehicles exceeding weight shown on one axle",
-      "v": 3
+      "v": 4
     },
     "P.18": {
       "voice": "Kevin",
       "text": "No entry for vehicles exceeding length shown",
-      "v": 3
+      "v": 4
     },
     "P.19": {
       "voice": "Melissa",
       "text": "No entry: vehicles must keep minimum distance shown",
-      "v": 3
+      "v": 4
     },
     "P.20": {
       "voice": "Keith",
       "text": "No left turn",
-      "v": 3
+      "v": 4
     },
     "P.21": {
       "voice": "Yna",
       "text": "No right turn",
-      "v": 3
+      "v": 4
     },
     "P.22": {
       "voice": "Kevin",
       "text": "No you-turn here.",
-      "v": 8
+      "v": 9
     },
     "P.23": {
       "voice": "Melissa",
       "text": "Overtaking of four-wheeled vehicles prohibited",
-      "v": 3
+      "v": 4
     },
     "P.24": {
       "voice": "Keith",
       "text": "Overtaking of goods vehicles prohibited",
-      "v": 3
+      "v": 4
     },
     "P.25": {
       "voice": "Yna",
       "text": "Speed limit",
-      "v": 3
+      "v": 4
     },
     "P.26": {
       "voice": "Kevin",
       "text": "Sounding of horns or sirens prohibited",
-      "v": 3
+      "v": 4
     },
     "P.27a": {
       "voice": "Melissa",
       "text": "Stop at control post",
-      "v": 4
+      "v": 5
     },
     "P.27b": {
       "voice": "Keith",
       "text": "Stop: children school",
-      "v": 3
+      "v": 4
     },
     "P.28": {
       "voice": "Yna",
       "text": "Priority for on-coming traffic",
-      "v": 3
+      "v": 4
     },
     "P.29": {
       "voice": "Kevin",
       "text": "End of all prohibitions",
-      "v": 3
+      "v": 4
     },
     "P.30": {
       "voice": "Melissa",
       "text": "End of speed limit",
-      "v": 3
+      "v": 4
     },
     "P.32": {
       "voice": "Keith",
       "text": "Parking prohibited",
-      "v": 3
+      "v": 4
     },
     "P.33": {
       "voice": "Yna",
       "text": "Parking or waiting prohibited",
-      "v": 3
+      "v": 4
     },
     "P.39": {
       "voice": "Kevin",
       "text": "No stopping zone",
-      "v": 3
+      "v": 4
     },
     "A.1": {
       "voice": "Melissa",
       "text": "Additional panel: direction",
-      "v": 3
+      "v": 4
     },
     "A.2": {
       "voice": "Keith",
       "text": "Additional panel: distance ahead",
-      "v": 3
+      "v": 4
     },
     "A.3": {
       "voice": "Yna",
       "text": "Additional panel: extra detail",
-      "v": 3
+      "v": 4
     },
     "A.1b": {
       "voice": "Kevin",
       "text": "Additional panel: road length",
-      "v": 3
+      "v": 4
     },
     "1.1": {
       "voice": "Melissa",
       "text": "Advance direction sign",
-      "v": 3
+      "v": 4
     },
     "1.2": {
       "voice": "Keith",
       "text": "Advance direction sign",
-      "v": 3
+      "v": 4
     },
     "1.3": {
       "voice": "Yna",
       "text": "Advance direction sign",
-      "v": 3
+      "v": 4
     },
     "1.4": {
       "voice": "Kevin",
       "text": "Advance direction sign for roundabout junction",
-      "v": 3
+      "v": 4
     },
     "1.5": {
       "voice": "Melissa",
       "text": "Advance direction sign on a slip road at a grade separated junction",
-      "v": 3
+      "v": 4
     },
     "1.6": {
       "voice": "Keith",
       "text": "Advance direction sign for non-trunk roads",
-      "v": 3
+      "v": 4
     },
     "1.7": {
       "voice": "Yna",
       "text": "Junction between trunk road and non-trunk road",
-      "v": 3
+      "v": 4
     },
     "1.8": {
       "voice": "Kevin",
       "text": "Direction sign for non-trunk road",
-      "v": 3
+      "v": 4
     },
     "1.9": {
       "voice": "Melissa",
       "text": "Direction sign for trunk road",
-      "v": 3
+      "v": 4
     },
     "1.10": {
       "voice": "Keith",
       "text": "Direction sign for non-trunk road",
-      "v": 3
+      "v": 4
     },
     "1.12": {
       "voice": "Yna",
       "text": "Direction sign for non-trunk road",
-      "v": 3
+      "v": 4
     },
     "1.13": {
       "voice": "Kevin",
       "text": "Direction sign for non-trunk road",
-      "v": 3
+      "v": 4
     },
     "1.14": {
       "voice": "Melissa",
       "text": "Route confirmatory sign",
-      "v": 3
+      "v": 4
     },
     "1.15": {
       "voice": "Keith",
       "text": "Route confirmatory sign",
-      "v": 3
+      "v": 4
     },
     "1.16": {
       "voice": "Yna",
       "text": "Route confirmatory sign",
-      "v": 3
+      "v": 4
     },
     "1.17": {
       "voice": "Kevin",
       "text": "Route confirmatory sign",
-      "v": 3
+      "v": 4
     },
     "1.18": {
       "voice": "Melissa",
       "text": "Route confirmatory sign",
-      "v": 3
+      "v": 4
     },
     "1.19": {
       "voice": "Keith",
       "text": "Route confirmatory sign",
-      "v": 3
+      "v": 4
     },
     "1.20": {
       "voice": "Yna",
       "text": "Route confirmatory sign",
-      "v": 3
+      "v": 4
     },
     "1.21": {
       "voice": "Kevin",
       "text": "Miscellaneous directional sign",
-      "v": 3
+      "v": 4
     },
     "1.22": {
       "voice": "Melissa",
       "text": "To the airport.",
-      "v": 5
+      "v": 6
     },
     "1.23": {
       "voice": "Keith",
       "text": "To hospital",
-      "v": 3
+      "v": 4
     },
     "1.25": {
       "voice": "Yna",
       "text": "Free car park",
-      "v": 3
+      "v": 4
     },
     "1.26": {
       "voice": "Kevin",
       "text": "Toilets",
-      "v": 3
+      "v": 4
     },
     "1.27": {
       "voice": "Melissa",
       "text": "Place identification sign",
-      "v": 3
+      "v": 4
     },
     "1.28": {
       "voice": "Keith",
       "text": "Parking place",
-      "v": 3
+      "v": 4
     },
     "1.29": {
       "voice": "Yna",
       "text": "Parking ahead",
-      "v": 3
+      "v": 4
     },
     "1.30": {
       "voice": "Kevin",
       "text": "Pedestrian crossing",
-      "v": 3
+      "v": 4
     },
     "1.31": {
       "voice": "Melissa",
       "text": "Hospital",
-      "v": 3
+      "v": 4
     },
     "1.32": {
       "voice": "Keith",
       "text": "One way traffic",
-      "v": 3
+      "v": 4
     },
     "1.33": {
       "voice": "Yna",
       "text": "One way traffic",
-      "v": 3
+      "v": 4
     },
     "1.34": {
       "voice": "Kevin",
       "text": "No through road",
-      "v": 3
+      "v": 4
     },
     "1.35": {
       "voice": "Melissa",
       "text": "Cyclists only",
-      "v": 3
+      "v": 4
     },
     "1.36": {
       "voice": "Keith",
       "text": "In",
-      "v": 4
+      "v": 5
     },
     "1.37": {
       "voice": "Yna",
       "text": "Out",
-      "v": 3
+      "v": 4
     },
     "1.38": {
       "voice": "Kevin",
       "text": "No entry",
-      "v": 3
+      "v": 4
     },
     "1.39": {
       "voice": "Melissa",
       "text": "No exit",
-      "v": 3
+      "v": 4
     },
     "1.40": {
       "voice": "Keith",
       "text": "Taxi.",
-      "v": 5
+      "v": 6
     },
     "1.41": {
       "voice": "Yna",
       "text": "Bus stop",
-      "v": 3
+      "v": 4
     },
     "1.42": {
       "voice": "Kevin",
       "text": "Priority over oncoming traffic",
-      "v": 3
+      "v": 4
     },
     "1.45": {
       "voice": "Melissa",
       "text": "First aid station",
-      "v": 3
+      "v": 4
     },
     "1.46": {
       "voice": "Keith",
       "text": "Breakdown services",
-      "v": 3
+      "v": 4
     },
     "1.47": {
       "voice": "Yna",
       "text": "Telephone",
-      "v": 3
+      "v": 4
     },
     "1.48": {
       "voice": "Kevin",
       "text": "Refuelling services",
-      "v": 3
+      "v": 4
     },
     "1.49": {
       "voice": "Melissa",
       "text": "Hotel or motel",
-      "v": 3
+      "v": 4
     },
     "1.50": {
       "voice": "Keith",
       "text": "Restaurant",
-      "v": 3
+      "v": 4
     },
     "1.51": {
       "voice": "Yna",
       "text": "Refreshments",
-      "v": 3
+      "v": 4
     },
     "1.52": {
       "voice": "Kevin",
       "text": "Picnic site",
-      "v": 3
+      "v": 4
     },
     "1.53": {
       "voice": "Melissa",
       "text": "Public footpath",
-      "v": 3
+      "v": 4
     },
     "1.54": {
       "voice": "Keith",
       "text": "Camping site",
-      "v": 3
+      "v": 4
     },
     "1.55": {
       "voice": "Yna",
       "text": "Caravan site",
-      "v": 3
+      "v": 4
     },
     "1.56": {
       "voice": "Kevin",
       "text": "Camping and caravan site",
-      "v": 3
+      "v": 4
     },
     "1.57": {
       "voice": "Melissa",
       "text": "Youth hostel",
-      "v": 3
+      "v": 4
     },
     "1.58": {
       "voice": "Keith",
       "text": "Ferry",
-      "v": 3
+      "v": 4
     },
     "S.1": {
       "voice": "Yna",
       "text": "Street names",
-      "v": 3
+      "v": 4
     },
     "S.2": {
       "voice": "Kevin",
       "text": "Lifesaver",
-      "v": 3
+      "v": 4
     },
     "S.3": {
       "voice": "Melissa",
       "text": "Shevrons.",
-      "v": 5
+      "v": 6
     },
     "W.34": {
       "voice": "Keith",
       "text": "Single track crossing",
-      "v": 3
+      "v": 4
     },
     "W.35": {
       "voice": "Yna",
       "text": "Multiple track crossing",
-      "v": 3
+      "v": 4
     },
     "W.36": {
       "voice": "Kevin",
       "text": "Arrow marking for an extremely dangerous change of direction",
-      "v": 3
+      "v": 4
     },
     "W.37": {
       "voice": "Melissa",
       "text": "Exit from main road",
-      "v": 3
+      "v": 4
     },
     "W.38": {
       "voice": "Keith",
       "text": "Hazard demarcation",
-      "v": 3
+      "v": 4
     }
   }
 }

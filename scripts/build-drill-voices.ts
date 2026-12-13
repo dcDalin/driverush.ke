@@ -28,6 +28,8 @@
  *   npm run drill:voices -- --force           remake every clip
  *   npm run drill:voices -- --prune           delete clips no question plays
  *   npm run drill:voices -- --level           bring every clip to one loudness
+ *                                             (and raise every version)
+ *   npm run drill:voices -- --bump            raise every version only
  *
  * Needs ffmpeg: each clip is trimmed of silence and brought to one loudness.
  */
@@ -329,6 +331,27 @@ async function main() {
     : { clips: {}, banter: {} };
   data.banter ??= {};
 
+  /**
+   * A clip whose file changed in place gets a new version: phones (and the
+   * service worker) keep a `?v=` address for good, so without one they go
+   * on playing the copy they had, or a broken one saved while the file was
+   * being rewritten (owner, 2026-12-13: "some don't have the voices").
+   */
+  const bumpAll = () => {
+    for (const clip of Object.values(data.clips)) clip.v++;
+    for (const moments of Object.values(data.banter))
+      for (const lines of Object.values(moments)) for (const l of lines!) l.v++;
+  };
+
+  // Every clip's version raised, the files untouched (after they changed
+  // some other way).
+  if (flag("bump")) {
+    bumpAll();
+    markAll(data);
+    console.log("every clip's version raised");
+    return;
+  }
+
   // Bring every recorded clip to the one loudness (no ElevenLabs credit).
   if (flag("level")) {
     const files = [
@@ -344,6 +367,7 @@ async function main() {
     ];
     for (const file of files) level(file, file);
     console.log(`${files.length} clips levelled`);
+    bumpAll();
     markAll(data);
     return;
   }

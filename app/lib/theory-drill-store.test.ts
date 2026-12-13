@@ -10,6 +10,7 @@ const sent = vi.hoisted(() => [] as { name: string; args: unknown }[]);
 const voice = vi.hoisted(() => ({
   played: [] as (string | undefined)[],
   end: null as null | (() => void),
+  released: 0,
 }));
 
 vi.mock("./analytics", () => ({
@@ -30,6 +31,9 @@ vi.mock("./sounds", () => ({
   },
   playSfx: () => {},
   stopAllSfx: () => {},
+  releaseVoices: () => {
+    voice.released++;
+  },
   warmSfx: () => {},
   warmVoice: () => {},
   stopVoice: () => {

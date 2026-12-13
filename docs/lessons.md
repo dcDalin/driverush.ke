@@ -195,6 +195,18 @@ switch on the top bar; the buzz does not. Android buzzes through the
 vibration API; an iPhone, which has none, ticks through a hidden switch
 control (`buzz` in `app/lib/sounds.ts`).
 
+Every sound plays through Howler.js (`app/lib/sounds.ts`, owner
+2026-12-13: "use the npm package for optimized sounds"), on its one Web
+Audio context, unlocked at the first tap and resumed on every tap. A
+decoded clip is raw sound (about 190 KB a second; the drill alone decodes
+to some 200 MB), so voice clips sit in a cache with a budget
+(`VOICE_BUDGET_BYTES`, 24 MB): past it the clips used longest ago are
+unloaded, never the one playing, and a trainer lets go of all of them on
+exit (`releaseVoices`). A clip that fails to load is tried once more
+before it is skipped. `app/lib/sounds.test.ts` holds these rules. A voice
+file changed in place needs a new version (`--level` and `--bump` raise
+them), or a phone keeps playing the copy it saved.
+
 Every sign on our chart has its name spoken (`npm run signs:voices`,
 `audioSrc` on the sign), in the theory drill's four Kenyan voices (owner,
 2026-12-13). After a re-record, `npm run build:lab-signs` puts the new

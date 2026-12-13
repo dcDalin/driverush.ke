@@ -22,7 +22,10 @@
  *   npm run signs:voices -- --only W.1,1.36   just these signs
  *   npm run signs:voices -- --force           remake every clip
  *   npm run signs:voices -- --prune           delete clips no sign plays
- *   npm run signs:voices -- --level           level every clip again (free)
+ *   npm run signs:voices -- --level           level every clip again (free),
+ *                                             raising every version
+ *   npm run signs:voices -- --bump            raise every version only
+ *   (then `npm run build:lab-signs`, for the labs' road signs)
  *
  * Needs ffmpeg: each clip is finished as the drill's are
  * (`scripts/voice-audio.ts`), so every voice sits at the same level.
@@ -222,6 +225,15 @@ async function main() {
     const files = readdirSync(SOUNDS).filter((f) => f.endsWith(".mp3"));
     for (const file of files) level(join(SOUNDS, file), join(SOUNDS, file));
     console.log(`${files.length} clips levelled`);
+  }
+  // A clip whose file changed in place gets a new version, or phones keep
+  // the copy they had (`?v=` addresses are kept for good).
+  if (flag("level") || flag("bump")) {
+    for (const clip of Object.values(data.clips)) clip.v++;
+    writeJson(VOICES_FILE, data);
+    linkClips(PELICAN_FILE, "regions", data);
+    linkClips(SIGNS_3D_FILE, "signs", data);
+    console.log("every clip's version raised");
     return;
   }
 
