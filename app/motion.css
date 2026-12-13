@@ -389,12 +389,16 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
-a,
-button,
-summary,
-label,
-[role="button"] {
-  touch-action: manipulation;
+/* In the base layer, so a utility wins: a drag card's `touch-none`
+   (Order, Match, Fill in the gap) must hold a finger, not scroll. */
+@layer base {
+  a,
+  button,
+  summary,
+  label,
+  [role="button"] {
+    touch-action: manipulation;
+  }
 }
 
 h1,

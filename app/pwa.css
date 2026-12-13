@@ -8,16 +8,19 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* A tap is a tap: no wait to see if it was the start of a double-tap zoom. */
-a,
-button,
-[role="button"],
-input,
-label,
-select,
-summary,
-textarea {
-  touch-action: manipulation;
+/* A tap is a tap: no wait to see if it was the start of a double-tap zoom.
+   In the base layer, so a utility wins (a drag card's `touch-none`). */
+@layer base {
+  a,
+  button,
+  [role="button"],
+  input,
+  label,
+  select,
+  summary,
+  textarea {
+    touch-action: manipulation;
+  }
 }
 
 @media (display-mode: standalone) {
