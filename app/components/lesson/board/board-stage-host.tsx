@@ -54,6 +54,11 @@ export function BoardStageHost({
   const [wanted, setWanted] = React.useState(warm);
   const [painted, setPainted] = React.useState(false);
   const [unsupported, setUnsupported] = React.useState(false);
+  // The table goes into its holder only once the page is mounted: the
+  // server draws none, so drawing it while the page hydrates made React
+  // throw that part of the page away and build it again.
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
 
   const claim = React.useCallback(
     (slot: HTMLElement) => {
@@ -95,7 +100,7 @@ export function BoardStageHost({
   return (
     <HostContext value={host}>
       {children}
-      {holder && wanted
+      {holder && wanted && mounted
         ? createPortal(
             <BoardViewer
               challenge={null}
