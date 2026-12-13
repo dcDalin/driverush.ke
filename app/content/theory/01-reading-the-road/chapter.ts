@@ -10,6 +10,12 @@ export const chapter = {
       id: "stop-or-give-way",
       title: "Stop or give way?",
       file: "01-reading-the-road/01-stop-or-give-way.mdx",
+      drill: {
+        title: "Drill the junction signs",
+        text: "STOP, GIVE WAY and the warnings before them, on the sign trainer.",
+        sign: "R.1",
+        codes: ["R.1", "R.2", "W.28(a)", "W.27", "P.1"],
+      },
     },
     {
       id: "red-amber-green",

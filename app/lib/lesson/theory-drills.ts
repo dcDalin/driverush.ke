@@ -2,8 +2,8 @@
  * Where a theory lesson or road test leads outside the course: a round on
  * the Pelican sign trainer for the signs it taught (`TheoryDrill` in
  * `content/theory/course.ts`), shown on the end card (`drill-card.tsx`).
- * A class starts its round on arrival; without one the trainer opens on
- * its own start card, where the learner picks.
+ * Named signs, or a class, start on arrival; with neither the trainer
+ * opens on its own start card, where the learner picks.
  */
 import {
   THEORY_COURSE,
@@ -14,16 +14,20 @@ import { trainerHref } from "~/lib/trainer-rounds";
 
 export const SIGN_TRAINER_PATH = "/road-signs/pelican";
 
-export type DrillLink = Omit<TheoryDrill, "category"> & { href: string };
+export type DrillLink = Omit<TheoryDrill, "category" | "codes"> & {
+  href: string;
+};
 
 function link(drill: TheoryDrill | undefined): DrillLink | null {
   if (!drill) return null;
-  const { category, ...rest } = drill;
+  const { category, codes, ...rest } = drill;
   return {
     ...rest,
-    href: category
-      ? trainerHref(SIGN_TRAINER_PATH, { category, go: true })
-      : SIGN_TRAINER_PATH,
+    href: codes?.length
+      ? trainerHref(SIGN_TRAINER_PATH, { codes, go: true })
+      : category
+        ? trainerHref(SIGN_TRAINER_PATH, { category, go: true })
+        : SIGN_TRAINER_PATH,
   };
 }
 

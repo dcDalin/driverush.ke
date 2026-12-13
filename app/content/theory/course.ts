@@ -29,14 +29,17 @@ import { chapter as licenceAndTest } from "./13-licence-and-test/chapter";
 /**
  * Practice outside the course for what a lesson or chapter taught: a round
  * on the Pelican sign trainer, offered on the end card (`drill-card.tsx`).
- * `category` starts a round of that class at once; with none, the trainer
- * opens on its own start card. `sign` (a chart code) is the card's picture.
+ * `codes` drills those chart signs at once (a lesson about a few signs),
+ * `category` a round of that class; with neither, the trainer opens on
+ * its own start card. `sign` (a chart code) is the card's picture. Only a
+ * lesson that teaches signs has one: a sign shown in passing needs none.
  */
 export type TheoryDrill = {
   title: string;
   text: string;
   sign: string;
   category?: SignCategoryId;
+  codes?: readonly string[];
 };
 
 export type TheoryLesson = {

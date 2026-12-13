@@ -35,6 +35,12 @@ export const chapter = {
       id: "crossings-and-hill-parking",
       title: "Level crossings and parking on a hill",
       file: "07-junctions-and-overtaking/06-crossings-and-hill-parking.mdx",
+      drill: {
+        title: "Drill the level crossing signs",
+        text: "With a barrier or without, one track or more, on the sign trainer.",
+        sign: "W.32",
+        codes: ["W.31", "W.32", "W.34", "W.35"],
+      },
     },
   ],
   roadTestFile: "07-junctions-and-overtaking/road-test.mdx",

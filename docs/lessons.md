@@ -217,12 +217,15 @@ while the block is not in play and while the page is hidden, and a beat
 after each new round when a tap does nothing, so a double tap answers
 once.
 
-A signs lesson leads to the sign trainer: a lesson's `drill` in its
-`chapter.ts` (and the chapter's own, for the road test) is a card on its
-end card, a real sign beside a line, that starts a round of the lesson's
-class on `/road-signs/pelican` (`?cat=…&go=1`), or opens the trainer's
-start card when it names no class (`lib/lesson/theory-drills.ts`,
-`drill-card.tsx`).
+A lesson that teaches signs leads to the sign trainer: a lesson's
+`drill` in its `chapter.ts` (and the chapter's own, for the road test)
+is a card on its end card, a real sign beside a line, that drills the
+lesson's own few signs (`codes`, as in "Stop or give way?" and the level
+crossings) or starts a round of its class on `/road-signs/pelican`
+(`category`), or opens the trainer's start card when it names neither
+(`lib/lesson/theory-drills.ts`, `drill-card.tsx`). A lesson that shows a
+sign or two in passing gets none: the card is there to practise what the
+lesson was about.
 
 ### Celebrations
 
