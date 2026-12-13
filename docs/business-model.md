@@ -95,13 +95,13 @@ moves (owner, 2026-12-08).
 
 ## 3. What is free and what is paid
 
-| Free for everyone, no account needed                                         | Needs a pass (a month)           |
-| ---------------------------------------------------------------------------- | -------------------------------- |
-| Model Town Board units 1 and 2, and the first level of every other           | The other 43 levels              |
-| One try at the mock test                                                     | Every further mock test          |
-| Free drive, today's drive, learn mode                                        | A task link to a locked level    |
-| Theory chapters 1 to 3, and the first lesson of every chapter                | The other lessons and road tests |
-| The road-sign trainers, 3 rounds a day each; the 145 sign pages, every guide | Unlimited trainer rounds         |
+| Free for everyone, no account needed                                                              | Needs a pass (a month)             |
+| ------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Model Town Board units 1 and 2, and the first level of every other                                | The other 43 levels                |
+| One try at the mock test                                                                          | Every further mock test            |
+| Free drive, today's drive, learn mode                                                             | A task link to a locked level      |
+| Theory chapters 1 to 3, and the first lesson of every chapter                                     | The other lessons and road tests   |
+| The road-sign trainers and the theory drill, 3 rounds a day each; the 145 sign pages, every guide | Unlimited trainer and drill rounds |
 
 The locks are `app/lib/board/paywall.ts` (`levelFree`),
 `app/lib/lesson/theory-paywall.ts` and `app/lib/signs/limits.ts` (owner,

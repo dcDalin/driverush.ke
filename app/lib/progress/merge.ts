@@ -349,6 +349,7 @@ export function mergeStore(
       return JSON.stringify(zustand(l, c, mergeBoard));
     case "pelican":
     case "signs3d":
+    case "theory-drill":
       return JSON.stringify(zustand(l, c, mergeSigns));
     case "streak":
       return JSON.stringify(mergeStreak(l, c));

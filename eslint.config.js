@@ -23,6 +23,7 @@ function threeRules() {
     "app/components/lesson/custom/**",
     "app/components/lesson/cabin/**",
     "app/components/brand/sign-3d*",
+    "app/components/theory-drill/arm-signal-*",
     "app/lib/three/**",
     "app/routes/tools/**",
   ];

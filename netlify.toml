@@ -67,6 +67,20 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# Voice clips and sound effects: every address the app plays carries its
+# clip's version (`?v=`, raised whenever a clip is made again), so a browser
+# keeps each a year and never asks Netlify again
+# (`scripts/production/project.test.ts` checks the addresses).
+[[headers]]
+  for = "/assets/theory-drill/sounds/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/assets/road-signs/sounds/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
 [[headers]]
   for = "/og/*"
   [headers.values]

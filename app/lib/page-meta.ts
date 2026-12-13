@@ -63,6 +63,7 @@ const ROUTES: Record<string, Entry> = {
   "routes/board-play": { group: "Board game", path: "/model-town-board/play" },
   "routes/learn": { group: "Course map", path: "/learn" },
   "routes/theory": { group: "Theory course", path: "/theory" },
+  "routes/theory-drill": { group: "Theory drill", path: "/theory/drill" },
   "theory-review": { group: "Theory review", path: "/theory/review" },
   "theory-mistakes": { group: "Theory review", path: "/theory/mistakes" },
   // A nudge's button (owner, 2026-12-12): passed through on the way on.

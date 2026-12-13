@@ -244,6 +244,41 @@ export const analytics = {
     miss_tip?: "guide" | "class_rule";
   }) => emit("sign_graded", args, false),
 
+  // ----- theory drill -----
+
+  /** A theory drill run kicked off (`/theory/drill`). */
+  drillStarted: (args: {
+    questions: number;
+    topics: readonly string[];
+    scope: string;
+  }) =>
+    emit("drill_started", {
+      questions: args.questions,
+      topics: args.topics.length ? args.topics.join(",") : "all",
+      scope: args.scope,
+    }),
+
+  /** A theory drill run finished: every question in it known. */
+  drillCompleted: (args: {
+    questions: number;
+    knew_first_try: number;
+    miss_count: number;
+    scope: string;
+  }) => emit("drill_completed", args),
+
+  /**
+   * One "Knew it" or "Missed it" in the theory drill: which questions people
+   * get wrong. PostHog only, as `sign_graded`.
+   */
+  drillGraded: (args: {
+    question: string;
+    topic: string;
+    result: "knew" | "missed";
+    box_before: number;
+    box_after: number;
+    first_try: boolean;
+  }) => emit("drill_graded", args, false),
+
   // ----- Model Town Board -----
 
   /**

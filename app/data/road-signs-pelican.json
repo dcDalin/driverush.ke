@@ -48,7 +48,7 @@
       "height": 12.778,
       "code": "W.1",
       "note": "Ease off and steer gently left. Stay left of the centre of the road, and expect oncoming vehicles to cut the corner.",
-      "audioSrc": "/assets/road-signs/sounds/W.1.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.1.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -62,7 +62,7 @@
       "height": 12.778,
       "code": "W.2",
       "note": "Ease off and steer gently right. Hold your lane, and look out for oncoming vehicles and pedestrians on the bend.",
-      "audioSrc": "/assets/road-signs/sounds/W.2.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.2.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -76,7 +76,7 @@
       "height": 12.778,
       "code": "W.3",
       "note": "Slow down before the first bend, stay well inside your lane through each curve, and don't overtake.",
-      "audioSrc": "/assets/road-signs/sounds/W.3.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.3.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -90,7 +90,7 @@
       "height": 12.778,
       "code": "W.4",
       "note": "Slow down before the first bend, stay well inside your lane through each curve, and don't overtake.",
-      "audioSrc": "/assets/road-signs/sounds/W.4.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.4.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -104,7 +104,7 @@
       "height": 12.778,
       "code": "W.5",
       "note": "Shift to a lower gear before you start down. Don't keep your foot on the brake the whole way, stay in control, and leave room to the vehicle in front.",
-      "audioSrc": "/assets/road-signs/sounds/W.5.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.5.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -118,7 +118,7 @@
       "height": 12.778,
       "code": "W.6",
       "note": "Shift to a lower gear to keep your power up, and expect slow vehicles ahead. Only overtake on the climb if you can see clearly.",
-      "audioSrc": "/assets/road-signs/sounds/W.6.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.6.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -132,7 +132,7 @@
       "height": 12.778,
       "code": "W.7",
       "note": "Slow down and be ready to give way to oncoming traffic. Don't try to overtake where the road gets narrow.",
-      "audioSrc": "/assets/road-signs/sounds/W.7.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.7.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -146,7 +146,7 @@
       "height": 12.778,
       "code": "W.8",
       "note": "The right side of the road closes in. Slow down, keep left, and give way to oncoming traffic if you need to.",
-      "audioSrc": "/assets/road-signs/sounds/W.8.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.8.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -160,7 +160,7 @@
       "height": 12.778,
       "code": "W.9",
       "note": "The left side of the road closes in. Slow down, keep right, and look out for pedestrians or obstacles on the left.",
-      "audioSrc": "/assets/road-signs/sounds/W.9.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.9.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -174,7 +174,7 @@
       "height": 12.778,
       "code": "W.10",
       "note": "Slow right down and don't park close to the edge. The road may end suddenly at a bank or the water.",
-      "audioSrc": "/assets/road-signs/sounds/W.10.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.10.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -188,7 +188,7 @@
       "height": 12.778,
       "code": "W.11",
       "note": "Slow down so you stay in control, and grip the steering wheel firmly. Motorcyclists need extra care here.",
-      "audioSrc": "/assets/road-signs/sounds/W.11.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.11.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -202,7 +202,7 @@
       "height": 12.778,
       "code": "W.12",
       "note": "Slow down well before you reach the bump. Hitting it fast can damage your vehicle and make you lose control.",
-      "audioSrc": "/assets/road-signs/sounds/W.12.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.12.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -216,7 +216,7 @@
       "height": 12.778,
       "code": "W.13(a)",
       "note": "Slow down. Taken too fast, your vehicle can hit the ground or leave it altogether. Water may also collect in the dip.",
-      "audioSrc": "/assets/road-signs/sounds/W.13(a).mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.13(a).mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -230,7 +230,7 @@
       "height": 12.778,
       "code": "W.13(b)",
       "note": "Slow down and check how deep the water is before you cross. Stay out if it's running fast or too deep to be safe.",
-      "audioSrc": "/assets/road-signs/sounds/W.13(b).mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.13(b).mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -244,7 +244,7 @@
       "height": 12.778,
       "code": "W.14",
       "note": "Slow down straight away. No sudden braking, accelerating or sharp steering, and leave a bigger gap to the vehicle ahead.",
-      "audioSrc": "/assets/road-signs/sounds/W.14.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.14.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -258,7 +258,7 @@
       "height": 12.778,
       "code": "W.15",
       "note": "Slow down, because loose gravel can make you skid. Leave a bigger gap so stones thrown up don't cause damage.",
-      "audioSrc": "/assets/road-signs/sounds/W.15.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.15.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -272,7 +272,7 @@
       "height": 12.778,
       "code": "W.16",
       "note": "Drive carefully and look out for rocks on or beside the road. Don't stop or park below rocky slopes.",
-      "audioSrc": "/assets/road-signs/sounds/W.16.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.16.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -286,7 +286,7 @@
       "height": 12.778,
       "code": "W.17",
       "note": "Slow down and get ready to stop. Give way to anyone on the crossing or about to step onto it.",
-      "audioSrc": "/assets/road-signs/sounds/W.17.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.17.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -300,7 +300,7 @@
       "height": 12.778,
       "code": "W.18",
       "note": "Slow right down and stay extra alert. Children can step out without warning, so be ready to stop at any moment.",
-      "audioSrc": "/assets/road-signs/sounds/W.18.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.18.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -314,7 +314,7 @@
       "height": 12.778,
       "code": "W.19",
       "note": "Look out for cyclists on the road or joining it. Give them plenty of room when you overtake.",
-      "audioSrc": "/assets/road-signs/sounds/W.19.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.19.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -328,7 +328,7 @@
       "height": 12.778,
       "code": "W.20",
       "note": "Slow down and look out for animals on the road. You must stop if the person in charge of them signals you to, and wait until they've cleared.",
-      "audioSrc": "/assets/road-signs/sounds/W.20.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.20.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -342,7 +342,7 @@
       "height": 12.778,
       "code": "W.21",
       "note": "Slow down and check the road edges for animals. Aggressive hooting can panic them into your path, so avoid it.",
-      "audioSrc": "/assets/road-signs/sounds/W.21.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.21.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -356,7 +356,7 @@
       "height": 12.778,
       "code": "W.22",
       "note": "Slow down and follow the temporary signs or flagmen. Expect changed lanes, rough surfaces and people working close to the road.",
-      "audioSrc": "/assets/road-signs/sounds/W.22.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.22.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -370,7 +370,7 @@
       "height": 12.778,
       "code": "W.23",
       "note": "Slow down, and get ready to stop and obey the lights. Don't speed up to beat them.",
-      "audioSrc": "/assets/road-signs/sounds/W.23.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.23.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -384,7 +384,7 @@
       "height": 12.778,
       "code": "W.24",
       "note": "Aircraft may fly very low nearby, usually close to an airstrip, and the sudden noise can startle you. Keep a firm grip and stay in control.",
-      "audioSrc": "/assets/road-signs/sounds/W.24.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.24.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -398,7 +398,7 @@
       "height": 12.778,
       "code": "W.25",
       "note": "You're moving onto a road with traffic both ways. Keep left, look out for oncoming vehicles, and stay on your side of the centre line.",
-      "audioSrc": "/assets/road-signs/sounds/W.25.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.25.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -412,7 +412,7 @@
       "height": 12.778,
       "code": "W.26",
       "note": "There's a danger ahead that the sign doesn't name. Slow down, stay alert and go carefully.",
-      "audioSrc": "/assets/road-signs/sounds/W.26.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.26.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -426,7 +426,7 @@
       "height": 12.778,
       "code": "W.27",
       "note": "There's a junction coming up. Check your mirrors, slow down, and look out for vehicles coming in from side roads.",
-      "audioSrc": "/assets/road-signs/sounds/W.27.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.27.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -440,7 +440,7 @@
       "height": 12.778,
       "code": "W.28(a)",
       "note": "Get ready to stop or give way at the junction ahead. Do what the sign there tells you.",
-      "audioSrc": "/assets/road-signs/sounds/W.28(a).mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.28(a).mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -454,7 +454,7 @@
       "height": 12.778,
       "code": "W.28(b)",
       "note": "Another road joins from the right. Look out for vehicles merging, and be ready to change your speed or position.",
-      "audioSrc": "/assets/road-signs/sounds/W.28(b).mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.28(b).mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -468,7 +468,7 @@
       "height": 12.778,
       "code": "W.29",
       "note": "Vehicles may join from an acceleration lane on the right. Hold a steady speed so they can merge safely.",
-      "audioSrc": "/assets/road-signs/sounds/W.29.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.29.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -482,7 +482,7 @@
       "height": 12.778,
       "code": "W.30",
       "note": "Slow down and give way to traffic already on the roundabout. Signal before you leave it.",
-      "audioSrc": "/assets/road-signs/sounds/W.30.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.30.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -496,7 +496,7 @@
       "height": 12.778,
       "code": "W.31",
       "note": "Stop when the barriers are down or the lights are flashing. Wait until the barriers are fully up and it's safe before you cross.",
-      "audioSrc": "/assets/road-signs/sounds/W.31.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.31.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -510,7 +510,7 @@
       "height": 12.778,
       "code": "W.32",
       "note": "Slow down, look both ways and listen for trains before you cross. Never try to beat a train to the crossing.",
-      "audioSrc": "/assets/road-signs/sounds/W.32.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.32.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -524,7 +524,7 @@
       "height": 12.778,
       "code": "R.1",
       "note": "You MUST stop completely at the stop line. Slowing down is NOT enough. Look both ways, and only move off when the road is fully clear.",
-      "audioSrc": "/assets/road-signs/sounds/R.1.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/R.1.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -538,7 +538,7 @@
       "height": 12.778,
       "code": "R.2",
       "note": "Slow down and let traffic on the major road go first. If the road is clear you don't have to stop, but you must always give others priority.",
-      "audioSrc": "/assets/road-signs/sounds/R.2.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/R.2.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -552,7 +552,7 @@
       "height": 12.778,
       "code": "M.1",
       "note": "You must go the way the arrow points. No other direction is allowed here.",
-      "audioSrc": "/assets/road-signs/sounds/M.1.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/M.1.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -566,7 +566,7 @@
       "height": 12.778,
       "code": "M.2",
       "note": "All vehicles must go straight on. You may not turn left or right here.",
-      "audioSrc": "/assets/road-signs/sounds/M.2.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/M.2.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -580,7 +580,7 @@
       "height": 12.778,
       "code": "M.3",
       "note": "All vehicles must turn right at this junction. Going straight on or turning left is not allowed.",
-      "audioSrc": "/assets/road-signs/sounds/M.3.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/M.3.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -594,7 +594,7 @@
       "height": 12.778,
       "code": "M.4",
       "note": "You may only go straight on or turn right at this junction. Turning left is not allowed.",
-      "audioSrc": "/assets/road-signs/sounds/M.4.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/M.4.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -608,7 +608,7 @@
       "height": 12.778,
       "code": "M.5",
       "note": "Go past the obstacle or island on your left side. Never go to the right of this sign or island.",
-      "audioSrc": "/assets/road-signs/sounds/M.5.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/M.5.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -622,7 +622,7 @@
       "height": 12.778,
       "code": "M.7",
       "note": "This track is for bicycles. Motor vehicles may not use it.",
-      "audioSrc": "/assets/road-signs/sounds/M.7.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/M.7.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -636,7 +636,7 @@
       "height": 12.778,
       "code": "M.8",
       "note": "Pedestrians must walk on this path. Cyclists and motor vehicles must stay off it.",
-      "audioSrc": "/assets/road-signs/sounds/M.8.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/M.8.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -650,7 +650,7 @@
       "height": 12.778,
       "code": "M.9",
       "note": "Livestock must keep to this track. Drivers should slow down, since animals may be around.",
-      "audioSrc": "/assets/road-signs/sounds/M.9.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/M.9.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -664,7 +664,7 @@
       "height": 12.778,
       "code": "M.10",
       "note": "You must drive at the speed shown or faster. Going slower is not allowed. You'll mostly see this on highways and expressways.",
-      "audioSrc": "/assets/road-signs/sounds/M.10.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/M.10.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -678,7 +678,7 @@
       "height": 12.778,
       "code": "M.11",
       "note": "The minimum speed ends here. Normal speed limits apply from now on.",
-      "audioSrc": "/assets/road-signs/sounds/M.11.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/M.11.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -692,7 +692,7 @@
       "height": 12.778,
       "code": "P.1",
       "note": "You may not enter this road or area at all. You'll often see this at one-way streets and restricted zones.",
-      "audioSrc": "/assets/road-signs/sounds/P.1.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.1.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -706,7 +706,7 @@
       "height": 12.778,
       "code": "P.2",
       "note": "No vehicle may enter, from either direction. It's often used to keep a street for people on foot, with a plate underneath giving the hours.",
-      "audioSrc": "/assets/road-signs/sounds/P.2.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.2.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -720,7 +720,7 @@
       "height": 12.778,
       "code": "P.3",
       "note": "No vehicle of any kind may go past here, with or without a motor.",
-      "audioSrc": "/assets/road-signs/sounds/P.3.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.3.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -734,7 +734,7 @@
       "height": 12.778,
       "code": "P.4",
       "note": "Motor cycles may not go past here. Riders must find another route.",
-      "audioSrc": "/assets/road-signs/sounds/P.4.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.4.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -748,7 +748,7 @@
       "height": 12.778,
       "code": "P.5",
       "note": "Bicycles may not go past here. Cyclists must get off and find another route.",
-      "audioSrc": "/assets/road-signs/sounds/P.5.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.5.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -762,7 +762,7 @@
       "height": 12.778,
       "code": "P.7",
       "note": "Pedestrians may not use this road or area. Find another route or crossing on foot.",
-      "audioSrc": "/assets/road-signs/sounds/P.7.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.7.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -776,7 +776,7 @@
       "height": 12.778,
       "code": "P.8",
       "note": "Carts, wagons and other vehicles pulled by animals are not allowed. Find another route.",
-      "audioSrc": "/assets/road-signs/sounds/P.8.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.8.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -790,7 +790,7 @@
       "height": 12.778,
       "code": "P.9",
       "note": "Hand-pushed carts, trolleys and barrows may not go past here.",
-      "audioSrc": "/assets/road-signs/sounds/P.9.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.9.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -804,7 +804,7 @@
       "height": 12.778,
       "code": "P.10",
       "note": "Farm vehicles such as tractors are not allowed. Use the routes set aside for them.",
-      "audioSrc": "/assets/road-signs/sounds/P.10.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.10.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -818,7 +818,7 @@
       "height": 12.778,
       "code": "P.11",
       "note": "Trucks, lorries and other heavy goods vehicles are not allowed. Use the routes set aside for them.",
-      "audioSrc": "/assets/road-signs/sounds/P.11.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.11.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -832,7 +832,7 @@
       "height": 12.778,
       "code": "P.12",
       "note": "No motorised vehicles are allowed. Non-motorised transport may be permitted.",
-      "audioSrc": "/assets/road-signs/sounds/P.12.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.12.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -846,7 +846,7 @@
       "height": 12.778,
       "code": "P.13",
       "note": "Vehicles with motors and vehicles pulled by animals are both banned. Access is for pedestrians or emergencies only.",
-      "audioSrc": "/assets/road-signs/sounds/P.13.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.13.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -860,7 +860,7 @@
       "height": 12.778,
       "code": "P.14",
       "note": "If your vehicle is wider than the width shown, you can't go on. Find another route.",
-      "audioSrc": "/assets/road-signs/sounds/P.14.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.14.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -874,7 +874,7 @@
       "height": 12.778,
       "code": "P.15",
       "note": "If your vehicle is taller than the height shown, don't go on. You could hit something overhead, such as a bridge.",
-      "audioSrc": "/assets/road-signs/sounds/P.15.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.15.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -888,7 +888,7 @@
       "height": 12.778,
       "code": "P.16",
       "note": "If your vehicle is heavier than the weight shown, you may not go on. You'll often see this near bridges with load limits.",
-      "audioSrc": "/assets/road-signs/sounds/P.16.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.16.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -902,7 +902,7 @@
       "height": 12.778,
       "code": "P.17",
       "note": "If any one axle carries more than the weight shown, don't go on. Overloading can damage roads and bridges.",
-      "audioSrc": "/assets/road-signs/sounds/P.17.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.17.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -916,7 +916,7 @@
       "height": 12.778,
       "code": "P.18",
       "note": "If your vehicle, including any trailer, is longer than the length shown, you can't go on. Find a route that takes long vehicles.",
-      "audioSrc": "/assets/road-signs/sounds/P.18.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.18.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -930,7 +930,7 @@
       "height": 12.778,
       "code": "P.19",
       "note": "Keep at least the distance shown between you and the vehicle in front. You'll often see this in tunnels and on bridges.",
-      "audioSrc": "/assets/road-signs/sounds/P.19.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.19.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -944,7 +944,7 @@
       "height": 12.778,
       "code": "P.20",
       "note": "You may not turn left at this junction. Go straight on or turn right, where that's allowed.",
-      "audioSrc": "/assets/road-signs/sounds/P.20.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.20.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -958,7 +958,7 @@
       "height": 12.778,
       "code": "P.21",
       "note": "You may not turn right at this junction. Go straight on or turn left, where that's allowed.",
-      "audioSrc": "/assets/road-signs/sounds/P.21.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.21.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -972,7 +972,7 @@
       "height": 12.778,
       "code": "P.22",
       "note": "You may not make a U-turn here. Turn around further on, somewhere safe and legal.",
-      "audioSrc": "/assets/road-signs/sounds/P.22.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.22.mp3?v=8",
       "chart": "chart-1"
     },
     {
@@ -986,7 +986,7 @@
       "height": 12.778,
       "code": "P.23",
       "note": "You may not overtake cars or other four-wheeled vehicles here, usually because poor visibility or a narrow road makes it dangerous.",
-      "audioSrc": "/assets/road-signs/sounds/P.23.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.23.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -1000,7 +1000,7 @@
       "height": 12.778,
       "code": "P.24",
       "note": "You may not overtake trucks or lorries on this stretch. Stay behind goods vehicles until the ban ends.",
-      "audioSrc": "/assets/road-signs/sounds/P.24.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.24.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -1014,7 +1014,7 @@
       "height": 12.778,
       "code": "P.25",
       "note": "Stay at or below the speed shown, in km/h, until you reach an end-of-limit sign.",
-      "audioSrc": "/assets/road-signs/sounds/P.25.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.25.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -1028,7 +1028,7 @@
       "height": 12.778,
       "code": "P.26",
       "note": "Don't use your horn or any other audible warning here. You'll often see this near hospitals, schools and homes.",
-      "audioSrc": "/assets/road-signs/sounds/P.26.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.26.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -1042,7 +1042,7 @@
       "height": 12.778,
       "code": "P.27a",
       "note": "You must stop at this control point, such as a checkpoint, toll gate or border post, and wait to be cleared before moving on.",
-      "audioSrc": "/assets/road-signs/sounds/P.27a.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.27a.mp3?v=4",
       "chart": "chart-1"
     },
     {
@@ -1056,7 +1056,7 @@
       "height": 12.778,
       "code": "P.27b",
       "note": "You must stop when children are crossing. You'll see this by school entrances with a crossing patrol or crossing zone.",
-      "audioSrc": "/assets/road-signs/sounds/P.27b.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.27b.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -1070,7 +1070,7 @@
       "height": 12.778,
       "code": "P.28",
       "note": "Oncoming vehicles go first on this narrow stretch. Wait until the road is clear before you go through.",
-      "audioSrc": "/assets/road-signs/sounds/P.28.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.28.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -1084,7 +1084,7 @@
       "height": 12.778,
       "code": "P.29",
       "note": "Every earlier ban on moving vehicles ends here. Normal rules apply.",
-      "audioSrc": "/assets/road-signs/sounds/P.29.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.29.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -1098,7 +1098,7 @@
       "height": 12.778,
       "code": "P.30",
       "note": "The speed limit that applied here has ended. Normal limits for this type of road apply, unless another sign says otherwise.",
-      "audioSrc": "/assets/road-signs/sounds/P.30.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.30.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -1112,7 +1112,7 @@
       "height": 12.778,
       "code": "P.32",
       "note": "You may not park here. Keep going and find somewhere legal to leave your vehicle.",
-      "audioSrc": "/assets/road-signs/sounds/P.32.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.32.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -1126,7 +1126,7 @@
       "height": 12.778,
       "code": "P.33",
       "note": "You may not park or even stop for a moment here. Keep going and find somewhere legal to stop.",
-      "audioSrc": "/assets/road-signs/sounds/P.33.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.33.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -1140,7 +1140,7 @@
       "height": 12.778,
       "code": "P.39",
       "note": "You may not stop anywhere in the marked zone, for any reason, including to drop off passengers.",
-      "audioSrc": "/assets/road-signs/sounds/P.39.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/P.39.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -1154,7 +1154,7 @@
       "height": 2.593,
       "code": "A.1",
       "note": "A small panel under a main sign that makes the direction clear, such as an arrow left or right. Go the way it shows.",
-      "audioSrc": "/assets/road-signs/sounds/A.1.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/A.1.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -1168,7 +1168,7 @@
       "height": 2.593,
       "code": "A.2",
       "note": "A small panel showing exactly how far ahead the restriction or hazard applies.",
-      "audioSrc": "/assets/road-signs/sounds/A.2.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/A.2.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -1182,7 +1182,7 @@
       "height": 2.593,
       "code": "A.3",
       "note": "A small panel adding detail to the main sign above it, such as the time of day or the type of vehicle affected.",
-      "audioSrc": "/assets/road-signs/sounds/A.3.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/A.3.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -1196,7 +1196,7 @@
       "height": 2.593,
       "code": "A.1b",
       "note": "Shows how long a stretch of road the restriction or hazard covers. For example, '15m' means the next 15 metres.",
-      "audioSrc": "/assets/road-signs/sounds/A.1b.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/A.1b.mp3?v=3",
       "chart": "chart-1"
     },
     {
@@ -1210,7 +1210,7 @@
       "height": 11.65,
       "code": "1.1",
       "note": "Read it early: the turning it shows is still ahead. Check your mirrors and get into position before you reach it.",
-      "audioSrc": "/assets/road-signs/sounds/1.1.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.1.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1224,7 +1224,7 @@
       "height": 23.838,
       "code": "1.2",
       "note": "Pick your route from the sign while there is still time, then signal and change lanes well before the junction.",
-      "audioSrc": "/assets/road-signs/sounds/1.2.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.2.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1238,7 +1238,7 @@
       "height": 11.65,
       "code": "1.3",
       "note": "Find your destination on the sign and work out which way you will turn before you reach the junction.",
-      "audioSrc": "/assets/road-signs/sounds/1.3.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.3.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1252,7 +1252,7 @@
       "height": 11.65,
       "code": "1.4",
       "note": "Work out which exit you need from the picture, then choose your lane and signal before you enter the roundabout.",
-      "audioSrc": "/assets/road-signs/sounds/1.4.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.4.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1266,7 +1266,7 @@
       "height": 11.65,
       "code": "1.5",
       "note": "You are already on the slip road. Use the sign to pick your exit at the junction ahead and get into the right lane.",
-      "audioSrc": "/assets/road-signs/sounds/1.5.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.5.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1280,7 +1280,7 @@
       "height": 11.65,
       "code": "1.6",
       "note": "Plan your turn early. The roads on it are smaller local roads, so expect narrower lanes once you turn.",
-      "audioSrc": "/assets/road-signs/sounds/1.6.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.6.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1294,7 +1294,7 @@
       "height": 11.65,
       "code": "1.7",
       "note": "Check which way your road goes and whether it is the main road or the minor one, then plan your turn.",
-      "audioSrc": "/assets/road-signs/sounds/1.7.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.7.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1308,7 +1308,7 @@
       "height": 11.742,
       "code": "1.8",
       "note": "Turn here if this is your road. The sign stands at the junction itself, so the turn is now, not later.",
-      "audioSrc": "/assets/road-signs/sounds/1.8.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.8.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1322,7 +1322,7 @@
       "height": 5.6,
       "code": "1.9",
       "note": "The pointed end shows the way. Turn here if this is your route.",
-      "audioSrc": "/assets/road-signs/sounds/1.9.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.9.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1336,7 +1336,7 @@
       "height": 5.6,
       "code": "1.10",
       "note": "Follow the arrow at the junction if this is where you are going.",
-      "audioSrc": "/assets/road-signs/sounds/1.10.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.10.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1350,7 +1350,7 @@
       "height": 5.6,
       "code": "1.12",
       "note": "Look for your destination and road number before you reach the junction, so you are not braking late to read it.",
-      "audioSrc": "/assets/road-signs/sounds/1.12.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.12.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1364,7 +1364,7 @@
       "height": 5.6,
       "code": "1.13",
       "note": "The pointed end shows the way. Turn that way if this is your road.",
-      "audioSrc": "/assets/road-signs/sounds/1.13.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.13.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1378,7 +1378,7 @@
       "height": 11.65,
       "code": "1.14",
       "note": "Use it to check you are on the right road after a junction. If your town is not on it, find a safe place to turn back.",
-      "audioSrc": "/assets/road-signs/sounds/1.14.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.14.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1392,7 +1392,7 @@
       "height": 5.6,
       "code": "1.15",
       "note": "Check your destination and the distance left. Nothing to do if you are on the right road.",
-      "audioSrc": "/assets/road-signs/sounds/1.15.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.15.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1406,7 +1406,7 @@
       "height": 5.47,
       "code": "1.16",
       "note": "Confirms the road number you are on. Keep going if it is the road you want.",
-      "audioSrc": "/assets/road-signs/sounds/1.16.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.16.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1420,7 +1420,7 @@
       "height": 5.47,
       "code": "1.17",
       "note": "Confirms the route you are on. Keep going if it is the one you want.",
-      "audioSrc": "/assets/road-signs/sounds/1.17.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.17.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1434,7 +1434,7 @@
       "height": 5.6,
       "code": "1.18",
       "note": "Check the towns and distances against your trip. If your town is missing, you have taken the wrong road.",
-      "audioSrc": "/assets/road-signs/sounds/1.18.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.18.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1448,7 +1448,7 @@
       "height": 5.47,
       "code": "1.19",
       "note": "Confirms the road number you are on. Keep going if it is your road.",
-      "audioSrc": "/assets/road-signs/sounds/1.19.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.19.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1462,7 +1462,7 @@
       "height": 5.47,
       "code": "1.20",
       "note": "Confirms the route you are on. Keep going if it is the one you want.",
-      "audioSrc": "/assets/road-signs/sounds/1.20.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.20.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1476,7 +1476,7 @@
       "height": 5.6,
       "code": "1.21",
       "note": "Read it as a short name for a town and the distance to it, and plan your trip from that.",
-      "audioSrc": "/assets/road-signs/sounds/1.21.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.21.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1490,7 +1490,7 @@
       "height": 5.6,
       "code": "1.22",
       "note": "Follow it if you are going to the airport. Turn the way the pointed end shows.",
-      "audioSrc": "/assets/road-signs/sounds/1.22.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.22.mp3?v=5",
       "chart": "chart-2"
     },
     {
@@ -1504,7 +1504,7 @@
       "height": 5.6,
       "code": "1.23",
       "note": "Follow it to reach the hospital. Expect ambulances near the turn and give them room.",
-      "audioSrc": "/assets/road-signs/sounds/1.23.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.23.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1518,7 +1518,7 @@
       "height": 5.6,
       "code": "1.25",
       "note": "Turn the way it points if you want to park. Parking there costs nothing.",
-      "audioSrc": "/assets/road-signs/sounds/1.25.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.25.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1532,7 +1532,7 @@
       "height": 5.6,
       "code": "1.26",
       "note": "Points the way to public toilets. Signal and slow down before you turn off.",
-      "audioSrc": "/assets/road-signs/sounds/1.26.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.26.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1546,7 +1546,7 @@
       "height": 5.589,
       "code": "1.27",
       "note": "Tells you which town you are entering. Watch for a lower speed limit and more people on the road.",
-      "audioSrc": "/assets/road-signs/sounds/1.27.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.27.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1560,7 +1560,7 @@
       "height": 11.582,
       "code": "1.28",
       "note": "You may park here. Park inside the marked bays and follow any times or charges shown.",
-      "audioSrc": "/assets/road-signs/sounds/1.28.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.28.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1574,7 +1574,7 @@
       "height": 5.6,
       "code": "1.29",
       "note": "Get ready to turn off for parking. The sign tells you how far ahead it is.",
-      "audioSrc": "/assets/road-signs/sounds/1.29.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.29.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1588,7 +1588,7 @@
       "height": 11.582,
       "code": "1.30",
       "note": "Slow down and be ready to stop. People on the crossing have the right of way.",
-      "audioSrc": "/assets/road-signs/sounds/1.30.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.30.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1602,7 +1602,7 @@
       "height": 11.582,
       "code": "1.31",
       "note": "Drive slowly and quietly, and give way to ambulances coming in and out.",
-      "audioSrc": "/assets/road-signs/sounds/1.31.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.31.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1616,7 +1616,7 @@
       "height": 5.6,
       "code": "1.32",
       "note": "Every vehicle on this road goes the way of the arrow. Never drive against it.",
-      "audioSrc": "/assets/road-signs/sounds/1.32.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.32.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1630,7 +1630,7 @@
       "height": 5.6,
       "code": "1.33",
       "note": "You may only drive the way the arrow points. Check it before you turn in.",
-      "audioSrc": "/assets/road-signs/sounds/1.33.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.33.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1644,7 +1644,7 @@
       "height": 11.582,
       "code": "1.34",
       "note": "Only turn in if you need to reach a place on this road. You will have to turn around to come back out.",
-      "audioSrc": "/assets/road-signs/sounds/1.34.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.34.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1658,7 +1658,7 @@
       "height": 11.582,
       "code": "1.35",
       "note": "This route is for bicycles. Do not drive or park on it.",
-      "audioSrc": "/assets/road-signs/sounds/1.35.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.35.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1672,7 +1672,7 @@
       "height": 5.387,
       "code": "1.36",
       "note": "This is the way in. Use this entrance to drive in.",
-      "audioSrc": "/assets/road-signs/sounds/1.36.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.36.mp3?v=4",
       "chart": "chart-2"
     },
     {
@@ -1686,7 +1686,7 @@
       "height": 5.387,
       "code": "1.37",
       "note": "This is the way out. Do not use it to drive in.",
-      "audioSrc": "/assets/road-signs/sounds/1.37.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.37.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1700,7 +1700,7 @@
       "height": 5.387,
       "code": "1.38",
       "note": "Do not drive in this way. Find the entrance instead.",
-      "audioSrc": "/assets/road-signs/sounds/1.38.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.38.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1714,7 +1714,7 @@
       "height": 5.387,
       "code": "1.39",
       "note": "You cannot leave this way. Look for the exit elsewhere.",
-      "audioSrc": "/assets/road-signs/sounds/1.39.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.39.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1728,7 +1728,7 @@
       "height": 5.387,
       "code": "1.40",
       "note": "Taxis wait and pick up here. Do not park in this space.",
-      "audioSrc": "/assets/road-signs/sounds/1.40.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.40.mp3?v=5",
       "chart": "chart-2"
     },
     {
@@ -1742,7 +1742,7 @@
       "height": 5.387,
       "code": "1.41",
       "note": "Expect buses to stop and pull out here, and people crossing around them. Do not stop in the bay.",
-      "audioSrc": "/assets/road-signs/sounds/1.41.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.41.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1756,7 +1756,7 @@
       "height": 11.228,
       "code": "1.42",
       "note": "You may go first through the narrow stretch ahead. Still go carefully, and wait if an oncoming driver is already in it.",
-      "audioSrc": "/assets/road-signs/sounds/1.42.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.42.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1770,7 +1770,7 @@
       "height": 11.228,
       "code": "1.45",
       "note": "Help for the injured is available here. Stop if someone needs first aid.",
-      "audioSrc": "/assets/road-signs/sounds/1.45.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.45.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1784,7 +1784,7 @@
       "height": 11.228,
       "code": "1.46",
       "note": "Help for a broken-down vehicle is available here.",
-      "audioSrc": "/assets/road-signs/sounds/1.46.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.46.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1798,7 +1798,7 @@
       "height": 11.65,
       "code": "1.47",
       "note": "A telephone is available here. Park safely off the road before you use it.",
-      "audioSrc": "/assets/road-signs/sounds/1.47.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.47.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1812,7 +1812,7 @@
       "height": 11.228,
       "code": "1.48",
       "note": "Fuel is available here. Plan your stop if your tank is low.",
-      "audioSrc": "/assets/road-signs/sounds/1.48.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.48.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1826,7 +1826,7 @@
       "height": 11.228,
       "code": "1.49",
       "note": "A place to stay is here. Signal early if you plan to stop.",
-      "audioSrc": "/assets/road-signs/sounds/1.49.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.49.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1840,7 +1840,7 @@
       "height": 11.515,
       "code": "1.50",
       "note": "A restaurant is here. Signal and slow down early if you plan to stop.",
-      "audioSrc": "/assets/road-signs/sounds/1.50.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.50.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1854,7 +1854,7 @@
       "height": 11.582,
       "code": "1.51",
       "note": "Drinks and snacks are available here, a good place to rest on a long drive.",
-      "audioSrc": "/assets/road-signs/sounds/1.51.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.51.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1868,7 +1868,7 @@
       "height": 11.582,
       "code": "1.52",
       "note": "A place to stop and rest. Pull right off the road before you stop.",
-      "audioSrc": "/assets/road-signs/sounds/1.52.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.52.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1882,7 +1882,7 @@
       "height": 11.582,
       "code": "1.53",
       "note": "People walk this path. Expect people on foot where it meets the road.",
-      "audioSrc": "/assets/road-signs/sounds/1.53.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.53.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1896,7 +1896,7 @@
       "height": 11.582,
       "code": "1.54",
       "note": "A camping site is here. Expect slow vehicles turning in and out.",
-      "audioSrc": "/assets/road-signs/sounds/1.54.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.54.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1910,7 +1910,7 @@
       "height": 11.582,
       "code": "1.55",
       "note": "A caravan site is here. Expect large, slow vehicles turning in and out.",
-      "audioSrc": "/assets/road-signs/sounds/1.55.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.55.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1924,7 +1924,7 @@
       "height": 11.582,
       "code": "1.56",
       "note": "A site for tents and caravans. Expect slow vehicles turning in and out.",
-      "audioSrc": "/assets/road-signs/sounds/1.56.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.56.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1938,7 +1938,7 @@
       "height": 11.228,
       "code": "1.57",
       "note": "Cheap places to stay are here. Look out for people on foot near the entrance.",
-      "audioSrc": "/assets/road-signs/sounds/1.57.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.57.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1952,7 +1952,7 @@
       "height": 11.582,
       "code": "1.58",
       "note": "The road leads to a ferry. Join the queue and follow the staff when you board.",
-      "audioSrc": "/assets/road-signs/sounds/1.58.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/1.58.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1966,7 +1966,7 @@
       "height": 11.65,
       "code": "S.1",
       "note": "Use them to find your way in town. Read them early so you are not braking suddenly at junctions.",
-      "audioSrc": "/assets/road-signs/sounds/S.1.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/S.1.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1980,7 +1980,7 @@
       "height": 11.582,
       "code": "S.2",
       "note": "Slow down. A vehicle has stopped or broken down ahead, and people may be on the road.",
-      "audioSrc": "/assets/road-signs/sounds/S.2.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/S.2.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -1994,7 +1994,7 @@
       "height": 5.387,
       "code": "S.3",
       "note": "Slow down and give it room. It marks the back or the edge of something large or slow.",
-      "audioSrc": "/assets/road-signs/sounds/S.3.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/S.3.mp3?v=5",
       "chart": "chart-2"
     },
     {
@@ -2008,7 +2008,7 @@
       "height": 11.65,
       "code": "W.34",
       "note": "Slow down, look both ways along the railway and listen for a train. Never stop on the tracks.",
-      "audioSrc": "/assets/road-signs/sounds/W.34.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.34.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -2022,7 +2022,7 @@
       "height": 11.65,
       "code": "W.35",
       "note": "Look both ways and wait until every track is clear. A second train can be hidden behind the first.",
-      "audioSrc": "/assets/road-signs/sounds/W.35.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.35.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -2036,7 +2036,7 @@
       "height": 11.742,
       "code": "W.36",
       "note": "Slow right down before the bend and follow the arrows. The road turns sharply.",
-      "audioSrc": "/assets/road-signs/sounds/W.36.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.36.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -2050,7 +2050,7 @@
       "height": 11.717,
       "code": "W.37",
       "note": "The road splits here. Choose your lane early and keep to one side of the marker.",
-      "audioSrc": "/assets/road-signs/sounds/W.37.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.37.mp3?v=3",
       "chart": "chart-2"
     },
     {
@@ -2064,7 +2064,7 @@
       "height": 11.717,
       "code": "W.38",
       "note": "Slow down and keep clear. It marks something in the way, such as a pillar or the end of a barrier.",
-      "audioSrc": "/assets/road-signs/sounds/W.38.mp3?v=2",
+      "audioSrc": "/assets/road-signs/sounds/W.38.mp3?v=3",
       "chart": "chart-2"
     }
   ]

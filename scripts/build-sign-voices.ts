@@ -2,7 +2,9 @@
  * `npm run signs:voices`: every Pelican sign's voice clip, made with
  * ElevenLabs, into `public/assets/road-signs/sounds/<code>.mp3`. A clip says
  * the sign's name (owner, 2026-12-12), in one of a few voices taken in turn so
- * the set sounds like a group of people rather than one.
+ * the set sounds like a group of people rather than one: the theory drill's
+ * four Kenyan instructors (owner, 2026-12-13: "I'm liking the kenyan sound",
+ * the British stock voices replaced).
  *
  * The voices, and which voice says each sign, are kept in
  * `app/data/road-sign-voices.json`, so a re-run keeps every sign's voice and
@@ -20,11 +22,11 @@
  *   npm run signs:voices -- --only W.1,1.36   just these signs
  *   npm run signs:voices -- --force           remake every clip
  *   npm run signs:voices -- --prune           delete clips no sign plays
+ *   npm run signs:voices -- --level           level every clip again (free)
  *
- * Needs ffmpeg: each clip is trimmed of silence and brought to one loudness,
- * so the voices sit at the same level.
+ * Needs ffmpeg: each clip is finished as the drill's are
+ * (`scripts/voice-audio.ts`), so every voice sits at the same level.
  */
-import { execFileSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -35,6 +37,8 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+import { level, SilentClip, TRIM } from "./voice-audio";
 
 const ROOT = process.cwd();
 const SOUNDS = join(ROOT, "public/assets/road-signs/sounds");
@@ -130,37 +134,43 @@ async function find(words: string) {
   }
 }
 
-/** One clip: ElevenLabs, then trimmed and levelled to mono MP3 by ffmpeg. */
+/**
+ * One clip: ElevenLabs, then trimmed and levelled to mono MP3. A short name
+ * sometimes comes back silent: it is asked again, and a third silent one
+ * stops the run.
+ */
 async function speak(voice: Voice, text: string, model: string, out: string) {
-  const res = await api(
-    `/v1/text-to-speech/${voice.id}?output_format=mp3_44100_128`,
-    {
-      method: "POST",
-      body: JSON.stringify({
-        text,
-        model_id: model,
-        voice_settings: { stability: 0.55, similarity_boost: 0.8 },
-      }),
-    },
-  );
-  const raw = join(tmpdir(), `sign-voice-${process.pid}.mp3`);
-  writeFileSync(raw, Buffer.from(await res.arrayBuffer()));
-  const trim =
-    "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05," +
-    "areverse," +
-    "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.12," +
-    "areverse," +
-    "loudnorm=I=-16:TP=-1.5:LRA=11";
-  execFileSync(
-    "ffmpeg",
-    [
-      ...["-y", "-loglevel", "error", "-i", raw, "-af", trim],
-      ...["-ac", "1", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "96k"],
-      ...["-map_metadata", "-1", out],
-    ],
-    { stdio: "inherit" },
-  );
-  rmSync(raw, { force: true });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await api(
+      `/v1/text-to-speech/${voice.id}?output_format=mp3_44100_128`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          text,
+          model_id: model,
+          // A clear name said by a person, not a reader: the drill's settings.
+          voice_settings: {
+            stability: 0.45,
+            similarity_boost: 0.8,
+            style: 0.3,
+            use_speaker_boost: true,
+          },
+        }),
+      },
+    );
+    const raw = join(tmpdir(), `sign-voice-${process.pid}.mp3`);
+    writeFileSync(raw, Buffer.from(await res.arrayBuffer()));
+    try {
+      level(raw, out, TRIM);
+      return;
+    } catch (error) {
+      if (!(error instanceof SilentClip)) throw error;
+      console.warn(`${voice.name}: "${text}" came back silent, asking again`);
+    } finally {
+      rmSync(raw, { force: true });
+    }
+  }
+  throw new Error(`${voice.name}: "${text}" came back silent three times`);
 }
 
 /** Point each sign's `audioSrc` at its clip and version, in both trainers. */
@@ -207,6 +217,13 @@ async function main() {
   }
 
   const signs = readJson<{ regions: Sign[] }>(PELICAN_FILE).regions;
+
+  if (flag("level")) {
+    const files = readdirSync(SOUNDS).filter((f) => f.endsWith(".mp3"));
+    for (const file of files) level(join(SOUNDS, file), join(SOUNDS, file));
+    console.log(`${files.length} clips levelled`);
+    return;
+  }
 
   if (flag("prune")) {
     const played = new Set(signs.map((s) => `${s.code}.mp3`));

@@ -98,7 +98,27 @@ describe("the live site's settings", () => {
       .filter((rule) => rule.values["Cache-Control"]?.includes("immutable"))
       .map((rule) => rule.for)
       .sort();
-    expect(forever).toEqual(["/assets/:file", "/assets/lesson/world/*"]);
+    expect(forever).toEqual([
+      "/assets/:file",
+      "/assets/lesson/world/*",
+      "/assets/road-signs/sounds/*",
+      "/assets/theory-drill/sounds/*",
+    ]);
+    // The sounds are kept by name: every address the app plays them at
+    // carries a version, so a clip made again is fetched again.
+    const played = [
+      "app/data/road-signs-pelican.json",
+      "app/data/road-signs-3d.json",
+      "app/data/theory-drill-clips.gen.json",
+      "app/components/lesson/world3d/lab-signs.gen.ts",
+    ].flatMap(
+      (file) =>
+        readFileSync(join(ROOT, file), "utf8").match(
+          /\/assets\/road-signs\/sounds\/[^"?]+\.mp3[^"]*/g,
+        ) ?? [],
+    );
+    expect(played.length).toBeGreaterThan(100);
+    for (const src of played) expect(src, src).toMatch(/\?v=\d+$/);
     // `/assets/:file` is Vite's hashed output: nothing of `public/` may sit
     // there, or it would be kept a year under one name.
     const top = readdirSync(join(ROOT, "public/assets"), {

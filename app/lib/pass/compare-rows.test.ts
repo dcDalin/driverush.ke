@@ -19,12 +19,12 @@ describe("the compare card's words", () => {
     expect(free).toEqual([
       "Board: 20 of 56 levels (units 1 and 2, a taste of the rest)",
       "One mock test",
-      "Theory: chapters 1 to 3, and the first lesson of the rest",
+      "Theory: chapters 1 to 3, the first lesson of the rest, and 3 drill rounds a day",
       "Road signs: 3 trainer rounds a day",
     ]);
     expect(pass).toEqual([
       "Board: all 56 levels and every mock test",
-      `Theory: all ${THEORY_COURSE.chapters.length} chapters and road tests`,
+      `Theory: all ${THEORY_COURSE.chapters.length} chapters and road tests, and as many drills as you like`,
       `Road signs: all ${SIGN_COUNT}, as many rounds as you like`,
       "A month at a time, on your own or through your driving school",
     ]);

@@ -35,7 +35,8 @@ export type ProgressStoreName =
   | "test"
   | "proud"
   | "theory"
-  | "board-lessons";
+  | "board-lessons"
+  | "theory-drill";
 
 /** `school`: their school's livery and full access. `paid`: the exclusive liveries take turns, full access. `free`: the exclusive liveries take turns. */
 export type Tier = "school" | "paid" | "free";

@@ -22,6 +22,7 @@ import { PracticeCards } from "~/components/lesson/practice-cards";
 import { ProgressRing } from "~/components/lesson/progress-ring";
 import { TheoryToday } from "~/components/lesson/theory-today";
 import { PageHero } from "~/components/page/page-hero";
+import { DrillLink } from "~/components/theory-drill/drill-link";
 import { Skeleton, SkeletonGroup } from "~/components/ui/skeleton";
 import { THEORY_COURSE } from "~/content/theory/course";
 import { signedInOf } from "~/lib/auth/gate.server";
@@ -110,6 +111,7 @@ function TheorySkeleton() {
             </div>
             <Skeleton className="h-14 w-full rounded-full bg-line" />
           </div>
+          <DrillLink />
         </TheoryHero>
         <div className="mx-auto w-full max-w-3xl px-5 pt-6 sm:px-9">
           <CourseTreeSkeleton chapters={THEORY_COURSE.chapters} />
@@ -194,6 +196,7 @@ function TheoryBody() {
             {ring}
           </div>
         )}
+        <DrillLink />
         <TheoryToday lessonsDone={done} lessonsTotal={total} />
         <PracticeCards className="mt-0 sm:grid-cols-2" />
         <OfflineNote className="justify-center text-center" />

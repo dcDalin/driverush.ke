@@ -21,6 +21,7 @@ outbox (IndexedDB) -- record_learner_events -->     (levels, tasks, mistakes, si
 ```
 
 - **The stores stay the working copy.** The board, both sign trainers, the
+  theory drill (`theory-drill`, saved whole only: it sends no events yet), the
   streak, the test card: all read and write localStorage, as before. Each is
   still saved whole to `learner_progress` (the copy a new phone starts from).
 - **Every moment of practice is also an event** with its own id: a level

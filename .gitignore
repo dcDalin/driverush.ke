@@ -36,3 +36,6 @@
 
 # npm run emails:preview
 .email-preview/
+
+# TypeScript's incremental build state
+*.tsbuildinfo

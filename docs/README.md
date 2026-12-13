@@ -135,13 +135,14 @@ matrix of who is covered is in [testing.md](testing.md).
 
 ### Course content and emails
 
-| Command                       | What it does                                                                                                                                  |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run catalog:build`       | Rebuilds the course catalog from the code, after a level, task or sign changes ([progress.md](progress.md))                                   |
-| `npm run lessons:check`       | Lists every problem in the theory and board lessons ([lessons.md](lessons.md)); the same check runs in `npm test`                             |
-| `npm run emails:build`        | Rebuilds Supabase Auth's code emails (`supabase/templates/`) from the React Email components                                                  |
-| `npm run notifications:build` | Writes the notification kinds from the code to `supabase/catalog/notification-kinds.json` and its seed ([notifications.md](notifications.md)) |
-| `npm run emails:preview`      | Writes every email with sample words to `.email-preview/` to open in a browser                                                                |
+| Command                       | What it does                                                                                                                                    |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run catalog:build`       | Rebuilds the course catalog from the code, after a level, task or sign changes ([progress.md](progress.md))                                     |
+| `npm run drill:voices`        | Records the theory drill's question and answer clips with ElevenLabs, only what is new or reworded ([lessons.md](lessons.md), The theory drill) |
+| `npm run lessons:check`       | Lists every problem in the theory and board lessons ([lessons.md](lessons.md)); the same check runs in `npm test`                               |
+| `npm run emails:build`        | Rebuilds Supabase Auth's code emails (`supabase/templates/`) from the React Email components                                                    |
+| `npm run notifications:build` | Writes the notification kinds from the code to `supabase/catalog/notification-kinds.json` and its seed ([notifications.md](notifications.md))   |
+| `npm run emails:preview`      | Writes every email with sample words to `.email-preview/` to open in a browser                                                                  |
 
 ### Pictures, cars and files
 

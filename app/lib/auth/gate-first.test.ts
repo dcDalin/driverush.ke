@@ -137,6 +137,7 @@ describe("the sign-in wall (owner, 2026-12-04)", async () => {
     "/road-signs/pelican",
     "/road-signs/3d",
     "/theory",
+    "/theory/drill",
     "/theory/:chapter/:lesson",
     "/learn",
     "/leaderboard",

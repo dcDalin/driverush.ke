@@ -30,11 +30,14 @@ export const FREE_SIGN_ROUNDS = 3;
 
 export type SignTrainer = "pelican" | "signs3d";
 
+/** Every trainer counted this way: the sign trainers and the theory drill (owner, 2026-12-13). */
+export type RoundsTrainer = SignTrainer | "theory-drill";
+
 /** Rounds started on one Kenyan day. */
 export type DayRounds = { day: string; count: number };
 
 /** Kept on the phone too, per trainer: it outlives a sign-out's clearing. */
-export const DEVICE_KEY = (trainer: SignTrainer) =>
+export const DEVICE_KEY = (trainer: RoundsTrainer) =>
   `driverush:sign-rounds:${trainer}`;
 
 const isRounds = (v: unknown): v is DayRounds =>

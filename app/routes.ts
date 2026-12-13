@@ -109,6 +109,9 @@ export default [
       route("model-town-board/levels", "routes/board-levels.tsx"),
       // Theory lessons (the LMS): the course page. Its lessons are full screen, outside this layout.
       route("theory", "routes/theory.tsx"),
+      // Theory questions drilled out loud, like the sign chart (owner,
+      // 2026-12-13): the trainers' rules, 3 free rounds a day.
+      route("theory/drill", "routes/theory-drill.tsx"),
       // The course map (owner, 2026-12-03): everything a learner can study,
       // free and with a pass.
       route("learn", "routes/learn.tsx"),

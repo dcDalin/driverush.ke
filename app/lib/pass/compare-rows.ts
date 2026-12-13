@@ -43,7 +43,7 @@ export function compareRows({
     FREE_MOCK_TRIES === 1 ? "One mock test" : `${FREE_MOCK_TRIES} mock tests`,
     ...(theory
       ? [
-          `Theory: chapters 1 to ${theory.freeChapters}, and the first lesson of the rest`,
+          `Theory: chapters 1 to ${theory.freeChapters}, the first lesson of the rest, and ${FREE_SIGN_ROUNDS} drill rounds a day`,
         ]
       : []),
     `Road signs: ${FREE_SIGN_ROUNDS} trainer rounds a day`,
@@ -51,7 +51,9 @@ export function compareRows({
   const pass = [
     `Board: all ${COURSE_LEVELS.length} levels and every mock test`,
     ...(theory
-      ? [`Theory: all ${theory.chapters} chapters and road tests`]
+      ? [
+          `Theory: all ${theory.chapters} chapters and road tests, and as many drills as you like`,
+        ]
       : []),
     `Road signs: all ${signs}, as many rounds as you like`,
     price

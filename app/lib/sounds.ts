@@ -312,6 +312,10 @@ function iosTick(): void {
  */
 export function buzz(pattern: number | number[]): void {
   if (typeof navigator === "undefined") return;
+  // Before the first tap the browser refuses (and logs it): a timer's buzz
+  // (the drill's countdown) can come before one.
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive)
+    return;
   if (typeof navigator.vibrate === "function") {
     navigator.vibrate(pattern);
     return;

@@ -19,10 +19,10 @@ import {
   FREE_SIGN_ROUNDS,
   roundsLeft,
   roundsToday,
-  type SignTrainer,
+  type RoundsTrainer,
 } from "./limits";
 
-function readDevice(trainer: SignTrainer): unknown {
+function readDevice(trainer: RoundsTrainer): unknown {
   try {
     return JSON.parse(window.localStorage.getItem(DEVICE_KEY(trainer)) ?? "");
   } catch {
@@ -30,7 +30,7 @@ function readDevice(trainer: SignTrainer): unknown {
   }
 }
 
-function writeDevice(trainer: SignTrainer, rounds: DayRounds) {
+function writeDevice(trainer: RoundsTrainer, rounds: DayRounds) {
   try {
     window.localStorage.setItem(DEVICE_KEY(trainer), JSON.stringify(rounds));
   } catch {
@@ -62,7 +62,7 @@ export function useSignRounds({
   save,
   start,
 }: {
-  trainer: SignTrainer;
+  trainer: RoundsTrainer;
   /** The store's saved count (`state.rounds`). */
   rounds: unknown;
   save: (rounds: DayRounds) => void;

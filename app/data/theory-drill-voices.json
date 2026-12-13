@@ -1,0 +1,2411 @@
+{
+  "clips": {
+    "pdl-age-q": {
+      "voice": "melissa",
+      "text": "Tell me, how old must you be to get a provisional driving licence for a car?",
+      "v": 3
+    },
+    "pdl-age-a": {
+      "voice": "melissa",
+      "text": "You must be eighteen years old.",
+      "v": 3
+    },
+    "pdl-valid-q": {
+      "voice": "melissa",
+      "text": "Your provisional licence. How long is it valid for?",
+      "v": 3
+    },
+    "pdl-valid-a": {
+      "voice": "melissa",
+      "text": "It's valid for three months.",
+      "v": 3
+    },
+    "l-plates-q": {
+      "voice": "melissa",
+      "text": "Your L plates. Where do they go, and from how far must people see them?",
+      "v": 3
+    },
+    "l-plates-a": {
+      "voice": "melissa",
+      "text": "At the front and at the rear. They must be seen from at least twenty metres.",
+      "v": 3,
+      "marks": [0, 2.05]
+    },
+    "town-speed-q": {
+      "voice": "keith",
+      "text": "You're driving in town, and no lower limit is set. What's the speed limit?",
+      "v": 3
+    },
+    "town-speed-a": {
+      "voice": "keith",
+      "text": "Fifty kilometres an hour.",
+      "v": 3
+    },
+    "horn-never-q": {
+      "voice": "keith",
+      "text": "Your horn. Where must you never use it?",
+      "v": 3
+    },
+    "horn-never-a": {
+      "voice": "keith",
+      "text": "Near hospitals and schools. Where you see a No Hooting sign. When you're standing still, unless it's to avoid danger. Never in anger. And never to frighten animals.",
+      "v": 4,
+      "marks": [0, 2.09, 4.45, 8.34, 9.59]
+    },
+    "ambulance-q": {
+      "voice": "keith",
+      "text": "You hear that siren behind you. What must you do?",
+      "v": 4
+    },
+    "ambulance-a": {
+      "voice": "keith",
+      "text": "You give way at once. Pull to the left, and stop if you need to, until it has passed.",
+      "v": 4,
+      "marks": [0, 0.91]
+    },
+    "sign-shapes-q": {
+      "voice": "kevin",
+      "text": "On a road sign, what does a triangle tell you? A circle? A rectangle?",
+      "v": 3
+    },
+    "sign-shapes-a": {
+      "voice": "kevin",
+      "text": "A triangle warns you. A circle gives you an order. A rectangle gives you information.",
+      "v": 3,
+      "marks": [0, 1.33, 3.13]
+    },
+    "signal-types-q": {
+      "voice": "kevin",
+      "text": "Traffic signals come in two types. Which two?",
+      "v": 3
+    },
+    "signal-types-a": {
+      "voice": "kevin",
+      "text": "Hand signals. And light signals.",
+      "v": 3,
+      "marks": [0, 1.13]
+    },
+    "stop-sign-q": {
+      "voice": "kevin",
+      "text": "A Stop sign. What does it look like?",
+      "v": 3
+    },
+    "stop-sign-a": {
+      "voice": "kevin",
+      "text": "It's a red octagon, with eight sides. And the letters are white.",
+      "v": 3,
+      "marks": [0, 2.33]
+    },
+    "yellow-kerb-q": {
+      "voice": "kevin",
+      "text": "A yellow kerb. What does it mean?",
+      "v": 3
+    },
+    "yellow-kerb-a": {
+      "voice": "kevin",
+      "text": "No stopping, no waiting, no parking. Except to obey traffic, to let people on or off, or to load.",
+      "v": 4,
+      "marks": [0, 3]
+    },
+    "msm-q": {
+      "voice": "yna",
+      "text": "M, S, M. What does it stand for?",
+      "v": 3
+    },
+    "msm-a": {
+      "voice": "yna",
+      "text": "M is Mirror. S is Signal. M is Manoeuvre.",
+      "v": 3,
+      "marks": [0, 1.13, 2.25]
+    },
+    "stopping-distance-q": {
+      "voice": "yna",
+      "text": "Stopping distance. What is it?",
+      "v": 3
+    },
+    "stopping-distance-a": {
+      "voice": "yna",
+      "text": "It's your thinking distance plus your braking distance.",
+      "v": 3
+    },
+    "seat-belt-q": {
+      "voice": "yna",
+      "text": "Who has to wear a seat belt?",
+      "v": 3
+    },
+    "seat-belt-a": {
+      "voice": "yna",
+      "text": "Every single person in the car. However short the trip is.",
+      "v": 3,
+      "marks": [0, 1.64]
+    },
+    "tired-q": {
+      "voice": "yna",
+      "text": "You're on Thika Road and you start to feel tired. What should you do?",
+      "v": 3
+    },
+    "tired-a": {
+      "voice": "yna",
+      "text": "Stop at a safe place. Rest before you drive on.",
+      "v": 3,
+      "marks": [0, 1.67]
+    },
+    "alcohol-q": {
+      "voice": "yna",
+      "text": "Give me two effects of alcohol on a driver.",
+      "v": 3
+    },
+    "alcohol-a": {
+      "voice": "yna",
+      "text": "Your reactions get slower. And it gives you false confidence.",
+      "v": 3,
+      "marks": [0, 1.85]
+    },
+    "triangles-q": {
+      "voice": "melissa",
+      "text": "Your car breaks down on the road. Where do the reflective triangles go?",
+      "v": 4
+    },
+    "triangles-a": {
+      "voice": "melissa",
+      "text": "At least fifty metres ahead of the car. And at least fifty metres behind it.",
+      "v": 4,
+      "marks": [0, 2.09]
+    },
+    "brake-failure-q": {
+      "voice": "melissa",
+      "text": "Your brakes fail. What now?",
+      "v": 3
+    },
+    "brake-failure-a": {
+      "voice": "melissa",
+      "text": "Pump the brake pedal. Then use the handbrake, gently but firmly.",
+      "v": 3,
+      "marks": [0, 1.28]
+    },
+    "roundabout-way-q": {
+      "voice": "kevin",
+      "text": "On a roundabout, which way do you go round?",
+      "v": 3
+    },
+    "roundabout-way-a": {
+      "voice": "kevin",
+      "text": "Clockwise, keeping to the left.",
+      "v": 3
+    },
+    "roundabout-parts-q": {
+      "voice": "kevin",
+      "text": "The roundabout has three parts. Name them.",
+      "v": 3
+    },
+    "roundabout-parts-a": {
+      "voice": "kevin",
+      "text": "The traffic island. The innermost lane, lane four. The space: lanes one, two and three.",
+      "v": 3,
+      "marks": [0, 2.95, 3.9]
+    },
+    "roundabout-donts-q": {
+      "voice": "kevin",
+      "text": "There are five things you must not do on the roundabout. Name them.",
+      "v": 3
+    },
+    "roundabout-donts-a": {
+      "voice": "kevin",
+      "text": "No stopping. No changing lanes. No parking. No overtaking. And no waiting.",
+      "v": 3,
+      "marks": [0, 1, 2.27, 4.42, 4.6]
+    },
+    "route-rules-q": {
+      "voice": "kevin",
+      "text": "On the Model Town Board, what are the three route rules?",
+      "v": 3
+    },
+    "route-rules-a": {
+      "voice": "kevin",
+      "text": "Use the shortest correct route, without parking. Use the longest correct route if you need to. Parking is only your last option.",
+      "v": 3,
+      "marks": [0, 3.16, 5.9]
+    },
+    "parking-kinds-q": {
+      "voice": "kevin",
+      "text": "The Model Town Board has two kinds of parking. What are they?",
+      "v": 3
+    },
+    "parking-kinds-a": {
+      "voice": "kevin",
+      "text": "Angle parking, which we also call controlled parking. Flush parking, also called parallel or uncontrolled parking.",
+      "v": 3,
+      "marks": [0, 2.61]
+    },
+    "documents-q": {
+      "voice": "melissa",
+      "text": "Before you drive off, which documents must you have with you?",
+      "v": 2
+    },
+    "documents-a": {
+      "voice": "melissa",
+      "text": "Your driving licence, or your provisional licence. And the certificate of insurance, on the car.",
+      "v": 2,
+      "marks": [0, 2.78]
+    },
+    "learner-rules-q": {
+      "voice": "melissa",
+      "text": "As a learner, there are conditions on every drive you make. Name them.",
+      "v": 2
+    },
+    "learner-rules-a": {
+      "voice": "melissa",
+      "text": "A driver licensed for that class sits beside you. L plates at the front and the rear. And no passengers for hire.",
+      "v": 2,
+      "marks": [0, 2.9, 5.02]
+    },
+    "pdl-book-test-q": {
+      "voice": "melissa",
+      "text": "You've got your provisional licence. How long must you hold it before you book the test?",
+      "v": 2
+    },
+    "pdl-book-test-a": {
+      "voice": "melissa",
+      "text": "Twenty-one days.",
+      "v": 2
+    },
+    "interim-q": {
+      "voice": "melissa",
+      "text": "Say you pass the test. What licence do you get, and for how long?",
+      "v": 2
+    },
+    "interim-a": {
+      "voice": "melissa",
+      "text": "You get an interim driving licence. It's valid for six months.",
+      "v": 2,
+      "marks": [0, 1.91]
+    },
+    "b1-b2-q": {
+      "voice": "melissa",
+      "text": "B one and B two licences. What's the difference?",
+      "v": 2
+    },
+    "b1-b2-a": {
+      "voice": "melissa",
+      "text": "B one is for automatic cars only. B two is for manual or automatic cars.",
+      "v": 2,
+      "marks": [0, 2.16]
+    },
+    "eyesight-q": {
+      "voice": "melissa",
+      "text": "To get a licence, from how far must you be able to read a number plate?",
+      "v": 2
+    },
+    "eyesight-a": {
+      "voice": "melissa",
+      "text": "Twenty-five metres. With your glasses on, if you wear them.",
+      "v": 2,
+      "marks": [0, 0.73]
+    },
+    "test-parts-q": {
+      "voice": "melissa",
+      "text": "The driving test. What does it check?",
+      "v": 2
+    },
+    "test-parts-a": {
+      "voice": "melissa",
+      "text": "The rules of the road. Road signs and signals. The Highway Code. And then a practical drive.",
+      "v": 2,
+      "marks": [0, 1.35, 2.75, 3.82]
+    },
+    "keep-left-q": {
+      "voice": "keith",
+      "text": "Tell me the rule of the road.",
+      "v": 2
+    },
+    "keep-left-a": {
+      "voice": "keith",
+      "text": "Keep left. You leave the left only to overtake, then you come back.",
+      "v": 2,
+      "marks": [0, 0.71]
+    },
+    "overtake-side-q": {
+      "voice": "keith",
+      "text": "Which side do you overtake on?",
+      "v": 2
+    },
+    "overtake-side-a": {
+      "voice": "keith",
+      "text": "On the right of the vehicle you're passing.",
+      "v": 2
+    },
+    "no-overtake-q": {
+      "voice": "keith",
+      "text": "Name me places where you must never overtake.",
+      "v": 2
+    },
+    "no-overtake-a": {
+      "voice": "keith",
+      "text": "On a bend or a corner. Where roads cross or fork. Over the brow of a hill, or a hump bridge. Anywhere you can't see far enough ahead. Across a continuous centre line. Near a pedestrian crossing or a level crossing.",
+      "v": 2,
+      "marks": [0, 1.53, 3.45, 6.37, 9.09, 11.42]
+    },
+    "overtake-left-q": {
+      "voice": "keith",
+      "text": "So when may you overtake on the left?",
+      "v": 2
+    },
+    "overtake-left-a": {
+      "voice": "keith",
+      "text": "When the vehicle ahead is turning right, and there's room. On a road marked into three or more lanes going your way.",
+      "v": 2,
+      "marks": [0, 3.19]
+    },
+    "being-overtaken-q": {
+      "voice": "keith",
+      "text": "Someone's overtaking you. What do you do?",
+      "v": 2
+    },
+    "being-overtaken-a": {
+      "voice": "keith",
+      "text": "Keep well to the left. Don't speed up. Let them pass.",
+      "v": 2,
+      "marks": [0, 1.07, 1.89]
+    },
+    "how-overtake-q": {
+      "voice": "keith",
+      "text": "Talk me through overtaking.",
+      "v": 2
+    },
+    "how-overtake-a": {
+      "voice": "keith",
+      "text": "Check your mirrors and your blind spot. Signal right. Go only when you have a clear view and room to get back. Pass, then move back to the left without cutting in.",
+      "v": 2,
+      "marks": [0, 2.03, 2.91, 5.65]
+    },
+    "speed-car-q": {
+      "voice": "keith",
+      "text": "You're in a car on the open road. What's the speed limit?",
+      "v": 2
+    },
+    "speed-car-a": {
+      "voice": "keith",
+      "text": "A hundred kilometres an hour on a single carriageway. A hundred and ten on a dual carriageway.",
+      "v": 2,
+      "marks": [0, 3.48]
+    },
+    "speed-psv-q": {
+      "voice": "keith",
+      "text": "A matatu, a bus or a lorry. What's the speed limit for them?",
+      "v": 2
+    },
+    "speed-psv-a": {
+      "voice": "keith",
+      "text": "Eighty kilometres an hour.",
+      "v": 2
+    },
+    "speed-towing-q": {
+      "voice": "keith",
+      "text": "Any vehicle towing a trailer. What's its speed limit?",
+      "v": 2
+    },
+    "speed-towing-a": {
+      "voice": "keith",
+      "text": "Sixty-five kilometres an hour.",
+      "v": 2
+    },
+    "give-way-list-q": {
+      "voice": "keith",
+      "text": "Who must you give way to? Name the vehicles and the people.",
+      "v": 2
+    },
+    "give-way-list-a": {
+      "voice": "keith",
+      "text": "Police vehicles. Fire engines and ambulances with sirens or flashing lights. The presidential motorcade. And anyone a police officer or a marshal tells you to give way to.",
+      "v": 2,
+      "marks": [0, 1.32, 5.61, 7.69]
+    },
+    "officer-over-green-q": {
+      "voice": "keith",
+      "text": "Your light is green, but this officer signals you to stop. What do you do?",
+      "v": 2
+    },
+    "officer-over-green-a": {
+      "voice": "keith",
+      "text": "You stop, because the officer comes before the light.",
+      "v": 2
+    },
+    "horn-when-q": {
+      "voice": "keith",
+      "text": "You hear that horn. What is a driver allowed to use it for?",
+      "v": 2
+    },
+    "horn-when-a": {
+      "voice": "keith",
+      "text": "To warn others that you're there, while you're moving. To warn the driver ahead that you mean to pass.",
+      "v": 2,
+      "marks": [0, 2.81]
+    },
+    "dip-lights-q": {
+      "voice": "keith",
+      "text": "Your headlights. When must you dip them?",
+      "v": 2
+    },
+    "dip-lights-a": {
+      "voice": "keith",
+      "text": "Within a hundred and fifty metres of a vehicle coming towards you. Within sixty metres of a vehicle you're following.",
+      "v": 2,
+      "marks": [0, 3.14]
+    },
+    "lights-on-time-q": {
+      "voice": "keith",
+      "text": "Your lights must be on between which times?",
+      "v": 2
+    },
+    "lights-on-time-a": {
+      "voice": "keith",
+      "text": "From six forty-five in the evening. Until six fifteen in the morning.",
+      "v": 2,
+      "marks": [0, 2.05]
+    },
+    "lights-by-day-q": {
+      "voice": "keith",
+      "text": "In the daytime, when do you use your headlights?",
+      "v": 2
+    },
+    "lights-by-day-a": {
+      "voice": "keith",
+      "text": "In fog, heavy rain, dust or smoke. Dipped, not on full beam.",
+      "v": 2,
+      "marks": [0, 2.17]
+    },
+    "dazzle-q": {
+      "voice": "keith",
+      "text": "A driver coming towards you won't dip his lights. What do you do?",
+      "v": 2
+    },
+    "dazzle-a": {
+      "voice": "keith",
+      "text": "Look up, beyond and slightly to the left of his lights. Slow down. Give one flick of your lights to remind him.",
+      "v": 2,
+      "marks": [0, 3.2, 4.01]
+    },
+    "no-stop-q": {
+      "voice": "keith",
+      "text": "Where must you not stop or park? Name the places.",
+      "v": 2
+    },
+    "no-stop-a": {
+      "voice": "keith",
+      "text": "On or near a pedestrian crossing. At or near a junction, a bend or the brow of a hill. At a bus stop. Beside a yellow kerb. By a school entrance. On a footpath. At hospital, police and fire entrances.",
+      "v": 2,
+      "marks": [0, 3.03, 7.07, 8.51, 10.53, 12.55, 13.98]
+    },
+    "must-stop-q": {
+      "voice": "keith",
+      "text": "So, when must you stop?",
+      "v": 2
+    },
+    "must-stop-a": {
+      "voice": "keith",
+      "text": "At a Stop sign or a red light. When a police officer or a marshal signals you. When someone in charge of cattle signals you. When you're in a crash. When the lights flash at a level crossing.",
+      "v": 2,
+      "marks": [0, 2.4, 6.05, 9.62, 11.59]
+    },
+    "zebra-q": {
+      "voice": "keith",
+      "text": "Someone steps onto this zebra crossing. Who goes first?",
+      "v": 2
+    },
+    "zebra-a": {
+      "voice": "keith",
+      "text": "The person on the crossing goes first. And you never overtake as you come up to it.",
+      "v": 2,
+      "marks": [0, 1.88]
+    },
+    "school-warden-q": {
+      "voice": "keith",
+      "text": "At a school, the warden holds up this sign. What do you do?",
+      "v": 2
+    },
+    "school-warden-a": {
+      "voice": "keith",
+      "text": "You stop. And you wait until the warden lets you go.",
+      "v": 2,
+      "marks": [0, 0.59]
+    },
+    "junction-look-q": {
+      "voice": "keith",
+      "text": "You're at a junction. Why do you look right first?",
+      "v": 2
+    },
+    "junction-look-a": {
+      "voice": "keith",
+      "text": "Because the nearest traffic comes from your right. Look right, then left, then right again.",
+      "v": 2,
+      "marks": [0, 2.79]
+    },
+    "turn-right-q": {
+      "voice": "keith",
+      "text": "Right turn at a junction. How do you do it?",
+      "v": 2
+    },
+    "turn-right-a": {
+      "voice": "keith",
+      "text": "Mirrors, then signal right. Move to the middle of the road. Wait for a safe gap. Turn round the centre point.",
+      "v": 2,
+      "marks": [0, 1.71, 3.65, 4.96]
+    },
+    "roundabout-give-way-q": {
+      "voice": "keith",
+      "text": "At a roundabout, who goes first?",
+      "v": 2
+    },
+    "roundabout-give-way-a": {
+      "voice": "keith",
+      "text": "Traffic already on it, coming from your right.",
+      "v": 2
+    },
+    "level-crossing-q": {
+      "voice": "keith",
+      "text": "You hear a train's horn at a level crossing like this one. What do you do?",
+      "v": 2
+    },
+    "level-crossing-a": {
+      "voice": "keith",
+      "text": "Stop, and wait for the train. Never cross while the lights flash or the barrier is down. Never stop on the tracks. Cross only if the road beyond is clear.",
+      "v": 2,
+      "marks": [0, 1.27, 4.48, 5.96]
+    },
+    "reversing-q": {
+      "voice": "keith",
+      "text": "So how far may you reverse?",
+      "v": 2
+    },
+    "reversing-a": {
+      "voice": "keith",
+      "text": "Only as far as you need to. And never from a side road into a main road.",
+      "v": 2,
+      "marks": [0, 1.83]
+    },
+    "boda-rules-q": {
+      "voice": "keith",
+      "text": "A boda boda. How many passengers may it carry, and what must they wear?",
+      "v": 2
+    },
+    "boda-rules-a": {
+      "voice": "keith",
+      "text": "One passenger only. A helmet and a reflective jacket, for both the rider and the passenger.",
+      "v": 2,
+      "marks": [0, 1.12]
+    },
+    "phone-law-q": {
+      "voice": "keith",
+      "text": "The car is moving. May you hold your phone?",
+      "v": 2
+    },
+    "phone-law-a": {
+      "voice": "keith",
+      "text": "No, you may not. The instant fine is two thousand shillings.",
+      "v": 2,
+      "marks": [0, 0.4]
+    },
+    "sign-classes-q": {
+      "voice": "kevin",
+      "text": "Road signs come in groups. What are they?",
+      "v": 2
+    },
+    "sign-classes-a": {
+      "voice": "kevin",
+      "text": "Regulatory signs, which give orders. Warning signs. Information and direction signs. Plus traffic lights and road markings.",
+      "v": 2,
+      "marks": [0, 3.74, 4.08, 7.71]
+    },
+    "stop-or-give-way-q": {
+      "voice": "kevin",
+      "text": "Look at these two, Stop and Give way. What's the difference?",
+      "v": 2
+    },
+    "stop-or-give-way-a": {
+      "voice": "kevin",
+      "text": "At Stop, you always stop at the line, even on an empty road. At Give way, you slow down, and stop only if you need to.",
+      "v": 2,
+      "marks": [0, 2.17]
+    },
+    "red-ring-blue-circle-q": {
+      "voice": "kevin",
+      "text": "A red ring and a blue circle, like these. What's the difference?",
+      "v": 2
+    },
+    "red-ring-blue-circle-a": {
+      "voice": "kevin",
+      "text": "A red ring forbids something. A blue circle orders you to do something.",
+      "v": 2,
+      "marks": [0, 1.27]
+    },
+    "no-horn-sign-q": {
+      "voice": "kevin",
+      "text": "This sign. What's it telling you?",
+      "v": 2
+    },
+    "no-horn-sign-a": {
+      "voice": "kevin",
+      "text": "Don't sound your horn here.",
+      "v": 2
+    },
+    "continuous-white-q": {
+      "voice": "kevin",
+      "text": "One-way road, and this continuous white line runs between the lanes. What does it mean?",
+      "v": 2
+    },
+    "continuous-white-a": {
+      "voice": "kevin",
+      "text": "No changing lanes. And no overtaking.",
+      "v": 2,
+      "marks": [0, 1.23]
+    },
+    "yellow-centre-q": {
+      "voice": "kevin",
+      "text": "Two-way road. Continuous and broken yellow lines, like these. What does each mean?",
+      "v": 2
+    },
+    "yellow-centre-a": {
+      "voice": "kevin",
+      "text": "The continuous one stays on your right, and you never cross it. The broken one you may cross to overtake, if the road is clear.",
+      "v": 2,
+      "marks": [0, 6.3]
+    },
+    "double-line-q": {
+      "voice": "kevin",
+      "text": "A continuous line runs beside a broken one. Who may cross it?",
+      "v": 2
+    },
+    "double-line-a": {
+      "voice": "kevin",
+      "text": "Only traffic on the broken side. And only when it's safe.",
+      "v": 2,
+      "marks": [0, 1.86]
+    },
+    "yellow-or-white-q": {
+      "voice": "kevin",
+      "text": "What does a yellow line tell you that a white one doesn't?",
+      "v": 2
+    },
+    "yellow-or-white-a": {
+      "voice": "kevin",
+      "text": "Yellow divides traffic going opposite ways, or marks a no-stopping kerb. White marks everything else.",
+      "v": 2,
+      "marks": [0, 5.05]
+    },
+    "light-order-q": {
+      "voice": "kevin",
+      "text": "Give me the order of the traffic lights.",
+      "v": 2
+    },
+    "light-order-a": {
+      "voice": "kevin",
+      "text": "Red. Red and amber. Green. Amber. Then red again.",
+      "v": 2,
+      "marks": [0, 0.42, 1.44, 1.98, 2.52]
+    },
+    "amber-q": {
+      "voice": "kevin",
+      "text": "Look at this light. Amber alone. What does it mean?",
+      "v": 2
+    },
+    "amber-a": {
+      "voice": "kevin",
+      "text": "Stop at the line. Unless you're so close when it comes on that you can't stop safely.",
+      "v": 2,
+      "marks": [0, 3.62]
+    },
+    "red-and-amber-q": {
+      "voice": "kevin",
+      "text": "Now red and amber together, like this. What does it mean?",
+      "v": 2
+    },
+    "red-and-amber-a": {
+      "voice": "kevin",
+      "text": "You still stop. Green comes next.",
+      "v": 2,
+      "marks": [0, 0.92]
+    },
+    "green-arrow-q": {
+      "voice": "kevin",
+      "text": "You see a green arrow. What may you do?",
+      "v": 2
+    },
+    "green-arrow-a": {
+      "voice": "kevin",
+      "text": "Go only the way the arrow points. And only if it's clear.",
+      "v": 2,
+      "marks": [0, 1.78]
+    },
+    "lights-dead-q": {
+      "voice": "kevin",
+      "text": "You get to a junction and the lights are all off, like this. What do you do?",
+      "v": 2
+    },
+    "lights-dead-a": {
+      "voice": "kevin",
+      "text": "Stop. Go only when you know the others have stopped.",
+      "v": 2,
+      "marks": [0, 1.16]
+    },
+    "officer-stop-front-q": {
+      "voice": "kevin",
+      "text": "This officer is facing you and does this. What is he telling you?",
+      "v": 2
+    },
+    "officer-stop-front-a": {
+      "voice": "kevin",
+      "text": "Stop, that's traffic from the front.",
+      "v": 2
+    },
+    "officer-stop-behind-q": {
+      "voice": "kevin",
+      "text": "This officer has his back to you and does this. What does it mean?",
+      "v": 2
+    },
+    "officer-stop-behind-a": {
+      "voice": "kevin",
+      "text": "Stop, that's traffic from behind.",
+      "v": 2
+    },
+    "officer-stop-both-q": {
+      "voice": "kevin",
+      "text": "Look how this officer holds his arms. What does it mean?",
+      "v": 2
+    },
+    "officer-stop-both-a": {
+      "voice": "kevin",
+      "text": "Stop, that's traffic from the front and from behind.",
+      "v": 2
+    },
+    "officer-come-on-q": {
+      "voice": "kevin",
+      "text": "The officer waves like this. What does it mean?",
+      "v": 2
+    },
+    "officer-come-on-a": {
+      "voice": "kevin",
+      "text": "Come on. Keep coming while he waves you on.",
+      "v": 2,
+      "marks": [0, 0.49]
+    },
+    "marshal-ready-q": {
+      "voice": "kevin",
+      "text": "The marshal holds the Stop sign out on a slant, like this. What does it mean?",
+      "v": 2
+    },
+    "marshal-ready-a": {
+      "voice": "kevin",
+      "text": "People are ready to cross. So be ready to stop.",
+      "v": 2,
+      "marks": [0, 1.34]
+    },
+    "marshal-all-stop-q": {
+      "voice": "kevin",
+      "text": "Now the marshal holds the Stop sign up like this. What does it mean?",
+      "v": 2
+    },
+    "marshal-all-stop-a": {
+      "voice": "kevin",
+      "text": "All vehicles must stop.",
+      "v": 2
+    },
+    "driver-slowing-q": {
+      "voice": "kevin",
+      "text": "The driver in front puts his arm out like this. What's he telling you?",
+      "v": 2
+    },
+    "driver-slowing-a": {
+      "voice": "kevin",
+      "text": "He's saying, I am slowing down.",
+      "v": 2
+    },
+    "driver-right-q": {
+      "voice": "kevin",
+      "text": "The driver ahead holds his arm out like this. What's he telling you?",
+      "v": 2
+    },
+    "driver-right-a": {
+      "voice": "kevin",
+      "text": "He's saying, I am turning right, or moving out to the right.",
+      "v": 2
+    },
+    "driver-left-q": {
+      "voice": "kevin",
+      "text": "The driver ahead turns his arm in a circle, like this. What's he telling you?",
+      "v": 2
+    },
+    "driver-left-a": {
+      "voice": "kevin",
+      "text": "He's saying, I am turning left, or moving in to the left.",
+      "v": 2
+    },
+    "must-not-drive-q": {
+      "voice": "yna",
+      "text": "So when must you not drive?",
+      "v": 2
+    },
+    "must-not-drive-a": {
+      "voice": "yna",
+      "text": "After drinking alcohol or taking drugs. When you're ill, or on medicine that makes you drowsy. When you're too tired. Without a licence for that vehicle.",
+      "v": 2,
+      "marks": [0, 2.58, 5.65, 7.25]
+    },
+    "drink-limit-q": {
+      "voice": "yna",
+      "text": "What's the alcohol limit for a driver?",
+      "v": 2
+    },
+    "drink-limit-a": {
+      "voice": "yna",
+      "text": "Thirty-five micrograms in a hundred millilitres of breath. Zero for P S V, commercial and school-transport drivers.",
+      "v": 2,
+      "marks": [0, 3.25]
+    },
+    "refuse-test-q": {
+      "voice": "yna",
+      "text": "A police officer asks you to blow into a breathalyser. May you refuse?",
+      "v": 2
+    },
+    "refuse-test-a": {
+      "voice": "yna",
+      "text": "No, refusing is an offence.",
+      "v": 2
+    },
+    "crash-causes-q": {
+      "voice": "yna",
+      "text": "What are the main causes of road crashes?",
+      "v": 2
+    },
+    "crash-causes-a": {
+      "voice": "yna",
+      "text": "Human error, above all. Speeding and reckless driving. Drink, tiredness and distraction. Faults in the vehicle.",
+      "v": 2,
+      "marks": [0, 1.66, 3.76, 6.05]
+    },
+    "following-gap-q": {
+      "voice": "yna",
+      "text": "The car in front of you. How far behind it should you be?",
+      "v": 2
+    },
+    "following-gap-a": {
+      "voice": "yna",
+      "text": "Never nose to tail: leave room to stop. At least four seconds in rain or fog.",
+      "v": 2,
+      "marks": [0, 2.72]
+    },
+    "defensive-q": {
+      "voice": "yna",
+      "text": "Defensive driving. What is it?",
+      "v": 2
+    },
+    "defensive-a": {
+      "voice": "yna",
+      "text": "Driving with extra care where danger is likely. Going beyond the rules to avoid a crash.",
+      "v": 2,
+      "marks": [0, 2.77]
+    },
+    "night-sunglasses-q": {
+      "voice": "yna",
+      "text": "Driving at night. May you wear sunglasses?",
+      "v": 2
+    },
+    "night-sunglasses-a": {
+      "voice": "yna",
+      "text": "No, not at night, and not when it's hard to see.",
+      "v": 2
+    },
+    "six-controls-q": {
+      "voice": "yna",
+      "text": "A car has six main controls. Name them, and tell me what each one does.",
+      "v": 2
+    },
+    "six-controls-a": {
+      "voice": "yna",
+      "text": "The steering wheel keeps or changes your direction. The gear lever changes gear. The foot brake slows you, and the handbrake holds you. The clutch is for changing gear. The accelerator gives you more speed. The mirrors show you what's behind.",
+      "v": 2,
+      "marks": [0, 3.27, 5.26, 9.31, 11.37, 13.28]
+    },
+    "mirrors-when-q": {
+      "voice": "yna",
+      "text": "Your mirrors. When do you use them?",
+      "v": 2
+    },
+    "mirrors-when-a": {
+      "voice": "yna",
+      "text": "Before moving off. Before you signal. Before turning, overtaking or changing lanes. Before slowing down or stopping.",
+      "v": 2,
+      "marks": [0, 1.41, 2.82, 6.04]
+    },
+    "wheel-grip-q": {
+      "voice": "yna",
+      "text": "Tell me how you hold the steering wheel.",
+      "v": 2
+    },
+    "wheel-grip-a": {
+      "voice": "yna",
+      "text": "Both hands, at nine and three, or ten to two. One hand off only to change gear or signal.",
+      "v": 2,
+      "marks": [0, 3.37]
+    },
+    "steering-donts-q": {
+      "voice": "yna",
+      "text": "Give me two things you must not do with the steering wheel.",
+      "v": 2
+    },
+    "steering-donts-a": {
+      "voice": "yna",
+      "text": "Don't take a hand off, except to change gear or signal. Don't cross your hands: pull and push instead.",
+      "v": 2,
+      "marks": [0, 3.37]
+    },
+    "clutch-for-q": {
+      "voice": "yna",
+      "text": "The clutch. What's it for?",
+      "v": 2
+    },
+    "clutch-for-a": {
+      "voice": "yna",
+      "text": "Changing gear in a manual car. You push it down as the car comes to rest, so it doesn't stall.",
+      "v": 2,
+      "marks": [0, 1.92]
+    },
+    "coasting-q": {
+      "voice": "yna",
+      "text": "What's coasting, and why avoid it?",
+      "v": 2
+    },
+    "coasting-a": {
+      "voice": "yna",
+      "text": "It's rolling with the clutch down, or in neutral. You have less control, and more brake wear. And it saves no fuel.",
+      "v": 2,
+      "marks": [0, 2.86, 5.65]
+    },
+    "downhill-gear-q": {
+      "voice": "yna",
+      "text": "Going downhill, why do you use a low gear?",
+      "v": 2
+    },
+    "downhill-gear-a": {
+      "voice": "yna",
+      "text": "The engine helps you brake. It saves your brakes.",
+      "v": 2,
+      "marks": [0, 1.62]
+    },
+    "bend-q": {
+      "voice": "yna",
+      "text": "So, how do you take a bend?",
+      "v": 2
+    },
+    "bend-a": {
+      "voice": "yna",
+      "text": "Slow down and change down before it. Don't brake in the bend. Accelerate gently as you come out of it.",
+      "v": 2,
+      "marks": [0, 2.61, 4.49]
+    },
+    "moving-off-q": {
+      "voice": "yna",
+      "text": "In a manual car, give me the steps for moving off.",
+      "v": 2
+    },
+    "moving-off-a": {
+      "voice": "yna",
+      "text": "Check your mirrors. Signal. Select first gear. Raise the engine speed. Handbrake off. Clutch up to the biting point.",
+      "v": 2,
+      "marks": [0, 1.5, 2.18, 3.61, 5.38, 6.53]
+    },
+    "blind-spot-q": {
+      "voice": "yna",
+      "text": "When must you check your blind spot?",
+      "v": 2
+    },
+    "blind-spot-a": {
+      "voice": "yna",
+      "text": "Before you change lanes or move off. When overtaking on a dual carriageway. When motorcycles or cyclists are close.",
+      "v": 2,
+      "marks": [0, 2.38, 4.87]
+    },
+    "crash-first-q": {
+      "voice": "melissa",
+      "text": "There's been a crash ahead. What do you do first?",
+      "v": 2
+    },
+    "crash-first-a": {
+      "voice": "melissa",
+      "text": "Make it safe: hazard lights on, and triangles at least fifty metres each way. Call nine nine nine, or one one two. Don't move the injured unless there's a fire. Stay until the police come.",
+      "v": 2,
+      "marks": [0, 4.84, 6.08, 9.35]
+    },
+    "report-crash-q": {
+      "voice": "melissa",
+      "text": "You've had a crash. How soon must you report it to the police?",
+      "v": 2
+    },
+    "report-crash-a": {
+      "voice": "melissa",
+      "text": "As soon as you reasonably can. Within twenty-four hours at the latest.",
+      "v": 2,
+      "marks": [0, 1.84]
+    },
+    "crash-details-q": {
+      "voice": "melissa",
+      "text": "After a crash, what details must you give if asked?",
+      "v": 2
+    },
+    "crash-details-a": {
+      "voice": "melissa",
+      "text": "Your name and address. The owner's name and address. The car's registration number.",
+      "v": 2,
+      "marks": [0, 1.29, 2.94]
+    },
+    "emergency-number-q": {
+      "voice": "melissa",
+      "text": "After a crash, what number do you call for help?",
+      "v": 2
+    },
+    "emergency-number-a": {
+      "voice": "melissa",
+      "text": "Nine nine nine, or one one two. The Red Cross is one one nine nine.",
+      "v": 2,
+      "marks": [0, 1.37]
+    },
+    "night-breakdown-q": {
+      "voice": "melissa",
+      "text": "At night, your car breaks down on the highway. What do you do?",
+      "v": 2
+    },
+    "night-breakdown-a": {
+      "voice": "melissa",
+      "text": "Pull off to the left, as far as you can. Hazard lights on. Triangles at least fifty metres ahead and behind.",
+      "v": 2,
+      "marks": [0, 2.15, 3.37]
+    },
+    "level-stall-q": {
+      "voice": "melissa",
+      "text": "Your car stalls right on a level crossing. What do you do?",
+      "v": 2
+    },
+    "level-stall-a": {
+      "voice": "melissa",
+      "text": "Get everyone out and clear. Push the car off if you can. Get help.",
+      "v": 2,
+      "marks": [0, 1.5, 3.11]
+    },
+    "dr-abc-q": {
+      "voice": "melissa",
+      "text": "D R, A B C. What does it stand for?",
+      "v": 2
+    },
+    "dr-abc-a": {
+      "voice": "melissa",
+      "text": "D is Danger. R is Response. A is Airway. B is Breathing. C is Circulation.",
+      "v": 2,
+      "marks": [0, 0.93, 2.06, 2.99, 4.2]
+    },
+    "aquaplaning-q": {
+      "voice": "melissa",
+      "text": "What is aquaplaning, and what do you do about it?",
+      "v": 2
+    },
+    "aquaplaning-a": {
+      "voice": "melissa",
+      "text": "Your tyres ride on water instead of the road. Ease off the accelerator and the brakes until they grip.",
+      "v": 2,
+      "marks": [0, 2.38]
+    },
+    "tyre-burst-q": {
+      "voice": "melissa",
+      "text": "You're driving and a tyre bursts. What do you do?",
+      "v": 2
+    },
+    "tyre-burst-a": {
+      "voice": "melissa",
+      "text": "Hold the wheel firmly. Don't slam on the brakes. Slow down gradually and pull over. Hazard lights on.",
+      "v": 2,
+      "marks": [0, 1.38, 2.99, 5.04]
+    },
+    "lights-fail-q": {
+      "voice": "melissa",
+      "text": "It's night and your headlights go out. What do you do?",
+      "v": 2
+    },
+    "lights-fail-a": {
+      "voice": "melissa",
+      "text": "Check the switch. If they stay off, keep left and stop safely off the road.",
+      "v": 2,
+      "marks": [0, 1.91]
+    },
+    "board-features-q": {
+      "voice": "kevin",
+      "text": "Here's the Model Town Board. Name its features.",
+      "v": 2
+    },
+    "board-features-a": {
+      "voice": "kevin",
+      "text": "The one-way road. The two-way road. The roundabout. The parking zones. The yellow kerb. The pedestrian crossing. The Stop sign. The Give way sign. The exit from the main road. The exit from the controlled parking zone. Road markings: arrows, reflectors and delta marks.",
+      "v": 2,
+      "marks": [
+        0, 1.44, 2.88, 4.14, 5.67, 7.02, 9.09, 10.26, 11.79, 14.22, 17.92
+      ]
+    },
+    "board-what-q": {
+      "voice": "kevin",
+      "text": "So what is the Model Town Board?",
+      "v": 2
+    },
+    "board-what-a": {
+      "voice": "kevin",
+      "text": "It's a simple road network on a board. It stands for the roads of Kenya's big towns.",
+      "v": 2,
+      "marks": [0, 2.11]
+    },
+    "angle-parking-q": {
+      "voice": "kevin",
+      "text": "Angle parking. Tell me the rules.",
+      "v": 2
+    },
+    "angle-parking-a": {
+      "voice": "kevin",
+      "text": "Small cars only. You park from the far end. Drive in forwards. Leave in reverse.",
+      "v": 2,
+      "marks": [0, 1.15, 2.67, 3.94]
+    },
+    "flush-parking-q": {
+      "voice": "kevin",
+      "text": "Now flush parking. What are the rules?",
+      "v": 2
+    },
+    "flush-parking-a": {
+      "voice": "kevin",
+      "text": "Any vehicle except tractors and trailers. You park from the far end. Reverse in. Drive out forwards.",
+      "v": 2,
+      "marks": [0, 2.46, 3.96, 4.8]
+    },
+    "lane-codes-q": {
+      "voice": "kevin",
+      "text": "Two one two four, and two one five. What do those codes mean?",
+      "v": 2
+    },
+    "lane-codes-a": {
+      "voice": "kevin",
+      "text": "They tell you how many ways out each lane has, counted from the kerb. On the four-lane road, two, one, two, four. On the three-lane road, two, one, five.",
+      "v": 2,
+      "marks": [0, 6.83, 9.87]
+    },
+    "lane-numbers-q": {
+      "voice": "kevin",
+      "text": "On the board, how are the lanes numbered?",
+      "v": 2
+    },
+    "lane-numbers-a": {
+      "voice": "kevin",
+      "text": "From the outside in. Lane one is the one beside the kerb.",
+      "v": 2,
+      "marks": [0, 1.34]
+    },
+    "lane-4-options-q": {
+      "voice": "kevin",
+      "text": "Four-lane road, lane four. Which ways out does it have?",
+      "v": 2
+    },
+    "lane-4-options-a": {
+      "voice": "kevin",
+      "text": "Right, at ninety degrees. Back, at a hundred and eighty. Left, at two hundred and seventy. Straight on, at three hundred and sixty.",
+      "v": 2,
+      "marks": [0, 3.08, 5.13, 7.18]
+    },
+    "roundabout-approach-q": {
+      "voice": "kevin",
+      "text": "How do you come up to the roundabout?",
+      "v": 2
+    },
+    "roundabout-approach-a": {
+      "voice": "kevin",
+      "text": "Choose your lane before you reach it. Mirrors, then signal. Give way to traffic already on it. Keep your lane, and leave in it.",
+      "v": 2,
+      "marks": [0, 1.79, 2.71, 6.08]
+    },
+    "roundabout-mistakes-q": {
+      "voice": "kevin",
+      "text": "Common mistakes at the roundabout. What are they?",
+      "v": 2
+    },
+    "roundabout-mistakes-a": {
+      "voice": "kevin",
+      "text": "Coming in the wrong lane. Leaving in the wrong lane. Changing lanes on it. Misreading the traffic lights.",
+      "v": 2,
+      "marks": [0, 1.43, 2.9, 4.12]
+    },
+    "green-field-q": {
+      "voice": "kevin",
+      "text": "The green field on the board. What is it, and may you drive on it?",
+      "v": 2
+    },
+    "green-field-a": {
+      "voice": "kevin",
+      "text": "It's land beside the road, guarded by the yellow kerb. You never drive on it.",
+      "v": 2,
+      "marks": [0, 3.13]
+    },
+    "central-reserve-q": {
+      "voice": "kevin",
+      "text": "On the one-way roads, what divides the two sides, and what are its gaps for?",
+      "v": 2
+    },
+    "central-reserve-a": {
+      "voice": "kevin",
+      "text": "The central reserve. Its gaps are exits from the main road, or places to U-turn.",
+      "v": 2,
+      "marks": [0, 1.36]
+    },
+    "highway-code-q": {
+      "voice": "keith",
+      "text": "So, what is the Highway Code?",
+      "v": 2
+    },
+    "highway-code-a": {
+      "voice": "keith",
+      "text": "It's NTSA's rules and advice for every road user. Breaking it is not itself an offence. But a court can use it.",
+      "v": 2,
+      "marks": [0, 3.26, 6.04]
+    },
+    "act-or-code-q": {
+      "voice": "keith",
+      "text": "Kenya's rules of the road are in two documents. Which two?",
+      "v": 2
+    },
+    "act-or-code-a": {
+      "voice": "keith",
+      "text": "The Traffic Act. And the Highway Code.",
+      "v": 2,
+      "marks": [0, 1.11]
+    },
+    "road-q": {
+      "voice": "keith",
+      "text": "Define a road for me.",
+      "v": 2
+    },
+    "road-a": {
+      "voice": "keith",
+      "text": "Any public road. Also any way, car park, footpath or bridle path that vehicles can use and the public can reach.",
+      "v": 2,
+      "marks": [0, 1.46]
+    },
+    "motor-vehicle-q": {
+      "voice": "keith",
+      "text": "What's a motor vehicle?",
+      "v": 2
+    },
+    "motor-vehicle-a": {
+      "voice": "keith",
+      "text": "Any vehicle moved by a machine. Except one that runs on rails.",
+      "v": 2,
+      "marks": [0, 1.63]
+    },
+    "driver-means-q": {
+      "voice": "keith",
+      "text": "Who counts as a driver?",
+      "v": 2
+    },
+    "driver-means-a": {
+      "voice": "keith",
+      "text": "Anyone who drives, steers or controls a vehicle on a road. Also a person in charge of cattle on it.",
+      "v": 2,
+      "marks": [0, 3.65]
+    },
+    "trailer-q": {
+      "voice": "keith",
+      "text": "A trailer. What is it?",
+      "v": 2
+    },
+    "trailer-a": {
+      "voice": "keith",
+      "text": "A vehicle made to be pulled by a motor vehicle. But not a motorcycle's sidecar.",
+      "v": 2,
+      "marks": [0, 2.74]
+    },
+    "carriageway-q": {
+      "voice": "keith",
+      "text": "What is a carriageway?",
+      "v": 2
+    },
+    "carriageway-a": {
+      "voice": "keith",
+      "text": "The part of the road set aside for vehicles.",
+      "v": 2
+    },
+    "blind-spot-means-q": {
+      "voice": "keith",
+      "text": "What's a blind spot?",
+      "v": 2
+    },
+    "blind-spot-means-a": {
+      "voice": "keith",
+      "text": "It's the area round your vehicle that you can't see from your seat.",
+      "v": 2
+    },
+    "overtaking-means-q": {
+      "voice": "keith",
+      "text": "Overtaking. What does it mean?",
+      "v": 2
+    },
+    "overtaking-means-a": {
+      "voice": "keith",
+      "text": "Passing a vehicle going the same way as you.",
+      "v": 2
+    },
+    "pdl-means-q": {
+      "voice": "keith",
+      "text": "P D L. What does it stand for?",
+      "v": 2
+    },
+    "pdl-means-a": {
+      "voice": "keith",
+      "text": "Provisional Driving Licence.",
+      "v": 2
+    },
+    "trip-kit-q": {
+      "voice": "melissa",
+      "text": "Long trip, say Nairobi to Mombasa. What do you carry in the car?",
+      "v": 2
+    },
+    "trip-kit-a": {
+      "voice": "melissa",
+      "text": "Two warning triangles. A first aid kit. A jack and a wheel spanner. A spare tyre, pumped up. A fire extinguisher. A tow rope and jump leads.",
+      "v": 2,
+      "marks": [0, 1.37, 2.4, 4.04, 5.51, 6.77]
+    },
+    "walk-round-q": {
+      "voice": "melissa",
+      "text": "You walk round the outside of the car. What do you check?",
+      "v": 2
+    },
+    "walk-round-a": {
+      "voice": "melissa",
+      "text": "Tyres. Lights and reflectors. Mirrors and wipers. Windows and body. Belts. Emergency kit and papers.",
+      "v": 2,
+      "marks": [0, 0.56, 2.1, 3.46, 4.7, 5.26]
+    },
+    "inside-checks-q": {
+      "voice": "melissa",
+      "text": "Now from the driver's seat. Which checks do you make?",
+      "v": 2
+    },
+    "inside-checks-a": {
+      "voice": "melissa",
+      "text": "Brakes. Steering. Indicators. Gears. Oil, coolant and battery. Leaks.",
+      "v": 2,
+      "marks": [0, 0.63, 1.39, 2.28, 2.85, 4.63]
+    },
+    "temp-gauge-q": {
+      "voice": "melissa",
+      "text": "The temperature needle is climbing into the red. What do you do?",
+      "v": 2
+    },
+    "temp-gauge-a": {
+      "voice": "melissa",
+      "text": "Stop safely and switch off. Let the engine cool. Check the coolant and the fan belt, or get help.",
+      "v": 2,
+      "marks": [0, 1.95, 3.44]
+    },
+    "tyre-pressure-q": {
+      "voice": "melissa",
+      "text": "Why must your tyres be at the right pressure?",
+      "v": 2
+    },
+    "tyre-pressure-a": {
+      "voice": "melissa",
+      "text": "Too high or too low makes the car unstable. Both harm the tyre.",
+      "v": 2,
+      "marks": [0, 2.21]
+    },
+    "class-b-carry-q": {
+      "voice": "melissa",
+      "text": "A Class B car. How many passengers may it carry, and what may it tow?",
+      "v": 2
+    },
+    "class-b-carry-a": {
+      "voice": "melissa",
+      "text": "Not more than seven passengers. One light trailer, up to seven hundred and fifty kilograms.",
+      "v": 2,
+      "marks": [0, 2.22]
+    }
+  },
+  "banter": {
+    "keith": {
+      "first": [
+        {
+          "text": "Okay, let's start.",
+          "v": 3
+        },
+        {
+          "text": "Right, let's begin.",
+          "v": 3
+        },
+        {
+          "text": "Are you ready? Let's go.",
+          "v": 3
+        },
+        {
+          "text": "Okay, listen carefully.",
+          "v": 3
+        },
+        {
+          "text": "First one.",
+          "v": 3
+        }
+      ],
+      "next": [
+        {
+          "text": "Okay, next one.",
+          "v": 3
+        },
+        {
+          "text": "Next.",
+          "v": 3
+        },
+        {
+          "text": "Now this one.",
+          "v": 3
+        },
+        {
+          "text": "Let's go on.",
+          "v": 3
+        },
+        {
+          "text": "Another one.",
+          "v": 3
+        },
+        {
+          "text": "Right, next.",
+          "v": 3
+        }
+      ],
+      "hurry": [
+        {
+          "text": "Quickly!",
+          "v": 3
+        },
+        {
+          "text": "Quickly, quickly!",
+          "v": 3
+        },
+        {
+          "text": "Time is going.",
+          "v": 2
+        },
+        {
+          "text": "Come on, say it.",
+          "v": 3
+        },
+        {
+          "text": "Hurry up.",
+          "v": 3
+        }
+      ],
+      "time": [
+        {
+          "text": "Time.",
+          "v": 2
+        },
+        {
+          "text": "Time is up.",
+          "v": 3
+        },
+        {
+          "text": "Okay, that's time.",
+          "v": 2
+        },
+        {
+          "text": "Stop there.",
+          "v": 3
+        },
+        {
+          "text": "Time's up.",
+          "v": 3
+        }
+      ],
+      "reveal": [
+        {
+          "text": "Listen.",
+          "v": 3
+        },
+        {
+          "text": "Here it is.",
+          "v": 2
+        },
+        {
+          "text": "Okay, listen.",
+          "v": 3
+        },
+        {
+          "text": "The answer is this.",
+          "v": 3
+        },
+        {
+          "text": "Now, listen carefully.",
+          "v": 3
+        }
+      ],
+      "right": [
+        {
+          "text": "Very good!",
+          "v": 2
+        },
+        {
+          "text": "Good.",
+          "v": 2
+        },
+        {
+          "text": "Correct!",
+          "v": 2
+        },
+        {
+          "text": "That's it!",
+          "v": 2
+        },
+        {
+          "text": "Correct, very good.",
+          "v": 2
+        },
+        {
+          "text": "Exactly.",
+          "v": 2
+        }
+      ],
+      "wrong": [
+        {
+          "text": "No problem, we'll come back.",
+          "v": 2
+        },
+        {
+          "text": "Ah, no.",
+          "v": 2
+        },
+        {
+          "text": "Not quite. You'll get it.",
+          "v": 2
+        },
+        {
+          "text": "No, but you'll get it.",
+          "v": 2
+        },
+        {
+          "text": "Don't worry, we'll do it again.",
+          "v": 2
+        },
+        {
+          "text": "Remember that one.",
+          "v": 2
+        }
+      ],
+      "streak": [
+        {
+          "text": "You're on fire!",
+          "v": 2
+        },
+        {
+          "text": "Now you're driving!",
+          "v": 2
+        },
+        {
+          "text": "You know your stuff!",
+          "v": 2
+        },
+        {
+          "text": "Keep going, keep going!",
+          "v": 2
+        },
+        {
+          "text": "Very sharp!",
+          "v": 2
+        }
+      ],
+      "endGood": [
+        {
+          "text": "Very good work today.",
+          "v": 2
+        },
+        {
+          "text": "Well done! You're ready.",
+          "v": 2
+        },
+        {
+          "text": "Excellent. See you tomorrow.",
+          "v": 2
+        },
+        {
+          "text": "Very good. Keep it up.",
+          "v": 2
+        }
+      ],
+      "endOkay": [
+        {
+          "text": "Not bad. Again tomorrow.",
+          "v": 2
+        },
+        {
+          "text": "Okay, you're getting there.",
+          "v": 2
+        },
+        {
+          "text": "Not bad. Practise a bit more.",
+          "v": 2
+        },
+        {
+          "text": "We'll go over the ones you missed.",
+          "v": 2
+        }
+      ],
+      "endLow": [
+        {
+          "text": "Don't worry, we'll go again.",
+          "v": 2
+        },
+        {
+          "text": "It's just practice. Again tomorrow.",
+          "v": 2
+        },
+        {
+          "text": "Read a bit, then try again.",
+          "v": 2
+        },
+        {
+          "text": "Slowly by slowly, you'll get there.",
+          "v": 2
+        }
+      ]
+    },
+    "kevin": {
+      "first": [
+        {
+          "text": "Okay, let's start.",
+          "v": 2
+        },
+        {
+          "text": "Right, let's begin.",
+          "v": 2
+        },
+        {
+          "text": "Are you ready? Let's go.",
+          "v": 2
+        },
+        {
+          "text": "Okay, listen carefully.",
+          "v": 2
+        },
+        {
+          "text": "First one.",
+          "v": 2
+        }
+      ],
+      "next": [
+        {
+          "text": "Okay, next one.",
+          "v": 2
+        },
+        {
+          "text": "Next.",
+          "v": 2
+        },
+        {
+          "text": "Now this one.",
+          "v": 2
+        },
+        {
+          "text": "Let's go on.",
+          "v": 2
+        },
+        {
+          "text": "Another one.",
+          "v": 2
+        },
+        {
+          "text": "Right, next.",
+          "v": 2
+        }
+      ],
+      "hurry": [
+        {
+          "text": "Quickly!",
+          "v": 2
+        },
+        {
+          "text": "Quickly, quickly!",
+          "v": 2
+        },
+        {
+          "text": "Time is going.",
+          "v": 2
+        },
+        {
+          "text": "Come on, say it.",
+          "v": 2
+        },
+        {
+          "text": "Hurry up.",
+          "v": 2
+        }
+      ],
+      "time": [
+        {
+          "text": "Time.",
+          "v": 2
+        },
+        {
+          "text": "Time is up.",
+          "v": 2
+        },
+        {
+          "text": "Okay, that's time.",
+          "v": 2
+        },
+        {
+          "text": "Stop there.",
+          "v": 2
+        },
+        {
+          "text": "Time's up.",
+          "v": 2
+        }
+      ],
+      "reveal": [
+        {
+          "text": "Listen.",
+          "v": 2
+        },
+        {
+          "text": "Here it is.",
+          "v": 2
+        },
+        {
+          "text": "Okay, listen.",
+          "v": 2
+        },
+        {
+          "text": "The answer is this.",
+          "v": 2
+        },
+        {
+          "text": "Now, listen carefully.",
+          "v": 2
+        }
+      ],
+      "right": [
+        {
+          "text": "Very good!",
+          "v": 2
+        },
+        {
+          "text": "Good.",
+          "v": 2
+        },
+        {
+          "text": "Correct!",
+          "v": 2
+        },
+        {
+          "text": "That's it!",
+          "v": 2
+        },
+        {
+          "text": "Correct, very good.",
+          "v": 2
+        },
+        {
+          "text": "Exactly.",
+          "v": 2
+        }
+      ],
+      "wrong": [
+        {
+          "text": "No problem, we'll come back.",
+          "v": 2
+        },
+        {
+          "text": "Ah, no.",
+          "v": 2
+        },
+        {
+          "text": "Not quite. You'll get it.",
+          "v": 2
+        },
+        {
+          "text": "No, but you'll get it.",
+          "v": 2
+        },
+        {
+          "text": "Don't worry, we'll do it again.",
+          "v": 2
+        },
+        {
+          "text": "Remember that one.",
+          "v": 2
+        }
+      ],
+      "streak": [
+        {
+          "text": "You're on fire!",
+          "v": 2
+        },
+        {
+          "text": "Now you're driving!",
+          "v": 2
+        },
+        {
+          "text": "You know your stuff!",
+          "v": 2
+        },
+        {
+          "text": "Keep going, keep going!",
+          "v": 2
+        },
+        {
+          "text": "Very sharp!",
+          "v": 2
+        }
+      ],
+      "endGood": [
+        {
+          "text": "Very good work today.",
+          "v": 2
+        },
+        {
+          "text": "Well done! You're ready.",
+          "v": 2
+        },
+        {
+          "text": "Excellent. See you tomorrow.",
+          "v": 2
+        },
+        {
+          "text": "Very good. Keep it up.",
+          "v": 2
+        }
+      ],
+      "endOkay": [
+        {
+          "text": "Not bad. Again tomorrow.",
+          "v": 2
+        },
+        {
+          "text": "Okay, you're getting there.",
+          "v": 2
+        },
+        {
+          "text": "Not bad. Practise a bit more.",
+          "v": 2
+        },
+        {
+          "text": "We'll go over the ones you missed.",
+          "v": 2
+        }
+      ],
+      "endLow": [
+        {
+          "text": "Don't worry, we'll go again.",
+          "v": 2
+        },
+        {
+          "text": "It's just practice. Again tomorrow.",
+          "v": 2
+        },
+        {
+          "text": "Read a bit, then try again.",
+          "v": 2
+        },
+        {
+          "text": "Slowly by slowly, you'll get there.",
+          "v": 2
+        }
+      ]
+    },
+    "yna": {
+      "first": [
+        {
+          "text": "Okay, let's start.",
+          "v": 2
+        },
+        {
+          "text": "Right, let's begin.",
+          "v": 2
+        },
+        {
+          "text": "Are you ready? Let's go.",
+          "v": 2
+        },
+        {
+          "text": "Okay, listen carefully.",
+          "v": 2
+        },
+        {
+          "text": "First one.",
+          "v": 2
+        }
+      ],
+      "next": [
+        {
+          "text": "Okay, next one.",
+          "v": 2
+        },
+        {
+          "text": "Next.",
+          "v": 2
+        },
+        {
+          "text": "Now this one.",
+          "v": 2
+        },
+        {
+          "text": "Let's go on.",
+          "v": 2
+        },
+        {
+          "text": "Another one.",
+          "v": 2
+        },
+        {
+          "text": "Right, next.",
+          "v": 2
+        }
+      ],
+      "hurry": [
+        {
+          "text": "Quickly!",
+          "v": 2
+        },
+        {
+          "text": "Quickly, quickly!",
+          "v": 2
+        },
+        {
+          "text": "Time is going.",
+          "v": 2
+        },
+        {
+          "text": "Come on, say it.",
+          "v": 2
+        },
+        {
+          "text": "Hurry up.",
+          "v": 2
+        }
+      ],
+      "time": [
+        {
+          "text": "Time.",
+          "v": 2
+        },
+        {
+          "text": "Time is up.",
+          "v": 2
+        },
+        {
+          "text": "Okay, that's time.",
+          "v": 2
+        },
+        {
+          "text": "Stop there.",
+          "v": 2
+        },
+        {
+          "text": "Time's up.",
+          "v": 2
+        }
+      ],
+      "reveal": [
+        {
+          "text": "Listen.",
+          "v": 2
+        },
+        {
+          "text": "Here it is.",
+          "v": 2
+        },
+        {
+          "text": "Okay, listen.",
+          "v": 2
+        },
+        {
+          "text": "The answer is this.",
+          "v": 2
+        },
+        {
+          "text": "Now, listen carefully.",
+          "v": 2
+        }
+      ],
+      "right": [
+        {
+          "text": "Very good!",
+          "v": 2
+        },
+        {
+          "text": "Good.",
+          "v": 2
+        },
+        {
+          "text": "Correct!",
+          "v": 2
+        },
+        {
+          "text": "That's it!",
+          "v": 2
+        },
+        {
+          "text": "Correct, very good.",
+          "v": 2
+        },
+        {
+          "text": "Exactly.",
+          "v": 2
+        }
+      ],
+      "wrong": [
+        {
+          "text": "No problem, we'll come back.",
+          "v": 2
+        },
+        {
+          "text": "Ah, no.",
+          "v": 2
+        },
+        {
+          "text": "Not quite. You'll get it.",
+          "v": 2
+        },
+        {
+          "text": "No, but you'll get it.",
+          "v": 2
+        },
+        {
+          "text": "Don't worry, we'll do it again.",
+          "v": 2
+        },
+        {
+          "text": "Remember that one.",
+          "v": 2
+        }
+      ],
+      "streak": [
+        {
+          "text": "You're on fire!",
+          "v": 2
+        },
+        {
+          "text": "Now you're driving!",
+          "v": 2
+        },
+        {
+          "text": "You know your stuff!",
+          "v": 2
+        },
+        {
+          "text": "Keep going, keep going!",
+          "v": 2
+        },
+        {
+          "text": "Very sharp!",
+          "v": 2
+        }
+      ],
+      "endGood": [
+        {
+          "text": "Very good work today.",
+          "v": 2
+        },
+        {
+          "text": "Well done! You're ready.",
+          "v": 2
+        },
+        {
+          "text": "Excellent. See you tomorrow.",
+          "v": 2
+        },
+        {
+          "text": "Very good. Keep it up.",
+          "v": 2
+        }
+      ],
+      "endOkay": [
+        {
+          "text": "Not bad. Again tomorrow.",
+          "v": 2
+        },
+        {
+          "text": "Okay, you're getting there.",
+          "v": 2
+        },
+        {
+          "text": "Not bad. Practise a bit more.",
+          "v": 2
+        },
+        {
+          "text": "We'll go over the ones you missed.",
+          "v": 2
+        }
+      ],
+      "endLow": [
+        {
+          "text": "Don't worry, we'll go again.",
+          "v": 2
+        },
+        {
+          "text": "It's just practice. Again tomorrow.",
+          "v": 2
+        },
+        {
+          "text": "Read a bit, then try again.",
+          "v": 2
+        },
+        {
+          "text": "Slowly by slowly, you'll get there.",
+          "v": 2
+        }
+      ]
+    },
+    "melissa": {
+      "first": [
+        {
+          "text": "Okay, let's start.",
+          "v": 2
+        },
+        {
+          "text": "Right, let's begin.",
+          "v": 2
+        },
+        {
+          "text": "Are you ready? Let's go.",
+          "v": 2
+        },
+        {
+          "text": "Okay, listen carefully.",
+          "v": 2
+        },
+        {
+          "text": "First one.",
+          "v": 2
+        }
+      ],
+      "next": [
+        {
+          "text": "Okay, next one.",
+          "v": 2
+        },
+        {
+          "text": "Next.",
+          "v": 2
+        },
+        {
+          "text": "Now this one.",
+          "v": 2
+        },
+        {
+          "text": "Let's go on.",
+          "v": 2
+        },
+        {
+          "text": "Another one.",
+          "v": 2
+        },
+        {
+          "text": "Right, next.",
+          "v": 2
+        }
+      ],
+      "hurry": [
+        {
+          "text": "Quickly!",
+          "v": 2
+        },
+        {
+          "text": "Quickly, quickly!",
+          "v": 2
+        },
+        {
+          "text": "Time is going.",
+          "v": 2
+        },
+        {
+          "text": "Come on, say it.",
+          "v": 2
+        },
+        {
+          "text": "Hurry up.",
+          "v": 2
+        }
+      ],
+      "time": [
+        {
+          "text": "Time.",
+          "v": 2
+        },
+        {
+          "text": "Time is up.",
+          "v": 2
+        },
+        {
+          "text": "Okay, that's time.",
+          "v": 2
+        },
+        {
+          "text": "Stop there.",
+          "v": 2
+        },
+        {
+          "text": "Time's up.",
+          "v": 2
+        }
+      ],
+      "reveal": [
+        {
+          "text": "Listen.",
+          "v": 2
+        },
+        {
+          "text": "Here it is.",
+          "v": 2
+        },
+        {
+          "text": "Okay, listen.",
+          "v": 2
+        },
+        {
+          "text": "The answer is this.",
+          "v": 2
+        },
+        {
+          "text": "Now, listen carefully.",
+          "v": 2
+        }
+      ],
+      "right": [
+        {
+          "text": "Very good!",
+          "v": 2
+        },
+        {
+          "text": "Good.",
+          "v": 2
+        },
+        {
+          "text": "Correct!",
+          "v": 2
+        },
+        {
+          "text": "That's it!",
+          "v": 2
+        },
+        {
+          "text": "Correct, very good.",
+          "v": 2
+        },
+        {
+          "text": "Exactly.",
+          "v": 2
+        }
+      ],
+      "wrong": [
+        {
+          "text": "No problem, we'll come back.",
+          "v": 2
+        },
+        {
+          "text": "Ah, no.",
+          "v": 2
+        },
+        {
+          "text": "Not quite. You'll get it.",
+          "v": 2
+        },
+        {
+          "text": "No, but you'll get it.",
+          "v": 2
+        },
+        {
+          "text": "Don't worry, we'll do it again.",
+          "v": 2
+        },
+        {
+          "text": "Remember that one.",
+          "v": 2
+        }
+      ],
+      "streak": [
+        {
+          "text": "You're on fire!",
+          "v": 2
+        },
+        {
+          "text": "Now you're driving!",
+          "v": 2
+        },
+        {
+          "text": "You know your stuff!",
+          "v": 2
+        },
+        {
+          "text": "Keep going, keep going!",
+          "v": 2
+        },
+        {
+          "text": "Very sharp!",
+          "v": 2
+        }
+      ],
+      "endGood": [
+        {
+          "text": "Very good work today.",
+          "v": 2
+        },
+        {
+          "text": "Well done! You're ready.",
+          "v": 2
+        },
+        {
+          "text": "Excellent. See you tomorrow.",
+          "v": 2
+        },
+        {
+          "text": "Very good. Keep it up.",
+          "v": 2
+        }
+      ],
+      "endOkay": [
+        {
+          "text": "Not bad. Again tomorrow.",
+          "v": 2
+        },
+        {
+          "text": "Okay, you're getting there.",
+          "v": 2
+        },
+        {
+          "text": "Not bad. Practise a bit more.",
+          "v": 2
+        },
+        {
+          "text": "We'll go over the ones you missed.",
+          "v": 2
+        }
+      ],
+      "endLow": [
+        {
+          "text": "Don't worry, we'll go again.",
+          "v": 2
+        },
+        {
+          "text": "It's just practice. Again tomorrow.",
+          "v": 2
+        },
+        {
+          "text": "Read a bit, then try again.",
+          "v": 2
+        },
+        {
+          "text": "Slowly by slowly, you'll get there.",
+          "v": 2
+        }
+      ]
+    }
+  }
+}

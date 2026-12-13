@@ -1,6 +1,6 @@
 /**
- * The sign trainers without a pass (owner, 2026-12-03): 3 rounds a day in
- * each (`~/lib/signs/limits`).
+ * The sign trainers and the theory drill without a pass (owner, 2026-12-03;
+ * the drill 2026-12-13): 3 rounds a day in each (`~/lib/signs/limits`).
  *
  * - `RoundsLeftNote`, under the ready card: how many free rounds are left
  *   today, and the Pass chip for unlimited ones.
@@ -19,13 +19,32 @@ import { PassOfferButton } from "~/components/pass/offer-card";
 import { PassBadge } from "~/components/pass/pass-badge";
 import { Button } from "~/components/ui/button";
 import { REWARD_DAYS } from "~/lib/invites/code";
-import { FREE_SIGN_ROUNDS, type SignTrainer } from "~/lib/signs/limits";
+import { FREE_SIGN_ROUNDS, type RoundsTrainer } from "~/lib/signs/limits";
 import type { SignRounds } from "~/lib/signs/use-sign-rounds";
 import { cn } from "~/lib/utils";
 
-const OTHER: Record<SignTrainer, { to: string; name: string }> = {
-  pelican: { to: "/road-signs/3d", name: "Try the 3D signs" },
-  signs3d: { to: "/road-signs/pelican", name: "Try the Pelican chart" },
+type Elsewhere = { to: string; name: string };
+
+/** What each trainer practises, and what stays open once its rounds are played. */
+const TRAINERS: Record<
+  RoundsTrainer,
+  { noun: string; other: Elsewhere; free: Elsewhere }
+> = {
+  pelican: {
+    noun: "signs",
+    other: { to: "/road-signs/3d", name: "Try the 3D signs" },
+    free: { to: "/road-signs", name: "Read the sign pages, free" },
+  },
+  signs3d: {
+    noun: "signs",
+    other: { to: "/road-signs/pelican", name: "Try the Pelican chart" },
+    free: { to: "/road-signs", name: "Read the sign pages, free" },
+  },
+  "theory-drill": {
+    noun: "questions",
+    other: { to: "/theory", name: "Go to the theory lessons" },
+    free: { to: "/ntsa-test/questions", name: "Read the questions, free" },
+  },
 };
 
 /** "2 of 3 free rounds left today", with the way to unlimited ones. */
@@ -68,16 +87,16 @@ export function SignsLimitCard({
   savedRun,
   onResume,
 }: {
-  trainer: SignTrainer;
+  trainer: RoundsTrainer;
   gate: SignRounds;
-  /** Signs known in this trainer, of how many. */
+  /** Signs (or questions) known in this trainer, of how many. */
   known: number;
   total: number;
   /** A run saved part-way: resuming it is not a new round. */
   savedRun?: { nextSign: number; total: number } | null;
   onResume?: () => void;
 }) {
-  const other = OTHER[trainer];
+  const { noun, other, free } = TRAINERS[trainer];
   return (
     <section
       aria-labelledby="signs-limit-title"
@@ -95,7 +114,7 @@ export function SignsLimitCard({
           That&apos;s today&apos;s {gate.used} rounds <em>done</em>
         </h2>
         <p className="m-0 max-w-md text-[15px] leading-relaxed text-pretty text-ink-2">
-          You know {known} of {total} signs. Tomorrow brings {FREE_SIGN_ROUNDS}{" "}
+          You know {known} of {total} {noun}. Tomorrow brings {FREE_SIGN_ROUNDS}{" "}
           more free rounds, from midnight. A pass gives you as many as you like,
           today.
         </p>
@@ -124,7 +143,7 @@ export function SignsLimitCard({
           </Link>
         </Button>
         <Button asChild variant="quiet">
-          <Link to="/road-signs">Read the sign pages, free</Link>
+          <Link to={free.to}>{free.name}</Link>
         </Button>
       </div>
     </section>

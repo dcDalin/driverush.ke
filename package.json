@@ -33,6 +33,7 @@
     "build:sign-images": "node scripts/build-sign-images.mjs",
     "build:signs-chart": "node scripts/build-signs-chart.mjs",
     "signs:voices": "tsx scripts/build-sign-voices.ts",
+    "drill:voices": "tsx scripts/build-drill-voices.ts",
     "build:sign-models": "node scripts/compress-sign-models.mjs",
     "build:board-pdf": "node scripts/build-board-pdf.mjs",
     "build:pwa": "node scripts/build-pwa-assets.mjs",
@@ -91,7 +92,9 @@
     "cold-start": "node scripts/cold-start.mjs",
     "cold-start:budget": "node scripts/cold-start.mjs --budget",
     "lighthouse": "tsx scripts/lighthouse.ts",
-    "scenes:collide:lessons": "tsx scripts/scene-collide-lessons.ts"
+    "scenes:collide:lessons": "tsx scripts/scene-collide-lessons.ts",
+    "drill:people": "node scripts/build-drill-people.mjs",
+    "drill:motion": "node scripts/build-drill-motion.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.19.2",

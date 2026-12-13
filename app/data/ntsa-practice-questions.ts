@@ -807,13 +807,13 @@ const MORE_QUESTIONS: PracticeQuestion[] = [
       "Your car breaks down on the road. Where do you put the reflector triangles?",
     choices: [
       "10 metres behind only",
-      "60 metres ahead and 60 metres behind",
+      "At least 50 metres ahead and at least 50 metres behind",
       "On the roof",
       "Right beside the car",
     ],
     answer: 1,
-    why: "Every motor vehicle except a motorcycle should carry reflector triangles, placed 60 metres ahead and 60 metres behind a vehicle stopped on the road.",
-    source: handbook(4, 19),
+    why: "Every motor vehicle except a motorcycle should carry reflector triangles. The law puts them at least 50 metres from the vehicle, one ahead and one behind. Test tip: the handbook says 60 metres on one page and 50 on another, and both are at least 50.",
+    source: `Traffic Act, section 53(3); ${handbook(18, 61)}`,
   },
   {
     topic: "emergencies",

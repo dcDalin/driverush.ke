@@ -17,6 +17,8 @@ export const PROGRESS_KEYS = {
   theory: "driverush:theory",
   /** The board course's lessons (`board-lesson-store.ts`): kept per track. */
   "board-lessons": "driverush:board-lessons",
+  /** The theory drill (`theory-drill-store.ts`): boxes per question, today's rounds. */
+  "theory-drill": "driverush:theory-drill",
 } as const;
 
 export type ProgressStore = keyof typeof PROGRESS_KEYS;

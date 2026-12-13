@@ -196,7 +196,9 @@ vibration API; an iPhone, which has none, ticks through a hidden switch
 control (`buzz` in `app/lib/sounds.ts`).
 
 Every sign on our chart has its name spoken (`npm run signs:voices`,
-`audioSrc` on the sign). A `<SignArt>`, and a `<Peek sign>`'s picture,
+`audioSrc` on the sign), in the theory drill's four Kenyan voices (owner,
+2026-12-13). After a re-record, `npm run build:lab-signs` puts the new
+versions on the labs' road signs. A `<SignArt>`, and a `<Peek sign>`'s picture,
 says it at a tap through `playVoice` (one voice at a time; a sign rings
 while it speaks, `useSpeaking` in `kit/sign-voice.ts`). It never speaks
 inside an answer, nor in a scored question until it is answered
@@ -1133,6 +1135,97 @@ replaced levels are retired, kept with their progress.
   the `iphone-se` project. The table's height steps down in
   `app/components/lesson/board/board-blocks.css`; a board block's question is
   80 letters at most (`npm run lessons:check`).
+
+## The theory drill
+
+`/theory/drill` (owner, 2026-12-13, from learners who liked the sign chart)
+drills theory the way the chart drills signs: a question is shown and read
+aloud, a timer runs while the learner answers in their head (3, 5, 8 or
+10 seconds, their choice; 5 by default, short on purpose), the answer is shown and read, and they mark Knew it
+or Missed it. A miss comes back later in the round; each question keeps a
+Leitner box (`app/lib/pelican-progress.ts`) and a round of ten picks the
+due and the weakest first. Three free rounds a day, unlimited with a pass,
+as the sign trainers (`app/lib/signs/limits.ts`).
+
+- **The questions** are `app/data/theory-drill.ts`: 22 first taken from the
+  NTSA and board banks, then 110 from research into what schools and
+  examiners ask (`app/data/theory-drill-bank.ts`, 2026-12-13), in nine
+  topics. Each has a lasting `id` (progress and the clips hang on it), its
+  answer as one or more points, and the source the answer traces to (the
+  Traffic Act and its Rules, the Highway Code, the handbook, NTSA's
+  pages). Where the handbook and the law disagree, the
+  answer is the law's and the handbook's wording a "Test tip".
+- **Pictures and sounds**: `show` puts a sign from our chart, a traffic
+  light, a painted line, an arm signal or a board still above the
+  question, and `showAnswer` beside the answer
+  (`app/components/theory-drill/drill-show.tsx`). A sign is a plain
+  picture, never the lessons' tappable one, whose spoken name is the
+  answer. A sound (siren, horn, train horn,
+  `public/assets/theory-drill/sounds/fx-<clip>.mp3`) plays before the
+  question is read, with Play again; with the voice off or the clip not
+  there yet it is a caption. A still (`stills/<still>.webp`) not made yet
+  holds its question back: add it to `DRILL_STILLS_READY` once the file is
+  in.
+- **The arm signals** are posed live in 3D (`arm-signal-stage.tsx`,
+  loaded only when one shows): a Kenyan traffic officer, a crossing
+  marshal or a driver, seen from where the driver who must read the
+  signal sits. Every one moves on captured human motion
+  (`arm-signal-poses.ts`, `arm-signal-motion.ts`, `npm run drill:motion`),
+  on a rig whose springs smooth it (`arm-signal-rig.ts`). Where the people
+  and the motion come from: `docs/asset-rights.md`.
+- **The instructor** (owner, 2026-12-13: "it should feel like you are
+  drilling with your instructor, not this machine tempo"): four Kenyan
+  instructors, two men and two women, each drilling a few topics. They ask
+  and answer in English in their own words
+  (`app/data/theory-drill-instructor.ts`: `ask`, and `tell` with one
+  sentence per answer point, which the data test checks so the marks keep
+  step), and talk between questions (`BANTER`): a greeting, "Quickly!"
+  near the end of the timer, "Time is up." before the answer, a word after
+  a grade, a line at the end by the score. All English in their own
+  accents: the Swahili was dropped, it came out sounding foreign. Each
+  aside is recorded as the lead-in to the kind of line it sits next to
+  (ElevenLabs' `previous_text`/`next_text`) and every clip is levelled the
+  same way, so an aside and the answer after it sound like one person
+  talking. Lines come now and then, never the same one twice running.
+  With the voice on, they stand in for the whoosh, the reveal chime and
+  the clock's ticks; the phone still ticks in the hand.
+- **One thing at a time** (owner, 2026-12-13): after a grade the graded
+  card steps back and its mark shows while the instructor has a word on it
+  (after the grade's sound), then a pause, the mark goes (`markShown`),
+  the next card comes in and only then is anything said (`BEAT` in the
+  store). The mark is never over the
+  next question; the grade buttons stay, disabled, so nothing moves.
+- **The voices**: after adding a question or rewording its instructor's
+  lines, run `npm run drill:voices`; `app/data/theory-drill.test.ts` fails
+  until the clips say the words the instructor has now. The same run marks, from the
+  pauses in each answer clip, the second each point starts (`marks` in
+  `app/data/theory-drill-voices.json`; no ElevenLabs credit), and writes
+  the slim `app/data/theory-drill-clips.gen.json` the page ships (which
+  voice, which version, the marks). Every clip is brought to -17 LUFS the
+  same way (a gentle compressor, one measured gain, a limiter);
+  `npm run drill:voices -- --level` does it again for all of them, free. A
+  line that comes back silent is asked again, the last time without its
+  context. `--prune` deletes voice clips nothing says any more, never the
+  sound effects (`fx-*.mp3`). The clips are mono at 64 kbps and kept a
+  year by the browser (`netlify.toml`): every address carries its version
+  (`?v=`; the effects' is `FX_VERSION`), checked by
+  `scripts/production/project.test.ts`.
+- **How it moves** (owner, 2026-12-13: "better animations, sounds,
+  haptics"; `app/components/theory-drill/drill-motion.tsx`): bars move
+  while the voice reads; the timer is a ring that drains green, amber for
+  the last three seconds and red for the last, each of those seconds a
+  buzz (`TICK_AT`; a tick too with the voice off), with "Name all 3" when the answer has
+  points; the answer's points come one at a time as the voice reaches
+  each (450 ms apart unread), the ones to come held as empty slots so the
+  buttons never move, and a tap shows them all; a grade flashes a tick or
+  "Back in 3 questions" with its sound and buzz, a streak shows from 3 in
+  a row and is called at 3, 5, 10, 15 and 20; the result counts up, one
+  dot a question. Phones that ask for less motion get it still.
+- **The code**: the store `app/lib/theory-drill-store.ts` (steps, timer and
+  voice, as `pelican-store.ts`), the player
+  `app/components/theory-drill/drill-player.tsx`, the tile on `/theory` and
+  `/learn` (`drill-link.tsx`). Progress is the `theory-drill` store, synced
+  like the sign trainers'.
 
 ## What is not built yet
 

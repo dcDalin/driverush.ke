@@ -36,6 +36,7 @@ import { BackToTop } from "~/components/page/back-to-top";
 import { PageHero } from "~/components/page/page-hero";
 import { PassCompare } from "~/components/pass/compare";
 import { OfferCard } from "~/components/pass/offer-card";
+import { DrillLink } from "~/components/theory-drill/drill-link";
 import { Button } from "~/components/ui/button";
 import { THEORY_COURSE } from "~/content/theory/course";
 import { signedInOf } from "~/lib/auth/gate.server";
@@ -175,8 +176,9 @@ function LearnBody() {
         <SectionHead
           id="learn-theory-title"
           title="Driving theory"
-          line={`${THEORY_COURSE.chapters.length} chapters, each ending in its road test.`}
+          line={`${THEORY_COURSE.chapters.length} chapters, each ending in its road test, and the questions drilled out loud.`}
         />
+        <DrillLink className="mb-5" />
         <ShowFreeContext.Provider value={walls}>
           <CourseTree
             chapters={THEORY_COURSE.chapters}
