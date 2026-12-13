@@ -26,6 +26,18 @@ let heltz = "";
 
 beforeAll(async () => {
   heltz = await schoolIdBySlug("heltz");
+  // Start from the seed's switches: the notifications journey (e2e) turns
+  // the owner's "Students added" off and puts it back only at its end, so a
+  // run stopped half way left this test without its notification.
+  const { data: owner } = await serviceClient()
+    .from("profiles")
+    .select("id")
+    .eq("email", "owner@heltz.test")
+    .single();
+  await serviceClient()
+    .from("notification_preferences")
+    .delete()
+    .eq("user_id", owner!.id);
   // The CBD admin adds a student: the owner is told.
   const admin = await signInWithPassword("cbd.admin@heltz.test");
   const added = await addStudent(
