@@ -300,7 +300,9 @@ Staying inside it (2026-12-10):
   a deploy that changed them; files with no version are fetched again at
   most once a day.
 - **Fewer, bigger scripts**: `vite.config.ts` groups the bundle
-  (`CHUNK_GROUPS`).
+  (`CHUNK_GROUPS`): React, the libraries most pages share, and the app's
+  own small modules that 60 or more pages share and that reach no 3D,
+  motion, map or chart library (`markHeavyImporters`).
 - **PostHog goes straight to PostHog**, never through the site
   (`docs/analytics.md`).
 - **Crawlers**: `public/robots.txt` closes the sign-in pages and every page

@@ -278,6 +278,39 @@ function devCacheDir(): string | undefined {
  */
 const THREE_D =
   /node_modules[\\/](three|three-stdlib|@react-three|@dimforge|troika-[^\\/]+|camera-controls|maath|meshline|postprocessing|@monogrid|detect-gpu|stats-gl|hls\.js|@use-gesture)[\\/]/;
+/** Libraries only some pages load: the 3D stack, motion, the map, Lottie, charts. */
+const HEAVY =
+  /node_modules[\\/](three|three-stdlib|@react-three|@dimforge|troika-[^\\/]+|camera-controls|maath|meshline|postprocessing|@monogrid|detect-gpu|stats-gl|hls\.js|@use-gesture|framer-motion|motion|motion-dom|motion-utils|leaflet|react-leaflet|lottie-web|recharts|d3-[^\\/]+|@supabase)[\\/]/;
+
+/** The app's modules that import a HEAVY library, directly or further down. */
+const REACHES_HEAVY = new Set<string>();
+
+/**
+ * Fills REACHES_HEAVY from the client build's module graph, before chunks
+ * are made: from every HEAVY module up through its static importers.
+ */
+function markHeavyImporters(): Plugin {
+  return {
+    name: "driverush:mark-heavy-importers",
+    apply: "build",
+    applyToEnvironment: (environment) => environment.name === "client",
+    buildEnd() {
+      REACHES_HEAVY.clear();
+      const queue = [...this.getModuleIds()].filter((id) => HEAVY.test(id));
+      const seen = new Set(queue);
+      while (queue.length > 0) {
+        const id = queue.pop()!;
+        for (const importer of this.getModuleInfo(id)?.importers ?? []) {
+          if (seen.has(importer)) continue;
+          seen.add(importer);
+          queue.push(importer);
+          if (!importer.includes("node_modules")) REACHES_HEAVY.add(importer);
+        }
+      }
+    },
+  };
+}
+
 const CHUNK_GROUPS = {
   groups: [
     {
@@ -293,6 +326,20 @@ const CHUNK_GROUPS = {
       // trainers, the charts) stays with them.
       minShareCount: 12,
       priority: 30,
+    },
+    // The app's own small modules most pages share (link helpers, hooks,
+    // the frame's parts): one file, not 30 tiny ones, so a page asks for
+    // ~85 scripts, not ~115 (audit, 2026-12-13: same bytes, -25% requests,
+    // ~0.5 s sooner interactive). Only code that reaches no HEAVY library:
+    // the 3D stack stays with the pages that use it. 60 pages, not fewer:
+    // at 35 every page carried ~120 KB it did not need.
+    {
+      name: "app",
+      test: (id: string) =>
+        !id.includes("node_modules") && !REACHES_HEAVY.has(id),
+      tags: ["$initial" as const],
+      minShareCount: 60,
+      priority: 20,
     },
   ],
 };
@@ -405,6 +452,7 @@ export default defineConfig(({ command }) => ({
   },
   plugins: [
     checkEnv(),
+    markHeavyImporters(),
     // MDX must run before reactRouter so .mdx files are JSX by the time the
     // router plugin sees them. `frontmatter` is exported as a named export so
     // routes can pluck `title`, `description`, `slug`, etc.
