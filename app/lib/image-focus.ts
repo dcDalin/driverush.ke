@@ -320,15 +320,24 @@ export function regionSpriteStyle(
   const bandX = ((1 - regionW * scale) / 2) * 100;
   const bandY = ((1 - height * scale) / 2) * 100;
   const wide = bandY > bandX;
-  const bandSize = wide ? `100% ${bandY}%` : `${bandX}% 100%`;
-  const band = "linear-gradient(#fff, #fff)";
+  const bandSize = wide ? `100% ${pct(bandY)}%` : `${pct(bandX)}% 100%`;
+  const band = "linear-gradient(#fff,#fff)";
 
   return {
-    backgroundImage: `${band}, ${band}, url(${imageSrc})`,
-    backgroundSize: `${bandSize}, ${bandSize}, ${imageW * 100}% ${imageH * 100}%`,
-    backgroundPosition: `0 0, ${wide ? "0 100%" : "100% 0"}, ${posX}% ${posY}%`,
+    backgroundImage: `${band},${band},url(${imageSrc})`,
+    backgroundSize: `${bandSize},${bandSize},${pct(imageW * 100)}% ${pct(imageH * 100)}%`,
+    backgroundPosition: `0 0,${wide ? "0 100%" : "100% 0"},${pct(posX)}% ${pct(posY)}%`,
     backgroundRepeat: "no-repeat",
   };
+}
+
+/**
+ * A percentage to 3 decimals: a thousandth of a percent of the sprite is
+ * well under a pixel at any size we draw, and a page listing every sign
+ * carried ~15 digits for each (audit, 2026-12-13: /road-signs was 296 KB).
+ */
+function pct(value: number): number {
+  return Math.round(value * 1000) / 1000;
 }
 
 /** Identity transform — the un-zoomed full image. */
