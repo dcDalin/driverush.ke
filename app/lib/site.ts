@@ -94,8 +94,9 @@ export const SITE = {
  * Parent company. DriveRush is one of Gonasi's products — surface that link
  * everywhere we credit upstream (footer lockup, hero stamp, mobile menu) and
  * in JSON-LD via `parentOrganization` so search engines connect the two
- * entities. Logo files live in `/public/assets/gonasi/`; both are square JPGs
- * with the wordmark — pick the right one for the surrounding band.
+ * entities. Logo files live in `/public/assets/gonasi/`: square WebPs with the
+ * wordmark, 168 px (three times the largest badge, 56 px; the 2480 px
+ * originals were 220 KB each). Pick the one for the surrounding band.
  */
 export const GONASI = {
   name: "Gonasi",
@@ -114,9 +115,9 @@ export const GONASI = {
   blurb:
     "Gonasi builds software for learning the stuff people usually give up on. Dense rule books, jargon-heavy exams, official material written like it doesn't want to be read.",
   /** Logo for placement over dark backgrounds (`bg-ink`, etc.). */
-  logoOnDark: "/assets/gonasi/logo-on-dark.jpg",
+  logoOnDark: "/assets/gonasi/logo-on-dark.webp",
   /** Logo for placement over light backgrounds (`bg-paper`, `bg-paper-3`). */
-  logoOnLight: "/assets/gonasi/logo-on-light.jpg",
+  logoOnLight: "/assets/gonasi/logo-on-light.webp",
 } as const;
 
 /**
