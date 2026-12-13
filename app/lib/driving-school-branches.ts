@@ -638,21 +638,6 @@ export const LISTED_BRANCHES: Readonly<Record<string, BranchList>> = {
       },
     ],
   },
-  "budget-driving-school": {
-    source: src(
-      "Budget Driving School website (archived October 2025)",
-      "https://web.archive.org/web/20251009022418/https://bds.co.ke/",
-    ),
-    pins: "the street it names",
-    branches: [
-      {
-        name: "Mombasa (head office)",
-        town: "Mombasa",
-        address: "Narok Road, ahead of Moons Cinema, Mombasa",
-        pin: { lat: -4.0472, lng: 39.6665 },
-      },
-    ],
-  },
   "blixen-auto-driving-school": {
     source: src(
       "Blixen Auto Driving School website",

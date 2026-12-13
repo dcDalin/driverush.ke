@@ -115,18 +115,6 @@ const STEGA_ABOUT = src(
   "https://stegadrivingschool.com/about/",
 );
 
-// bds.co.ke has been suspended by its host since December 2026 (audit,
-// 2026-12-13): the prices were read on the live courses page, which the
-// Web Archive never saved; the rest cites its archived home page.
-const BUDGET_COURSES = src(
-  "Budget Driving School courses page (offline since December 2026)",
-  "https://bds.co.ke/courses/",
-);
-const BUDGET_SITE = src(
-  "Budget Driving School website (archived October 2025)",
-  "https://web.archive.org/web/20251009022418/https://bds.co.ke/",
-);
-
 /** A school's page; `checked` and `published` default to the first round of checks. */
 function school(
   page: Omit<DrivingSchoolPage, "path" | "checked" | "published"> & {
@@ -480,96 +468,6 @@ export const DRIVING_SCHOOL_PAGES: readonly DrivingSchoolPage[] = [
     ],
     nameClash:
       "Other schools called Prince Driving School exist outside Kenya. This page is about the Prince in Embakasi, Nairobi, run by Prince School of Professional Studies.",
-  }),
-  school({
-    slug: "budget-driving-school",
-    name: "Budget Driving School",
-    title: "Budget Driving School (Mombasa) fees",
-    description:
-      "Budget Driving School Mombasa fees with NTSA's PDL and test booking included: B1 automatic KSh 15,400, B2 manual KSh 17,400, A2 KSh 9,000. Contacts.",
-    lede: "The Mombasa school's published totals for each class, with NTSA's provisional licence and test booking already in them.",
-    locations: ["Head office: Narok Road, ahead of Moons Cinema, Mombasa"],
-    social: [
-      src(
-        "Facebook: Budget Driving School",
-        "https://www.facebook.com/officialbudgetdrivingschool",
-      ),
-      src("Instagram: @budgetmsa", "https://www.instagram.com/budgetmsa"),
-    ],
-    phone: "0721 393923",
-    classes: [
-      "A1",
-      "A2",
-      "A3",
-      "B1",
-      "B2",
-      "C1",
-      "BC1",
-      "C",
-      "CE",
-      "D1 to D3",
-      "F",
-      "G",
-    ],
-    prices: [
-      {
-        course: "B1 automatic car",
-        price: "KSh 15,400",
-        note: "KSh 13,700 tuition plus NTSA's PDL and test booking",
-        source: BUDGET_COURSES,
-        asOf: "2026-05-11",
-      },
-      {
-        course: "B2 manual car",
-        price: "KSh 17,400",
-        note: "KSh 15,700 tuition plus NTSA's PDL and test booking",
-        source: BUDGET_COURSES,
-        asOf: "2026-05-11",
-      },
-      {
-        course: "A2 motorcycle",
-        price: "KSh 9,000",
-        note: "with NTSA's PDL and test booking",
-        source: BUDGET_COURSES,
-        asOf: "2026-05-11",
-      },
-      {
-        course: "A3 tuk-tuk",
-        price: "KSh 11,000",
-        note: "with NTSA's PDL and test booking",
-        source: BUDGET_COURSES,
-        asOf: "2026-05-11",
-      },
-      {
-        course: "C1 light truck",
-        price: "KSh 16,700",
-        note: "with NTSA's PDL and test booking",
-        source: BUDGET_COURSES,
-        asOf: "2026-05-11",
-      },
-      {
-        course: "BC1",
-        price: "KSh 17,700",
-        note: "with NTSA's PDL and test booking",
-        source: BUDGET_COURSES,
-        asOf: "2026-05-11",
-      },
-      {
-        course: "CE",
-        price: "KSh 31,000",
-        note: "with NTSA's PDL and test booking",
-        source: BUDGET_COURSES,
-        asOf: "2026-05-11",
-      },
-    ],
-    notes: [
-      {
-        text: "Budget's site says it is an NTSA approved driving school, and also calls itself Budget Driving College.",
-        source: BUDGET_SITE,
-      },
-    ],
-    nameClash:
-      "Schools called Budget Driving School also operate in other towns, such as Bungoma, Nakuru and Eldoret, with their own prices, and we can't confirm they are the same company. This page is about the school at bds.co.ke in Mombasa.",
   }),
   school({
     slug: "heltz-driving-academy",
@@ -1004,6 +902,15 @@ export const DRIVING_SCHOOL_PAGES: readonly DrivingSchoolPage[] = [
     checked: "2026-11-28",
   }),
 ];
+
+/**
+ * Pages taken down, sent to the list (301): Budget Driving School, Mombasa
+ * (owner, 2026-12-13), whose site bds.co.ke was suspended, so its prices
+ * could no longer be checked.
+ */
+export const RETIRED_SCHOOL_SLUGS: ReadonlySet<string> = new Set([
+  "budget-driving-school",
+]);
 
 export function drivingSchoolBySlug(
   slug: string | undefined,

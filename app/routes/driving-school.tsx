@@ -11,6 +11,8 @@
  * the structured data; "From the school" shows it, and "Where to find" uses
  * its branches.
  */
+import { redirect } from "react-router";
+
 import { BoardStartCard } from "~/components/board/board-start-card";
 import { GuideLayout } from "~/components/brand/guide-layout";
 import { MDX } from "~/components/brand/mdx-components";
@@ -31,6 +33,7 @@ import {
   DRIVING_SCHOOLS_PATH,
   drivingSchoolBySlug,
   type DrivingSchoolPage,
+  RETIRED_SCHOOL_SLUGS,
 } from "~/lib/driving-school-pages";
 import { PUBLIC_DATA_PAGE_CACHE } from "~/lib/http-cache";
 import { kenyaDate } from "~/lib/kenya-dates";
@@ -49,6 +52,9 @@ export function headers() {
 }
 
 export async function loader({ params }: Route.LoaderArgs) {
+  if (params.slug && RETIRED_SCHOOL_SLUGS.has(params.slug)) {
+    throw redirect(DRIVING_SCHOOLS_PATH, 301);
+  }
   const school = drivingSchoolBySlug(params.slug);
   if (!school) throw new Response("Not found", { status: 404 });
   const profile = school.schoolSlug
