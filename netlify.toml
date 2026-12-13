@@ -14,6 +14,12 @@
 [build.environment]
   NODE_VERSION = "24"
 
+# Prerendered pages are `<page>/index.html`; with Pretty URLs on, Netlify
+# answered `/road-signs` with a 301 to `/road-signs/`, against every
+# canonical address. Off, `/road-signs` serves the file as it is.
+[build.processing.html]
+  pretty_urls = false
+
 # Only `main` is built: no deploy previews or branch deploys on the live
 # keys (the repo is public).
 [context.deploy-preview]

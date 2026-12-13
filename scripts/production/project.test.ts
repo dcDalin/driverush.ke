@@ -83,6 +83,13 @@ describe("the live site's settings", () => {
     expect(netlify.context?.["branch-deploy"]?.ignore).toBe("exit 0");
   });
 
+  it("serves prerendered pages at their own address, no trailing slash", () => {
+    const netlify = parse(readFileSync(join(ROOT, "netlify.toml"), "utf8")) as {
+      build?: { processing?: { html?: { pretty_urls?: boolean } } };
+    };
+    expect(netlify.build?.processing?.html?.pretty_urls).toBe(false);
+  });
+
   it("prefers the new API keys over the legacy ones", () => {
     expect(
       pickApiKeys([
