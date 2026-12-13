@@ -85,10 +85,9 @@ function GonasiMark({ tone, className }: { tone: Tone; className?: string }) {
 
 /**
  * "Powered by Gonasi" credit, used wherever we surface the parent-company
- * relationship (footer lockup, hero stamp, mobile menu, etc.). Always an
- * outbound link to gonasi.com with a UTM tag so the parent's analytics can
- * attribute referral traffic back to which DriveRush surface the click came
- * from.
+ * relationship (footer lockup, hero stamp, mobile menu, etc.). An outbound
+ * link to `GONASI.link`, with a UTM tag (by `utmMedium`) when that is
+ * gonasi.com; none while it is Gonasi's Instagram, which drops it.
  *
  * Pick `tone` to match the surrounding band — see {@link Tone}.
  */
@@ -98,12 +97,15 @@ export function PoweredByGonasi({
   utmMedium = "powered_by",
   className,
 }: PoweredByGonasiProps) {
-  const href = addUtm(GONASI.url, {
-    source: "driverush",
-    medium: utmMedium,
-    campaign: "powered_by_gonasi",
-  });
-  const aria = `Powered by ${GONASI.name}. Opens gonasi.com in a new tab.`;
+  const href =
+    GONASI.link === GONASI.url
+      ? addUtm(GONASI.url, {
+          source: "driverush",
+          medium: utmMedium,
+          campaign: "powered_by_gonasi",
+        })
+      : GONASI.link;
+  const aria = `Powered by ${GONASI.name}. Opens ${GONASI.name} in a new tab.`;
 
   if (variant === "lockup") {
     // Footer-grade credit. The logo is a square asset with its own field

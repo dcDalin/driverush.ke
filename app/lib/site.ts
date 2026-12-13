@@ -100,7 +100,14 @@ export const SITE = {
  */
 export const GONASI = {
   name: "Gonasi",
+  /** Gonasi's site: its identity in the JSON-LD. */
   url: "https://www.gonasi.com",
+  /**
+   * Where a visitor's click on Gonasi goes (the About page, the "Powered by"
+   * credit). Its Instagram while gonasi.com answers 402 (its hosting is down,
+   * audit 2026-12-13); back to `url` once that loads again.
+   */
+  link: "https://www.instagram.com/gonasi_app/" as string,
   /**
    * Gonasi's own social profiles, where DriveRush is promoted. They go on the
    * parent organisation, never on DriveRush's `SITE.sameAs`: `sameAs` says
