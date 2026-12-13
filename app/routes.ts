@@ -450,6 +450,18 @@ export default [
   // Short links for our own social bios, tagged (see the route file).
   route("tiktok", "routes/social-links.ts", { id: "social-tiktok" }),
 
+  // The lane options guide's two pictures, as files (`board-lane-options.tsx`).
+  route(
+    "model-town-board/lane-options/four-lane-road.svg",
+    "routes/board-lane-options-svg.ts",
+    { id: "lane-options-svg-four" },
+  ),
+  route(
+    "model-town-board/lane-options/three-lane-road.svg",
+    "routes/board-lane-options-svg.ts",
+    { id: "lane-options-svg-three" },
+  ),
+
   // SEO resource route — XML sitemap at /sitemap.xml (referenced by robots.txt).
   route("sitemap.xml", "routes/sitemap-xml.ts"),
   // A Markdown map of the site for AI assistants (https://llmstxt.org).

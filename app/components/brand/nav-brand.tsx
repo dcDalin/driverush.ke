@@ -46,7 +46,7 @@ function TrackMark({
   height: number;
 }) {
   if (!track.school_id) {
-    return <Logo variant="plain" height={height} tight themed priority />;
+    return <Logo variant="plain" height={height} tight themed />;
   }
   const logo = sponsorById(track.school_slug, schools)?.logo.full;
   // A school the catalog no longer lists (not public now): its name.
@@ -162,7 +162,7 @@ export function NavBrandView({
       {school ? (
         <TrackMark track={school} schools={schools} height={30} />
       ) : (
-        <Logo variant="plain" height={30} tight themed priority />
+        <Logo variant="plain" height={30} tight themed />
       )}
     </Link>
   );

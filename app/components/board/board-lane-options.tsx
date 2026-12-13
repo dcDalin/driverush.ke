@@ -3,55 +3,29 @@
  * lined up the way the lesson sets them out, one per option, each with the
  * line it takes through the roundabout, and a table of what each lane may do.
  * Both come from the data the trainer's lane options levels use
- * (`laneOptions`, `queueCars`), so the page and the game cannot disagree.
+ * (`laneOptions`, `queueCars`), so the page and the game cannot disagree;
+ * the picture is a file of its own (`lib/board/lane-options-picture.ts`).
  */
 import { UNSURE_NOTE } from "~/components/board/board-playback";
 import { MDX } from "~/components/brand/mdx-components";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
-import { fullBoardSvg, RING_R } from "~/lib/board/full-board";
 import { ARMS } from "~/lib/board/geometry";
+import {
+  LANE_OPTIONS_PICTURE,
+  laneOptionsPictureSize,
+  type LaneOptionsRoad,
+} from "~/lib/board/lane-options-picture";
 import { queueCars } from "~/lib/board/lane-queue";
 import { laneOptions } from "~/lib/board/route-demos";
 import { levelHref } from "~/lib/board-guides";
 
-type Road = "S" | "W";
+type Road = LaneOptionsRoad;
 
 const ROADS: Record<Road, { name: string; code: string; level: string }> = {
   S: { name: "four-lane road", code: "2124", level: "four-lane-1-3" },
   // Its options are taught in two levels; the guide links the first.
   W: { name: "three-lane road", code: "215", level: "three-lane-1-2" },
 };
-
-const pictures = new Map<Road, string>();
-
-/** The line-up and every way through, framed on the road and the roundabout. */
-function picture(arm: Road): string {
-  const cached = pictures.get(arm);
-  if (cached) return cached;
-  const cars = queueCars(arm);
-  const xs = cars.map((c) => c.start.x);
-  const zs = cars.map((c) => c.start.z);
-  const pad = 6;
-  const view = {
-    x0: Math.min(-RING_R - pad, ...xs.map((x) => x - pad)),
-    x1: Math.max(RING_R + pad, ...xs.map((x) => x + pad)),
-    z0: Math.min(-RING_R - pad, ...zs.map((z) => z - pad)),
-    z1: Math.max(RING_R + pad, ...zs.map((z) => z + pad)),
-  };
-  const svg = fullBoardSvg({
-    view,
-    cars: cars.map((c) => ({ ...c.start, color: c.paint })),
-    routes: cars.map((c) => ({
-      points: c.option.route.points,
-      color: c.paint,
-      width: 0.7,
-      opacity: 0.85,
-      arrow: true,
-    })),
-  });
-  pictures.set(arm, svg);
-  return svg;
-}
 
 export function BoardLaneOptions({ arm }: { arm: Road }) {
   const road = ROADS[arm];
@@ -61,12 +35,18 @@ export function BoardLaneOptions({ arm }: { arm: Road }) {
   return (
     <>
       <figure className="my-6">
-        <div
-          role="img"
-          aria-label={`The ${road.name} lined up at the roundabout: one car for each lane option, ${cars.length} in all, each with the line it takes. Option code ${road.code}.`}
-          className="overflow-hidden border-2 border-ink [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
-          dangerouslySetInnerHTML={{ __html: picture(arm) }}
-        />
+        <div className="overflow-hidden border-2 border-ink">
+          {/* A file of its own, not drawn inline: the board under the crop
+              is about 48 KB of markup (`lane-options-picture.ts`). */}
+          <img
+            src={LANE_OPTIONS_PICTURE[arm]}
+            alt={`The ${road.name} lined up at the roundabout: one car for each lane option, ${cars.length} in all, each with the line it takes. Option code ${road.code}.`}
+            {...laneOptionsPictureSize(arm)}
+            loading="lazy"
+            decoding="async"
+            className="block h-auto w-full"
+          />
+        </div>
         <figcaption className="mt-2 text-[14px] text-ink-3">
           One car for each option on the {road.name}, {cars.length} in all. Each
           line is the way that car goes.

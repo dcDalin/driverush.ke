@@ -12,6 +12,16 @@
  * Plain data, no imports: the build script reads this file with Node.
  */
 
+/**
+ * The mark's two files, drawn by `npm run build:brand`: the light page's
+ * (slate D) and the dark page's (cream D). `<Logo>` shows one by the theme;
+ * the theme script preloads only that one.
+ */
+export const LOGO_FILES = {
+  light: "/logo.svg",
+  dark: "/logo-dark.svg",
+} as const;
+
 export const MARK_WIDTH = 202;
 export const MARK_HEIGHT = 111;
 

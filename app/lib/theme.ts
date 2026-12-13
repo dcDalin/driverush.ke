@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { LOGO_FILES } from "~/lib/brand-mark";
 import { SITE } from "~/lib/site";
 
 /**
@@ -21,13 +22,15 @@ const MEDIA = "(prefers-color-scheme: dark)";
  * Inline `<head>` script. Runs synchronously before the first paint: honours a
  * saved choice, otherwise the OS `prefers-color-scheme`, then stamps both the
  * `dark` class and `color-scheme` onto <html> so the brand tokens flip *and*
- * native chrome (scrollbars, date pickers) matches.
+ * native chrome (scrollbars, date pickers) matches. It also preloads the
+ * logo for that theme: `<Logo>`'s marks are lazy, so React preloads neither
+ * and the hidden one is never fetched, and this one arrives with the CSS.
  *
  * @example
  *   // in root.tsx <head>:
  *   <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
  */
-export const THEME_INIT_SCRIPT = `try{var k='${THEME_STORAGE_KEY}',s=localStorage.getItem(k),d=s?s==='dark':matchMedia('${MEDIA}').matches,e=document.documentElement;e.classList.toggle('dark',d);e.style.colorScheme=d?'dark':'light';}catch(e){}`;
+export const THEME_INIT_SCRIPT = `try{var k='${THEME_STORAGE_KEY}',s=localStorage.getItem(k),d=s?s==='dark':matchMedia('${MEDIA}').matches,e=document.documentElement;e.classList.toggle('dark',d);e.style.colorScheme=d?'dark':'light';var l=document.createElement('link');l.rel='preload';l.as='image';l.href=d?'${LOGO_FILES.dark}':'${LOGO_FILES.light}';document.head.appendChild(l);}catch(e){}`;
 
 /** The theme currently applied to the document (read off the <html> class). */
 export function getActiveTheme(): Theme {

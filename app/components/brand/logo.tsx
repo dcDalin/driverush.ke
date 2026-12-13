@@ -1,5 +1,6 @@
 import type * as React from "react";
 
+import { LOGO_FILES } from "~/lib/brand-mark";
 import { cn } from "~/lib/utils";
 
 /*
@@ -8,10 +9,12 @@ import { cn } from "~/lib/utils";
  * original slate D and red R; on dark, a cream D and a brighter R. The red R
  * stays red in both (the old PNG was inverted for dark mode, which turned the
  * R white). Two small cached files rather than the paths inline, so the
- * header and footer do not each add the mark to every page's HTML.
+ * header and footer do not each add the mark to every page's HTML. Both are
+ * lazy: React then preloads neither, the hidden one is never fetched, and
+ * the theme script (`THEME_INIT_SCRIPT`) preloads the one the theme shows,
+ * so the header's mark still arrives with the page.
  */
-const LIGHT = "/logo.svg";
-const DARK = "/logo-dark.svg";
+const { light: LIGHT, dark: DARK } = LOGO_FILES;
 
 /**
  * Where the mark sits in the logo's box. The box keeps the old PNG's 3:2
@@ -50,9 +53,6 @@ type LogoProps = Omit<React.ComponentProps<"span">, "children"> & {
    *   footer band). Dark colours, light ones in dark mode.
    */
   themed?: boolean | "on-paper" | "on-ink";
-  /** Load at once, never lazily: the logo is above the fold. Not at high
-   * priority: it is small, and one of its two marks is always hidden. */
-  priority?: boolean;
   /** Override the default "DriveRush" alt text. */
   alt?: string;
 };
@@ -64,7 +64,6 @@ function Logo({
   tight = false,
   knockout = false,
   themed = false,
-  priority = false,
   alt,
   className,
   style,
@@ -84,7 +83,7 @@ function Logo({
     <img
       src={which === "light" ? LIGHT : DARK}
       alt=""
-      loading={priority ? "eager" : "lazy"}
+      loading="lazy"
       decoding="async"
       className={cn("absolute max-w-none", visible)}
       style={box}
@@ -106,7 +105,7 @@ function Logo({
       ) : (
         <>
           {img(lightMode, "dark:hidden")}
-          {/* Hidden in light mode, and lazy, so it is only fetched in dark. */}
+          {/* Hidden in light mode, so it is only fetched in dark. */}
           {img(darkMode, "hidden dark:block")}
         </>
       )}
