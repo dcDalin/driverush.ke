@@ -382,7 +382,10 @@ describe("spam and cost", () => {
     expect(await flashOf(res.headers)).toMatch(/today/i);
   });
 
-  it("an owner cannot send a second bank while one waits", async () => {
+  // A waiting bank is replaced by the next one sent (owner, 2026-12-11: the
+  // owner changes their mind without asking anyone), but each send makes a
+  // Paystack subaccount, so at most five go a day (`bank_limit`).
+  it("an owner's new bank replaces the waiting one, at most five a day", async () => {
     const school = await newSchool("bank");
     const bank = (accountName: string) =>
       postSchool(
@@ -400,11 +403,19 @@ describe("spam and cost", () => {
           school.ownerCookie,
         ),
       );
-    const first = await bank("First Name");
-    expect(first.data?.ok, await flashOf(first.headers)).toBe(true);
-    const second = await bank("Second Name");
-    expect(second.status).toBe(400);
-    expect(await flashOf(second.headers)).toMatch(/waiting/i);
+    for (const name of ["First", "Second", "Third", "Fourth", "Fifth"]) {
+      const sent = await bank(`${name} Name`);
+      expect(sent.data?.ok, await flashOf(sent.headers)).toBe(true);
+    }
+    const waiting = await serviceClient()
+      .from("school_payment_settings")
+      .select("pending_account_name")
+      .eq("school_id", school.schoolId)
+      .single();
+    expect(waiting.data?.pending_account_name).toBe("Fifth Name");
+    const sixth = await bank("Sixth Name");
+    expect(sixth.status).toBe(400);
+    expect(await flashOf(sixth.headers)).toMatch(/5 banks sent today/);
   });
 });
 
