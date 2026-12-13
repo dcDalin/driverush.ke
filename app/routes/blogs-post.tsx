@@ -56,8 +56,9 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
   const ogImage = absUrl(SITE.ogImage);
   // Brand suffix on the SERP title only — the OG/Twitter title keeps the
   // editorial wording clean (post titles often already contain "Kenya" or
-  // "NTSA", so an extra suffix in social cards would look spammy).
-  const title = pageTitle(post.title);
+  // "NTSA", so an extra suffix in social cards would look spammy). A long
+  // headline has a shorter `searchTitle` for the results page.
+  const title = pageTitle(post.searchTitle ?? post.title);
 
   return [
     { title },

@@ -43,9 +43,9 @@ export function SiteFooter() {
               play the driving theory, for the NTSA test.
             </p>
 
-            <h3 className="m-0 mt-6 mb-3 font-sans text-[12px] font-semibold tracking-wider text-ink uppercase">
+            <h2 className="m-0 mt-6 mb-3 font-sans text-[12px] font-semibold tracking-wider text-ink uppercase">
               Contact
-            </h3>
+            </h2>
             <ul className="m-0 list-none p-0">
               <li className="py-1">
                 <a
@@ -129,9 +129,9 @@ export function SiteFooter() {
         </div>
 
         <div className="border-b border-line py-6">
-          <h3 className="m-0 font-sans text-[12px] font-semibold tracking-wider text-ink uppercase">
+          <h2 className="m-0 font-sans text-[12px] font-semibold tracking-wider text-ink uppercase">
             Driving schools on the board
-          </h3>
+          </h2>
           <p className="m-0 mt-2 max-w-xl font-serif text-sm leading-snug opacity-80">
             The learner cars on the{" "}
             <Link
@@ -201,9 +201,9 @@ function FooterCol({
 }) {
   return (
     <div>
-      <h3 className="m-0 mb-3 font-sans text-[12px] font-semibold tracking-wider text-ink uppercase">
+      <h2 className="m-0 mb-3 font-sans text-[12px] font-semibold tracking-wider text-ink uppercase">
         {heading}
-      </h3>
+      </h2>
       <ul className="m-0 list-none p-0">
         {items.map((it) => {
           // A file (such as a PDF) is not a page the router can show.

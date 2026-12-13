@@ -93,15 +93,17 @@ export function SignTrainerList({
                   </Button>
                 </div>
               ) : (
+                // Named by what it shows (title and line) plus the action,
+                // so voice control finds it by its visible words.
                 <Link
                   prefetch={linkPrefetch()}
                   to={href}
-                  aria-label={`${game.title}: ${start}`}
                   className={cn(
                     "flex min-h-16 raised items-center gap-3 rounded-3xl border border-line bg-surface p-4 text-ink no-underline outline-none lip-tile hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rush",
                   )}
                 >
                   {body}
+                  <span className="sr-only">{start}</span>
                   <Icon
                     icon={ChevronRightIcon}
                     size={18}

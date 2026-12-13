@@ -4,15 +4,14 @@
 import { RoundDoneScene } from "~/components/brand/art/scenes";
 import { GuideLayout } from "~/components/brand/guide-layout";
 import Body from "~/guides/ntsa-test.mdx";
+import { NTSA_TEST_PAGE } from "~/lib/page-titles";
 import { breadcrumbLd, graphLd, guideLd, pageMeta } from "~/lib/site";
 
 import type { Route } from "./+types/ntsa-test";
 
 const PATH = "/ntsa-test";
 const CHECKED = "2026-11-05";
-const TITLE = "NTSA test in Kenya: steps, fees and practice questions";
-const DESCRIPTION =
-  "How the NTSA driving test works in 2026: the steps, what NTSA charges, what the test covers, and practice questions with answers and sources.";
+const { title: TITLE, description: DESCRIPTION } = NTSA_TEST_PAGE;
 
 export function meta(_: Route.MetaArgs) {
   return [

@@ -9,6 +9,7 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { getAllPosts } from "~/lib/blog";
 import { BLOG_KEYWORDS } from "~/lib/blog-page";
+import { BLOG_PAGE } from "~/lib/page-titles";
 import { absUrl, breadcrumbLd, keywords, SITE, siteWideMeta } from "~/lib/site";
 
 import type { Route } from "./+types/blogs";
@@ -21,10 +22,7 @@ export function loader() {
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  const title =
-    "DriveRush Blog · NTSA, road signs and learning to drive in Kenya";
-  const description =
-    "Honest, practical writing on the NTSA test, Kenyan road signs, getting your driving licence, and surviving Nairobi traffic, from the team behind DriveRush.";
+  const { title, description } = BLOG_PAGE;
   const url = absUrl(PATH);
   const ogImage = absUrl(SITE.ogImage);
   const posts = loaderData?.posts ?? [];

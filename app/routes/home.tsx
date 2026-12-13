@@ -9,9 +9,8 @@
  */
 import { HomeLanding } from "~/components/home/home-landing";
 import { HomeSchools } from "~/components/home/home-schools";
-import { freeLabel } from "~/lib/board/free-copy";
 import { ogCardAlt, ogCardPath } from "~/lib/og-cards";
-import { SIGN_COUNT } from "~/lib/road-signs";
+import { HOME_PAGE } from "~/lib/page-titles";
 import {
   BOARD_KEYWORDS,
   organizationLd,
@@ -28,8 +27,7 @@ export function meta(_: Route.MetaArgs) {
       // With theory on the page leads with the course, and says so. The
       // board and the signs stay in the title: they are what is searched.
       // The board first, as on the page (owner, 2026-12-03).
-      title: "Model Town Board practice, Kenya road signs and driving theory",
-      description: `Practise the Model Town Board online, from lanes and the roundabout to routes and parking, then learn ${SIGN_COUNT} Kenyan road signs and the driving theory for your NTSA test. ${freeLabel()} with a free account.`,
+      ...HOME_PAGE,
       path: "/",
       extraKeywords: [...BOARD_KEYWORDS, ...ROAD_SIGN_KEYWORDS],
       ogImage: ogCardPath("board"),

@@ -30,6 +30,12 @@ export type BlogCategory =
 
 export type BlogFrontmatter = {
   title: string;
+  /**
+   * A shorter title for search results, when `title` with " · DriveRush"
+   * runs past 60 characters (`title-lengths.test.ts`). The page's headline
+   * and social cards keep `title`.
+   */
+  searchTitle?: string;
   description: string;
   slug: string;
   /** ISO date, YYYY-MM-DD. */

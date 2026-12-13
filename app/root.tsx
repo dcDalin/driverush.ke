@@ -193,11 +193,12 @@ export const links: Route.LinksFunction = () => [
  * override by `name` / `property` / `title`. The default OG/Twitter image is
  * the DriveRush lockup; routes with a better card override `og:image`.
  */
-export function meta() {
+export function meta({ error }: Route.MetaArgs) {
   const ogImage = absUrl(SITE.ogImage);
   return [
     ...appMeta(),
-    { name: "robots", content: "index, follow" },
+    // An error page (a 404 above all) is never indexed, whatever its status.
+    { name: "robots", content: error ? "noindex, follow" : "index, follow" },
     { name: "format-detection", content: "telephone=no" },
     { property: "og:site_name", content: SITE.name },
     { property: "og:locale", content: SITE.locale },
