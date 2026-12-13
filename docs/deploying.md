@@ -183,10 +183,23 @@ database activity (live traffic keeps it up), keeps no backups (we take
 our own: [Backups](#backups)) and has no leaked-password check.
 Netlify is on the Personal plan (owner, 2026-12-13), paid in credits: it
 allows no per-scope settings, so every setting reaches the build and the
-function. The database is in eu-west-1; Netlify's functions run in
-us-east-2 unless a plan lets the region be changed (Project configuration,
-Build & deploy, Functions region), which every page's database reads would
-thank.
+function. The database is in eu-west-1 (Ireland); Netlify's functions run in
+us-east-2 (Ohio), and only Pro lets the region be changed (Project
+configuration, Build & deploy, Functions region). Every database read a
+server render waits on is a round trip Ohio to Ireland, about 85 ms (on
+Vercel the function ran in `dub1`, beside the database), so loaders read
+in parallel and stream (`docs/forms-and-data.md`). Moving Supabase to
+Ohio instead was weighed and turned down (2026-12-13): a region is fixed
+for a project's life, so it means a new project and a migration of the
+live data, auth, storage, secrets, the Paystack webhook and Google's
+callback, and every call the phone makes to Supabase itself (progress,
+realtime, payments) would cross from Kenya to Ohio instead of Ireland.
+
+**Getting to Kenya.** Netlify's nearest edge to Nairobi is Frankfurt
+(about 190 ms a round trip). Cloudflare (`driverush.ke`'s DNS) points the
+apex at `driverush-ke.netlify.app` as a flattened CNAME, like `www`: an
+`A` record to Netlify's load balancer (`75.2.60.5`) cost about half a
+second more on every new visit. The records are DNS only, not proxied.
 
 ## Backups
 
@@ -297,9 +310,16 @@ limits (2026-12-10):
 - **Repeats**: the school and promotion lists are fetched at most once per
   phone every ten minutes (`app/lib/fresh-list.ts`), `/build.txt` once per
   page every half hour, and icons, `/og/` pictures and the manifest are
-  cached a day or a week (`netlify.toml` `headers`). Public pages the
-  server renders carry `s-maxage` (`app/lib/http-cache.ts`), so Netlify's
-  CDN keeps them.
+  cached a day or a week (`netlify.toml` `headers`). Vite's hashed files
+  (`/assets/:file`) and the lesson world's content-named models are kept a
+  year (`immutable`; Vercel did this by itself, Netlify does not), and
+  nothing of `public/` may sit at the top of `/assets/`
+  (`scripts/production/project.test.ts`). Public pages the server renders
+  carry `s-maxage` (`app/lib/http-cache.ts`), and the root's middleware
+  adds `Netlify-CDN-Cache-Control` with `durable`
+  (`app/lib/server/private-answers.server.ts`), so one render serves every
+  edge node from Netlify's shared cache instead of each node asking the
+  function in Ohio.
 - **Cold starts** stay small (below).
 
 To look: the project's Logs (Functions) and Metrics pages, and the team's

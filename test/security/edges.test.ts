@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { newGoogleTrip } from "~/lib/auth/google.server";
 import { safeNext } from "~/lib/auth/safe-next";
 import { forgetServerEnv } from "~/lib/env/env.server";
+import { NETLIFY_CDN_CACHE } from "~/lib/http-cache";
 import { isDevWriteEnabled as signs3dWrites } from "~/lib/road-signs-3d-data.server";
 import { isDevWriteEnabled as pelicanWrites } from "~/lib/road-signs-data.server";
 import { appOrigin } from "~/lib/server/app-origin.server";
@@ -231,6 +232,20 @@ describe("no answer about a person in a shared cache", () => {
     expect((await answer("/guides")).headers.get("Cache-Control")).toMatch(
       /^public/,
     );
+  });
+
+  it("a guest's public page goes in Netlify's shared cache", async () => {
+    expect((await answer("/guides")).headers.get(NETLIFY_CDN_CACHE)).toBe(
+      "public, max-age=0, s-maxage=3600, durable",
+    );
+  });
+
+  it("a private answer never carries Netlify's CDN header", async () => {
+    const signedIn = await answer("/guides", {
+      cookie: "sb-127-auth-token=base64-abc",
+    });
+    expect(signedIn.headers.get(NETLIFY_CDN_CACHE)).toBeNull();
+    expect((await answer("/pass")).headers.get(NETLIFY_CDN_CACHE)).toBeNull();
   });
 });
 

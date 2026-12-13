@@ -13,11 +13,17 @@
  *     signed-in person), or
  *   - the answer sets a cookie (a refreshed session, a toast), or
  *   - it is under a path that is about one person, whoever asks.
- * Public pages for guests keep their CDN caching.
+ * Public pages for guests keep their CDN caching, and Netlify's shared
+ * (durable) cache with it (`netlifyCdnCacheFor`). A private answer never
+ * carries Netlify's own CDN header, whatever the route set.
  */
 import type { MiddlewareFunction } from "react-router";
 
-import { PRIVATE_NO_STORE } from "~/lib/http-cache";
+import {
+  NETLIFY_CDN_CACHE,
+  netlifyCdnCacheFor,
+  PRIVATE_NO_STORE,
+} from "~/lib/http-cache";
 
 const PRIVATE_PATHS =
   /^\/(api\/(me|cron|flash|username-available)|pass|school|console|account|auth|home|learn|leaderboard|theory|welcome|sign-in|sign-up|sign-out|forgot-password|reset-password|model-town-board\/(levels|play|learn)|road-signs\/(pelican|3d))(\/|\.data|$)/;
@@ -36,5 +42,8 @@ export const privateAnswers: MiddlewareFunction<Response> = async (
   ) {
     response.headers.set("Cache-Control", PRIVATE_NO_STORE);
   }
+  const cdn = netlifyCdnCacheFor(response.headers.get("Cache-Control"));
+  if (cdn) response.headers.set(NETLIFY_CDN_CACHE, cdn);
+  else response.headers.delete(NETLIFY_CDN_CACHE);
   return response;
 };

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { parse } from "smol-toml";
@@ -88,6 +88,30 @@ describe("the live site's settings", () => {
       build?: { processing?: { html?: { pretty_urls?: boolean } } };
     };
     expect(netlify.build?.processing?.html?.pretty_urls).toBe(false);
+  });
+
+  it("keeps only files that never change where the browser keeps them a year", () => {
+    const netlify = parse(readFileSync(join(ROOT, "netlify.toml"), "utf8")) as {
+      headers?: { for: string; values: Record<string, string> }[];
+    };
+    const forever = (netlify.headers ?? [])
+      .filter((rule) => rule.values["Cache-Control"]?.includes("immutable"))
+      .map((rule) => rule.for)
+      .sort();
+    expect(forever).toEqual(["/assets/:file", "/assets/lesson/world/*"]);
+    // `/assets/:file` is Vite's hashed output: nothing of `public/` may sit
+    // there, or it would be kept a year under one name.
+    const top = readdirSync(join(ROOT, "public/assets"), {
+      withFileTypes: true,
+    }).filter((entry) => !entry.isDirectory());
+    expect(top.map((entry) => entry.name)).toEqual([]);
+    const world = readdirSync(join(ROOT, "public/assets/lesson/world"), {
+      recursive: true,
+      withFileTypes: true,
+    }).filter((entry) => entry.isFile());
+    for (const file of world) {
+      expect(file.name, file.name).toMatch(/\.[0-9a-f]{10}\.[A-Za-z0-9]+$/);
+    }
   });
 
   it("prefers the new API keys over the legacy ones", () => {

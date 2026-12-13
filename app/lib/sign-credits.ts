@@ -12,7 +12,7 @@
 export const SIGN_BRAND = {
   name: "Pelican Signs",
   /** White field, so it sits on a white band in both themes. */
-  logo: "/assets/pelican-signs-logo.jpg",
+  logo: "/assets/road-signs/pelican-signs-logo.jpg",
   logoWidth: 270,
   logoHeight: 163,
 } as const;
