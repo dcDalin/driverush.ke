@@ -119,9 +119,10 @@ select pg_temp.own(pg_temp.p('asker'), now() - interval '5 days', 0, null, 10, 5
                    pg_temp.today() - 4);
 -- Staff with a streak going.
 select pg_temp.own(pg_temp.p('staffer'), now() - interval '1 day', 4, pg_temp.today() - 1);
--- A streak going, but the follow-ups already wrote to them today.
+-- A streak going, but the follow-ups already wrote to them today (this
+-- moment: a minute ago is yesterday in the first minute after midnight).
 select pg_temp.own(pg_temp.p('told'), now() - interval '1 day', 4, pg_temp.today() - 1);
-select pg_temp.sent(pg_temp.p('told'), 'come_back', interval '1 minute');
+select pg_temp.sent(pg_temp.p('told'), 'come_back', interval '0 seconds');
 -- A pass running, quiet five days: one with three unanswered nudges, one without.
 select pg_temp.own(pg_temp.p('backed'), now() - interval '5 days');
 select pg_temp.give_pass(pg_temp.p('backed'));
