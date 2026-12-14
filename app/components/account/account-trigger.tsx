@@ -52,8 +52,13 @@ export function personOf(who: Me | User): Person {
 
 /** The pill's frame: shared by the trigger and its skeleton. */
 const PILL = "h-10 gap-1.5 rounded-full py-0 pr-3 pl-1 md:max-lg:pr-2";
-/** The name hides on a tablet, where the top bar's links are icons. */
-const NAME = "max-w-20 truncate sm:max-w-24 md:max-lg:hidden";
+/**
+ * The name hides on a tablet, where the top bar's links are icons, and on
+ * the narrowest phones (under 360px), where it would push the bar wider
+ * than the screen: the face and the chevron stay.
+ */
+const NAME =
+  "max-w-20 truncate max-[359px]:hidden sm:max-w-24 md:max-lg:hidden";
 
 export function PersonAvatar({
   person,
@@ -115,7 +120,7 @@ export function AccountSkeleton({ className }: { className?: string }) {
       <span className="sr-only">Loading your account</span>
       {/* On the pill's own surface, so in the line colour to show. */}
       <Skeleton className="size-7 shrink-0 rounded-full bg-line" />
-      <Skeleton className="h-3 w-14 rounded-full bg-line sm:w-16 md:max-lg:hidden" />
+      <Skeleton className="h-3 w-14 rounded-full bg-line max-[359px]:hidden sm:w-16 md:max-lg:hidden" />
       <Skeleton className="size-3.5 rounded-full bg-line" />
     </span>
   );

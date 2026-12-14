@@ -42,12 +42,14 @@ function AppBar({ className, brand, nav, trailing, ...props }: AppBarProps) {
       )}
       {...props}
     >
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-4 rounded-full border border-line bg-surface pr-2 pl-5 shadow-[0_2px_0_0_var(--color-paper-lip)] sm:pl-6">
-        <div className="flex flex-1 items-center">
+      {/* Under 360px (the narrowest phones) a little less room between its
+          parts, and either side may shrink, so it never runs off the screen. */}
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 rounded-full border border-line bg-surface pr-2 pl-4 shadow-[0_2px_0_0_var(--color-paper-lip)] min-[360px]:gap-4 min-[360px]:pl-5 sm:pl-6">
+        <div className="flex min-w-0 flex-1 items-center">
           {brand ?? <Logo variant="plain" height={30} tight themed />}
         </div>
         {nav && <nav className="hidden items-center gap-1 md:flex">{nav}</nav>}
-        <div className="flex flex-1 items-center justify-end gap-2">
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 min-[360px]:gap-2">
           {trailing}
         </div>
       </div>
