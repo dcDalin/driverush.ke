@@ -66,6 +66,8 @@ export default tseslint.config(
     ignores: [
       ".claude/**",
       "build/**",
+      // Netlify's server function, written by `npm run build`.
+      ".netlify/**",
       "node_modules/**",
       ".react-router/**",
       "coverage/**",
