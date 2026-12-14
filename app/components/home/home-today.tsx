@@ -202,10 +202,11 @@ function Chip({ to, children }: { to: string; children: React.ReactNode }) {
     <Button
       asChild
       variant="paper"
-      className="h-11 rounded-full px-5 text-[14.5px] font-semibold"
+      // No wider than the row: a long one (today's drive) is cut to fit.
+      className="h-11 max-w-full rounded-full px-5 text-[14.5px] font-semibold"
     >
       <Link prefetch={linkPrefetch()} to={to}>
-        {children}
+        <span className="min-w-0 truncate">{children}</span>
       </Link>
     </Button>
   );

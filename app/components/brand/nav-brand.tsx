@@ -5,6 +5,7 @@
  * one runs. The logo and the school's logo go Home; the switcher's menu
  * chooses which pass the app loads (`useSwitchTrack`) and has Home last.
  */
+import * as React from "react";
 import { Link } from "react-router";
 
 import {
@@ -35,7 +36,11 @@ import { navBrand } from "~/lib/nav-brand";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { cn } from "~/lib/utils";
 
-/** A pass's mark: DriveRush's logo for the own track, else the school's. */
+/**
+ * A pass's mark: DriveRush's logo for the own track, else the school's,
+ * or the school's name (cut to fit) when it has no logo or the logo fails
+ * to load: a broken picture's alt text would run over the bar's links.
+ */
 function TrackMark({
   track,
   schools,
@@ -45,25 +50,38 @@ function TrackMark({
   schools: readonly Sponsor[];
   height: number;
 }) {
+  const logo = track.school_id
+    ? sponsorById(track.school_slug, schools)?.logo.full
+    : undefined;
+  const [failed, setFailed] = React.useState<string | null>(null);
+  // An error before hydration fires no `onError`: check on mount too.
+  const check = React.useCallback(
+    (img: HTMLImageElement | null) => {
+      if (img?.complete && img.naturalWidth === 0 && logo) setFailed(logo);
+    },
+    [logo],
+  );
+
   if (!track.school_id) {
     return <Logo variant="plain" height={height} tight themed />;
   }
-  const logo = sponsorById(track.school_slug, schools)?.logo.full;
-  // A school the catalog no longer lists (not public now): its name.
-  if (!logo) {
+  // A school the catalog no longer lists (not public now), or no picture.
+  if (!logo || failed === logo) {
     return (
-      <span className="max-w-[45vw] truncate font-display text-[17px] font-semibold text-ink sm:max-w-xs">
+      <span className="block max-w-[45vw] truncate font-display text-[17px] font-semibold text-ink sm:max-w-xs">
         {trackName(track)}
       </span>
     );
   }
   return (
     <img
+      ref={check}
       src={logo}
       alt={trackName(track)}
       data-school-logo={track.school_slug ?? undefined}
+      onError={() => setFailed(logo)}
       style={{ height }}
-      className="w-auto max-w-[45vw] shrink-0 object-contain sm:max-w-[200px]"
+      className="w-auto max-w-[45vw] min-w-0 object-contain sm:max-w-[200px]"
     />
   );
 }
