@@ -15,7 +15,8 @@
  * Public and prerendered, the same for everyone. Like every public page it
  * never states DriveRush's cut, its default or its range (each school's
  * deal is its own conversation), nor how DriveRush is built. Motion is
- * CSS only (`schools-page.css`), still under reduced motion.
+ * CSS only (`schools-page.css`), still under reduced motion; the headline
+ * has none, so the largest paint is the first one (Lighthouse's LCP).
  */
 import "~/components/for-schools/schools-page.css";
 
@@ -59,6 +60,14 @@ export function meta(_: Route.MetaArgs) {
         { name: "Home", url: "/" },
         { name: "For driving schools", url: PATH },
       ]),
+      {
+        "@type": "FAQPage",
+        mainEntity: QUESTIONS.map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: { "@type": "Answer", text: item.a },
+        })),
+      },
     ),
   ];
 }
@@ -141,9 +150,9 @@ function Hero() {
       <h1
         className={cn(
           BIG,
-          "sp-in mt-5 max-w-[13ch] text-[clamp(42px,10vw,96px)] leading-[0.95]",
+          // No entrance: the page's largest paint, there at first paint.
+          "mt-5 max-w-[13ch] text-[clamp(42px,10vw,96px)] leading-[0.95]",
         )}
-        style={step(1)}
       >
         Earn from every learner. <em>We do the work.</em>
       </h1>

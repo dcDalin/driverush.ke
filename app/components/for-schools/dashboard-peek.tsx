@@ -2,11 +2,12 @@
  * A picture of a school's dashboard on `/schools`, drawn with the
  * dashboard's own tiles over an example class: what "Your class this week"
  * says, who to look at first and where the class is stuck. Every name and
- * figure is made up, and the card says so.
+ * figure is made up, and the card says so. Its tiles are drawn here, in the
+ * look of the dashboard's `StatTile`, so the console's shell (and all it
+ * imports) stays out of this public page.
  */
 import { Icon } from "~/components/brand/icon";
 import { ChartIcon, SchoolIcon } from "~/components/brand/icons";
-import { StatTile } from "~/components/console/shell";
 import { Badge } from "~/components/ui/badge";
 import { PROGRESS_LIMITS } from "~/lib/progress/limits";
 import { cn } from "~/lib/utils";
@@ -62,23 +63,19 @@ export function DashboardPeek({ className }: { className?: string }) {
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile
-          label="Practised"
-          value="18 of 24"
-          note="3 more than last week"
-        />
-        <StatTile
+        <Tile label="Practised" value="18 of 24" note="3 more than last week" />
+        <Tile
           label="Average readiness"
           value="67%"
           note="412 minutes practised this week"
         />
-        <StatTile
+        <Tile
           label="Ready for the test"
           value="7"
           tone="good"
           note={`${PROGRESS_LIMITS.readyReadiness}% readiness or more`}
         />
-        <StatTile
+        <Tile
           label="Need you"
           value="3"
           tone="warn"
@@ -138,5 +135,39 @@ export function DashboardPeek({ className }: { className?: string }) {
         your learners practise.
       </figcaption>
     </figure>
+  );
+}
+
+const TONE = {
+  neutral: "text-ink",
+  good: "text-success-strong",
+  warn: "text-warning-strong",
+} as const;
+
+/** One number, what it is and what it means: the dashboard's tile. */
+function Tile({
+  label,
+  value,
+  note,
+  tone = "neutral",
+}: {
+  label: string;
+  value: string;
+  note: string;
+  tone?: keyof typeof TONE;
+}) {
+  return (
+    <div className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-4 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5">
+      <span className="text-[13px] font-medium text-ink-2">{label}</span>
+      <span
+        className={cn(
+          "font-display text-[26px] leading-none font-semibold tracking-tight tabular-nums sm:text-[30px]",
+          TONE[tone],
+        )}
+      >
+        {value}
+      </span>
+      <span className="text-[13px] leading-snug text-ink-2">{note}</span>
+    </div>
   );
 }

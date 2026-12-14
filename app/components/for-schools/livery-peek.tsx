@@ -6,41 +6,28 @@
  * from every side. One chip per school picks whose car it is: the schools
  * on the board, then the examples we made (`example-liveries.ts`).
  *
- * The board is the game's own table (`BoardTable`, not `BoardViewer`: a
- * pitch page's visit is not a learner loading the board), loaded only once
- * the section comes near the screen, and pinned to the chosen school with
- * `holdPreview` while the page is open (`releasePreview` after, so the
- * learner's own board is untouched). It takes no touches: the page scrolls
- * over it. With less motion asked for, the camera holds the cover's view.
+ * The board itself is `board-peek-scene.tsx`, fetched only once the
+ * section comes near the screen, so none of the board's code is in the
+ * page's first download; until it is drawn, the car's still picture. It
+ * takes no touches: the page scrolls over it.
  */
 import * as React from "react";
 
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { type BoardCarId } from "~/lib/board/cars";
 import {
-  coverPose,
-  direct,
-  type Shot,
-  showcase,
-  still,
-} from "~/lib/board/director";
-import { dirOf, ringRadius } from "~/lib/board/geometry";
-import type { BoardTier } from "~/lib/board/quality";
-import { car as boardCar } from "~/lib/board/runtime";
-import {
   liveSchools,
   type Sponsor,
   useCatalog,
 } from "~/lib/board/school-catalog";
-import { holdPreview, releasePreview } from "~/lib/board/sponsor-visit";
-import { cam, panBy } from "~/lib/board/stage";
 import { importWithRetry } from "~/lib/import-with-retry";
 import { cn } from "~/lib/utils";
 
 import { EXAMPLE_LIVERIES } from "./example-liveries";
 
-const BoardTable = React.lazy(() =>
-  importWithRetry(() => import("~/components/board/board-table")),
+/** The board and everything it needs, fetched only near the screen. */
+const BoardPeekScene = React.lazy(() =>
+  importWithRetry(() => import("./board-peek-scene")),
 );
 
 /** The car a school's paint is shown on: the saloon if it has one. */
@@ -86,44 +73,6 @@ function useNear(ref: React.RefObject<HTMLElement | null>) {
   return near;
 }
 
-/** Ring lane 2, at the bottom of the roundabout: where the cover stands it. */
-const RING_LANE = 2;
-const BEARING = Math.PI;
-
-/** The car on the roundabout, the camera free to circle it. */
-function poseCar() {
-  const r = ringRadius(RING_LANE);
-  const out = dirOf(BEARING);
-  boardCar.x = out.x * r;
-  boardCar.z = out.z * r;
-  // clockwise round the island
-  boardCar.heading = BEARING + Math.PI / 2;
-  boardCar.speed = 0;
-  boardCar.steer = 0.17;
-  cam.free = true;
-  cam.follow = false;
-  cam.lift = 0;
-  cam.side = 0;
-  // asks the scene for a frame, and leaves the view where it is
-  panBy(0, 0);
-}
-
-/** Round the car for ever, slowly; held still when less motion is asked. */
-function film() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    direct(still(coverPose(boardCar)));
-    return;
-  }
-  const round: Shot = { ...showcase(null, 16) };
-  round.then = round;
-  direct(round);
-}
-
-/** The lighter picture on a phone, the full one on a bigger screen. */
-function tierHere(): BoardTier {
-  return window.matchMedia("(max-width: 767px)").matches ? "low" : "high";
-}
-
 export function LiveryPeek({ className }: { className?: string }) {
   const schools = useShowcase();
   const [pickedId, setPickedId] = React.useState<string | null>(null);
@@ -131,20 +80,6 @@ export function LiveryPeek({ className }: { className?: string }) {
   const box = React.useRef<HTMLDivElement>(null);
   const near = useNear(box);
   const [drawn, setDrawn] = React.useState(false);
-  const [tier, setTier] = React.useState<BoardTier>("high");
-  React.useEffect(() => setTier(tierHere()), []);
-
-  // The board wears the chosen school's paint while the page is open.
-  React.useEffect(() => {
-    if (near && school) holdPreview(school);
-  }, [near, school]);
-  React.useEffect(
-    () => () => {
-      direct(null);
-      releasePreview();
-    },
-    [],
-  );
 
   return (
     <div className={cn("grid gap-5", className)}>
@@ -157,27 +92,18 @@ export function LiveryPeek({ className }: { className?: string }) {
           // No touches: the page scrolls over the board.
           <div className="pointer-events-none absolute inset-0" aria-hidden>
             <React.Suspense fallback={null}>
-              <BoardTable
-                challenge={null}
-                driving={false}
-                attempt={0}
-                tier={tier}
-                seat="south"
-                car="saloon"
-                onReady={() => {
-                  poseCar();
-                  film();
-                  setDrawn(true);
-                }}
-              />
+              <BoardPeekScene school={school} onDrawn={() => setDrawn(true)} />
             </React.Suspense>
           </div>
         ) : null}
         {!drawn && school?.thumbs.saloon ? (
           <img
             src={school.thumbs.saloon}
+            decoding="async"
             alt=""
             aria-hidden
+            width={640}
+            height={400}
             className="absolute inset-0 m-auto h-3/5 w-auto max-w-full object-contain"
             loading="lazy"
           />
@@ -209,7 +135,10 @@ export function LiveryPeek({ className }: { className?: string }) {
               <span className="grid h-7 place-items-center rounded-full bg-white px-1.5">
                 <img
                   src={s.logo.full}
+                  decoding="async"
                   alt=""
+                  width={56}
+                  height={20}
                   className="h-5 w-auto max-w-14 object-contain"
                   loading="lazy"
                 />

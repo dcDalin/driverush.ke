@@ -25,6 +25,8 @@ const PAGES: Record<string, number> = {
   "/model-town-board": 90,
   "/road-signs": 90,
   "/help": 90,
+  // The page we send driving schools; its 3D board loads only near the screen.
+  "/schools": 90,
   "/sign-in": 90,
 };
 const OTHERS = 100;
