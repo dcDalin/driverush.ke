@@ -1,0 +1,74 @@
+/*
+ * Motion for `/schools`, the page we send driving schools. Transform and
+ * opacity only (the compositor's, smooth on a cheap phone), no JS. The page
+ * is prerendered, so nothing waits for a script to be seen:
+ *
+ *  - `.sp-in`: the hero, rising one part after another on load (`--i` the
+ *    step).
+ *  - `.sp-reveal`: a block that rises as it scrolls into view, only where
+ *    the browser has scroll-driven animations; elsewhere it is simply there.
+ *  - `.sp-ping`: a slow ring round the WhatsApp button.
+ *
+ * Reduced motion: every one of them is still.
+ */
+
+@keyframes sp-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+}
+
+@keyframes sp-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+}
+
+@keyframes sp-ping {
+  0% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.12, 1.4);
+  }
+}
+
+.sp-ping {
+  position: relative;
+  isolation: isolate;
+}
+
+.sp-ping::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--color-rush);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sp-in {
+    animation: sp-in 640ms var(--ease-out-quart) backwards;
+    animation-delay: calc(100ms + var(--i, 0) * 90ms);
+  }
+
+  .sp-ping::before {
+    animation: sp-ping 2.8s var(--ease-out-quart) 1.4s infinite;
+  }
+
+  @supports (animation-timeline: view()) {
+    .sp-reveal {
+      animation: sp-reveal linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}

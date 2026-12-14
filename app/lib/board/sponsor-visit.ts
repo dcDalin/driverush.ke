@@ -248,11 +248,36 @@ export function applyLiveryRule(
  */
 export function holdPreview(sponsor: Sponsor): void {
   if (typeof window === "undefined") return;
+  // What the board held before the first preview, for `releasePreview`.
+  if (!before) {
+    visitSponsor();
+    before = { current: current ?? null, held, staffHeld };
+  }
   previewSchool(sponsor);
   visitSponsor();
   held = true;
   staffHeld = true;
   show(sponsor, { remember: false });
+}
+
+let before: {
+  current: Sponsor | null;
+  held: boolean;
+  staffHeld: boolean;
+} | null = null;
+
+/**
+ * The preview is over (`/schools` closing its look at a car on the board):
+ * the board goes back to the school it held before, held as it was, so a
+ * learner's own school or turns are untouched.
+ */
+export function releasePreview(): void {
+  if (typeof window === "undefined" || !before) return;
+  previewSchool(null);
+  held = before.held;
+  staffHeld = before.staffHeld;
+  show(before.current, { remember: false });
+  before = null;
 }
 
 const none = () => null;

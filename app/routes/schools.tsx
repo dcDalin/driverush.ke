@@ -1,15 +1,24 @@
 /**
  * `/schools`: the page we send a driving school (owner, 2026-12-14), to
- * partner with us. What a school gets (its own cars on the board, free, the
- * dashboard, its pass at its own price, the set-up done for it), a look at
- * each (a real school's car in 3D, the dashboard over an example class),
- * how we start, the questions schools ask, and one way to talk to us:
- * WhatsApp first, then a call or an email.
+ * partner with us. A landing page in the shape of a numbered list (owner:
+ * a listicle, not busy), for busy and often older school admins: dark
+ * text on plain backgrounds, big type, one idea per reason, the page's one
+ * accent (rush) on the WhatsApp button and the thin underlines. Nothing
+ * scrolls sideways at any width.
+ *
+ * In order: the promise and WhatsApp, eight reasons (earn from every
+ * learner, pay nothing, your cars on the real 3D board, see who is ready,
+ * we set it up, reminders send themselves, learners stay, learners are
+ * already here), four steps to start, questions, WhatsApp again, and the
+ * team behind Gonasi.
  *
  * Public and prerendered, the same for everyone. Like every public page it
  * never states DriveRush's cut, its default or its range (each school's
- * deal is its own conversation), nor how DriveRush is built.
+ * deal is its own conversation), nor how DriveRush is built. Motion is
+ * CSS only (`schools-page.css`), still under reduced motion.
  */
+import "~/components/for-schools/schools-page.css";
+
 import type * as React from "react";
 import { Link } from "react-router";
 
@@ -17,34 +26,19 @@ import { Accordion, AccordionItem } from "~/components/brand/accordion";
 import { Icon } from "~/components/brand/icon";
 import {
   ArrowRightIcon,
-  BellIcon,
-  ChartIcon,
   CheckIcon,
-  FlameIcon,
-  type IconDef,
-  LearnerIcon,
   MailIcon,
-  PeopleIcon,
   PhoneIcon,
-  PinIcon,
-  SchoolIcon,
-  StarIcon,
-  TrophyIcon,
-  WalletIcon,
   WhatsappIcon,
 } from "~/components/brand/icons";
 import { PoweredByGonasi } from "~/components/brand/powered-by-gonasi";
 import { DashboardPeek } from "~/components/for-schools/dashboard-peek";
 import { LiveryPeek } from "~/components/for-schools/livery-peek";
-import { PageHero } from "~/components/page/page-hero";
-import { PageSection } from "~/components/page/page-section";
 import { Button } from "~/components/ui/button";
-import { THEORY_COURSE } from "~/content/theory/course";
-import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { ogCardAlt, ogCardPath } from "~/lib/og-cards";
 import { SCHOOLS_PAGE } from "~/lib/page-titles";
-import { SIGN_COUNT } from "~/lib/road-signs";
 import { breadcrumbLd, graphLd, pageMeta, SITE } from "~/lib/site";
+import { cn } from "~/lib/utils";
 
 import type { Route } from "./+types/schools";
 
@@ -78,550 +72,352 @@ const EMAIL = `mailto:${SITE.contact.email}?subject=${encodeURIComponent(
   "Partnering with DriveRush",
 )}`;
 
+/**
+ * A big title: one heavy sans, dark on plain (the people reading are often
+ * older: clear contrast, no decoration). The phrase that matters is
+ * underlined with a thin line of rush.
+ */
+const BIG =
+  "m-0 font-display font-extrabold tracking-[-0.03em] text-balance break-words text-ink [&_em]:not-italic [&_em]:underline [&_em]:decoration-rush [&_em]:decoration-[0.07em] [&_em]:underline-offset-[0.14em] [&_em]:[text-decoration-skip-ink:none]";
+
+const step = (i: number) => ({ "--i": i }) as React.CSSProperties;
+
 export default function Schools() {
   return (
-    <main className="flex flex-col pb-16 text-ink">
+    <main className="flex flex-col overflow-x-clip pb-16 text-ink">
       <Hero />
-      <Already />
-      <Earn />
-      <Free />
-      <Gets />
-      <Grows />
-      <Livery />
-      <Dashboard />
-      <Learners />
+      <Reasons />
       <Steps />
-      <MadeBy />
       <Questions />
       <Closing />
     </main>
   );
 }
 
-// ---- the hero ------------------------------------------------------------------
+// ---- talk to us ---------------------------------------------------------------------
 
 function TalkButtons() {
   return (
-    <div className="flex w-full flex-col items-center gap-3">
-      <Button asChild variant="rush" size="xl" className="rounded-full">
+    <div className="flex w-full max-w-sm flex-col items-center gap-3">
+      <Button asChild variant="rush" size="xl" className="sp-ping">
         <a href={WHATSAPP} target="_blank" rel="noopener" data-talk="whatsapp">
           <Icon icon={WhatsappIcon} size={20} />
           Talk to us on WhatsApp
         </a>
       </Button>
-      <div className="flex flex-wrap justify-center gap-2">
-        <Button asChild variant="quiet">
-          <a href={CALL} data-talk="call">
-            <Icon icon={PhoneIcon} size={16} />
-            {SITE.contact.phoneDisplay}
-          </a>
-        </Button>
-        <Button asChild variant="quiet">
-          <a href={EMAIL} data-talk="email">
-            <Icon icon={MailIcon} size={16} />
-            {SITE.contact.email}
-          </a>
-        </Button>
+      <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-[16px] font-semibold text-ink">
+        <a
+          href={CALL}
+          data-talk="call"
+          className="inline-flex min-h-11 items-center gap-1.5 underline-offset-4 hover:underline"
+        >
+          <Icon icon={PhoneIcon} size={16} />
+          {SITE.contact.phoneDisplay}
+        </a>
+        <a
+          href={EMAIL}
+          data-talk="email"
+          className="inline-flex min-h-11 items-center gap-1.5 break-all underline-offset-4 hover:underline"
+        >
+          <Icon icon={MailIcon} size={16} />
+          {SITE.contact.email}
+        </a>
       </div>
     </div>
   );
 }
 
+// ---- the promise ------------------------------------------------------------------
+
 function Hero() {
   return (
-    <PageHero
-      eyebrow="For driving schools in Kenya · From the team behind Gonasi"
-      title={
-        <>
-          Earn from every learner. <em>In your colours.</em>
-        </>
-      }
-      lede="Your learners practise for the NTSA test on DriveRush, in your school's own cars, and pay your monthly pass at your price. The payment splits itself and your share goes straight to your bank. We set it all up, free."
-      actions={<TalkButtons />}
-    />
-  );
-}
-
-// ---- the learners are already here ---------------------------------------------------
-
-const ALREADY = [
-  {
-    icon: LearnerIcon,
-    title: "They practise without you",
-    line: "Learners drive the Model Town Board on DriveRush every day. A learner with no school drives in the cars of the schools on the board, not yours.",
-  },
-  {
-    icon: TrophyIcon,
-    title: "They book where the board says",
-    line: "Pass the mock test and the board says \u201cBook lessons with\u201d a school on DriveRush. The moment a learner is ready to book, another school is named.",
-  },
-  {
-    icon: PinIcon,
-    title: "They look for a school, and you are missing",
-    line: "When a learner pays, \u201cFind my school\u201d lists the schools on DriveRush. A school that is not here does not come up.",
-  },
-] as const;
-
-function Already() {
-  return (
-    <PageSection
-      id="schools-already"
-      title={
-        <>
-          Your learners are already practising. <em>In whose colours?</em>
-        </>
-      }
-      lede="Every learner who practises on DriveRush meets the schools on it first. Make sure the school they meet is yours."
-    >
-      <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-3 md:gap-5">
-        {ALREADY.map((card) => (
-          <Card key={card.title} {...card} />
-        ))}
-      </ul>
-      <p className="m-0 mx-auto mt-8 max-w-xl text-center text-[17px] leading-relaxed font-semibold text-ink">
-        Every month you wait, those learners meet another school first.
-      </p>
-    </PageSection>
-  );
-}
-
-function Card({
-  icon,
-  title,
-  line,
-}: {
-  icon: IconDef;
-  title: string;
-  line: string;
-}) {
-  return (
-    <li className="grid content-start gap-3 rounded-3xl border border-line bg-surface p-6 shadow-[0_2px_0_0_var(--color-paper-lip)]">
-      <span
-        aria-hidden
-        className="grid size-10 place-items-center rounded-full bg-paper-2 text-ink"
+    <section className="mx-auto flex w-full max-w-4xl flex-col items-center px-5 pt-12 pb-6 text-center sm:px-9 sm:pt-20">
+      <p
+        className="sp-in m-0 text-[14px] font-bold tracking-[0.12em] text-ink-2 uppercase"
+        style={step(0)}
       >
-        <Icon icon={icon} size={20} />
-      </span>
-      <strong className="font-display text-[20px] leading-tight font-semibold text-ink">
-        {title}
-      </strong>
-      <span className="text-[15.5px] leading-relaxed text-ink-3">{line}</span>
-    </li>
-  );
-}
-
-// ---- the money ----------------------------------------------------------------------
-
-const EARN = [
-  {
-    title: "You set the price",
-    line: "Any monthly pass from KES 100, with no highest price. Change it whenever you like.",
-  },
-  {
-    title: "The payment splits itself",
-    line: "A learner pays by M-PESA or card. At that moment the payment is split: your share goes to your bank account, ours to us. No invoices, no chasing, nothing to withdraw.",
-  },
-  {
-    title: "It comes back every month",
-    line: "A pass is one calendar month. Learners who keep practising pay you again, and you see every shilling on your dashboard.",
-  },
-] as const;
-
-function Earn() {
-  return (
-    <PageSection
-      id="schools-earn"
-      title={
-        <>
-          You teach. <em>Your bank fills up.</em>
-        </>
-      }
-      lede="Your learners already need to practise the board, the signs and the theory. Now they do it with you, and you earn from it."
-    >
-      <ol className="m-0 grid list-none gap-4 p-0 md:grid-cols-3 md:gap-5">
-        {EARN.map((step, i) => (
-          <li
-            key={step.title}
-            className="grid content-start gap-3 rounded-3xl border border-line bg-surface p-6 shadow-[0_2px_0_0_var(--color-paper-lip)]"
-          >
-            <span
-              aria-hidden
-              className="grid size-10 place-items-center rounded-full bg-paper-2 font-headline text-[22px] text-ink"
-            >
-              {i + 1}
-            </span>
-            <strong className="font-display text-[20px] leading-tight font-semibold text-ink">
-              {step.title}
-            </strong>
-            <span className="text-[15.5px] leading-relaxed text-ink-3">
-              {step.line}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p className="m-0 mx-auto mt-8 max-w-xl text-center text-[15px] leading-relaxed text-ink-3">
-        DriveRush keeps a share of each pass, agreed with you in writing before
-        you start. You do nothing extra: we build the school, the learners pay,
-        the money arrives.
+        For driving schools in Kenya
       </p>
-    </PageSection>
-  );
-}
-
-// ---- what it costs: nothing -----------------------------------------------------------
-
-const FREE = [
-  "Your school set up for you: profile, logo, branches, team",
-  "Your cars, roof board and posters made in 3D",
-  "Your dashboard, for every branch and every admin",
-  "Monthly reports to print or keep",
-  "Automatic reminders to your learners",
-  "Your payments set up, split and paid to your bank",
-  "Your public school page, with your branches on a map",
-  "Help on WhatsApp and the phone, whenever you need it",
-] as const;
-
-function Free() {
-  return (
-    <PageSection
-      id="schools-free"
-      width="narrow"
-      title={
-        <>
-          What it costs your school: <em>nothing.</em>
-        </>
-      }
-      lede="No joining fee, no monthly fee, no contract to pay. We only earn when you earn."
-    >
-      <div className="mx-auto grid max-w-xl gap-5 rounded-3xl border border-line bg-surface p-6 text-left shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-8">
-        <p className="m-0 text-[13px] font-semibold tracking-wider text-ink-3 uppercase">
-          Handed to you, free
-        </p>
-        <ul className="m-0 grid list-none gap-3 p-0">
-          {FREE.map((item) => (
-            <Tick key={item}>{item}</Tick>
-          ))}
-        </ul>
-        <div className="flex items-baseline justify-between gap-3 border-t border-line pt-4">
-          <span className="text-[15px] font-semibold text-ink">
-            You pay DriveRush
-          </span>
-          <span className="font-display text-[28px] leading-none font-semibold text-success-strong">
-            KES 0
-          </span>
-        </div>
+      <h1
+        className={cn(
+          BIG,
+          "sp-in mt-5 max-w-[13ch] text-[clamp(42px,10vw,96px)] leading-[0.95]",
+        )}
+        style={step(1)}
+      >
+        Earn from every learner. <em>We do the work.</em>
+      </h1>
+      <p
+        className="sp-in m-0 mt-7 max-w-[32rem] text-[20px] leading-snug text-pretty text-ink-2 sm:text-[23px]"
+        style={step(2)}
+      >
+        Eight reasons your school should join DriveRush, the NTSA test app your
+        learners practise on.
+      </p>
+      <div className="sp-in mt-9 flex w-full justify-center" style={step(3)}>
+        <TalkButtons />
       </div>
-    </PageSection>
+    </section>
   );
 }
 
-// ---- what a school gets -------------------------------------------------------------
+// ---- the reasons ------------------------------------------------------------------
 
-const GETS: readonly { icon: IconDef; title: string; line: string }[] = [
+type Reason = {
+  title: React.ReactNode;
+  line: React.ReactNode;
+  /** A picture or a short list under the words, for the reasons that need one. */
+  more?: React.ReactNode;
+};
+
+const REASONS: readonly Reason[] = [
   {
-    icon: WalletIcon,
-    title: "Extra income, every month",
-    line: "Every learner who practises on DriveRush pays your pass, at your price, every month they keep at it. Money you were not making before.",
+    title: "You earn from every learner.",
+    line: "Learners pay your monthly pass, at your price. Your share goes to your bank by itself, usually in 2 working days.",
+    more: (
+      <Ticks
+        items={[
+          "You set the price, from KES 100 a month",
+          "Learners pay by M-PESA or card",
+          "DriveRush keeps a share you agree to in writing",
+        ]}
+      />
+    ),
   },
   {
-    icon: StarIcon,
-    title: "Your own cars, free",
-    line: "We copy your real cars, paint, roof board and name, onto the 3D board. Your learners practise in your colours, and every car says it is yours.",
+    title: "You pay us nothing.",
+    line: "No joining fee. No monthly fee. We only earn when you earn.",
+    more: <Bill />,
   },
   {
-    icon: ChartIcon,
-    title: "See who is ready",
-    line: "Who practised this week, who is ready for the test, who is stuck and on what. Before a learner books the test, you know.",
+    title: "Your cars are on the Model Town Board.",
+    line: "We copy your cars, paint and roof board onto the 3D board, free. Your learners practise in your colours.",
+    more: <LiveryPeek className="sp-reveal mt-2" />,
   },
   {
-    icon: SchoolIcon,
-    title: "We do the set-up",
-    line: "Your profile, logo, branches and team, done for you. You take over a school that is ready, with a checklist for what is left.",
+    title: "You see who is ready for the test.",
+    line: "Who practised this week, who is ready, and who is stuck, on one page.",
+    more: <DashboardPeek className="sp-reveal mt-2" />,
   },
   {
-    icon: PeopleIcon,
-    title: "Every branch, one place",
-    line: "Add your branches and your admins. They add learners at any branch; you see the whole school, its money and a monthly report.",
+    title: "We set everything up for you.",
+    line: "Your profile, logo, branches and team. You only add your bank and your price.",
   },
   {
-    icon: PhoneIcon,
-    title: "People who pick up",
-    line: "A help guide for every page of your dashboard, and a real person on WhatsApp or the phone when you want one.",
+    title: "Reminders send themselves.",
+    line: "Learners are told before their pass ends, and when they stop practising. Nobody at your school chases anyone.",
+  },
+  {
+    title: "Your learners stay with you.",
+    line: "Streaks and your school's own leaderboard bring them back every day, all the way to test day.",
+  },
+  {
+    title: "Your learners are already here.",
+    line: "If your school is not on DriveRush, they meet another one first.",
+    more: (
+      <Ticks
+        items={[
+          "Learners with no school drive the cars of the schools on DriveRush",
+          "After the mock test, the board says “Book lessons with” a school on DriveRush",
+          "“Find my school” only lists schools on DriveRush",
+        ]}
+      />
+    ),
   },
 ];
 
-function Gets() {
+function Reasons() {
   return (
-    <PageSection
-      id="schools-gets"
-      title={
-        <>
-          What your school <em>gets</em>
-        </>
-      }
-      lede="Nothing to join, nothing to install. Your learners open it on their phones."
+    <section
+      aria-label="Eight reasons to join DriveRush"
+      className="mx-auto w-full max-w-3xl px-5 sm:px-9"
     >
-      <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
-        {GETS.map((get) => (
-          <Card key={get.title} {...get} />
+      <ol className="m-0 list-none p-0">
+        {REASONS.map((reason, i) => (
+          <li
+            key={i}
+            className="grid gap-5 border-t border-line py-12 first:border-t-0 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-6 sm:py-16"
+          >
+            <span
+              aria-hidden
+              className="sp-reveal grid size-14 place-items-center rounded-full bg-ink font-display text-[26px] font-extrabold text-paper sm:size-[4.5rem] sm:text-[32px]"
+            >
+              {i + 1}
+            </span>
+            <div className="grid min-w-0 gap-4">
+              <h2
+                className={cn(
+                  BIG,
+                  "sp-reveal text-[clamp(30px,5vw,46px)] leading-[1.05]",
+                )}
+              >
+                {reason.title}
+              </h2>
+              <p className="sp-reveal m-0 max-w-[36rem] text-[19px] leading-relaxed text-ink-2 sm:text-[21px]">
+                {reason.line}
+              </p>
+              {reason.more}
+            </div>
+          </li>
         ))}
-      </ul>
-    </PageSection>
+      </ol>
+    </section>
   );
 }
 
-// ---- it keeps working while you teach ----------------------------------------------------
-
-const GROWS = [
-  {
-    icon: BellIcon,
-    title: "Reminders that send themselves",
-    line: "Learners are told before their pass ends and nudged back when they stop practising. You are told whose pass is ending. Nobody at your school chases anyone.",
-  },
-  {
-    icon: StarIcon,
-    title: "Your brand, every single day",
-    line: "Your paint, your roof board and your name are what your learners look at every time they practise, at home, on the bus, the night before the test.",
-  },
-  {
-    icon: FlameIcon,
-    title: "Learners who stay with you",
-    line: "Streaks bring them back every day and your school's own leaderboard ranks them against each other. They reach test day with you, not with someone else.",
-  },
-] as const;
-
-function Grows() {
+function Ticks({ items }: { items: readonly string[] }) {
   return (
-    <PageSection
-      id="schools-grows"
-      title={
-        <>
-          It keeps working <em>while you teach.</em>
-        </>
-      }
-      lede="DriveRush does the follow-up, the reminders and the showing off. You keep teaching."
-    >
-      <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-3 md:gap-5">
-        {GROWS.map((card) => (
-          <Card key={card.title} {...card} />
-        ))}
-      </ul>
-    </PageSection>
+    <ul className="sp-reveal m-0 grid list-none gap-3 p-0">
+      {items.map((item) => (
+        <li
+          key={item}
+          className="flex items-start gap-3 text-[18px] leading-snug font-medium text-ink"
+        >
+          <span
+            aria-hidden
+            className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-ink text-paper"
+          >
+            <Icon icon={CheckIcon} size={14} />
+          </span>
+          {item}
+        </li>
+      ))}
+    </ul>
   );
 }
 
-// ---- a look: the livery --------------------------------------------------------------
-
-const LIVERY_PARTS = [
-  "Your paint on every car your learners drive",
-  "Your roof board, if your cars have one",
-  "Your banner and posters in the board's classroom",
-  "Your name on the brass plate round the table",
+const BILL = [
+  "Setting up your school",
+  "Your cars on the 3D board",
+  "Your dashboard",
+  "Reminders to your learners",
+  "Payments to your bank",
+  "Help on WhatsApp",
 ] as const;
 
-function Livery() {
+/** What a school pays DriveRush: a bill of noughts. */
+function Bill() {
   return (
-    <PageSection
-      id="schools-livery"
-      title={
-        <>
-          Your cars, <em>on the board.</em>
-        </>
-      }
-      lede="Cars we have made for Kenyan driving schools, as learners see them on the board. Turn one round: yours is made the same way, from photos of your own cars."
-    >
-      <LiveryPeek className="mx-auto max-w-4xl" />
-      <ul className="m-0 mx-auto mt-8 grid max-w-2xl list-none gap-3 p-0 sm:grid-cols-2">
-        {LIVERY_PARTS.map((part) => (
-          <Tick key={part}>{part}</Tick>
-        ))}
-      </ul>
-      <p className="m-0 mx-auto mt-6 max-w-xl text-center text-[14.5px] leading-relaxed text-ink-3">
-        Sponsor the board and your cars also drive for learners who are not with
-        a school yet, with your name and a &ldquo;Book lessons&rdquo; button
-        where they finish the mock test.
+    <div className="sp-reveal w-full max-w-md rounded-3xl border border-line bg-surface p-6 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-7">
+      <p className="m-0 mb-3 text-[13px] font-bold tracking-[0.14em] text-ink-2 uppercase">
+        Your bill
       </p>
-    </PageSection>
-  );
-}
-
-function Tick({ children }: { children: React.ReactNode }) {
-  return (
-    <li className="flex items-start gap-2.5 text-[15.5px] leading-snug text-ink">
-      <Icon
-        icon={CheckIcon}
-        size={18}
-        className="mt-0.5 shrink-0 text-success-strong"
-      />
-      {children}
-    </li>
-  );
-}
-
-// ---- a look: the dashboard ----------------------------------------------------------
-
-function Dashboard() {
-  return (
-    <PageSection
-      id="schools-dashboard"
-      title={
-        <>
-          Know who is ready. <em>Before the examiner does.</em>
-        </>
-      }
-      lede="Your dashboard, live as your learners practise. Every board level, mock test and theory chapter they finish, and the mistakes they keep making."
-    >
-      <DashboardPeek className="mx-auto max-w-4xl" />
-    </PageSection>
-  );
-}
-
-// ---- what the learners get ------------------------------------------------------------
-
-function Learners() {
-  const points = [
-    `All ${COURSE_LEVELS.length} Model Town Board levels on a real 3D table, each taught first, then driven`,
-    "Mock tests like the NTSA's: break a rule and the board says which one",
-    `The whole theory course, ${THEORY_COURSE.chapters.length} chapters of short lessons they play, not read`,
-    `All ${SIGN_COUNT} Kenyan road signs, on the chart and in 3D`,
-  ];
-  return (
-    <PageSection
-      id="schools-learners"
-      width="narrow"
-      title={
-        <>
-          What your learners <em>get</em>
-        </>
-      }
-      lede="Your pass opens all of it for a calendar month. It never renews by itself."
-    >
-      <ul className="m-0 mx-auto grid max-w-xl list-none gap-3 p-0">
-        {points.map((point) => (
-          <Tick key={point}>{point}</Tick>
+      <ul className="m-0 grid list-none p-0">
+        {BILL.map((item) => (
+          <li
+            key={item}
+            className="flex items-baseline justify-between gap-3 border-b border-dashed border-line py-3 text-[17px] font-medium text-ink"
+          >
+            <span className="min-w-0">{item}</span>
+            <span className="shrink-0 font-money text-[16px]">KES 0</span>
+          </li>
         ))}
       </ul>
-    </PageSection>
+      <div className="flex items-baseline justify-between gap-3 pt-4">
+        <span className="text-[19px] font-extrabold">Total</span>
+        <span className="font-money text-[32px] leading-none font-bold">
+          KES 0
+        </span>
+      </div>
+    </div>
   );
 }
 
-// ---- how we start ---------------------------------------------------------------------
+// ---- four steps ----------------------------------------------------------------------
 
 const STEPS = [
-  {
-    title: "Say hello",
-    line: "WhatsApp or call us. We talk about your school, your branches and your deal.",
-  },
-  {
-    title: "We build your school",
-    line: "Your profile, logo, branches and team, and your cars on the board. Free.",
-  },
-  {
-    title: "You take over",
-    line: "Add your bank, set your price and accept your agreement, from a short checklist.",
-  },
-  {
-    title: "Invite your learners",
-    line: "By email, a list or your school's own code. They pay your pass and you watch them get ready.",
-  },
+  { title: "WhatsApp us", who: "You" },
+  { title: "We set up your school", who: "Us" },
+  { title: "Add your bank and price", who: "You" },
+  { title: "Invite your learners", who: "You" },
 ] as const;
 
 function Steps() {
   return (
-    <PageSection
-      id="schools-steps"
-      title={
-        <>
-          Four steps, <em>and we do most of them.</em>
-        </>
-      }
+    <section
+      aria-labelledby="schools-steps-title"
+      className="mx-auto w-full max-w-3xl border-t border-line px-5 py-14 sm:px-9 sm:py-20"
     >
-      <ol className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
-        {STEPS.map((step, i) => (
+      <h2
+        id="schools-steps-title"
+        className={cn(
+          BIG,
+          "sp-reveal text-center text-[clamp(32px,5.6vw,52px)] leading-[1.02]",
+        )}
+      >
+        Start <em>this week.</em>
+      </h2>
+      <ol className="m-0 mt-10 grid list-none gap-3 p-0">
+        {STEPS.map((s, i) => (
           <li
-            key={step.title}
-            className="grid content-start gap-3 rounded-3xl border border-line bg-surface p-6 shadow-[0_2px_0_0_var(--color-paper-lip)]"
+            key={s.title}
+            className="sp-reveal flex items-center gap-4 rounded-2xl border border-line bg-surface px-5 py-4"
           >
-            <span
-              aria-hidden
-              className="grid size-10 place-items-center rounded-full bg-paper-2 font-headline text-[22px] text-ink"
-            >
+            <span className="font-display text-[26px] leading-none font-extrabold tabular-nums">
               {i + 1}
             </span>
-            <strong className="font-display text-[19px] leading-tight font-semibold text-ink">
-              {step.title}
-            </strong>
-            <span className="text-[15px] leading-relaxed text-ink-3">
-              {step.line}
+            <span className="min-w-0 flex-1 text-[19px] leading-snug font-bold sm:text-[20px]">
+              {s.title}
+            </span>
+            <span
+              className={cn(
+                "shrink-0 rounded-full px-3 py-1 text-[13px] font-bold tracking-[0.08em] uppercase",
+                s.who === "Us" ? "bg-ink text-paper" : "bg-paper-2 text-ink",
+              )}
+            >
+              {s.who}
             </span>
           </li>
         ))}
       </ol>
-    </PageSection>
+    </section>
   );
 }
 
-// ---- who makes it -----------------------------------------------------------------------
+// ---- questions ---------------------------------------------------------------------------
 
-function MadeBy() {
-  return (
-    <PageSection id="schools-made-by" width="narrow">
-      <div className="grid justify-items-center gap-4 text-center">
-        <PoweredByGonasi utmMedium="schools_page" />
-        <p className="m-0 max-w-lg text-[16.5px] leading-relaxed text-ink-2">
-          DriveRush is built by the team behind Gonasi, the Kenyan interactive
-          learning app. Learning by doing is our whole business, and DriveRush
-          brings it to the driving test.
-        </p>
-      </div>
-    </PageSection>
-  );
-}
-
-// ---- the questions schools ask ---------------------------------------------------------
-
-const QUESTIONS: readonly { q: string; a: React.ReactNode }[] = [
+const QUESTIONS: readonly { q: string; a: string }[] = [
   {
-    q: "What does it cost my school?",
-    a: "Nothing to join, and your set-up and your cars on the board are free. When a learner buys your pass, DriveRush keeps a share agreed with you in writing, and the rest is yours.",
+    q: "What does it cost us?",
+    a: "Nothing. Set-up, your 3D cars and your dashboard are free. When a learner buys your pass, DriveRush keeps a share you agree to in writing. The rest is yours.",
   },
   {
     q: "What can we charge?",
-    a: "Any monthly price from KES 100, with no highest price. You can change it whenever you like on your dashboard.",
+    a: "Any monthly price from KES 100. You can change it any time.",
   },
   {
     q: "How do we get paid?",
-    a: "Learners pay by M-PESA or card through Paystack, the payment company, which pays your share to your bank account by itself, usually two working days later. DriveRush never holds your money.",
+    a: "Learners pay by M-PESA or card through Paystack. Paystack pays your share to your bank by itself, usually in 2 working days. We never hold your money.",
   },
   {
-    q: "We are not good with computers. Is that a problem?",
-    a: "No. We set your school up for you, and every page of the dashboard has a plain guide. If you get stuck, WhatsApp us.",
+    q: "We are not good with computers.",
+    a: "That is fine. We set everything up for you. If you get stuck, WhatsApp us.",
   },
   {
-    q: "We have several branches.",
-    a: "Add them all. Your admins work across every branch, and each learner belongs to the branch you pick.",
-  },
-  {
-    q: "Some of our learners already use DriveRush.",
-    a: "Good: when they pay your pass, their progress comes with them, and from then on you see it.",
+    q: "We have more than one branch.",
+    a: "Add them all. One dashboard shows every branch.",
   },
 ];
 
 function Questions() {
   return (
-    <PageSection
-      id="schools-questions"
-      width="narrow"
-      title={
-        <>
-          What schools <em>ask us</em>
-        </>
-      }
+    <section
+      aria-labelledby="schools-questions-title"
+      className="mx-auto w-full max-w-3xl border-t border-line px-5 py-14 sm:px-9 sm:py-20"
     >
-      <Accordion className="text-left">
+      <h2
+        id="schools-questions-title"
+        className={cn(
+          BIG,
+          "sp-reveal text-center text-[clamp(32px,5.6vw,52px)] leading-[1.02]",
+        )}
+      >
+        Questions <em>schools ask.</em>
+      </h2>
+      <Accordion className="sp-reveal mt-10 text-left [&_summary]:text-[18px]">
         {QUESTIONS.map((item) => (
           <AccordionItem key={item.q} summary={item.q}>
-            {item.a}
+            <span className="text-[17px] text-ink">{item.a}</span>
           </AccordionItem>
         ))}
       </Accordion>
@@ -633,29 +429,41 @@ function Questions() {
           </Link>
         </Button>
       </div>
-    </PageSection>
+    </section>
   );
 }
 
-// ---- talk to us -------------------------------------------------------------------------
+// ---- WhatsApp again, and who we are -------------------------------------------------------
 
 function Closing() {
   return (
-    <PageSection id="schools-closing-section">
-      <div className="grid justify-items-center gap-5 rounded-3xl border border-line bg-surface px-6 py-12 text-center shadow-[0_3px_0_0_var(--color-paper-lip)] md:py-16">
+    <section
+      aria-labelledby="schools-closing"
+      className="mx-auto w-full max-w-3xl px-5 py-6 sm:px-9"
+    >
+      <div className="sp-reveal grid justify-items-center gap-6 rounded-[2rem] border border-line bg-surface px-5 py-14 text-center shadow-[0_3px_0_0_var(--color-paper-lip)] sm:px-8 md:py-16">
         <h2
           id="schools-closing"
-          className="m-0 max-w-[18ch] font-headline text-[clamp(32px,5vw,52px)] leading-[1.05] font-normal tracking-tight text-ink [&_em]:text-rush [&_em]:italic"
+          className={cn(
+            BIG,
+            "max-w-[14ch] text-[clamp(34px,6vw,60px)] leading-[1]",
+          )}
         >
-          Let&apos;s put your school <em>on the board.</em>
+          Be the school <em>learners meet first.</em>
         </h2>
-        <p className="m-0 max-w-md text-[16.5px] text-ink-3">
-          The schools on DriveRush are the ones learners meet first. Tell us
-          your school&apos;s name and where your branches are, and we will do
-          the rest.
+        <p className="m-0 max-w-md text-[19px] leading-snug font-medium text-ink-2 sm:text-[21px]">
+          WhatsApp us your school&apos;s name. We do the rest.
         </p>
         <TalkButtons />
       </div>
-    </PageSection>
+      <div className="mt-12 grid justify-items-center gap-3 text-center">
+        <PoweredByGonasi utmMedium="schools_page" />
+        <p className="m-0 max-w-md text-[17px] leading-snug text-ink-2">
+          Built by the team behind{" "}
+          <strong className="font-bold text-ink">Gonasi</strong>, the Kenyan
+          interactive learning app.
+        </p>
+      </div>
+    </section>
   );
 }
