@@ -57,6 +57,7 @@ export const STATIC_PAGES: SitemapEntry[] = [
   ...SIGN_CLASS_PAGES.map((p) => page(p.path, "0.8", "monthly", p.checked)),
   page("/blogs", "0.7", "weekly"),
   page("/derevaprep-alternative", "0.5"),
+  page("/schools", "0.6"),
   page("/about", "0.4", "yearly"),
   page("/privacy", "0.2", "yearly"),
   page("/terms", "0.2", "yearly"),

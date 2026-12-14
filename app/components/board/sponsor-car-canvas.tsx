@@ -90,6 +90,8 @@ export default function SponsorCarCanvas({
   lock = null,
   bare = false,
   simple = false,
+  spin = false,
+  zoom = true,
 }: {
   car?: BoardCarId;
   wrapUrl: string | null;
@@ -112,8 +114,23 @@ export default function SponsorCarCanvas({
   bare?: boolean;
   /** As the board's lighter picture draws it: plain materials, no room. */
   simple?: boolean;
+  /**
+   * Turn round slowly by itself while nobody is dragging it (`/schools`):
+   * stops at a touch, starts again a few seconds after it is let go.
+   */
+  spin?: boolean;
+  /** Let the wheel and a pinch zoom. Off on a page that scrolls past it. */
+  zoom?: boolean;
 }) {
   const parts = React.useRef<CarParts | null>(null);
+  const [held, setHeld] = React.useState(false);
+  const resume = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  React.useEffect(
+    () => () => {
+      if (resume.current) clearTimeout(resume.current);
+    },
+    [],
+  );
   const roof = React.useMemo(
     () => (topBoard ? { spec: topBoard, src: topBoard.src } : null),
     [topBoard],
@@ -141,6 +158,16 @@ export default function SponsorCarCanvas({
         enablePan={false}
         minDistance={4}
         maxDistance={20}
+        enableZoom={zoom}
+        autoRotate={spin && !held}
+        autoRotateSpeed={1.6}
+        onStart={() => {
+          if (resume.current) clearTimeout(resume.current);
+          setHeld(true);
+        }}
+        onEnd={() => {
+          resume.current = setTimeout(() => setHeld(false), 3000);
+        }}
       />
       {!bare && <color attach="background" args={["#4f4c47"]} />}
       {/* The board's own light at its best setting. */}

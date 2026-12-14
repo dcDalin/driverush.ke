@@ -26,13 +26,13 @@ loader so a move from a public page to a product page always asks the server.
 Its data (`useMe()` in `app/lib/auth/use-me.ts`) is the person's name,
 username and privacy.
 
-| Behind the wall                                       | Public                                                                                 |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `/home`, `/learn`, `/theory` and its lessons          | `/` (the landing page), `/about`, `/privacy`, `/terms`, `/credits`                     |
-| `/model-town-board/play`, `/levels`, `/learn/:lesson` | `/model-town-board` and its guides                                                     |
-| `/road-signs/pelican`, `/road-signs/3d`               | `/road-signs`, its class pages and every sign's page                                   |
-| `/leaderboard`, `/pass`, `/account/*`, `/school`      | `/guides`, `/ntsa-test`, `/driving-schools-kenya`, `/blogs`, `/derevaprep-alternative` |
-| `/school/:schoolId`, `/console`                       | `/s` (shared results), `/i/:code` (invite links), the account pages                    |
+| Behind the wall                                       | Public                                                                                             |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `/home`, `/learn`, `/theory` and its lessons          | `/` (the landing page), `/about`, `/privacy`, `/terms`, `/credits`                                 |
+| `/model-town-board/play`, `/levels`, `/learn/:lesson` | `/model-town-board` and its guides                                                                 |
+| `/road-signs/pelican`, `/road-signs/3d`               | `/road-signs`, its class pages and every sign's page                                               |
+| `/leaderboard`, `/pass`, `/account/*`, `/school`      | `/guides`, `/ntsa-test`, `/driving-schools-kenya`, `/blogs`, `/derevaprep-alternative`, `/schools` |
+| `/school/:schoolId`, `/console`                       | `/s` (shared results), `/i/:code` (invite links), the account pages                                |
 
 `app/lib/auth/gate-first.test.ts` keeps both columns true. `/:username` sits
 outside the wall so an address nothing answers is a plain 404, and asks for

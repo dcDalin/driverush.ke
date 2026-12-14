@@ -28,6 +28,13 @@ export const ABOUT_PAGE: PageTitle = {
     "DriveRush helps you practise the Model Town Board and road signs for the NTSA test. Built in Nairobi by Gonasi; not affiliated with the NTSA.",
 };
 
+/** `/schools`: the page we send driving schools, to partner with us. */
+export const SCHOOLS_PAGE: PageTitle = {
+  title: "DriveRush for driving schools in Kenya",
+  description:
+    "Your school's own cars on the 3D Model Town Board, a dashboard of who is ready for the test, and your pass at your price. We set it all up for you.",
+};
+
 export const PRIVACY_PAGE: PageTitle = {
   title: "Privacy: what DriveRush stores and measures",
   description:

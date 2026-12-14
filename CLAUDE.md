@@ -502,7 +502,10 @@ missing backticked path, a broken link or an em dash in the docs.
   The app reads `board_schools()` once per few minutes
   (`app/lib/board/school-catalog.ts`); files live in the public
   `school-media` bucket, named by content, cached a year. Never put a
-  school's art back in `public/`.
+  school's art back in `public/`. The one exception (owner, 2026-12-14): `/schools`,
+  the pitch page, carries six example saloons with their logos and roof
+  boards in `public/schools-page/` (`components/for-schools/example-liveries.ts`),
+  read by nothing else and shown as examples, not partners.
 - Env (owner, 2026-12-05, gonasi's way; local mimics production): one
   checked set in `app/lib/env/schema.ts`, every value required everywhere,
   each described in `.env.example` (a test keeps them in step). `npm run dev`,

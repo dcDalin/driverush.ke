@@ -3,6 +3,8 @@
 # Internal authoring tools are not meant to be indexed, and the pages behind
 # the sign-in wall (and the sign-in pages themselves) only show a sign-in form
 # to a crawler: each visit costs a server render, so they are closed too.
+# /school is a school's dashboard; /schools, the page for driving schools,
+# is public (the longer rule wins).
 # A short map of the site for AI assistants: https://driverush.ke/llms.txt
 
 User-agent: *
@@ -10,6 +12,7 @@ Allow: /
 Disallow: /tools
 Disallow: /tools/
 Disallow: /school
+Allow: /schools
 Disallow: /console
 Disallow: /auth
 Disallow: /api
@@ -52,6 +55,7 @@ Allow: /
 Disallow: /tools
 Disallow: /tools/
 Disallow: /school
+Allow: /schools
 Disallow: /console
 Disallow: /auth
 Disallow: /api

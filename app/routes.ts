@@ -65,6 +65,9 @@ export default [
     route("help/:slug", "routes/help-article.tsx"),
     // The ads' landing (owner, 2026-12-06): public, prerendered, not indexed.
     route("start", "routes/start.tsx"),
+    // The page we send driving schools, to partner with us (owner,
+    // 2026-12-14): public and prerendered.
+    route("schools", "routes/schools.tsx"),
 
     // Blog: index + dynamic per-post route. MDX bodies live in `app/blogs/`.
     route("blogs", "routes/blogs.tsx"),

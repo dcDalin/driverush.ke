@@ -92,6 +92,11 @@ export function buildLlmsTxt(): string {
     "## Help for driving schools",
     "",
     link(
+      "/schools",
+      "DriveRush for driving schools",
+      "what a school gets: its own cars on the board, a dashboard of its learners and its pass at its own price",
+    ),
+    link(
       HELP_PATH,
       "Help for driving schools",
       "guides for school owners and admins on DriveRush",

@@ -133,6 +133,7 @@ const ROUTES: Record<string, Entry> = {
   "routes/terms": { group: "Info", path: "/terms" },
   "routes/credits": { group: "Info", path: "/credits" },
   "routes/start": { group: "Info", path: "/start" },
+  "routes/schools": { group: "For schools", path: "/schools" },
   "routes/blogs": { group: "Blog", path: "/blogs" },
   "routes/blogs-post": {
     group: "Blog",
