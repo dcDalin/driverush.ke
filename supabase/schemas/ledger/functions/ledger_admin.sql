@@ -272,7 +272,10 @@ $$;
 -- bank, checked against its sales), so the school's statement shows "Paid
 -- to your bank" and not a debt Paystack no longer has. Only for a business
 -- older than the current one, only for payments made before the switch,
--- and each payout once. Returns the payout's id.
+-- and each payout once. A payout the import saw before the switch while
+-- Paystack still had it pending (it never saw it paid) is completed: it is
+-- the one payout not yet in the books, and posting it is what was left
+-- (owner, 2026-12-15). Returns the payout's id.
 --
 -- Access:  authenticated (DriveRush su)
 -- Guard:   su (private.is_su)
@@ -295,6 +298,7 @@ declare
   v_refs text[];
   v_code text;
   v_id uuid;
+  v_was text;
 begin
   if not private.is_su() then
     raise exception 'forbidden' using errcode = '42501';
@@ -332,9 +336,12 @@ begin
           and (p_school_id is null or p.school_id = p_school_id))) then
     raise exception 'unknown_payment' using errcode = 'P0001';
   end if;
-  if exists (select 1 from public.paystack_settlements as s
-              where s.paystack_id = btrim(p_paystack_id)
-                and s.school_id is not distinct from p_school_id) then
+  -- Only a paid payout is in the books; a pending one is completed below
+  -- (ledger_record_settlement brings it up to date and posts it once).
+  select s.status into v_was from public.paystack_settlements as s
+   where s.paystack_id = btrim(p_paystack_id)
+     and s.school_id is not distinct from p_school_id;
+  if v_was = 'success' then
     raise exception 'already_recorded' using errcode = 'P0001';
   end if;
   if p_school_id is not null then
@@ -353,7 +360,8 @@ begin
   end if;
   perform private.platform_audit('older_payout_recorded', jsonb_build_object(
     'settlement_id', v_id, 'school_id', p_school_id, 'business', btrim(p_business),
-    'paystack_id', btrim(p_paystack_id), 'amount_kes', p_amount_kes, 'settled_on', p_settled_on));
+    'paystack_id', btrim(p_paystack_id), 'amount_kes', p_amount_kes, 'settled_on', p_settled_on,
+    'was', v_was));
   return v_id;
 end;
 $$;

@@ -15,7 +15,7 @@
 -- ===================================================
 begin;
 
-select plan(31);
+select plan(35);
 
 create temp table w as select tests.make_world() as j;
 update public.plans set limits = (limits - 'self_enrol_fee_kes') || '{"default_percent": 25}' where code = 'school_pass';
@@ -111,8 +111,21 @@ select is(pg_temp.record(pg_temp.w('su'), pg_temp.w('school_b'), '1556840', '900
   format('{%s}', pg_temp.ref())), 'P0001', 'another school''s payment');
 
 -- ── DriveRush's payout of the same sale ────────────────────────────────
+-- The import saw it before the switch, while Paystack still had it pending.
+select tests.run_as('service', format(
+  'select public.ledger_record_settlement(%L, null, 250, 0, %s, %L, %L::text[], ''{}'')',
+  '900003', pg_temp.today(), 'pending', format('{%s}', pg_temp.ref())));
+select is(pg_temp.due('driverush'), 250.00, 'a pending payout is not in the books: DriveRush''s 250 still waits');
+create temp table owed as select pg_temp.book_balance(null, '1020') as kes;
 select is(pg_temp.record(pg_temp.w('su'), null, '1556840', '900003', pg_temp.today(), '250',
-  format('{%s}', pg_temp.ref())), null, 'su records DriveRush''s own payout');
+  format('{%s}', pg_temp.ref())), null, 'su completes DriveRush''s pending payout by hand');
+select is((select count(*)::int || ' ' || min(status) || ' ' || (min(entry_id::text) is not null)::text
+             from public.paystack_settlements where paystack_id = '900003' and school_id is null),
+  '1 success true', 'the same payout, now paid and posted');
+select is((select kes from owed) - pg_temp.book_balance(null, '1020'), 250.00,
+  'Paystack owes DriveRush 250 less: the payout is posted once');
+select is(pg_temp.record(pg_temp.w('su'), null, '1556840', '900003', pg_temp.today(), '250',
+  format('{%s}', pg_temp.ref())), 'P0001', 'and once paid, it is not recorded again');
 select is((select expected_kes from public.paystack_settlements where paystack_id = '900003' and school_id is null), 250.00,
   'DriveRush''s share of the sale is what it expects');
 select is(pg_temp.due('driverush'), null, 'and so does DriveRush''s');

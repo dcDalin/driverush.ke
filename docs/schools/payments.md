@@ -572,7 +572,11 @@ the business, its payout number, day and amount, and the references of the
 payments it paid out. It is recorded and posted exactly as an imported
 payout is (`ledger_record_settlement`, `raw.source = 'by_hand'`), checked
 against those payments, audited (`older_payout_recorded`), refused twice,
-and left out of the nightly check. Work the list until it is empty. Any
+and left out of the nightly check. A payout the import saw before the
+switch while Paystack still had it pending is completed the same way
+(it was never in the books); one already paid is refused. If that payout's
+cash was put in the books by an adjusting entry meanwhile, reverse the
+entry (Journal, "Reverse") once the payout is recorded. Work the list until it is empty. Any
 refund or dispute of a payment made there is refunded there and recorded
 here, and its CSV exports of transactions and settlements are kept with
 the books.
