@@ -219,6 +219,7 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.email_student_invite(uuid)', 'service_role', 'none', 'callers are guarded', 'school_add_student, school_resend_student_invite'),
   ('private.email_member_invite(uuid, jsonb)', 'service_role', 'none', 'callers are guarded', 'school_add_admin, school_resend_member_invite, admin_create_school, admin_hand_over_school'),
   ('private.email_deal_notice(uuid, text, boolean)', 'service_role', 'none', 'callers are guarded', 'admin_create_school, admin_hand_over_school, admin_set_school_deal'),
+  ('private.email_bank_change(uuid, text, text, text)', 'service_role', 'none', 'callers are guarded', 'school_request_bank, admin_set_school_payments'),
   ('private.claim_notification_emails(integer)', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
   ('ack_notification_email(bigint, uuid, text)', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
   ('private.ack_notification_email(bigint, uuid, text)', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
@@ -274,6 +275,10 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   -- The ledger (owner, 2026-11-28).
   ('admin_post_adjustment(uuid, date, text, jsonb)', 'authenticated', 'su', 'private.is_su', 'DriveRush console (session)'),
   ('private.admin_post_adjustment(uuid, date, text, jsonb)', 'authenticated', 'su', 'private.is_su', 'DriveRush console (session)'),
+  ('admin_record_payout(uuid, text, text, date, numeric, text[])', 'authenticated', 'su', 'private.is_su', 'DriveRush console (session)'),
+  ('private.admin_record_payout(uuid, text, text, date, numeric, text[])', 'authenticated', 'su', 'private.is_su', 'DriveRush console (session)'),
+  ('admin_older_payouts_due()', 'authenticated', 'admin', 'private.is_staff', 'DriveRush console (session)'),
+  ('private.admin_older_payouts_due()', 'authenticated', 'admin', 'private.is_staff', 'DriveRush console (session)'),
   ('admin_reverse_entry(uuid, text)', 'authenticated', 'su', 'private.is_su', 'DriveRush console (session)'),
   ('private.admin_reverse_entry(uuid, text)', 'authenticated', 'su', 'private.is_su', 'DriveRush console (session)'),
   ('admin_close_period(date, text)', 'authenticated', 'su', 'private.is_su', 'DriveRush console (session)'),

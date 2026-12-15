@@ -264,6 +264,7 @@ export async function consoleAction(staff: SignedIn, formData: FormData) {
   if (
     [
       "post-adjustment",
+      "record-older-payout",
       "reverse-entry",
       "close-period",
       "reopen-period",

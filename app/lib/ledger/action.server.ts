@@ -1,13 +1,15 @@
 /**
  * The console's ledger changes, DriveRush su only (checked by
  * `consoleAction` first and by the database again): an adjusting entry, a
- * reversal, closing and reopening a month, and asking Paystack to refund
+ * reversal, an older Paystack business's payout, closing and reopening a
+ * month, and asking Paystack to refund
  * one of DriveRush's own passes. Everything else in the books posts itself.
  */
 import { refundPayment } from "~/database/billing/paystack-changes";
 import {
   closePeriod,
   postAdjustment,
+  recordOlderPayout,
   reopenPeriod,
   reverseEntry,
 } from "~/database/ledger/mutations";
@@ -18,7 +20,9 @@ import { dataWithError, dataWithSuccess } from "~/lib/forms/toast.server";
 import { validateForm } from "~/lib/forms/validate-form.server";
 import {
   AdjustmentSchema,
+  OlderPayoutSchema,
   PeriodSchema,
+  referencesOf,
   RefundSchema,
   ReverseEntrySchema,
 } from "~/schemas/ledger";
@@ -59,6 +63,21 @@ export async function ledgerAction(
         ],
       }),
       "Adjusting entry posted.",
+    );
+  }
+  if (intent === "record-older-payout") {
+    const { errors, data: v } = await validateForm(formData, OlderPayoutSchema);
+    if (errors || !v) return invalid(errors);
+    return reply(
+      await recordOlderPayout(supabase, {
+        schoolId: v.payee === "driverush" ? null : v.payee,
+        business: v.business,
+        paystackId: v.paystackId,
+        date: v.date,
+        amountKes: Number(v.amount),
+        references: referencesOf(v.references),
+      }),
+      "Payout recorded: it is in the books as paid to the bank.",
     );
   }
   if (intent === "reverse-entry") {

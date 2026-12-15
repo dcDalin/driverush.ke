@@ -4,6 +4,7 @@ import { SITE } from "~/lib/site";
 import {
   adminEmail,
   adminRemovedEmail,
+  bankChangeEmail,
   bankDecisionEmail,
   dealNoticeEmail,
   inviteWithdrawnEmail,
@@ -14,6 +15,7 @@ import {
   welcomeLearnerEmail,
   welcomeOwnerEmail,
 } from "~emails/messages.ts";
+import { renderOutbound } from "~shared/emails/outbound.ts";
 import { sendEmail } from "~shared/send-email.ts";
 
 describe("email messages", () => {
@@ -152,6 +154,17 @@ describe("email messages", () => {
       adminRemovedEmail({ school: "S", origin: "o" }),
       studentReleasedEmail({ school: "S", origin: "o" }),
       inviteWithdrawnEmail({ school: "S", origin: "o" }),
+      ...(["requested", "set"] as const).map((state) =>
+        bankChangeEmail({
+          school: "S",
+          schoolId: "s",
+          bank: "B ••1",
+          accountName: null,
+          state,
+          at: "2026-12-15T12:36:00Z",
+          origin: "o",
+        }),
+      ),
       welcomeLearnerEmail({
         fullName: "A B",
         username: "a",
@@ -175,6 +188,104 @@ describe("email messages", () => {
       expect(m.text).not.toContain("—");
       expect(m.html).not.toContain("—");
     }
+  });
+});
+
+describe("a school's bank changing (bank_change)", () => {
+  // As the database queues it (private.email_bank_change): the masked label,
+  // never an account number, and the moment as timestamptz JSON.
+  const queued = (state: "requested" | "set") =>
+    renderOutbound(
+      {
+        id: `email-${state}`,
+        kind: "bank_change",
+        to: "owner@heltz.test",
+        params: {
+          school: "Heltz",
+          schoolId: "6f1d1b0e-8a63-4d7e-9a3f-2a8f0c4b5e11",
+          bank: "Equity Bank Kenya Ltd ••3868",
+          accountName: "Heltz Driving School Ltd",
+          state,
+          at: "2026-12-15T12:36:05.123456+00:00",
+        },
+      },
+      "https://driverush.ke/",
+    );
+  const passes =
+    "https://driverush.ke/school/6f1d1b0e-8a63-4d7e-9a3f-2a8f0c4b5e11/passes";
+
+  it("tells the owner a bank was sent, and that DriveRush checks it first", () => {
+    const m = queued("requested")!;
+    expect(m.to).toBe("owner@heltz.test");
+    expect(m.idempotencyKey).toBe("outbound/email-requested");
+    expect(m.subject).toBe("Heltz: a new bank was sent for your payouts");
+    expect(m.text).toContain(
+      "On 15 December 2026 at 15:36 Nairobi time, a new bank was sent for Heltz from an owner's account: Equity Bank Kenya Ltd ••3868, in the name of Heltz Driving School Ltd.",
+    );
+    expect(m.text).toContain(
+      "DriveRush checks it with you before any money goes there.",
+    );
+    expect(m.text).toContain(
+      `If this was not you, call DriveRush at once on ${SITE.contact.phoneDisplay} or email ${SITE.contact.email}, and change your DriveRush password.`,
+    );
+    expect(m.html.match(/href="([^"]+)"/)?.[1]).toBe(passes);
+    expect(m.text).toContain(
+      "Add your bank: https://driverush.ke/help/add-your-bank",
+    );
+  });
+
+  it("tells the owner DriveRush set a bank, live now", () => {
+    const m = queued("set")!;
+    expect(m.subject).toBe("Heltz: DriveRush changed the bank you are paid to");
+    expect(m.text).toContain(
+      "On 15 December 2026 at 15:36 Nairobi time, DriveRush set the bank Heltz is paid to: Equity Bank Kenya Ltd ••3868, in the name of Heltz Driving School Ltd.",
+    );
+    expect(m.text).toContain(
+      "It is live now: your share of every new payment goes to this bank.",
+    );
+    expect(m.text).toContain(
+      "If you did not ask DriveRush for this, call DriveRush at once",
+    );
+    expect(m.text).toContain("change your DriveRush password");
+    expect(m.html.match(/href="([^"]+)"/)?.[1]).toBe(passes);
+  });
+
+  it("never shows an account number", () => {
+    for (const m of [queued("requested")!, queued("set")!]) {
+      // The school's id in links and the HTML's styling aside, no run of
+      // five or more digits anywhere.
+      const words = `${m.subject}\n${m.text}\n${m.html}`
+        .replace(
+          /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g,
+          "",
+        )
+        .replace(/style="[^"]*"|<!--[\s\S]*?-->/g, "");
+      expect(words).not.toMatch(/\d{5,}/);
+    }
+  });
+
+  it("reads without an account name, and refuses unknown params", () => {
+    const m = bankChangeEmail({
+      school: "Heltz",
+      schoolId: "s1",
+      bank: "KCB ••4321",
+      accountName: null,
+      state: "set",
+      at: "2026-12-15T12:36:00Z",
+      origin: "https://driverush.ke",
+    });
+    expect(m.text).toContain("is paid to: KCB ••4321.");
+    expect(
+      renderOutbound(
+        {
+          id: "x",
+          kind: "bank_change",
+          to: "a@b.test",
+          params: { school: "Heltz", bank: "KCB ••4321", state: "moved" },
+        },
+        "https://driverush.ke",
+      ),
+    ).toBeNull();
   });
 });
 

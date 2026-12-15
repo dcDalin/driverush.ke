@@ -356,6 +356,85 @@ export function bankDecisionEmail({
       });
 }
 
+/** "15 December 2026 at 15:36 Nairobi time": a moment as the owner reads it. */
+export function momentWithTime(iso: string): string {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Africa/Nairobi",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(new Date(iso))
+      .map((p) => [p.type, p.value]),
+  );
+  return `${parts.day} ${parts.month} ${parts.year} at ${parts.hour}:${parts.minute} Nairobi time`;
+}
+
+/**
+ * A school's payout bank changed, or an owner asked to change it (owner,
+ * 2026-12-15): to every owner, each time, so a hijacked owner account or a
+ * mistaken change by DriveRush cannot quietly send the school's money
+ * elsewhere. `bank` is the masked label (bank and last four digits), never
+ * an account number.
+ */
+export function bankChangeEmail({
+  school,
+  schoolId,
+  bank,
+  accountName,
+  state,
+  at,
+  origin,
+}: {
+  school: string;
+  schoolId: string;
+  bank: string;
+  accountName: string | null;
+  state: "requested" | "set";
+  at: string;
+  origin: string;
+}): Message {
+  const when = momentWithTime(at);
+  const named = accountName ? `${bank}, in the name of ${accountName}` : bank;
+  const call = `call DriveRush at once on ${CONTACT.phoneDisplay} or email ${CONTACT.email}, and change your DriveRush password.`;
+  return message({
+    subject:
+      state === "requested"
+        ? `${school}: a new bank was sent for your payouts`
+        : `${school}: DriveRush changed the bank you are paid to`,
+    heading:
+      state === "requested"
+        ? "A new bank was sent for your school"
+        : "The bank you are paid to has changed",
+    lines:
+      state === "requested"
+        ? [
+            `On ${when}, a new bank was sent for ${school} from an owner's account: ${named}.`,
+            "DriveRush checks it with you before any money goes there. Until it is approved, nothing is paid to it.",
+            `If this was not you, ${call}`,
+          ]
+        : [
+            `On ${when}, DriveRush set the bank ${school} is paid to: ${named}.`,
+            "It is live now: your share of every new payment goes to this bank.",
+            `If you did not ask DriveRush for this, ${call}`,
+          ],
+    button: {
+      label: "See your bank",
+      href: `${origin}/school/${schoolId}/passes`,
+    },
+    aside: {
+      text: "How does a bank change work? Our guide explains it.",
+      label: "Add your bank",
+      href: `${origin}${HELP_PATH}/add-your-bank`,
+    },
+    footer: `You get this because you own ${school} on DriveRush. Every owner is emailed each time its bank changes.`,
+  });
+}
+
 /**
  * A school's deal with DriveRush (owner, 2026-12-03; a percentage of each
  * pass since 2026-12-06), to its owner at the

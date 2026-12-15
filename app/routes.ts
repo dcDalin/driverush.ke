@@ -244,7 +244,9 @@ export default [
           ]),
           route("accounts", "routes/console/finance-accounts.tsx"),
           route("statements", "routes/console/finance-statements.tsx"),
-          route("payouts", "routes/console/finance-payouts.tsx"),
+          route("payouts", "routes/console/finance-payouts.tsx", [
+            route("record", "routes/console/finance-payout-record.tsx"),
+          ]),
           route("periods", "routes/console/finance-periods.tsx", [
             route(":month/:verb", "routes/console/finance-period.tsx"),
           ]),

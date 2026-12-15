@@ -287,6 +287,17 @@ export const SchoolIcon: IconDef = {
   s: "M4 20V9l8-5 8 5v11zM9.5 20v-6h5v6M3 20h18",
   b: "M4 20V9l8-5 8 5v11z",
 };
+/** Money coming in: the arrow of ArrowOutIcon, turned round. */
+export const ArrowInIcon: IconDef = { s: "M17 7L7 17M15 17H7V9" };
+/** A bank: where a payout goes. */
+export const BankIcon: IconDef = {
+  s: "M4 10h16M12 4l8 4.5H4zM6 10v7M10 10v7M14 10v7M18 10v7M4 20h16",
+  b: "M12 4l8 4.5H4z",
+};
+/** A fee: a share taken off a payment. */
+export const PercentIcon: IconDef = {
+  s: `M18 6L6 18${circle(7.5, 7.5, 2.25)}${circle(16.5, 16.5, 2.25)}`,
+};
 export const WalletIcon: IconDef = {
   s: "M4 7h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4zM4 7V6a2 2 0 0 1 2-2h10v3M15.5 13h1",
   b: "M4 7h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4z",

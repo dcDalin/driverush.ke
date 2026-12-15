@@ -3,7 +3,7 @@
 -- ===================================================
 -- Queued by the SQL that makes the change, in its own transaction
 -- (private.queue_email): an invite, a hand-over, a deal, a bank decision,
--- a welcome. The Edge Function `notification-emails` renders each from its
+-- a bank change (to every owner), a welcome. The Edge Function `notification-emails` renders each from its
 -- kind and params (`supabase/functions/_shared/emails/outbound.ts`) and
 -- sends it; this row is the trail. No client reads or writes it.
 -- ===================================================
@@ -13,7 +13,7 @@ create table public.outbound_emails (
   kind text not null check (kind in (
     'student_invite', 'student_released', 'invite_withdrawn',
     'admin_invite', 'admin_removed', 'owner_invite',
-    'bank_decision', 'deal_notice',
+    'bank_decision', 'bank_change', 'deal_notice',
     'welcome_learner', 'welcome_owner', 'welcome_admin'
   )),
   to_email extensions.citext not null,

@@ -3,13 +3,20 @@
  * each school's, imported each night. Each is checked against the sales it
  * pays out (when Paystack lists them): a payout that does not match is
  * marked for someone to look at.
+ *
+ * An older Paystack business's payouts are not imported (the key is the
+ * current business's): its payments still waiting for one are listed here,
+ * and su records each payout from that business's dashboard
+ * (`payouts/record`, owner 2026-12-15) until the list is empty.
  */
-import { data } from "react-router";
+import { data, Link, Outlet, useLocation } from "react-router";
 
 import { Section } from "~/components/console/shell";
 import { Streamed } from "~/components/data/streamed";
+import { FlowAmount, FlowMark } from "~/components/ledger/flow";
 import { CsvButton } from "~/components/ledger/ledger-views";
 import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
 import { Money } from "~/components/ui/money";
 import { SkeletonGhost } from "~/components/ui/skeleton";
 import {
@@ -22,12 +29,14 @@ import {
 } from "~/components/ui/table";
 import {
   countSettlements,
+  listOlderPayoutsDue,
   listSettlements,
+  type OlderPayoutDue,
   type Settlement,
 } from "~/database/ledger/queries";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { consoleGateOf, GATED } from "~/lib/console/gate.server";
-import { daySaid } from "~/lib/ledger/dates";
+import { daySaid, today } from "~/lib/ledger/dates";
 import { financeContext } from "~/lib/ledger/load.server";
 import { amount, money } from "~/lib/money";
 import { stream } from "~/lib/stream";
@@ -46,8 +55,11 @@ export async function loader({
   // How many there are holds the page (a count); the payouts stream in
   // behind that many rows (owner, 2026-12-05).
   const payouts = stream(listSettlements(supabase));
-  const count = await countSettlements(supabase);
-  return data({ payouts, count }, { headers });
+  const [count, olderDue] = await Promise.all([
+    countSettlements(supabase),
+    listOlderPayoutsDue(supabase),
+  ]);
+  return data({ payouts, count, olderDue, su: f.gate.su }, { headers });
 }
 
 /** A waiting payout: a school's, matching its sales. */
@@ -65,8 +77,9 @@ const standIn = (i: number): Settlement => ({
 });
 
 export default function FinancePayouts({ loaderData }: Route.ComponentProps) {
+  const { search } = useLocation();
   if ("gated" in loaderData) return null;
-  const { payouts, count } = loaderData;
+  const { payouts, count, olderDue, su } = loaderData;
   const csv = (rows: Settlement[]) => (
     <CsvButton
       name="paystack-payouts.csv"
@@ -91,27 +104,109 @@ export default function FinancePayouts({ loaderData }: Route.ComponentProps) {
     />
   );
   return (
-    <Section
-      title="Payouts"
-      description="What Paystack paid to each bank. Schools are paid by Paystack directly: DriveRush never holds a school's money."
-      actions={
-        <Streamed resolve={payouts} fallback={csv([])} error={null}>
-          {(rows) => csv(rows)}
-        </Streamed>
-      }
-    >
-      <Streamed
-        resolve={payouts}
-        fallback={
-          <SkeletonGhost label="Reading the payouts">
-            <Payouts
-              payouts={Array.from({ length: count }, (_, i) => standIn(i))}
-            />
-          </SkeletonGhost>
+    <>
+      {olderDue.length > 0 || su ? (
+        <OlderBusiness
+          due={olderDue}
+          recordTo={su ? `/console/finance/payouts/record${search}` : null}
+        />
+      ) : null}
+      <Section
+        title="Payouts"
+        description="What Paystack paid to each bank. Schools are paid by Paystack directly: DriveRush never holds a school's money."
+        actions={
+          <Streamed resolve={payouts} fallback={csv([])} error={null}>
+            {(rows) => csv(rows)}
+          </Streamed>
         }
       >
-        {(rows) => <Payouts payouts={rows} />}
-      </Streamed>
+        <Streamed
+          resolve={payouts}
+          fallback={
+            <SkeletonGhost label="Reading the payouts">
+              <Payouts
+                payouts={Array.from({ length: count }, (_, i) => standIn(i))}
+              />
+            </SkeletonGhost>
+          }
+        >
+          {(rows) => <Payouts payouts={rows} />}
+        </Streamed>
+      </Section>
+      <Outlet />
+    </>
+  );
+}
+
+/**
+ * The older business's payments no payout in the books has paid yet: what
+ * to copy from its dashboard. Empty, the books agree with it.
+ */
+function OlderBusiness({
+  due,
+  recordTo,
+}: {
+  due: OlderPayoutDue[];
+  recordTo: string | null;
+}) {
+  const total = due.reduce((sum, d) => sum + d.due_kes, 0);
+  return (
+    <Section
+      title="Earlier Paystack business"
+      description={
+        due.length
+          ? "Its payouts are not imported: copy each from its dashboard (Payouts, then the payout's transactions) until this list is empty."
+          : "Every payment the earlier business took is paid out in the books."
+      }
+      actions={
+        recordTo ? (
+          <Button asChild size="sm" variant="rush">
+            <Link to={recordTo} preventScrollReset>
+              Record an older payout
+            </Link>
+          </Button>
+        ) : null
+      }
+    >
+      {due.length ? (
+        <>
+          <p className="m-0 mb-3 text-[13px] text-ink-2">
+            {due.length} {due.length === 1 ? "share" : "shares"} waiting,{" "}
+            <Money>{money(total)}</Money> in all.
+          </p>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Paid</TableHead>
+                <TableHead>To</TableHead>
+                <TableHead>Payment</TableHead>
+                <TableHead className="text-right">Their share</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {due.map((d) => (
+                <TableRow key={`${d.payee}-${d.reference}`}>
+                  <TableCell className="text-[13px] whitespace-nowrap">
+                    {daySaid(today(Date.parse(d.paid_at)))}
+                  </TableCell>
+                  <TableCell className="text-[13px]">
+                    <span className="inline-flex items-center gap-2">
+                      <FlowMark flow="out" size={22} />
+                      {d.school ?? "DriveRush"}
+                    </span>
+                  </TableCell>
+                  <TableCell className="font-mono text-[12.5px]">
+                    {d.reference}
+                  </TableCell>
+                  <TableCell className="text-right text-[13px]">
+                    <FlowAmount flow="in" kes={d.due_kes} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </>
+      ) : null}
     </Section>
   );
 }

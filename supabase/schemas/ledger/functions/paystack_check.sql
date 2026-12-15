@@ -60,7 +60,8 @@ $$;
 -- tells staff of anything that does not match (once a Nairobi day).
 -- Payments are compared when created in [p_from, p_to): the function asks
 -- Paystack for a wider window, so a payment near an edge is never missing
--- from one side only. Sales and payouts are looked at over 30 days.
+-- from one side only. Sales and payouts are looked at over 30 days. The
+-- issues come kind by kind, each kind newest first.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -178,7 +179,7 @@ begin
       select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
                'kind', f.kind, 'reference', f.ref, 'amount_kes', f.amount,
                'ours', f.ours, 'theirs', f.theirs, 'school', f.school))
-             order by f.at, f.ref, f.kind)
+             order by f.at desc, f.ref, f.kind)
         from found as f), '[]'::jsonb);
   end if;
 
@@ -214,7 +215,7 @@ begin
     select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
              'kind', 'not_paid_out', 'reference', u.ref, 'payee', u.payee, 'school', u.school,
              'amount_kes', round(u.amount, 2), 'paid_on', private.nairobi_date(u.settled_at)))
-           order by u.settled_at, u.ref, u.payee)
+           order by u.settled_at desc, u.ref, u.payee)
       from unpaid as u), '[]'::jsonb);
 
   -- Payouts against their sales.
@@ -223,11 +224,13 @@ begin
              'kind', case when cardinality(st.payment_refs) = 0 then 'payout_without_sales' else 'payout_differs' end,
              'payout', st.paystack_id, 'payee', coalesce(sc.name, 'DriveRush'), 'school', sc.name,
              'amount_kes', st.amount_kes, 'expected_kes', st.expected_kes, 'paid_on', st.settled_on))
-           order by st.settled_on, st.paystack_id)
+           order by st.settled_on desc, st.paystack_id)
       from public.paystack_settlements as st
       left join public.schools as sc on sc.id = st.school_id
      where st.status = 'success' and st.settled_on between v_today - 30 and v_today
        and st.imported_at >= v_business
+       -- An older business's payout recorded by hand is not this key's.
+       and coalesce(st.raw ->> 'source', '') <> 'by_hand'
        and (cardinality(st.payment_refs) = 0
             or (st.expected_kes is not null and abs(st.expected_kes - st.amount_kes) >= 0.01))), '[]'::jsonb);
 

@@ -85,7 +85,7 @@ query. The two functions apply the same rules and add names:
   newest first, filtered by what, branch and who, a page at a time, with the
   total. An admin's call returns only their own rows whatever they filter.
 - `school_student_history(p_school_id, p_link_id)`: one student's rows,
-  oldest first, for the school's owner, any admin and staff.
+  newest first (the latest 200), for the school's owner, any admin and staff.
 
 In the app: `listSchoolActivity` and `getStudentHistory`
 (`app/database/schools/activity.ts`), the words for each row in

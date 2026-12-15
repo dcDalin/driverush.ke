@@ -12,7 +12,7 @@
 -- ===================================================
 begin;
 
-select plan(87);
+select plan(88);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -234,6 +234,10 @@ select is(pg_temp.issue('sales', 'not_paid_out', 'dr_po_school_school_only') ->>
 select is(pg_temp.issue('sales', 'not_paid_out', 'dr_po_school_school_only') ->> 'amount_kes', '35.00',
   '...its cut, whole (the school bears the fee)');
 select is(pg_temp.kinds('sales', 'dr_po_school_wrong'), 'not_paid_out', 'a school''s sale in another school''s payout does not count');
+select is((select string_agg(e ->> 'reference', ',' order by n)
+             from jsonb_array_elements((pg_temp.check_('sales')).issues) with ordinality as x (e, n)
+            where e ->> 'kind' = 'not_paid_out' and e ->> 'reference' in ('dr_po_weekend', 'dr_po_own_unpaid')),
+  'dr_po_weekend,dr_po_own_unpaid', 'sales not paid out are listed newest first (Saturday''s above Friday''s)');
 
 -- ── Payouts against their sales ────────────────────────────────────────
 select pg_temp.payout('P_short', null, '{dr_gone}', 1000, 1182);

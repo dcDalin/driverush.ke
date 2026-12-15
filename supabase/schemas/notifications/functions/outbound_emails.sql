@@ -164,6 +164,57 @@ as $$
    where d.id = p_deal_id;
 $$;
 
+-- A school's payout bank changed, or someone asked to change it (owner,
+-- 2026-12-15): to every owner of the school, so a hijacked owner account or
+-- a mistaken change by DriveRush cannot quietly send the school's money
+-- elsewhere. p_state is 'requested' (an owner sent a bank; DriveRush checks
+-- it first) or 'set' (the su set it, live now). p_bank is the masked label
+-- (bank and last four digits), never an account number. Returns how many
+-- were queued.
+--
+-- Access:  service_role
+-- Guard:   none (callers are guarded)
+-- Callers: school_request_bank, admin_set_school_payments
+create or replace function private.email_bank_change(
+  p_school_id uuid,
+  p_state text,
+  p_bank text,
+  p_account_name text
+)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_count integer := 0;
+  v_to record;
+begin
+  if p_state not in ('requested', 'set') then
+    raise exception 'bad_state' using errcode = '22023';
+  end if;
+  for v_to in
+    select u.email::text as email, s.name
+      from public.school_members as m
+      join auth.users as u on u.id = m.user_id
+      join public.schools as s on s.id = m.school_id
+     where m.school_id = p_school_id and m.role = 'owner'
+     order by m.created_at, m.id
+  loop
+    if private.queue_email('bank_change', v_to.email,
+         jsonb_build_object(
+           'school', v_to.name, 'schoolId', p_school_id,
+           'bank', coalesce(nullif(btrim(coalesce(p_bank, '')), ''), 'a bank'),
+           'accountName', nullif(btrim(coalesce(p_account_name, '')), ''),
+           'state', p_state, 'at', now()),
+         p_school_id) is not null then
+      v_count := v_count + 1;
+    end if;
+  end loop;
+  return v_count;
+end;
+$$;
+
 -- The Edge Function takes up to p_batch waiting emails (hidden from others
 -- for two minutes while it sends). One read five times without being sent
 -- is given up (archived, the row marked failed), so one bad address never
@@ -273,6 +324,7 @@ revoke all on function private.queue_email(text, text, jsonb, uuid, text) from p
 revoke all on function private.email_student_invite(uuid) from public;
 revoke all on function private.email_member_invite(uuid, jsonb) from public;
 revoke all on function private.email_deal_notice(uuid, text, boolean) from public;
+revoke all on function private.email_bank_change(uuid, text, text, text) from public;
 revoke all on function private.claim_outbound_emails(integer) from public;
 revoke all on function private.ack_outbound_email(bigint, uuid, text) from public;
 revoke all on function public.claim_outbound_emails(integer) from public, anon, authenticated;
@@ -282,6 +334,7 @@ grant execute on function private.queue_email(text, text, jsonb, uuid, text) to 
 grant execute on function private.email_student_invite(uuid) to service_role;
 grant execute on function private.email_member_invite(uuid, jsonb) to service_role;
 grant execute on function private.email_deal_notice(uuid, text, boolean) to service_role;
+grant execute on function private.email_bank_change(uuid, text, text, text) to service_role;
 grant execute on function private.claim_outbound_emails(integer) to service_role;
 grant execute on function private.ack_outbound_email(bigint, uuid, text) to service_role;
 grant execute on function public.claim_outbound_emails(integer) to service_role;
@@ -292,6 +345,7 @@ comment on function private.queue_email(text, text, jsonb, uuid, text) is 'Queue
 comment on function private.email_student_invite(uuid) is 'Queues a student''s invite email, unless it no longer waits or the learner said no.';
 comment on function private.email_member_invite(uuid, jsonb) is 'Queues an owner''s or admin''s team invite email.';
 comment on function private.email_deal_notice(uuid, text, boolean) is 'Queues a school''s deal notice (with its agreement PDF) to its owner.';
+comment on function private.email_bank_change(uuid, text, text, text) is 'Queues a bank change (sent by an owner, or set by DriveRush) to every owner of the school.';
 comment on function private.claim_outbound_emails(integer) is 'A batch of waiting outbound emails for the Edge Function; gives up on one read five times.';
 comment on function private.ack_outbound_email(bigint, uuid, text) is 'Marks an outbound email sent (a deal notice: notified) or leaves it to retry.';
 comment on function public.claim_outbound_emails(integer) is 'The Edge Function''s way in to claim_outbound_emails (service role).';

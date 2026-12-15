@@ -249,7 +249,11 @@ export type AccountLine = {
   branch_id: string | null;
 };
 
-/** One account's lines between two dates (oldest first), for its ledger page. */
+/**
+ * One account's lines between two dates, oldest first: the order its
+ * running balance is added up in (`accountLedger` then shows them newest
+ * first).
+ */
 export async function listAccountLines(
   supabase: Client,
   bookId: string,
@@ -287,7 +291,8 @@ export async function listAccountLines(
     .sort(
       (a, b) =>
         a.entry_date.localeCompare(b.entry_date) ||
-        a.posted_at.localeCompare(b.posted_at),
+        a.posted_at.localeCompare(b.posted_at) ||
+        a.entry_id.localeCompare(b.entry_id),
     )
     .map(({ posted_at: _posted, ...line }) => line);
 }
@@ -333,7 +338,10 @@ export type Settlement = {
   posted: boolean;
 };
 
-/** Paystack payouts, newest first (a school's own, or every one for staff). */
+/**
+ * Paystack payouts, newest first (a school's own, or every one for staff):
+ * by day, then the latest imported.
+ */
 export async function listSettlements(
   supabase: Client,
   { schoolId }: { schoolId?: string | null } = {},
@@ -344,6 +352,8 @@ export async function listSettlements(
       "id, paystack_id, school_id, amount_kes, fees_kes, expected_kes, settled_on, status, entry_id, schools(name)",
     )
     .order("settled_on", { ascending: false })
+    .order("imported_at", { ascending: false })
+    .order("paystack_id", { ascending: false })
     .limit(500);
   if (schoolId === null) query = query.is("school_id", null);
   else if (schoolId) query = query.eq("school_id", schoolId);
@@ -386,4 +396,31 @@ export async function listPeriods(supabase: Client): Promise<Period[]> {
       .select("month, closed_at, close_reason, reopened_at, reopen_reason")
       .order("month", { ascending: false }),
   );
+}
+
+export type OlderPayoutDue = {
+  payee: "school" | "driverush";
+  school_id: string | null;
+  school: string | null;
+  reference: string;
+  paid_at: string;
+  due_kes: number;
+};
+
+/**
+ * What an older Paystack business still owes to the books: each share of
+ * its payments no recorded payout has paid (staff), newest first.
+ */
+export async function listOlderPayoutsDue(
+  supabase: Client,
+): Promise<OlderPayoutDue[]> {
+  const rows = orThrow(await supabase.rpc("admin_older_payouts_due"));
+  return (rows ?? []).map((r) => ({
+    payee: r.payee === "school" ? "school" : "driverush",
+    school_id: r.school_id,
+    school: r.school,
+    reference: r.reference,
+    paid_at: r.paid_at,
+    due_kes: num(r.due_kes),
+  }));
 }

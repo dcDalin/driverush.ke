@@ -5,13 +5,14 @@
 -- transaction (public.outbound_emails and the pgmq queue): a student's
 -- invite (not to a learner who said no), a release, a withdrawn invite, a
 -- team invite (held while the school is set up, sent at its hand-over with
--- what is done and left), an admin removed, a deal, a bank decision, the
--- welcomes (once each). The email function claims and acknowledges them.
+-- what is done and left), an admin removed, a deal, a bank decision, a bank
+-- change (sent by an owner, or set by the su) to every owner, the welcomes
+-- (once each). The email function claims and acknowledges them.
 -- No client reads them. Everything runs in one rolled-back transaction.
 -- ===================================================
 begin;
 
-select plan(27);
+select plan(36);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -106,6 +107,38 @@ select is((select params from public.outbound_emails where kind = 'bank_decision
             and to_email = (select email from auth.users where id = pg_temp.w('owner_a')::uuid)),
   '{"school": "Test School A", "approved": false, "bank": "Equity Bank ••6789", "note": "Wrong branch code"}'::jsonb,
   'the owner hears the bank decision');
+
+-- ── A bank change, to every owner (owner, 2026-12-15) ─────────────────
+create function pg_temp.bank_changes() returns setof public.outbound_emails language sql as $$
+  select * from public.outbound_emails where kind = 'bank_change'
+     and to_email = (select email from auth.users where id = pg_temp.w('owner_a')::uuid)
+   order by created_at, id $$;
+select tests.run_as('service', format($$select public.school_request_bank(%L, %L, 'ACCT_change1', 'Equity Bank Kenya Ltd ••3868', 'Test School A Ltd')$$,
+  pg_temp.w('school_a'), pg_temp.w('owner_a')));
+select is((select count(*)::integer from pg_temp.bank_changes()), 1, 'an owner sending a bank emails the owner at once');
+select is((select params ->> 'state' from pg_temp.bank_changes()), 'requested', '...saying it was sent, not yet live');
+select is((select params ->> 'bank' from pg_temp.bank_changes()), 'Equity Bank Kenya Ltd ••3868',
+  '...naming the bank by its masked label');
+select is((select (params ->> 'accountName') || ' ' || (params ->> 'schoolId') from pg_temp.bank_changes()),
+  'Test School A Ltd ' || pg_temp.w('school_a'), '...with the account name and the school');
+select is((select school_id::text from pg_temp.bank_changes()), pg_temp.w('school_a'), '...on the school''s trail');
+
+-- A code change by staff moves no money: no email.
+select tests.run_as(pg_temp.w('staff'), format($$select public.admin_set_school_payments(%L, %L, null, null, null, true)$$,
+  pg_temp.w('school_a'), (select code from public.school_payment_settings where school_id = pg_temp.w('school_a')::uuid)));
+select is((select count(*)::integer from pg_temp.bank_changes()), 1, 'a code-only change queues no bank email');
+
+-- The su sets a bank directly: live at once, every owner is told.
+select tests.run_as(pg_temp.w('su'), format($$select public.admin_set_school_payments(%L, %L, 'ACCT_su_set', 'KCB Bank ••4321', 'Test School A Ltd', true)$$,
+  pg_temp.w('school_a'), (select code from public.school_payment_settings where school_id = pg_temp.w('school_a')::uuid)));
+select is((select array_agg(params ->> 'state' order by created_at, id) from pg_temp.bank_changes()),
+  array['requested', 'set'], 'a bank set by the su emails the owner');
+select is((select params ->> 'bank' from pg_temp.bank_changes() offset 1), 'KCB Bank ••4321', '...naming the new bank');
+
+-- The same bank set again changes nothing: no email.
+select tests.run_as(pg_temp.w('su'), format($$select public.admin_set_school_payments(%L, %L, 'ACCT_su_set', 'KCB Bank ••4321', 'Test School A Ltd', true)$$,
+  pg_temp.w('school_a'), (select code from public.school_payment_settings where school_id = pg_temp.w('school_a')::uuid)));
+select is((select count(*)::integer from pg_temp.bank_changes()), 2, 'the same bank set again queues nothing');
 
 -- ── Welcomes, once each ────────────────────────────────────────────────
 create temp table newbie as select tests.make_persona('mail_newbie', null, true, 'mail-new@out.test', false) as id;

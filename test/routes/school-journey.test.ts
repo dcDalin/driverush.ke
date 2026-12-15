@@ -323,6 +323,14 @@ describe("a school end to end", () => {
     const info = loaded.passInfo;
     expect(info.ready).toBe(false);
     expect(info.pending_bank_label).toBe("Equity Bank ••6789");
+    // Every owner hears of it at once (owner, 2026-12-15), so a bank sent
+    // from a stolen account is seen before DriveRush approves it.
+    const ownerTold = (await sent(owner.email)).at(-1);
+    expect(ownerTold?.subject).toBe(
+      "Journey Driving School: a new bank was sent for your payouts",
+    );
+    expect(ownerTold?.text).toContain("Equity Bank ••6789");
+    expect(ownerTold?.text).not.toContain("0123456789");
     // Earnings are streamed: a promise of the rows and the database's totals.
     expect(loaded.earnings).toBeInstanceOf(Promise);
     await expect(loaded.earnings).resolves.toEqual({

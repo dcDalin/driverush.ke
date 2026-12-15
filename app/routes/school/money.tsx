@@ -17,23 +17,23 @@ import { data } from "react-router";
 
 import { PageHeader, Section, StatTile } from "~/components/console/shell";
 import { Streamed } from "~/components/data/streamed";
+import {
+  FlowAmount,
+  FlowChip,
+  FlowLegend,
+  FlowMark,
+} from "~/components/ledger/flow";
+import { FLOW, type Flow } from "~/components/ledger/flow-style";
 import { CsvButton, KIND_LABEL } from "~/components/ledger/ledger-views";
 import { FilterBar } from "~/components/list/filter-bar";
 import { FilterSelect } from "~/components/list/filter-select";
 import { Money } from "~/components/ui/money";
 import { SkeletonGroup } from "~/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "~/components/ui/table";
 import { getSchoolBook } from "~/database/ledger/queries";
 import {
   getSchoolStatement,
   type Statement,
+  type StatementRow,
 } from "~/database/ledger/statements";
 import { getMySchoolRole } from "~/database/schools/queries";
 import { getRequestClient } from "~/lib/auth/require.server";
@@ -175,19 +175,191 @@ export default function SchoolMoney({ loaderData }: Route.ComponentProps) {
 const TILES = "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4";
 const STATEMENT_TITLE = "Statement";
 const STATEMENT_LINE =
-  "Every line, newest first. DriveRush's fee and Paystack's fee come out of each pass before it reaches you.";
+  "Every shilling, newest first: what each learner paid, what DriveRush and Paystack took, what is yours, and when Paystack paid it to your bank.";
 
-function StatementHead() {
+/** The statement's lines, by what they did to the money Paystack holds for you. */
+function flowOf(r: StatementRow): Flow {
+  if (r.kind === "sale") return "in";
+  if (r.kind === "payout") return "out";
+  if (r.kind === "refund" || r.kind === "chargeback") return "refund";
+  return "neutral";
+}
+
+/** "Equity Bank Kenya Ltd ••3868", or what is known of an older bank. */
+function bankSaid(r: StatementRow) {
+  if (r.bank) return r.bank;
+  return r.byHand
+    ? "your bank (paid by DriveRush's earlier Paystack account)"
+    : "your bank";
+}
+
+/** One line of the statement, with where its money went. */
+function StatementLine({
+  r,
+  branch,
+}: {
+  r: StatementRow;
+  branch: (id: string | null) => string;
+}) {
+  const flow = flowOf(r);
   return (
-    <TableHeader>
-      <TableRow>
-        <TableHead>Day</TableHead>
-        <TableHead>What</TableHead>
-        <TableHead className="text-right">Your price</TableHead>
-        <TableHead className="text-right">Fees</TableHead>
-        <TableHead className="text-right">Yours</TableHead>
-      </TableRow>
-    </TableHeader>
+    <li className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 px-4 py-4 sm:grid-cols-[auto_1fr_auto] sm:px-5">
+      <FlowMark flow={flow} className="mt-0.5" />
+      <div className="min-w-0">
+        <p className="m-0 text-[14px] font-semibold text-ink">
+          {r.kind === "payout" ? (
+            <>Paystack paid {bankSaid(r)}</>
+          ) : (
+            <>
+              {KIND_LABEL[r.kind]}
+              {r.learner ? ` · ${r.learner}` : ""}
+              {r.branchId ? ` · ${branch(r.branchId)}` : ""}
+            </>
+          )}
+        </p>
+        <p className="m-0 text-[12.5px] text-ink-3">
+          {daySaid(r.date)}
+          {r.reference ? (
+            <>
+              {" · "}
+              <span className="font-mono">{r.reference}</span>
+            </>
+          ) : null}
+          {r.payoutId ? (
+            <>
+              {" · Paystack payout "}
+              <span className="font-mono">{r.payoutId}</span>
+            </>
+          ) : null}
+        </p>
+        {r.kind === "sale" ? <SaleTrail r={r} /> : null}
+        {r.kind === "payout" ? <PayoutTrail r={r} /> : null}
+      </div>
+      <div className="col-start-2 flex flex-wrap items-baseline gap-x-3 sm:col-start-3 sm:flex-col sm:items-end sm:gap-0.5 sm:text-right">
+        {r.toYou !== 0 ? (
+          <FlowAmount
+            flow={flow}
+            kes={r.kind === "payout" ? -r.toBank : r.toYou}
+            className="text-[15px]"
+          />
+        ) : null}
+        {r.owedAfter !== undefined ? (
+          <span className="text-[12px] text-ink-3 tabular-nums">
+            Paystack owes you <Money>{money(r.owedAfter)}</Money>
+          </span>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+/** A pass: the learner's payment taken apart, then whether it is paid out. */
+function SaleTrail({ r }: { r: StatementRow }) {
+  return (
+    <>
+      <p className="m-0 mt-2 flex flex-wrap items-center gap-1.5 text-[12.5px] text-ink-2">
+        <span className="font-semibold whitespace-nowrap">
+          Learner paid <Money>{money(r.paid)}</Money>
+        </span>
+        <span aria-hidden>−</span>
+        <FlowChip flow="driverush">
+          DriveRush{r.percent ? ` ${r.percent}%` : ""}{" "}
+          <Money>{money(r.driverushFee)}</Money>
+        </FlowChip>
+        <span aria-hidden>−</span>
+        <FlowChip flow="paystack">
+          Paystack fee <Money>{money(r.paystackFee)}</Money>
+        </FlowChip>
+        <span aria-hidden>=</span>
+        <FlowChip flow="in">
+          Yours <Money>{money(r.toYou)}</Money>
+        </FlowChip>
+      </p>
+      {r.selfEnrolFee ? (
+        <p className="m-0 mt-1 text-[12.5px] text-ink-3">
+          Joined by themselves: they also paid DriveRush a{" "}
+          <Money>{money(r.selfEnrolFee)}</Money> self-enrolment fee on top. It
+          is not in the sum above and never comes from your share.
+        </p>
+      ) : null}
+      <p className="m-0 mt-1 text-[12.5px]">
+        {r.paidOutBy ? (
+          <span className={FLOW.out.text}>
+            Paid to your bank on {daySaid(r.paidOutOn ?? r.date)} (Paystack
+            payout <span className="font-mono">{r.paidOutBy}</span>)
+          </span>
+        ) : (
+          <span className="text-ink-3">
+            Waiting for Paystack&apos;s payout, usually two working days after
+            the payment.
+          </span>
+        )}
+      </p>
+    </>
+  );
+}
+
+/** A payout: how many passes it paid, and whether it matches them. */
+function PayoutTrail({ r }: { r: StatementRow }) {
+  const expected = r.payoutExpected ?? null;
+  const differs = expected !== null && Math.abs(expected - r.toBank) >= 0.005;
+  return (
+    <p className="m-0 mt-2 text-[12.5px]">
+      {r.payoutPasses ? (
+        <span className="text-ink-2">
+          For {r.payoutPasses} {r.payoutPasses === 1 ? "pass" : "passes"}.{" "}
+        </span>
+      ) : null}
+      {expected === null ? null : differs ? (
+        <span className="font-semibold text-warning-strong">
+          Those passes add up to <Money>{money(expected)}</Money>, not{" "}
+          <Money>{money(r.toBank)}</Money>: DriveRush is checking it with
+          Paystack.
+        </span>
+      ) : (
+        <span className="text-success-strong">
+          Matches those passes to the cent.
+        </span>
+      )}
+      {r.byHand ? (
+        <span className="block text-ink-3">
+          Paid by DriveRush&apos;s earlier Paystack account and copied here from
+          it by DriveRush.
+        </span>
+      ) : null}
+    </p>
+  );
+}
+
+/** The month as one sum: what Paystack owed, plus yours, less what it paid. */
+function MonthSum({ s }: { s: Statement }) {
+  const other = s.closing - s.opening - s.totals.toYou + s.totals.toBank;
+  return (
+    <p className="m-0 flex flex-wrap items-center gap-1.5 rounded-3xl border border-line bg-surface px-5 py-4 text-[13px] text-ink-2 shadow-[0_3px_0_0_var(--color-paper-lip)]">
+      <span className="whitespace-nowrap">
+        Paystack owed you <Money>{money(s.opening)}</Money>
+      </span>
+      <span aria-hidden>+</span>
+      <FlowChip flow="in">
+        Yours this month <Money>{money(s.totals.toYou)}</Money>
+      </FlowChip>
+      <span aria-hidden>−</span>
+      <FlowChip flow="out">
+        Paid to your bank <Money>{money(s.totals.toBank)}</Money>
+      </FlowChip>
+      {Math.abs(other) >= 0.005 ? (
+        <>
+          <span aria-hidden>{other < 0 ? "−" : "+"}</span>
+          <FlowChip flow={other < 0 ? "refund" : "neutral"}>
+            Refunds and corrections <Money>{money(Math.abs(other))}</Money>
+          </FlowChip>
+        </>
+      ) : null}
+      <span aria-hidden>=</span>
+      <span className="font-semibold whitespace-nowrap text-ink">
+        Paystack owes you <Money>{money(s.closing)}</Money>
+      </span>
+    </p>
   );
 }
 
@@ -216,7 +388,12 @@ function MonthStatement({
           <StatTile
             label="Yours"
             value={<Money>{money(s.totals.toYou)}</Money>}
-            note="After DriveRush's and Paystack's fees"
+            note={
+              <>
+                After DriveRush <Money>{money(s.totals.driverushFee)}</Money>{" "}
+                and Paystack <Money>{money(s.totals.paystackFee)}</Money>
+              </>
+            }
             tone="good"
           />
           <StatTile
@@ -234,6 +411,7 @@ function MonthStatement({
             }
           />
         </div>
+        <MonthSum s={s} />
       </Section>
       <Section
         title={STATEMENT_TITLE}
@@ -246,11 +424,16 @@ function MonthStatement({
               "what",
               "learner",
               "branch",
+              "paystack_reference",
               "learner_paid_kes",
+              "driverush_percent",
               "driverush_fee_kes",
               "paystack_fee_kes",
               "yours_kes",
               "to_your_bank_kes",
+              "paystack_payout",
+              "paid_out_on",
+              "paystack_owes_you_after_kes",
               "learner_self_enrolment_fee_to_driverush_kes",
             ]}
             rows={s.rows.map((r) => [
@@ -258,65 +441,40 @@ function MonthStatement({
               KIND_LABEL[r.kind],
               r.learner,
               r.branchId ? branch(r.branchId) : "",
+              r.reference ?? "",
               amount(r.paid),
+              r.percent ? String(r.percent) : "",
               amount(r.driverushFee),
               amount(r.paystackFee),
               amount(r.toYou),
               amount(r.toBank),
+              r.payoutId ?? r.paidOutBy ?? "",
+              r.kind === "payout" ? r.date : (r.paidOutOn ?? ""),
+              r.owedAfter === undefined ? "" : amount(r.owedAfter),
               amount(r.selfEnrolFee),
             ])}
           />
         }
       >
+        <FlowLegend
+          flows={["in", "driverush", "paystack", "out", "refund"]}
+          labels={{
+            in: "Yours",
+            driverush: "DriveRush's fee",
+            paystack: "Paystack's fee",
+            out: "Paid to your bank",
+            refund: "Refunded",
+          }}
+          className="mb-3"
+        />
         {s.rows.length === 0 ? (
           <p className="m-0 text-ink-3">Nothing this month.</p>
         ) : (
-          <Table>
-            <StatementHead />
-            <TableBody>
-              {s.rows.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell className="text-[13px] whitespace-nowrap">
-                    {daySaid(r.date)}
-                  </TableCell>
-                  <TableCell className="text-[13px]">
-                    {r.kind === "payout" ? (
-                      `Paystack paid ${money(r.toBank)} to your bank`
-                    ) : (
-                      <>
-                        {KIND_LABEL[r.kind]}
-                        {r.learner ? ` · ${r.learner}` : ""}
-                        {r.branchId ? ` · ${branch(r.branchId)}` : ""}
-                        {r.selfEnrolFee ? (
-                          <span className="block text-ink-3">
-                            Joined by themselves: they also paid DriveRush a{" "}
-                            <Money>{money(r.selfEnrolFee)}</Money>{" "}
-                            self-enrolment fee, not from your share
-                          </span>
-                        ) : null}
-                      </>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right text-[13px] tabular-nums">
-                    {r.paid ? <Money>{money(r.paid)}</Money> : ""}
-                  </TableCell>
-                  <TableCell className="text-right text-[13px] text-ink-3 tabular-nums">
-                    {r.driverushFee || r.paystackFee ? (
-                      <>
-                        <Money>{money(r.driverushFee)}</Money> +{" "}
-                        <Money>{money(r.paystackFee)}</Money>
-                      </>
-                    ) : (
-                      ""
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right text-[13px] font-semibold tabular-nums">
-                    {r.toYou ? <Money>{money(r.toYou)}</Money> : ""}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <ul className="m-0 flex list-none flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface p-0 shadow-[0_3px_0_0_var(--color-paper-lip)]">
+            {s.rows.map((r) => (
+              <StatementLine key={r.id} r={r} branch={branch} />
+            ))}
+          </ul>
         )}
       </Section>
       {s.byBranch.length > 1 ? (
@@ -386,44 +544,44 @@ function StatementSkeleton({ month }: { month: string }) {
         description={STATEMENT_LINE}
         actions={<CsvButton name="statement.csv" header={[]} rows={[]} />}
       >
-        <Table aria-hidden>
-          <StatementHead />
-          <TableBody>
-            {Array.from({ length: 5 }, (_, i) => (
-              <TableRow key={i}>
-                <TableCell className="text-[13px] whitespace-nowrap">
-                  {bar("0 Dec 2026")}
-                </TableCell>
-                <TableCell className="text-[13px]">
-                  {bar("Sale · learner.name@gmail.com · Nairobi CBD")}
-                </TableCell>
-                <TableCell className="text-right text-[13px] tabular-nums">
-                  {bar("KES 700")}
-                </TableCell>
-                <TableCell className="text-right text-[13px] text-ink-3 tabular-nums">
-                  {bar("KES 175 + KES 10.50")}
-                </TableCell>
-                <TableCell className="text-right text-[13px] font-semibold tabular-nums">
-                  {bar("KES 389.50")}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <ul
+          aria-hidden
+          className="m-0 flex list-none flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface p-0 shadow-[0_3px_0_0_var(--color-paper-lip)]"
+        >
+          {Array.from({ length: 5 }, (_, i) => (
+            <li
+              key={i}
+              className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 px-4 py-4 sm:grid-cols-[auto_1fr_auto] sm:px-5"
+            >
+              <span className="dr-skeleton size-8 rounded-full bg-line" />
+              <div className="flex min-w-0 flex-col gap-1 text-[13px]">
+                {bar("Pass sold · learner.name@gmail.com · Nairobi CBD")}
+                {bar("0 Dec 2026 · dr_0000000000")}
+                {bar(
+                  "Learner paid KES 700 − DriveRush KES 175 − Paystack KES 10.50",
+                )}
+              </div>
+              <div className="col-start-2 text-[13px] sm:col-start-3 sm:text-right">
+                {bar("+KES 514.50")}
+              </div>
+            </li>
+          ))}
+        </ul>
       </Section>
     </SkeletonGroup>
   );
 }
 
-/** How a learner's payment reaches the school, in six lines. */
+/** How a learner's payment reaches the school, in six lines, in the statement's colours. */
 function HowMoneyMoves() {
   return (
     <Section title="How your money moves">
       <ol className="m-0 flex list-decimal flex-col gap-2 rounded-3xl border border-line bg-surface py-5 pr-6 pl-11 text-[14.5px] leading-relaxed text-ink-2 shadow-[0_3px_0_0_var(--color-paper-lip)] marker:font-semibold marker:text-ink-3">
         <li>A learner pays your price on Paystack with M-PESA or a card.</li>
         <li>
-          Paystack keeps its fee and DriveRush's fee (the share in your
-          agreement) and holds the rest for you.
+          Paystack takes DriveRush's fee (the percentage in your agreement,
+          marked amber) and its own fee (marked pink) off each payment, and
+          holds the rest for you (green).
         </li>
         <li>
           A learner who joins by themselves, without your invite, also pays
@@ -433,7 +591,10 @@ function HowMoneyMoves() {
         <li>
           Paystack pays that to your bank, usually two working days later.
         </li>
-        <li>Each payout shows here as "Paid to your bank".</li>
+        <li>
+          Each payout shows here as "Paid to your bank" (blue), with the passes
+          it paid; each pass says which payout paid it.
+        </li>
         <li>
           "Paystack owes you" is what it holds for you that it has not paid yet.
         </li>

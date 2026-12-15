@@ -348,7 +348,9 @@ Where to read them:
   adjusting entries and reversals), each account's ledger with a running
   balance, the trial balance, income statement by month and balance sheet,
   Paystack payouts checked against their sales, and closing months. CSV on
-  every table.
+  every table. Every dated list is newest first, its CSV too (owner,
+  2026-12-15): an account's ledger shows each line with the balance after
+  it, the opening balance at the bottom.
 - **A school's Money page** (its owner only): the month's statement: each
   pass, DriveRush's fee, Paystack's fee, what is the school's, payouts, and
   what Paystack still owes. Branch admins keep the Passes page's list.
@@ -444,6 +446,12 @@ once a Nairobi day) and lists each one with what to do on
      notification, made from the `bank_sent` audit row:
      [notifications](../notifications.md)), and the console shows "1 bank
      waiting for a check".
+   - Every owner of the school is emailed at once (`bank_change`, state
+     `requested`; owner, 2026-12-15): the bank's masked label, the account
+     name, when, that DriveRush checks it before any money goes there, and
+     "if this was not you, call DriveRush at once and change your
+     password". A bank sent from a stolen owner account is seen before
+     anyone approves it.
 2. **Staff check it.** Paystack cannot check a Kenyan account number, so call
    the school and compare it with their bank letter. Approve shows what
    Paystack holds (`/bank-status` through `/api/school-bank-status`, staff
@@ -468,7 +476,11 @@ once a Nairobi day) and lists each one with what to do on
 4. **A DriveRush su can also set a bank they have already checked** ("Set the
    bank yourself"). It goes live at once. Other staff review the owner's
    request instead (`consoleAction` in `app/lib/console/action.server.ts`
-   and `admin_set_school_payments` both refuse them).
+   and `admin_set_school_payments` both refuse them). Every owner is
+   emailed in the same transaction (`bank_change`, state `set`: live now),
+   only when the subaccount is new; a code change emails nobody. So no
+   school's money moves to a bank its owner was not told of, whoever
+   changed it.
 
 A school is not taking payments until it has a live bank. Its set-up
 checklist in the console says so. Nor does it take students (owner,
@@ -548,11 +560,29 @@ DriveRush recorded before it is the older business's:
 
 The money is one set of books (DriveRush's ledger) across both businesses.
 What was on its way at the older business is reconciled by hand, on its
-own Paystack dashboard: its last payouts to DriveRush and to each school
-(post them as adjusting entries if they leave "At Paystack" above zero),
-any refund or dispute of a payment made there (refunded there, recorded
-here), and its CSV exports of transactions and settlements, kept with the
-books.
+own Paystack dashboard. Its payouts are never imported (the payments
+function's key is the current business's), so a school paid by it would
+read "Paystack owes you" for money already in its bank (owner,
+2026-12-15). The console's Finance, Payouts page lists every share of an
+older business's payment that no payout in the books has paid yet
+(`admin_older_payouts_due`, staff), and su copies each payout from that
+business's dashboard with "Record an older payout"
+(`/console/finance/payouts/record`, `admin_record_payout`): who it paid,
+the business, its payout number, day and amount, and the references of the
+payments it paid out. It is recorded and posted exactly as an imported
+payout is (`ledger_record_settlement`, `raw.source = 'by_hand'`), checked
+against those payments, audited (`older_payout_recorded`), refused twice,
+and left out of the nightly check. Work the list until it is empty. Any
+refund or dispute of a payment made there is refunded there and recorded
+here, and its CSV exports of transactions and settlements are kept with
+the books.
+
+Why a school's payouts at the older business were never imported: until
+2026-12-15 15:12 the import asked Paystack for a school's payouts by its
+`ACCT_` code, which Paystack ignores (it filters by the subaccount's
+number), so it was answered with DriveRush's own payouts and recorded
+none for the school. The import now asks by the number and refuses an
+answer that is DriveRush's own payouts.
 
 ### What Paystack can and cannot check in Kenya
 
@@ -579,6 +609,7 @@ books.
 | an admin    | invited to a school's team: to accept                              |
 | a student   | invited by a school, with Join to its checkout (and "Email again") |
 | the owner   | their bank approved or turned down                                 |
+| every owner | a bank sent for the school, or set by DriveRush (`bank_change`)    |
 | the owner   | their school's deal (the first, and every change), PDF attached    |
 
 The deal's email names the percentage in its subject ("Your agreement with

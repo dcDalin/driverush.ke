@@ -13,6 +13,7 @@ import type { Email } from "../send-email.ts";
 import {
   adminEmail,
   adminRemovedEmail,
+  bankChangeEmail,
   bankDecisionEmail,
   dealNoticeEmail,
   handOverLists,
@@ -51,6 +52,17 @@ export const OUTBOUND = {
     approved: z.boolean(),
     bank: z.string(),
     note: z.string().nullable(),
+  }),
+  // A bank sent by an owner, or set by DriveRush (owner, 2026-12-15): the
+  // masked label only, never an account number.
+  bank_change: School.extend({
+    schoolId: z.uuid(),
+    bank: z.string().min(1),
+    accountName: z.string().nullable(),
+    state: z.enum(["requested", "set"]),
+    // The database's timestamptz as JSON; any form Date reads will do, so
+    // this warning is never dropped over a format.
+    at: z.string().refine((at) => !Number.isNaN(Date.parse(at))),
   }),
   deal_notice: School.extend({
     dealId: z.uuid(),
@@ -177,6 +189,16 @@ export function renderOutbound(
           to,
           idempotencyKey: key,
           ...bankDecisionEmail({ ...p, origin: site }),
+        }
+      );
+    }
+    case "bank_change": {
+      const p = parse("bank_change");
+      return (
+        p && {
+          to,
+          idempotencyKey: key,
+          ...bankChangeEmail({ ...p, origin: site }),
         }
       );
     }

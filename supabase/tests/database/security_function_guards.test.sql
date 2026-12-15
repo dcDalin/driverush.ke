@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(210);
+select plan(213);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -47,7 +47,7 @@ insert into probed values
   ('school_resend_student_invite'), ('school_resend_member_invite'),
   ('my_school_invites'), ('learner_leave_school'), ('school_add_students'),
   ('my_tracks'), ('choose_track'), ('record_learner_events'), ('school_leave_as_admin'),
-  ('admin_post_adjustment'), ('admin_reverse_entry'), ('admin_close_period'), ('admin_reopen_period'), ('admin_refund_reference'),
+  ('admin_post_adjustment'), ('admin_record_payout'), ('admin_older_payouts_due'), ('admin_reverse_entry'), ('admin_close_period'), ('admin_reopen_period'), ('admin_refund_reference'),
   ('school_student_history'), ('school_activity'),
   ('my_schools'), ('my_member_invites'), ('school_accept_member_invite'), ('school_decline_member_invite'),
   ('my_notifications'), ('my_unread_counts'), ('mark_notifications_read'), ('my_notification_settings'),
@@ -408,6 +408,12 @@ select is(tests.sqlstate_as(pg_temp.w('staff'), format($$select public.admin_pos
   private.ledger_platform_book())), '42501', 'a DriveRush admin cannot post an adjusting entry (su only)');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format($$select public.admin_post_adjustment(%L, current_date, 'A reason here', '[]'::jsonb)$$,
   private.ledger_school_book(pg_temp.w('school_a')::uuid))), '42501', 'a school owner cannot post to their own book');
+select is(tests.sqlstate_as(pg_temp.w('staff'), $$select public.admin_record_payout(null, '1556840', '12345', current_date, 10, '{dr_x}')$$), '42501',
+  'a DriveRush admin cannot record an older business''s payout (su only)');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format($$select public.admin_record_payout(%L, '1556840', '12345', current_date, 10, '{dr_x}')$$,
+  pg_temp.w('school_a'))), '42501', 'a school owner cannot record a payout to their own book');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select * from public.admin_older_payouts_due()'), '42501',
+  'a school owner cannot read the older business''s payouts to record');
 select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.admin_reverse_entry(%L, %L)', gen_random_uuid(), 'A reason here')), '42501',
   'a DriveRush admin cannot reverse an entry (su only)');
 select is(tests.sqlstate_as(pg_temp.w('staff'), $$select public.admin_close_period('2026-01-01', 'Month end')$$), '42501',

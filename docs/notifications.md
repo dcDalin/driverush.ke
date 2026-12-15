@@ -283,6 +283,7 @@ rolls back emails nobody, and one that commits always emails.
 | `admin_removed`                  | `school_remove_admin`                                                                                 | the admin           |
 | `deal_notice`                    | `admin_create_school`, `admin_hand_over_school`, `admin_set_school_deal` (the agreement PDF attached) | the owner           |
 | `bank_decision`                  | `admin_review_bank`                                                                                   | the owner           |
+| `bank_change`                    | `school_request_bank` (sent, checked first), `admin_set_school_payments` with a new bank (live now)   | every owner         |
 | `welcome_learner`                | `complete_onboarding` (not when a team invite waits for them)                                         | the new learner     |
 | `welcome_owner`, `welcome_admin` | `school_accept_member_invite`                                                                         | the new team member |
 
@@ -293,9 +294,9 @@ Nothing goes while a school is in set-up; its admins hear at hand-over.
    a row in `public.outbound_emails` (no client reads it) and sends its id
    to the pgmq queue `outbound_emails`. `params` are worked out in SQL when
    it is queued (`private.email_student_invite`, `email_member_invite`,
-   `email_deal_notice`), so the email says what was true at that moment and
-   holds no address: the function puts its own `SITE_URL` in the links. A
-   `key` makes it once only (the welcomes).
+   `email_deal_notice`, `email_bank_change`), so the email says what was
+   true at that moment and holds no address: the function puts its own
+   `SITE_URL` in the links. A `key` makes it once only (the welcomes).
 2. **Woken.** The first email of a transaction also posts to the function
    (`private.post_email_function`, pg_net), which only sends once the change
    commits: the email arrives in seconds. The every-minute job

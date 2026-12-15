@@ -1,7 +1,8 @@
 /**
  * `/console/finance/accounts`: one account's ledger (`?book=&code=`) between
- * two days (`?from=&to=`, this month by default): the opening balance, each
- * line with its running balance, and the closing balance.
+ * two days (`?from=&to=`, this month by default), newest first: each line
+ * with the balance after it (the top one's is the closing balance), and the
+ * opening balance below the oldest.
  */
 import { data } from "react-router";
 
@@ -35,6 +36,7 @@ import { getRequestClient } from "~/lib/auth/require.server";
 import { consoleGateOf, GATED } from "~/lib/console/gate.server";
 import { dayParam, daySaid, monthRange, today } from "~/lib/ledger/dates";
 import { financeContext } from "~/lib/ledger/load.server";
+import { type AccountLedger, accountLedger } from "~/lib/ledger/reports";
 import { amount, money } from "~/lib/money";
 import { stream } from "~/lib/stream";
 
@@ -75,19 +77,11 @@ export async function loader({
       listAccountLines(supabase, book.id, code, from, to),
     ]).then(([accounts, lines]) => {
       const account = accounts.find((a) => a.code === code);
-      let running = account?.balance_kes ?? 0;
-      const debitNormal = account?.normal_side === "debit";
-      const rows = lines.map((l) => {
-        running += debitNormal
-          ? l.debit_kes - l.credit_kes
-          : l.credit_kes - l.debit_kes;
-        return { ...l, balance: Math.round(running * 100) / 100 };
-      });
-      return {
-        opening: account?.balance_kes ?? 0,
-        closing: Math.round(running * 100) / 100,
-        rows,
-      };
+      return accountLedger(
+        account?.balance_kes ?? 0,
+        account?.normal_side ?? "credit",
+        lines,
+      );
     }),
   );
   const lineCount = await countAccountLines(supabase, book.id, code, from, to);
@@ -106,11 +100,7 @@ export async function loader({
   );
 }
 
-type Ledger = {
-  opening: number;
-  closing: number;
-  rows: (AccountLine & { balance: number })[];
-};
+type Ledger = AccountLedger<AccountLine>;
 
 /** A waiting line: a typical day, kind, memo and figures. */
 const standInLine = (i: number): Ledger["rows"][number] => ({
@@ -218,7 +208,7 @@ export default function FinanceAccounts({ loaderData }: Route.ComponentProps) {
   );
 }
 
-/** The opening balance, then each line with its running balance. */
+/** Each line, newest first, with the balance after it; the opening balance last. */
 function AccountLines({ ledger }: { ledger: Ledger }) {
   return (
     <Table>
@@ -232,14 +222,6 @@ function AccountLines({ ledger }: { ledger: Ledger }) {
         </TableRow>
       </TableHeader>
       <TableBody>
-        <TableRow>
-          <TableCell colSpan={4} className="text-ink-3">
-            Opening balance
-          </TableCell>
-          <TableCell className="text-right tabular-nums">
-            <Money>{money(ledger.opening)}</Money>
-          </TableCell>
-        </TableRow>
         {ledger.rows.map((r, i) => (
           <TableRow key={`${r.entry_id}${i}`}>
             <TableCell className="text-[13px] whitespace-nowrap">
@@ -259,6 +241,14 @@ function AccountLines({ ledger }: { ledger: Ledger }) {
             </TableCell>
           </TableRow>
         ))}
+        <TableRow>
+          <TableCell colSpan={4} className="text-ink-3">
+            Opening balance
+          </TableCell>
+          <TableCell className="text-right tabular-nums">
+            <Money>{money(ledger.opening)}</Money>
+          </TableCell>
+        </TableRow>
       </TableBody>
     </Table>
   );

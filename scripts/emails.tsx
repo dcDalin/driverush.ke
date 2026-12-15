@@ -18,6 +18,7 @@ import {
 import {
   adminEmail,
   adminRemovedEmail,
+  bankChangeEmail,
   bankDecisionEmail,
   dealNoticeEmail,
   inviteWithdrawnEmail,
@@ -98,6 +99,25 @@ if (mode === "build") {
       approved: false,
       bank: "KCB ••1188",
       note: "The account name does not match the school.",
+      origin,
+    }),
+    // Every owner, each time the bank changes (owner, 2026-12-15).
+    "bank-change-requested": bankChangeEmail({
+      school,
+      schoolId: "sample",
+      bank: "Equity Bank Kenya Ltd ••3868",
+      accountName: "Heltz Driving Academy Ltd",
+      state: "requested",
+      at: new Date().toISOString(),
+      origin,
+    }),
+    "bank-change-set": bankChangeEmail({
+      school,
+      schoolId: "sample",
+      bank: "Equity Bank Kenya Ltd ••3868",
+      accountName: "Heltz Driving Academy Ltd",
+      state: "set",
+      at: new Date().toISOString(),
       origin,
     }),
     // A school's deal with DriveRush (the agreement PDF rides along).

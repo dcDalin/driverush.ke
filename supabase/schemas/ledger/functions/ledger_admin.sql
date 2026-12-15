@@ -263,6 +263,162 @@ as $$
    order by 1, a.code;
 $$;
 
+-- A payout an older Paystack business made, recorded by hand (owner,
+-- 2026-12-15: DriveRush moved from 1556840 to 2142058, and the payments
+-- function's key cannot ask the old business about its payouts). The su
+-- copies it from that business's dashboard: its number, day, amount and the
+-- payments it paid out. It is recorded and posted exactly as an imported
+-- payout is (private.ledger_record_settlement: cash from Paystack to the
+-- bank, checked against its sales), so the school's statement shows "Paid
+-- to your bank" and not a debt Paystack no longer has. Only for a business
+-- older than the current one, only for payments made before the switch,
+-- and each payout once. Returns the payout's id.
+--
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (private.is_su)
+-- Callers: DriveRush console (session)
+create or replace function private.admin_record_payout(
+  p_school_id uuid,
+  p_business text,
+  p_paystack_id text,
+  p_settled_on date,
+  p_amount_kes numeric,
+  p_payment_refs text[]
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_since timestamptz := private.paystack_since();
+  v_refs text[];
+  v_code text;
+  v_id uuid;
+begin
+  if not private.is_su() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.paystack_businesses as b
+                  where b.id = btrim(coalesce(p_business, '')) and b.since < v_since) then
+    raise exception 'not_an_older_business' using errcode = 'P0001';
+  end if;
+  if btrim(coalesce(p_paystack_id, '')) !~ '^[0-9]{3,20}$' then
+    raise exception 'invalid_payout' using errcode = '22023';
+  end if;
+  if p_settled_on is null or p_settled_on > private.nairobi_date(now()) then
+    raise exception 'future_date' using errcode = 'P0001';
+  end if;
+  if p_amount_kes is null or p_amount_kes <= 0 or p_amount_kes <> round(p_amount_kes, 2) then
+    raise exception 'invalid_amount' using errcode = '22023';
+  end if;
+  if p_school_id is not null and not exists (select 1 from public.schools where id = p_school_id) then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  select array_agg(distinct btrim(r)) into v_refs
+    from unnest(coalesce(p_payment_refs, '{}')) as r
+   where nullif(btrim(r), '') is not null;
+  if coalesce(array_length(v_refs, 1), 0) = 0 then
+    raise exception 'payments_required' using errcode = 'P0001';
+  end if;
+  -- Every payment it paid out is one of ours, made on the older business,
+  -- and (for a school's payout) the school's.
+  if exists (
+    select 1 from unnest(v_refs) as r
+     where not exists (
+       select 1 from public.payments as p
+        where p.provider = 'paystack' and p.provider_ref = r
+          and p.created_at < v_since
+          and (p_school_id is null or p.school_id = p_school_id))) then
+    raise exception 'unknown_payment' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from public.paystack_settlements as s
+              where s.paystack_id = btrim(p_paystack_id)
+                and s.school_id is not distinct from p_school_id) then
+    raise exception 'already_recorded' using errcode = 'P0001';
+  end if;
+  if p_school_id is not null then
+    -- The school's subaccount on the older business (the payout came to it).
+    select sa.code into v_code from public.school_subaccounts as sa
+     where sa.school_id = p_school_id and sa.made_at < v_since
+     order by sa.made_at desc limit 1;
+    v_code := coalesce(v_code, 'ACCT_older_business');
+  end if;
+  v_id := private.ledger_record_settlement(
+    btrim(p_paystack_id), v_code, p_amount_kes, 0, p_settled_on, 'success', v_refs,
+    jsonb_build_object('source', 'by_hand', 'business', btrim(p_business), 'by', auth.uid()));
+  if (select s.school_id from public.paystack_settlements as s where s.id = v_id)
+       is distinct from p_school_id then
+    raise exception 'unknown_payment' using errcode = 'P0001';
+  end if;
+  perform private.platform_audit('older_payout_recorded', jsonb_build_object(
+    'settlement_id', v_id, 'school_id', p_school_id, 'business', btrim(p_business),
+    'paystack_id', btrim(p_paystack_id), 'amount_kes', p_amount_kes, 'settled_on', p_settled_on));
+  return v_id;
+end;
+$$;
+
+-- What an older Paystack business still has to have recorded (owner,
+-- 2026-12-15): every share of a payment it took that no payout in the
+-- books has paid yet, the school's and DriveRush's apart, with what the
+-- book says Paystack owes for it. The jobs cannot import those payouts
+-- (the key is the current business's), so this is the su's list to copy
+-- from the older business's dashboard into "Record an older payout" until
+-- it is empty.
+--
+-- Access:  authenticated (DriveRush staff)
+-- Guard:   staff (private.is_staff)
+-- Callers: DriveRush console (session)
+create or replace function private.admin_older_payouts_due()
+returns table (
+  payee text,
+  school_id uuid,
+  school text,
+  reference text,
+  paid_at timestamptz,
+  due_kes numeric
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.is_staff() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  return query
+  with older as (
+    select p.id, p.school_id, p.provider_ref, coalesce(p.settled_at, p.created_at) as paid_at
+      from public.payments as p
+     where p.provider = 'paystack' and p.status = 'succeeded'
+       and p.provider_ref is not null
+       and p.created_at < private.paystack_since()
+  ),
+  shares as (
+    -- What each book's sale put in "due from Paystack" for the payment.
+    select o.*, b.school_id as book_school, sum(l.debit_kes) as kes
+      from older as o
+      join public.journal_lines as l on l.payment_id = o.id
+      join public.journal_entries as j on j.id = l.entry_id and j.kind = 'sale'
+      join public.ledger_books as b on b.id = j.book_id
+      join public.ledger_accounts as a on a.id = l.account_id and a.code = '1020'
+     group by o.id, o.school_id, o.provider_ref, o.paid_at, b.school_id
+  )
+  select case when s.book_school is null then 'driverush' else 'school' end,
+         s.book_school, sc.name, s.provider_ref, s.paid_at, s.kes
+    from shares as s
+    left join public.schools as sc on sc.id = s.book_school
+   where s.kes > 0
+     and not exists (
+       select 1 from public.paystack_settlements as st
+        where st.status = 'success'
+          and st.school_id is not distinct from s.book_school
+          and s.provider_ref = any (st.payment_refs))
+   order by s.paid_at desc, s.provider_ref, 1;
+end;
+$$;
+
 -- Public wrappers for the su writes.
 
 -- Access:  authenticated (DriveRush su)
@@ -280,6 +436,45 @@ security invoker
 set search_path = ''
 as $$
   select private.admin_post_adjustment(p_book_id, p_entry_date, p_memo, p_lines);
+$$;
+
+-- Access:  authenticated (DriveRush staff)
+-- Guard:   staff (the private body checks private.is_staff)
+-- Callers: DriveRush console (session)
+create or replace function public.admin_older_payouts_due()
+returns table (
+  payee text,
+  school_id uuid,
+  school text,
+  reference text,
+  paid_at timestamptz,
+  due_kes numeric
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.admin_older_payouts_due();
+$$;
+
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (the private body checks private.is_su)
+-- Callers: DriveRush console (session)
+create or replace function public.admin_record_payout(
+  p_school_id uuid,
+  p_business text,
+  p_paystack_id text,
+  p_settled_on date,
+  p_amount_kes numeric,
+  p_payment_refs text[]
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.admin_record_payout(p_school_id, p_business, p_paystack_id, p_settled_on, p_amount_kes, p_payment_refs);
 $$;
 
 -- Access:  authenticated (DriveRush su)
@@ -319,6 +514,10 @@ as $$
 $$;
 
 revoke all on function private.admin_post_adjustment(uuid, date, text, jsonb) from public;
+revoke all on function private.admin_record_payout(uuid, text, text, date, numeric, text[]) from public;
+revoke all on function private.admin_older_payouts_due() from public;
+revoke all on function public.admin_older_payouts_due() from public;
+revoke all on function public.admin_record_payout(uuid, text, text, date, numeric, text[]) from public;
 revoke all on function private.admin_reverse_entry(uuid, text) from public;
 revoke all on function private.admin_close_period(date, text) from public;
 revoke all on function private.admin_reopen_period(date, text) from public;
@@ -368,3 +567,12 @@ comment on function private.admin_refund_reference(uuid) is
   'Paystack''s reference for refunding a settled payment of DriveRush''s own pass: su only (read live), never a school''s pass.';
 comment on function public.admin_refund_reference(uuid) is
   'Paystack''s reference for refunding a settled payment of DriveRush''s own pass: su only (read live), never a school''s pass.';
+
+comment on function private.admin_record_payout(uuid, text, text, date, numeric, text[]) is
+  'su records a payout an older Paystack business made (the jobs cannot import it), posted as an imported payout is.';
+comment on function public.admin_record_payout(uuid, text, text, date, numeric, text[]) is
+  'su records a payout an older Paystack business made (wrapper of private.admin_record_payout).';
+comment on function private.admin_older_payouts_due() is
+  'Every share of an older Paystack business''s payment that no recorded payout has paid yet (staff).';
+comment on function public.admin_older_payouts_due() is
+  'What an older Paystack business still has to have recorded (wrapper of private.admin_older_payouts_due).';

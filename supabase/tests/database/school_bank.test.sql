@@ -1,9 +1,9 @@
 -- ===================================================
 -- pgTAP: a school's bank, its price and its owner changing (owner, 2026-11-26)
 -- ===================================================
--- The owner asks for a bank (the server records it), it waits for staff, the
--- live bank keeps being paid until staff approve; turning it down leaves a
--- note. Prices have no ceiling and a floor from the plan. Staff see every
+-- The owner asks for a bank (the server records it, and emails every owner),
+-- it waits for staff, the live bank keeps being paid until staff approve;
+-- turning it down leaves a note. Prices have no ceiling and a floor from the plan. Staff see every
 -- payment and the month's totals. A new owner can keep the old one on as an
 -- admin of every branch.
 --
@@ -11,7 +11,7 @@
 -- ===================================================
 begin;
 
-select plan(41);
+select plan(42);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -51,6 +51,10 @@ select is(
     pg_temp.w('school_a'), pg_temp.w('owner_a'))),
   'ACCT_first', 'sending another at once replaces the waiting one (owner, 2026-12-11; it is switched off on Paystack)');
 select is((pg_temp.settings()).pending_subaccount_code, 'ACCT_second', 'the new one waits in its place');
+select is((select array_agg(params ->> 'bank' order by created_at, id) from public.outbound_emails
+            where kind = 'bank_change' and params ->> 'state' = 'requested'
+              and to_email = (select email from auth.users where id = pg_temp.w('owner_a')::uuid)),
+  array['Equity ••1111', 'KCB ••2222'], 'the owner is emailed each bank sent (owner, 2026-12-15)');
 
 -- ── Staff approve ──────────────────────────────────────────────────────
 select is(tests.run_as(pg_temp.w('staff'), format('select coalesce(public.admin_review_bank(%L, true, null), ''none'')', pg_temp.w('school_a'))),

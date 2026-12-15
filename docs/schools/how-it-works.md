@@ -301,7 +301,8 @@ The order is bank first, then price:
    request also creates the school's `school_payment_settings` row: a code
    made from the slug (`private.new_pass_code`: its first ten letters and digits, so UPENDODRIV) and a starting
    price. The audit row (`bank_sent`) tells every staff member through the
-   `bank_to_check` notification, on the bell and by email.
+   `bank_to_check` notification, on the bell and by email, and the same
+   transaction emails every owner of the school (`bank_change`).
 2. **Staff approve it** on the school's Payments tab
    (`app/routes/console/school-bank-review.tsx`, `review-bank`):
    `reviewBank` is `admin_review_bank`, which makes the waiting subaccount

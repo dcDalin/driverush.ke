@@ -4,9 +4,13 @@
 
 -- A school's statement for one month (the dashboard's Money page): the
 -- balance due from Paystack before and after, one row per journal entry of
--- the school's book (oldest first) with what the learner paid and where it
--- went, the month's totals and the sales by branch. Null before the
--- school's first sale (no book).
+-- the school's book, newest first (owner, 2026-12-15), with what the
+-- learner paid and where every shilling went, the month's totals and the
+-- sales by branch. A sale says its Paystack reference, DriveRush's
+-- percentage, Paystack's fee and the payout that paid it (or none yet); a
+-- payout says the bank it went to, how many passes it paid and whether it
+-- matches them; every row says what Paystack owes the school after it.
+-- Null before the school's first sale (no book).
 --
 -- Access:  authenticated (the school's owner; staff)
 -- Guard:   public (security invoker: row level security picks the book; the
@@ -45,7 +49,7 @@ begin
                (v_last + 1)::timestamp at time zone 'Africa/Nairobi') as e
     ),
     entries as (
-      select j.id, j.entry_date, j.posted_at, j.kind,
+      select j.id, j.entry_date, j.posted_at, j.kind, j.source_type, j.source_id,
              (array_agg(l.payment_id order by l.debit_kes desc, a.code)
                 filter (where l.payment_id is not null))[1] as payment_id,
              (array_agg(l.branch_id order by l.debit_kes desc, a.code)
@@ -63,18 +67,7 @@ begin
         join public.ledger_accounts as a on a.id = l.account_id
        where j.book_id = v_book
          and j.entry_date between v_first and v_last
-       group by j.id, j.entry_date, j.posted_at, j.kind
-    ),
-    rows as (
-      select r.*,
-             coalesce(x.learner_email, '') as learner,
-             case when r.kind = 'sale' and r.payment_id is not null
-                  then coalesce(x.self_enrol_fee_kes, 0) else 0 end as self_fee
-        from entries as r
-        left join earned as x on x.payment_id = r.payment_id
-    ),
-    sales as (
-      select * from rows where kind = 'sale'
+       group by j.id, j.entry_date, j.posted_at, j.kind, j.source_type, j.source_id
     ),
     due as (
       select
@@ -82,6 +75,43 @@ begin
                    where t.code = '1020'), 0) as opening,
         coalesce((select t.balance_kes from public.ledger_trial_balance(v_book, v_last) as t
                    where t.code = '1020'), 0) as closing
+    ),
+    rows as (
+      select r.*,
+             coalesce(x.learner_email, '') as learner,
+             case when r.kind = 'sale' and r.payment_id is not null
+                  then coalesce(x.self_enrol_fee_kes, 0) else 0 end as self_fee,
+             p.provider_ref as reference,
+             p.deal_percent as percent,
+             -- The payout that paid this pass to the school's bank.
+             paid_by.paystack_id as paid_out_by,
+             paid_by.settled_on as paid_out_on,
+             st.paystack_id as payout_id,
+             coalesce(array_length(st.payment_refs, 1), 0) as payout_passes,
+             st.expected_kes as payout_expected,
+             coalesce(st.raw ->> 'source', '') = 'by_hand' as by_hand,
+             case when st.id is null then null
+                  when st.subaccount_code = ps.paystack_subaccount_code then ps.bank_label
+                  else null end as bank,
+             (select d.opening from due as d)
+               + sum(r.to_you) over (order by r.entry_date, r.posted_at, r.id
+                                     rows between unbounded preceding and current row) as owed_after
+        from entries as r
+        left join earned as x on x.payment_id = r.payment_id
+        left join public.payments as p on p.id = r.payment_id and r.kind = 'sale'
+        left join lateral (
+          select s.paystack_id, s.settled_on
+            from public.paystack_settlements as s
+           where p.provider_ref is not null
+             and s.school_id = p_school_id and s.status = 'success'
+             and p.provider_ref = any (s.payment_refs)
+           order by s.settled_on limit 1) as paid_by on true
+        left join public.paystack_settlements as st
+          on r.source_type = 'settlement' and st.id = r.source_id
+        left join public.school_payment_settings as ps on ps.school_id = p_school_id
+    ),
+    sales as (
+      select * from rows where kind = 'sale'
     )
     select jsonb_build_object(
       'opening', d.opening,
@@ -92,8 +122,13 @@ begin
                  'learner', r.learner, 'branchId', r.branch_id,
                  'paid', r.paid, 'driverushFee', r.driverush_fee,
                  'paystackFee', r.paystack_fee, 'toYou', r.to_you,
-                 'toBank', r.to_bank, 'selfEnrolFee', r.self_fee)
-                 order by r.entry_date, r.posted_at, r.id desc)
+                 'toBank', r.to_bank, 'selfEnrolFee', r.self_fee,
+                 'reference', r.reference, 'percent', r.percent,
+                 'paidOutBy', r.paid_out_by, 'paidOutOn', r.paid_out_on,
+                 'payoutId', r.payout_id, 'payoutPasses', r.payout_passes,
+                 'payoutExpected', r.payout_expected, 'byHand', r.by_hand,
+                 'bank', r.bank, 'owedAfter', r.owed_after)
+                 order by r.entry_date desc, r.posted_at desc, r.id desc)
           from rows as r), '[]'::jsonb),
       'totals', (
         select jsonb_build_object(

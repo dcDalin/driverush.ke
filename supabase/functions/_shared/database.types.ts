@@ -4072,6 +4072,17 @@ export type Database = {
         Args: { p_deal_id: string };
         Returns: undefined;
       };
+      admin_older_payouts_due: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          due_kes: number;
+          paid_at: string;
+          payee: string;
+          reference: string;
+          school: string;
+          school_id: string;
+        }[];
+      };
       admin_payment_totals: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4100,6 +4111,17 @@ export type Database = {
       admin_publish_livery: {
         Args: { p_livery_id: string };
         Returns: undefined;
+      };
+      admin_record_payout: {
+        Args: {
+          p_amount_kes: number;
+          p_business: string;
+          p_payment_refs: string[];
+          p_paystack_id: string;
+          p_school_id: string;
+          p_settled_on: string;
+        };
+        Returns: string;
       };
       admin_referral_stats: {
         Args: { p_days?: number };

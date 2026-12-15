@@ -68,3 +68,28 @@ export async function reopenPeriod(
     }),
   );
 }
+
+/** A payout an older Paystack business made, recorded by hand (su). */
+export async function recordOlderPayout(
+  supabase: Client,
+  input: {
+    schoolId: string | null;
+    business: string;
+    paystackId: string;
+    date: string;
+    amountKes: number;
+    references: string[];
+  },
+) {
+  return toResult(
+    await supabase.rpc("admin_record_payout", {
+      // A null school is DriveRush's own payout.
+      p_school_id: input.schoolId as string,
+      p_business: input.business,
+      p_paystack_id: input.paystackId,
+      p_settled_on: input.date,
+      p_amount_kes: input.amountKes,
+      p_payment_refs: input.references,
+    }),
+  );
+}

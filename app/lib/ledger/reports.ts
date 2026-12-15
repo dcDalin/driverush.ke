@@ -142,6 +142,39 @@ export function balanceSheet(rows: TrialBalanceRow[]): BalanceSheet {
   };
 }
 
+/** An account's ledger: its opening balance, each line with the balance after it, and its closing balance. */
+export type AccountLedger<L> = {
+  opening: number;
+  closing: number;
+  /** Newest first; each line's `balance` is the account's balance after it. */
+  rows: (L & { balance: number })[];
+};
+
+/**
+ * One account's ledger from its opening balance (on its normal side) and its
+ * lines oldest first: the running balance is added up oldest first, then the
+ * lines are turned round so the newest is at the top (owner, 2026-12-15:
+ * money lists are newest first). The top line's balance is the closing one;
+ * the opening balance sits below the oldest.
+ */
+export function accountLedger<
+  L extends { debit_kes: number; credit_kes: number },
+>(
+  opening: number,
+  normalSide: TrialBalanceRow["normal_side"],
+  linesOldestFirst: readonly L[],
+): AccountLedger<L> {
+  let running = opening;
+  const rows = linesOldestFirst.map((l) => {
+    running +=
+      normalSide === "debit"
+        ? l.debit_kes - l.credit_kes
+        : l.credit_kes - l.debit_kes;
+    return { ...l, balance: round(running) };
+  });
+  return { opening, closing: round(running), rows: rows.reverse() };
+}
+
 /** A CSV file's text: a header row, then rows; quotes where a cell needs them. */
 export function toCsv(header: string[], rows: (string | number | null)[][]) {
   const cell = (v: string | number | null) => {

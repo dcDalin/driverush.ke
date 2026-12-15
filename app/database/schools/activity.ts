@@ -71,7 +71,7 @@ export type HistoryRow = Omit<HistoryColumns, "actor_name" | "branch_name"> & {
   branch_name: string | null;
 };
 
-/** Everything done about one student, oldest first. */
+/** Everything done about one student, newest first (the latest 200). */
 export async function getStudentHistory(
   supabase: TypedSupabaseClient,
   schoolId: string,

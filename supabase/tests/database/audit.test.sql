@@ -10,7 +10,7 @@
 -- ===================================================
 begin;
 
-select plan(38);
+select plan(39);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -139,6 +139,14 @@ select is(tests.value_as(pg_temp.w('admin_a2'), format('select count(*) from pub
   '...and the activity page shows them only their own');
 select ok(tests.value_as(pg_temp.w('admin_a2'), format('select count(*) from public.school_student_history(%L, %L)', pg_temp.w('school_a'), (select id from inv)))::int >= 3,
   'any admin reads a student''s whole history (who added, emailed again, withdrew)');
+select is(tests.value_as(pg_temp.w('admin_a2'), format($$
+  select string_agg(h.action::text, ',' order by h.n)
+    from public.school_student_history(%L, %L)
+         with ordinality as h (event_id, action, actor_role, actor_name, branch_name, detail, occurred_at, n)
+   where h.action::text in ('student_invited', 'invite_resent', 'invite_withdrawn')$$,
+  pg_temp.w('school_a'), (select id from inv))),
+  'invite_withdrawn,invite_resent,student_invited',
+  '...newest first: the latest change at the top');
 select is(tests.value_as(pg_temp.w('owner_b'), format('select count(*) from public.school_audit_events where school_id = %L', pg_temp.w('school_a'))), '0',
   'another school''s owner reads none of it');
 

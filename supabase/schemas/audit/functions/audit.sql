@@ -79,8 +79,8 @@ begin
 end;
 $$;
 
--- A student's history on their page: everything done about them, oldest
--- first, with who did it. Any of the school's people (an admin reads every
+-- A student's history on their page: everything done about them, newest
+-- first (the latest 200), with who did it. Any of the school's people (an admin reads every
 -- student's history, not only their own actions) and staff.
 --
 -- Access:  authenticated (school owner, branch admin or DriveRush staff)
@@ -121,7 +121,7 @@ begin
       left join public.profiles as p on p.id = e.actor_id
       left join public.school_branches as b on b.id = e.branch_id
      where e.school_id = p_school_id and e.student_link_id = p_link_id
-     order by e.occurred_at, e.id
+     order by e.occurred_at desc, e.id desc
      limit 200;
 end;
 $$;

@@ -237,7 +237,9 @@ $$;
 -- its short name, the usual first price) if it has none. A bank already
 -- waiting is replaced (owner, 2026-12-11: the owner changes their mind
 -- without asking anyone); at most five a day, since each one is a new
--- Paystack subaccount (`bank_limit`). Returns the subaccount it replaces
+-- Paystack subaccount (`bank_limit`). Every owner is emailed at once
+-- (`bank_change`, owner 2026-12-15), so a bank sent from a stolen account is
+-- seen before DriveRush approves it. Returns the subaccount it replaces
 -- (null if none); the payments function switches it off, as it does every
 -- subaccount that is no longer the school's live or waiting one.
 --
@@ -298,6 +300,8 @@ begin
         review_note = null,
         updated_by = excluded.updated_by;
   perform private.audit(p_school_id, 'bank_sent', p_actor => p_actor);
+  perform private.email_bank_change(p_school_id, 'requested', btrim(p_bank_label),
+                                    p_account_name);
   return v_replaced;
 end;
 $$;
@@ -406,8 +410,10 @@ $$;
 
 -- DriveRush staff set a school's passes directly: its code, and (when given)
 -- a bank already checked with the school, live at once. With no subaccount
--- the bank stays as it is (a code or on/off change). Returns the subaccount
--- the new one replaces, for the server to switch off on Paystack.
+-- the bank stays as it is (a code or on/off change). A new bank is emailed
+-- to every owner (`bank_change`, owner 2026-12-15): money never moves to a
+-- bank they were not told of. Returns the subaccount the new one replaces,
+-- for the server to switch off on Paystack.
 --
 -- Access:  authenticated (DriveRush su or admin; a new bank: su only)
 -- Guard:   admin (private.is_staff; private.is_su for a subaccount)
@@ -464,6 +470,9 @@ begin
         reviewed_at = coalesce(excluded.reviewed_at, ps.reviewed_at),
         is_active = excluded.is_active,
         updated_by = excluded.updated_by;
+  if v_new is not null and v_old is distinct from v_new then
+    perform private.email_bank_change(p_school_id, 'set', p_bank_label, p_account_name);
+  end if;
   return case when v_new is not null and v_old is distinct from v_new then v_old end;
 end;
 $$;

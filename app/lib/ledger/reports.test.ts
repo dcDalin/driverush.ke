@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  accountLedger,
   balanceSheet,
   incomeStatements,
   toCsv,
@@ -93,6 +94,45 @@ describe("ledger reports", () => {
       totalRevenue: 300,
       totalExpenses: 15,
       profit: 285,
+    });
+  });
+
+  it("shows an account's ledger newest first, each balance the one after its line", () => {
+    // Paystack (1020, debit-normal) opens at 1,000: a sale of 985 on the
+    // 1st, a payout of 500 on the 2nd, a sale of 300 on the 3rd.
+    const lines = [
+      { day: "2026-12-01", debit_kes: 985, credit_kes: 0 },
+      { day: "2026-12-02", debit_kes: 0, credit_kes: 500 },
+      { day: "2026-12-03", debit_kes: 300.1, credit_kes: 0 },
+    ];
+    const ledger = accountLedger(1000, "debit", lines);
+    expect(ledger.rows.map((r) => [r.day, r.balance])).toEqual([
+      ["2026-12-03", 1785.1],
+      ["2026-12-02", 1485],
+      ["2026-12-01", 1985],
+    ]);
+    expect(ledger.opening).toBe(1000);
+    expect(ledger.closing).toBe(1785.1);
+    // The top line's balance is the closing one; below the oldest, the opening.
+    expect(ledger.rows[0]?.balance).toBe(ledger.closing);
+    // The lines read oldest first are left as they were.
+    expect(lines[0]?.day).toBe("2026-12-01");
+  });
+
+  it("runs a credit-normal account's balance on its credits", () => {
+    const ledger = accountLedger(200, "credit", [
+      { debit_kes: 0, credit_kes: 1300 },
+      { debit_kes: 333.33, credit_kes: 0 },
+    ]);
+    expect(ledger.rows.map((r) => r.balance)).toEqual([1166.67, 1500]);
+    expect(ledger.closing).toBe(1166.67);
+  });
+
+  it("keeps the opening balance as the closing one with no lines", () => {
+    expect(accountLedger(42.5, "debit", [])).toEqual({
+      opening: 42.5,
+      closing: 42.5,
+      rows: [],
     });
   });
 

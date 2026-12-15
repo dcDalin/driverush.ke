@@ -209,6 +209,10 @@ const ROUTES: Record<string, Entry> = {
     template: "/console/finance/journal/:entryId/reverse",
     path: "/console/finance/journal/:entryId/reverse",
   },
+  "routes/console/finance-payout-record": {
+    group: "Console",
+    path: "/console/finance/payouts/record",
+  },
   "routes/console/finance-accounts": {
     group: "Console",
     path: "/console/finance/accounts",

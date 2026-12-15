@@ -1,11 +1,11 @@
 ---
 title: "Your money statement"
-description: "The Money page: every pass sold, the fees taken, each payout to your bank and what Paystack still owes you, month by month."
+description: "The Money page: every pass sold, who took each fee, each payout to your bank and what Paystack still owes you, shilling by shilling."
 section: money
 order: 5
 role: owner
-updated: "2026-12-09"
-keywords: [statement, money, accounts, books, payouts, paystack owes you, fees, csv, tax, accountant]
+updated: "2026-12-15"
+keywords: [statement, money, accounts, books, payouts, paystack owes you, fees, csv, tax, accountant, reference, colours, paid to your bank]
 ---
 
 import { Note, Tip, Where } from "~/components/help/help-mdx";
@@ -19,23 +19,33 @@ Pick a month (any of the last 12). At the top:
 - **Paid to your bank**: each payout Paystack made to your account this month. DriveRush checks Paystack for new payouts every two hours.
 - **Paystack owes you**: what Paystack holds for you that it has not paid yet, at the month's end.
 
+Under them, one sum for the month: what Paystack owed you when it began, plus yours, less what it paid to your bank, equals what it owes you now.
+
 ## The statement
 
-Every line, newest first: **Day**, **What**, **Your price**, **Fees** and **Yours**.
+Every line, newest first. Its colour and mark say where the money went:
 
-| Line | Means |
+| Mark | Means |
 | --- | --- |
-| **Sale** | A student paid your pass |
-| **Payout** | *Paystack paid KES ... to your bank* |
-| **Refund**, **Chargeback** | Money that went back to a payer |
-| **Adjustment**, **Reversal** | A correction by DriveRush |
+| Green, arrow in | **Yours**: your share of a pass |
+| Amber, fee mark | **DriveRush's fee**: the percentage in your agreement |
+| Pink, fee mark | **Paystack's fee**: taken off your share by Paystack |
+| Blue, bank | **Paid to your bank**: a payout from Paystack |
+| Red, arrow out | **Refunded**: money that went back to a payer |
+| Grey | A correction by DriveRush |
+
+A **pass sold** line shows the learner, the branch, the day and the payment's Paystack reference, then the sum: what the learner paid, less DriveRush's fee (with its percentage), less Paystack's fee, equals yours. Under it: **Paid to your bank on ...** with the Paystack payout that paid it, or **Waiting for Paystack's payout** (usually two working days after the payment). A learner who joined by themselves also paid DriveRush a self-enrolment fee on top: it is shown, and it never comes from your share.
+
+A **Paystack paid your bank** line shows the bank, the payout's number, how many passes it paid and whether it matches them to the cent.
+
+Every line ends with what **Paystack owes you** after it, so you can follow the balance line by line.
 
 With more than one branch, **By branch** shows what each sold.
 
-**CSV** downloads the month for your accountant: date, what, learner, branch, what the learner paid, DriveRush's fee, Paystack's fee, yours, paid to your bank and any self-enrolment fee.
+**CSV** downloads the month for your accountant: date, what, learner, branch, the Paystack reference, what the learner paid, DriveRush's percentage and fee, Paystack's fee, yours, paid to your bank, the payout and its day, what Paystack owed you after each line, and any self-enrolment fee.
 
 <Tip>
-  Match the **Payout** lines with your bank statement. Each is one deposit from Paystack.
+  Match the blue **Paystack paid your bank** lines with your bank statement: each is one deposit from Paystack, and its payout number is on Paystack's deposit.
 </Tip>
 
 <Note>

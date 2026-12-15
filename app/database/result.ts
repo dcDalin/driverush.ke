@@ -98,6 +98,14 @@ const REASONS: Record<string, string> = {
     "A reversal is not reversed: post a new entry instead.",
   month_not_over: "Only a month that is over can be closed.",
   not_closed: "That month is not closed.",
+  // An older Paystack business's payout, recorded by hand (owner, 2026-12-15).
+  not_an_older_business:
+    "Only a payout of an earlier Paystack business is recorded by hand; the current one's are imported.",
+  invalid_payout: "Paystack's payout number is its digits only.",
+  payments_required: "Paste the payments it paid out (their dr_ references).",
+  unknown_payment:
+    "One of those references is not a payment of the earlier business (or not this school's).",
+  already_recorded: "That payout is already in the books.",
   not_refundable: "Only a settled payment can be refunded.",
   school_pass_not_refunded:
     "A pass bought through a school is not refunded by DriveRush.",

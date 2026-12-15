@@ -33,6 +33,22 @@ const StatementRowSchema = z.object({
   toBank: kes,
   /** A learner who joined by themselves also paid DriveRush this (owner, 2026-12-05). */
   selfEnrolFee: kes,
+  /** A sale: its Paystack reference and DriveRush's percentage of it. */
+  reference: z.string().nullable().optional(),
+  percent: z.number().nullable().optional(),
+  /** A sale: the payout that paid it to the school's bank (none yet: null). */
+  paidOutBy: z.coerce.string().nullable().optional(),
+  paidOutOn: z.string().nullable().optional(),
+  /** A payout: Paystack's number, how many passes it paid, what they add up to. */
+  payoutId: z.coerce.string().nullable().optional(),
+  payoutPasses: z.number().int().optional(),
+  payoutExpected: kes.nullable().optional(),
+  /** A payout an older Paystack business made, recorded by DriveRush by hand. */
+  byHand: z.boolean().optional(),
+  /** A payout: the bank it went to, when it is the school's bank today. */
+  bank: z.string().nullable().optional(),
+  /** What Paystack owes the school after this line. */
+  owedAfter: kes.optional(),
 });
 
 export const StatementSchema = z.object({
