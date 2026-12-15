@@ -327,6 +327,22 @@ function PaystackCheckSection({ check }: { check: PaystackCheck | null }) {
                 </li>
               );
             })}
+            {check.business ? (
+              <li className="text-ink-3">
+                Paystack business {check.business}
+                {check.business_since
+                  ? ` since ${kenyaDate(new Date(check.business_since), {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      timeZone: "Africa/Nairobi",
+                    })}`
+                  : ""}
+                . Payments and payouts before it are the older business&apos;s
+                and are not checked here.
+              </li>
+            ) : null}
             {check.paystack_balance_kes !== null ? (
               <li className="text-ink-3">
                 Paystack&apos;s balance{" "}

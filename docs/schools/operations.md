@@ -140,9 +140,8 @@ Payments are mocked locally (owner, 2026-12-05). `npm run dev` starts the stand-
 its plain "Fake Paystack" page and its signed webhooks land at once. The seeds' made-up subaccount codes
 (`ACCT_demo_…`) work with it. Real test cards, test M-PESA and real
 subaccounts are for Paystack's own test mode; driverush.ke takes real
-money on the live key of the owner's approved "Gonasi" business until
-DriveRush's own is approved (owner, 2026-12-08;
-[payments.md](payments.md#setting-it-up-for-real)).
+money on the live key of DriveRush's Paystack business 2142058 (owner,
+2026-12-15; [payments.md](payments.md#moving-paystack-business)).
 
 - **The fake Paystack** (`e2e/support/fake-paystack.ts`) answers the few
   endpoints the `payments` function calls, with a checkout page that has
@@ -257,14 +256,12 @@ select private.kick_payment_jobs('reconcile');  -- or 'daily', 'payouts', 'check
 
 ### 3.3 Paystack and Resend
 
-- **Paystack:** the live key of the owner's "Gonasi" business (1556840,
-  handed over to DriveRush; a Starter Business, at most KES 600,000
-  without registration documents), its live webhook at the Edge Function
-  `payments` (`/functions/v1/payments/webhook`) and callback URL
-  `https://driverush.ke/pass/done`, until DriveRush's own business
-  (2142058) is approved; then its live key, its webhook and every school's
-  subaccount made again there. A test key in production logs a warning at
-  start. M-PESA and card
+- **Paystack:** the live key of business 2142058 (Gonasi Systems trading
+  as DriveRush, since 2026-12-15; before, "Gonasi" 1556840: see
+  [payments.md](payments.md#moving-paystack-business)), its live webhook at
+  the Edge Function `payments` (`/functions/v1/payments/webhook`) and
+  callback URL `https://driverush.ke/pass/done`. A test key in production
+  logs a warning at start. M-PESA and card
   ([payments.md](payments.md#setting-it-up-for-real)).
 - **Resend:** the `driverush.ke` domain is verified; production has its
   key. Supabase's sign-up and password codes go through Resend's SMTP too. A

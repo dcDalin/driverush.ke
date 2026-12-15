@@ -525,6 +525,35 @@ last checked and what was fixed, and "Bring Paystack in step" when one
 differs. The owner hears of a new deal by the DealNotice email with the
 agreement (`email_deal_notice`), which asks them to accept it.
 
+### Moving Paystack business (owner, 2026-12-15)
+
+DriveRush took money first on the owner's Starter Business "Gonasi"
+(1556840) and, from 15:36 Nairobi on 2026-12-15, on Gonasi Systems'
+registered business 2142058, which pays Gonasi Systems' own bank. Paystack
+moves nothing between businesses: payments, fees, payouts, refunds,
+disputes and subaccounts stay where they were made, and the payments
+function holds only the new key. So the switch is data
+(`paystack_businesses`, written by the migration that records it;
+`private.paystack_since` is the latest business's start), and whatever
+DriveRush recorded before it is the older business's:
+
+- the check against Paystack leaves out payments made, sales settled and
+  payouts imported before it;
+- the payout import and the subaccount sync stop asking about subaccounts
+  made before it (`private.subaccount_is_current`);
+- a school whose bank is a subaccount of the older business takes no
+  payments until its bank is set again (`private.school_takes_payments`):
+  su's Set bank on its console Payments tab, or the owner sends it again
+  and staff approve it.
+
+The money is one set of books (DriveRush's ledger) across both businesses.
+What was on its way at the older business is reconciled by hand, on its
+own Paystack dashboard: its last payouts to DriveRush and to each school
+(post them as adjusting entries if they leave "At Paystack" above zero),
+any refund or dispute of a payment made there (refunded there, recorded
+here), and its CSV exports of transactions and settlements, kept with the
+books.
+
 ### What Paystack can and cannot check in Kenya
 
 - **Banks:** `GET /bank?country=kenya&currency=KES`, Kenyan banks with
@@ -607,21 +636,14 @@ asked each run, Enter keeps Supabase's).
 1. **Paystack (Kenya).**
    - `PAYSTACK_SECRET_KEY`, the `payments` function's alone; it also signs
      the webhooks. Production takes
-     real money (owner, 2026-12-08) on the live key (`sk_live_…`, never
-     anywhere else) of the owner's other, already approved Paystack
-     business "Gonasi" (1556840), handed over to DriveRush: a trading-name
-     change to "DriveRush" is in Paystack's review, and the checkout logo
-     is the DriveRush icon. It is a Starter Business: at most KES 600,000
-     without registration documents. A `sk_test_` key still works (setup
-     says so: no real money moves).
+     real money on the live key (`sk_live_…`, never anywhere else) of
+     Paystack business 2142058, Gonasi Systems trading as DriveRush
+     (owner, 2026-12-15; see Moving Paystack business). A `sk_test_` key
+     still works (setup says so: no real money moves).
    - Webhook URL: `https://uknkeasnhufgbpmxpcss.supabase.co/functions/v1/payments/webhook`
      (the Edge Function `payments`, owner 2026-12-09); callback
      URL: `https://driverush.ke/pass/done` (both live mode).
-   - DriveRush's own business (2142058) awaits approval. Once approved:
-     run `npm run setup:production` and give its `sk_live_` key when asked,
-     set its webhook and callback URL, and make
-     every school's subaccount again there (a subaccount belongs to one
-     business).
+   - Moving to another business: see Moving Paystack business.
    - Channels: M-PESA and card.
 2. **Resend.**
    - Verify the sending domain (driverush.ke).

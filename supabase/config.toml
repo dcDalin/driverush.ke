@@ -79,6 +79,7 @@ schema_paths = [
   './schemas/billing/tables/school_deals.sql',
   './schemas/billing/tables/school_subaccounts.sql',
   './schemas/billing/tables/paystack_banks.sql',
+  './schemas/billing/tables/paystack_businesses.sql',
 
   # students: a school's invite to a learner, by email; enrolled once paid
   './schemas/students/enums/student_enums.sql',
@@ -139,6 +140,7 @@ schema_paths = [
   './schemas/audit/functions/audit.sql',
   './schemas/audit/functions/platform_audit.sql',
   './schemas/students/functions/link_lifecycle.sql',
+  './schemas/billing/functions/paystack_businesses.sql',
   './schemas/billing/functions/learner_tracks.sql',
   './schemas/students/functions/current_students.sql',
   './schemas/profiles/functions/match_pending_invites.sql',

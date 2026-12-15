@@ -124,20 +124,18 @@ The functions' local values live in `supabase/functions/.env`, never in
 `config.toml`'s `[edge_runtime.secrets]`: the integration would push them
 live too.
 
-**Payments.** Production takes real money (owner, 2026-12-08) on the live
-key (`sk_live_`) of the owner's other Paystack business, "Gonasi"
-(business 1556840), already approved and handed over to DriveRush. Its
-live webhook is `https://uknkeasnhufgbpmxpcss.supabase.co/functions/v1/payments/webhook` (the Edge Function `payments`, owner
+**Payments.** Production takes real money on the live key (`sk_live_`) of
+Paystack business 2142058, Gonasi Systems trading as DriveRush (owner,
+2026-12-15; before, the Starter Business "Gonasi", 1556840: see
+[payments](schools/payments.md#moving-paystack-business)). Its live webhook is `https://uknkeasnhufgbpmxpcss.supabase.co/functions/v1/payments/webhook` (the Edge Function `payments`, owner
 2026-12-09: every Paystack call is Supabase's, and its key is a Supabase
 project secret only, never in Netlify), its live
 callback URL `https://driverush.ke/pass/done`, its checkout logo the
-DriveRush icon, and a trading-name change to "DriveRush" is in Paystack's
-review. It is a Starter Business: it collects at most KES 600,000 without
-registration documents. DriveRush's own business (2142058) still awaits
-approval. Once approved: run `npm run setup:production` and give that
-business's `sk_live_` key when asked (Enter keeps the one Supabase has), set its
-webhook, and make every school's subaccount again there (a subaccount
-belongs to one business). The app still takes a `sk_test_` key in
+DriveRush icon. Moving to another business is `npm run setup:production`
+with its `sk_live_` key (Enter keeps the one Supabase has), its webhook and
+callback URL, a migration recording the switch in `paystack_businesses`,
+and every school's bank set again there (a subaccount belongs to one
+business). The app still takes a `sk_test_` key in
 production (the server logs it at start: no real money moves) and refuses
 `sk_live_` anywhere else. Paystack signs webhooks with the secret key
 itself (`x-paystack-signature`). Local development never calls Paystack:

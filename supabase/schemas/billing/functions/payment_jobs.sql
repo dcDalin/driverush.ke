@@ -111,7 +111,10 @@ as $$
   select coalesce(array_agg(distinct s.paystack_subaccount_code order by s.paystack_subaccount_code), '{}')
     from public.school_payment_settings as s
    where s.paystack_subaccount_code is not null
-     and s.paystack_subaccount_code not like 'ACCT\_demo\_%';
+     and s.paystack_subaccount_code not like 'ACCT\_demo\_%'
+     -- The current Paystack business's only: its key cannot ask about
+     -- another's (owner, 2026-12-15).
+     and private.subaccount_is_current(s.paystack_subaccount_code);
 $$;
 
 -- Of these Paystack payout ids, the ones already recorded as paid out: the

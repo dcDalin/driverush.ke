@@ -142,3 +142,15 @@ alter table public.paystack_banks enable row level security;
 create policy "paystack_banks: signed in read"
   on public.paystack_banks for select to authenticated
   using (true);
+
+-- ===================================================
+-- ACCESS: public.paystack_businesses
+-- ===================================================
+-- Reads:  No client: the check and the jobs (private.paystack_since).
+-- Writes: migrations only (the switch is data).
+-- Grants: anon: none; authenticated: none
+alter table public.paystack_businesses enable row level security;
+
+create policy "paystack_businesses: clients no access"
+  on public.paystack_businesses for all to anon, authenticated
+  using (false) with check (false);

@@ -27,6 +27,11 @@
 --   job_problem           the payout import met something it could not do
 --   paystack_unreachable  Paystack's payments could not be read at all
 --   and_more              more than 200: the rest are not listed
+--
+-- Only the current Paystack business's are compared (owner, 2026-12-15:
+-- private.paystack_since): payments and sales made, and payouts imported,
+-- before the switch belong to the older business and are reconciled by
+-- hand.
 -- ===================================================
 
 -- Kenya's working days (Monday to Friday) after one day, up to and
@@ -76,6 +81,9 @@ as $$
 declare
   v_today date := private.nairobi_date(p_now);
   v_since timestamptz := p_now - interval '30 days';
+  -- Before the switch to the current Paystack business, everything was an
+  -- older business's: reconciled by hand, never asked of this key.
+  v_business timestamptz := private.paystack_since();
   v_issues jsonb := '[]'::jsonb;
   v_count integer;
   v_books numeric(14, 2);
@@ -111,6 +119,7 @@ begin
                (t ->> 'created_at')::timestamptz as created_at
           from jsonb_array_elements(p_transactions) as t
          where nullif(btrim(t ->> 'reference'), '') is not null
+           and (t ->> 'created_at')::timestamptz >= v_business
          order by t ->> 'reference', (lower(coalesce(t ->> 'status', '')) = 'success') desc
       ),
       ours as (
@@ -119,6 +128,7 @@ begin
           from public.payments as p
           left join public.schools as sc on sc.id = p.school_id
          where p.provider = 'paystack' and p.provider_ref is not null
+           and p.created_at >= v_business
       ),
       found as (
         -- Paystack took the money; DriveRush has it as paid nowhere.
@@ -181,7 +191,8 @@ begin
         from public.payments as p
         left join public.schools as sc on sc.id = p.school_id
        where p.provider = 'paystack' and p.status = 'succeeded'
-         and p.settled_at >= v_since and p.settled_at < p_now
+         and p.settled_at >= greatest(v_since, v_business) and p.settled_at < p_now
+         and p.created_at >= v_business
          and private.working_days_after(private.nairobi_date(p.settled_at), v_today) > 3
     ),
     unpaid as (
@@ -216,6 +227,7 @@ begin
       from public.paystack_settlements as st
       left join public.schools as sc on sc.id = st.school_id
      where st.status = 'success' and st.settled_on between v_today - 30 and v_today
+       and st.imported_at >= v_business
        and (cardinality(st.payment_refs) = 0
             or (st.expected_kes is not null and abs(st.expected_kes - st.amount_kes) >= 0.01))), '[]'::jsonb);
 
@@ -298,7 +310,9 @@ begin
              'paystack_payments', c.paystack_payments,
              'paystack_balance_kes', c.paystack_balance_kes,
              'books_at_paystack_kes', c.books_at_paystack_kes,
-             'ok', c.ok, 'issues', c.issues)
+             'ok', c.ok, 'issues', c.issues,
+             'business', (select b.id from public.paystack_businesses as b order by b.since desc limit 1),
+             'business_since', nullif(private.paystack_since(), '-infinity'::timestamptz))
       from public.paystack_checks as c
      order by c.checked_at desc
      limit 1);

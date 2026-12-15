@@ -76,12 +76,11 @@ are on the su's Unit economics page (`/console/economics`, owner
 
 **Risks.** The KES 10 learners may not renew at KES 1,200 (the su can step
 the price down); Paystack must accept a KES 10 charge (prove it on
-driverush.ke by M-Pesa and card); production takes real money on the
-owner's approved Paystack business "Gonasi" (1556840), handed over to
-DriveRush, while DriveRush's own business (2142058) awaits approval. Gonasi
-is a Starter Business: at most KES 600,000 without registration documents,
-and every school's subaccount is made again on DriveRush's business when it
-moves (owner, 2026-12-08).
+driverush.ke by M-Pesa and card); production took real money first on the
+owner's Paystack Starter Business "Gonasi" (1556840, at most KES 600,000
+without registration documents; owner, 2026-12-08), and since 2026-12-15 on
+Gonasi Systems' registered business 2142058, trading as DriveRush and paying
+Gonasi Systems' own bank. Every school's subaccount is made again there.
 
 ## 2. The people
 

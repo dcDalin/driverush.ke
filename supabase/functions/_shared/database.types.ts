@@ -2494,6 +2494,25 @@ export type Database = {
         };
         Relationships: [];
       };
+      paystack_businesses: {
+        Row: {
+          id: string;
+          label: string;
+          since: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id: string;
+          label: string;
+          since: string;
+        };
+        Update: {
+          id?: string;
+          label?: string;
+          since?: string;
+        };
+        Relationships: [];
+      };
       paystack_checks: {
         Row: {
           books_at_paystack_kes: number | null;

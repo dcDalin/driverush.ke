@@ -117,6 +117,9 @@ as $$
      where ps.school_id = p_school_id
        and ps.is_active
        and ps.paystack_subaccount_code is not null
+       -- A bank on an older Paystack business is set again first
+       -- (owner, 2026-12-15: paystack_businesses).
+       and private.subaccount_is_current(ps.paystack_subaccount_code)
   );
 $$;
 

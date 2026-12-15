@@ -39,6 +39,9 @@ export const PaystackCheckSchema = z.object({
   books_at_paystack_kes: kes.nullable(),
   ok: z.boolean(),
   issues: z.array(PaystackIssueSchema),
+  /** The Paystack business the key is for, and from when (none: always one). */
+  business: z.string().nullable().optional(),
+  business_since: z.string().nullable().optional(),
 });
 export type PaystackCheck = z.infer<typeof PaystackCheckSchema>;
 

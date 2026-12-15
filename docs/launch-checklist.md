@@ -26,9 +26,8 @@ site (owner, 2026-12-08; Netlify since 2026-12-13). Tick a box by editing this f
       Supabase access token (supabase.com, Account, Access Tokens) and a
       Netlify personal access token (User settings, Applications), then
       once each for:
-  - Paystack's live secret key (`sk_live_…`) of the "Gonasi" business
-    (1556840), handed over to DriveRush until DriveRush's own business is
-    approved (owner, 2026-12-08)
+  - Paystack's live secret key (`sk_live_…`) of DriveRush's business
+    (2142058, Gonasi Systems trading as DriveRush; since 2026-12-15)
   - a Resend sending key for `driverush.ke` (`re_…`)
   - Google's "DriveRush" OAuth client id and secret (the one client, also
     used locally)
@@ -52,7 +51,8 @@ site (owner, 2026-12-08; Netlify since 2026-12-13). Tick a box by editing this f
       the authenticator app. The console opens.
 - [ ] `/console/pricing`: the launch offer (`learner_pass`, KES 10, last
       day 31 December). Nothing else creates it.
-- [ ] **Paystack**, the "Gonasi" business (1556840), live mode, Settings,
+- [x] **Paystack**, the "Gonasi" business (1556840; DriveRush's until
+      2026-12-15, kept for its history and refunds), live mode, Settings,
       API Keys and Webhooks: webhook
       `https://uknkeasnhufgbpmxpcss.supabase.co/functions/v1/payments/webhook`
       (owner, 2026-12-09: Supabase's `payments` function), callback URL
@@ -73,7 +73,8 @@ site (owner, 2026-12-08; Netlify since 2026-12-13). Tick a box by editing this f
       "DriveRush", home page `https://driverush.ke`, authorised domain
       `driverush.ke`. Then Audience, Publish app.
 - [ ] **Resend**: `driverush.ke` Verified.
-- [ ] **DriveRush's own Paystack business** (2142058), once approved:
+- [x] **DriveRush's own Paystack business** (2142058; owner, 2026-12-15,
+      15:36 Nairobi), once approved:
       run `npm run setup:production` and give its `sk_live_` key when
       asked (Supabase alone holds it), set its webhook
       (the `payments` function's, as above) and callback URL, and

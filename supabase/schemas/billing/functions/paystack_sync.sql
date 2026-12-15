@@ -191,7 +191,10 @@ as $$
     from public.school_subaccounts as sa
     left join public.school_payment_settings as ps on ps.school_id = sa.school_id
     cross join lateral private.paystack_school_details(sa.school_id) as d
-   where p_school_id is null or sa.school_id = p_school_id
+   where (p_school_id is null or sa.school_id = p_school_id)
+     -- An older Paystack business's subaccounts are out of the key's reach
+     -- (owner, 2026-12-15: paystack_businesses).
+     and sa.made_at >= private.paystack_since()
    order by sa.school_id, sa.made_at;
 $$;
 
@@ -301,6 +304,7 @@ as $$
             where (sa.active is distinct from false
                    or sa.code = ps.paystack_subaccount_code
                    or sa.code = ps.pending_subaccount_code)
+              and sa.made_at >= private.paystack_since()
               and (sa.checked_at is null or sa.checked_at < now() - interval '14 minutes'));
 $$;
 

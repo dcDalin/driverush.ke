@@ -422,12 +422,14 @@ missing backticked path, a broken link or an em dash in the docs.
   (it also signs the webhooks; Paystack has no webhook secret). Payments are mocked
   locally (owner, 2026-12-05): `npm run dev` starts the one stand-in
   Paystack (`e2e/support/fake-paystack.ts`, 5751, shared with the e2e and
-  the local function) beside the app; production takes real money on the `sk_live_` key of
-  the owner's approved Paystack business "Gonasi" (1556840, handed over to
-  DriveRush; trading name "DriveRush" in review; a Starter Business, so
-  at most KES 600,000 until its documents are in) until DriveRush's own
-  business (2142058) is approved, then the move in
-  `docs/launch-checklist.md` (owner, 2026-12-08).
+  the local function) beside the app; production takes real money on the
+  `sk_live_` key of Paystack business 2142058 (Gonasi Systems, trading as
+  DriveRush, registered; it pays Gonasi Systems' bank), since 15:36 Nairobi
+  on 2026-12-15 (owner). Before it was the Starter Business "Gonasi"
+  (1556840): what DriveRush recorded before the switch is that business's
+  (`paystack_businesses`, `private.paystack_since`), left out of the check
+  and the jobs and reconciled by hand (`docs/schools/payments.md`, Moving
+  Paystack business).
 - Launch marketing (owner, 2026-12-06; `docs/analytics.md`): Meta and
   TikTok pixels (`app/lib/ad-pixels.ts`, `META_PIXEL_ID`, `TIKTOK_PIXEL_ID`)
   load only after Allow on the consent bar
