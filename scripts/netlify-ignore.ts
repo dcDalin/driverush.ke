@@ -30,6 +30,21 @@ const NOT_BUILT: readonly RegExp[] = [
   /^supabase\/functions\/(?!_shared\/)/,
   /\.test\.tsx?$/,
   /\.md$/,
+  // Tooling the build never reads (owner, 2026-12-15: a deploy is 15 of
+  // Netlify's 1,000 monthly credits, and a lint or script change cost one).
+  // The build runs only `scripts/upload-sourcemaps.mjs`; the app imports
+  // nothing from `scripts/`.
+  /^scripts\/(?!upload-sourcemaps\.mjs$)/,
+  /^marketing\//,
+  /^research_notes\//,
+  /^eslint\.config\.js$/,
+  /^\.prettierrc$/,
+  /^\.prettierignore$/,
+  /^\.editorconfig$/,
+  /^\.gitignore$/,
+  /^\.env\.example$/,
+  /^playwright\.config\.ts$/,
+  /^vitest\.config\.ts$/,
 ];
 
 export function needsBuild(files: readonly string[]): boolean {

@@ -310,9 +310,12 @@ Staying inside it (2026-12-10):
   a sign-in form, and each visit was a server render; one SEO crawler was
   most of the CPU.
 - **Fewer deploys**: `netlify.toml`'s `build.ignore`
-  (`scripts/netlify-ignore.ts`) skips a push that changes only docs, tests
-  or database files. Every deploy costs build minutes and, for every
-  returning learner, the changed files, so batch small fixes into one push.
+  (`scripts/netlify-ignore.ts`) skips a push that changes only docs, tests,
+  database files or tooling the build never reads (lint and test configs,
+  `scripts/` but `upload-sourcemaps.mjs`, `marketing/`). On the Personal
+  plan a production deploy is 15 of the month's 1,000 credits (2026-12-15),
+  and a site out of credits answers 402 until they renew, so batch small
+  fixes into one push.
 - **Repeats**: the school and promotion lists are fetched at most once per
   phone every ten minutes (`app/lib/fresh-list.ts`), `/build.txt` once per
   page every half hour, and icons, `/og/` pictures and the manifest are

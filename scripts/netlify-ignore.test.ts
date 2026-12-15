@@ -28,6 +28,30 @@ describe("needsBuild", () => {
     expect(needsBuild(["docs/x.md", "vite.config.ts"])).toBe(true);
   });
 
+  it("skips a push of tooling the build never reads", () => {
+    expect(
+      needsBuild([
+        "eslint.config.js",
+        "scripts/prepush.ts",
+        "scripts/production/setup.ts",
+        "scripts/emails.tsx",
+        "playwright.config.ts",
+        "vitest.config.ts",
+        ".prettierrc",
+        ".gitignore",
+        ".env.example",
+        "marketing/outreach/x.png",
+      ]),
+    ).toBe(false);
+  });
+
+  it("builds when the build's own script changes", () => {
+    expect(needsBuild(["scripts/upload-sourcemaps.mjs"])).toBe(true);
+    expect(needsBuild(["scripts/prepush.ts", "tsconfig.json"])).toBe(true);
+    expect(needsBuild(["react-router.config.ts"])).toBe(true);
+    expect(needsBuild(["package-lock.json"])).toBe(true);
+  });
+
   it("builds when it cannot tell", () => {
     expect(needsBuild([])).toBe(true);
   });
