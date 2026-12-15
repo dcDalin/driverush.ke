@@ -72,3 +72,51 @@ export const daySaid = (day: string) =>
 /** "November 2026" from YYYY-MM or YYYY-MM-DD. */
 export const monthSaid = (month: string) =>
   MONTH_SAID.format(new Date(`${month.slice(0, 7)}-01T00:00:00Z`));
+
+/**
+ * Kenya's public holidays on a fixed day (MM-DD): New Year, Labour,
+ * Madaraka, Mazingira, Mashujaa, Jamhuri, Christmas and Boxing Day. Those
+ * that move (Easter, Eid) are not here, which is why a payout day is said
+ * as "around".
+ */
+const FIXED_HOLIDAYS = new Set([
+  "01-01",
+  "05-01",
+  "06-01",
+  "10-10",
+  "10-20",
+  "12-12",
+  "12-25",
+  "12-26",
+]);
+
+/** A working day in Kenya: Monday to Friday, not a fixed public holiday. */
+export function isWorkingDay(day: string) {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+  return weekday !== 0 && weekday !== 6 && !FIXED_HOLIDAYS.has(day.slice(5));
+}
+
+/**
+ * When Paystack should pay a payment of `day` to the bank: two working days
+ * later (owner, 2026-12-15; Paystack's schedule on the account), so a
+ * Friday's payment is paid on Tuesday.
+ */
+export function payoutDue(day: string, workingDays = 2) {
+  let at = new Date(`${day}T00:00:00Z`);
+  let left = workingDays;
+  while (left > 0) {
+    at = new Date(at.getTime() + 86_400_000);
+    if (isWorkingDay(at.toISOString().slice(0, 10))) left -= 1;
+  }
+  return at.toISOString().slice(0, 10);
+}
+
+const WEEKDAY_SAID = kenyaDates({
+  timeZone: "UTC",
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
+/** Weekday and day: "Tue 15 Dec". */
+export const weekdaySaid = (day: string) =>
+  WEEKDAY_SAID.format(new Date(`${day}T00:00:00Z`));

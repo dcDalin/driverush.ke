@@ -18,6 +18,7 @@ import { Await, Link } from "react-router";
 import { kes } from "~/components/account/pass-offers";
 import { Icon } from "~/components/brand/icon";
 import { CheckIcon, CopyIcon, WhatsappIcon } from "~/components/brand/icons";
+import { PayoutTiming } from "~/components/ledger/payout-timing";
 import {
   Alert,
   AlertBody,
@@ -347,7 +348,13 @@ function EarningsSkeleton({ rows, staff }: { rows: number; staff: boolean }) {
           </div>
         ))}
       </div>
-      <p className="m-0 text-[13px] text-ink-3">{PAYS_LINE(staff)}</p>
+      {/* When the figures change (owner, 2026-12-15): payouts are not
+          live, so a school never reads a delay as money kept from it. */}
+      {staff ? (
+        <p className="m-0 text-[13px] text-ink-3">{PAYS_LINE(staff)}</p>
+      ) : (
+        <PayoutTiming />
+      )}
       {rows === 0 ? (
         <p aria-hidden className="m-0 text-[14px] text-ink-3">
           {NOBODY_PAID(staff)}
@@ -403,7 +410,11 @@ export function EarningsPanel({
           learners={totals.lastMonth.learners}
         />
       </div>
-      <p className="m-0 text-[13px] text-ink-3">{PAYS_LINE(staff)}</p>
+      {staff ? (
+        <p className="m-0 text-[13px] text-ink-3">{PAYS_LINE(staff)}</p>
+      ) : (
+        <PayoutTiming />
+      )}
       {rows.length === 0 ? (
         <p className="m-0 text-[14px] text-ink-3">{NOBODY_PAID(staff)}</p>
       ) : (

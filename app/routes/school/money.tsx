@@ -25,6 +25,7 @@ import {
 } from "~/components/ledger/flow";
 import { FLOW, type Flow } from "~/components/ledger/flow-style";
 import { CsvButton, KIND_LABEL } from "~/components/ledger/ledger-views";
+import { PayoutTiming } from "~/components/ledger/payout-timing";
 import { FilterBar } from "~/components/list/filter-bar";
 import { FilterSelect } from "~/components/list/filter-select";
 import { Money } from "~/components/ui/money";
@@ -41,8 +42,10 @@ import {
   daySaid,
   monthParam,
   monthSaid,
+  payoutDue,
   previousMonth,
   today,
+  weekdaySaid,
 } from "~/lib/ledger/dates";
 import { amount, money } from "~/lib/money";
 import { useSchool } from "~/lib/school/use-school";
@@ -129,6 +132,7 @@ export default function SchoolMoney({ loaderData }: Route.ComponentProps) {
         title="Money"
         description="DriveRush never holds your money: Paystack pays you directly."
       />
+      <PayoutTiming />
       <HowMoneyMoves />
       <FilterBar params={["month"]}>
         <FilterSelect
@@ -289,13 +293,30 @@ function SaleTrail({ r }: { r: StatementRow }) {
             payout <span className="font-mono">{r.paidOutBy}</span>)
           </span>
         ) : (
-          <span className="text-ink-3">
-            Waiting for Paystack&apos;s payout, usually two working days after
-            the payment.
-          </span>
+          <PayoutWaiting day={r.date} />
         )}
       </p>
     </>
+  );
+}
+
+/**
+ * A pass not paid out yet: the day Paystack should pay it, or, once that
+ * day is past, that it is late and DriveRush is checking (the nightly check
+ * against Paystack flags it to staff).
+ */
+function PayoutWaiting({ day }: { day: string }) {
+  const due = payoutDue(day);
+  return due >= today() ? (
+    <span className="text-ink-3">
+      Paystack pays it around {weekdaySaid(due)} (two working days after the
+      payment). It shows here within two hours of reaching your bank.
+    </span>
+  ) : (
+    <span className="font-semibold text-warning-strong">
+      Paystack was due to pay it on {weekdaySaid(due)}. DriveRush is checking
+      with Paystack; if it is in your bank already, it shows here soon.
+    </span>
   );
 }
 
@@ -589,7 +610,8 @@ function HowMoneyMoves() {
           out of your share; enrol them as your student to stop it.
         </li>
         <li>
-          Paystack pays that to your bank, usually two working days later.
+          Paystack pays that to your bank two working days after the payment (a
+          Friday&apos;s payment on Tuesday).
         </li>
         <li>
           Each payout shows here as "Paid to your bank" (blue), with the passes
