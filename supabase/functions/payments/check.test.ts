@@ -1,8 +1,9 @@
 /**
- * The check against Paystack (owner, 2026-12-15): what is read from
- * Paystack, how, and what is handed to record_paystack_check when Paystack
- * answers, answers in part or not at all. What the database makes of it is
- * supabase/tests/database/paystack_check.test.sql.
+ * What the check against Paystack reads from it (owner, 2026-12-15): its
+ * payments, a payout's sales and its balance, every page, in shillings.
+ * How the hourly jobs use them is jobs.test.ts; what the database makes of
+ * them is supabase/tests/database/paystack_check.test.sql and
+ * paystack_runs.test.sql.
  */
 import { assertEquals, assertRejects } from "@std/assert";
 
@@ -11,21 +12,10 @@ import {
   listTransactions,
   settlementReferences,
 } from "../_shared/paystack/client.ts";
-import {
-  CHECK_GRACE_MS,
-  CHECK_MARGIN_MS,
-  checkPaystack,
-  checkRun,
-  dailyRun,
-  type JobDeps,
-  type PaystackCheck,
-} from "./jobs.ts";
 
 const BASE = "http://127.0.0.1:5999";
-const NOW = Date.parse("2026-12-15T09:00:00Z");
 const ok = (data: unknown) =>
   Promise.resolve(Response.json({ status: true, message: "ok", data }));
-const down = () => Promise.resolve(new Response("down", { status: 502 }));
 
 type Route = (url: URL) => Promise<Response> | null;
 
@@ -80,50 +70,6 @@ const balance =
   (rows: unknown[]): Route =>
   (url) =>
     url.pathname === "/balance" ? ok(rows) : null;
-const banks: Route = (url) => (url.pathname === "/bank" ? ok([]) : null);
-const noPayouts: Route = (url) =>
-  url.pathname === "/settlement" ? ok([]) : null;
-
-function deps(
-  fetchFn: typeof fetch,
-  over: Partial<JobDeps> = {},
-): JobDeps & { checks: PaystackCheck[]; lines: string[] } {
-  const checks: PaystackCheck[] = [];
-  const lines: string[] = [];
-  return {
-    paystack: { secretKey: "sk_test_x", base: BASE, fetch: fetchFn },
-    claimChecks: () => Promise.resolve([]),
-    settle: () => Promise.resolve(null),
-    fail: () => Promise.resolve(),
-    payoutAccounts: () => Promise.resolve([]),
-    recordedSettlements: () => Promise.resolve([]),
-    recordSettlement: () => Promise.resolve(null),
-    recordCheck: (check) => {
-      checks.push(check);
-      return Promise.resolve(null);
-    },
-    replaceBanks: () => Promise.resolve(0),
-    sync: {
-      paystack: {
-        fetch: () => Promise.reject(new Error("not asked")),
-        update: () => Promise.reject(new Error("not asked")),
-        list: () => Promise.resolve([]),
-      },
-      db: {
-        expected: () => Promise.resolve([]),
-        record: () => Promise.resolve(),
-        adopt: () => Promise.resolve(false),
-        requested: () => Promise.resolve([]),
-        done: () => Promise.resolve(),
-      },
-    },
-    now: () => NOW,
-    log: (line) => lines.push(line),
-    ...over,
-    checks,
-    lines,
-  };
-}
 
 // ── Reading Paystack ────────────────────────────────────────────────────
 
@@ -229,115 +175,4 @@ Deno.test("balance: the KES one, in shillings; none is null", async () => {
   assertEquals(await fetchBalance(p.config), 414.75);
   const none = paystack(balance([{ currency: "USD", balance: 500 }]));
   assertEquals(await fetchBalance(none.config), null);
-});
-
-// ── The check ───────────────────────────────────────────────────────────
-
-Deno.test(
-  "check: the last week up to three hours ago, Paystack asked an hour wider",
-  async () => {
-    const p = paystack(
-      transactions(2),
-      balance([{ currency: "KES", balance: 100 }]),
-    );
-    const d = deps(p.fetchFn);
-    assertEquals(await checkPaystack(d, []), true);
-    const check = d.checks[0];
-    assertEquals(check?.from, new Date(NOW - 7 * 864e5).toISOString());
-    assertEquals(check?.to, new Date(NOW - CHECK_GRACE_MS).toISOString());
-    assertEquals(check?.transactions?.length, 2);
-    assertEquals(check?.balanceKes, 1);
-    const asked = p.asked.find((u) => u.pathname === "/transaction");
-    assertEquals(
-      asked?.searchParams.get("from"),
-      new Date(NOW - 7 * 864e5 - CHECK_MARGIN_MS).toISOString(),
-    );
-    assertEquals(asked?.searchParams.get("to"), new Date(NOW).toISOString());
-  },
-);
-
-Deno.test(
-  "check: Paystack's payments down, the rest is still checked and recorded",
-  async () => {
-    const p = paystack(
-      (url) => (url.pathname === "/transaction" ? down() : null),
-      balance([{ currency: "KES", balance: 100 }]),
-    );
-    const d = deps(p.fetchFn);
-    assertEquals(await checkPaystack(d, []), true);
-    assertEquals(d.checks[0]?.transactions, null, "null: not read, not empty");
-    assertEquals(d.checks[0]?.balanceKes, 1);
-    assertEquals(
-      d.lines.some((l) => l.startsWith("[check] payments:")),
-      true,
-    );
-  },
-);
-
-Deno.test("check: no balance answered is null, the check goes on", async () => {
-  const p = paystack(transactions(1), (url) =>
-    url.pathname === "/balance" ? down() : null,
-  );
-  const d = deps(p.fetchFn);
-  assertEquals(await checkPaystack(d, []), true);
-  assertEquals(d.checks[0]?.balanceKes, null);
-  assertEquals(d.checks[0]?.transactions?.length, 1);
-});
-
-Deno.test(
-  "check: the database refusing it is said, not swallowed",
-  async () => {
-    const p = paystack(transactions(0), balance([]));
-    const d = deps(p.fetchFn, {
-      recordCheck: () => Promise.resolve("bad_window"),
-    });
-    assertEquals(await checkPaystack(d, []), false);
-    assertEquals(d.lines.includes("[check] not recorded: bad_window"), true);
-  },
-);
-
-Deno.test(
-  "daily: the import's problems reach the check (the bug: a school's payouts not read)",
-  async () => {
-    // A school whose subaccount Paystack cannot find: its payouts cannot
-    // be read, which the check must say rather than stay quiet.
-    const p = paystack(noPayouts, banks, transactions(0), balance([]));
-    const d = deps(p.fetchFn, {
-      payoutAccounts: () => Promise.resolve(["ACCT_missing"]),
-    });
-    const result = await dailyRun(d);
-    assertEquals(result.task, "daily");
-    assertEquals(result.problems, 1);
-    assertEquals(result.checked, true);
-    assertEquals(d.checks[0]?.problems.length, 1);
-    assertEquals(
-      d.checks[0]?.problems[0]?.startsWith("[payouts] ACCT_missing"),
-      true,
-    );
-    assertEquals(
-      p.asked.some((u) => u.pathname === "/bank"),
-      true,
-      "the daily run still refreshes the banks",
-    );
-  },
-);
-
-Deno.test("check now: the payouts and the check, no banks", async () => {
-  const p = paystack(noPayouts, transactions(0), balance([]));
-  const d = deps(p.fetchFn);
-  const result = await checkRun(d);
-  assertEquals(result, {
-    task: "check",
-    imported: 0,
-    known: 0,
-    problems: 0,
-    banks: 0,
-    checked: true,
-  });
-  assertEquals(
-    p.asked.some((u) => u.pathname === "/bank"),
-    false,
-  );
-  assertEquals(d.checks.length, 1);
-  assertEquals(d.checks[0]?.problems, [], "a clean import hands no problems");
 });

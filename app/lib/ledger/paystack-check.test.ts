@@ -77,11 +77,11 @@ describe("issueLine", () => {
 
 describe("checkIsLate", () => {
   const now = Date.parse("2026-12-15T09:00:00Z");
-  it("a check this morning is on time", () => {
-    expect(checkIsLate("2026-12-15T03:00:00Z", now)).toBe(false);
+  it("this hour's or the last's is on time", () => {
+    expect(checkIsLate("2026-12-15T08:10:00Z", now)).toBe(false);
+    expect(checkIsLate("2026-12-15T06:10:00Z", now)).toBe(false);
   });
-  it("yesterday's check is on time; two days ago is late", () => {
-    expect(checkIsLate("2026-12-14T03:00:00Z", now)).toBe(false);
-    expect(checkIsLate("2026-12-13T09:00:00Z", now)).toBe(true);
+  it("one over three hours old is late (two hourly runs missed)", () => {
+    expect(checkIsLate("2026-12-15T05:50:00Z", now)).toBe(true);
   });
 });

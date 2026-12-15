@@ -161,6 +161,9 @@ create table public.paystack_settlements (
 
 create index paystack_settlements_school_idx on public.paystack_settlements (school_id);
 create index paystack_settlements_entry_idx on public.paystack_settlements (entry_id);
+-- "Is this sale paid out?" asked of every sale in flight, every hour
+-- (owner, 2026-12-16: built for a thousand schools).
+create index paystack_settlements_refs_idx on public.paystack_settlements using gin (payment_refs);
 
 comment on table public.paystack_settlements is
   'Paystack payouts to DriveRush''s and each school''s bank, imported nightly and posted as payouts.';
@@ -197,4 +200,40 @@ create table public.paystack_checks (
 create index paystack_checks_checked_idx on public.paystack_checks (checked_at desc);
 
 comment on table public.paystack_checks is
-  'Each daily check of DriveRush''s payments, payouts and balance against Paystack''s own, and what did not match.';
+  'Each check of DriveRush''s payments, payouts and balance against Paystack''s own, and what did not match.';
+
+-- One check against Paystack while it runs (owner, 2026-12-16): hourly, the
+-- work split into jobs on the pgmq queue `paystack_jobs` (one for
+-- DriveRush's payouts and balance, one per school with money in flight,
+-- one per six hours of Paystack's payments), so a thousand schools are
+-- read in small Edge Function calls. Each job's findings gather here; the
+-- last one done closes the run into a paystack_checks row
+-- (ledger/functions/paystack_runs.sql).
+create table public.paystack_runs (
+  id uuid primary key default gen_random_uuid(),
+  -- hourly (cron), daily (the first hourly after 05:00 Nairobi: a week of
+  -- payments, not a day) or manual ("Check now").
+  kind text not null check (kind in ('hourly', 'daily', 'manual')),
+  started_at timestamptz not null default now(),
+  finished_at timestamptz,
+  -- The payments compared: created in [window_from, window_to).
+  window_from timestamptz not null,
+  window_to timestamptz not null check (window_to > window_from),
+  units_total integer not null check (units_total > 0),
+  units_left integer not null check (units_left between 0 and units_total),
+  schools integer not null default 0 check (schools >= 0),
+  -- What the jobs found: problems, Paystack's payments that do not match.
+  issues jsonb not null default '[]'::jsonb check (jsonb_typeof(issues) = 'array'),
+  paystack_payments integer not null default 0 check (paystack_payments >= 0),
+  -- A slice of Paystack's payments could not be read.
+  payments_unread boolean not null default false,
+  paystack_balance_kes numeric(14, 2),
+  check_id uuid references public.paystack_checks (id) on delete set null
+);
+
+create index paystack_runs_open_idx on public.paystack_runs (started_at) where finished_at is null;
+create index paystack_runs_started_idx on public.paystack_runs (started_at desc);
+create index paystack_runs_check_idx on public.paystack_runs (check_id);
+
+comment on table public.paystack_runs is
+  'A check against Paystack while its queued jobs run; closed into paystack_checks by the last.';

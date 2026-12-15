@@ -321,7 +321,7 @@ her own track, never which track she was using, and never her own pass.
 6. **Branch admins invite learners** (one, or up to 200 pasted at once; at
    most 500 new invites a day per school).
 7. **Learners pay to join.** Each payment splits at Paystack.
-8. **Paystack pays the school's share to its bank**; DriveRush's daily payouts job
+8. **Paystack pays the school's share to its bank**; DriveRush's hourly check
    brings each payout into the books and checks it against its sales.
 
 ### A learner a school invites

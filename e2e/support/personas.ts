@@ -25,7 +25,7 @@ import type {
 } from "@playwright/test";
 
 import {
-  type DailyResult,
+  type CheckResult,
   type JobsRequest,
   JobsResult,
   type ReconcileResult,
@@ -85,7 +85,7 @@ const FAKE = `http://127.0.0.1:${FAKE_PAYSTACK_PORT}`;
  * secret is the local stack's (supabase/functions/.env); the function asks
  * the one stand-in Paystack (5751).
  */
-export function runPaymentJobs(task: "daily"): Promise<DailyResult>;
+export function runPaymentJobs(task: "check"): Promise<CheckResult>;
 export function runPaymentJobs(task: "reconcile"): Promise<ReconcileResult>;
 export async function runPaymentJobs(
   task: JobsRequest["task"],

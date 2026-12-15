@@ -1,7 +1,8 @@
 /**
- * The daily check against Paystack (owner, 2026-12-15;
- * `ledger/functions/paystack_check.sql`): the latest one for the console's
- * Finance overview, and "Check now". Staff only; the database checks
+ * The check against Paystack (owner, 2026-12-15; hourly as queued jobs
+ * since 2026-12-16, `ledger/functions/paystack_check.sql` and
+ * `paystack_runs.sql`): the latest one for the console's Finance overview,
+ * the run under way, and "Check now". Staff only; the database checks
  * private.is_staff. The read throws; "Check now" returns a Result.
  */
 import { z } from "zod";
@@ -42,6 +43,20 @@ export const PaystackCheckSchema = z.object({
   /** The Paystack business the key is for, and from when (none: always one). */
   business: z.string().nullable().optional(),
   business_since: z.string().nullable().optional(),
+  /** The run it closed: the day's (a week of payments), hourly or manual. */
+  kind: z.enum(["hourly", "daily", "manual"]).nullable().optional(),
+  /** Schools whose payouts it asked Paystack about. */
+  schools: z.number().nullable().optional(),
+  /** A check under way now: how many of its jobs are left. */
+  running: z
+    .object({
+      kind: z.string(),
+      started_at: z.string(),
+      total: z.number(),
+      left: z.number(),
+    })
+    .nullable()
+    .optional(),
 });
 export type PaystackCheck = z.infer<typeof PaystackCheckSchema>;
 
@@ -53,7 +68,10 @@ export async function getPaystackCheck(
   return value === null ? null : PaystackCheckSchema.parse(value);
 }
 
-/** "Check now": wakes the payments function to import payouts and check. */
+/**
+ * "Check now": starts a check (or answers for the one under way) and wakes
+ * the payments function to work through its jobs.
+ */
 export async function runPaystackCheck(
   supabase: TypedSupabaseClient,
 ): Promise<Result<true>> {

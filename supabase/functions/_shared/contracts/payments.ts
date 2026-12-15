@@ -11,16 +11,17 @@ import { z } from "zod";
 
 /**
  * reconcile: pending payments due a check, then the subaccounts' sweep;
- * daily: Paystack's payouts and its banks, then the check against
- * Paystack; payouts: the payouts alone, every two hours (Paystack sends no
- * webhook when it pays a bank); check: the payouts and the check, from the
- * console's "Check now"; paystack: the schools the database marked for
- * Paystack (a change it shows: a deal, a bank, a name, the owner's contact).
+ * daily: Paystack's Kenyan banks for the bank forms; queue: work through
+ * the jobs of the check against Paystack (owner, 2026-12-16: hourly, as
+ * queued jobs, ledger/functions/paystack_runs.sql); check: start a check
+ * now and work through its jobs in the same call (the end-to-end tests);
+ * paystack: the schools the database marked for Paystack (a change it
+ * shows: a deal, a bank, a name, the owner's contact).
  */
 export const JobsRequest = z.discriminatedUnion("task", [
   z.object({ task: z.literal("reconcile") }).strict(),
   z.object({ task: z.literal("daily") }).strict(),
-  z.object({ task: z.literal("payouts") }).strict(),
+  z.object({ task: z.literal("queue") }).strict(),
   z.object({ task: z.literal("check") }).strict(),
   z.object({ task: z.literal("paystack") }).strict(),
 ]);
@@ -48,28 +49,34 @@ export type ReconcileResult = z.infer<typeof ReconcileResult>;
 
 export const DailyResult = z.object({
   task: z.literal("daily"),
+  /** Paystack's Kenyan banks the bank forms now list (0: not refreshed). */
+  banks: z.number().int().nonnegative(),
+  problems: z.number().int().nonnegative(),
+});
+export type DailyResult = z.infer<typeof DailyResult>;
+
+/** One call's share of a check's jobs. */
+export const QueueResult = z.object({
+  task: z.literal("queue"),
+  /** Jobs done (each finished, given back to retry, or left to its timeout). */
+  jobs: z.number().int().nonnegative(),
   /** Payouts recorded or brought up to date. */
   imported: z.number().int().nonnegative(),
   /** Payouts already recorded as paid out, left alone. */
   known: z.number().int().nonnegative(),
+  /** Jobs given back because Paystack asked to slow down or did not answer. */
+  retried: z.number().int().nonnegative(),
   problems: z.number().int().nonnegative(),
-  /** Paystack's Kenyan banks the bank forms now list (0: not refreshed). */
-  banks: z.number().int().nonnegative(),
-  /** Whether the check against Paystack was recorded (the daily run). */
-  checked: z.boolean().optional(),
+  /** Stopped with jobs left: the next call was woken. */
+  more: z.boolean(),
 });
-export type DailyResult = z.infer<typeof DailyResult>;
+export type QueueResult = z.infer<typeof QueueResult>;
 
-/** The payouts alone (`banks` is always 0: the list is the daily run's). */
-export const PayoutsResult = DailyResult.extend({
-  task: z.literal("payouts"),
-});
-export type PayoutsResult = z.infer<typeof PayoutsResult>;
-
-/** The payouts, then the check against Paystack ("Check now"). */
-export const CheckResult = DailyResult.extend({
+/** A check started now and worked through in the same call. */
+export const CheckResult = QueueResult.extend({
   task: z.literal("check"),
-  checked: z.boolean(),
+  /** A check is running (false where the jobs cannot call the function). */
+  started: z.boolean(),
 });
 export type CheckResult = z.infer<typeof CheckResult>;
 
@@ -83,7 +90,7 @@ export type PaystackSyncResult = z.infer<typeof PaystackSyncResult>;
 export const JobsResult = z.discriminatedUnion("task", [
   ReconcileResult,
   DailyResult,
-  PayoutsResult,
+  QueueResult,
   CheckResult,
   PaystackSyncResult,
 ]);

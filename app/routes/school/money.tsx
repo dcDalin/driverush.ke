@@ -302,7 +302,7 @@ function SaleTrail({ r }: { r: StatementRow }) {
 
 /**
  * A pass not paid out yet: the day Paystack should pay it, or, once that
- * day is past, that it is late and DriveRush is checking (the nightly check
+ * day is past, that it is late and DriveRush is checking (the hourly check
  * against Paystack flags it to staff).
  */
 function PayoutWaiting({ day }: { day: string }) {
@@ -310,7 +310,7 @@ function PayoutWaiting({ day }: { day: string }) {
   return due >= today() ? (
     <span className="text-ink-3">
       Paystack pays it around {weekdaySaid(due)} (two working days after the
-      payment). It shows here within two hours of reaching your bank.
+      payment). It shows here within an hour of reaching your bank.
     </span>
   ) : (
     <span className="font-semibold text-warning-strong">

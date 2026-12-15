@@ -244,14 +244,18 @@ to restart the functions.
 jobs). A payment still pending is asked about again by the Edge Function
 `payments` half an hour after its checkout, two hours later, then daily
 for a week (`payment-reconcile`, every quarter hour, calling only when one
-is due); Paystack's payouts of the last 30 days are imported every two
-hours (`payment-payouts`) and at 02:40 UTC with the bank list, followed by
-the check against Paystack (`payment-daily`); each running pass's revenue for the day is earned at
-02:50 (`ledger-recognise`, plain SQL). Every part can run twice safely. To
-run a payment job by hand, in the SQL editor:
+is due); at ten past every hour the check against Paystack starts
+(`payment-checks`): DriveRush's payouts, every school with money in
+flight and Paystack's payments, as queued jobs the function works through
+within minutes (`payment-queue`; [payments](payments.md#the-check-against-paystack-owner-2026-12-15));
+Paystack's bank list is refreshed at 02:40 UTC (`payment-daily`); each
+running pass's revenue for the day is earned at 02:50 (`ledger-recognise`,
+plain SQL). Every part can run twice safely. To run a payment job by hand,
+in the SQL editor:
 
 ```sql
-select private.kick_payment_jobs('reconcile');  -- or 'daily', 'payouts', 'check'
+select private.kick_payment_jobs('reconcile');  -- or 'daily', 'paystack'
+select private.start_paystack_run('manual');     -- a check against Paystack now
 ```
 
 ### 3.3 Paystack and Resend
@@ -312,9 +316,9 @@ Then check:
 - [ ] An owner's dashboard updates by itself when a student pays to join.
 - [ ] One test-mode school pass settled once, the learner wore the
       school's cars, and Paystack shows the split.
-- [ ] The first `payment-daily` run answers 200 with `problems: 0`
-      (`net._http_response`, or the `payments` function's logs), and
-      Finance's "In step with Paystack" says OK (or lists what to fix).
+- [ ] The first hourly check finishes (the latest row of
+      `paystack_runs` has `finished_at`), and Finance's "In step with
+      Paystack" says OK (or lists what to fix).
 - [ ] Staff hear of a bank sent for review on the bell and by email, and
       the email's "Stop these emails" link opens the stop page.
 - [ ] `select jobname, schedule from cron.job;` lists `notification-emails`,

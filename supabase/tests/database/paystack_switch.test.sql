@@ -39,7 +39,12 @@ update public.school_subaccounts set code = 'ACCT_old_a', checked_at = null
 
 select is(private.subaccount_is_current('ACCT_old_a'), true, 'its subaccount is current');
 select is(private.school_takes_payments(pg_temp.w('school_a')::uuid), true, '...the school takes payments');
-select ok('ACCT_old_a' = any (private.payout_accounts()), '...its payouts are imported');
+-- A payout of its still on its way: money in flight.
+insert into public.paystack_settlements (paystack_id, school_id, subaccount_code, amount_kes, settled_on, status)
+values ('switch-pending', pg_temp.w('school_a')::uuid, 'ACCT_old_a', 100, date '2030-09-18', 'pending');
+create function pg_temp.asked() returns boolean language sql as $$
+  select pg_temp.w('school_a')::uuid in (select private.schools_with_money_in_flight(pg_temp.at() + interval '2 hours')) $$;
+select ok(pg_temp.asked(), '...its payouts are asked for');
 select ok(exists (select 1 from private.paystack_expected(pg_temp.w('school_a')::uuid) where code = 'ACCT_old_a'),
   '...and the sync keeps it in step');
 
@@ -53,7 +58,7 @@ select is(private.subaccount_is_current('ACCT_old_a'), false, 'a subaccount made
 select is(private.subaccount_is_current('ACCT_nobody_knows'), true, 'one DriveRush has no record of is taken as current');
 select is(private.school_takes_payments(pg_temp.w('school_a')::uuid), false,
   'a school on the old business''s bank takes no payments until its bank is set again');
-select ok(not ('ACCT_old_a' = any (private.payout_accounts())), 'the new key is never asked for the old subaccount''s payouts');
+select ok(not pg_temp.asked(), 'the new key is never asked for the old subaccount''s payouts');
 select ok(not exists (select 1 from private.paystack_expected(pg_temp.w('school_a')::uuid) where code = 'ACCT_old_a'),
   'nor does the sync try to keep it in step');
 update public.school_payment_settings set paystack_sync_requested_at = null;
@@ -66,7 +71,7 @@ insert into public.school_subaccounts (code, school_id, source, made_at)
 values ('ACCT_new_a', pg_temp.w('school_a')::uuid, 'bank-set', pg_temp.at() + interval '1 hour');
 update public.school_payment_settings set paystack_subaccount_code = 'ACCT_new_a' where school_id = pg_temp.w('school_a')::uuid;
 select is(private.school_takes_payments(pg_temp.w('school_a')::uuid), true, 'with its bank set again it takes payments');
-select ok('ACCT_new_a' = any (private.payout_accounts()), '...and its new payouts are imported');
+select ok(pg_temp.asked(), '...and its new payouts are asked for');
 
 -- ── The check leaves the old business out ──────────────────────────────
 create function pg_temp.ours(p_ref text, p_at timestamptz, p_school text default null) returns void language sql as $$

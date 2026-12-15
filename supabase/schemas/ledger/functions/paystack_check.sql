@@ -5,10 +5,10 @@
 -- (payments.status and fee_kes from Paystack's verify, paystack_settlements
 -- from its payouts). The schools' payouts once went unimported for days and
 -- nothing said so: every check looked at what arrived, none at what should
--- have. Once a day the payments function reads Paystack's payments of the
--- last week and its balance and hands them here; this compares them with
--- the copy, keeps one row in public.paystack_checks and tells staff when
--- something does not match.
+-- have. Every hour (owner, 2026-12-16) a run of queued jobs reads
+-- Paystack's payouts, payments and balance (paystack_runs.sql) and these
+-- pieces compare them with the copy; one row in public.paystack_checks a
+-- run, and staff are told when something does not match.
 --
 -- What does not match (issues[].kind):
 --   paystack_only         Paystack took a payment DriveRush has no record of
@@ -54,41 +54,31 @@ as $$
    where extract(isodow from d) < 6;
 $$;
 
--- Compares Paystack's payments (p_transactions: [{reference, status,
--- amount_kes, fees_kes, currency, created_at}], null when Paystack did not
--- answer) and its balance with DriveRush's copy, records the check and
--- tells staff of anything that does not match (once a Nairobi day).
--- Payments are compared when created in [p_from, p_to): the function asks
--- Paystack for a wider window, so a payment near an edge is never missing
--- from one side only. Sales and payouts are looked at over 30 days. The
--- issues come kind by kind, each kind newest first.
+-- Paystack's payments created in [p_from, p_to) against DriveRush's copy
+-- (p_transactions: [{reference, status, amount_kes, fees_kes, currency,
+-- created_at}], asked of Paystack an hour wider on each side; null when
+-- Paystack did not answer). One slice of a run, or a whole check: the
+-- issues, each kind newest first.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: Edge Function payments (/jobs, daily and check)
-create or replace function private.record_paystack_check(
+-- Callers: private.record_paystack_check, private.finish_paystack_job
+create or replace function private.paystack_payment_issues(
   p_from timestamptz,
   p_to timestamptz,
-  p_transactions jsonb,
-  p_balance_kes numeric,
-  p_problems text[],
-  p_now timestamptz default now()
+  p_transactions jsonb
 )
-returns uuid
+returns jsonb
 language plpgsql
+stable
 security definer
 set search_path = ''
 as $$
 declare
-  v_today date := private.nairobi_date(p_now);
-  v_since timestamptz := p_now - interval '30 days';
   -- Before the switch to the current Paystack business, everything was an
   -- older business's: reconciled by hand, never asked of this key.
   v_business timestamptz := private.paystack_since();
   v_issues jsonb := '[]'::jsonb;
-  v_count integer;
-  v_books numeric(14, 2);
-  v_id uuid;
 begin
   if p_from is null or p_to is null or p_to <= p_from then
     raise exception 'bad_window' using errcode = '22023';
@@ -96,13 +86,6 @@ begin
   if p_transactions is not null and jsonb_typeof(p_transactions) <> 'array' then
     raise exception 'bad_transactions' using errcode = '22023';
   end if;
-
-  -- The payout import's own problems, word for word.
-  v_issues := v_issues || coalesce((
-    select jsonb_agg(jsonb_build_object('kind', 'job_problem', 'detail', left(btrim(m), 300)) order by m)
-      from unnest(coalesce(p_problems, '{}')) as m
-     where btrim(m) <> ''), '[]'::jsonb);
-
   if p_transactions is null then
     v_issues := v_issues || jsonb_build_array(jsonb_build_object(
       'kind', 'paystack_unreachable',
@@ -183,8 +166,31 @@ begin
         from found as f), '[]'::jsonb);
   end if;
 
-  -- Every sale paid out: DriveRush's share by a payout to DriveRush, a
-  -- school's by a payout to that school, within three working days.
+  return v_issues;
+end;
+$$;
+
+-- What only the whole book can say, over 30 days: every sale paid out
+-- (DriveRush's share by a payout to DriveRush, a school's by a payout to
+-- that school) within three working days, and every payout against the
+-- sales it paid. Asked once a run, after all its jobs.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.record_paystack_check, private.finish_paystack_run
+create or replace function private.paystack_book_issues(p_now timestamptz default now())
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_today date := private.nairobi_date(p_now);
+  v_since timestamptz := p_now - interval '30 days';
+  v_business timestamptz := private.paystack_since();
+  v_issues jsonb := '[]'::jsonb;
+begin
   v_issues := v_issues || coalesce((
     with sales as (
       select p.provider_ref as ref, p.school_id, sc.name as school, p.settled_at,
@@ -203,14 +209,14 @@ begin
         from sales as s
        where not exists (
          select 1 from public.paystack_settlements as st
-          where st.school_id is null and st.status = 'success' and s.ref = any (st.payment_refs))
+          where st.school_id is null and st.status = 'success' and st.payment_refs @> array[s.ref])
       union all
       select s.ref, s.settled_at, s.school, s.school, s.school_share_kes - coalesce(s.fee_kes, 0)
         from sales as s
        where s.school_id is not null
          and not exists (
            select 1 from public.paystack_settlements as st
-            where st.school_id = s.school_id and st.status = 'success' and s.ref = any (st.payment_refs))
+            where st.school_id = s.school_id and st.status = 'success' and st.payment_refs @> array[s.ref])
     )
     select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
              'kind', 'not_paid_out', 'reference', u.ref, 'payee', u.payee, 'school', u.school,
@@ -234,14 +240,43 @@ begin
        and (cardinality(st.payment_refs) = 0
             or (st.expected_kes is not null and abs(st.expected_kes - st.amount_kes) >= 0.01))), '[]'::jsonb);
 
-  -- A runaway guard: 200 listed, the rest counted.
+  return v_issues;
+end;
+$$;
+
+-- Records one check: the issues (a runaway guard lists 200 and counts the
+-- rest), "At Paystack" in DriveRush's own book beside Paystack's balance,
+-- and tells staff when something does not match (once a Nairobi day).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.record_paystack_check, private.finish_paystack_run
+create or replace function private.save_paystack_check(
+  p_from timestamptz,
+  p_to timestamptz,
+  p_payments integer,
+  p_balance_kes numeric,
+  p_issues jsonb,
+  p_now timestamptz default now()
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_today date := private.nairobi_date(p_now);
+  v_issues jsonb := coalesce(p_issues, '[]'::jsonb);
+  v_count integer;
+  v_books numeric(14, 2);
+  v_id uuid;
+begin
   v_count := jsonb_array_length(v_issues);
   if v_count > 200 then
     v_issues := (select jsonb_agg(e order by n) from jsonb_array_elements(v_issues) with ordinality as x (e, n) where n <= 200)
                 || jsonb_build_array(jsonb_build_object('kind', 'and_more', 'count', v_count - 200));
   end if;
 
-  -- "At Paystack" in DriveRush's own book, beside Paystack's balance.
   select coalesce(sum(l.debit_kes - l.credit_kes), 0) into v_books
     from public.journal_lines as l
     join public.ledger_accounts as a on a.id = l.account_id
@@ -251,9 +286,7 @@ begin
     checked_at, window_from, window_to, paystack_payments, paystack_balance_kes,
     books_at_paystack_kes, issues
   ) values (
-    p_now, p_from, p_to,
-    case when p_transactions is null then null else jsonb_array_length(p_transactions) end,
-    round(p_balance_kes, 2), v_books, v_issues
+    p_now, p_from, p_to, p_payments, round(p_balance_kes, 2), v_books, v_issues
   )
   returning id into v_id;
 
@@ -268,26 +301,52 @@ begin
 end;
 $$;
 
--- The payments function's way in. Paystack's payments and balance come
--- last and default to null (Paystack did not answer), so the Data API call
--- leaves out what it could not read.
+-- One whole check in one call: the jobs' problems, Paystack's payments in
+-- the window, the book's sales and payouts, saved. The hourly run does the
+-- same in parts (paystack_runs.sql); this is its reference, and the tests'.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: Edge Function payments (/jobs, daily and check)
-create or replace function public.record_paystack_check(
+-- Callers: tests
+create or replace function private.record_paystack_check(
   p_from timestamptz,
   p_to timestamptz,
+  p_transactions jsonb,
+  p_balance_kes numeric,
   p_problems text[],
-  p_transactions jsonb default null,
-  p_balance_kes numeric default null
+  p_now timestamptz default now()
 )
 returns uuid
-language sql
-security invoker
+language plpgsql
+security definer
 set search_path = ''
 as $$
-  select private.record_paystack_check(p_from, p_to, p_transactions, p_balance_kes, p_problems);
+begin
+  return private.save_paystack_check(
+    p_from, p_to,
+    case when jsonb_typeof(p_transactions) = 'array' then jsonb_array_length(p_transactions) end,
+    p_balance_kes,
+    private.paystack_problem_issues(p_problems)
+      || private.paystack_payment_issues(p_from, p_to, p_transactions)
+      || private.paystack_book_issues(p_now),
+    p_now);
+end;
+$$;
+
+-- The jobs' own problems, word for word, as issues.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.record_paystack_check, private.finish_paystack_job
+create or replace function private.paystack_problem_issues(p_problems text[])
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(jsonb_agg(jsonb_build_object('kind', 'job_problem', 'detail', left(btrim(m), 300)) order by m), '[]'::jsonb)
+    from unnest(coalesce(p_problems, '{}')) as m
+   where btrim(m) <> '';
 $$;
 
 -- The latest check, for the console's Finance overview: when, what was
@@ -314,9 +373,17 @@ begin
              'paystack_balance_kes', c.paystack_balance_kes,
              'books_at_paystack_kes', c.books_at_paystack_kes,
              'ok', c.ok, 'issues', c.issues,
+             'kind', r.kind, 'schools', r.schools,
              'business', (select b.id from public.paystack_businesses as b order by b.since desc limit 1),
-             'business_since', nullif(private.paystack_since(), '-infinity'::timestamptz))
+             'business_since', nullif(private.paystack_since(), '-infinity'::timestamptz),
+             -- A run under way: how far along (the Finance page says so).
+             'running', (select jsonb_build_object('kind', o.kind, 'started_at', o.started_at,
+                                                   'total', o.units_total, 'left', o.units_left)
+                           from public.paystack_runs as o
+                          where o.finished_at is null
+                          order by o.started_at desc limit 1))
       from public.paystack_checks as c
+      left join public.paystack_runs as r on r.check_id = c.id
      order by c.checked_at desc
      limit 1);
 end;
@@ -335,9 +402,9 @@ as $$
   select private.admin_paystack_check();
 $$;
 
--- "Check now": wakes the payments function to import the payouts and
--- check again. Answers whether it was woken (false where the jobs have no
--- secret, as on a stack without functions).
+-- "Check now": starts a run (paystack_runs.sql), or answers for the one
+-- already running. Answers whether one runs now (false where the jobs have
+-- no secret, as on a stack without functions: nothing would do the work).
 --
 -- Access:  authenticated (DriveRush su or admin)
 -- Guard:   admin (private.is_staff)
@@ -352,7 +419,7 @@ begin
   if not private.is_staff() then
     raise exception 'forbidden' using errcode = '42501';
   end if;
-  return private.kick_payment_jobs('check') is not null;
+  return private.start_paystack_run('manual') is not null;
 end;
 $$;
 
@@ -370,14 +437,20 @@ $$;
 
 revoke all on function private.working_days_after(date, date) from public;
 revoke all on function private.record_paystack_check(timestamptz, timestamptz, jsonb, numeric, text[], timestamptz) from public;
-revoke all on function public.record_paystack_check(timestamptz, timestamptz, text[], jsonb, numeric) from public;
+revoke all on function private.paystack_payment_issues(timestamptz, timestamptz, jsonb) from public;
+revoke all on function private.paystack_book_issues(timestamptz) from public;
+revoke all on function private.save_paystack_check(timestamptz, timestamptz, integer, numeric, jsonb, timestamptz) from public;
+revoke all on function private.paystack_problem_issues(text[]) from public;
 revoke all on function private.admin_paystack_check() from public;
 revoke all on function public.admin_paystack_check() from public;
 revoke all on function private.admin_run_paystack_check() from public;
 revoke all on function public.admin_run_paystack_check() from public;
 grant execute on function private.working_days_after(date, date) to service_role;
 grant execute on function private.record_paystack_check(timestamptz, timestamptz, jsonb, numeric, text[], timestamptz) to service_role;
-grant execute on function public.record_paystack_check(timestamptz, timestamptz, text[], jsonb, numeric) to service_role;
+grant execute on function private.paystack_payment_issues(timestamptz, timestamptz, jsonb) to service_role;
+grant execute on function private.paystack_book_issues(timestamptz) to service_role;
+grant execute on function private.save_paystack_check(timestamptz, timestamptz, integer, numeric, jsonb, timestamptz) to service_role;
+grant execute on function private.paystack_problem_issues(text[]) to service_role;
 grant execute on function private.admin_paystack_check() to service_role;
 grant execute on function public.admin_paystack_check() to service_role;
 grant execute on function private.admin_run_paystack_check() to service_role;
@@ -386,14 +459,20 @@ grant execute on function public.admin_run_paystack_check() to service_role;
 comment on function private.working_days_after(date, date) is
   'Monday-to-Friday days after one date up to and including another.';
 comment on function private.record_paystack_check(timestamptz, timestamptz, jsonb, numeric, text[], timestamptz) is
-  'Compares Paystack''s payments, payouts and balance with DriveRush''s copy, records the check and tells staff of a mismatch.';
-comment on function public.record_paystack_check(timestamptz, timestamptz, text[], jsonb, numeric) is
-  'The payments function''s way in to record_paystack_check (service role only).';
+  'One whole check against Paystack in one call (the hourly run does it in parts): records it and tells staff of a mismatch.';
+comment on function private.paystack_payment_issues(timestamptz, timestamptz, jsonb) is
+  'Paystack''s payments in a window against DriveRush''s copy: what does not match.';
+comment on function private.paystack_book_issues(timestamptz) is
+  'Sales not paid out within three working days, and payouts that do not match their sales.';
+comment on function private.save_paystack_check(timestamptz, timestamptz, integer, numeric, jsonb, timestamptz) is
+  'Records a check against Paystack with its issues and tells staff when something does not match.';
+comment on function private.paystack_problem_issues(text[]) is
+  'The jobs'' own problems as check issues.';
 comment on function private.admin_paystack_check() is
   'Staff: the latest check against Paystack.';
 comment on function public.admin_paystack_check() is
   'Staff: the latest check against Paystack.';
 comment on function private.admin_run_paystack_check() is
-  'Staff: wakes the payments function to import payouts and check against Paystack now.';
+  'Staff: starts a check against Paystack now (payouts imported, payments compared).';
 comment on function public.admin_run_paystack_check() is
-  'Staff: wakes the payments function to import payouts and check against Paystack now.';
+  'Staff: starts a check against Paystack now (payouts imported, payments compared).';

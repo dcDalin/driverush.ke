@@ -2,17 +2,16 @@
  * When a school's money figures change (owner, 2026-12-15: "let them know
  * the payout numbers are not real time, so they never feel cheated"): a
  * pass the moment it is paid; Paystack's payout two working days later;
- * and DriveRush's check with Paystack twelve times a day (the
- * `payment-payouts` job, ten past every second hour UTC, notifications/functions/
+ * and DriveRush's check with Paystack every hour (owner, 2026-12-16: the
+ * `payment-checks` job at ten past every hour, notifications/functions/
  * notification_jobs.sql). On the Money page and the Passes page.
  */
 import { Icon } from "~/components/brand/icon";
 import { InfoIcon } from "~/components/brand/icons";
 import { cn } from "~/lib/utils";
 
-/** The hours (Nairobi) the payout check runs: ten past every odd hour. */
-export const PAYOUT_CHECK_SAID =
-  "ten past every odd hour (01:10, 03:10, … 23:10)";
+/** When the payout check runs (24 times a day). */
+export const PAYOUT_CHECK_SAID = "ten past every hour";
 
 export function PayoutTiming({ className }: { className?: string }) {
   return (
@@ -40,9 +39,9 @@ export function PayoutTiming({ className }: { className?: string }) {
             Tuesday.
           </li>
           <li>
-            DriveRush checks Paystack for payouts 12 times a day, at{" "}
-            {PAYOUT_CHECK_SAID}. So a deposit can be in your bank up to two
-            hours before it shows here as &ldquo;Paid to your bank&rdquo;.
+            DriveRush checks Paystack for payouts at {PAYOUT_CHECK_SAID}. So a
+            deposit can be in your bank up to an hour before it shows here as
+            &ldquo;Paid to your bank&rdquo;.
           </li>
           <li>
             Until then it shows as &ldquo;Paystack owes you&rdquo;: that money

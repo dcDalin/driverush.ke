@@ -11,7 +11,7 @@
 -- ===================================================
 begin;
 
-select plan(31);
+select plan(33);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -71,13 +71,16 @@ delete from vault.secrets where name = 'payment_jobs_secret';
 select is(private.kick_payment_jobs('daily'), null, 'without its secret nothing is called');
 select private.set_job_secret('payment_jobs_secret', 'a-test-secret-for-the-payment-jobs');
 select isnt(private.kick_payment_jobs('daily'), null, 'with it, the daily job calls the function');
-select isnt(private.kick_payment_jobs('payouts'), null, 'the two-hourly payouts job calls it too');
+select is(private.kick_payment_jobs('queue'), null, 'the queue job calls nothing while no check''s job waits');
+select pgmq.send('paystack_jobs', '{"unit": "payouts"}'::jsonb);
+select isnt(private.kick_payment_jobs('queue'), null, '...and the function once one does');
 select is(private.kick_payment_jobs('reconcile'), null, 'the reconcile job still waits for a payment due');
 
 -- ── Payouts ────────────────────────────────────────────────────────────
 update public.school_payment_settings set paystack_subaccount_code = 'ACCT_demo_jobs'
  where school_id = pg_temp.w('school_a')::uuid;
-select ok(not ('ACCT_demo_jobs' = any (private.payout_accounts())), 'the demo''s subaccounts are not Paystack''s');
+select ok(not (pg_temp.w('school_a')::uuid in (select private.schools_with_money_in_flight())),
+  'the demo''s subaccounts are not Paystack''s: no payouts asked for');
 
 select private.ledger_record_settlement('jobs-1', '', 500, 5, current_date, 'pending', '{}', '{}'::jsonb);
 select is((select entry_id from public.paystack_settlements where paystack_id = 'jobs-1'), null,
@@ -103,12 +106,14 @@ select throws_ok($$ set local role authenticated; select public.replace_paystack
 -- ── The schedule ───────────────────────────────────────────────────────
 select private.setup_jobs();
 select is(array(select jobname::text from cron.job
-                 where jobname in ('payment-reconcile', 'payment-daily', 'payment-payouts', 'ledger-recognise', 'progress-nightly', 'prune-job-history')
+                 where jobname like 'payment-%' or jobname in ('ledger-recognise', 'progress-nightly', 'prune-job-history')
                  order by jobname),
-  array['ledger-recognise', 'payment-daily', 'payment-payouts', 'payment-reconcile', 'progress-nightly', 'prune-job-history'],
-  'the payment and nightly jobs are scheduled');
-select is((select schedule from cron.job where jobname = 'payment-payouts'), '10 */2 * * *',
-  'payouts are imported every two hours');
+  array['ledger-recognise', 'payment-checks', 'payment-daily', 'payment-queue', 'payment-reconcile', 'progress-nightly', 'prune-job-history'],
+  'the payment and nightly jobs are scheduled; the two-hourly payouts job is gone');
+select is((select schedule from cron.job where jobname = 'payment-checks'), '10 * * * *',
+  'the check against Paystack runs every hour');
+select is((select schedule from cron.job where jobname = 'payment-queue'), '* * * * *',
+  '...and its jobs are looked for every minute');
 
 select * from finish();
 rollback;

@@ -309,10 +309,10 @@ select is(tests.sqlstate_as(pg_temp.w('learner_free'), $$select public.admin_run
   'a learner may not run it');
 select is(tests.sqlstate_as(pg_temp.w('staff'), $$select count(*) from public.paystack_checks$$), '42501',
   'no client reads the checks themselves, staff included');
-select is(tests.sqlstate_as(pg_temp.w('staff'), $$select public.record_paystack_check(now() - interval '1 day', now(), '{}')$$), '42501',
-  'nor records one');
-select is(tests.value_as('service', $$select public.record_paystack_check(now() - interval '1 day', now(), '{}') is not null$$), 'true',
-  'the payments function records one, Paystack''s readings left out when it had none');
+select is(tests.sqlstate_as(pg_temp.w('staff'), $$select public.start_paystack_run()$$), '42501',
+  'nor starts one past "Check now"');
+select is(tests.value_as('service', $$select public.start_paystack_run() is not null$$), 'true',
+  'the payments function starts one');
 select is(tests.value_as(pg_temp.w('staff'), $$select public.admin_run_paystack_check()::text$$), 'true',
   'staff''s "Check now" wakes the payments function');
 

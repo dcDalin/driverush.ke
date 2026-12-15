@@ -184,20 +184,23 @@ test("an existing learner joins by paying the school's price, and the books foll
   await su.goto("/console/finance/statements");
   await expect(su.getByText("Debits equal credits")).toBeVisible();
 
-  // Paystack pays out; the daily payouts job brings it into both books.
+  // Paystack pays out; the hourly check brings it into both books.
   await say(
     su,
     "Time",
-    "Paystack pays out; the daily payouts job brings it into both books",
+    "Paystack pays out; the hourly check brings it into both books",
   );
   await payout();
-  const payouts = await runPaymentJobs("daily");
-  expect(payouts).toMatchObject({ task: "daily", problems: 0 });
-  expect(payouts.imported).toBeGreaterThan(0);
-  await owner.goto(`${base}/money`);
-  await expect(
-    owner.getByText(/Paystack paid KES .* to your bank/).first(),
-  ).toBeVisible();
+  // The local stack's own hourly run may hold the school's job: run again
+  // until the payout is in.
+  await expect(async () => {
+    const run = await runPaymentJobs("check");
+    expect(run).toMatchObject({ task: "check", started: true, problems: 0 });
+    await owner.goto(`${base}/money`);
+    await expect(
+      owner.getByText(/Paystack paid KES .* to your bank/).first(),
+    ).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 60_000 });
   await su.goto("/console/finance/payouts");
   await expect(su.getByText("Matches its sales").first()).toBeVisible();
   await su.goto("/console/finance/statements");

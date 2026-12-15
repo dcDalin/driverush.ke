@@ -185,6 +185,7 @@ schema_paths = [
   './schemas/ledger/functions/ledger_admin.sql',
   './schemas/ledger/functions/money_reads.sql',
   './schemas/ledger/functions/paystack_check.sql',
+  './schemas/ledger/functions/paystack_runs.sql',
   './schemas/promos/functions/promos.sql',
   './schemas/leaderboards/functions/points.sql',
   './schemas/leaderboards/functions/leaderboards.sql',

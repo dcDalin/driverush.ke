@@ -3,8 +3,8 @@
  * sold, what was earned (a pass is earned over its days), what is still
  * owed in service (unearned), Paystack's fees, what Paystack holds before
  * paying out, and what needs someone: chargebacks, payouts that do not
- * match their sales, and the daily check against Paystack (owner,
- * 2026-12-15) with its "Check now".
+ * match their sales, and the hourly check against Paystack (owner,
+ * 2026-12-15; hourly since 2026-12-16) with its "Check now".
  */
 import { data, Link } from "react-router";
 
@@ -31,7 +31,11 @@ import { useInlineAction } from "~/lib/forms/use-inline-action";
 import { kenyaDate } from "~/lib/kenya-dates";
 import { monthParam, monthRange, monthSaid } from "~/lib/ledger/dates";
 import { financeContext } from "~/lib/ledger/load.server";
-import { checkIsLate, issueLine } from "~/lib/ledger/paystack-check";
+import {
+  CHECK_LATE_HOURS,
+  checkIsLate,
+  issueLine,
+} from "~/lib/ledger/paystack-check";
 import { money } from "~/lib/money";
 import { stream } from "~/lib/stream";
 
@@ -252,11 +256,25 @@ const HERE = "/console/finance?index";
 
 /**
  * The latest check against Paystack: Paystack is the source of truth for
- * money, DriveRush's books its copy. Every night (and on "Check now") the
- * payments function compares the week's payments both ways, every sale's
- * payout and every payout's sales; anything that does not match is listed
- * here with what to do, and staff are told.
+ * money, DriveRush's books its copy. Every hour (and on "Check now") the
+ * payments function imports the payouts and compares the last day's
+ * payments both ways (the first run after 05:00 Nairobi the week's), every
+ * sale's payout and every payout's sales; anything that does not match is
+ * listed here with what to do, and staff are told. A run under way says
+ * how far along it is.
  */
+/** What each kind of run reads. */
+const KIND_SAID = {
+  hourly: "hourly: the last day's payments",
+  daily: "the day's: the last week's payments",
+  manual: "Check now: the last day's payments",
+} as const;
+
+function runningLine(run: NonNullable<PaystackCheck["running"]>): string {
+  const done = run.total - run.left;
+  return `A check is under way: ${done} of ${run.total} ${run.total === 1 ? "job" : "jobs"} done. The result shows here when the last one is.`;
+}
+
 function PaystackCheckSection({ check }: { check: PaystackCheck | null }) {
   const inline = useInlineAction("paystack-check", HERE);
   const late = check ? checkIsLate(check.checked_at, Date.now()) : false;
@@ -272,7 +290,7 @@ function PaystackCheckSection({ check }: { check: PaystackCheck | null }) {
   return (
     <Section
       title="In step with Paystack"
-      description="Paystack is the source of truth for money. Every night DriveRush compares the week's payments, every sale's payout and every payout's sales with Paystack's own."
+      description="Paystack is the source of truth for money. Every hour DriveRush imports Paystack's payouts and compares the payments, every sale's payout and every payout's sales with Paystack's own (once a day the whole week's payments)."
       actions={
         <Button
           variant="paper"
@@ -287,9 +305,16 @@ function PaystackCheckSection({ check }: { check: PaystackCheck | null }) {
       }
     >
       <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[14px]">
+        {check?.running ? (
+          <li className="flex items-center gap-2">
+            <Badge variant="blue">Checking</Badge>
+            {runningLine(check.running)}
+          </li>
+        ) : null}
         {!check ? (
           <li className="text-ink-3">
-            Not checked yet: the first check runs tonight, or press Check now.
+            Not checked yet: the first check runs within the hour, or press
+            Check now.
           </li>
         ) : (
           <>
@@ -299,6 +324,7 @@ function PaystackCheckSection({ check }: { check: PaystackCheck | null }) {
               </Badge>
               <span>
                 Checked {when}
+                {check.kind ? ` (${KIND_SAID[check.kind]})` : ""}
                 {check.paystack_payments === null
                   ? "."
                   : `: ${check.paystack_payments} of Paystack's payments read.`}{" "}
@@ -310,8 +336,10 @@ function PaystackCheckSection({ check }: { check: PaystackCheck | null }) {
             {late ? (
               <li className="flex items-center gap-2">
                 <Badge variant="amber">Late</Badge>
-                The nightly check has not run for over a day: tell DriveRush
-                tech.
+                The hourly check has not finished for over {
+                  CHECK_LATE_HOURS
+                }{" "}
+                hours: tell DriveRush tech.
               </li>
             ) : null}
             {check.issues.map((issue, n) => {

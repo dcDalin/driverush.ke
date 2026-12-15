@@ -2,9 +2,14 @@ import { assertEquals } from "@std/assert";
 
 import type { Json } from "../_shared/database.types.ts";
 import {
-  importPayouts,
+  checkRun,
+  dailyRun,
   type JobDeps,
+  type JobOutcome,
   nairobiDaysAgo,
+  type PaystackJob,
+  QUEUE_JOBS,
+  queueRun,
   reconcile,
   type SettlementRecord,
 } from "./jobs.ts";
@@ -78,21 +83,49 @@ function paystack(
       return Promise.resolve(
         envelope(payouts[url.searchParams.get("subaccount") ?? ""] ?? ignored),
       );
+    if (url.pathname === "/transaction")
+      return Promise.resolve(
+        envelope(
+          url.searchParams.get("page") === "1"
+            ? [
+                {
+                  id: 1,
+                  reference: "dr_sale",
+                  status: "success",
+                  amount: 120_000,
+                  fees: 1_800,
+                  currency: "KES",
+                  created_at: "2026-12-09T00:30:00.000Z",
+                },
+              ]
+            : [],
+        ),
+      );
+    if (url.pathname === "/balance")
+      return Promise.resolve(envelope([{ currency: "KES", balance: 30_640 }]));
     return Promise.resolve(new Response("no", { status: 404 }));
   };
   return { fetchFn, asked };
 }
 
+type Finished = { job: PaystackJob; outcome: JobOutcome };
+
 function deps(over: Partial<JobDeps> & { fetchFn: typeof fetch }): JobDeps & {
   settled: string[];
   failed: string[];
   recorded: SettlementRecord[];
+  finished: Finished[];
+  remembered: string[];
+  woken: number[];
   banks: Json[];
   lines: string[];
 } {
   const settled: string[] = [];
   const failed: string[] = [];
   const recorded: SettlementRecord[] = [];
+  const finished: Finished[] = [];
+  const remembered: string[] = [];
+  const woken: number[] = [];
   const banks: Json[] = [];
   const lines: string[] = [];
   const { fetchFn, ...rest } = over;
@@ -107,13 +140,26 @@ function deps(over: Partial<JobDeps> & { fetchFn: typeof fetch }): JobDeps & {
       failed.push(reference);
       return Promise.resolve();
     },
-    payoutAccounts: () => Promise.resolve([]),
+    startRun: () => Promise.resolve("run-1"),
+    claimJobs: () => Promise.resolve([]),
+    finishJob: (job, outcome) => {
+      finished.push({ job, outcome });
+      return Promise.resolve();
+    },
+    continueQueue: () => {
+      woken.push(1);
+      return Promise.resolve(true);
+    },
+    rememberNumber: (code, number) => {
+      remembered.push(`${code}=${number}`);
+      return Promise.resolve();
+    },
+    settlementsElsewhere: () => Promise.resolve([]),
     recordedSettlements: () => Promise.resolve([]),
     recordSettlement: (record) => {
       recorded.push(record);
       return Promise.resolve(null);
     },
-    recordCheck: () => Promise.resolve(null),
     replaceBanks: (list) => {
       banks.push(list);
       return Promise.resolve(Array.isArray(list) ? list.length : 0);
@@ -138,10 +184,42 @@ function deps(over: Partial<JobDeps> & { fetchFn: typeof fetch }): JobDeps & {
     settled,
     failed,
     recorded,
+    finished,
+    remembered,
+    woken,
     banks,
     lines,
   };
 }
+
+let nextMsg = 1;
+/** A job as claim_paystack_jobs hands it out. */
+function job(over: Partial<PaystackJob> = {}): PaystackJob {
+  return {
+    msgId: nextMsg++,
+    runId: "run-1",
+    unit: "payouts",
+    schoolId: null,
+    subaccount: null,
+    subaccountNumber: null,
+    from: null,
+    to: null,
+    ...over,
+  };
+}
+
+/** Claims hand out `jobs` once, then nothing. */
+function once(jobs: PaystackJob[]): JobDeps["claimJobs"] {
+  let given = false;
+  return () => {
+    const batch = given ? [] : jobs;
+    given = true;
+    return Promise.resolve(batch);
+  };
+}
+
+const school = (over: Partial<PaystackJob> = {}) =>
+  job({ schoolId: "school-1", subaccount: "ACCT_school", ...over });
 
 Deno.test(
   "reconcile: settles the paid, fails the abandoned, waits on the rest",
@@ -212,32 +290,7 @@ Deno.test(
 );
 
 Deno.test(
-  "payouts: asks for DriveRush's and each school's, from a week back",
-  async () => {
-    const { fetchFn, asked } = paystack({});
-    const d = deps({
-      fetchFn,
-      payoutAccounts: () => Promise.resolve(["ACCT_school"]),
-    });
-    await importPayouts(d);
-    const subaccounts = asked
-      .filter((a) => a.startsWith("/settlement"))
-      .map((a) => new URLSearchParams(a.split("?")[1]).get("subaccount"));
-    assertEquals(
-      subaccounts,
-      ["none", "2923397"],
-      "a school's payouts are asked for by its subaccount's number",
-    );
-    assertEquals(
-      new URLSearchParams(asked[0]?.split("?")[1]).get("from"),
-      "2026-11-09T00:00:00.000Z",
-      "30 days back: as far as the check looks for a sale's payout",
-    );
-  },
-);
-
-Deno.test(
-  "payouts: records each new one, with its sales when paid out",
+  "queue: DriveRush's payouts from 30 days back, each new one recorded with its sales, and the balance",
   async () => {
     const { fetchFn, asked } = paystack(
       {},
@@ -255,15 +308,25 @@ Deno.test(
       },
       { "11": ["dr_one", "not_ours"] },
     );
-    const d = deps({ fetchFn });
-    const result = await importPayouts(d);
+    const d = deps({ fetchFn, claimJobs: once([job()]) });
+    const result = await queueRun(d);
     assertEquals(result, {
-      task: "daily",
+      task: "queue",
+      jobs: 1,
       imported: 2,
       known: 0,
+      retried: 0,
       problems: 0,
-      banks: 2,
+      more: false,
     });
+    const settlement = asked.find((a) => a.startsWith("/settlement?"));
+    const query = new URLSearchParams(settlement?.split("?")[1]);
+    assertEquals(query.get("subaccount"), "none");
+    assertEquals(
+      query.get("from"),
+      "2026-11-09T00:00:00.000Z",
+      "30 days back: as far as the check looks for a sale's payout",
+    );
     const paid = d.recorded[0];
     assertEquals(paid?.paystackId, "11");
     assertEquals(paid?.subaccount, "");
@@ -282,11 +345,13 @@ Deno.test(
       1,
       "only the paid payout's sales are asked for",
     );
+    assertEquals(d.finished[0]?.outcome, { problems: [], balance_kes: 306.4 });
+    assertEquals(d.woken, [], "nothing left: no next call");
   },
 );
 
 Deno.test(
-  "payouts: one already recorded as paid is not asked about again",
+  "queue: a payout already recorded as paid is not asked about again",
   async () => {
     const { fetchFn, asked } = paystack(
       {},
@@ -294,28 +359,22 @@ Deno.test(
     );
     const d = deps({
       fetchFn,
+      claimJobs: once([job()]),
       recordedSettlements: (ids) => Promise.resolve(ids),
     });
-    const result = await importPayouts(d);
-    assertEquals(result, {
-      task: "daily",
-      imported: 0,
-      known: 1,
-      problems: 0,
-      banks: 2,
-    });
+    const result = await queueRun(d);
+    assertEquals([result.imported, result.known], [0, 1]);
     assertEquals(d.recorded, []);
     assertEquals(asked.filter((a) => a.includes("/transactions")).length, 0);
   },
 );
 
 Deno.test(
-  "payouts: a school's are recorded on its subaccount, with its sales",
+  "queue: a school's payouts by its subaccount's number, asked once and kept",
   async () => {
-    const { fetchFn } = paystack(
+    const { fetchFn, asked } = paystack(
       {},
       {
-        none: [{ id: 11, status: "success", total_amount: 5_470 }],
         "2923397": [
           {
             id: 21,
@@ -328,104 +387,180 @@ Deno.test(
       },
       { "21": ["dr_school_pass"] },
     );
-    const d = deps({
-      fetchFn,
-      payoutAccounts: () => Promise.resolve(["ACCT_school"]),
-    });
-    const result = await importPayouts(d);
-    assertEquals(result.imported, 2);
+    const d = deps({ fetchFn, claimJobs: once([school()]) });
+    const result = await queueRun(d);
     assertEquals(result.problems, 0);
-    const school = d.recorded.find((r) => r.paystackId === "21");
-    assertEquals(school?.subaccount, "ACCT_school");
-    assertEquals(school?.amountKes, 63.5);
-    assertEquals(school?.paymentRefs, ["dr_school_pass"]);
-  },
-);
-
-Deno.test(
-  "payouts: DriveRush's own payouts are never put on a school",
-  async () => {
-    const own = [{ id: 11, status: "success", total_amount: 5_470 }];
-    // Paystack drops a filter it does not know and answers the main list.
-    const { fetchFn } = paystack({}, { none: own }, {}, own);
-    const d = deps({
-      fetchFn,
-      payoutAccounts: () => Promise.resolve(["ACCT_two"]),
-    });
-    const result = await importPayouts(d);
-    assertEquals(result.problems, 1);
+    assertEquals(d.remembered, ["ACCT_school=2923397"]);
+    const recorded = d.recorded[0];
+    assertEquals(recorded?.subaccount, "ACCT_school");
+    assertEquals(recorded?.amountKes, 63.5);
+    assertEquals(recorded?.paymentRefs, ["dr_school_pass"]);
     assertEquals(
-      d.recorded.map((r) => r.subaccount),
-      [""],
-      "only DriveRush's own record",
+      d.finished[0]?.outcome,
+      { problems: [] },
+      "a school's job reads no balance",
     );
-  },
-);
-
-Deno.test(
-  "payouts: without DriveRush's own list, no school's is recorded",
-  async () => {
-    const { fetchFn } = paystack(
-      {},
-      { "2923397": [{ id: 21, status: "success", total_amount: 6_350 }] },
-    );
-    const d = deps({
-      fetchFn: (input, init) =>
-        String(input).includes("subaccount=none")
-          ? Promise.resolve(new Response("down", { status: 502 }))
-          : fetchFn(input, init),
-      payoutAccounts: () => Promise.resolve(["ACCT_school"]),
-    });
-    const result = await importPayouts(d);
-    assertEquals(result.problems, 1);
-    assertEquals(d.recorded, []);
-  },
-);
-
-Deno.test(
-  "payouts: the two-hourly run leaves the banks to the daily one",
-  async () => {
-    const { fetchFn, asked } = paystack({}, { none: [] });
-    const d = deps({ fetchFn });
-    const result = await importPayouts(d, "payouts");
-    assertEquals(result, {
-      task: "payouts",
-      imported: 0,
-      known: 0,
-      problems: 0,
-      banks: 0,
-    });
     assertEquals(
-      asked.filter((a) => a.startsWith("/bank")),
+      asked.filter((a) => a.startsWith("/balance")),
       [],
     );
   },
 );
 
 Deno.test(
-  "payouts: a school Paystack will not list is a problem; the others go on",
+  "queue: a school's number already kept, Paystack is asked only for its payouts",
   async () => {
-    const { fetchFn } = paystack({}, { none: [] });
-    const broken: typeof fetch = (input, init) =>
-      String(input).includes("ACCT_bad")
-        ? Promise.resolve(new Response("no", { status: 400 }))
-        : fetchFn(input, init);
+    const { fetchFn, asked } = paystack({}, { "2923397": [] });
     const d = deps({
-      fetchFn: broken,
-      payoutAccounts: () => Promise.resolve(["ACCT_bad"]),
+      fetchFn,
+      claimJobs: once([school({ subaccountNumber: "2923397" })]),
     });
-    const result = await importPayouts(d);
-    assertEquals(result.problems, 1);
+    await queueRun(d);
+    assertEquals(
+      asked.filter((a) => a.startsWith("/subaccount")),
+      [],
+    );
+    assertEquals(d.remembered, []);
   },
 );
+
+Deno.test(
+  "queue: a list holding another payee's payouts is refused, none recorded",
+  async () => {
+    const own = [{ id: 11, status: "success", total_amount: 5_470 }];
+    // Paystack drops a filter it does not know and answers the main list.
+    const { fetchFn } = paystack({}, {}, {}, own);
+    const d = deps({
+      fetchFn,
+      claimJobs: once([school({ subaccount: "ACCT_two" })]),
+      settlementsElsewhere: (ids, schoolId) => {
+        assertEquals(schoolId, "school-1");
+        return Promise.resolve(ids);
+      },
+    });
+    const result = await queueRun(d);
+    assertEquals(result.problems, 1);
+    assertEquals(d.recorded, []);
+  },
+);
+
+Deno.test(
+  "queue: Paystack's payments of a slice, asked an hour wider, handed back",
+  async () => {
+    const { fetchFn, asked } = paystack({});
+    const d = deps({
+      fetchFn,
+      claimJobs: once([
+        job({
+          unit: "payments",
+          from: "2026-12-08T18:00:00Z",
+          to: "2026-12-09T00:00:00Z",
+        }),
+      ]),
+    });
+    await queueRun(d);
+    const first = asked.find((a) => a.startsWith("/transaction?"));
+    const query = new URLSearchParams(first?.split("?")[1]);
+    assertEquals(query.get("from"), "2026-12-08T17:00:00.000Z");
+    assertEquals(query.get("to"), "2026-12-09T01:00:00.000Z");
+    const outcome = d.finished[0]?.outcome;
+    assertEquals(
+      outcome && "transactions" in outcome
+        ? outcome.transactions?.map((t) => t.reference)
+        : null,
+      ["dr_sale"],
+    );
+  },
+);
+
+Deno.test(
+  "queue: Paystack down is tried again later; a refusal is a problem",
+  async () => {
+    const { fetchFn } = paystack({});
+    const d = deps({
+      fetchFn: (input, init) =>
+        String(input).includes("/transaction")
+          ? Promise.resolve(new Response("down", { status: 502 }))
+          : String(input).includes("ACCT_bad")
+            ? Promise.resolve(new Response("no", { status: 400 }))
+            : fetchFn(input, init),
+      claimJobs: once([
+        job({
+          unit: "payments",
+          from: "2026-12-08T18:00:00Z",
+          to: "2026-12-09T00:00:00Z",
+        }),
+        school({ subaccount: "ACCT_bad" }),
+      ]),
+    });
+    const result = await queueRun(d);
+    assertEquals([result.retried, result.problems], [1, 1]);
+    assertEquals(d.finished[0]?.outcome, { retry: true });
+    const refused = d.finished[1]?.outcome;
+    assertEquals(
+      refused && "problems" in refused ? refused.problems.length : 0,
+      1,
+    );
+  },
+);
+
+Deno.test("queue: one call does its share, then wakes the next", async () => {
+  const { fetchFn } = paystack({}, { none: [] });
+  const asks: number[] = [];
+  const d = deps({
+    fetchFn,
+    claimJobs: (n) => {
+      asks.push(n);
+      return Promise.resolve(Array.from({ length: n }, () => job()));
+    },
+  });
+  const result = await queueRun(d);
+  assertEquals(result.jobs, QUEUE_JOBS);
+  assertEquals(result.more, true);
+  assertEquals(asks, [10, 10, 10, 10]);
+  assertEquals(d.woken.length, 1);
+});
+
+Deno.test(
+  "queue: an answer the database would not take is said, and the rest go on",
+  async () => {
+    const { fetchFn } = paystack({}, { none: [] });
+    const d = deps({
+      fetchFn,
+      claimJobs: once([job(), job()]),
+      finishJob: () => Promise.reject(new Error("db down")),
+    });
+    const result = await queueRun(d);
+    assertEquals(result.jobs, 2);
+    assertEquals(d.lines.filter((l) => l.includes("db down")).length, 2);
+  },
+);
+
+Deno.test("check: a check started now and worked through here", async () => {
+  const { fetchFn } = paystack({}, { none: [] });
+  let started = 0;
+  const d = deps({
+    fetchFn,
+    startRun: () => {
+      started += 1;
+      return Promise.resolve("run-1");
+    },
+    claimJobs: once([job()]),
+  });
+  const result = await checkRun(d);
+  assertEquals(started, 1);
+  assertEquals(result.task, "check");
+  assertEquals(result.started, true);
+  assertEquals(result.jobs, 1);
+});
 
 Deno.test(
   "daily: Paystack's Kenyan banks replace the forms' list, mobile money left out",
   async () => {
     const { fetchFn } = paystack({});
     const d = deps({ fetchFn });
-    const result = await importPayouts(d);
-    assertEquals(result.banks, 2);
+    const result = await dailyRun(d);
+    assertEquals(result, { task: "daily", banks: 2, problems: 0 });
     assertEquals(d.banks, [
       [
         { code: "68", name: "Equity Bank" },
@@ -445,9 +580,8 @@ Deno.test(
           ? Promise.resolve(new Response("down", { status: 502 }))
           : fetchFn(input, init),
     });
-    const result = await importPayouts(d);
-    assertEquals(result.banks, 0);
-    assertEquals(result.problems, 1);
+    const result = await dailyRun(d);
+    assertEquals(result, { task: "daily", banks: 0, problems: 1 });
     assertEquals(d.banks, []);
   },
 );

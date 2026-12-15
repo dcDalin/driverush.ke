@@ -294,7 +294,7 @@ learner ──pays──▶ Paystack checkout (M-PESA or card)
 
 Supabase's jobs (pg_cron, owner 2026-12-09) ask Paystack again about a
 payment still pending (the Edge Function `payments`, from half an hour
-after its checkout), import Paystack's payouts every two hours and earn what every
+after its checkout), import Paystack's payouts every hour and earn what every
 running pass used that day (plain SQL). That is all they do: a pass that
 ends needs no job (its track turns read-only by itself). The schedule is in
 [deploying](../deploying.md), The scheduled jobs.
@@ -358,21 +358,19 @@ Where to read them:
 ### Payouts
 
 Paystack sends no webhook for payouts (its webhooks are charges, refunds,
-transfers we start and disputes), so the payouts job asks (the `payments`
-function's `/jobs`: `payment-payouts` every two hours at ten past, task
-`payouts`; `payment-daily` at 02:40 UTC, task `daily`, the same and the
-bank list; owner 2026-12-15). It asks `GET /settlement` for DriveRush
-(`subaccount=none`) and each school's subaccount over the last 30 days
-(as far back as the check below looks for a sale's payout), and
+transfers we start and disputes), so the hourly check asks (below; owner
+2026-12-16, every two hours before). It asks `GET /settlement` for
+DriveRush (`subaccount=none`) and each school with money in flight over
+the last 30 days (as far back as the check looks for a sale's payout), and
 `GET /settlement/:id/transactions`, every page, for the references each one
 paid. A
 school's payouts are asked for by its subaccount's **number** (`id` of
 `GET /subaccount/:code`, the one Paystack's dashboard puts in
-`?subaccount=`), never its `ACCT_` code: asked by code, none of the Gonasi
-test school's payouts came back and its Money page said nothing reached its
-bank (owner, 2026-12-15). A payout that is also in DriveRush's own list is
-never put on a school, and when DriveRush's own list fails no school's is
-recorded that run. Settlement amounts are subunits: the first live payouts
+`?subaccount=`, kept in `school_subaccounts.paystack_number` once asked),
+never its `ACCT_` code: asked by code, none of the Gonasi test school's
+payouts came back and its Money page said nothing reached its bank (owner,
+2026-12-15). A list holding a payout already recorded for another payee
+(Paystack ignored the filter) is refused whole (`settlements_elsewhere`). Settlement amounts are subunits: the first live payouts
 matched their sales to the cent.
 
 Paystack's fee is kept to the cent everywhere (`payments.fee_kes`): a KES
@@ -386,14 +384,35 @@ pass's price, DriveRush's share, Paystack's fee and what reached its bank.
 Paystack is the source of truth for money; the database is its copy
 (payments and fees from its verify, payouts from its settlements). Every
 check used to look at what arrived and none at what should have, so the
-schools' payouts went unimported for days and nothing said so. Now the
-`daily` task ends with a check (the console's "Check now" on Finance runs
-task `check`: the payouts, then the check). The `payments` function reads
-Paystack's payments of the last week (`GET /transaction`, every page, an
-hour wider on each side) and its balance (`GET /balance`) and hands them,
-with whatever the payout import could not do, to
-`private.record_paystack_check` (`ledger/functions/paystack_check.sql`),
-which compares and keeps one row in `paystack_checks`:
+schools' payouts went unimported for days and nothing said so.
+
+Since 2026-12-16 it runs every hour as queued jobs, built for a thousand
+schools (`ledger/functions/paystack_runs.sql`). At ten past every hour
+`payment-checks` calls `private.start_paystack_run('hourly')`, which
+records a run (`paystack_runs`) and queues its jobs on pgmq
+`paystack_jobs`: one for DriveRush's own payouts and Paystack's balance
+(`GET /balance`), one for each school with money in flight
+(`private.schools_with_money_in_flight`: a sale of the last 30 days no
+paid payout covers, or a payout still on its way; an idle school costs
+nothing), and one for each six hours of Paystack's payments. An hourly run
+reads the last day's payments; the first after 05:00 Nairobi is the day's
+and reads the week. One run at a time: an hour that finds the last still
+going waits, and a run stuck three hours is closed saying so. The
+`payments` function (task `queue`, woken by `payment-queue` every minute
+while jobs wait, and by itself when it stops with jobs left) claims ten at
+a time (`claim_paystack_jobs`, hidden three minutes), works four at once,
+at most forty or a minute a call, and says how each went
+(`finish_paystack_job`): Paystack asking it to slow down or failing on its
+side gives the job back; one read five times is given up as a
+`job_problem`. A payments job hands Paystack's payments (`GET
+/transaction`, every page, an hour wider on each side) to
+`private.paystack_payment_issues`, compared at once; the last job closes
+the run (`finish_paystack_run`) into one row in `paystack_checks`, its
+jobs' problems first, then the book-wide issues
+(`private.paystack_book_issues`). "Check now" on Finance starts a run the
+same way (`admin_run_paystack_check`) and the page shows it under way.
+`private.record_paystack_check` does the same in one call, for the tests.
+The kinds:
 
 | Kind                   | Means                                                                        |
 | ---------------------- | ---------------------------------------------------------------------------- |
@@ -407,8 +426,8 @@ which compares and keeps one row in `paystack_checks`:
 | `not_paid_out`         | a sale more than three working days old in no paid payout of its payee's     |
 | `payout_differs`       | a paid payout that is not what its sales add up to                           |
 | `payout_without_sales` | a paid payout whose sales Paystack did not list                              |
-| `job_problem`          | a `[payouts]` line from the import                                           |
-| `paystack_unreachable` | Paystack's payments could not be read (the rest is still checked)            |
+| `job_problem`          | a job's problem word for word, a job given up, or a run that never finished  |
+| `paystack_unreachable` | some of Paystack's payments could not be read (the rest is still checked)    |
 
 Payments are compared when created between seven days and three hours ago
 (by then the webhook, the return page and the reconcile job have settled
@@ -420,7 +439,7 @@ Paystack takes two. Paystack's balance is shown beside "At Paystack" in the
 books, never compared: Paystack does not document what it holds. A check
 that finds something tells staff (`paystack_out_of_step`, bell and email,
 once a Nairobi day) and lists each one with what to do on
-`/console/finance`; a check older than a day and a half shows as late.
+`/console/finance`; a check older than three hours shows as late.
 
 ## A school's bank
 

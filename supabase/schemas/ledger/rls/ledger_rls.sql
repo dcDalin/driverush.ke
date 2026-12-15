@@ -50,10 +50,22 @@ create policy "paystack_settlements: staff or the school's owner read"
 -- ACCESS: public.paystack_checks
 -- ===================================================
 -- Reads:  No client: staff through admin_paystack_check.
--- Writes: record_paystack_check (the payments function, service role).
+-- Writes: record_paystack_check (tests), finish_paystack_run (the last job of a run).
 -- Grants: anon: none; authenticated: none
 alter table public.paystack_checks enable row level security;
 
 create policy "paystack_checks: clients no access"
   on public.paystack_checks for all to anon, authenticated
+  using (false) with check (false);
+
+-- ===================================================
+-- ACCESS: public.paystack_runs
+-- ===================================================
+-- Reads:  No client: staff through admin_paystack_check.
+-- Writes: start_paystack_run, finish_paystack_job (cron, the payments function).
+-- Grants: anon: none; authenticated: none
+alter table public.paystack_runs enable row level security;
+
+create policy "paystack_runs: clients no access"
+  on public.paystack_runs for all to anon, authenticated
   using (false) with check (false);

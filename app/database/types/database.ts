@@ -2553,6 +2553,66 @@ export type Database = {
         };
         Relationships: [];
       };
+      paystack_runs: {
+        Row: {
+          check_id: string | null;
+          finished_at: string | null;
+          id: string;
+          issues: NonNullable<Json>;
+          kind: string;
+          payments_unread: boolean;
+          paystack_balance_kes: number | null;
+          paystack_payments: number;
+          schools: number;
+          started_at: string;
+          units_left: number;
+          units_total: number;
+          window_from: string;
+          window_to: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          check_id?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          issues?: NonNullable<Json>;
+          kind: string;
+          payments_unread?: boolean;
+          paystack_balance_kes?: number | null;
+          paystack_payments?: number;
+          schools?: number;
+          started_at?: string;
+          units_left: number;
+          units_total: number;
+          window_from: string;
+          window_to: string;
+        };
+        Update: {
+          check_id?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          issues?: NonNullable<Json>;
+          kind?: string;
+          payments_unread?: boolean;
+          paystack_balance_kes?: number | null;
+          paystack_payments?: number;
+          schools?: number;
+          started_at?: string;
+          units_left?: number;
+          units_total?: number;
+          window_from?: string;
+          window_to?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "paystack_runs_check_id_fkey";
+            columns: ["check_id"];
+            isOneToOne: false;
+            referencedRelation: "paystack_checks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       paystack_settlements: {
         Row: {
           amount_kes: number;
@@ -3757,6 +3817,7 @@ export type Database = {
           last_error: string | null;
           made_at: string;
           made_by: string | null;
+          paystack_number: string | null;
           school_id: string;
           source: string;
           split_percent: number | null;
@@ -3773,6 +3834,7 @@ export type Database = {
           last_error?: string | null;
           made_at?: string;
           made_by?: string | null;
+          paystack_number?: string | null;
           school_id: string;
           source: string;
           split_percent?: number | null;
@@ -3788,6 +3850,7 @@ export type Database = {
           last_error?: string | null;
           made_at?: string;
           made_by?: string | null;
+          paystack_number?: string | null;
           school_id?: string;
           source?: string;
           split_percent?: number | null;
@@ -4281,6 +4344,19 @@ export type Database = {
         }[];
       };
       claim_payment_checks: { Args: { p_limit?: number }; Returns: string[] };
+      claim_paystack_jobs: {
+        Args: { p_batch?: number };
+        Returns: {
+          msg_id: number;
+          run_id: string;
+          school_id: string;
+          subaccount: string;
+          subaccount_number: string;
+          unit: string;
+          window_from: string;
+          window_to: string;
+        }[];
+      };
       claim_referral: { Args: { p_code: string }; Returns: string };
       complete_onboarding: {
         Args: {
@@ -4290,12 +4366,27 @@ export type Database = {
         };
         Returns: undefined;
       };
+      continue_paystack_queue: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       custom_access_token_hook: { Args: { event: Json }; Returns: Json };
       fail_payment: {
         Args: { p_raw: Json; p_reference: string };
         Returns: undefined;
       };
       finance_overview: { Args: { p_month: string }; Returns: Json };
+      finish_paystack_job: {
+        Args: {
+          p_from?: string;
+          p_msg_id: number;
+          p_outcome: Json;
+          p_run_id: string;
+          p_to?: string;
+          p_unit: string;
+        };
+        Returns: undefined;
+      };
       grant_platform_role: {
         Args: {
           p_role: Database["public"]["Enums"]["app_role"];
@@ -4597,7 +4688,6 @@ export type Database = {
           towns: string[];
         }[];
       };
-      payout_accounts: { Args: Record<PropertyKey, never>; Returns: string[] };
       paystack_expected: {
         Args: { p_school_id?: string };
         Returns: {
@@ -4677,16 +4767,6 @@ export type Database = {
         Args: { p_events: Json; p_sent_at: string };
         Returns: Json;
       };
-      record_paystack_check: {
-        Args: {
-          p_balance_kes?: number;
-          p_from: string;
-          p_problems: string[];
-          p_to: string;
-          p_transactions?: Json;
-        };
-        Returns: string;
-      };
       record_paystack_state: {
         Args: {
           p_active?: boolean;
@@ -4711,6 +4791,10 @@ export type Database = {
       recorded_settlements: { Args: { p_ids: string[] }; Returns: string[] };
       refund_payment: {
         Args: { p_raw: Json; p_reference: string };
+        Returns: undefined;
+      };
+      remember_subaccount_number: {
+        Args: { p_code: string; p_number: string };
         Returns: undefined;
       };
       remove_push_subscription: {
@@ -5181,6 +5265,10 @@ export type Database = {
         };
         Returns: string;
       };
+      settlements_elsewhere: {
+        Args: { p_ids: string[]; p_school_id?: string };
+        Returns: string[];
+      };
       setup_jobs: { Args: Record<PropertyKey, never>; Returns: undefined };
       start_pass_checkout: {
         Args: {
@@ -5199,6 +5287,7 @@ export type Database = {
           school_name: string;
         }[];
       };
+      start_paystack_run: { Args: Record<PropertyKey, never>; Returns: string };
       stop_notification_email: {
         Args: { p_kind: string; p_user: string };
         Returns: undefined;

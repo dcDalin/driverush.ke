@@ -45,7 +45,7 @@ import { toJson } from "./json.ts";
 import {
   checkRun,
   dailyRun,
-  importPayouts,
+  queueRun,
   type JobDeps,
   reconcile,
   syncPaystack,
@@ -181,9 +181,57 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
       });
       if (error) throw new Error(`fail_payment: ${error.message}`);
     },
-    payoutAccounts: async () => {
-      const { data, error } = await db.rpc("payout_accounts");
-      if (error) throw new Error(`payout_accounts: ${error.message}`);
+    startRun: async () => {
+      const { data, error } = await db.rpc("start_paystack_run");
+      if (error) throw new Error(`start_paystack_run: ${error.message}`);
+      return data ?? null;
+    },
+    claimJobs: async (batch) => {
+      const { data, error } = await db.rpc("claim_paystack_jobs", {
+        p_batch: batch,
+      });
+      if (error) throw new Error(`claim_paystack_jobs: ${error.message}`);
+      return (data ?? []).map((j) => ({
+        msgId: j.msg_id,
+        runId: j.run_id,
+        unit: j.unit === "payments" ? "payments" : "payouts",
+        schoolId: j.school_id,
+        subaccount: j.subaccount,
+        subaccountNumber: j.subaccount_number,
+        from: j.window_from,
+        to: j.window_to,
+      }));
+    },
+    finishJob: async (job, outcome) => {
+      const { error } = await db.rpc("finish_paystack_job", {
+        p_msg_id: job.msgId,
+        p_run_id: job.runId,
+        p_unit: job.unit,
+        p_outcome: toJson(outcome),
+        ...(job.from ? { p_from: job.from } : {}),
+        ...(job.to ? { p_to: job.to } : {}),
+      });
+      if (error) throw new Error(`finish_paystack_job: ${error.message}`);
+    },
+    continueQueue: async () => {
+      const { data, error } = await db.rpc("continue_paystack_queue");
+      if (error) throw new Error(`continue_paystack_queue: ${error.message}`);
+      return data ?? false;
+    },
+    rememberNumber: async (code, number) => {
+      const { error } = await db.rpc("remember_subaccount_number", {
+        p_code: code,
+        p_number: number,
+      });
+      if (error)
+        throw new Error(`remember_subaccount_number: ${error.message}`);
+    },
+    settlementsElsewhere: async (ids, schoolId) => {
+      const { data, error } = await db.rpc("settlements_elsewhere", {
+        p_ids: ids,
+        ...(schoolId ? { p_school_id: schoolId } : {}),
+      });
+      if (error) throw new Error(`settlements_elsewhere: ${error.message}`);
       return data ?? [];
     },
     recordedSettlements: async (ids) => {
@@ -203,20 +251,6 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
         p_status: record.status,
         p_payment_refs: record.paymentRefs,
         p_raw: record.raw,
-      });
-      return error ? error.message : null;
-    },
-    recordCheck: async (check) => {
-      const { error } = await db.rpc("record_paystack_check", {
-        p_from: check.from,
-        p_to: check.to,
-        p_problems: check.problems,
-        ...(check.transactions === null
-          ? {}
-          : { p_transactions: toJson(check.transactions) }),
-        ...(check.balanceKes === null
-          ? {}
-          : { p_balance_kes: check.balanceKes }),
       });
       return error ? error.message : null;
     },
@@ -441,8 +475,8 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
           ? await reconcile(jobDeps)
           : job.task === "paystack"
             ? await syncPaystack(jobDeps)
-            : job.task === "payouts"
-              ? await importPayouts(jobDeps, "payouts")
+            : job.task === "queue"
+              ? await queueRun(jobDeps)
               : job.task === "check"
                 ? await checkRun(jobDeps)
                 : await dailyRun(jobDeps);

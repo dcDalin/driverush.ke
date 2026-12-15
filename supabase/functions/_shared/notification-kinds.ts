@@ -940,9 +940,9 @@ export const KINDS: readonly KindDef[] = [
     body: () => "Open Payments in the console.",
   },
   {
-    // The daily check against Paystack found something (owner,
-    // 2026-12-15): money taken without a pass, a sale not paid out, a
-    // payout that does not add up. Once a Nairobi day.
+    // The check against Paystack found something (owner, 2026-12-15;
+    // hourly since 2026-12-16): money taken without a pass, a sale not
+    // paid out, a payout that does not add up. Once a Nairobi day.
     key: "paystack_out_of_step",
     audience: "staff",
     category: "Console",
@@ -950,7 +950,7 @@ export const KINDS: readonly KindDef[] = [
     email: true,
     label: "Out of step with Paystack",
     description:
-      "The daily check found DriveRush's payments or payouts differ from Paystack's.",
+      "The check against Paystack found DriveRush's payments or payouts differ from Paystack's.",
     title: (p) =>
       `${p.count ?? "Some"} ${Number(p.count) === 1 ? "thing does" : "things do"} not match Paystack`,
     body: () => "Open Finance in the console to see what.",

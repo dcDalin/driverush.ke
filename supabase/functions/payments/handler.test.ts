@@ -143,7 +143,13 @@ Deno.test(
 
 Deno.test("jobs: refuses a body that is not one task", async () => {
   const { deps, asked } = fakes();
-  for (const body of ["", "nope", '{"task":"drop"}', '{"task":"daily","x":1}'])
+  for (const body of [
+    "",
+    "nope",
+    '{"task":"drop"}',
+    '{"task":"payouts"}',
+    '{"task":"daily","x":1}',
+  ])
     assertEquals((await handle(post(body), deps)).status, 400, body);
   assertEquals(asked.length, 0);
 });

@@ -7,7 +7,7 @@
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: record_paystack_check, payout_accounts, paystack_expected,
+-- Callers: paystack_payment_issues, paystack_book_issues, schools_with_money_in_flight, start_paystack_run, paystack_expected,
 --          paystack_sweep_due, subaccount_is_current, admin_paystack_check
 create or replace function private.paystack_since()
 returns timestamptz
@@ -26,7 +26,7 @@ $$;
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: school_takes_payments, payout_accounts
+-- Callers: school_takes_payments, schools_with_money_in_flight, claim_paystack_jobs
 create or replace function private.subaccount_is_current(p_code text)
 returns boolean
 language sql

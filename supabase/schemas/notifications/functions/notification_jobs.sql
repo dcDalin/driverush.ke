@@ -60,9 +60,9 @@ $$;
 -- jobs (owner, 2026-12-09, billing/functions/payment_jobs.sql): a missed
 -- payment checked within the quarter hour; before dawn in Nairobi, a few
 -- minutes apart, Paystack's payouts, the day's revenue, the progress
--- numbers and the job log's prune. Paystack's payouts again every two
--- hours (owner, 2026-12-15: Paystack sends no webhook when it pays a bank,
--- so a payout reaches the dashboards within two hours). The migration that
+-- numbers and the job log's prune. The check against Paystack every hour,
+-- every school's payouts imported on the way, as queued jobs a minute
+-- job works through (owner, 2026-12-16: built for a thousand schools). The migration that
 -- brought them runs this too, so a push to main schedules them.
 --
 -- Access:  service_role
@@ -88,8 +88,15 @@ begin
   perform cron.schedule('notify-nudges', '0 16 * * *', 'select private.notify_nudges()');
   perform cron.schedule('prune-notifications', '30 0 * * *', 'select private.prune_notifications()');
   perform cron.schedule('payment-reconcile', '*/15 * * * *', 'select private.kick_payment_jobs(''reconcile'')');
+  if not exists (select 1 from pgmq.list_queues() as q where q.queue_name = 'paystack_jobs') then
+    perform pgmq.create('paystack_jobs');
+  end if;
   perform cron.schedule('payment-daily', '40 2 * * *', 'select private.kick_payment_jobs(''daily'')');
-  perform cron.schedule('payment-payouts', '10 */2 * * *', 'select private.kick_payment_jobs(''payouts'')');
+  -- The check against Paystack hourly, as queued jobs (owner, 2026-12-16);
+  -- it took over from the two-hourly payouts job.
+  perform cron.unschedule(j.jobid) from cron.job as j where j.jobname = 'payment-payouts';
+  perform cron.schedule('payment-checks', '10 * * * *', 'select private.start_paystack_run(''hourly'')');
+  perform cron.schedule('payment-queue', '* * * * *', 'select private.kick_payment_jobs(''queue'')');
   perform cron.schedule('ledger-recognise', '50 2 * * *', 'select private.ledger_recognise(private.nairobi_date(now()))');
   perform cron.schedule('progress-nightly', '10 3 * * *', 'select private.progress_nightly()');
   perform cron.schedule('prune-job-history', '20 3 * * *', 'select private.prune_job_history()');

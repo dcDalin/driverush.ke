@@ -37,7 +37,11 @@ create table public.school_subaccounts (
   last_error text check (last_error is null or char_length(last_error) <= 500),
   -- The last time Paystack held something else and was put right, and what.
   fixed_at timestamptz,
-  fixed text[]
+  fixed text[],
+  -- Paystack's number for it (its `id`), which payouts are filed under:
+  -- asked once, then kept, so the hourly payout jobs make one call a school
+  -- (owner, 2026-12-16).
+  paystack_number text check (paystack_number is null or paystack_number ~ '^[0-9]{1,20}$')
 );
 
 create index school_subaccounts_school_idx on public.school_subaccounts (school_id, made_at desc);

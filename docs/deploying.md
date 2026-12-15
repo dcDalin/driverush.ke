@@ -155,8 +155,9 @@ their address and bearer secrets are in Vault, set by
 | --------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
 | `notification-emails` | every minute | wakes the `notification-emails` function, only when emails wait                                                                   |
 | `payment-reconcile`   | every 15 min | wakes the `payments` function (`/jobs`, reconcile) only when a pending payment is due a check: 30 min, 2 h, then daily for a week |
-| `payment-daily`       | 02:40        | the `payments` function imports Paystack's payouts of the last 30 days and its banks, then checks DriveRush against Paystack      |
-| `payment-payouts`     | every 2 h    | the `payments` function imports the payouts again (Paystack has no payout webhook)                                                |
+| `payment-checks`      | :10 hourly   | SQL: starts the check against Paystack as queued jobs (`private.start_paystack_run`; the first after 05:00 Nairobi reads a week)  |
+| `payment-queue`       | every minute | wakes the `payments` function (`/jobs`, queue) only while the check's jobs wait (pgmq `paystack_jobs`)                            |
+| `payment-daily`       | 02:40        | the `payments` function refreshes Paystack's Kenyan banks for the bank forms                                                      |
 | `ledger-recognise`    | 02:50        | SQL: the day's revenue (`private.ledger_recognise`)                                                                               |
 | `notify-daily`        | 03:00        | SQL: passes ending, quiet and ready students                                                                                      |
 | `progress-nightly`    | 03:10        | SQL: stale summaries, old events (in batches), yesterday's numbers                                                                |

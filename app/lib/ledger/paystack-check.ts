@@ -1,5 +1,6 @@
 /**
- * The words for the daily check against Paystack (owner, 2026-12-15):
+ * The words for the check against Paystack (owner, 2026-12-15; hourly
+ * since 2026-12-16):
  * each thing that does not match as one plain line for the console's
  * Finance overview, and what to do about it. The kinds are
  * `ledger/functions/paystack_check.sql`'s.
@@ -84,8 +85,8 @@ export function issueLine(i: PaystackIssue): IssueLine {
     case "paystack_unreachable":
       return {
         badge: "Paystack",
-        text: "Paystack's payments could not be read, so they were not compared.",
-        todo: "Press Check now later.",
+        text: "Some of Paystack's payments could not be read, so they were not compared.",
+        todo: "The next hour's check reads them again; tell DriveRush tech if it stays.",
       };
     case "and_more":
       return {
@@ -102,7 +103,11 @@ export function issueLine(i: PaystackIssue): IssueLine {
   }
 }
 
-/** A check older than a day and a half means the daily job did not run. */
+/**
+ * A check older than three hours means the hourly job has missed twice
+ * (owner, 2026-12-16: it runs at ten past every hour).
+ */
+export const CHECK_LATE_HOURS = 3;
 export function checkIsLate(checkedAt: string, now: number): boolean {
-  return now - Date.parse(checkedAt) > 36 * 3_600_000;
+  return now - Date.parse(checkedAt) > CHECK_LATE_HOURS * 3_600_000;
 }
