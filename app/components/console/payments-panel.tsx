@@ -22,6 +22,7 @@ import {
 } from "~/components/ui/alert";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { FitNumber } from "~/components/ui/fit-number";
 import {
   Item,
   ItemActions,
@@ -95,18 +96,21 @@ function Total({
 }: {
   label: string;
   value: React.ReactNode;
-  note?: string;
+  note?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-1.5 rounded-3xl border border-line bg-surface p-4 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5">
       <span className="text-[13px] text-ink-3">{label}</span>
-      <span className="font-display text-[22px] leading-tight font-semibold tracking-tight tabular-nums sm:text-[26px]">
+      <FitNumber className="font-display leading-tight font-semibold tracking-tight tabular-nums [--fit-max:22px] sm:[--fit-max:26px]">
         {value}
-      </span>
+      </FitNumber>
       {note ? <span className="text-[13px] text-ink-3">{note}</span> : null}
     </div>
   );
 }
+
+/** A sum of shillings and cents, without float dust (63.499999…). */
+const cents = (n: number) => Math.round(n * 100) / 100;
 
 export function PaymentTotalsGrid({ totals }: { totals: PaymentTotals[] }) {
   return (
@@ -125,6 +129,18 @@ export function PaymentTotalsGrid({ totals }: { totals: PaymentTotals[] }) {
             <Total
               label="DriveRush kept"
               value={<Money>{kes(Number(t.driverush_kes))}</Money>}
+              note={
+                <>
+                  <Money>
+                    {kes(
+                      cents(
+                        Number(t.driverush_kes) - Number(t.driverush_fees_kes),
+                      ),
+                    )}
+                  </Money>{" "}
+                  to its bank after Paystack's fees
+                </>
+              }
             />
             {/* Learners who joined a school by themselves (owner,
                 2026-12-05): inside what DriveRush kept. */}
@@ -136,16 +152,35 @@ export function PaymentTotalsGrid({ totals }: { totals: PaymentTotals[] }) {
             <Total
               label="Schools earned"
               value={<Money>{kes(Number(t.schools_kes))}</Money>}
+              note={
+                <>
+                  <Money>
+                    {kes(
+                      cents(Number(t.schools_kes) - Number(t.school_fees_kes)),
+                    )}
+                  </Money>{" "}
+                  to their banks after Paystack's fees
+                </>
+              }
             />
+            {/* To the cent (owner, 2026-12-15): Paystack's fee on a KES 10
+                pass is KES 0.15, and the books must match its payouts. */}
             <Total
               label="Paystack fees"
-              value={<Money>{kes(Math.round(Number(t.fees_kes)))}</Money>}
+              value={<Money>{kes(Number(t.fees_kes))}</Money>}
+              note={
+                <>
+                  DriveRush <Money>{kes(Number(t.driverush_fees_kes))}</Money>,
+                  schools <Money>{kes(Number(t.school_fees_kes))}</Money>
+                </>
+              }
             />
           </div>
         </section>
       ))}
       <p className="m-0 text-[13px] text-ink-3">
-        On a school pass, Paystack's fee comes out of the school's share. A
+        Paystack keeps its fee before it pays each bank: DriveRush's on its own
+        passes, the school's on a school pass, out of the school's share. A
         learner who joins a school by themselves pays a self-enrolment fee on
         top; DriveRush leaves a few shillings of it with the school for
         Paystack's fee on it.
@@ -314,6 +349,16 @@ function PaymentRowContent({ row }: { row: PaymentRow }) {
               row.school_name ? (
                 <>
                   school <Money>{kes(row.school_share_kes)}</Money>
+                  {row.fee_kes ? (
+                    <>
+                      {" "}
+                      (
+                      <Money>
+                        {kes(row.school_share_kes - Number(row.fee_kes))}
+                      </Money>{" "}
+                      to its bank)
+                    </>
+                  ) : null}
                 </>
               ) : (
                 ""
@@ -325,9 +370,11 @@ function PaymentRowContent({ row }: { row: PaymentRow }) {
               ) : (
                 ""
               ),
+              // Paystack's fee to the cent (owner, 2026-12-15): a KES 10
+              // pass costs KES 0.15, never "KES 0".
               row.fee_kes ? (
                 <>
-                  fee <Money>{kes(Math.round(Number(row.fee_kes)))}</Money>
+                  Paystack fee <Money>{kes(Number(row.fee_kes))}</Money>
                 </>
               ) : (
                 ""

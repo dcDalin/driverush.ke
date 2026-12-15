@@ -33,6 +33,7 @@ import {
   CardHeader,
   CardTitle,
 } from "~/components/ui/card";
+import { FitNumber } from "~/components/ui/fit-number";
 import { Money } from "~/components/ui/money";
 import { SkeletonGroup } from "~/components/ui/skeleton";
 import { type Earnings, type SchoolPassInfo } from "~/database/billing/school";
@@ -304,13 +305,13 @@ const EARNINGS_HEADING =
 const TOTAL_CARD =
   "flex flex-col gap-1.5 rounded-3xl border border-line bg-surface p-4 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5";
 const TOTAL_VALUE =
-  "font-display text-[22px] leading-tight font-semibold tracking-tight tabular-nums sm:text-[26px]";
+  "font-display leading-tight font-semibold tracking-tight tabular-nums [--fit-max:22px] sm:[--fit-max:26px]";
 const EARNINGS_LIST =
   "flex flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]";
 const PAYS_LINE = (staff: boolean) =>
   staff
-    ? "Paystack pays the school's share, less its fee, to its bank two working days after each payment."
-    : "Paystack pays your share, less its fee, to your bank two working days after each payment.";
+    ? "Paystack keeps its fee (on each pass below) from the school's share and pays the rest to its bank two working days after each payment."
+    : "Paystack keeps its fee (on each pass below) from your share and pays the rest to your bank two working days after each payment.";
 const NOBODY_PAID = (staff: boolean) =>
   staff
     ? "No learner has paid through the school yet."
@@ -341,7 +342,7 @@ function EarningsSkeleton({ rows, staff }: { rows: number; staff: boolean }) {
         {["This month", "Last month"].map((label) => (
           <div key={label} className={TOTAL_CARD}>
             <span className="text-[13px] text-ink-3">{label}</span>
-            <span className={TOTAL_VALUE}>{bar("KES 0,000")}</span>
+            <FitNumber className={TOTAL_VALUE}>{bar("KES 0,000")}</FitNumber>
             <span className="text-[13px] text-ink-3">{bar("0 learners")}</span>
           </div>
         ))}
@@ -420,6 +421,20 @@ export function EarningsPanel({
                 <span className="text-[13px] text-ink-3">
                   {daySaid(r.paid_at)}
                   {r.branch_name ? ` · ${r.branch_name}` : ""}
+                  {/* Every shilling of the pass, in sight (owner,
+                      2026-12-15): what the learner paid, DriveRush's share
+                      and Paystack's fee, so the figure on the right is
+                      what reaches the bank. */}
+                  {r.status === "refunded" ? (
+                    ""
+                  ) : (
+                    <>
+                      {" "}
+                      · paid <Money>{kes(r.price_kes)}</Money>, DriveRush{" "}
+                      <Money>{kes(r.driverush_share_kes)}</Money>, Paystack fee{" "}
+                      <Money>{kes(Number(r.fee_kes))}</Money>
+                    </>
+                  )}
                   {/* Joined by themselves (owner, 2026-12-05): they also
                       paid DriveRush a fee, never taken from the school. */}
                   {r.self_enrol_fee_kes > 0 ? (
@@ -437,11 +452,13 @@ export function EarningsPanel({
               {r.status === "refunded" ? (
                 <Badge variant="amber">Refunded</Badge>
               ) : (
-                <span
-                  className="shrink-0 text-right font-semibold"
-                  title={`Paid ${kes(r.price_kes)}: DriveRush ${kes(r.driverush_share_kes)}, Paystack ${kes(r.fee_kes)}`}
-                >
-                  <Money>{kes(r.net_kes)}</Money>
+                <span className="flex shrink-0 flex-col text-right">
+                  <span className="font-semibold">
+                    <Money>{kes(r.net_kes)}</Money>
+                  </span>
+                  <span className="text-[12px] text-ink-3">
+                    {staff ? "to its bank" : "to your bank"}
+                  </span>
                 </span>
               )}
             </li>
@@ -464,9 +481,9 @@ function Total({
   return (
     <div className={TOTAL_CARD}>
       <span className="text-[13px] text-ink-3">{label}</span>
-      <span className={TOTAL_VALUE}>
+      <FitNumber className={TOTAL_VALUE}>
         <Money>{kes(kesEarned)}</Money>
-      </span>
+      </FitNumber>
       <span className="text-[13px] text-ink-3">
         {learners} {learners === 1 ? "learner" : "learners"}
       </span>

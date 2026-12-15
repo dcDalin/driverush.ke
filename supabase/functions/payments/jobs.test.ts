@@ -15,11 +15,19 @@ const envelope = (data: unknown) =>
 
 type Verdict = { status: string; amount: number; currency?: string };
 
-/** A stand-in Paystack: verify answers from `verdicts`, payouts from `payouts`. */
+/** Each stand-in school's subaccount number (Paystack files payouts under it). */
+const NUMBERS: Record<string, number> = { ACCT_school: 2923397, ACCT_two: 41 };
+
+/**
+ * A stand-in Paystack: verify answers from `verdicts`, payouts from
+ * `payouts` (keyed by the `subaccount` filter: `none` or a number; a filter
+ * it does not know answers `ignored`, as if Paystack dropped it).
+ */
 function paystack(
   verdicts: Record<string, Verdict | "down">,
   payouts: Record<string, unknown[]> = {},
   references: Record<string, string[]> = {},
+  ignored: unknown[] = [],
 ) {
   const asked: string[] = [];
   const fetchFn: typeof fetch = (input) => {
@@ -57,9 +65,18 @@ function paystack(
           { name: "M-PESA", code: "MPESA", type: "mobile_money", active: true },
         ]),
       );
+    const sub = url.pathname.match(/^\/subaccount\/(.+)$/);
+    if (sub) {
+      const code = decodeURIComponent(sub[1] ?? "");
+      return Promise.resolve(
+        code in NUMBERS
+          ? envelope({ id: NUMBERS[code], subaccount_code: code })
+          : new Response("no", { status: 404 }),
+      );
+    }
     if (url.pathname === "/settlement")
       return Promise.resolve(
-        envelope(payouts[url.searchParams.get("subaccount") ?? ""] ?? []),
+        envelope(payouts[url.searchParams.get("subaccount") ?? ""] ?? ignored),
       );
     return Promise.resolve(new Response("no", { status: 404 }));
   };
@@ -96,6 +113,7 @@ function deps(over: Partial<JobDeps> & { fetchFn: typeof fetch }): JobDeps & {
       recorded.push(record);
       return Promise.resolve(null);
     },
+    recordCheck: () => Promise.resolve(null),
     replaceBanks: (list) => {
       banks.push(list);
       return Promise.resolve(Array.isArray(list) ? list.length : 0);
@@ -205,10 +223,15 @@ Deno.test(
     const subaccounts = asked
       .filter((a) => a.startsWith("/settlement"))
       .map((a) => new URLSearchParams(a.split("?")[1]).get("subaccount"));
-    assertEquals(subaccounts, ["none", "ACCT_school"]);
+    assertEquals(
+      subaccounts,
+      ["none", "2923397"],
+      "a school's payouts are asked for by its subaccount's number",
+    );
     assertEquals(
       new URLSearchParams(asked[0]?.split("?")[1]).get("from"),
-      "2026-12-02T00:00:00.000Z",
+      "2026-11-09T00:00:00.000Z",
+      "30 days back: as far as the check looks for a sale's payout",
     );
   },
 );
@@ -283,6 +306,99 @@ Deno.test(
     });
     assertEquals(d.recorded, []);
     assertEquals(asked.filter((a) => a.includes("/transactions")).length, 0);
+  },
+);
+
+Deno.test(
+  "payouts: a school's are recorded on its subaccount, with its sales",
+  async () => {
+    const { fetchFn } = paystack(
+      {},
+      {
+        none: [{ id: 11, status: "success", total_amount: 5_470 }],
+        "2923397": [
+          {
+            id: 21,
+            status: "success",
+            total_amount: 6_350,
+            total_fees: 0,
+            settlement_date: "2026-12-13T00:00:00Z",
+          },
+        ],
+      },
+      { "21": ["dr_school_pass"] },
+    );
+    const d = deps({
+      fetchFn,
+      payoutAccounts: () => Promise.resolve(["ACCT_school"]),
+    });
+    const result = await importPayouts(d);
+    assertEquals(result.imported, 2);
+    assertEquals(result.problems, 0);
+    const school = d.recorded.find((r) => r.paystackId === "21");
+    assertEquals(school?.subaccount, "ACCT_school");
+    assertEquals(school?.amountKes, 63.5);
+    assertEquals(school?.paymentRefs, ["dr_school_pass"]);
+  },
+);
+
+Deno.test(
+  "payouts: DriveRush's own payouts are never put on a school",
+  async () => {
+    const own = [{ id: 11, status: "success", total_amount: 5_470 }];
+    // Paystack drops a filter it does not know and answers the main list.
+    const { fetchFn } = paystack({}, { none: own }, {}, own);
+    const d = deps({
+      fetchFn,
+      payoutAccounts: () => Promise.resolve(["ACCT_two"]),
+    });
+    const result = await importPayouts(d);
+    assertEquals(result.problems, 1);
+    assertEquals(
+      d.recorded.map((r) => r.subaccount),
+      [""],
+      "only DriveRush's own record",
+    );
+  },
+);
+
+Deno.test(
+  "payouts: without DriveRush's own list, no school's is recorded",
+  async () => {
+    const { fetchFn } = paystack(
+      {},
+      { "2923397": [{ id: 21, status: "success", total_amount: 6_350 }] },
+    );
+    const d = deps({
+      fetchFn: (input, init) =>
+        String(input).includes("subaccount=none")
+          ? Promise.resolve(new Response("down", { status: 502 }))
+          : fetchFn(input, init),
+      payoutAccounts: () => Promise.resolve(["ACCT_school"]),
+    });
+    const result = await importPayouts(d);
+    assertEquals(result.problems, 1);
+    assertEquals(d.recorded, []);
+  },
+);
+
+Deno.test(
+  "payouts: the two-hourly run leaves the banks to the daily one",
+  async () => {
+    const { fetchFn, asked } = paystack({}, { none: [] });
+    const d = deps({ fetchFn });
+    const result = await importPayouts(d, "payouts");
+    assertEquals(result, {
+      task: "payouts",
+      imported: 0,
+      known: 0,
+      problems: 0,
+      banks: 0,
+    });
+    assertEquals(
+      asked.filter((a) => a.startsWith("/bank")),
+      [],
+    );
   },
 );
 

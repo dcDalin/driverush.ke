@@ -96,6 +96,8 @@ function standInTotals(): PaymentTotals[] {
     self_enrol_kes: 2000,
     schools_kes: 50000,
     fees_kes: 3000,
+    driverush_fees_kes: 1500,
+    school_fees_kes: 1500,
   }));
 }
 

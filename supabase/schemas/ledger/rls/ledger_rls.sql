@@ -45,3 +45,15 @@ alter table public.paystack_settlements enable row level security;
 create policy "paystack_settlements: staff or the school's owner read"
   on public.paystack_settlements for select to authenticated
   using ((select private.is_staff()) or school_id in (select private.my_owned_school_ids()));
+
+-- ===================================================
+-- ACCESS: public.paystack_checks
+-- ===================================================
+-- Reads:  No client: staff through admin_paystack_check.
+-- Writes: record_paystack_check (the payments function, service role).
+-- Grants: anon: none; authenticated: none
+alter table public.paystack_checks enable row level security;
+
+create policy "paystack_checks: clients no access"
+  on public.paystack_checks for all to anon, authenticated
+  using (false) with check (false);

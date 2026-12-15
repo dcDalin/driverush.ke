@@ -19,6 +19,7 @@ import {
   findAccountIdByEmail,
   getConsoleSchool,
 } from "~/database/console/queries";
+import { runPaystackCheck } from "~/database/ledger/paystack-check";
 import type { Result } from "~/database/result";
 import type { SignedIn } from "~/lib/auth/require.server";
 import {
@@ -358,6 +359,11 @@ export async function consoleAction(staff: SignedIn, formData: FormData) {
       return reply(
         await syncSchoolSplit(supabase, v.schoolId),
         "Paystack is in step with the school.",
+      );
+    case "check-paystack":
+      return reply(
+        await runPaystackCheck(supabase),
+        "Checking with Paystack. The result shows here in a minute.",
       );
     case "revoke-role": {
       const userId = await findAccountIdByEmail(supabase, v.email);

@@ -11,12 +11,17 @@ import { z } from "zod";
 
 /**
  * reconcile: pending payments due a check, then the subaccounts' sweep;
- * daily: Paystack's payouts; paystack: the schools the database marked for
+ * daily: Paystack's payouts and its banks, then the check against
+ * Paystack; payouts: the payouts alone, every two hours (Paystack sends no
+ * webhook when it pays a bank); check: the payouts and the check, from the
+ * console's "Check now"; paystack: the schools the database marked for
  * Paystack (a change it shows: a deal, a bank, a name, the owner's contact).
  */
 export const JobsRequest = z.discriminatedUnion("task", [
   z.object({ task: z.literal("reconcile") }).strict(),
   z.object({ task: z.literal("daily") }).strict(),
+  z.object({ task: z.literal("payouts") }).strict(),
+  z.object({ task: z.literal("check") }).strict(),
   z.object({ task: z.literal("paystack") }).strict(),
 ]);
 export type JobsRequest = z.infer<typeof JobsRequest>;
@@ -50,8 +55,23 @@ export const DailyResult = z.object({
   problems: z.number().int().nonnegative(),
   /** Paystack's Kenyan banks the bank forms now list (0: not refreshed). */
   banks: z.number().int().nonnegative(),
+  /** Whether the check against Paystack was recorded (the daily run). */
+  checked: z.boolean().optional(),
 });
 export type DailyResult = z.infer<typeof DailyResult>;
+
+/** The payouts alone (`banks` is always 0: the list is the daily run's). */
+export const PayoutsResult = DailyResult.extend({
+  task: z.literal("payouts"),
+});
+export type PayoutsResult = z.infer<typeof PayoutsResult>;
+
+/** The payouts, then the check against Paystack ("Check now"). */
+export const CheckResult = DailyResult.extend({
+  task: z.literal("check"),
+  checked: z.boolean(),
+});
+export type CheckResult = z.infer<typeof CheckResult>;
 
 export const PaystackSyncResult = SubaccountTally.extend({
   task: z.literal("paystack"),
@@ -63,6 +83,8 @@ export type PaystackSyncResult = z.infer<typeof PaystackSyncResult>;
 export const JobsResult = z.discriminatedUnion("task", [
   ReconcileResult,
   DailyResult,
+  PayoutsResult,
+  CheckResult,
   PaystackSyncResult,
 ]);
 export type JobsResult = z.infer<typeof JobsResult>;

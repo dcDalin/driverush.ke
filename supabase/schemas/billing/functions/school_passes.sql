@@ -584,6 +584,9 @@ $$;
 -- Money this month and last month (Kenyan calendar), for staff: settled
 -- payments, what learners paid, DriveRush's and the schools' shares,
 -- Paystack's fees, and the self-enrolment fees inside DriveRush's share.
+-- Paystack's fees apart by who bears them (owner, 2026-12-15): DriveRush on
+-- its own passes, the school on a school pass, so each share less its fees
+-- is what reaches that bank.
 --
 -- Access:  authenticated (DriveRush su or admin)
 -- Guard:   admin (private.is_staff)
@@ -597,7 +600,9 @@ returns table (
   schools_kes bigint,
   fees_kes numeric,
   refunded bigint,
-  self_enrol_kes bigint
+  self_enrol_kes bigint,
+  driverush_fees_kes numeric,
+  school_fees_kes numeric
 )
 language plpgsql
 stable
@@ -618,7 +623,9 @@ begin
            coalesce(sum(p.school_share_kes) filter (where p.status = 'succeeded'), 0)::bigint,
            coalesce(sum(p.fee_kes) filter (where p.status = 'succeeded'), 0),
            count(p.id) filter (where p.status = 'refunded'),
-           coalesce(sum(p.self_enrol_fee_kes) filter (where p.status = 'succeeded'), 0)::bigint
+           coalesce(sum(p.self_enrol_fee_kes) filter (where p.status = 'succeeded'), 0)::bigint,
+           coalesce(sum(p.fee_kes) filter (where p.status = 'succeeded' and p.school_id is null), 0),
+           coalesce(sum(p.fee_kes) filter (where p.status = 'succeeded' and p.school_id is not null), 0)
       from (values (v_this), ((v_this - interval '1 month')::date)) as m (month)
       -- A range on settled_at (the Kenyan month's first and last instant),
       -- so the index answers it instead of a scan of every payment.
@@ -832,7 +839,9 @@ returns table (
   schools_kes bigint,
   fees_kes numeric,
   refunded bigint,
-  self_enrol_kes bigint
+  self_enrol_kes bigint,
+  driverush_fees_kes numeric,
+  school_fees_kes numeric
 )
 language sql
 stable

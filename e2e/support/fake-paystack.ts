@@ -12,11 +12,20 @@
  *   POST /subaccount                  refuses a bank not on the list
  *   GET  /subaccount?perPage=&page=   the list, a page at a time (active
  *                                     as 1 or 0, no is_verified: as Paystack)
- *   GET  /subaccount/:code            unverified, no account name (Kenya)
+ *   GET  /subaccount/:code            unverified, no account name (Kenya),
+ *                                     with its number (`id`)
  *   PUT  /subaccount/:code            its details, split (percentage_charge)
  *                                     and on or off; never its bank
  *   POST /refund, GET /refund?transaction=<id>
- *   GET  /settlement, GET /settlement/:id/transactions
+ *   GET  /settlement, GET /settlement/:id/transactions (`subaccount=` is
+ *                                     `none` or a subaccount's number, as
+ *                                     Paystack's; its code lists nothing;
+ *                                     paged by `perPage` and `page`)
+ *   GET  /transaction                 every payment created in `from` to
+ *                                     `to`, paged (the check against
+ *                                     Paystack)
+ *   GET  /balance                     DriveRush's part of what is paid and
+ *                                     not yet paid out, in KES
  *
  * The checkout page has Pay and Cancel. Pay marks the payment a success,
  * posts a `charge.success` webhook to the local Supabase's `payments`
@@ -61,6 +70,7 @@ type Transaction = {
   fees: number;
   status: "ongoing" | "success" | "abandoned";
   paidAt: string | null;
+  createdAt: string;
   settled: boolean;
   refunded: boolean;
 };
@@ -77,6 +87,8 @@ type Settlement = {
 
 const transactions = new Map<string, Transaction>();
 type Subaccount = {
+  /** Paystack's number for it, which payouts are filtered by. */
+  id: number;
   code: string;
   active: boolean;
   verified: boolean;
@@ -97,6 +109,7 @@ type Subaccount = {
 /** A subaccount as Paystack answers it (fetch and update). */
 function subaccountView(found: Subaccount) {
   return {
+    id: found.id,
     subaccount_code: found.code,
     business_name: found.business_name,
     description: found.description,
@@ -190,6 +203,13 @@ async function webhook(event: string, data: Record<string, unknown>) {
   } catch (error) {
     console.error("[fake-paystack] webhook failed:", error);
   }
+}
+
+/** One page of a list, as Paystack pages (`perPage`, `page` from 1). */
+function paged<T>(url: URL, list: T[]): T[] {
+  const perPage = Number(url.searchParams.get("perPage")) || 50;
+  const page = Number(url.searchParams.get("page")) || 1;
+  return list.slice((page - 1) * perPage, page * perPage);
 }
 
 const verifyData = (t: Transaction) => ({
@@ -345,6 +365,7 @@ const server = createServer(async (req, res) => {
       fees: Math.round(amount * FEE_RATE),
       status: "ongoing",
       paidAt: null,
+      createdAt: new Date().toISOString(),
       settled: false,
       refunded: false,
     };
@@ -374,8 +395,10 @@ const server = createServer(async (req, res) => {
     const b = await bodyOf(req);
     const bank = BANKS.find((x) => x.code === String(b.settlement_bank ?? ""));
     if (!bank) return bad(res, 400, "Invalid bank code");
-    const code = `ACCT_e2e${nextId++}`;
+    const id = nextId++;
+    const code = `ACCT_e2e${id}`;
     const sub: Subaccount = {
+      id,
       code,
       active: true,
       verified: false,
@@ -469,7 +492,12 @@ const server = createServer(async (req, res) => {
     );
   }
   if (path === "/settlement" && method === "GET") {
-    const subaccount = url.searchParams.get("subaccount") ?? "none";
+    const filter = url.searchParams.get("subaccount") ?? "none";
+    const subaccount =
+      filter === "none"
+        ? "none"
+        : ([...subaccounts.values()].find((x) => String(x.id) === filter)
+            ?.code ?? "");
     return ok(
       res,
       settlements
@@ -482,8 +510,32 @@ const server = createServer(async (req, res) => {
     const s = settlements.find((x) => x.id === Number(st[1]));
     return ok(
       res,
-      (s?.references ?? []).map((reference) => ({ reference })),
+      paged(url, s?.references ?? []).map((reference) => ({ reference })),
     );
+  }
+  if (path === "/transaction" && method === "GET") {
+    const from = Date.parse(url.searchParams.get("from") ?? "") || 0;
+    const to = Date.parse(url.searchParams.get("to") ?? "") || Infinity;
+    const list = [...transactions.values()].filter((t) => {
+      const at = Date.parse(t.createdAt);
+      return at >= from && at <= to;
+    });
+    return ok(
+      res,
+      paged(url, list).map((t) => ({
+        ...verifyData(t),
+        created_at: t.createdAt,
+      })),
+    );
+  }
+  if (path === "/balance" && method === "GET") {
+    const held = [...transactions.values()]
+      .filter((t) => t.status === "success" && !t.settled && !t.refunded)
+      .reduce(
+        (sum, t) => sum + (t.subaccount ? t.charge : t.amount - t.fees),
+        0,
+      );
+    return ok(res, [{ currency: "KES", balance: held }]);
   }
   return bad(res, 404, `The fake has no ${method} ${path}`);
 });

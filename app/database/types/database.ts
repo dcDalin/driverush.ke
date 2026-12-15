@@ -2494,6 +2494,46 @@ export type Database = {
         };
         Relationships: [];
       };
+      paystack_checks: {
+        Row: {
+          books_at_paystack_kes: number | null;
+          checked_at: string;
+          id: string;
+          issues: NonNullable<Json>;
+          notified: boolean;
+          ok: boolean | null;
+          paystack_balance_kes: number | null;
+          paystack_payments: number | null;
+          window_from: string;
+          window_to: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          books_at_paystack_kes?: number | null;
+          checked_at?: string;
+          id?: string;
+          issues?: NonNullable<Json>;
+          notified?: boolean;
+          ok?: never;
+          paystack_balance_kes?: number | null;
+          paystack_payments?: number | null;
+          window_from: string;
+          window_to: string;
+        };
+        Update: {
+          books_at_paystack_kes?: number | null;
+          checked_at?: string;
+          id?: string;
+          issues?: NonNullable<Json>;
+          notified?: boolean;
+          ok?: never;
+          paystack_balance_kes?: number | null;
+          paystack_payments?: number | null;
+          window_from?: string;
+          window_to?: string;
+        };
+        Relationships: [];
+      };
       paystack_settlements: {
         Row: {
           amount_kes: number;
@@ -4016,16 +4056,19 @@ export type Database = {
       admin_payment_totals: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          driverush_fees_kes: number;
           driverush_kes: number;
           fees_kes: number;
           month: string;
           paid_kes: number;
           payments: number;
           refunded: number;
+          school_fees_kes: number;
           schools_kes: number;
           self_enrol_kes: number;
         }[];
       };
+      admin_paystack_check: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_post_adjustment: {
         Args: {
           p_book_id: string;
@@ -4080,6 +4123,10 @@ export type Database = {
       admin_review_bank: {
         Args: { p_approve: boolean; p_note: string; p_school_id: string };
         Returns: string;
+      };
+      admin_run_paystack_check: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
       };
       admin_school_counts: {
         Args: Record<PropertyKey, never>;
@@ -4588,6 +4635,16 @@ export type Database = {
       record_learner_events: {
         Args: { p_events: Json; p_sent_at: string };
         Returns: Json;
+      };
+      record_paystack_check: {
+        Args: {
+          p_balance_kes?: number;
+          p_from: string;
+          p_problems: string[];
+          p_to: string;
+          p_transactions?: Json;
+        };
+        Returns: string;
       };
       record_paystack_state: {
         Args: {

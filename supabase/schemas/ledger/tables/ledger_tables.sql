@@ -164,3 +164,37 @@ create index paystack_settlements_entry_idx on public.paystack_settlements (entr
 
 comment on table public.paystack_settlements is
   'Paystack payouts to DriveRush''s and each school''s bank, imported nightly and posted as payouts.';
+
+-- Is DriveRush in step with Paystack? (owner, 2026-12-15: the schools'
+-- payouts went unimported for days and nothing said so.) Paystack is the
+-- source of truth for money: every payment, fee and payout here is copied
+-- from it. Once a day (and on "Check now") the payments function reads
+-- Paystack's payments of the last week and its balance, and
+-- private.record_paystack_check compares them with this copy: payments
+-- both ways, every sale paid out within three working days, payouts
+-- against their sales, the jobs' own problems. One row per check; staff
+-- hear of one that found something.
+create table public.paystack_checks (
+  id uuid primary key default gen_random_uuid(),
+  checked_at timestamptz not null default now(),
+  -- The payments compared: created in [window_from, window_to).
+  window_from timestamptz not null,
+  window_to timestamptz not null check (window_to > window_from),
+  -- How many of Paystack's payments were read (null: Paystack did not answer).
+  paystack_payments integer check (paystack_payments is null or paystack_payments >= 0),
+  -- Paystack's balance for DriveRush's business as it answered (GET
+  -- /balance, KES), beside "At Paystack" in DriveRush's books. Shown, not
+  -- judged: Paystack does not document what its balance holds.
+  paystack_balance_kes numeric(14, 2),
+  books_at_paystack_kes numeric(14, 2),
+  -- What does not match, one object each: kind, reference or payout, the
+  -- school, the amounts and the two sides' word for it.
+  issues jsonb not null default '[]'::jsonb check (jsonb_typeof(issues) = 'array'),
+  ok boolean generated always as (jsonb_array_length(issues) = 0) stored,
+  notified boolean not null default false
+);
+
+create index paystack_checks_checked_idx on public.paystack_checks (checked_at desc);
+
+comment on table public.paystack_checks is
+  'Each daily check of DriveRush''s payments, payouts and balance against Paystack''s own, and what did not match.';

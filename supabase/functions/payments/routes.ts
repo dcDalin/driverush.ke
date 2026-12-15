@@ -41,7 +41,10 @@ import {
   syncSplit,
 } from "./changes.ts";
 import type { Deps } from "./handler.ts";
+import { toJson } from "./json.ts";
 import {
+  checkRun,
+  dailyRun,
   importPayouts,
   type JobDeps,
   reconcile,
@@ -200,6 +203,20 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
         p_status: record.status,
         p_payment_refs: record.paymentRefs,
         p_raw: record.raw,
+      });
+      return error ? error.message : null;
+    },
+    recordCheck: async (check) => {
+      const { error } = await db.rpc("record_paystack_check", {
+        p_from: check.from,
+        p_to: check.to,
+        p_problems: check.problems,
+        ...(check.transactions === null
+          ? {}
+          : { p_transactions: toJson(check.transactions) }),
+        ...(check.balanceKes === null
+          ? {}
+          : { p_balance_kes: check.balanceKes }),
       });
       return error ? error.message : null;
     },
@@ -424,7 +441,11 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
           ? await reconcile(jobDeps)
           : job.task === "paystack"
             ? await syncPaystack(jobDeps)
-            : await importPayouts(jobDeps);
+            : job.task === "payouts"
+              ? await importPayouts(jobDeps, "payouts")
+              : job.task === "check"
+                ? await checkRun(jobDeps)
+                : await dailyRun(jobDeps);
       console.log(JSON.stringify(result));
       return result;
     },

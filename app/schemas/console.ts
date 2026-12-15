@@ -136,6 +136,8 @@ export const ConsoleActionSchema = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("end-sponsorship"), sponsorshipId: IdSchema }),
   /** The school's deal sent to Paystack as its split (after a change). */
   z.object({ intent: z.literal("sync-split"), schoolId: IdSchema }),
+  /** Import the payouts and check against Paystack now (Finance overview). */
+  z.object({ intent: z.literal("check-paystack") }),
   z.object({
     intent: z.literal("revoke-role"),
     email: EmailSchema,

@@ -29,6 +29,7 @@ import { NotificationBell } from "~/components/notifications/notification-bell";
 import { OfflineBanner } from "~/components/offline/offline-banner";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
+import { FitNumber } from "~/components/ui/fit-number";
 import {
   Sheet,
   SheetBody,
@@ -553,14 +554,14 @@ export function StatTile({
           />
         ) : null}
       </span>
-      <span
+      <FitNumber
         className={cn(
-          "font-display text-[26px] leading-none font-semibold tracking-tight tabular-nums sm:text-[30px]",
+          "font-display leading-none font-semibold tracking-tight tabular-nums [--fit-max:26px] sm:[--fit-max:30px]",
           TONE[tone],
         )}
       >
         {value}
-      </span>
+      </FitNumber>
       {note ? (
         <span className="text-[13px] leading-snug text-ink-3">{note}</span>
       ) : null}

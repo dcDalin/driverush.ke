@@ -202,10 +202,11 @@ function EarnedThisMonth({
       >
         {(loaded) => {
           const earned = loaded.totals.thisMonth;
-          // Whole shillings at a glance; Passes has the exact figure.
+          // To the cent, after DriveRush's and Paystack's fees (owner,
+          // 2026-12-15): what reaches the bank, never a rounded figure.
           return tile(
-            <Money>{kes(Math.round(earned.kes))}</Money>,
-            `${earned.learners} ${earned.learners === 1 ? "learner" : "learners"} paid through you`,
+            <Money>{kes(earned.kes)}</Money>,
+            `${earned.learners} ${earned.learners === 1 ? "learner" : "learners"} paid through you, after fees`,
           );
         }}
       </Await>

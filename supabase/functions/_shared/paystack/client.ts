@@ -379,6 +379,9 @@ function detailsBody(details: SubaccountDetails) {
 /** A subaccount as Paystack answers it (fetch, list and update). */
 const subaccountState = z
   .object({
+    /** Paystack's number for it: the payouts list filters by this, never
+     * by the code (its dashboard's `?subaccount=` is the number too). */
+    id: z.union([z.number(), z.string()]).nullable().optional(),
     subaccount_code: z.string(),
     business_name: z.string().nullable().optional(),
     description: z.string().nullable().optional(),
@@ -620,7 +623,10 @@ const MAX_SETTLEMENT_PAGES = 20;
 
 /**
  * Payouts Paystack made since `from`: DriveRush's own (`subaccount: "none"`)
- * or one school's. Amounts are read as subunits like every other Paystack
+ * or one school's, named by the subaccount's number (`id` of
+ * `fetchSubaccount`), as Paystack's own dashboard does, not its `ACCT_`
+ * code: asked by code, none of a school's payouts ever came back (owner,
+ * 2026-12-15). Amounts are read as subunits like every other Paystack
  * amount; the first live payout is checked against the bank (see
  * docs/schools/payments.md, "Payouts").
  */
@@ -651,15 +657,118 @@ export async function listSettlements(
   }));
 }
 
-/** The references of the payments a payout paid out (ours start dr_). */
+/** How many rows one page of a list asks for (Paystack's lists page at 100). */
+const LIST_PAGE = 100;
+
+/**
+ * The references of the payments a payout paid out (ours start dr_), a
+ * page at a time until a short one: a busy payout holds more than one page.
+ */
 export async function settlementReferences(
   config: PaystackConfig,
   settlementId: string,
 ): Promise<string[]> {
+  const rows: { reference: string }[] = [];
+  for (let page = 1; page <= MAX_SETTLEMENT_PAGES; page += 1) {
+    const query = new URLSearchParams({
+      perPage: String(LIST_PAGE),
+      page: String(page),
+    });
+    const batch = await call(
+      config,
+      `/settlement/${encodeURIComponent(settlementId)}/transactions?${query}`,
+      z.array(z.object({ reference: z.string() }).loose()),
+    );
+    rows.push(...batch);
+    if (batch.length < LIST_PAGE) break;
+  }
+  return rows.map((r) => r.reference).filter((r) => /^dr_/.test(r));
+}
+
+/** One of Paystack's payments, as the check against Paystack reads it. */
+export type PaystackPayment = {
+  reference: string;
+  /** Paystack's word: success, failed, abandoned, reversed, ongoing... */
+  status: string;
+  amount_kes: number;
+  fees_kes: number | null;
+  currency: string;
+  created_at: string;
+};
+
+const transactionList = z.array(
+  z
+    .object({
+      reference: z.string().nullable().optional(),
+      status: z.string(),
+      amount: z.number(),
+      fees: z.number().nullable().optional(),
+      currency: z.string().nullable().optional(),
+      created_at: z.string().nullable().optional(),
+      createdAt: z.string().nullable().optional(),
+    })
+    .loose(),
+);
+
+/** A runaway guard: 5,000 payments in one window. */
+const MAX_TRANSACTION_PAGES = 50;
+
+/**
+ * Every payment Paystack holds for the business created in [from, to),
+ * any status, a page at a time until a short one. A list longer than the
+ * guard is refused rather than answered in part: a payment left out would
+ * look missing at Paystack.
+ */
+export async function listTransactions(
+  config: PaystackConfig,
+  { from, to }: { from: string; to: string },
+): Promise<PaystackPayment[]> {
+  const rows: z.infer<typeof transactionList> = [];
+  for (let page = 1; ; page += 1) {
+    if (page > MAX_TRANSACTION_PAGES)
+      throw new Error(
+        `more than ${MAX_TRANSACTION_PAGES * LIST_PAGE} payments to compare`,
+      );
+    const query = new URLSearchParams({
+      perPage: String(LIST_PAGE),
+      page: String(page),
+      from,
+      to,
+    });
+    const batch = await call(config, `/transaction?${query}`, transactionList);
+    rows.push(...batch);
+    if (batch.length < LIST_PAGE) break;
+  }
+  return rows.flatMap((r) => {
+    const createdAt = r.created_at ?? r.createdAt;
+    if (!r.reference || !createdAt) return [];
+    return [
+      {
+        reference: r.reference,
+        status: r.status.toLowerCase(),
+        amount_kes: fromSubunits(r.amount),
+        fees_kes:
+          r.fees === null || r.fees === undefined ? null : fromSubunits(r.fees),
+        currency: (r.currency ?? "KES").toUpperCase(),
+        created_at: createdAt,
+      },
+    ];
+  });
+}
+
+/**
+ * The business's balance in shillings (GET /balance, KES; null when
+ * Paystack lists none). Read as subunits like every other amount; Paystack
+ * does not document what it holds, so the check shows it, never judges it.
+ */
+export async function fetchBalance(
+  config: PaystackConfig,
+): Promise<number | null> {
   const rows = await call(
     config,
-    `/settlement/${encodeURIComponent(settlementId)}/transactions?perPage=500`,
-    z.array(z.object({ reference: z.string() }).loose()),
+    "/balance",
+    z.array(z.object({ currency: z.string(), balance: z.number() }).loose()),
   );
-  return rows.map((r) => r.reference).filter((r) => /^dr_/.test(r));
+  const kes = rows.find((r) => r.currency.toUpperCase() === "KES");
+  return kes ? fromSubunits(kes.balance) : null;
 }

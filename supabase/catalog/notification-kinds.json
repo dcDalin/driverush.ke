@@ -693,6 +693,17 @@
     "description": "A school sent its bank."
   },
   {
+    "key": "paystack_out_of_step",
+    "audience": "staff",
+    "category": "Console",
+    "default_in_app": true,
+    "default_email": true,
+    "default_push": false,
+    "roles": [],
+    "label": "Out of step with Paystack",
+    "description": "The daily check found DriveRush's payments or payouts differ from Paystack's."
+  },
+  {
     "key": "deal_not_accepted_staff",
     "audience": "staff",
     "category": "Console",

@@ -245,13 +245,14 @@ to restart the functions.
 jobs). A payment still pending is asked about again by the Edge Function
 `payments` half an hour after its checkout, two hours later, then daily
 for a week (`payment-reconcile`, every quarter hour, calling only when one
-is due); Paystack's payouts of the last 7 days are imported at 02:40 UTC
-(`payment-daily`); each running pass's revenue for the day is earned at
+is due); Paystack's payouts of the last 30 days are imported every two
+hours (`payment-payouts`) and at 02:40 UTC with the bank list, followed by
+the check against Paystack (`payment-daily`); each running pass's revenue for the day is earned at
 02:50 (`ledger-recognise`, plain SQL). Every part can run twice safely. To
 run a payment job by hand, in the SQL editor:
 
 ```sql
-select private.kick_payment_jobs('reconcile');  -- or 'daily'
+select private.kick_payment_jobs('reconcile');  -- or 'daily', 'payouts', 'check'
 ```
 
 ### 3.3 Paystack and Resend
@@ -315,7 +316,8 @@ Then check:
 - [ ] One test-mode school pass settled once, the learner wore the
       school's cars, and Paystack shows the split.
 - [ ] The first `payment-daily` run answers 200 with `problems: 0`
-      (`net._http_response`, or the `payments` function's logs).
+      (`net._http_response`, or the `payments` function's logs), and
+      Finance's "In step with Paystack" says OK (or lists what to fix).
 - [ ] Staff hear of a bank sent for review on the bell and by email, and
       the email's "Stop these emails" link opens the stop page.
 - [ ] `select jobname, schedule from cron.job;` lists `notification-emails`,
@@ -339,7 +341,8 @@ Then check:
   waiting for a check, schools in set-up.
 - **Payments** (`/console/payments`): every payment, the month totals, the
   banks to check. **Finance** (`/console/finance`): the journal, the trial
-  balance, payouts checked against their sales, and the months. A su closes
+  balance, payouts checked against their sales, the nightly check against
+  Paystack ("In step with Paystack", with Check now), and the months. A su closes
   a month from Finance, Periods; nothing is dated in a closed month after
   that, and a late event posts in the open one.
 - **Netlify function logs** (the project's Logs, Functions). The lines worth a search:
@@ -351,6 +354,7 @@ Then check:
 | `[webhook] settle refused` (the `payments` function)         | Paystack says paid, our side refused (an amount mismatch, say)       |
 | `[webhook] refund not found at Paystack`                     | a refund event Paystack's own list does not confirm; nothing changed |
 | `[payouts] …`, `[reconcile] …` (the `payments` function)     | the payment jobs met something they could not record or settle       |
+| `[check] …` (the `payments` function)                        | the check could not read Paystack or record itself                   |
 | `board_schools could not be read`                            | the server's school list failed; pages show plain cars               |
 
 - **Postgres logs.** `[school-broadcast]` warnings mean a realtime message

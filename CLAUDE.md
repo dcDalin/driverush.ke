@@ -382,7 +382,12 @@ missing backticked path, a broken link or an em dash in the docs.
   trigger marks the school (`paystack_sync_requested_at`, woken by
   `kick_payment_jobs('paystack')`), after every bank route and
   `/split-sync`, and in the reconcile sweep (adopts ours, never touches a
-  subaccount without our `school_id`). A school adds, invites and
+  subaccount without our `school_id`). Paystack is the truth for money (owner,
+  2026-12-15): payouts are imported every two hours, a school's by its
+  subaccount's number, never its code; the daily check
+  (`private.record_paystack_check`, `paystack_checks`) compares payments,
+  fees, payouts and sales with Paystack's and tells staff
+  (`paystack_out_of_step`; "In step with Paystack" on `/console/finance`). A school adds, invites and
   enrols no students until an approved bank is live
   (`private.school_takes_payments`, `payments_not_ready`) and its owner
   accepted the deal in force ("I accept" on the agreement;

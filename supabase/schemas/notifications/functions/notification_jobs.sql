@@ -60,8 +60,10 @@ $$;
 -- jobs (owner, 2026-12-09, billing/functions/payment_jobs.sql): a missed
 -- payment checked within the quarter hour; before dawn in Nairobi, a few
 -- minutes apart, Paystack's payouts, the day's revenue, the progress
--- numbers and the job log's prune. The migration that brought them runs
--- this too, so a push to main schedules them.
+-- numbers and the job log's prune. Paystack's payouts again every two
+-- hours (owner, 2026-12-15: Paystack sends no webhook when it pays a bank,
+-- so a payout reaches the dashboards within two hours). The migration that
+-- brought them runs this too, so a push to main schedules them.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -87,6 +89,7 @@ begin
   perform cron.schedule('prune-notifications', '30 0 * * *', 'select private.prune_notifications()');
   perform cron.schedule('payment-reconcile', '*/15 * * * *', 'select private.kick_payment_jobs(''reconcile'')');
   perform cron.schedule('payment-daily', '40 2 * * *', 'select private.kick_payment_jobs(''daily'')');
+  perform cron.schedule('payment-payouts', '10 */2 * * *', 'select private.kick_payment_jobs(''payouts'')');
   perform cron.schedule('ledger-recognise', '50 2 * * *', 'select private.ledger_recognise(private.nairobi_date(now()))');
   perform cron.schedule('progress-nightly', '10 3 * * *', 'select private.progress_nightly()');
   perform cron.schedule('prune-job-history', '20 3 * * *', 'select private.prune_job_history()');

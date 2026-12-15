@@ -15,7 +15,13 @@
 -- A change Paystack should hear of wakes the same function at once (task
 -- paystack, from private.request_paystack_sync), without waiting for cron.
 --   payment-daily      once a day: the same function imports Paystack's
---                      payouts (task daily).
+--                      payouts and its banks (task daily).
+--   payment-payouts    every two hours: the payouts alone (task payouts;
+--                      owner, 2026-12-15: Paystack sends no webhook when it
+--                      pays a bank).
+-- The daily task also checks DriveRush against Paystack
+-- (ledger/functions/paystack_check.sql); task check is the payouts and that
+-- check alone, from the console's "Check now".
 --   ledger-recognise,
 --   progress-nightly,
 --   prune-job-history  plain SQL, no function called.
@@ -172,7 +178,7 @@ $$;
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: pg_cron (payment-reconcile, payment-daily), request_paystack_sync, tests
+-- Callers: pg_cron (payment-reconcile, payment-daily, payment-payouts), request_paystack_sync, admin_run_paystack_check, tests
 create or replace function private.kick_payment_jobs(p_task text)
 returns bigint
 language plpgsql
@@ -183,7 +189,7 @@ declare
   v_url text;
   v_secret text;
 begin
-  if p_task is null or p_task not in ('reconcile', 'daily', 'paystack') then
+  if p_task is null or p_task not in ('reconcile', 'daily', 'payouts', 'check', 'paystack') then
     raise exception 'bad_task' using errcode = '22023';
   end if;
   if p_task = 'reconcile' and not (private.payment_check_due() or private.paystack_sweep_due()) then
@@ -303,7 +309,7 @@ comment on function private.claim_payment_checks(integer, timestamptz) is
 comment on function private.payment_check_due(timestamptz) is
   'Whether a pending payment is due a check (the reconcile job asks before calling anything).';
 comment on function private.payout_accounts() is
-  'The schools'' Paystack subaccounts whose payouts the daily job imports.';
+  'The schools'' Paystack subaccounts whose payouts the payout jobs import.';
 comment on function private.recorded_settlements(text[]) is
   'Of these Paystack payout ids, those already recorded as paid out.';
 comment on function private.kick_payment_jobs(text) is

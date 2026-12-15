@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(207);
+select plan(210);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -41,6 +41,7 @@ insert into probed values
   ('admin_set_school_payments'), ('my_pass_offers'),
   ('admin_set_school_deal'), ('admin_mark_deal_notified'), ('school_acknowledge_deal'),
   ('admin_school_subaccounts'), ('school_withdraw_bank'),
+  ('admin_paystack_check'), ('admin_run_paystack_check'),
   ('admin_hand_over_school'), ('admin_list_schools'), ('admin_school_counts'),
   ('admin_review_bank'), ('admin_list_bank_requests'), ('admin_list_payments'), ('admin_payment_totals'),
   ('school_resend_student_invite'), ('school_resend_member_invite'),
@@ -317,6 +318,13 @@ select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select count(*) from p
   'a school owner cannot read the school''s Paystack record');
 select is(tests.sqlstate_as(pg_temp.w('staff'), format('select count(*) from public.admin_school_subaccounts(%L)', pg_temp.w('school_a'))), 'ok',
   'DriveRush staff read it');
+-- The check against Paystack is staff's (owner, 2026-12-15).
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select public.admin_paystack_check()'), '42501',
+  'a school owner cannot read the check against Paystack');
+select is(tests.sqlstate_as(pg_temp.w('staff'), 'select public.admin_paystack_check()'), 'ok',
+  'DriveRush staff read it');
+select is(tests.sqlstate_as(pg_temp.w('learner_free'), 'select public.admin_run_paystack_check()'), '42501',
+  'a learner cannot run it');
 select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.school_withdraw_bank(%L)', pg_temp.w('school_a'))), '42501',
   'DriveRush staff never withdraw a school''s bank');
 select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select public.school_withdraw_bank(%L)', pg_temp.w('school_a'))), '42501',

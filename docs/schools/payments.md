@@ -294,7 +294,7 @@ learner ──pays──▶ Paystack checkout (M-PESA or card)
 
 Supabase's jobs (pg_cron, owner 2026-12-09) ask Paystack again about a
 payment still pending (the Edge Function `payments`, from half an hour
-after its checkout), import Paystack's payouts each day and earn what every
+after its checkout), import Paystack's payouts every two hours and earn what every
 running pass used that day (plain SQL). That is all they do: a pass that
 ends needs no job (its track turns read-only by itself). The schedule is in
 [deploying](../deploying.md), The scheduled jobs.
@@ -355,13 +355,70 @@ Where to read them:
 
 ### Payouts
 
-Paystack sends no webhook for payouts, so the daily payouts job (the
-`payments` function's `/jobs`, `payment-daily` at 02:40 UTC) asks
-`GET /settlement` for DriveRush (`subaccount=none`) and each school's
-subaccount over the last 7 days, and `GET /settlement/:id/transactions` for
-the references each one paid. Paystack's docs do not say whether settlement
-amounts are subunits; the import reads them as subunits like every other
-amount. **Check the first live payout against the bank statement.**
+Paystack sends no webhook for payouts (its webhooks are charges, refunds,
+transfers we start and disputes), so the payouts job asks (the `payments`
+function's `/jobs`: `payment-payouts` every two hours at ten past, task
+`payouts`; `payment-daily` at 02:40 UTC, task `daily`, the same and the
+bank list; owner 2026-12-15). It asks `GET /settlement` for DriveRush
+(`subaccount=none`) and each school's subaccount over the last 30 days
+(as far back as the check below looks for a sale's payout), and
+`GET /settlement/:id/transactions`, every page, for the references each one
+paid. A
+school's payouts are asked for by its subaccount's **number** (`id` of
+`GET /subaccount/:code`, the one Paystack's dashboard puts in
+`?subaccount=`), never its `ACCT_` code: asked by code, none of the Gonasi
+test school's payouts came back and its Money page said nothing reached its
+bank (owner, 2026-12-15). A payout that is also in DriveRush's own list is
+never put on a school, and when DriveRush's own list fails no school's is
+recorded that run. Settlement amounts are subunits: the first live payouts
+matched their sales to the cent.
+
+Paystack's fee is kept to the cent everywhere (`payments.fee_kes`): a KES
+10 own pass's fee is a fraction of a shilling, a school pass's comes out of the
+school's share. The console's Payments totals split the fees by who bears
+them and show what reaches each bank; a school's Passes earnings show each
+pass's price, DriveRush's share, Paystack's fee and what reached its bank.
+
+### The check against Paystack (owner, 2026-12-15)
+
+Paystack is the source of truth for money; the database is its copy
+(payments and fees from its verify, payouts from its settlements). Every
+check used to look at what arrived and none at what should have, so the
+schools' payouts went unimported for days and nothing said so. Now the
+`daily` task ends with a check (the console's "Check now" on Finance runs
+task `check`: the payouts, then the check). The `payments` function reads
+Paystack's payments of the last week (`GET /transaction`, every page, an
+hour wider on each side) and its balance (`GET /balance`) and hands them,
+with whatever the payout import could not do, to
+`private.record_paystack_check` (`ledger/functions/paystack_check.sql`),
+which compares and keeps one row in `paystack_checks`:
+
+| Kind                   | Means                                                                        |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `paystack_only`        | Paystack took a payment DriveRush has no record of                           |
+| `not_ours`             | a payment on the business that is not a DriveRush checkout (not `dr_`)       |
+| `paid_not_settled`     | Paystack took it, DriveRush has it pending or failed: a learner with no pass |
+| `settled_not_paid`     | DriveRush has it paid, Paystack does not                                     |
+| `refunded_at_paystack` | Paystack reversed it, DriveRush still has it paid                            |
+| `amount_differs`       | both paid, not the same shillings                                            |
+| `fee_differs`          | Paystack's fee and ours a cent or more apart                                 |
+| `not_paid_out`         | a sale more than three working days old in no paid payout of its payee's     |
+| `payout_differs`       | a paid payout that is not what its sales add up to                           |
+| `payout_without_sales` | a paid payout whose sales Paystack did not list                              |
+| `job_problem`          | a `[payouts]` line from the import                                           |
+| `paystack_unreachable` | Paystack's payments could not be read (the rest is still checked)            |
+
+Payments are compared when created between seven days and three hours ago
+(by then the webhook, the return page and the reconcile job have settled
+them). A school pass needs two payouts: DriveRush's (its cut) and the
+school's (its share less the fee); a sale in another account's payout, or
+in one still on its way, does not count. Working days are Monday to Friday
+in Nairobi; public holidays are not known, so the check waits three where
+Paystack takes two. Paystack's balance is shown beside "At Paystack" in the
+books, never compared: Paystack does not document what it holds. A check
+that finds something tells staff (`paystack_out_of_step`, bell and email,
+once a Nairobi day) and lists each one with what to do on
+`/console/finance`; a check older than a day and a half shows as late.
 
 ## A school's bank
 

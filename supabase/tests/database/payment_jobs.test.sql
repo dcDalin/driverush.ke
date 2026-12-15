@@ -11,7 +11,7 @@
 -- ===================================================
 begin;
 
-select plan(29);
+select plan(31);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -71,6 +71,7 @@ delete from vault.secrets where name = 'payment_jobs_secret';
 select is(private.kick_payment_jobs('daily'), null, 'without its secret nothing is called');
 select private.set_job_secret('payment_jobs_secret', 'a-test-secret-for-the-payment-jobs');
 select isnt(private.kick_payment_jobs('daily'), null, 'with it, the daily job calls the function');
+select isnt(private.kick_payment_jobs('payouts'), null, 'the two-hourly payouts job calls it too');
 select is(private.kick_payment_jobs('reconcile'), null, 'the reconcile job still waits for a payment due');
 
 -- ── Payouts ────────────────────────────────────────────────────────────
@@ -102,10 +103,12 @@ select throws_ok($$ set local role authenticated; select public.replace_paystack
 -- ── The schedule ───────────────────────────────────────────────────────
 select private.setup_jobs();
 select is(array(select jobname::text from cron.job
-                 where jobname in ('payment-reconcile', 'payment-daily', 'ledger-recognise', 'progress-nightly', 'prune-job-history')
+                 where jobname in ('payment-reconcile', 'payment-daily', 'payment-payouts', 'ledger-recognise', 'progress-nightly', 'prune-job-history')
                  order by jobname),
-  array['ledger-recognise', 'payment-daily', 'payment-reconcile', 'progress-nightly', 'prune-job-history'],
+  array['ledger-recognise', 'payment-daily', 'payment-payouts', 'payment-reconcile', 'progress-nightly', 'prune-job-history'],
   'the payment and nightly jobs are scheduled');
+select is((select schedule from cron.job where jobname = 'payment-payouts'), '10 */2 * * *',
+  'payouts are imported every two hours');
 
 select * from finish();
 rollback;
