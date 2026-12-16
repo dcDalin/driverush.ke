@@ -213,6 +213,8 @@ export default [
           ),
           route(":memberId/:verb", "routes/school/admin-change.tsx"),
         ]),
+        // The school's cars in its livery (owner, 2026-12-16).
+        route("cars", "routes/school/cars.tsx"),
         route("branches", "routes/school/branches.tsx", [
           route("add", "routes/school/branch-add.tsx"),
           route(":branchId/edit", "routes/school/branch-edit.tsx"),
@@ -337,6 +339,8 @@ export default [
             route("students", "routes/console/school-students.tsx"),
           ],
         ),
+        // Every school's cars in their liveries (owner, 2026-12-16).
+        route("liveries", "routes/console/liveries.tsx"),
         route("payments", "routes/console/payments.tsx", [
           route(":paymentId/refund", "routes/console/payment-refund.tsx"),
         ]),

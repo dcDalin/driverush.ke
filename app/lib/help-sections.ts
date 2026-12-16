@@ -91,6 +91,7 @@ export const HELP_FOR_PAGE: readonly (readonly [RegExp, string])[] = [
   [/^\/agreement/, "your-deal-with-driverush"],
   [/^\/team/, "add-an-admin"],
   [/^\/branches/, "branches"],
+  [/^\/cars/, "your-cars-on-the-board"],
   [/^\/profile\/logo/, "your-logo"],
   [/^\/profile\/branches/, "branch-details-and-map"],
   [/^\/profile/, "your-school-profile"],

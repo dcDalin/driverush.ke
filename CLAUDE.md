@@ -309,7 +309,7 @@ missing backticked path, a broken link or an em dash in the docs.
   frame as the console (`DashShell`): `layouts/school-layout.tsx` reads
   everything once (`lib/school/load.server.ts`), the pages under it
   (`routes/school/`: overview, students, invites, activity, passes, team, branches,
-  profile)
+  profile, cars)
   have no loader and read it through `useSchool()`, every action hands to
   `lib/school/action.server.ts`. Pages show and link; every change is a
   modal route over its page (adds, a student's move/release/withdraw, an
@@ -317,7 +317,7 @@ missing backticked path, a broken link or an em dash in the docs.
   profile, a logo, a branch's details). Only "Email again" is one tap. The console (`/console`,
   staff) is a dashboard like thinkrush's admin: `layouts/console-layout.tsx`
   (side menu from `lib/console/nav.ts`, top bar) around one page per
-  section (`routes/console/`: overview, schools, payments, staff), built
+  section (`routes/console/`: overview, schools, liveries, payments, staff), built
   from `components/console/shell.tsx` (`PageHeader`, `Section`, `StatTile`).
   Create and add forms are modal routes over their list (`schools/new`,
   `staff/grant`; `components/console/route-modal.tsx`), never a dialog kept
@@ -495,7 +495,11 @@ missing backticked path, a broken link or an em dash in the docs.
   liveries locally and sends them to the hosted project
   (`docs/schools/livery-generation.md`: `scripts/sponsor-art`,
   `seed/fixtures/liveries/<slug>/`, then the console's Livery tab or
-  `npm run livery:publish <slug>`) and publishes them from the console. A
+  `npm run livery:publish <slug>`) and publishes them from the console. A school's owner and
+  admins see their cars in the live livery on "Your cars"
+  (`/school/:schoolId/cars`), staff every livery on its Livery tab and
+  `/console/liveries` (owner, 2026-12-16; `components/livery/fleet-gallery.tsx`,
+  pictures taken in the browser by one hidden canvas, `lib/board/car-stills.ts`). A
   roof board is optional (owner, 2026-12-04: ride-hailing partners such as
   Faras and Yego, and some schools, have none); a partner's exclusive
   livery is a promotion (`docs/schools/promotions.md`). The site's

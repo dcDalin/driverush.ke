@@ -257,6 +257,11 @@ export const RoadIcon: IconDef = {
   b: "M8.5 3h7l5 18h-17z",
   sign: "road",
 };
+/** A car from the side: a school's cars and their livery. */
+export const CarIcon: IconDef = {
+  s: `M3 16.5v-3.5l2-1 2.5-4h8l3 4 2.5 1v3.5h-2M3 16.5h2.5M9.5 16.5h5M7.5 12h11M12 8v4${circle(7.5, 16.5, 2)}${circle(16.5, 16.5, 2)}`,
+  b: "M3 13l2-1 2.5-4h8l3 4 2.5 1v3.5H3z",
+};
 export const CalendarIcon: IconDef = {
   s: "M5 6h14v14H5zM5 10.5h14M9 3.5v4M15 3.5v4",
   b: "M5 6h14v14H5z",

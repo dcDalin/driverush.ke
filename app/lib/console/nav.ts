@@ -5,6 +5,7 @@
  */
 import {
   BookIcon,
+  CarIcon,
   ChartIcon,
   FlameIcon,
   GridIcon,
@@ -58,6 +59,14 @@ export const CONSOLE_NAV: ConsoleGroup[] = [
         icon: SchoolIcon,
         description:
           "Every driving school: set-up, hand-over, liveries, sponsorship.",
+      },
+      {
+        id: "liveries",
+        label: "Liveries",
+        to: "/console/liveries",
+        icon: CarIcon,
+        description:
+          "Every school's cars on the board, live and draft, one vehicle or all of them.",
       },
     ],
   },

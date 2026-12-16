@@ -2,12 +2,14 @@
  * A school dashboard's map: the side menu's groups and pages for one school
  * and one person. Everyone who runs the school gets students, passes,
  * activity, the team and the branches (an admin reads the last two; owner,
- * 2026-11-30); the owner also gets the profile, the money and the agreement
+ * 2026-11-30), and the school's cars on the board (owner, 2026-12-16); the
+ * owner also gets the profile, the money and the agreement
  * with DriveRush (owner, 2026-12-03).
  */
 import {
   BookIcon,
   CalendarIcon,
+  CarIcon,
   FolderIcon,
   GridIcon,
   HistoryIcon,
@@ -128,6 +130,15 @@ export function schoolNav(
   groups.push({
     label: "School",
     pages: [
+      // Their cars on the board, in their livery (owner, 2026-12-16).
+      {
+        id: "cars",
+        label: "Your cars",
+        to: schoolPath(schoolId, "cars"),
+        icon: CarIcon,
+        description:
+          "Every car your learners drive on the board, in your livery.",
+      },
       {
         id: "team",
         label: "Team",

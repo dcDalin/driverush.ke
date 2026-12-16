@@ -123,6 +123,29 @@ export const SchoolFiltersSchema = z.object({
   page: z.coerce.number().int().min(1).max(10_000).catch(1),
 });
 
+/**
+ * `/console/liveries`: every school's cars, searched by school, live or
+ * draft (or retired), one vehicle across schools or all of each school's.
+ */
+export const LiveryFiltersSchema = z.object({
+  q: z.string().trim().max(80).catch(""),
+  status: z.enum(["any", "live", "draft", "retired"]).catch("any"),
+  car: z
+    .enum([
+      "all",
+      "saloon",
+      "hatchback",
+      "wagon",
+      "pickup",
+      "suv",
+      "van",
+      "lorry",
+      "crossover",
+    ])
+    .catch("all"),
+  page: z.coerce.number().int().min(1).max(10_000).catch(1),
+});
+
 /** Inline actions posted by keyed fetchers. */
 export const ConsoleActionSchema = z.discriminatedUnion("intent", [
   z.object({

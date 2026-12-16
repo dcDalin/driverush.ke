@@ -101,6 +101,23 @@ figure says what it means beside it.
 Reads: `admin_conversion(days)` and `admin_revenue_months(months)`
 (`app/database/console/growth.ts`), staff only.
 
+### Liveries: `/console/liveries`
+
+`app/routes/console/liveries.tsx` (owner, 2026-12-16). Every school's cars
+on the board, twelve liveries a page, the newest first: live ones and
+drafts (or only one of them, or retired ones), searched by the school's
+name. **Every vehicle** shows each school's eight cars in a row; one vehicle
+(`?car=lorry`) shows that car across the schools, side by side. A car opens
+the school's Livery tab on that livery with the car open in 3D; **Preview**
+opens the livery on the board.
+
+Read: `listFleet` (`app/database/schools/fleet.ts`), `school_liveries` as
+staff (row level security: staff read every livery). The car pictures are
+taken in the browser: one hidden canvas draws each car in turn
+(`app/components/livery/car-still-studio.tsx`, the queue in
+`app/lib/board/car-stills.ts`), only for cards near the screen, and keeps
+them for the visit. Liveries still have no stills of their own.
+
 ### Schools: `/console/schools`
 
 `app/routes/console/schools.tsx`, list in
@@ -248,6 +265,12 @@ month, its money, print and CSV (the CSV is the school's own
   makes it the school's one live livery (the old one retires); phones see it
   within a few minutes. Retire takes it off the board (plain cars until
   another is published). The live livery cannot be deleted.
+- **Their cars** (owner, 2026-12-16), under the list: every board vehicle
+  in one livery (the live one, else the newest; pick another with the
+  select, `?livery=`), then its roof board, banner and posters. A car opens
+  in 3D (`?car=`). It is the gallery the school sees on Your cars
+  (`app/components/livery/fleet-gallery.tsx`), read from `loadSchool`'s
+  `fleet`, so staff see drafts and retired ones too.
 
 How a livery is made: [livery-generation.md](livery-generation.md) and
 [media.md](media.md).
@@ -699,6 +722,18 @@ Admins see the list with no buttons.
 - **Edit** (`app/routes/school/branch-edit.tsx`): rename it, change its town,
   close or reopen it. A closed branch takes no new students.
 
+### Your cars: `/school/:schoolId/cars` (owner and admins)
+
+`app/routes/school/cars.tsx` (owner, 2026-12-16). The school's live livery
+on the board: every vehicle a learner can drive, pictured in it (a car
+opens in 3D, `?car=`), then the roof board and the classroom's banner and
+posters. With no live livery it says DriveRush is making it. It changes
+nothing: DriveRush makes and publishes liveries.
+
+Read: the frame's `fleet` (`getSchoolFleet`, streamed). Row level security
+hands a school only its live livery; drafts stay DriveRush's. Help guide:
+`app/help/your-cars-on-the-board.mdx`.
+
 ### Profile: `/school/:schoolId/profile` (owner)
 
 `app/routes/school/profile.tsx`, `app/components/school/profile-panel.tsx`.
@@ -787,6 +822,7 @@ not go through. The new pass is the one you play. How the money is split:
 | Activity                   | `app/routes/school/activity.tsx`, `app/routes/console/school-activity.tsx` | `school_activity` (`app/database/schools/activity.ts`)                                |
 | Overview trends            | `app/components/school/school-trends.tsx`                                  | `school_enrolment_weeks`, `school_revenue_months` (`app/database/schools/reports.ts`) |
 | Branches side by side      | `app/components/school/branch-compare.tsx`                                 | `school_branch_compare`                                                               |
+| A school's cars            | `app/routes/school/cars.tsx`, `app/components/livery/fleet-gallery.tsx`    | `getSchoolFleet`, `listFleet` (`app/database/schools/fleet.ts`)                       |
 | Reports and their CSV      | `app/routes/school/reports.tsx`, `app/routes/school/reports-export.ts`     | `school_report`; `reportCsv` (`app/lib/school/report.ts`)                             |
 | Growth                     | `app/routes/console/growth.tsx`                                            | `admin_conversion`, `admin_revenue_months` (`app/database/console/growth.ts`)         |
 | Pricing                    | `app/routes/console/pricing.tsx`                                           | `pass_prices`, `public.price_offers`, `public.platform_audit_events`                  |

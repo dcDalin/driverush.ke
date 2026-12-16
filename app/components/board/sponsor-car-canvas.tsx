@@ -92,6 +92,9 @@ export default function SponsorCarCanvas({
   simple = false,
   spin = false,
   zoom = true,
+  onShown,
+  photo = false,
+  children,
 }: {
   car?: BoardCarId;
   wrapUrl: string | null;
@@ -121,6 +124,15 @@ export default function SponsorCarCanvas({
   spin?: boolean;
   /** Let the wheel and a pinch zoom. Off on a page that scrolls past it. */
   zoom?: boolean;
+  /** The car is drawn in its final look (true), or its paint gave up (false). */
+  onShown?: (painted: boolean) => void;
+  /**
+   * Keep each frame readable after it is drawn, so `children` can take a
+   * picture of it (`toDataURL`): the fleet's car pictures.
+   */
+  photo?: boolean;
+  /** More of the scene, inside the canvas. */
+  children?: React.ReactNode;
 }) {
   const parts = React.useRef<CarParts | null>(null);
   const [held, setHeld] = React.useState(false);
@@ -141,6 +153,7 @@ export default function SponsorCarCanvas({
       dpr={[1, 2]}
       gl={{
         antialias: true,
+        preserveDrawingBuffer: photo,
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 0.8,
       }}
@@ -191,6 +204,7 @@ export default function SponsorCarCanvas({
         parts={parts}
         // Pictured on its own: no painted shadow under it.
         blob={false}
+        onShown={onShown}
       />
       <Wheels
         parts={parts}
@@ -199,6 +213,7 @@ export default function SponsorCarCanvas({
         turned={turned}
         lock={lock}
       />
+      {children}
     </Canvas>
   );
 }

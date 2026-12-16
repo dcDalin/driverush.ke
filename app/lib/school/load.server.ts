@@ -5,7 +5,8 @@
  * their progress, the pass set-up, its deals with DriveRush and earnings,
  * and (owner and staff) the
  * profile and logos. Earnings (the latest 50 payments and the database's
- * totals) and the class at a glance are promises the pages show with `<Await>`: the frame draws
+ * totals), the class at a glance and the school's cars in its livery
+ * (`fleet`) are promises the pages show with `<Await>`: the frame draws
  * without waiting for them. `signed-out`, `not-member` and `staff` are drawn by the
  * frame.
  *
@@ -20,16 +21,18 @@ import {
   getSchoolPassInfo,
 } from "~/database/billing/school";
 import { getSchoolDashboard } from "~/database/schools/dashboard";
+import { getSchoolFleet } from "~/database/schools/fleet";
 import {
   type ClassOverview,
   getClassOverview,
 } from "~/database/schools/progress";
 import { getSchoolProfile } from "~/database/schools/queries";
 import type { RequestContext } from "~/lib/auth/require.server";
+import { type FleetLivery, toFleetLivery } from "~/lib/board/fleet";
 import { mediaUrl } from "~/lib/board/school-catalog";
 import { getServerEnv } from "~/lib/env/env.server";
 import { nairobiStart, previousMonth, today } from "~/lib/ledger/dates";
-import { stream, unwrap } from "~/lib/stream";
+import { type Settled, stream, unwrap } from "~/lib/stream";
 import { IdSchema } from "~/schemas/fields";
 
 export async function loadSchool(
@@ -61,6 +64,14 @@ export async function loadSchool(
     ),
   );
   const classRead = stream(getClassOverview(supabase, schoolId));
+  // The school's cars in its livery: the live one for the school, every
+  // livery for staff (row level security decides).
+  const mediaBase = getServerEnv().SUPABASE_URL;
+  const fleet: Promise<Settled<FleetLivery[]>> = stream(
+    getSchoolFleet(supabase, schoolId).then((rows) =>
+      rows.map((row) => toFleetLivery(row, mediaBase)),
+    ),
+  );
   const [dashboard, profileRead, passInfoRead, dealsRead] = await Promise.all([
     getSchoolDashboard(supabase, {
       schoolId,
@@ -106,6 +117,7 @@ export async function loadSchool(
     deals,
     earnings,
     classOverview,
+    fleet,
     logos: {
       logo: logoUrl(profile?.logo),
       logo_mono: logoUrl(profile?.logo_mono),

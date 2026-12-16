@@ -14,6 +14,7 @@ new school, or a changed look, needs no commit and no deploy.
 | Branch address, map pin, phone, hours                                | `school_branches`                                               | the owner (dashboard, Profile, Branch details)                                                                       |
 | Car wraps, roof board (optional), banner, posters, marks, thumbnails | `school_liveries` and the school-media bucket                   | DriveRush: art pipeline ([livery-generation.md](livery-generation.md)), then the console or `npm run livery:publish` |
 | Which livery shows                                                   | `school_liveries.status` (one `live` per school)                | staff (console: Preview, Publish, Retire)                                                                            |
+| Seeing a school's cars                                               | `school_liveries`, pictured in the browser                      | the school's owner and admins (Your cars, the live one); staff (Livery tab, `/console/liveries`, every one)          |
 | Whose cars take turns for everyone                                   | `school_sponsorships` (Kenyan dates)                            | staff (console: Sponsorship)                                                                                         |
 
 The profile and branches also show on the school's public page,
