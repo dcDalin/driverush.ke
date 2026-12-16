@@ -29,6 +29,9 @@ update public.payments set next_check_at = null where status = 'pending';
 -- And no school's subaccounts are due their sweep (paystack_sync.test.sql).
 update public.school_subaccounts set checked_at = now();
 update public.school_payment_settings set paystack_sync_requested_at = null;
+-- And no Paystack job waits: the local stack's hourly run
+-- (private.start_paystack_run) may have queued some.
+select pgmq.purge_queue('paystack_jobs');
 
 -- ── When a payment is checked ──────────────────────────────────────────
 select pg_temp.pay('dr_jobs_a');
