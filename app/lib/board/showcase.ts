@@ -1,10 +1,12 @@
 /**
- * The opening turn: on every try of a drive the camera closes in on the
+ * The opening turn: on a visit's first drive the camera closes in on the
  * learner's car, goes once all the way round it, and settles back on the
  * learner's own side of the table, so they see the car's paint, and the
  * school whose paint it is, up close before they drive. The car waits for it:
- * the stick does nothing until it ends (owner, 2026-11-21: "every instance
- * before user plays", "users must really know the driving school").
+ * the stick does nothing until it ends (owner, 2026-11-21: "users must really
+ * know the driving school"). It played on every try until 2026-12-16, when
+ * the owner made it once a visit, so a retry starts at once
+ * (`opening-turn.ts` says why).
  *
  * This is the one time the board's camera turns. The turn starts and ends on
  * the learner's own side, so going in and coming out are a straight pull

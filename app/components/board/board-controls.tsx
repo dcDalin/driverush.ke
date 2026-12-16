@@ -12,9 +12,9 @@
  * drives gently, for parking.
  *
  * With `nudge` on (the first drive), a stick nobody has pushed shows how:
- * after a few seconds, or as soon as a tap lands anywhere without a push, the
- * resting knob slides the way the car faces and back, with a ring round it.
- * Most learners who left the first drive had never moved the car.
+ * as soon as it comes alive, or as soon as a tap lands anywhere without a
+ * push, the resting knob slides the way the car faces and back, with a ring
+ * round it. Most learners who left the first drive had never moved the car.
  */
 import * as React from "react";
 
@@ -28,8 +28,13 @@ import {
 } from "~/lib/board/stick-hud";
 import { cn } from "~/lib/utils";
 
-/** How long an unpushed stick waits before it shows how to push it, ms. */
-const NUDGE_AFTER = 3000;
+/**
+ * How long an unpushed stick waits before it shows how to push it, ms: only
+ * the moment it takes to appear (owner, 2026-12-16). It waited 3 seconds, and
+ * in the 30 days to 16 Dec 2026 85% of first drives still needed the nudge,
+ * the median learner taking 8 seconds to move the car.
+ */
+const NUDGE_AFTER = 600;
 
 export function BoardControls({
   active,
@@ -124,8 +129,8 @@ export function BoardControls({
     });
   }, [pushed]);
 
-  // The first drive: an unpushed stick shows how to push it, after a few
-  // seconds, or straight away when a tap lands with no push (on the car, the
+  // The first drive: an unpushed stick shows how to push it as soon as it
+  // appears, or straight away when a tap lands with no push (on the car, the
   // road, or the stick without dragging it).
   React.useEffect(() => {
     if (!nudge || !active || pushed) return;

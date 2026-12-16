@@ -54,6 +54,7 @@ import { dirOf } from "~/lib/board/geometry";
 import { planReel, type ReelPose, reelPose } from "~/lib/board/idle-reel";
 import { type Seat, STICK_DEADZONE } from "~/lib/board/joystick";
 import type { Pose } from "~/lib/board/network";
+import { takeOpeningTurn } from "~/lib/board/opening-turn";
 import { car, hasMoved, shown, stick, view } from "~/lib/board/runtime";
 import {
   IDLE_AFTER,
@@ -500,11 +501,12 @@ export function BoardView(props: BoardViewProps) {
     const blockAt = challenge?.otherCars.find((other) => other.flipped);
     const look = blockAt ?? goal;
     const carThere = p.playerShown.current;
-    // First, the turn round the car (showcase.ts). The stick does not cut it
-    // short: the car waits for it (owner, 2026-11-21). Taking the view with a
-    // drag or a pinch still glides out of it.
+    // First, the turn round the car (showcase.ts), on a visit's first drive
+    // only (opening-turn.ts): a retry or the next task starts at once. The
+    // stick does not cut it short: the car waits for it (owner, 2026-11-21).
+    // Taking the view with a drag or a pinch still glides out of it.
     if (fresh) {
-      r.show = sweep && !calm ? SHOW_TOTAL : 0;
+      r.show = sweep && !calm && takeOpeningTurn() ? SHOW_TOTAL : 0;
     } else {
       if (focus || cam.free) r.show = skipTo(r.show);
       // The turn round the car waits for the car to be there.
@@ -531,9 +533,8 @@ export function BoardView(props: BoardViewProps) {
       goalZ = lerp(goalZ, look.z, t);
     }
     // The car waits while the opening turn round it plays, from the first
-    // frame of a try.
-    p.frame.showing =
-      driving && (r.show > 0 || (sweep && !calm && r.snappedFor !== attempt));
+    // frame of a try (set just above when the try is fresh).
+    p.frame.showing = driving && r.show > 0;
     let near = close;
     const k = fresh ? 1 : 1 - Math.exp(-dt * 4);
 
