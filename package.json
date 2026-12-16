@@ -59,6 +59,7 @@
     "scenes:posters": "tsx scripts/build-scene-posters.ts",
     "scenes:stills": "tsx scripts/build-block-stills.ts",
     "board:stills": "tsx scripts/build-board-stills.ts",
+    "outreach:shots": "tsx scripts/outreach-shots.ts",
     "models:types": "tsx scripts/build-model-types.ts",
     "lessons:check": "tsx scripts/lessons-check.ts",
     "emails:build": "tsx scripts/emails.tsx build",

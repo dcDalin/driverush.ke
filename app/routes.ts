@@ -495,6 +495,8 @@ export default [
       route("car-thumb", "routes/tools/car-thumb.tsx"),
       // And the 3D board on one painted part, for the board words' popups.
       route("board-still", "routes/tools/board-still.tsx"),
+      // And one school's car on the board, for a cold email's picture.
+      route("livery-still", "routes/tools/livery-still.tsx"),
       // And a theory scene in 3D, alone, to check and to photograph.
       route("world", "routes/tools/world.tsx"),
       route("world-assets", "routes/tools/world-assets.tsx"),

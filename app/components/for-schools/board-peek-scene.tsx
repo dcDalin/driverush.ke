@@ -50,16 +50,22 @@ function poseCar() {
   panBy(0, 0);
 }
 
-/** Round the car for ever, slowly; held still when less motion is asked. */
-function film() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    direct(still(coverPose(boardCar)));
+/**
+ * Round the car for ever, slowly; held on the cover's view when less
+ * motion is asked, or for a photograph (`still`).
+ */
+function film(hold: boolean, view?: CoverView) {
+  if (hold || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    direct(still(coverPose(boardCar, view)));
     return;
   }
   const round: Shot = { ...showcase(null, 16) };
   round.then = round;
   direct(round);
 }
+
+/** Where a photograph's camera stands round the car (`coverPose`'s options). */
+export type CoverView = NonNullable<Parameters<typeof coverPose>[1]>;
 
 /** The lighter picture on a phone, the full one on a bigger screen. */
 function tierHere(): BoardTier {
@@ -69,10 +75,16 @@ function tierHere(): BoardTier {
 export default function BoardPeekScene({
   school,
   onDrawn,
+  still = false,
+  view,
 }: {
   school: Sponsor;
   /** The board is painted and the camera is rolling. */
   onDrawn: () => void;
+  /** Hold the cover's view instead of circling (a photograph's). */
+  still?: boolean;
+  /** The held view, when not the cover's own. */
+  view?: CoverView;
 }) {
   const [tier] = React.useState(tierHere);
 
@@ -97,7 +109,7 @@ export default function BoardPeekScene({
       car="saloon"
       onReady={() => {
         poseCar();
-        film();
+        film(still, view);
         onDrawn();
       }}
     />

@@ -29,7 +29,7 @@
  * output folder when it is not the file's own name (Gonasi has two brand
  * files, its promotion's and its school's, both written to `gonasi/`).
  *
- * Run:  node scripts/build-sponsor-art.mjs [id ...] [--style <style>] [--out <dir>] [--cars saloon,suv]
+ * Run:  node scripts/build-sponsor-art.mjs [id ...] [--style <style>] [--out <dir>] [--cars saloon,suv] [--brands <dir>]
  *       (every school and car if none given; --style and --out try another
  *       style without touching the files the board loads)
  */
@@ -43,8 +43,11 @@ import { saveCrisp } from "./sponsor-art/encode.mjs";
 import { kit, loadFont, lockup } from "./sponsor-art/lib.mjs";
 
 const ROOT = process.cwd();
-const SRC = path.join(ROOT, "scripts/sponsor-art");
-const FONTS = path.join(SRC, "fonts");
+const ART = path.join(ROOT, "scripts/sponsor-art");
+// Brand files: the repo's, or `--brands <dir>` for ones kept out of it (a
+// cold email's school, `npm run outreach:shots`).
+const SRC = option("brands") ? path.resolve(option("brands")) : ART;
+const FONTS = path.join(ART, "fonts");
 // The cars' shared wrap layouts and templates (part of the car models).
 const ASSETS = path.join(ROOT, "public/assets/board/sponsors");
 // Each school's art: published to Supabase Storage with
@@ -67,7 +70,7 @@ function option(name) {
   const i = process.argv.indexOf(`--${name}`);
   return i > 0 ? process.argv[i + 1] : undefined;
 }
-const flags = new Set(["--style", "--out", "--cars"]);
+const flags = new Set(["--style", "--out", "--cars", "--brands"]);
 const ids = process.argv
   .slice(2)
   .filter((a, i, all) => !a.startsWith("--") && !flags.has(all[i - 1]));
@@ -122,7 +125,28 @@ async function paintFor(id, brand, fonts, car, styleName) {
  */
 async function roomArt(brand, fonts, dir) {
   // A promotion wears a car only: no classroom art and no roof board.
-  if (brand.promo || !brand.design || option("style")) return;
+  if (brand.promo) return;
+  // A school on a style with `"roofBoard": true` gets a plain name board:
+  // its lockup on white (a cold email's school, `npm run outreach:shots`).
+  // With `"logo": "<file>"` (beside its brand file) the board carries the
+  // school's own logo: alone when the logo is wide (it holds the name), else
+  // on the left of the lockup.
+  // The same plate, wide, is its classroom banner, and tall, its poster.
+  if (brand.roofBoard && (!brand.design || option("style"))) {
+    await saveCrisp(
+      await plate(brand, fonts, 1350, 450, 1024),
+      path.join(dir, "topboard.webp"),
+    );
+    await saveCrisp(
+      await plate(brand, fonts, 4096, 768, 4096),
+      path.join(dir, "banner-hi.webp"),
+    );
+    await saveCrisp(
+      await plate(brand, fonts, 1024, 1418, 1024),
+      path.join(dir, "poster-logo.webp"),
+    );
+  }
+  if (!brand.design || option("style")) return;
   const design = await import(pathToFileURL(path.join(SRC, brand.design)).href);
   if (design.banner) {
     const svg = Buffer.from(design.banner({ fonts }));
@@ -160,13 +184,72 @@ async function roomArt(brand, fonts, dir) {
 }
 
 /**
+ * A school on a style's name plate, w x h on white, written `width` wide:
+ * its logo and lockup. A wide logo (it holds the name) stands alone; else
+ * the logo sits beside the lockup, or above it on a tall plate.
+ */
+async function plate(brand, fonts, w, h, width) {
+  const pad = Math.round(Math.min(w, h) * 0.11);
+  const tall = h > w;
+  const layers = [];
+  let text = {
+    x: pad * 1.4,
+    y: pad,
+    w: w - pad * 2.8,
+    h: h - pad * 2,
+  };
+  if (brand.logo) {
+    const logo = sharp(path.join(SRC, brand.logo)).trim();
+    const { info } = await logo
+      .clone()
+      .png()
+      .toBuffer({ resolveWithObject: true });
+    const wide = info.width / info.height > 2.2 || brand.logoOnly;
+    const box = wide
+      ? { w: w - 2 * pad, h: h - 2 * pad }
+      : tall
+        ? { w: w - 2 * pad, h: Math.round(h * 0.55) }
+        : { w: h - 2 * pad, h: h - 2 * pad };
+    const fitted = await logo
+      .resize({ width: box.w, height: box.h, fit: "inside" })
+      .png()
+      .toBuffer({ resolveWithObject: true });
+    const { width: lw, height: lh } = fitted.info;
+    layers.push({
+      input: fitted.data,
+      left:
+        wide || tall
+          ? Math.round((w - lw) / 2)
+          : pad + Math.round((box.w - lw) / 2),
+      top:
+        tall && !wide
+          ? pad + Math.round((box.h - lh) / 2)
+          : Math.round((h - lh) / 2),
+    });
+    text = wide
+      ? null
+      : tall
+        ? { x: pad, y: pad * 2 + box.h, w: w - 2 * pad, h: h - box.h - pad * 3 }
+        : { x: h, y: pad * 1.2, w: w - h - pad, h: h - pad * 2.4 };
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#ffffff"/>${text ? lockup(brand, fonts, text) : ""}</svg>`;
+  // Composited at full size first: sharp resizes before it composites.
+  const full = await sharp(Buffer.from(svg), { density: 72 })
+    .composite(layers)
+    .flatten({ background: "#ffffff" })
+    .png()
+    .toBuffer();
+  return sharp(full).resize({ width }).png().toBuffer();
+}
+
+/**
  * Where a school's paint is drawn: its own design (`design` in its brand
  * file, a copy of its real car), or one of our styles.
  */
 function designFile(brand, styleName) {
   return !option("style") && brand.design
     ? path.join(SRC, brand.design)
-    : path.join(SRC, "styles", `${styleName}.mjs`);
+    : path.join(ART, "styles", `${styleName}.mjs`);
 }
 
 async function logoOf(brand, fonts, on) {
