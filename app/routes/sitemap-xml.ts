@@ -16,6 +16,7 @@ import { getAllPosts } from "~/lib/blog";
 import { loadListedSchools } from "~/lib/board/school-catalog.server";
 import { getAllHelp, helpUpdated } from "~/lib/help";
 import { HELP_PATH, helpPath } from "~/lib/help-sections";
+import { PUBLIC_DATA_PAGE_CACHE } from "~/lib/http-cache";
 import {
   isSignConfirmed,
   SIGN_PAGES,
@@ -138,7 +139,9 @@ export async function loader() {
   return new Response(body, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "public, max-age=3600",
+      // Rendered on request (it lists the schools fully set up): the CDN
+      // keeps it five minutes.
+      "Cache-Control": PUBLIC_DATA_PAGE_CACHE,
     },
   });
 }

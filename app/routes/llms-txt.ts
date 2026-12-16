@@ -17,6 +17,7 @@ import {
 } from "~/lib/board-guides";
 import { getAllHelp } from "~/lib/help";
 import { HELP_PATH, helpPath } from "~/lib/help-sections";
+import { PUBLIC_DATA_PAGE_CACHE } from "~/lib/http-cache";
 import {
   NTSA_QUESTIONS_DESCRIPTION,
   NTSA_QUESTIONS_PATH,
@@ -161,7 +162,9 @@ export async function loader() {
   return new Response(buildLlmsTxt(await loadListedSchools()), {
     headers: {
       "Content-Type": "text/markdown; charset=utf-8",
-      "Cache-Control": "public, max-age=3600",
+      // Rendered on request (it lists the schools fully set up): the CDN
+      // keeps it five minutes.
+      "Cache-Control": PUBLIC_DATA_PAGE_CACHE,
     },
   });
 }

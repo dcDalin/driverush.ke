@@ -31,6 +31,7 @@ describe("prerenderPaths", () => {
       "/tiktok",
       "/blogs/ntsa-test-prep-kenya",
       "/sitemap.xml",
+      "/llms.txt",
     ],
     ROOT,
   );
@@ -47,14 +48,14 @@ describe("prerenderPaths", () => {
   });
 
   it("keeps the public static pages", () => {
-    for (const path of [
-      "/",
-      "/road-signs",
-      "/model-town-board",
-      "/sitemap.xml",
-    ]) {
+    for (const path of ["/", "/road-signs", "/model-town-board"]) {
       expect(paths).toContain(path);
     }
+  });
+
+  it("renders the sitemap and llms.txt on request: they list the schools fully set up (owner, 2026-12-16)", () => {
+    expect(isPrerendered("/sitemap.xml")).toBe(false);
+    expect(isPrerendered("/llms.txt")).toBe(false);
   });
 
   it("never builds a page behind the sign-in wall or an account page (owner, 2026-12-04)", () => {

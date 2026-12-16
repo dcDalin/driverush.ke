@@ -10,7 +10,8 @@
  *
  * Never prerendered: pages behind the sign-in wall (`layouts/signed-in`)
  * and the account pages, pages about one person, pages drawn from data that
- * changes (a school's own page), the share landing (its query is the page),
+ * changes (a school's own page, and the sitemap and `/llms.txt`, which list
+ * the schools fully set up), the share landing (its query is the page),
  * the authoring tools, the API, the theory course while it is switched off,
  * and retired addresses that only redirect.
  */
@@ -32,6 +33,9 @@ export const NEVER_PRERENDERED: readonly RegExp[] = [
   // Theory is behind the wall too, and its pages read the phone's progress.
   /^\/theory(\/|$)/,
   /^\/driving-schools-kenya(\/|$)/,
+  // They list every fully set-up school's page (owner, 2026-12-16), which
+  // comes with the school's set-up, not with a deploy.
+  /^\/(sitemap\.xml|llms\.txt)$/,
   // Retired addresses (`legacy-redirects.ts`); the server redirects them.
   /^\/(practice|ntsa|design)$/,
   // Short links for our social bios (`social-links.ts`): a redirect, no page.
