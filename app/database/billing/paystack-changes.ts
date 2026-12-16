@@ -8,6 +8,7 @@
  */
 import type { z } from "zod";
 
+import { type Bank, matchBanks } from "~/lib/payments/bank-search";
 import {
   type BankRequest,
   type BankReview,
@@ -161,17 +162,19 @@ export const refundPayment = (
 /**
  * Paystack's Kenyan banks whose name holds `q` (all of them when empty),
  * for the bank picker's search (`/api/paystack-banks`). The list is
- * Paystack's own, refreshed daily in Supabase; a Kenyan bank has no
- * branches at Paystack, its code alone names it.
+ * Paystack's own, refreshed daily in Supabase, about fifty banks, so all of
+ * it is read and matched here (`matchBanks`: "I&M" finds "I & M Bank Kenya
+ * Ltd"). A Kenyan bank has no branches at Paystack, its code alone names it.
  */
 export async function searchPaystackBanks(
   supabase: TypedSupabaseClient,
   q: string,
-): Promise<Array<{ name: string; code: string }>> {
-  let query = supabase.from("paystack_banks").select("code, name");
-  const term = q.replace(/[%_\\,()]/g, " ").trim();
-  if (term) query = query.ilike("name", `%${term}%`);
-  const { data, error } = await query.order("name").limit(100);
+): Promise<Bank[]> {
+  const { data, error } = await supabase
+    .from("paystack_banks")
+    .select("code, name")
+    .order("name")
+    .limit(500);
   if (error) throw error;
-  return data;
+  return matchBanks(data, q);
 }

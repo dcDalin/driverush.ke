@@ -231,7 +231,7 @@ begin
   -- /bank) for the bank forms; hosted, the payments function's daily job
   -- fills public.paystack_banks from Paystack itself.
   insert into public.paystack_banks (code, name)
-  values ('68', 'Equity Bank'), ('01', 'KCB Bank')
+  values ('68', 'Equity Bank'), ('01', 'KCB Bank'), ('57', 'I & M Bank Kenya Ltd')
   on conflict (code) do update set name = excluded.name;
 
   perform private.setup_jobs();

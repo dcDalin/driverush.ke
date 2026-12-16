@@ -54,6 +54,11 @@ describe("the bank picker", () => {
     expect(equ.data.q).toBe("equ");
     expect(equ.data.items).toEqual([{ value: "68", label: "Equity Bank" }]);
 
+    // Paystack spells it "I & M"; owners type "I&M" (owner, 2026-12-16).
+    expect((await search("I&M", cookie)).data.items).toEqual([
+      { value: "57", label: "I & M Bank Kenya Ltd" },
+    ]);
+
     // A wildcard typed is a letter, not "everything".
     expect((await search("%", cookie)).data.items).toEqual(all.data.items);
     expect((await search("zzz", cookie)).data.items).toEqual([]);

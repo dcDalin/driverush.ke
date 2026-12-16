@@ -131,7 +131,7 @@ const textOr = (value: unknown, fallback: string | null) =>
   typeof value === "string" ? value : fallback;
 const subaccounts = new Map<string, Subaccount>();
 
-/** Paystack's Kenyan list in miniature: two banks and M-PESA. */
+/** Paystack's Kenyan list in miniature: three banks (one spelt as Paystack does, "I & M") and M-PESA. */
 const BANKS = [
   {
     name: "Equity Bank",
@@ -144,6 +144,13 @@ const BANKS = [
     name: "KCB Bank",
     slug: "kcb-bank",
     code: "01",
+    longcode: "",
+    type: "kepss",
+  },
+  {
+    name: "I & M Bank Kenya Ltd",
+    slug: "i-m-bank-kenya",
+    code: "57",
     longcode: "",
     type: "kepss",
   },

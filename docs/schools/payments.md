@@ -448,7 +448,9 @@ once a Nairobi day) and lists each one with what to do on
    back (`BankCheck`, `ModalForm`'s `check`) before it is sent.
    - The bank is picked from Paystack's list, searched as they type
      (`/api/paystack-banks`, `AsyncSearchableSelectField`, read only when the
-     form opens). The account number may be typed with spaces or dashes;
+     form opens). The search compares letters and digits only
+     (`app/lib/payments/bank-search.ts`), so "I&M" finds Paystack's "I & M
+     Bank Kenya Ltd". The account number may be typed with spaces or dashes;
      they are dropped (`tidyAccountNumber`, and the function's contract).
    - The server checks the owner and that the bank code is on Paystack's
      list (`unknown_bank` otherwise, before Paystack is asked), makes a
