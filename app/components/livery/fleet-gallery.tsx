@@ -331,7 +331,7 @@ export function FleetGallery({
               </figcaption>
               <Picture
                 src={roof.src}
-                alt="The roof board"
+                alt={`${name} roof board`}
                 className="max-w-md"
               />
             </figure>
@@ -344,12 +344,18 @@ export function FleetGallery({
                   The banner and posters on the walls round the table
                 </span>
               </figcaption>
-              <Picture src={livery.room.banner.lo} alt="The classroom banner" />
+              <Picture
+                src={livery.room.banner.lo}
+                alt={`${name} classroom banner`}
+              />
               <div className="grid grid-cols-2 gap-3">
-                <Picture src={livery.room.posters.logo} alt="The logo poster" />
+                <Picture
+                  src={livery.room.posters.logo}
+                  alt={`${name} logo poster`}
+                />
                 <Picture
                   src={livery.room.posters.lessons}
-                  alt="The lessons poster"
+                  alt={`${name} lessons poster`}
                 />
               </div>
             </figure>

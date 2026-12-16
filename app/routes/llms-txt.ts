@@ -9,12 +9,12 @@
  */
 import { getAllPosts } from "~/lib/blog";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
+import { loadListedSchools } from "~/lib/board/school-catalog.server";
 import {
   BOARD_GUIDES,
   BOARD_LEVELS_PATH,
   BOARD_PATH,
 } from "~/lib/board-guides";
-import { DRIVING_SCHOOL_PAGES } from "~/lib/driving-school-pages";
 import { getAllHelp } from "~/lib/help";
 import { HELP_PATH, helpPath } from "~/lib/help-sections";
 import {
@@ -28,6 +28,12 @@ import {
   signPagePath,
 } from "~/lib/road-sign-pages";
 import { SIGN_3D_COUNT, SIGN_COUNT } from "~/lib/road-signs";
+import {
+  listedDescription,
+  type ListedSchool,
+  listedTitle,
+  schoolPageEntries,
+} from "~/lib/school-pages";
 import { SIGN_CLASS_PAGES } from "~/lib/sign-class-pages";
 import { absUrl } from "~/lib/site";
 
@@ -35,7 +41,7 @@ function link(path: string, title: string, note?: string): string {
   return `- [${title}](${absUrl(path)})${note ? `: ${note}` : ""}`;
 }
 
-export function buildLlmsTxt(): string {
+export function buildLlmsTxt(listed: readonly ListedSchool[] = []): string {
   const levels = COURSE_LEVELS.length;
   const confirmedSigns = SIGN_PAGES.filter(isSignConfirmed);
 
@@ -85,8 +91,15 @@ export function buildLlmsTxt(): string {
       "Driving schools in Kenya",
       "published fees, how to check a school is licensed and what to ask before you pay",
     ),
-    ...DRIVING_SCHOOL_PAGES.map((school) =>
-      link(school.path, school.title, school.description),
+    // Researched pages, then the schools on DriveRush fully set up.
+    ...schoolPageEntries(listed).map((entry) =>
+      entry.researched
+        ? link(entry.path, entry.researched.title, entry.researched.description)
+        : link(
+            entry.path,
+            listedTitle(entry.listed!),
+            listedDescription(entry.listed!),
+          ),
     ),
     "",
     "## Help for driving schools",
@@ -144,8 +157,8 @@ export function buildLlmsTxt(): string {
   return lines.join("\n");
 }
 
-export function loader() {
-  return new Response(buildLlmsTxt(), {
+export async function loader() {
+  return new Response(buildLlmsTxt(await loadListedSchools()), {
     headers: {
       "Content-Type": "text/markdown; charset=utf-8",
       "Cache-Control": "public, max-age=3600",

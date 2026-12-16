@@ -22,7 +22,12 @@ The profile and branches also show on the school's public page,
 "From the school" (logo, tagline, about, call, WhatsApp, email, website,
 socials) and its branches with address, map, phone and hours, in the
 server-rendered page and its structured data (`app/lib/school/public-profile.ts`).
-The guide's list marks those schools "On DriveRush" with their tagline. Both
+The guide's list marks those schools "On DriveRush" with their tagline. A
+fully set-up school (`board_schools()`'s `page`, from
+`private.school_has_public_page`) gets a page even with no researched entry,
+and every fully set-up school's page shows its cars in the live livery
+(`app/components/school/school-cars.tsx`, the dashboard's gallery) with its
+roof board, banner and posters as plain images, named for the school. Both
 read the same cached `board_schools()` manifest, so an owner's edit shows
 within its 5 minutes.
 

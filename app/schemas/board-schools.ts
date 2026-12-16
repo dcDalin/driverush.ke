@@ -78,6 +78,11 @@ export const BoardSchoolSchema = z.object({
   profile: BoardProfileSchema.nullable(),
   branches: z.array(BoardBranchSchema),
   livery: BoardLiverySchema.nullable(),
+  /**
+   * Fully set up, so it has its own public page (owner, 2026-12-16;
+   * `private.school_has_public_page`). Absent on a staff draft preview.
+   */
+  page: z.boolean().optional(),
 });
 export type BoardSchool = z.infer<typeof BoardSchoolSchema>;
 

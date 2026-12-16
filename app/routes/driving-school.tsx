@@ -10,6 +10,13 @@
  * the cached `board_schools()` manifest, so it is in the server's page and in
  * the structured data; "From the school" shows it, and "Where to find" uses
  * its branches.
+ *
+ * A school on DriveRush that is fully set up (owner, 2026-12-16;
+ * `lib/school-pages.ts`) has a page here even when we never researched it,
+ * named after it (`/driving-schools-kenya/acini-driving-school`), with its
+ * own words, branches and cars. A researched school that is fully set up
+ * shows its cars too. Either page appears and goes with the school's set-up,
+ * read from the same cached manifest.
  */
 import { redirect } from "react-router";
 
@@ -22,16 +29,18 @@ import {
   SchoolBranches,
   SchoolOwnWords,
 } from "~/components/school/public-school";
+import { LearnWithSchool, SchoolCars } from "~/components/school/school-cars";
 import { sponsorById, useCatalog } from "~/lib/board/school-catalog";
-import { loadSchoolProfiles } from "~/lib/board/school-catalog.server";
+import {
+  loadListedSchools,
+  loadSchoolProfiles,
+} from "~/lib/board/school-catalog.server";
 import {
   BRANCHES_CHECKED,
   listedBranches,
 } from "~/lib/driving-school-branches";
 import {
-  DRIVING_SCHOOL_PAGES,
   DRIVING_SCHOOLS_PATH,
-  drivingSchoolBySlug,
   type DrivingSchoolPage,
   RETIRED_SCHOOL_SLUGS,
 } from "~/lib/driving-school-pages";
@@ -42,7 +51,16 @@ import {
   type PublicSchool,
   schoolProfileLd,
 } from "~/lib/school/public-profile";
-import { breadcrumbLd, graphLd, guideLd, pageMeta } from "~/lib/site";
+import {
+  listedDescription,
+  type ListedSchool,
+  listedTitle,
+  schoolPageBySlug,
+  schoolPageEntries,
+  schoolTowns,
+  townList,
+} from "~/lib/school-pages";
+import { absUrl, breadcrumbLd, graphLd, guideLd, pageMeta } from "~/lib/site";
 
 import type { Route } from "./+types/driving-school";
 
@@ -51,17 +69,42 @@ export function headers() {
   return { "Cache-Control": PUBLIC_DATA_PAGE_CACHE };
 }
 
+/** A page drawn from the school's live data is as fresh as today. */
+const TODAY = new Date().toISOString().slice(0, 10);
+
 export async function loader({ params }: Route.LoaderArgs) {
   if (params.slug && RETIRED_SCHOOL_SLUGS.has(params.slug)) {
     throw redirect(DRIVING_SCHOOLS_PATH, 301);
   }
-  const school = drivingSchoolBySlug(params.slug);
-  if (!school) throw new Response("Not found", { status: 404 });
-  const profile = school.schoolSlug
-    ? ((await loadSchoolProfiles()).get(school.schoolSlug) ?? null)
-    : null;
-  return { slug: school.slug, profile };
+  const listed = await loadListedSchools();
+  const entry = schoolPageBySlug(params.slug, listed);
+  if (!entry) throw new Response("Not found", { status: 404 });
+  const school = entry.researched;
+  const profile =
+    entry.listed?.profile ??
+    (school?.schoolSlug
+      ? ((await loadSchoolProfiles()).get(school.schoolSlug) ?? null)
+      : null);
+  const others = schoolPageEntries(listed)
+    .filter((other) => other.slug !== entry.slug)
+    .map((other) => ({
+      name: other.name,
+      path: other.path,
+      place:
+        other.researched?.locations[0] ??
+        (other.listed ? schoolTowns(other.listed.profile)[0] : null) ??
+        null,
+    }));
+  return {
+    slug: entry.slug,
+    researched: school,
+    profile,
+    listed: entry.listed,
+    others,
+  };
 }
+
+type OtherSchool = { name: string; path: string; place: string | null };
 
 /** "KSh 24,900" → 24900, for the structured data; null when it isn't one plain amount. */
 function amount(price: string): number | null {
@@ -102,9 +145,58 @@ function schoolLd(school: DrivingSchoolPage, profile: PublicSchool | null) {
   };
 }
 
+/** A fully set-up school with no researched page: the school, its branches and its cars. */
+function listedSchoolLd(school: ListedSchool, path: string) {
+  const { livery, profile } = school;
+  const images = [
+    livery.topBoard?.src,
+    livery.room?.banner.hi,
+    livery.room?.posters.logo,
+  ].filter((src): src is string => Boolean(src));
+  return {
+    "@type": "DrivingSchool",
+    name: school.name,
+    url: absUrl(path),
+    areaServed: schoolTowns(profile).map((town) => ({
+      "@type": "Place",
+      name: town,
+    })),
+    ...(images.length ? { image: images } : {}),
+    ...schoolProfileLd(profile),
+  };
+}
+
 export function meta({ loaderData: data }: Route.MetaArgs) {
-  const school = data && drivingSchoolBySlug(data.slug);
-  if (!school) return [{ title: "Not found · DriveRush Kenya" }];
+  if (!data) return [{ title: "Not found · DriveRush Kenya" }];
+  const school = data.researched;
+  if (!school) {
+    const listed = data.listed;
+    if (!listed) return [{ title: "Not found · DriveRush Kenya" }];
+    const path = `${DRIVING_SCHOOLS_PATH}/${data.slug}`;
+    const title = listedTitle(listed);
+    const description = listedDescription(listed);
+    return [
+      ...pageMeta({ title, description, path }),
+      graphLd(
+        breadcrumbLd([
+          { name: "Home", url: "/" },
+          { name: "Driving schools in Kenya", url: DRIVING_SCHOOLS_PATH },
+          { name: listed.name, url: path },
+        ]),
+        {
+          ...guideLd({
+            title,
+            description,
+            path,
+            published: listed.livery.createdAt || TODAY,
+            checked: TODAY,
+            type: "WebPage",
+          }),
+          about: listedSchoolLd(listed, path),
+        },
+      ),
+    ];
+  }
   const page = guideLd({
     title: school.title,
     description: school.description,
@@ -148,8 +240,32 @@ function readableDate(iso: string): string {
 }
 
 export default function DrivingSchool({ loaderData }: Route.ComponentProps) {
-  const school = drivingSchoolBySlug(loaderData.slug)!;
-  const profile = loaderData.profile;
+  const { researched, listed, others, profile } = loaderData;
+  if (!researched) {
+    return listed ? <ListedSchoolPage school={listed} others={others} /> : null;
+  }
+  return (
+    <ResearchedSchoolPage
+      school={researched}
+      profile={profile}
+      onDriveRush={listed}
+      others={others}
+    />
+  );
+}
+
+function ResearchedSchoolPage({
+  school,
+  profile,
+  onDriveRush,
+  others,
+}: {
+  school: DrivingSchoolPage;
+  profile: PublicSchool | null;
+  /** The school on DriveRush, while it is fully set up. */
+  onDriveRush: ListedSchool | null;
+  others: OtherSchool[];
+}) {
   const ownWords = profile && hasOwnWords(profile) ? profile : null;
   const branches = profile?.branches.length ? profile : null;
   // Without branches on DriveRush, the ones the school lists on its own site.
@@ -160,7 +276,6 @@ export default function DrivingSchool({ loaderData }: Route.ComponentProps) {
     ? sponsorById(school.schoolSlug, schools)
     : null;
   const sponsor = board?.live ? board : null;
-  const others = DRIVING_SCHOOL_PAGES.filter((s) => s.slug !== school.slug);
   const checked = readableDate(school.checked);
   const sources = [
     ...[
@@ -346,6 +461,8 @@ export default function DrivingSchool({ loaderData }: Route.ComponentProps) {
         </MDX.ul>
       ) : null}
 
+      {onDriveRush ? <SchoolCars school={onDriveRush} /> : null}
+
       {sponsor ? (
         <>
           <MDX.h2 id="board">{school.name} on our Model Town Board</MDX.h2>
@@ -358,6 +475,33 @@ export default function DrivingSchool({ loaderData }: Route.ComponentProps) {
         </>
       ) : null}
 
+      {onDriveRush ? <LearnWithSchool school={onDriveRush} /> : null}
+
+      <BeforeYouPay />
+
+      <OtherSchools others={others} />
+
+      <MDX.h2 id="sources">Sources</MDX.h2>
+      <MDX.ul>
+        {sources.map(({ source, checked: on }) => (
+          <li key={source.url}>
+            <Source source={source} />, checked {on}.
+          </li>
+        ))}
+      </MDX.ul>
+      <MDX.p>
+        Run {school.name} and see something out of date? Send us your current
+        price list and NTSA licence through the{" "}
+        <MDX.a href="/about">contact details on our About page</MDX.a>.
+      </MDX.p>
+    </GuideLayout>
+  );
+}
+
+/** What to ask any school, on every school's page. */
+function BeforeYouPay() {
+  return (
+    <>
       <MDX.h2 id="before-you-pay">Before you pay any driving school</MDX.h2>
       <MDX.ol>
         <li>Ask to see the school's NTSA licence for that branch.</li>
@@ -375,33 +519,97 @@ export default function DrivingSchool({ loaderData }: Route.ComponentProps) {
         and both are free here with an account. We aren't a driving school, and
         NTSA requires every learner to enrol at a licensed one.
       </MDX.p>
+    </>
+  );
+}
 
-      {others.length > 0 ? (
-        <>
-          <MDX.h2 id="other-schools">Other driving schools in Kenya</MDX.h2>
-          <MDX.ul>
-            {others.map((other) => (
-              <li key={other.slug}>
-                <MDX.a href={other.path}>{other.name}</MDX.a>
-                {other.locations.length > 0 ? `, ${other.locations[0]}` : ""}
-              </li>
-            ))}
-          </MDX.ul>
-        </>
-      ) : null}
-
-      <MDX.h2 id="sources">Sources</MDX.h2>
+function OtherSchools({ others }: { others: OtherSchool[] }) {
+  if (others.length === 0) return null;
+  return (
+    <>
+      <MDX.h2 id="other-schools">Other driving schools in Kenya</MDX.h2>
       <MDX.ul>
-        {sources.map(({ source, checked: on }) => (
-          <li key={source.url}>
-            <Source source={source} />, checked {on}.
+        {others.map((other) => (
+          <li key={other.path}>
+            <MDX.a href={other.path}>{other.name}</MDX.a>
+            {other.place ? `, ${other.place}` : ""}
           </li>
         ))}
       </MDX.ul>
+    </>
+  );
+}
+
+/**
+ * A school on DriveRush that is fully set up and that we never researched:
+ * its own words, its branches, its cars, and how its learners join it.
+ */
+function ListedSchoolPage({
+  school,
+  others,
+}: {
+  school: ListedSchool;
+  others: OtherSchool[];
+}) {
+  const { profile } = school;
+  const towns = schoolTowns(profile);
+  return (
+    <GuideLayout
+      kicker="Driving schools in Kenya"
+      title={
+        <>
+          {school.name}. <em>Branches and cars.</em>
+        </>
+      }
+      lede={
+        profile.tagline ??
+        `A driving school in ${townList(towns)}, on DriveRush.`
+      }
+      checked={TODAY}
+      lead={<BoardStartCard />}
+    >
+      {hasOwnWords(profile) ? (
+        <>
+          <MDX.h2 id="from-the-school">From {school.name}</MDX.h2>
+          <SchoolOwnWords school={profile} />
+        </>
+      ) : null}
+
+      <MDX.h2 id="where">Where to find {school.name}</MDX.h2>
       <MDX.p>
-        Run {school.name} and see something out of date? Send us your current
-        price list and NTSA licence through the{" "}
-        <MDX.a href="/about">contact details on our About page</MDX.a>.
+        {profile.branches.length === 1
+          ? "Its branch, as the school gives it on DriveRush:"
+          : `Its ${profile.branches.length} branches, as the school gives them on DriveRush:`}
+      </MDX.p>
+      <BranchMap school={school.name} branches={profile.branches} />
+      <SchoolBranches school={profile} />
+
+      <SchoolCars school={school} />
+
+      <LearnWithSchool school={school} />
+
+      <MDX.h2 id="fees">{school.name} fees</MDX.h2>
+      <MDX.p>
+        Ask {school.name} for its course fees in writing, and what they include.{" "}
+        <strong>NTSA's fees are separate</strong> unless the school says its
+        price includes them: for a first licence they come to KES 5,500, paid
+        through eCitizen (see{" "}
+        <MDX.a href="/ntsa-test">the NTSA test guide</MDX.a>
+        ). Compare{" "}
+        <MDX.a href={DRIVING_SCHOOLS_PATH}>
+          what other driving schools in Kenya charge
+        </MDX.a>
+        .
+      </MDX.p>
+
+      <BeforeYouPay />
+
+      <OtherSchools others={others} />
+
+      <MDX.p>
+        Everything on this page is what {school.name} gives on DriveRush, kept
+        up to date by the school itself. Run {school.name}? Change it on your
+        dashboard.
       </MDX.p>
     </GuideLayout>
   );

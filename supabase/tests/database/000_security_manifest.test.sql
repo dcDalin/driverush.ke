@@ -461,6 +461,7 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('school_set_logo(uuid, text, jsonb, uuid)', 'service_role', 'none', '', 'logo upload (server, after the owner gate); the seed'),
   ('private.school_set_logo(uuid, text, jsonb, uuid)', 'service_role', 'none', '', 'called by school_set_logo'),
   ('private.board_school_json(schools, school_liveries)', 'service_role', 'none', '', 'called by board_schools, admin_livery_draft_get'),
+  ('private.school_has_public_page(uuid)', 'service_role', 'none', '', 'called by board_schools'),
   ('private.kenya_today()', 'service_role', 'none', '', 'called by board_school_json, admin_end_sponsorship'),
   ('private.valid_branch_hours(jsonb)', 'service_role', 'none', '', 'CHECK on school_branches'),
   ('private.valid_hex_colour(text)', 'authenticated', 'public', 'a pure check of its arguments; reads no table', 'CHECK on school_profiles, school_liveries (staff write liveries directly)'),

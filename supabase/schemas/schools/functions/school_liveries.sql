@@ -68,9 +68,37 @@ as $$
   );
 $$;
 
+-- Whether the school has its own public page on DriveRush
+-- (`/driving-schools-kenya/<name>`, owner 2026-12-16): only once it is fully
+-- set up. Public (private.is_active_school), taking payments, its owner has
+-- accepted the deal in force, and a livery is live. plpgsql so it may call
+-- the billing checks, which load after this file.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: board_schools
+create or replace function private.school_has_public_page(p_school_id uuid)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  return private.is_active_school(p_school_id)
+     and private.school_takes_payments(p_school_id)
+     and private.school_deal_accepted(p_school_id)
+     and exists (
+       select 1 from public.school_liveries as l
+        where l.school_id = p_school_id and l.status = 'live'
+     );
+end;
+$$;
+
 -- Access:  anon (anyone, guests included)
 -- Guard:   public (only public schools: active and made ready by their
---          owner, private.is_active_school; their profile and live livery)
+--          owner, private.is_active_school; their profile and live livery;
+--          `page` says whether it is fully set up, a public fact)
 -- Callers: web root loader and /api/board-schools (server, cached)
 create or replace function private.board_schools()
 returns jsonb
@@ -79,7 +107,10 @@ stable
 security definer
 set search_path = ''
 as $$
-  select coalesce(jsonb_agg(private.board_school_json(s, l) order by s.name), '[]'::jsonb)
+  select coalesce(jsonb_agg(
+           private.board_school_json(s, l)
+             || jsonb_build_object('page', private.school_has_public_page(s.id))
+           order by s.name), '[]'::jsonb)
     from public.schools as s
     left join public.school_liveries as l on l.school_id = s.id and l.status = 'live'
    where private.is_active_school(s.id);
@@ -307,6 +338,7 @@ $$;
 
 revoke all on function private.kenya_today() from public;
 revoke all on function private.board_school_json(public.schools, public.school_liveries) from public;
+revoke all on function private.school_has_public_page(uuid) from public;
 revoke all on function private.board_schools() from public;
 revoke all on function private.admin_livery_draft_get(uuid) from public;
 revoke all on function private.admin_publish_livery(uuid) from public;
@@ -321,6 +353,7 @@ revoke all on function public.admin_set_sponsorship(uuid, date, date, text) from
 revoke all on function public.admin_end_sponsorship(uuid) from public;
 grant execute on function private.kenya_today() to service_role;
 grant execute on function private.board_school_json(public.schools, public.school_liveries) to service_role;
+grant execute on function private.school_has_public_page(uuid) to service_role;
 grant execute on function private.board_schools() to service_role;
 grant execute on function private.admin_livery_draft_get(uuid) to service_role;
 grant execute on function private.admin_publish_livery(uuid) to service_role;
@@ -338,8 +371,10 @@ comment on function private.kenya_today() is
   'Today''s date in Kenya (Africa/Nairobi).';
 comment on function private.board_school_json(public.schools, public.school_liveries) is
   'One school as the app sees it: slug, name, sponsoring, profile, branches and the given livery.';
+comment on function private.school_has_public_page(uuid) is
+  'Whether the school is fully set up (public, taking payments, its deal accepted, a livery live), so it has its own public page.';
 comment on function private.board_schools() is
-  'Every active school with a profile or live livery, public fields only: the app''s school manifest.';
+  'Every active school with a profile or live livery, public fields only, and whether it has its own public page: the app''s school manifest.';
 comment on function private.admin_livery_draft_get(uuid) is
   'DriveRush staff: a livery (draft included) shaped like a board_schools() entry, for preview.';
 comment on function private.admin_publish_livery(uuid) is

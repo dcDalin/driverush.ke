@@ -139,6 +139,16 @@ none), its courses, contacts and a map of its branches. A school on the
 platform adds its own words and logo beside those facts, and its own branches
 replace the researched ones.
 
+A school on the platform that is fully set up (owner, 2026-12-16: public,
+taking payments, its deal accepted and a livery live;
+`private.school_has_public_page`) gets a page there by itself, researched or
+not, named after it (`/driving-schools-kenya/acini-driving-school`): its own
+words, branches on a map, its cars on the board in its livery (each to turn
+round in 3D) with its roof board and classroom pictures, and how its learners
+join it. The page, the guide's list, the sitemap and `/llms.txt` read one
+list (`app/lib/school-pages.ts`); a school that stops being fully set up
+drops out within the manifest's few minutes.
+
 ## Why it is built this way
 
 - **Schools are data, not code.** Adding a school or changing its look needs

@@ -5,9 +5,12 @@
 import { LearnerScene } from "~/components/brand/art/scenes";
 import { GuideLayout } from "~/components/brand/guide-layout";
 import Body from "~/guides/driving-schools.mdx";
-import { loadSchoolProfiles } from "~/lib/board/school-catalog.server";
-import { DRIVING_SCHOOL_PAGES } from "~/lib/driving-school-pages";
+import {
+  loadListedSchools,
+  loadSchoolProfiles,
+} from "~/lib/board/school-catalog.server";
 import { PUBLIC_DATA_PAGE_CACHE } from "~/lib/http-cache";
+import { schoolPageEntries, schoolTowns } from "~/lib/school-pages";
 import { absUrl, breadcrumbLd, graphLd, guideLd, pageMeta } from "~/lib/site";
 
 import type { Route } from "./+types/driving-schools-kenya";
@@ -18,30 +21,46 @@ const TITLE = "Driving schools in Kenya: fees and course length";
 const DESCRIPTION =
   "Fees that Kenyan driving schools publish themselves, how long a course takes, how to check a school is NTSA licensed, and what to ask before you pay.";
 
-/** The schools on DriveRush: their logo and tagline for the list, by slug. */
 /** Drawn from the schools' own data: the CDN keeps it five minutes. */
 export function headers() {
   return { "Cache-Control": PUBLIC_DATA_PAGE_CACHE };
 }
 
+/**
+ * Every school page for the list: the researched ones, then the schools on
+ * DriveRush fully set up (`lib/school-pages.ts`). A school on DriveRush shows
+ * its logo and tagline.
+ */
 export async function loader() {
-  const all = await loadSchoolProfiles();
-  const profiles: Record<
-    string,
-    { logo: string | null; tagline: string | null }
-  > = {};
-  for (const page of DRIVING_SCHOOL_PAGES) {
-    const own = page.schoolSlug ? all.get(page.schoolSlug) : undefined;
-    if (own)
-      profiles[own.slug] = {
-        logo: own.logo?.src ?? null,
-        tagline: own.tagline,
-      };
-  }
-  return { profiles };
+  const [listed, profiles] = await Promise.all([
+    loadListedSchools(),
+    loadSchoolProfiles(),
+  ]);
+  const schools = schoolPageEntries(listed).map((entry) => {
+    const own =
+      entry.listed?.profile ??
+      (entry.researched?.schoolSlug
+        ? profiles.get(entry.researched.schoolSlug)
+        : undefined);
+    return {
+      slug: entry.slug,
+      path: entry.path,
+      name: entry.name,
+      /** Researched pages lead with the fees we found. */
+      fees: entry.researched !== null,
+      onDriveRush: Boolean(own),
+      logo: own?.logo?.src ?? null,
+      line:
+        own?.tagline ??
+        entry.researched?.locations[0] ??
+        (own ? schoolTowns(own).join(", ") : null),
+    };
+  });
+  return { schools };
 }
 
-export function meta(_: Route.MetaArgs) {
+export function meta({ loaderData }: Route.MetaArgs) {
+  const schools = loaderData?.schools ?? [];
   return [
     ...pageMeta({ title: TITLE, description: DESCRIPTION, path: PATH }),
     graphLd(
@@ -58,9 +77,9 @@ export function meta(_: Route.MetaArgs) {
       }),
       {
         "@type": "ItemList",
-        name: "Driving schools in Kenya with published prices",
+        name: "Driving schools in Kenya",
         itemListElement: [
-          ...DRIVING_SCHOOL_PAGES.map((school) => ({
+          ...schools.map((school) => ({
             name: school.name,
             url: absUrl(school.path),
           })),

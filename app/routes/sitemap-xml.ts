@@ -13,6 +13,7 @@
  * the sitemap's `lastmod` for each post tracks the source.
  */
 import { getAllPosts } from "~/lib/blog";
+import { loadListedSchools } from "~/lib/board/school-catalog.server";
 import { getAllHelp, helpUpdated } from "~/lib/help";
 import { HELP_PATH, helpPath } from "~/lib/help-sections";
 import {
@@ -22,6 +23,7 @@ import {
   signImagePath,
   signPagePath,
 } from "~/lib/road-sign-pages";
+import { type ListedSchool, schoolPageEntries } from "~/lib/school-pages";
 import { absUrl } from "~/lib/site";
 import { page, type SitemapEntry, STATIC_PAGES } from "~/lib/sitemap-pages";
 
@@ -54,6 +56,33 @@ function helpEntries(): Entry[] {
   ];
 }
 
+/**
+ * The schools on DriveRush fully set up with no researched page (those are
+ * in `STATIC_PAGES`): each page, dated today (it shows the school's live
+ * data), with its roof board for image search.
+ */
+function listedSchoolEntries(listed: readonly ListedSchool[]): Entry[] {
+  const today = new Date().toISOString().slice(0, 10);
+  return schoolPageEntries(listed).flatMap((entry) => {
+    if (entry.researched || !entry.listed) return [];
+    const picture =
+      entry.listed.livery.topBoard?.src ?? entry.listed.profile.logo?.src;
+    return [
+      {
+        ...page(entry.path, "0.7", "weekly", today),
+        ...(picture
+          ? {
+              image: {
+                loc: picture,
+                title: `${entry.name} on DriveRush's Model Town Board`,
+              },
+            }
+          : {}),
+      },
+    ];
+  });
+}
+
 function blogEntries(): Entry[] {
   return getAllPosts().map((p) => {
     const isCornerstone = CORNERSTONE_SLUGS.has(p.slug);
@@ -73,9 +102,10 @@ function escapeXml(text: string): string {
     .replace(/>/g, "&gt;");
 }
 
-export function loader() {
+export async function loader() {
   const entries = [
     ...STATIC_PAGES,
+    ...listedSchoolEntries(await loadListedSchools()),
     ...signEntries(),
     ...blogEntries(),
     ...helpEntries(),

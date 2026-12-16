@@ -499,7 +499,12 @@ missing backticked path, a broken link or an em dash in the docs.
   admins see their cars in the live livery on "Your cars"
   (`/school/:schoolId/cars`), staff every livery on its Livery tab and
   `/console/liveries` (owner, 2026-12-16; `components/livery/fleet-gallery.tsx`,
-  pictures taken in the browser by one hidden canvas, `lib/board/car-stills.ts`). A
+  pictures taken in the browser by one hidden canvas, `lib/board/car-stills.ts`).
+  A school fully set up (public, taking payments, its deal accepted, a livery
+  live: `private.school_has_public_page`, `board_schools()`'s `page`; owner,
+  2026-12-16) has its own public page, `/driving-schools-kenya/<name>`, with
+  its profile, branches and cars, in the guide's list, the sitemap and
+  `/llms.txt` (`lib/school-pages.ts`); no code per school. A
   roof board is optional (owner, 2026-12-04: ride-hailing partners such as
   Faras and Yego, and some schools, have none); a partner's exclusive
   livery is a promotion (`docs/schools/promotions.md`). The site's

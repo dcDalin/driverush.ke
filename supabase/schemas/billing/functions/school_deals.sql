@@ -104,7 +104,7 @@ $$;
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: assert_school_takes_students
+-- Callers: assert_school_takes_students, school_has_public_page
 create or replace function private.school_takes_payments(p_school_id uuid)
 returns boolean
 language sql
@@ -132,7 +132,7 @@ $$;
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: assert_school_takes_students, start_pass_checkout, pass_school_search, school_pass_info
+-- Callers: assert_school_takes_students, start_pass_checkout, pass_school_search, school_pass_info, school_has_public_page
 create or replace function private.school_deal_accepted(p_school_id uuid)
 returns boolean
 language sql
