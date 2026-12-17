@@ -1,7 +1,7 @@
 -- ===================================================
 -- pgTAP: the money pages' reads (owner, 2026-12-09: Supabase does the work)
 -- ===================================================
--- school_statement, finance_overview and school_earnings_totals add up in
+-- school_statement, finance_overview, money_now and school_earnings_totals add up in
 -- Postgres what the pages used to add up in the server: one school pass of
 -- KES 1,000 (DriveRush 25%, Paystack's fee 15) gives the school's month its
 -- row and totals, DriveRush's month its figures, and the school's tiles
@@ -11,7 +11,7 @@
 -- ===================================================
 begin;
 
-select plan(22);
+select plan(32);
 
 create temp table w as select tests.make_world() as j;
 -- The plain split (self_enrolment.test.sql covers the fee), at a 25% deal
@@ -77,6 +77,32 @@ select is((select (j -> 'figures' ->> 'atPaystack')::numeric from f),
   'what Paystack holds is its balance');
 select is(tests.run_as(pg_temp.w('owner_a'), format('select public.finance_overview(%L)', (select month from m))),
   '', 'a school''s owner reads none of DriveRush''s books');
+
+-- ── Where the money is today (owner, 2026-12-17) ───────────────────────
+create function pg_temp.now_of(p_who text, p_school text) returns jsonb language sql as $$
+  select tests.run_as(p_who, format('select public.money_now(%L)', p_school))::jsonb
+$$;
+create temp table n as select pg_temp.now_of(pg_temp.w('owner_a'), pg_temp.w('school_a')) as j;
+select is((select (j ->> 'owed')::numeric from n), 735.00, 'Paystack owes the school its share');
+select is((select (j ->> 'paidToBank')::numeric from n), 0.00, 'nothing paid to its bank yet');
+select is((select j ->> 'lastPayoutOn' from n), null, 'and no payout yet');
+-- Paystack pays 500 of it to the school's bank.
+select private.ledger_record_settlement('money-now-1', 'ACCT_money_a', 500, 0,
+  private.nairobi_date(now()), 'success', array[(select ref from pay)], '{}'::jsonb);
+create temp table n2 as select pg_temp.now_of(pg_temp.w('owner_a'), pg_temp.w('school_a')) as j;
+select is((select (j ->> 'paidToBank')::numeric from n2), 500.00, 'the payout is paid to its bank');
+select is((select (j ->> 'owed')::numeric from n2), 235.00, 'Paystack owes the rest');
+select is((select (j ->> 'lastPayoutKes')::numeric from n2), 500.00, 'the latest payout''s amount');
+select is((select (j ->> 'lastPayoutOn')::date from n2), private.nairobi_date(now()), 'and its day');
+select is(pg_temp.now_of(pg_temp.w('staff'), pg_temp.w('school_a')), (select j from n2), 'staff read the same');
+select is((select (j ->> 'owed')::numeric from (select pg_temp.now_of(pg_temp.w('owner_b'), pg_temp.w('school_a')) as j) as x),
+  0::numeric, 'another school''s owner reads only zeros');
+-- DriveRush's own book: a null school.
+select is((select (pg_temp.now_of(pg_temp.w('staff'), null) ->> 'owed')::numeric),
+  (select sum(l.debit_kes - l.credit_kes) from public.journal_lines as l
+     join public.ledger_accounts as a on a.id = l.account_id
+    where l.book_id = (select id from dr) and a.code = '1020'),
+  'staff read what Paystack owes DriveRush');
 
 -- ── The school's tiles ─────────────────────────────────────────────────
 create temp table t as

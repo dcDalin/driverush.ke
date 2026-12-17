@@ -10,6 +10,10 @@
  *   - each payout Paystack made to the school's bank, and any pass reversed;
  *   - what Paystack owes at the month's end; totals per branch; a CSV.
  *
+ * Above the month, always (owner, 2026-12-17): today's "Paid to your bank
+ * so far" and "Paystack owes you now" (`money_now`), whatever month is
+ * picked, even before the first pass.
+ *
  * Branch admins keep the Passes page's list of who paid; this page is the
  * owner's. How the money moves is said on the page itself.
  */
@@ -25,6 +29,7 @@ import {
 } from "~/components/ledger/flow";
 import { FLOW, type Flow } from "~/components/ledger/flow-style";
 import { CsvButton, KIND_LABEL } from "~/components/ledger/ledger-views";
+import { StreamedMoneyNow } from "~/components/ledger/money-now";
 import { PayoutTiming } from "~/components/ledger/payout-timing";
 import { FilterBar } from "~/components/list/filter-bar";
 import { FilterSelect } from "~/components/list/filter-select";
@@ -32,6 +37,7 @@ import { Money } from "~/components/ui/money";
 import { SkeletonGroup } from "~/components/ui/skeleton";
 import { getSchoolBook } from "~/database/ledger/queries";
 import {
+  getMoneyNow,
   getSchoolStatement,
   type Statement,
   type StatementRow,
@@ -86,9 +92,11 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
   if (role !== "owner")
     return data({ state: "owner-only" as const }, { headers });
   const month = monthParam(url.searchParams.get("month"));
+  // Today's two figures, on every month and before the first pass (zeros).
+  const now = stream(getMoneyNow(supabase, schoolId));
   const book = ownBook;
   if (!book) {
-    return data({ state: "empty" as const, month }, { headers });
+    return data({ state: "empty" as const, month, now }, { headers });
   }
   // The checks above held the page; the month's lines stream in behind
   // their place (owner, 2026-12-05).
@@ -96,6 +104,7 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
     {
       state: "ok" as const,
       month,
+      now,
       // One read: the database works the month out (owner, 2026-12-09).
       statement: stream(
         getSchoolStatement(supabase, schoolId, month).then(
@@ -132,6 +141,7 @@ export default function SchoolMoney({ loaderData }: Route.ComponentProps) {
         title="Money"
         description="DriveRush never holds your money: Paystack pays you directly."
       />
+      <StreamedMoneyNow who={{ kind: "school" }} resolve={loaderData.now} />
       <PayoutTiming />
       <HowMoneyMoves />
       <FilterBar params={["month"]}>
@@ -420,6 +430,7 @@ function MonthStatement({
           <StatTile
             label="Paid to your bank"
             value={<Money>{money(s.totals.toBank)}</Money>}
+            note={`Payouts in ${monthSaid(month)}`}
           />
           <StatTile
             label="Paystack owes you"
@@ -552,7 +563,11 @@ function StatementSkeleton({ month }: { month: string }) {
             note="After DriveRush's and Paystack's fees"
             tone="good"
           />
-          <StatTile label="Paid to your bank" value={bar("KES 000.00")} />
+          <StatTile
+            label="Paid to your bank"
+            value={bar("KES 000.00")}
+            note={`Payouts in ${monthSaid(month)}`}
+          />
           <StatTile
             label="Paystack owes you"
             value={bar("KES 00,000.00")}

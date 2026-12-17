@@ -190,24 +190,18 @@ function Overview({ month, r }: { month: string; r: FinanceOverview }) {
           />
         </div>
       </Section>
-      <Section title="Today" description="Balances in DriveRush's books.">
+      {/* What is at Paystack and paid to our bank shows above every tab
+          ("Right now", the frame's); the overview adds what is unearned. */}
+      <Section
+        title="Still to give"
+        description="Today's balance in DriveRush's books."
+      >
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
           <StatTile
             label="Unearned"
             value={<Money>{money(x.unearned)}</Money>}
             note="Days of passes still to give"
             to="/console/finance/accounts?code=2010"
-          />
-          <StatTile
-            label="At Paystack"
-            value={<Money>{money(x.atPaystack)}</Money>}
-            note="Collected, not yet paid out"
-            to="/console/finance/accounts?code=1020"
-          />
-          <StatTile
-            label="Paid to our bank"
-            value={<Money>{money(x.bank)}</Money>}
-            to="/console/finance/payouts"
           />
         </div>
       </Section>

@@ -308,6 +308,7 @@ grant execute on function public.ledger_monthly(uuid, date, date) to authenticat
 -- security invoker over the reports above and school_earnings.
 grant execute on function public.school_statement(uuid, text) to authenticated;
 grant execute on function public.finance_overview(text) to authenticated;
+grant execute on function public.money_now(uuid) to authenticated;
 grant execute on function public.school_earnings_totals(uuid) to authenticated;
 grant execute on function public.admin_post_adjustment(uuid, date, text, jsonb) to authenticated;
 grant execute on function private.admin_post_adjustment(uuid, date, text, jsonb) to authenticated;

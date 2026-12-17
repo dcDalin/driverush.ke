@@ -4461,6 +4461,7 @@ export type Database = {
         Args: { p_ids?: string[]; p_school_id?: string };
         Returns: number;
       };
+      money_now: { Args: { p_school_id: string }; Returns: Json };
       my_entitlement: {
         Args: Record<PropertyKey, never>;
         Returns: {

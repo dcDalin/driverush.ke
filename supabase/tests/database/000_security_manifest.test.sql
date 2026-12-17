@@ -307,6 +307,7 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('ledger_monthly(uuid, date, date)', 'authenticated', 'public', 'security invoker: row level security picks the book', 'DriveRush console, school dashboard (session)'),
   ('school_statement(uuid, text)', 'authenticated', 'public', 'security invoker: row level security picks the book; school_earnings checks the school', 'school dashboard (session)'),
   ('finance_overview(text)', 'authenticated', 'public', 'security invoker: row level security keeps DriveRush''s book and the payouts to staff', 'DriveRush console (session)'),
+  ('money_now(uuid)', 'authenticated', 'public', 'security invoker: row level security picks the book', 'school dashboard (session), DriveRush console (session)'),
   ('school_earnings_totals(uuid)', 'authenticated', 'school', 'through school_earnings: is_school_member or is_staff', 'school dashboard (session), console (session)'),
   ('private.owns_ledger_book(uuid)', 'authenticated', 'public', 'answers for the caller', 'RLS policy on ledger_accounts'),
   ('private.ledger_recognise(date)', 'service_role', 'none', '', 'pg_cron ledger-recognise, ledger_post_refund'),

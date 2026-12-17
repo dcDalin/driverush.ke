@@ -674,9 +674,13 @@ time. `linkIsCurrent` in the same filters file mirrors the rule, and
   owner only): one read, `school_statement` (`getSchoolStatement` in
   `app/database/ledger/statements.ts`), which works the month out in
   Postgres (owner, 2026-12-09): the balance due from Paystack before and
-  after, a row per entry, the totals and the sales by branch. Staff read
-  every book in the console's Finance pages ([console.md](console.md)),
-  whose overview is one read too (`finance_overview`).
+  after, a row per entry, the totals and the sales by branch. Above the
+  month, always (owner, 2026-12-17), today's "Paid to your bank so far" and
+  "Paystack owes you now" (`money_now`, `getMoneyNow`; zeros before the
+  first pass). Staff read every book in the console's Finance pages
+  ([console.md](console.md)), whose overview is one read too
+  (`finance_overview`), and whose frame shows the same two figures above
+  every tab for the book being read.
 - **Payouts.** Paystack pays the school's share to its bank itself, about two
   working days after each payment; DriveRush never holds a school's money.
   The import's caveats are in [payments.md](payments.md).

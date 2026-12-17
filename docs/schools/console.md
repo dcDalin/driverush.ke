@@ -428,15 +428,19 @@ The reads are `su_unit_economics`, `su_unit_economics_breakdown` and
 accrual: a pass is earned over its days. Any staff member can read them;
 only su changes them. Every tab can read DriveRush's own book (the default)
 or a school's statement (choose the book). Every table downloads as CSV.
+Above every tab, always (owner, 2026-12-17), "Right now": the book's
+"Paid to our bank so far" (with the last payout) and "Paystack owes us
+now", today's figures whatever tab or month is shown
+(`money_now`, `app/components/ledger/money-now.tsx`).
 
-| Tab        | File                                        | Shows                                                                                                                               | su can                                    |
-| ---------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Overview   | `app/routes/console/finance-overview.tsx`   | the month: sold, earned, Paystack fees, refunds and chargebacks; today: unearned, at Paystack, paid to our bank; what needs someone | nothing                                   |
-| Journal    | `app/routes/console/finance-journal.tsx`    | every entry with its lines, newest first, filtered by book, kind, dates                                                             | post an adjusting entry; reverse an entry |
-| Accounts   | `app/routes/console/finance-accounts.tsx`   | one account's lines between two days, with the opening, running and closing balance                                                 | nothing                                   |
-| Statements | `app/routes/console/finance-statements.tsx` | the trial balance and balance sheet on a day; the income statement for each month of the last year                                  | nothing                                   |
-| Payouts    | `app/routes/console/finance-payouts.tsx`    | Paystack's payouts to DriveRush's bank and each school's, imported daily, checked against their sales                               | nothing                                   |
-| Months     | `app/routes/console/finance-periods.tsx`    | each accounting month, open or closed                                                                                               | close a month that is over; reopen one    |
+| Tab        | File                                        | Shows                                                                                                        | su can                                    |
+| ---------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| Overview   | `app/routes/console/finance-overview.tsx`   | the month: sold, earned, Paystack fees, refunds and chargebacks; still to give: unearned; what needs someone | nothing                                   |
+| Journal    | `app/routes/console/finance-journal.tsx`    | every entry with its lines, newest first, filtered by book, kind, dates                                      | post an adjusting entry; reverse an entry |
+| Accounts   | `app/routes/console/finance-accounts.tsx`   | one account's lines between two days, with the opening, running and closing balance                          | nothing                                   |
+| Statements | `app/routes/console/finance-statements.tsx` | the trial balance and balance sheet on a day; the income statement for each month of the last year           | nothing                                   |
+| Payouts    | `app/routes/console/finance-payouts.tsx`    | Paystack's payouts to DriveRush's bank and each school's, imported daily, checked against their sales        | nothing                                   |
+| Months     | `app/routes/console/finance-periods.tsx`    | each accounting month, open or closed                                                                        | close a month that is over; reopen one    |
 
 The windows:
 

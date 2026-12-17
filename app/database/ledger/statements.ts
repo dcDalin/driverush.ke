@@ -132,3 +132,32 @@ export async function getFinanceOverview(
   );
   return value === null ? null : FinanceOverviewSchema.parse(value);
 }
+
+export const MoneyNowSchema = z.object({
+  /** Everything Paystack has paid to the bank so far. */
+  paidToBank: kes,
+  /** What Paystack holds and has not paid out yet. */
+  owed: kes,
+  lastPayoutOn: z.string().nullable(),
+  lastPayoutKes: kes.nullable(),
+});
+
+export type MoneyNow = z.infer<typeof MoneyNowSchema>;
+
+/**
+ * Where a book's money is today, whatever month the page shows (owner,
+ * 2026-12-17): a school's, or DriveRush's own for a null school. Zeros
+ * before the book's first entry.
+ */
+export async function getMoneyNow(
+  supabase: TypedSupabaseClient,
+  schoolId: string | null,
+): Promise<MoneyNow> {
+  const value = orThrow(
+    await supabase.rpc("money_now", {
+      // The function reads a null as DriveRush's own book.
+      p_school_id: schoolId as string,
+    }),
+  );
+  return MoneyNowSchema.parse(value);
+}

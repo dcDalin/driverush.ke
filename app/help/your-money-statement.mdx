@@ -4,24 +4,35 @@ description: "The Money page: every pass sold, who took each fee, each payout to
 section: money
 order: 5
 role: owner
-updated: "2026-12-15"
-keywords: [statement, money, accounts, books, payouts, paystack owes you, fees, csv, tax, accountant, reference, colours, paid to your bank]
+updated: "2026-12-17"
+keywords: [right now, paid so far, statement, money, accounts, books, payouts, paystack owes you, fees, csv, tax, accountant, reference, colours, paid to your bank]
 ---
 
 import { Note, Tip, Where } from "~/components/help/help-mdx";
 
 <Where path="Money" />
 
-Pick a month (any of the last 12). At the top:
+## Right now
+
+The top of the page always shows today's two figures, whatever month you pick:
+
+- **Paid to your bank so far**: everything Paystack has paid to your bank since your first pass, with the last payout and its day.
+- **Paystack owes you now**: what Paystack holds for you today that it has not paid yet. Paystack pays each pass two working days after the payment.
+
+DriveRush checks Paystack for new payouts every hour, so a deposit can be in your bank up to an hour before it moves from **Paystack owes you now** to **Paid to your bank so far**.
+
+## A month
+
+Pick a month (any of the last 12). At its top:
 
 - **Passes sold**: how many, and what learners paid.
 - **Yours**: after DriveRush's and Paystack's fees.
-- **Paid to your bank**: each payout Paystack made to your account this month. DriveRush checks Paystack for new payouts every hour, so a deposit can show here up to an hour after it reaches your bank.
-- **Paystack owes you**: what Paystack holds for you that it has not paid yet, at the month's end.
+- **Paid to your bank**: each payout Paystack made to your account in that month.
+- **Paystack owes you**: what Paystack held for you that it had not paid yet, at the month's end.
 
 Under them, one sum for the month: what Paystack owed you when it began, plus yours, less what it paid to your bank, equals what it owes you now.
 
-## The statement
+### The statement
 
 Every line, newest first. Its colour and mark say where the money went:
 
