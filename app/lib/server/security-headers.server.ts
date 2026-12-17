@@ -30,6 +30,7 @@ const CSP = [
   // blob: and data: the 3D model loader reads a model's own pictures that way.
   "connect-src 'self' blob: data: https://*.supabase.co wss://*.supabase.co https://*.posthog.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.facebook.com https://connect.facebook.net https://analytics.tiktok.com https://*.tiktokw.us http://127.0.0.1:54721 ws://127.0.0.1:54721",
   "worker-src 'self' blob:",
+  "frame-src https://www.youtube-nocookie.com",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
