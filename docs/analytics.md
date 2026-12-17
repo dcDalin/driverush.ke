@@ -105,6 +105,7 @@ events are its funnel, with `$pageview` on `/` before them and
 | `home_cta_clicked`    | One of the landing page's buttons is pressed                      | `cta` (`start_board`, `start_lesson`, `keep_going`, `sign_in`), `surface` (`hero`, `closing`, `sticky`, `theory`), `answered`                                                                                                                     |
 | `home_demo_answered`  | The landing page's theory question is answered                    | `choice` (`roll`, `stop`), `ms` since the question was drawn                                                                                                                                                                                      |
 | `home_course_clicked` | A course's tile is opened, on the landing page or a learner's own | `course` (`theory`, `board`, `signs`), `started`, `surface` (`first_visit`, `returning`)                                                                                                                                                          |
+| `start_cta_clicked`   | One of `/start`'s buttons (the ads' landing) is pressed           | `cta` (`pass`: the main one, `free_levels`: try the free levels first), `offer` (a price offer was showing)                                                                                                                                       |
 | `pass_offer_clicked`  | A way to `/pass` is taken                                         | `surface` (`level_done`: the end of a free level whose Next is locked, `wall`: a locked level, `lesson_wall`: a locked lesson, `home`: the price section), `signed_in`                                                                            |
 | `offer_shown`         | A pass offer is shown (also a learner event, below)               | `surface` (`board_wall`, `lesson_wall`, `signs_limit`: a wall met; `level_done`, `chapter_done`, `streak`: an offer after value, one a session; `invite`: the invite nudge in its place), `signed_in`, `school` (a school's invite offered first) |
 | `offer_clicked`       | That offer's button is pressed (PostHog only)                     | the same                                                                                                                                                                                                                                          |
@@ -463,7 +464,13 @@ users") when reading production numbers.
 - **`identify()` with the account id.** Sign-in links the browser's
   anonymous history to the account; sign-out resets it. The funnel's own
   events: `sign_up_submitted` (with `next`) and `onboarding_submitted` (with
-  `is_private`), both from the account pages.
+  `is_private`), both from the account pages, and `sign_up_completed` (with
+  `method`) once `/welcome` went through: its action sets the short
+  `dr_signed_up` cookie and the next page sends the event and clears it
+  (`app/lib/sign-up-beacon.ts`), so a refused username is never counted.
+  The pay buttons send `checkout_started` (`plan`, `value`) and
+  `/pass/done` sends `pass_purchased` (`reference`, `value`) once per
+  payment on the phone.
 - **No proxy through the site** (owner, 2026-12-10). Every PostHog call
   through the site would count against the host's plan, replays most of
   all; the browser sends to PostHog itself and ad blockers drop a share. Never add a `/ingest` rewrite back
@@ -555,16 +562,19 @@ links report.
 
 ### Event names in GA
 
-| PostHog event                                            | GA4 event       | GA parameters                                              |
-| -------------------------------------------------------- | --------------- | ---------------------------------------------------------- |
-| `board_level_started`                                    | `level_start`   | `level_name`, `level_number`, `level_kind`, `unit`         |
-| `board_level_completed`                                  | `level_end`     | the same, plus `success: true`                             |
-| `board_challenge_passed`                                 | `post_score`    | `score`, `level_name` (the task id), `stars`, `seconds`, … |
-| `share_completed`                                        | `share`         | `method` (channel), `content_type` (kind)                  |
-| `invite_shared`                                          | `share`         | `method` (channel), `content_type: invite`                 |
-| `contact_clicked`                                        | `generate_lead` | `method` (channel), `location`                             |
-| `sign_graded`, `board_faulted`, `sign_challenge_started` | not sent        | too many to be useful in GA; PostHog has them              |
-| everything else                                          | same name       | same parameters                                            |
+| PostHog event                                            | GA4 event        | GA parameters                                              |
+| -------------------------------------------------------- | ---------------- | ---------------------------------------------------------- |
+| `board_level_started`                                    | `level_start`    | `level_name`, `level_number`, `level_kind`, `unit`         |
+| `board_level_completed`                                  | `level_end`      | the same, plus `success: true`                             |
+| `board_challenge_passed`                                 | `post_score`     | `score`, `level_name` (the task id), `stars`, `seconds`, … |
+| `share_completed`                                        | `share`          | `method` (channel), `content_type` (kind)                  |
+| `invite_shared`                                          | `share`          | `method` (channel), `content_type: invite`                 |
+| `contact_clicked`                                        | `generate_lead`  | `method` (channel), `location`                             |
+| `sign_up_completed`                                      | `sign_up`        | `method` (`google`, `email`)                               |
+| `checkout_started`                                       | `begin_checkout` | `currency: KES`, `value`, `plan`                           |
+| `pass_purchased`                                         | `purchase`       | `currency: KES`, `value`, `transaction_id` (the reference) |
+| `sign_graded`, `board_faulted`, `sign_challenge_started` | not sent         | too many to be useful in GA; PostHog has them              |
+| everything else                                          | same name        | same parameters                                            |
 
 GA4 limits are applied in `sanitizeGaParams`: names up to 40 characters,
 25 parameters, text up to 100 characters.
@@ -594,11 +604,13 @@ These live in GA, not in code. Applied 2026-11-21 unless marked.
    metrics Days until test (`days_until`), Days after test
    (`days_after_test`), Levels done at test (`levels_done`), Board readiness
    at test (`readiness`), Mock best clean at test (`mock_best_clean`).
-5. **Key events: not done yet.** GA only lets an event be starred once it has
-   arrived. After the first production traffic, star `level_end`,
-   `sign_check_completed`, `app_installed`, `share`, `generate_lead` and
-   `test_result_reported` under Admin → Events. Still pending on 2026-11-21:
-   the events list was empty.
+5. **Key events.** Starred under Admin → Events: `level_end`,
+   `sign_check_completed`, `app_installed`, `share`, `generate_lead`, and
+   `purchase` (which had no data until 2026-12-17). From 2026-12-17 the
+   app sends `sign_up`, `begin_checkout` and `purchase`; star `sign_up` once
+   it arrives and take the star off `level_end`, which is nearly every key
+   event and hides what the ads bring (a week of ad visitors who never play
+   a level shows as key events falling).
 6. **Data filters:** Internal Traffic (`traffic_type = internal`) and
    Developer traffic, both **Active**. Neither is set on the dev property:
    all of its hits are debug hits.
@@ -606,6 +618,11 @@ These live in GA, not in code. Applied 2026-11-21 unless marked.
    property has no verified Search Console property, so there is nothing to
    link yet. Verify `driverush.ke` in Search Console (a domain property, by
    DNS), then link it under Admin → Product links → Search Console links.
+8. **Unwanted referrals: to add** (Data streams → DriveRush website → Configure tag
+   settings → List unwanted referrals): `accounts.google.com`,
+   `checkout.paystack.com`, `paystack.com`. Without them a return from
+   Google's sign-in or Paystack's page starts a new session credited to
+   that site, not to the ad or search that brought the learner.
 
 ## Ads and attribution (Meta, TikTok)
 

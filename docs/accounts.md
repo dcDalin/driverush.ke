@@ -189,7 +189,9 @@ sees through it.
 
 PostHog knows a learner by their account id (`app/lib/analytics-identity.ts`:
 `identify` once signed in, `reset` on sign-out), never an email or a name.
-`sign_up_submitted` and `onboarding_submitted` mark the funnel.
+`sign_up_submitted` and `onboarding_submitted` mark the funnel, and
+`sign_up_completed` (GA's `sign_up`) counts an account once `/welcome`
+went through (`app/lib/sign-up-beacon.ts`).
 
 ## Seeds
 

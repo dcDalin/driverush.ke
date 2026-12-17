@@ -60,6 +60,7 @@ import { privateAnswers } from "~/lib/server/private-answers.server";
 import { sameOriginPosts } from "~/lib/server/same-origin.server";
 import { securityHeaders } from "~/lib/server/security-headers.server";
 import { serverTiming } from "~/lib/server/server-timing.server";
+import { useSignUpBeacon } from "~/lib/sign-up-beacon";
 import { SIGNS_INIT_SCRIPT } from "~/lib/signs-hint";
 import { absUrl, appMeta, SITE } from "~/lib/site";
 import {
@@ -243,6 +244,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const gaPage = useGaPage();
   const [gaLanding] = React.useState(gaPage);
   usePageviews();
+  // A sign-up /welcome just finished: counted once, here (`sign-up-beacon.ts`).
+  useSignUpBeacon();
   // An app left open loads a newer deploy on its next move to another page.
   useFreshBuild();
   // The service worker (`public/sw.js`) keeps opened pages and the board's

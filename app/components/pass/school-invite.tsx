@@ -168,6 +168,7 @@ export function SchoolInvitePass({
                 </>
               }
               lead
+              valueKes={total}
               values={{
                 plan: "school_pass",
                 linkId,

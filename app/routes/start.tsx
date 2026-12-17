@@ -15,6 +15,7 @@ import { CourseCover } from "~/components/course/course-cover";
 import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
 import { Money } from "~/components/ui/money";
+import { analytics } from "~/lib/analytics";
 import { signUpHref } from "~/lib/auth/hrefs";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { usePassOffer } from "~/lib/pass/use-pass-offer";
@@ -67,7 +68,12 @@ export default function Start() {
               </p>
             ) : null}
             <Button asChild variant="rush" size="xl">
-              <Link to={signUpHref("/pass")}>
+              <Link
+                to={signUpHref("/pass")}
+                onClick={() =>
+                  analytics.startCtaClicked({ cta: "pass", offer: !!offer })
+                }
+              >
                 {offer ? (
                   <>
                     Start for <Money>{kes(offer.price_kes)}</Money>
@@ -79,7 +85,15 @@ export default function Start() {
               </Link>
             </Button>
             <Button asChild variant="quiet">
-              <Link to={signUpHref("/model-town-board")}>
+              <Link
+                to={signUpHref("/model-town-board")}
+                onClick={() =>
+                  analytics.startCtaClicked({
+                    cta: "free_levels",
+                    offer: !!offer,
+                  })
+                }
+              >
                 Try the free levels first
               </Link>
             </Button>

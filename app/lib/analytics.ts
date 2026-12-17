@@ -780,6 +780,49 @@ export const analytics = {
     emit("onboarding_submitted", args),
 
   /**
+   * A new account finished /welcome: sent once, on the page after it, from
+   * the cookie the welcome action sets (`sign-up-beacon.ts`), so a refused
+   * username is never counted. GA4's `sign_up`, a key event.
+   */
+  signUpCompleted: (args: { method: "google" | "email" }) =>
+    emit("sign_up_completed", args, { name: "sign_up", params: args }),
+
+  // ----- money (GA4's ecommerce names, so its revenue reports work) -----
+
+  /**
+   * A pay button on /pass was pressed, just before Paystack's page.
+   * `value` the amount asked, in shillings.
+   */
+  checkoutStarted: (args: { plan: string; value: number }) =>
+    emit("checkout_started", args, {
+      name: "begin_checkout",
+      params: { currency: "KES", value: args.value, plan: args.plan },
+    }),
+
+  /**
+   * A payment Paystack confirmed, on /pass/done. Its reference is GA's
+   * `transaction_id`, so a reload of the page is never counted twice.
+   * GA4's `purchase`, a key event.
+   */
+  purchased: (args: { reference: string; value: number }) =>
+    emit("pass_purchased", args, {
+      name: "purchase",
+      params: {
+        currency: "KES",
+        value: args.value,
+        transaction_id: args.reference,
+      },
+    }),
+
+  /**
+   * One of `/start`'s two buttons (the ads' landing page): `pass` the main
+   * one into sign-up and the pass, `free_levels` the quiet one into the
+   * free board. `offer` whether a price offer was showing.
+   */
+  startCtaClicked: (args: { cta: "pass" | "free_levels"; offer: boolean }) =>
+    emit("start_cta_clicked", args),
+
+  /**
    * A new account asked to be recorded as invited (PostHog only):
    * `claimed`, or `refused` with the database's `reason` (an old account,
    * their own link, already invited, a wrong code).

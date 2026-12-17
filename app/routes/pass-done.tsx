@@ -21,6 +21,7 @@ import { getMyPayment } from "~/database/billing/checkout";
 import { confirmMyPayment } from "~/database/billing/confirm";
 import { getMyEntitlement } from "~/database/entitlement/get-my-entitlement";
 import { adEvent } from "~/lib/ad-pixels";
+import { analytics } from "~/lib/analytics";
 import { refreshEntitlement } from "~/lib/auth/entitlement";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { useSession } from "~/lib/auth/session";
@@ -85,6 +86,26 @@ export async function loader({ request, url }: Route.LoaderArgs) {
     { state: "checking" as const, back, retry, outcome },
     { headers },
   );
+}
+
+const PURCHASED_KEY = "dr:purchased";
+
+/** True the first time this phone sees the payment `reference`. */
+function firstTimeFor(reference: string): boolean {
+  try {
+    const seen: unknown = JSON.parse(
+      localStorage.getItem(PURCHASED_KEY) ?? "[]",
+    );
+    const refs = Array.isArray(seen) ? seen.map(String) : [];
+    if (refs.includes(reference)) return false;
+    localStorage.setItem(
+      PURCHASED_KEY,
+      JSON.stringify([...refs, reference].slice(-20)),
+    );
+    return true;
+  } catch {
+    return true;
+  }
 }
 
 type Outcome = {
@@ -159,8 +180,12 @@ function PassDoneView({ d }: { d: View }) {
   const paidRef = "reference" in d ? d.reference : undefined;
   const paidKes = "amountKes" in d ? d.amountKes : undefined;
   React.useEffect(() => {
-    if (d.state === "paid" && paidRef)
-      adEvent("Purchase", { value: paidKes, eventId: paidRef });
+    if (d.state !== "paid" || !paidRef) return;
+    adEvent("Purchase", { value: paidKes, eventId: paidRef });
+    // GA's purchase (and PostHog's), once per payment on this phone: GA
+    // also drops a repeated transaction_id, PostHog does not.
+    if (paidKes === undefined || !firstTimeFor(paidRef)) return;
+    analytics.purchased({ reference: paidRef, value: paidKes });
   }, [d.state, paidRef, paidKes]);
 
   const next = d.back ? levelHref(d.back) : BOARD_PATH;

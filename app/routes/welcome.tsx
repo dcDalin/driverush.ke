@@ -36,6 +36,7 @@ import { safeNext } from "~/lib/auth/safe-next";
 import { useServerForm } from "~/lib/forms/use-server-form";
 import { validateForm } from "~/lib/forms/validate-form.server";
 import { suggestUsername } from "~/lib/profile/username";
+import { signedUpCookie, signUpMethodOf } from "~/lib/sign-up-beacon";
 import { OnboardingSchema } from "~/schemas/profile";
 
 import type { Route } from "./+types/welcome";
@@ -66,7 +67,7 @@ export async function loader({ request, url }: Route.LoaderArgs) {
 }
 
 export async function action({ request, url }: Route.ActionArgs) {
-  const { supabase, headers } = await readSignedIn(request, url, {
+  const { supabase, headers, caller } = await readSignedIn(request, url, {
     onboarding: false,
   });
   const { errors, data: values } = await validateForm(
@@ -96,6 +97,11 @@ export async function action({ request, url }: Route.ActionArgs) {
   // 2026-12-08/09); someone a school's team waits for gets the team's
   // welcome when they accept instead.
   forgetMe(headers);
+  // Counted as a sign-up on the next page, now that it went through.
+  headers.append(
+    "Set-Cookie",
+    signedUpCookie(signUpMethodOf(caller.providers), url.protocol === "https:"),
+  );
   // The whole page loads again, so the browser's session has the new name.
   throw redirectDocument(afterSignIn(values.next), { headers });
 }

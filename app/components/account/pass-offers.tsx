@@ -34,6 +34,7 @@ import { Money } from "~/components/ui/money";
 import { Skeleton } from "~/components/ui/skeleton";
 import type { OwnPassPrice } from "~/database/billing/checkout";
 import { adEvent } from "~/lib/ad-pixels";
+import { analytics } from "~/lib/analytics";
 import { signInHref } from "~/lib/auth/hrefs";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { useServerForm } from "~/lib/forms/use-server-form";
@@ -55,6 +56,7 @@ export function PayForm({
   label,
   branches,
   lead,
+  valueKes,
 }: {
   formKey: string;
   values:
@@ -76,6 +78,8 @@ export function PayForm({
   branches?: Branch[];
   /** The page's main offer: its pill is rush. */
   lead?: boolean;
+  /** The amount this button asks, in shillings: for analytics. */
+  valueKes: number;
 }) {
   const { methods, fetcher, formRef, busy } = useServerForm({
     schema: BuyPassSchema,
@@ -92,6 +96,7 @@ export function PayForm({
           onSubmit={(event) => {
             // The ads' checkout start (owner, 2026-12-06; only after Allow).
             adEvent("InitiateCheckout", { contentName: values.plan });
+            analytics.checkoutStarted({ plan: values.plan, value: valueKes });
             return methods.handleSubmit(event);
           }}
           noValidate
@@ -275,6 +280,7 @@ export function OwnPass({
             </>
           }
           values={{ plan: pass.code, level }}
+          valueKes={pass.price_kes}
           lead={lead}
         />
       )}
@@ -351,6 +357,7 @@ export function SchoolPass({
             </>
           }
           branches={branchId ? undefined : branches}
+          valueKes={total}
           lead={lead}
           values={{
             plan: "school_pass",
