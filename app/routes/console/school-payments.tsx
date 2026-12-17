@@ -1,5 +1,7 @@
 /**
- * `/console/schools/:schoolId/payments`: whether the school takes
+ * `/console/schools/:schoolId/payments`: first, today's "Paid to <school>'s
+ * bank so far" and "Paystack owes <school> now" (owner, 2026-12-17; the
+ * frame streams `money_now`), then whether the school takes
  * payments, its code, price and bank, a bank its owner sent, its deal with
  * DriveRush (and every deal before it), and what it earned. Each change is a
  * modal route over this page (`deal`: Change deal).
@@ -7,6 +9,7 @@
 import { Outlet } from "react-router";
 
 import { SchoolPaymentsBlock } from "~/components/console/school-payments";
+import { StreamedMoneyNow } from "~/components/ledger/money-now";
 import { requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
 import { useConsoleSchool } from "~/lib/console/use-console-school";
@@ -20,10 +23,15 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function SchoolPayments() {
-  const { school, inside, earnings } = useConsoleSchool();
+  const { school, inside, earnings, moneyNow } = useConsoleSchool();
   const { students } = useSchool();
   return (
     <>
+      <StreamedMoneyNow
+        who={{ kind: "school-for-staff", name: school.school.name }}
+        resolve={moneyNow}
+        under="plain"
+      />
       <SchoolPaymentsBlock
         schoolId={school.school.id}
         payments={school.payments}

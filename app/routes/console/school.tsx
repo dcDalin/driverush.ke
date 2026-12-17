@@ -13,7 +13,8 @@
  *   livery        the school's liveries
  *     upload      upload a livery folder as a draft
  *     :id/:verb   publish, retire or delete one
- *   payments      its code, price and bank; what it earned
+ *   payments      what is paid to its bank and what Paystack owes it
+ *                 today; its code, price and bank; what it earned
  *     review/:d   approve or turn down a bank its owner sent
  *     code, bank  change the code; set a checked bank yourself
  *   sponsorship   when its cars take turns
@@ -45,6 +46,7 @@ import { FrameError } from "~/components/school/frame-error";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { getConsoleSchool } from "~/database/console/queries";
+import { getMoneyNow } from "~/database/ledger/statements";
 import { getRequestClient, requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
 import { consoleGateOf, GATED } from "~/lib/console/gate.server";
@@ -55,6 +57,7 @@ import {
 import { useLiveRevalidate } from "~/lib/realtime/use-live-revalidate";
 import { loadSchool } from "~/lib/school/load.server";
 import { SchoolScopeProvider } from "~/lib/school/use-school";
+import { stream } from "~/lib/stream";
 import { frameShouldRevalidate } from "~/lib/ui/frame-revalidate";
 
 import type { Route } from "./+types/school";
@@ -94,6 +97,9 @@ export async function loader({
       school,
       inside,
       earnings: inside.earnings,
+      // The payments tab's "Right now" (owner, 2026-12-17): paid to its
+      // bank so far and what Paystack owes it, streamed behind the frame.
+      moneyNow: stream(getMoneyNow(supabase, params.schoolId)),
     },
     { headers },
   );

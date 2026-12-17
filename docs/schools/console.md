@@ -174,20 +174,20 @@ and its owner (or "Invited ..." or "No owner yet"), with two buttons:
 
 The tabs:
 
-| Tab         | Shows                                            | Changes (each opens a window)                               |
-| ----------- | ------------------------------------------------ | ----------------------------------------------------------- |
-| Set-up      | totals and the guided list                       | hand over, status                                           |
-| Profile     | what learners read, logos, each branch's details | edit profile, upload a logo, a branch's details             |
-| Branches    | each branch with its admins and students         | add branch, edit (rename, move, close, reopen)              |
-| Team        | the owner, admins and waiting invites            | add admin, change branches, remove, withdraw, email again   |
-| Students    | the school's learners, read only                 | none                                                        |
-| Activity    | the school's whole audit trail                   | none                                                        |
-| Livery      | the school's liveries                            | upload, preview, publish, retire, delete                    |
-| Payments    | code, price, bank, a bank waiting, earnings      | approve or turn down a bank, change code, set the bank (su) |
-| Sponsorship | when the site names it among the board's schools | new period, end one                                         |
-| Invites     | every invite and where it stands                 | none                                                        |
-| Theory      | the theory course across its students            | none                                                        |
-| Reports     | a month of the school, as its owner reads it     | none (print, CSV)                                           |
+| Tab         | Shows                                                                           | Changes (each opens a window)                               |
+| ----------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Set-up      | totals and the guided list                                                      | hand over, status                                           |
+| Profile     | what learners read, logos, each branch's details                                | edit profile, upload a logo, a branch's details             |
+| Branches    | each branch with its admins and students                                        | add branch, edit (rename, move, close, reopen)              |
+| Team        | the owner, admins and waiting invites                                           | add admin, change branches, remove, withdraw, email again   |
+| Students    | the school's learners, read only                                                | none                                                        |
+| Activity    | the school's whole audit trail                                                  | none                                                        |
+| Livery      | the school's liveries                                                           | upload, preview, publish, retire, delete                    |
+| Payments    | paid to its bank, Paystack owes it, code, price, bank, a bank waiting, earnings | approve or turn down a bank, change code, set the bank (su) |
+| Sponsorship | when the site names it among the board's schools                                | new period, end one                                         |
+| Invites     | every invite and where it stands                                                | none                                                        |
+| Theory      | the theory course across its students                                           | none                                                        |
+| Reports     | a month of the school, as its owner reads it                                    | none (print, CSV)                                           |
 
 A small "1" on Livery means a draft is waiting; on Payments, a bank is
 waiting.
@@ -279,6 +279,10 @@ How a livery is made: [livery-generation.md](livery-generation.md) and
 
 `app/routes/console/school-payments.tsx`,
 `app/components/console/school-payments.tsx`.
+
+- First, always (owner, 2026-12-17), "Right now": what Paystack has paid to
+  the school's bank so far (with the last payout) and what Paystack owes it
+  today (`money_now`, streamed by the frame; zeros before its first pass).
 
 - Whether the school takes payments, its **code**, its **price** and the
   **bank** it is paid to, and what it earned.
