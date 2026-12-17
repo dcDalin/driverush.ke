@@ -160,10 +160,40 @@ Deno.test("payout's sales: every page, not just the first", async () => {
       })).concat(page === 1 ? [] : [{ reference: "someone_else" }]),
     );
   });
-  const refs = await settlementReferences(p.config, "77");
+  const refs = await settlementReferences(p.config, "77", { school: false });
   assertEquals(refs.length, 150, "ours only, from both pages");
   assertEquals(refs.at(-1), "dr_149");
 });
+
+Deno.test(
+  "a school's payout's sales: by subaccount_settlement, paid ones, every page",
+  async () => {
+    // Asked at /settlement/:id/transactions, a subaccount's payout lists
+    // nothing: the Gonasi school's 12901328 said it paid no sales.
+    const asked: string[] = [];
+    const p = paystack((url) => {
+      if (url.pathname !== "/transaction") return null;
+      asked.push(url.search);
+      if (url.searchParams.get("subaccount_settlement") !== "12901328")
+        return ok([]);
+      const page = Number(url.searchParams.get("page"));
+      const size = page === 1 ? 100 : 1;
+      return ok(
+        Array.from({ length: size }, (_, i) => ({
+          reference: `dr_${(page - 1) * 100 + i}`,
+          status: "success",
+        })).concat(
+          page === 1 ? [] : [{ reference: "dr_failed", status: "failed" }],
+        ),
+      );
+    });
+    const refs = await settlementReferences(p.config, "12901328", {
+      school: true,
+    });
+    assertEquals(refs.length, 101, "paid ones only, from both pages");
+    assertEquals(asked.length, 2);
+  },
+);
 
 Deno.test("balance: the KES one, in shillings; none is null", async () => {
   const p = paystack(

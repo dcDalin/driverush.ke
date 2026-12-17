@@ -283,7 +283,8 @@ $$;
 -- against the sales it pays out when Paystack lists them. Returns its id.
 -- A payout first seen on its way (pending, processing) is brought up to
 -- date when it is seen again, and posted once Paystack says it was paid
--- (owner, 2026-12-09: it used to stay as first seen).
+-- (owner, 2026-12-09: it used to stay as first seen). A paid one recorded
+-- without its sales gets them when they are read (owner, 2026-12-18).
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -327,12 +328,6 @@ begin
     end if;
   end if;
 
-  select s.id, s.status into v_id, v_was from public.paystack_settlements as s
-   where s.paystack_id = p_paystack_id and s.school_id is not distinct from v_school;
-  if v_id is not null and (v_was = 'success' or v_was = p_status) then
-    return v_id;
-  end if;
-
   if coalesce(array_length(p_payment_refs, 1), 0) > 0 then
     select round(sum(case
              when v_school is null and p.school_id is null then p.amount_kes - coalesce(p.fee_kes, 0)
@@ -343,6 +338,19 @@ begin
       from public.payments as p
      where p.provider_ref = any (p_payment_refs)
        and (v_school is null or p.school_id = v_school);
+  end if;
+
+  select s.id, s.status into v_id, v_was from public.paystack_settlements as s
+   where s.paystack_id = p_paystack_id and s.school_id is not distinct from v_school;
+  if v_id is not null and (v_was = 'success' or v_was = p_status) then
+    -- A paid payout recorded before its sales could be read: they are filled
+    -- in when they come (owner, 2026-12-18), never posted again.
+    if v_was = 'success' and coalesce(array_length(p_payment_refs, 1), 0) > 0 then
+      update public.paystack_settlements
+         set payment_refs = p_payment_refs, expected_kes = v_expected
+       where id = v_id and cardinality(payment_refs) = 0;
+    end if;
+    return v_id;
   end if;
 
   if v_id is null then

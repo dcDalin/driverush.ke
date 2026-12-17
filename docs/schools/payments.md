@@ -362,8 +362,15 @@ transfers we start and disputes), so the hourly check asks (below; owner
 2026-12-16, every two hours before). It asks `GET /settlement` for
 DriveRush (`subaccount=none`) and each school with money in flight over
 the last 30 days (as far back as the check looks for a sale's payout), and
-`GET /settlement/:id/transactions`, every page, for the references each one
-paid. A
+for the references each one paid, every page: DriveRush's at
+`GET /settlement/:id/transactions`, a school's at
+`GET /transaction?subaccount_settlement=<id>`, as Paystack's own dashboard
+asks (owner, 2026-12-18: asked the first way, a school's payout lists no
+sales, and the Gonasi test school's 12901328 said it paid nothing). A paid
+payout recorded with no sales (Paystack did not list them, or the call
+failed) is asked about again every run until they come, and they are
+filled in without posting it again (`recorded_settlements`,
+`ledger_record_settlement`). A
 school's payouts are asked for by its subaccount's **number** (`id` of
 `GET /subaccount/:code`, the one Paystack's dashboard puts in
 `?subaccount=`, kept in `school_subaccounts.paystack_number` once asked),

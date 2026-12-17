@@ -663,26 +663,43 @@ const LIST_PAGE = 100;
 /**
  * The references of the payments a payout paid out (ours start dr_), a
  * page at a time until a short one: a busy payout holds more than one page.
+ * DriveRush's payouts list them at `/settlement/:id/transactions`; a
+ * school's (a subaccount's) do not, and are asked as Paystack's own
+ * dashboard asks, `/transaction?subaccount_settlement=<id>`: asked the
+ * first way, the Gonasi school's payout 12901328 came back with no sales
+ * and the check said it paid nothing (owner, 2026-12-18).
  */
 export async function settlementReferences(
   config: PaystackConfig,
   settlementId: string,
+  { school }: { school: boolean },
 ): Promise<string[]> {
-  const rows: { reference: string }[] = [];
+  const rows: { reference: string; status?: string }[] = [];
   for (let page = 1; page <= MAX_SETTLEMENT_PAGES; page += 1) {
     const query = new URLSearchParams({
       perPage: String(LIST_PAGE),
       page: String(page),
     });
+    if (school) query.set("subaccount_settlement", settlementId);
+    const path = school
+      ? `/transaction?${query}`
+      : `/settlement/${encodeURIComponent(settlementId)}/transactions?${query}`;
     const batch = await call(
       config,
-      `/settlement/${encodeURIComponent(settlementId)}/transactions?${query}`,
-      z.array(z.object({ reference: z.string() }).loose()),
+      path,
+      z.array(
+        z
+          .object({ reference: z.string(), status: z.string().optional() })
+          .loose(),
+      ),
     );
     rows.push(...batch);
     if (batch.length < LIST_PAGE) break;
   }
-  return rows.map((r) => r.reference).filter((r) => /^dr_/.test(r));
+  return rows
+    .filter((r) => r.status === undefined || r.status === "success")
+    .map((r) => r.reference)
+    .filter((r) => /^dr_/.test(r));
 }
 
 /** One of Paystack's payments, as the check against Paystack reads it. */

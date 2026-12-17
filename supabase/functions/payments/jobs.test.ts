@@ -83,6 +83,16 @@ function paystack(
       return Promise.resolve(
         envelope(payouts[url.searchParams.get("subaccount") ?? ""] ?? ignored),
       );
+    const subSettlement = url.searchParams.get("subaccount_settlement");
+    if (url.pathname === "/transaction" && subSettlement)
+      return Promise.resolve(
+        envelope(
+          (references[subSettlement] ?? []).map((reference) => ({
+            reference,
+            status: "success",
+          })),
+        ),
+      );
     if (url.pathname === "/transaction")
       return Promise.resolve(
         envelope(
@@ -395,6 +405,11 @@ Deno.test(
     assertEquals(recorded?.subaccount, "ACCT_school");
     assertEquals(recorded?.amountKes, 63.5);
     assertEquals(recorded?.paymentRefs, ["dr_school_pass"]);
+    assertEquals(
+      asked.filter((a) => a.includes("settlement")).slice(1),
+      ["/transaction?perPage=100&page=1&subaccount_settlement=21"],
+      "a school's payout's sales are asked as Paystack's dashboard asks them",
+    );
     assertEquals(
       d.finished[0]?.outcome,
       { problems: [] },

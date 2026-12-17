@@ -95,8 +95,11 @@ as $$
   );
 $$;
 
--- Of these Paystack payout ids, the ones already recorded as paid out: the
--- function asks Paystack for the payments in a payout only once.
+-- Of these Paystack payout ids, the ones already recorded as paid out with
+-- their sales: the function asks Paystack for the payments in a payout only
+-- once. A paid payout recorded with no sales (Paystack did not list them,
+-- or the call failed) is asked about again until they come (owner,
+-- 2026-12-18: the Gonasi school's payout 12901328 kept "lists no sales").
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -111,7 +114,8 @@ as $$
   select coalesce(array_agg(distinct s.paystack_id), '{}')
     from public.paystack_settlements as s
    where s.paystack_id = any (coalesce(p_ids, '{}'))
-     and s.status = 'success';
+     and s.status = 'success'
+     and cardinality(s.payment_refs) > 0;
 $$;
 
 -- Replaces Paystack's Kenyan banks with today's list (the daily job). An

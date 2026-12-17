@@ -20,10 +20,13 @@
  *   GET  /settlement, GET /settlement/:id/transactions (`subaccount=` is
  *                                     `none` or a subaccount's number, as
  *                                     Paystack's; its code lists nothing;
- *                                     paged by `perPage` and `page`)
+ *                                     paged by `perPage` and `page`; a
+ *                                     subaccount's payout lists no sales)
  *   GET  /transaction                 every payment created in `from` to
  *                                     `to`, paged (the check against
- *                                     Paystack)
+ *                                     Paystack); with
+ *                                     `subaccount_settlement=<id>`, a
+ *                                     subaccount's payout's sales
  *   GET  /balance                     DriveRush's part of what is paid and
  *                                     not yet paid out, in KES
  *
@@ -514,10 +517,26 @@ const server = createServer(async (req, res) => {
   }
   const st = path.match(/^\/settlement\/(\d+)\/transactions$/);
   if (st && method === "GET") {
-    const s = settlements.find((x) => x.id === Number(st[1]));
+    // As Paystack's: a subaccount's payout lists nothing here.
+    const s = settlements.find(
+      (x) => x.id === Number(st[1]) && x.subaccount === "none",
+    );
     return ok(
       res,
       paged(url, s?.references ?? []).map((reference) => ({ reference })),
+    );
+  }
+  const subSettlement = url.searchParams.get("subaccount_settlement");
+  if (path === "/transaction" && method === "GET" && subSettlement) {
+    const s = settlements.find(
+      (x) => x.id === Number(subSettlement) && x.subaccount !== "none",
+    );
+    return ok(
+      res,
+      paged(url, s?.references ?? []).map((reference) => ({
+        reference,
+        status: "success",
+      })),
     );
   }
   if (path === "/transaction" && method === "GET") {

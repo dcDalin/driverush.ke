@@ -138,7 +138,10 @@ export type JobDeps = {
     ids: string[],
     schoolId: string | null,
   ) => Promise<string[]>;
-  /** `recorded_settlements`: of these payout ids, those recorded as paid. */
+  /**
+   * `recorded_settlements`: of these payout ids, those recorded as paid
+   * with their sales (one recorded without them is read again).
+   */
   recordedSettlements: (ids: string[]) => Promise<string[]>;
   /** `ledger_record_settlement`: null when recorded, else why not. */
   recordSettlement: (record: SettlementRecord) => Promise<string | null>;
@@ -398,7 +401,9 @@ async function payoutsJob(
     let paymentRefs: string[] = [];
     if (payout.status === "success") {
       try {
-        paymentRefs = await settlementReferences(deps.paystack, payout.id);
+        paymentRefs = await settlementReferences(deps.paystack, payout.id, {
+          school: Boolean(job.schoolId),
+        });
       } catch (error) {
         // Recorded without them: the check against its sales waits.
         deps.log(`[payouts] ${payout.id} references: ${messageOf(error)}`);

@@ -11,7 +11,7 @@
 -- ===================================================
 begin;
 
-select plan(33);
+select plan(37);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -93,7 +93,18 @@ select private.ledger_record_settlement('jobs-1', '', 500, 5, current_date, 'suc
 select is((select status from public.paystack_settlements where paystack_id = 'jobs-1'), 'success',
   'seen again once paid, it is brought up to date');
 select isnt((select entry_id from public.paystack_settlements where paystack_id = 'jobs-1'), null, '...and posted');
-select is(private.recorded_settlements(array['jobs-1', 'jobs-2']), array['jobs-1'], 'a paid payout is not asked about again');
+select is(private.recorded_settlements(array['jobs-1', 'jobs-2']), '{}'::text[],
+  'a paid payout recorded without its sales is asked about again');
+select private.ledger_record_settlement('jobs-1', '', 500, 5, current_date, 'success', array['dr_jobs_sale'], '{}'::jsonb);
+select is((select payment_refs from public.paystack_settlements where paystack_id = 'jobs-1'), array['dr_jobs_sale'],
+  '...its sales are filled in once Paystack lists them');
+select is((select count(*)::integer from public.journal_entries as j
+            join public.paystack_settlements as s on s.id = j.source_id
+           where s.paystack_id = 'jobs-1'), 1, '...and it is not posted again');
+select private.ledger_record_settlement('jobs-1', '', 500, 5, current_date, 'success', array['dr_other'], '{}'::jsonb);
+select is((select payment_refs from public.paystack_settlements where paystack_id = 'jobs-1'), array['dr_jobs_sale'],
+  'sales once recorded are kept');
+select is(private.recorded_settlements(array['jobs-1', 'jobs-2']), array['jobs-1'], 'a paid payout with its sales is not asked about again');
 
 -- ── Paystack's banks ───────────────────────────────────────────────────
 delete from public.paystack_banks;
