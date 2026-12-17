@@ -17,9 +17,12 @@ import type { Route } from "./+types/driving-schools-kenya";
 
 const PATH = "/driving-schools-kenya";
 const CHECKED = "2026-11-24";
-const TITLE = "Driving schools in Kenya: fees and course length";
+// What learners search (Search Console, 2026-12-17): "driving school fees in
+// Kenya", "how long does driving school take in Kenya", "NTSA approved
+// driving schools". The fees are the schools' own, checked in 2026.
+const TITLE = "Driving schools in Kenya: 2026 fees and duration";
 const DESCRIPTION =
-  "Fees that Kenyan driving schools publish themselves, how long a course takes, how to check a school is NTSA licensed, and what to ask before you pay.";
+  "What Kenyan driving schools charge in 2026, from their own fee lists, how long a course takes, how to check a school is NTSA approved, what to ask.";
 
 /** Drawn from the schools' own data: the CDN keeps it five minutes. */
 export function headers() {

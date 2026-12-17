@@ -33,7 +33,12 @@ export type DrivingSchoolPage = {
   path: string;
   /** The name as the school writes it. */
   name: string;
-  /** Search title, held to 60 characters by `title-lengths.test.ts`. */
+  /**
+   * Search title, held to 60 characters by `title-lengths.test.ts`. Learners
+   * search "<school> fee structure <year>": a title names a year only when
+   * the school published those fees that year (`driving-school-pages.test.ts`),
+   * so a 2024 brochure's fees never read as this year's.
+   */
   title: string;
   /** Search description, held to 155 characters. */
   description: string;
@@ -136,9 +141,9 @@ export const DRIVING_SCHOOL_PAGES: readonly DrivingSchoolPage[] = [
   school({
     slug: "petanns-driving-school",
     name: "Petanns Driving School",
-    title: "Petanns Driving School fees and contacts",
+    title: "Petanns Driving School fee structure 2026",
     description:
-      "Petanns Driving School fees as Petanns publishes them: A2 KSh 7,500, B1/B2 KSh 15,000, C1 KSh 14,500. Head office, phone and what to ask before you pay.",
+      "Petanns Driving School fees 2026 as Petanns publishes them: A2 KSh 7,500, B1/B2 KSh 15,000, C1 KSh 14,500. Head office, phone, what to ask before you pay.",
     lede: "The fees Petanns publishes for each licence class, where its head office is, and what to check before you pay.",
     locations: [
       "Head office: Capital House, next to Ambassador Hotel, Moi Avenue, Nairobi",
@@ -214,9 +219,9 @@ export const DRIVING_SCHOOL_PAGES: readonly DrivingSchoolPage[] = [
   school({
     slug: "aa-driving-school",
     name: "AA Driving School",
-    title: "AA Driving School fees and branches",
+    title: "AA Driving School fee structure 2026, branches",
     description:
-      "AA Driving School (AA Kenya) fees as AA publishes them: B1/B2 Regular KSh 24,900, Premier KSh 50,000, A2 KSh 5,780, refreshers. Branches and contacts.",
+      "AA Driving School (AA Kenya) fees 2026 as AA publishes them: B1/B2 Regular KSh 24,900, Premier KSh 50,000, A2 KSh 5,780, refreshers. Branches and contacts.",
     lede: "AA Kenya's published driving school fees for cars, motorcycles and refreshers, and how to find a branch.",
     locations: [
       "About 40 AA Kenya branches across Nairobi, Mombasa, Central, Eastern and Homa Bay (AA's branch list doesn't say which teach driving)",
@@ -289,9 +294,9 @@ export const DRIVING_SCHOOL_PAGES: readonly DrivingSchoolPage[] = [
   school({
     slug: "rocky-driving-school",
     name: "Rocky Driving School",
-    title: "Rocky Driving School fees and branches",
+    title: "Rocky Driving School fee structure 2026",
     description:
-      "Rocky Driving School fees as Rocky publishes them: B1 or B2 KSh 17,000, both KSh 25,000, motorcycle KSh 11,000. 37 branches listed, Nairobi head office.",
+      "Rocky Driving School fees 2026 as Rocky publishes them: B1 or B2 KSh 17,000, both KSh 25,000, motorcycle KSh 11,000. 37 branches, Nairobi head office.",
     lede: "Rocky's published fees for every class, how long its courses run, and where its branches are.",
     locations: [
       "Head office: Factory Street, Industrial Area, Nairobi",
@@ -383,7 +388,7 @@ export const DRIVING_SCHOOL_PAGES: readonly DrivingSchoolPage[] = [
   school({
     slug: "prince-driving-school",
     name: "Prince Driving School",
-    title: "Prince Driving School fees and branches",
+    title: "Prince Driving School fee structure and branches",
     description:
       "Prince Driving School (Embakasi) fees from its brochure: B1 KSh 13,000, B2 KSh 15,000, including NTSA's PDL and test booking. Branches, length, contacts.",
     lede: "Prince's brochure fees, which include NTSA's PDL and test booking, its Embakasi branches and how long a course takes.",
@@ -472,7 +477,7 @@ export const DRIVING_SCHOOL_PAGES: readonly DrivingSchoolPage[] = [
   school({
     slug: "heltz-driving-academy",
     name: "Heltz Driving Academy",
-    title: "Heltz Driving Academy fees and branches",
+    title: "Heltz Driving Academy fee structure and branches",
     description:
       "Heltz Driving Academy fees from its 2024 brochure: B1 or B2 KSh 14,000, A2 KSh 8,000, C1 KSh 14,000. Its 13 Nairobi branches and contacts.",
     lede: "The fees in Heltz's own brochure, its Nairobi branches, and what to confirm before you pay.",
@@ -545,9 +550,9 @@ export const DRIVING_SCHOOL_PAGES: readonly DrivingSchoolPage[] = [
   school({
     slug: "top-gear-driving-school",
     name: "Top Gear Driving School",
-    title: "Top Gear Driving School fees and branches",
+    title: "Top Gear Driving School fee structure 2026",
     description:
-      "Top Gear Driving School fees from its own flier: full car course KSh 14,000 (manual) to KSh 16,000, motorcycle KSh 10,500, refreshers. Branches, contacts.",
+      "Top Gear Driving School fees 2026 from its own flier: car course KSh 14,000 (manual) to KSh 16,000, motorcycle KSh 10,500, refreshers. Branches, contacts.",
     lede: "The short, half and full course fees on Top Gear's flier, how long a course takes, and where to find it.",
     locations: [
       "Head office: Outering Road, Tena Estate, Nairobi (its website)",
@@ -654,9 +659,9 @@ export const DRIVING_SCHOOL_PAGES: readonly DrivingSchoolPage[] = [
   school({
     slug: "blixen-auto-driving-school",
     name: "Blixen Auto Driving School",
-    title: "Blixen Auto Driving School (BADS) fees",
+    title: "Blixen Auto Driving School (BADS) fees 2026",
     description:
-      "Blixen Auto Driving School (BADS) fees as it publishes them: B1 or B2 KSh 18,500, both KSh 23,500, motorbike KSh 10,500. Karen and Kilimani branches.",
+      "Blixen Auto Driving School (BADS) fees 2026 as it publishes them: B1 or B2 KSh 18,500, both KSh 23,500, motorbike KSh 10,500. Karen and Kilimani branches.",
     lede: "BADS's published packages, from a beginner course to pick-and-drop lessons, and its Karen and Kilimani branches.",
     locations: ["Karen: Rotterdam, Kerarapon", "Kilimani: Shujah Mall"],
     website: "https://www.bads.co.ke/",
@@ -733,9 +738,9 @@ export const DRIVING_SCHOOL_PAGES: readonly DrivingSchoolPage[] = [
   school({
     slug: "wings-driving-school",
     name: "Wings Driving School",
-    title: "Wings Driving School fees and branches",
+    title: "Wings Driving School fee structure 2026",
     description:
-      "Wings Driving School fees by lessons: 20 lessons of B2 manual KSh 15,500, B1 automatic KSh 18,500, motorbike KSh 13,500. Six Nairobi branches.",
+      "Wings Driving School fees 2026 by lessons: 20 lessons of B2 manual KSh 15,500, B1 automatic KSh 18,500, motorbike KSh 13,500. Six Nairobi branches.",
     lede: "Wings prices its courses by the number of practical lessons. Here they are, with its six Nairobi branches.",
     locations: [
       "Nairobi Central: Pioneer Building, 1st Floor, Tom Mboya Street",
@@ -832,9 +837,9 @@ export const DRIVING_SCHOOL_PAGES: readonly DrivingSchoolPage[] = [
   school({
     slug: "taawun-driving-school",
     name: "Taawun Driving School",
-    title: "Taawun Driving School fees and branches",
+    title: "Taawun Driving School fees 2026 and branches",
     description:
-      "Taawun Driving School fees as it publishes them: KSh 7,500 for a car course plus KSh 500 registration. Branches in Kibra, Donholm and Lucky Summer.",
+      "Taawun Driving School fees 2026 as it publishes them: KSh 7,500 for a car course plus KSh 500 registration. Branches in Kibra, Donholm and Lucky Summer.",
     lede: "Taawun's published car course fee, its three Nairobi branches, and how it labels its classes.",
     locations: ["Kibra", "Donholm", "Lucky Summer (all Nairobi)"],
     website: "https://www.drivingschool.taawun.co.ke/",
