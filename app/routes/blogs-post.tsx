@@ -3,7 +3,7 @@ import { isRouteErrorResponse, Link } from "react-router";
 import { BlogPostLayout } from "~/components/brand/blog-post-layout";
 import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
-import { getPostBySlug, getRelatedPosts } from "~/lib/blog";
+import { type BlogVideo, getPostBySlug, getRelatedPosts } from "~/lib/blog";
 import { BLOG_BODIES, BLOG_KEYWORDS, blogFile } from "~/lib/blog-page";
 import {
   absUrl,
@@ -114,9 +114,38 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
         keywords: [...post.tags, ...BLOG_KEYWORDS].join(", "),
         articleSection: post.category,
         wordCount: post.readingMinutes * 220,
+        ...(post.video ? { video: videoLd(post.video, post.description) } : {}),
       },
     },
+    ...(post.video
+      ? [{ "script:ld+json": videoLd(post.video, post.description) }]
+      : []),
   ];
+}
+
+/** The post's YouTube video for search (a video result needs these). */
+function videoLd(video: BlogVideo, description: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: video.name,
+    description,
+    thumbnailUrl: [
+      absUrl(video.thumbnail),
+      `https://i.ytimg.com/vi/${video.youtubeId}/maxresdefault.jpg`,
+    ],
+    uploadDate: video.uploadDate,
+    duration: video.duration,
+    contentUrl: `https://www.youtube.com/watch?v=${video.youtubeId}`,
+    embedUrl: `https://www.youtube.com/embed/${video.youtubeId}`,
+    inLanguage: SITE.lang,
+    publisher: {
+      "@type": "Organization",
+      name: SITE.name,
+      url: SITE.url,
+      logo: { "@type": "ImageObject", url: absUrl(SITE.logo) },
+    },
+  };
 }
 
 export default function BlogPostRoute({ loaderData }: Route.ComponentProps) {

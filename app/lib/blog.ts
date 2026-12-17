@@ -51,6 +51,25 @@ export type BlogFrontmatter = {
   lede: string;
   /** Optional kicker, e.g. "Issue № 03 · Licensing". */
   kicker?: string;
+  /**
+   * The post's own YouTube video, as YouTube states it: the page then
+   * describes it to search (a `VideoObject`), so the post can show as a
+   * video result.
+   */
+  video?: BlogVideo;
+};
+
+/** A post's YouTube video (its id, title, upload time and length as YouTube gives them). */
+export type BlogVideo = {
+  youtubeId: string;
+  /** The title on YouTube. */
+  name: string;
+  /** ISO time YouTube says it was uploaded. */
+  uploadDate: string;
+  /** ISO 8601 length, e.g. PT12M18S. */
+  duration: string;
+  /** The post's own picture of it, under `public/`. */
+  thumbnail: string;
 };
 
 export type BlogPost = BlogFrontmatter;
