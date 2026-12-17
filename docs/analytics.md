@@ -618,11 +618,14 @@ These live in GA, not in code. Applied 2026-11-21 unless marked.
    property has no verified Search Console property, so there is nothing to
    link yet. Verify `driverush.ke` in Search Console (a domain property, by
    DNS), then link it under Admin → Product links → Search Console links.
-8. **Unwanted referrals: to add** (Data streams → DriveRush website → Configure tag
+8. **Unwanted referrals** (2026-12-17; Data streams → DriveRush website → Configure tag
    settings → List unwanted referrals): `accounts.google.com`,
    `checkout.paystack.com`, `paystack.com`. Without them a return from
    Google's sign-in or Paystack's page starts a new session credited to
-   that site, not to the ad or search that brought the learner.
+   that site, not to the ad or search that brought the learner. The
+   Google tag is now a Tag Manager container (GTM-MLJSCSSG): a tag setting
+   is saved in its workspace and goes live only once published (Submit);
+   this list is its version 2.
 
 ## Ads and attribution (Meta, TikTok)
 
