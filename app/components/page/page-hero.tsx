@@ -7,7 +7,7 @@
  *
  *     <PageHero
  *       eyebrow="For your NTSA test"
- *       title={<>Pass your driving test. <em>Learn it by doing.</em></>}
+ *       title={<>NTSA test practice. <em>Learn it by doing.</em></>}
  *       lede="Short lessons you play..."
  *       actions={<Button size="lg" variant="rush">Start lesson 1</Button>}
  *     />

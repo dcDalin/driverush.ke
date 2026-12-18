@@ -268,7 +268,7 @@ function DefaultCard() {
     <Card id="default">
       <Wordmark />
       <Headline>
-        Pass your driving test. <em>Learn it by doing.</em>
+        NTSA test practice. <em>Learn it by doing.</em>
       </Headline>
       <span className={cn(TILE, "flex px-1")} style={{ left: 52, ...tile }}>
         <Roadside width={tile.width} height={tile.height} />
