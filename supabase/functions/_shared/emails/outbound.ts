@@ -70,6 +70,8 @@ export const OUTBOUND = {
     schoolId: z.uuid(),
     slug: z.string(),
     percent: z.number(),
+    // Live classes (owner, 2026-12-18); absent in emails queued before them.
+    livePercent: z.number().nullable().optional(),
     startsOn: z.string(),
     endsOn: z.string(),
     note: z.string().nullable(),
@@ -217,6 +219,7 @@ export function renderOutbound(
         deal: {
           id: p.dealId,
           driverush_percent: p.percent,
+          live_percent: p.livePercent ?? null,
           starts_on: p.startsOn,
           ends_on: p.endsOn,
           note: p.note,

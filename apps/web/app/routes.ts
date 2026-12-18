@@ -196,6 +196,10 @@ export default [
         // Who did what (owner, 2026-11-30): the owner all, an admin their own.
         route("activity", "routes/school/activity.tsx"),
         route("theory", "routes/school/theory.tsx"),
+        // Live classes, switched on or off by the owner (owner, 2026-12-18).
+        route("live", "routes/school/live.tsx", [
+          route(":verb", "routes/school/live-switch.tsx"),
+        ]),
         // Every invite and where it stands (owner, 2026-12-01).
         route("invites", "routes/school/invites.tsx"),
         // The owner's statement, from the school's book in the ledger.
@@ -305,6 +309,9 @@ export default [
               route("bank", "routes/console/school-bank.tsx"),
               // A new deal: what DriveRush keeps of each pass (owner, 2026-12-03).
               route("deal", "routes/console/school-deal.tsx"),
+              // Live classes on, changed or off (owner, 2026-12-18).
+              route("live", "routes/console/school-live.tsx"),
+              route("live-off", "routes/console/school-live-off.tsx"),
             ]),
             route("activity", "routes/console/school-activity.tsx"),
             route("theory", "routes/console/school-theory.tsx"),
@@ -354,6 +361,11 @@ export default [
         route("liveries", "routes/console/liveries.tsx"),
         route("payments", "routes/console/payments.tsx", [
           route(":paymentId/refund", "routes/console/payment-refund.tsx"),
+        ]),
+        // Live classes (owner, 2026-12-18): the schools with them, the su's
+        // settings (su only to change) and what they give at each price.
+        route("live", "routes/console/live.tsx", [
+          route("settings", "routes/console/live-settings.tsx"),
         ]),
         route("pricing", "routes/console/pricing.tsx", [
           route("price/:code", "routes/console/pricing-price.tsx"),
@@ -431,6 +443,8 @@ export default [
   route("auth/google", "routes/auth/google.ts"),
   route("auth/callback", "routes/auth-callback.tsx"),
   route("sign-out", "routes/auth/sign-out.ts"),
+  // The way in to live.driverush.ke: signs in, then sends on.
+  route("auth/live", "routes/auth/live.ts"),
   route("welcome", "routes/welcome.tsx"),
 
   // Resource routes for fetchers (no page of their own).

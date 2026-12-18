@@ -85,7 +85,9 @@ returns table (
   reviewed_at timestamptz,
   review_note text,
   deal_accepted boolean,
-  takes_students boolean
+  takes_students boolean,
+  live_percent integer,
+  live_share_kes integer
 )
 language plpgsql
 stable
@@ -123,7 +125,11 @@ begin
            -- the school takes new students now (owner, 2026-12-11).
            private.school_deal_accepted(p_school_id),
            ps.is_active and ps.paystack_subaccount_code is not null
-             and private.school_deal_accepted(p_school_id)
+             and private.school_deal_accepted(p_school_id),
+           -- Live classes (owner, 2026-12-18): their percentage and what it
+           -- comes to at the school's price, on top of the deal's cut.
+           private.live_percent(p_school_id),
+           private.live_cut_kes(p_school_id, ps.price_kes)
       from public.school_payment_settings as ps
      where ps.school_id = p_school_id;
 end;
@@ -666,7 +672,9 @@ returns table (
   reviewed_at timestamptz,
   review_note text,
   deal_accepted boolean,
-  takes_students boolean
+  takes_students boolean,
+  live_percent integer,
+  live_share_kes integer
 )
 language sql
 stable

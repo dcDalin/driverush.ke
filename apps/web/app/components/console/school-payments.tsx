@@ -10,6 +10,8 @@
  *   - its deal with DriveRush (owner, 2026-12-03): what DriveRush keeps of
  *     each pass, for how long, whether the owner has read it, every deal
  *     before it, and "Change deal";
+ *   - its live classes (owner, 2026-12-18; `SchoolLiveCard`): on, waiting
+ *     or paused, the live percentage, this week's hours, switch on or off;
  *   - what it earned.
  */
 import {
@@ -35,6 +37,10 @@ import {
   PaystackBankBadge,
   PaystackSubaccounts,
 } from "~/components/console/paystack-bank-state";
+import {
+  type LiveStatus,
+  SchoolLiveCard,
+} from "~/components/console/school-live";
 import { DealFacts, DealHistory } from "~/components/school/deal";
 import { StreamedEarnings } from "~/components/school/pass-panel";
 import type { SchoolDeal } from "~/database/billing/deals";
@@ -68,11 +74,14 @@ export function SchoolPaymentsBlock({
   deals,
   earnings,
   expectedPayments,
+  liveClasses,
 }: {
   schoolId: string;
   payments: SchoolPassInfo | null;
   deals: SchoolDeal[];
   earnings: Promise<Earnings>;
+  /** Its live classes (`school_live_status`), or null when unread. */
+  liveClasses: LiveStatus | null;
   /** The learners who paid, so the waiting list holds their rows. */
   expectedPayments: number;
 }) {
@@ -154,6 +163,7 @@ export function SchoolPaymentsBlock({
         </CardContent>
       </Card>
       <DealCard schoolId={schoolId} payments={payments} deals={deals} />
+      <SchoolLiveCard live={liveClasses} to={to} />
       <StreamedEarnings
         rows={earnings}
         ready={live}

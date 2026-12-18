@@ -2145,6 +2145,55 @@ export type Database = {
         };
         Relationships: [];
       };
+      live_settings: {
+        Row: {
+          first_month_weeks: number;
+          id: boolean;
+          learner_hour_kes: number;
+          live_percent_default: number;
+          live_percent_max: number;
+          live_percent_min: number;
+          max_learners: number;
+          min_weekly_class_hours: number;
+          recording_days: number;
+          spend_share: number;
+          total_percent_max: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          first_month_weeks?: number;
+          id?: boolean;
+          learner_hour_kes?: number;
+          live_percent_default?: number;
+          live_percent_max?: number;
+          live_percent_min?: number;
+          max_learners?: number;
+          min_weekly_class_hours?: number;
+          recording_days?: number;
+          spend_share?: number;
+          total_percent_max?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          first_month_weeks?: number;
+          id?: boolean;
+          learner_hour_kes?: number;
+          live_percent_default?: number;
+          live_percent_max?: number;
+          live_percent_min?: number;
+          max_learners?: number;
+          min_weekly_class_hours?: number;
+          recording_days?: number;
+          spend_share?: number;
+          total_percent_max?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       notification_kinds: {
         Row: {
           audience: string;
@@ -2434,6 +2483,8 @@ export type Database = {
           fee_kes: number | null;
           id: string;
           list_price_kes: number | null;
+          live_percent: number | null;
+          live_share_kes: number;
           next_check_at: string | null;
           payer_user_id: string | null;
           period: string | null;
@@ -2462,6 +2513,8 @@ export type Database = {
           fee_kes?: number | null;
           id?: string;
           list_price_kes?: number | null;
+          live_percent?: number | null;
+          live_share_kes?: number;
           next_check_at?: string | null;
           payer_user_id?: string | null;
           period?: string | null;
@@ -2489,6 +2542,8 @@ export type Database = {
           fee_kes?: number | null;
           id?: string;
           list_price_kes?: number | null;
+          live_percent?: number | null;
+          live_share_kes?: number;
           next_check_at?: string | null;
           payer_user_id?: string | null;
           period?: string | null;
@@ -3350,6 +3405,7 @@ export type Database = {
           driverush_percent: number;
           ends_on: string;
           id: string;
+          live_percent: number | null;
           note: string | null;
           notified_at: string | null;
           school_id: string;
@@ -3364,6 +3420,7 @@ export type Database = {
           driverush_percent: number;
           ends_on: string;
           id?: string;
+          live_percent?: number | null;
           note?: string | null;
           notified_at?: string | null;
           school_id: string;
@@ -3377,6 +3434,7 @@ export type Database = {
           driverush_percent?: number;
           ends_on?: string;
           id?: string;
+          live_percent?: number | null;
           note?: string | null;
           notified_at?: string | null;
           school_id?: string;
@@ -4218,6 +4276,25 @@ export type Database = {
           total: number;
         }[];
       };
+      admin_live_schools: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          active_students: number;
+          class_hours_shown: number;
+          deal_percent: number;
+          first_month: boolean;
+          live_kes_this_month: number;
+          live_money_week_kes: number;
+          live_on: boolean;
+          live_percent: number;
+          live_since: string;
+          name: string;
+          pending_acceptance: boolean;
+          school_id: string;
+          status: Database["public"]["Enums"]["school_status"];
+          takes_payments: boolean;
+        }[];
+      };
       admin_livery_draft_get: { Args: { p_livery_id: string }; Returns: Json };
       admin_mark_deal_notified: {
         Args: { p_deal_id: string };
@@ -4361,6 +4438,21 @@ export type Database = {
         };
         Returns: string;
       };
+      admin_set_live_settings: {
+        Args: {
+          p_first_month_weeks: number;
+          p_learner_hour_kes: number;
+          p_live_percent_default: number;
+          p_live_percent_max: number;
+          p_live_percent_min: number;
+          p_max_learners: number;
+          p_min_weekly_class_hours: number;
+          p_recording_days: number;
+          p_spend_share: number;
+          p_total_percent_max: number;
+        };
+        Returns: undefined;
+      };
       admin_set_plan_price: {
         Args: { p_code: string; p_price_kes: number };
         Returns: undefined;
@@ -4373,6 +4465,10 @@ export type Database = {
           p_school_id: string;
           p_starts_on?: string;
         };
+        Returns: string;
+      };
+      admin_set_school_live: {
+        Args: { p_live_percent: number; p_note?: string; p_school_id: string };
         Returns: string;
       };
       admin_set_school_pass_terms: {
@@ -4573,6 +4669,30 @@ export type Database = {
           normal_side: Database["public"]["Enums"]["ledger_side"];
           type: Database["public"]["Enums"]["ledger_account_type"];
         }[];
+      };
+      live_settings_read: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          first_month_weeks: number;
+          id: boolean;
+          learner_hour_kes: number;
+          live_percent_default: number;
+          live_percent_max: number;
+          live_percent_min: number;
+          max_learners: number;
+          min_weekly_class_hours: number;
+          recording_days: number;
+          spend_share: number;
+          total_percent_max: number;
+          updated_at: string;
+          updated_by: string | null;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "live_settings";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       mark_notifications_read: {
         Args: { p_ids?: string[]; p_school_id?: string };
@@ -5098,6 +5218,33 @@ export type Database = {
         Args: { p_school_id: string };
         Returns: undefined;
       };
+      school_live_status: {
+        Args: { p_school_id: string };
+        Returns: {
+          active_students: number;
+          blocked: string;
+          class_hours: number;
+          class_hours_shown: number;
+          deal_percent: number;
+          default_live_percent: number;
+          first_month_until: string;
+          left_learner_hours: number;
+          live_on: boolean;
+          live_percent: number;
+          live_percent_max: number;
+          live_percent_min: number;
+          live_share_kes: number;
+          live_since: string;
+          next_week_class_hours_shown: number;
+          owner_blocked: string;
+          paid_until: string;
+          paused: string;
+          pending_acceptance: boolean;
+          price_kes: number;
+          total_percent_max: number;
+          week_start: string;
+        }[];
+      };
       school_members_list: {
         Args: { p_school_id: string };
         Returns: {
@@ -5123,6 +5270,8 @@ export type Database = {
           deal_accepted: boolean;
           driverush_percent: number;
           driverush_share_kes: number;
+          live_percent: number;
+          live_share_kes: number;
           min_price_kes: number;
           pending_account_name: string;
           pending_bank_label: string;
@@ -5228,6 +5377,10 @@ export type Database = {
       school_set_admin_branches: {
         Args: { p_branch_ids: string[]; p_member_id: string };
         Returns: undefined;
+      };
+      school_set_live: {
+        Args: { p_on: boolean; p_school_id: string };
+        Returns: string;
       };
       school_set_logo: {
         Args: {
@@ -5625,7 +5778,8 @@ export type Database = {
         | "deal_set"
         | "deal_acknowledged"
         | "livery_published"
-        | "school_status_changed";
+        | "school_status_changed"
+        | "live_set";
       school_role: "owner" | "admin";
       school_status: "setup" | "active" | "suspended" | "archived";
       student_link_status: "pending" | "active" | "ended" | "cancelled";
@@ -5862,6 +6016,7 @@ export const Constants = {
         "deal_acknowledged",
         "livery_published",
         "school_status_changed",
+        "live_set",
       ],
       school_role: ["owner", "admin"],
       school_status: ["setup", "active", "suspended", "archived"],

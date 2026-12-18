@@ -5,7 +5,11 @@
  * today or a later day (never backdated), for a number of months, with a
  * note the school reads. The owner is emailed the agreement (a school in
  * set-up gets it at the hand-over). It shows what the percentage means at
- * the school's own price.
+ * the school's own price. A school with live classes keeps them on the new
+ * deal (`set_school_deal` carries the live percentage on, owner 2026-12-18),
+ * so the preview adds the live part to DriveRush's side, and warns when the
+ * two would pass the su's ceiling (the database refuses with
+ * `live_over_ceiling`).
  */
 import {
   InputField,
@@ -39,7 +43,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function SchoolDeal() {
   const consoleSchoolPath = useConsoleSchoolPath();
-  const { school, inside } = useConsoleSchool();
+  const { school, inside, live } = useConsoleSchool();
   const id = school.school.id;
   const here = consoleSchoolPath(id, "payments/deal");
   const deal = currentDeal(inside.deals);
@@ -66,6 +70,14 @@ export default function SchoolDeal() {
     percent >= DEAL_PERCENT_MIN &&
     percent <= DEAL_PERCENT_MAX;
   const price = payments?.price_kes ?? null;
+  const livePercent = live?.live_percent ?? null;
+  const ceiling = live?.total_percent_max ?? null;
+  const overCeiling =
+    inRange &&
+    livePercent != null &&
+    ceiling != null &&
+    percent + livePercent > ceiling;
+  const liveKes = price && livePercent != null ? cutOf(price, livePercent) : 0;
   return (
     <ModalForm
       form={form}
@@ -80,12 +92,22 @@ export default function SchoolDeal() {
         name="percent"
         label="DriveRush keeps (% of each pass)"
         description={
-          inRange && price ? (
+          overCeiling ? (
+            `With live classes' ${livePercent}% it comes to ${percent + livePercent}%, over the ${ceiling}% ceiling. Lower it, or switch live classes off first.`
+          ) : inRange && price ? (
             <>
               At the school's <Money>{kesSaid(price)}</Money>, DriveRush keeps{" "}
-              <Money>{kesSaid(cutOf(price, percent))}</Money> and the school{" "}
-              <Money>{kesSaid(price - cutOf(price, percent))}</Money>, less
-              Paystack's fee.
+              <Money>{kesSaid(cutOf(price, percent) + liveKes)}</Money>
+              {livePercent != null ? (
+                <>
+                  {" "}
+                  (<Money>{kesSaid(liveKes)}</Money> of it for live classes,{" "}
+                  {livePercent}%, kept on the new deal)
+                </>
+              ) : null}{" "}
+              and the school{" "}
+              <Money>{kesSaid(price - cutOf(price, percent) - liveKes)}</Money>,
+              less Paystack's fee.
             </>
           ) : (
             `${DEAL_PERCENT_MIN}% to ${DEAL_PERCENT_MAX}%.`

@@ -20,9 +20,11 @@ import {
   DEAL_STATE_LABEL,
   type DealState,
   dealState,
+  keepsSaid,
   kesSaid,
   momentSaid,
   percentSaid,
+  totalPercent,
 } from "~/lib/payments/deal";
 
 const STATE_BADGE: Record<DealState, "green" | "cyan" | "amber" | "outline"> = {
@@ -43,7 +45,10 @@ export function DealStateBadge({
   return <Badge variant={STATE_BADGE[state]}>{DEAL_STATE_LABEL[state]}</Badge>;
 }
 
-/** DriveRush's percentage, the lowest price any school may set and the term. */
+/**
+ * DriveRush's percentage (with live classes' part, when the deal has them),
+ * the lowest price any school may set and the term.
+ */
 export function DealFacts({
   deal,
   minPriceKes,
@@ -55,7 +60,7 @@ export function DealFacts({
     <dl className="m-0 grid gap-x-6 gap-y-1 text-[14px] sm:grid-cols-[auto_1fr]">
       <dt className="text-ink-3">DriveRush keeps</dt>
       <dd className="m-0 font-semibold">
-        {percentSaid(deal.driverush_percent)} of each pass
+        {keepsSaid(deal.driverush_percent, deal.live_percent)}
       </dd>
       <dt className="text-ink-3">Lowest price</dt>
       <dd className="m-0">
@@ -101,7 +106,14 @@ export function DealHistory({
         {deals.map((deal) => (
           <TableRow key={deal.id}>
             <TableCell className="font-semibold">
-              {percentSaid(deal.driverush_percent)}
+              {percentSaid(
+                totalPercent(deal.driverush_percent, deal.live_percent),
+              )}
+              {deal.live_percent ? (
+                <span className="block text-[12px] font-normal text-ink-3">
+                  {percentSaid(deal.live_percent)} live classes
+                </span>
+              ) : null}
             </TableCell>
             <TableCell>{daySaid(deal.starts_on)}</TableCell>
             <TableCell>{daySaid(deal.ends_on)}</TableCell>

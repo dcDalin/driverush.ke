@@ -50,6 +50,16 @@ const REASONS: Record<string, string> = {
   deal_backdated:
     "A deal starts today or later (within a year), never in the past.",
   deal_immutable: "A deal is never changed. Set a new one instead.",
+  // Live classes, the live deal (live/functions/live_deal.sql).
+  live_already_off: "Live classes are already off.",
+  live_percent_out_of_range:
+    "That live percentage is outside the range DriveRush allows. Check the hint.",
+  live_unchanged: "Live classes are already on at that percentage.",
+  live_over_ceiling:
+    "The deal and live classes together would pass DriveRush's ceiling. Lower one of them first.",
+  school_in_setup:
+    "This school is still being set up. Hand it over to its owner first.",
+  bad_live_settings: "One of those numbers is out of range: check the hints.",
   // Settling (the payment flow, never shown to a learner as such).
   amount_mismatch: "Paystack's amount is not this payment's amount.",
   refunded: "That payment was refunded.",

@@ -224,6 +224,37 @@ set by DriveRush staff for that school (`supabase/schemas/billing/`:
   `agreement.pdf` share it):
   one page of text needs nothing heavier.
 
+## Live classes (owner, 2026-12-18)
+
+A school that wants live classes (live.driverush.ke,
+[live/overview.md](../live/overview.md)) opts in, and DriveRush keeps its
+live percentage more of each pass to pay for the video
+([live/economics.md](../live/economics.md)). Schools still pay nothing.
+
+- **The switch is a new deal** (`supabase/schemas/live/functions/live_deal.sql`):
+  the deal's percentage and end stay, `school_deals.live_percent` is added
+  or dropped, and any deal that starts later gets the same change. The
+  owner switches on their dashboard's "Live classes" page
+  (`school_set_live`, at the su's default) and is taken as accepting it;
+  staff switch it on at any percentage in the su's range, or change or
+  switch it off, on the school's console Payments tab
+  (`admin_set_school_live`), and the owner must then accept the new deal.
+  "Change deal" keeps the live percentage.
+- **Only a school ready to take money.** On needs an active school, an
+  approved bank live on Paystack and the deal in force accepted by the
+  owner, and the deal plus live within the su's ceiling. Live classes run
+  only while that holds (paused otherwise, said on both dashboards).
+- **Each pass keeps its part.** The checkout fixes `payments.live_percent`
+  and `live_share_kes` (inside `driverush_share_kes`, rounded down on its
+  own); Paystack's `transaction_charge` carries it and the subaccount's
+  `percentage_charge` is the deal plus live. The school's Passes page and
+  `school_pass_info` say the live part apart.
+- **The weekly hours** come from the live parts of the school's running
+  passes (`private.live_allowance`), shown on both dashboards. The su's
+  settings and every live school are on `/console/live`.
+- **Words.** The agreement, its PDF and the DealNotice say the total and the
+  live part; the help guide for schools says no percentage.
+
 ## Self-enrolment (owner, 2026-12-05)
 
 A learner can find any school that takes payments on `/pass` ("Find my

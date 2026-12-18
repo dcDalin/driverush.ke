@@ -20,11 +20,11 @@ import "./traffic-lights.css";
 
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
+import { TrafficSignal } from "@workspace/ui/components/brand/traffic-loader";
 import { cn } from "@workspace/ui/lib/utils";
 import * as React from "react";
 import * as THREE from "three";
 
-import { TrafficSignal } from "~/components/brand/traffic-loader";
 import {
   AMBER_AT,
   type AmberCall,

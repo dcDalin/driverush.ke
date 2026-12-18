@@ -15,6 +15,7 @@
  * (`block-runner.tsx`); this file says what a lesson's answers and finish
  * mean.
  */
+import { LoadingPanel } from "@workspace/ui/components/brand/traffic-loader";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
   ArrowRightIcon,
@@ -27,7 +28,6 @@ import * as React from "react";
 import { Link } from "react-router";
 
 import { InviteLine } from "~/components/account/invite-line";
-import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { RankMoveLine } from "~/components/leaderboard/rank-move-line";
 import { BestNote, ResultStars, Stat } from "~/components/progress/result-card";
 import { analytics } from "~/lib/analytics";

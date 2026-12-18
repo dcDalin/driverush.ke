@@ -1,3 +1,4 @@
+import { LoadingPanel } from "@workspace/ui/components/brand/traffic-loader";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
   ArrowLeftIcon,
@@ -11,7 +12,6 @@ import { Link } from "react-router";
 import { Sign3DPlayer } from "~/components/brand/sign-3d-player";
 import { Sign3DSettingsSheet } from "~/components/brand/sign-3d-settings-sheet";
 import { SignCredit } from "~/components/brand/sign-credit";
-import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { TrainerGuide } from "~/components/brand/trainer-guide";
 import { PageHero } from "~/components/page/page-hero";
 import signs3dJson from "~/data/road-signs-3d.json";

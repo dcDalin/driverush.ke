@@ -13,10 +13,13 @@ export {
   cutOf,
   daySaid,
   dealLines,
+  dealSubject,
   exampleLine,
+  keepsSaid,
   kesSaid,
   momentSaid,
   percentSaid,
+  totalPercent,
 } from "~emails/deal-words.ts";
 
 /** Today in Kenya, YYYY-MM-DD. */

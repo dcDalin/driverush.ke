@@ -106,6 +106,9 @@ describe("the dashboard's Help button", () => {
     expect(helpForSchoolPath("/school/abc/passes/bank")).toBe(
       helpPath("add-your-bank"),
     );
+    expect(helpForSchoolPath("/school/abc/live/on")).toBe(
+      helpPath("live-classes"),
+    );
     expect(helpForSchoolPath("/school/abc/somewhere-new")).toBe(HELP_PATH);
   });
 });

@@ -13,12 +13,12 @@
  * Outside a lesson (a lone scene) it brings its own host.
  */
 import { useProgress } from "@react-three/drei";
+import { LoadingPanel } from "@workspace/ui/components/brand/traffic-loader";
 import { Button } from "@workspace/ui/components/ui/button";
 import { cn } from "@workspace/ui/lib/utils";
 import { useContextBridge } from "its-fine";
 import * as React from "react";
 
-import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { analytics } from "~/lib/analytics";
 import type { BoardTier } from "~/lib/board/quality";
 import { markFirstSceneReady } from "~/lib/lesson/theory-offline";

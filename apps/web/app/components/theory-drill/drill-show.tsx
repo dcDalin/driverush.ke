@@ -9,6 +9,7 @@
  * the drill has no need to load. A sound with the voice off, or not
  * recorded yet, is its caption.
  */
+import { TrafficSignal } from "@workspace/ui/components/brand/traffic-loader";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import { SoundIcon } from "@workspace/ui/components/icons/icons";
 import { Button } from "@workspace/ui/components/ui/button";
@@ -17,7 +18,6 @@ import { cn } from "@workspace/ui/lib/utils";
 import * as React from "react";
 
 import { SignImage } from "~/components/brand/sign-image";
-import { TrafficSignal } from "~/components/brand/traffic-loader";
 import { LineArt } from "~/components/lesson/kit/line-art";
 import {
   DRILL_SOUND_CAPTION,

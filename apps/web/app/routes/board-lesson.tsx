@@ -7,11 +7,11 @@
  * Free as the level is (`levelFree`: the first two units, and each later
  * unit's opening levels); otherwise the board's own pass wall.
  */
+import { LoadingPanel } from "@workspace/ui/components/brand/traffic-loader";
 import * as React from "react";
 import { data } from "react-router";
 
 import { PassWall } from "~/components/board/pass-wall";
-import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { BoardStageHost } from "~/components/lesson/board/board-stage-host";
 import { LessonNotSaved } from "~/components/lesson/lesson-not-saved";
 import { LessonPlayer } from "~/components/lesson/lesson-player";

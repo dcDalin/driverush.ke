@@ -22,6 +22,12 @@ create table public.school_deals (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools (id) on delete cascade,
   driverush_percent smallint not null check (driverush_percent between 10 and 50),
+  -- Live classes (owner, 2026-12-18; docs/live/economics.md, The live
+  -- deal): a school that opts in gives DriveRush this many more points of
+  -- each pass, which pay for its weekly hours of live classes. Null: no
+  -- live classes. The su's range and ceiling (live_settings) are checked
+  -- by the functions that set it; these are the hard limits.
+  live_percent smallint check (live_percent is null or live_percent between 1 and 20),
   starts_on date not null,
   ends_on date not null,
   note text check (note is null or char_length(note) between 1 and 500),
@@ -35,6 +41,7 @@ create table public.school_deals (
   acknowledged_at timestamptz,
   acknowledged_by uuid references auth.users (id) on delete set null,
   check (ends_on > starts_on),
+  check (driverush_percent + coalesce(live_percent, 0) <= 60),
   check (acknowledged_by is null or acknowledged_at is not null)
 );
 
@@ -49,5 +56,7 @@ create index school_deals_acknowledged_by_idx
 
 comment on table public.school_deals is
   'What DriveRush keeps of each school pass (10% to 50% of its price), per school, for a term. Append-only; set by staff (admin_set_school_deal).';
+comment on column public.school_deals.live_percent is
+  'Live classes: the extra percentage of each pass DriveRush keeps while the school has live classes (null: none). Part of DriveRush''s cut at checkout (private.live_cut_kes) and of the Paystack split.';
 comment on column public.school_deals.driverush_percent is
   'DriveRush''s cut of each pass a learner buys through the school, a whole percentage of the school''s price (rounded down to the shilling at checkout, private.deal_cut_kes); the school keeps the rest and pays Paystack''s fee from it.';

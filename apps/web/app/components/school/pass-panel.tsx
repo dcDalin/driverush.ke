@@ -59,6 +59,11 @@ export function PassPanel({
   canManage: boolean;
 }) {
   const ready = Boolean(info?.ready);
+  // DriveRush's share: the deal's cut and, with live classes, their part
+  // (owner, 2026-12-18), each rounded down as the checkout fixes them.
+  const keeps = (info?.driverush_share_kes ?? 0) + (info?.live_share_kes ?? 0);
+  const keepsPercent =
+    (info?.driverush_percent ?? 0) + (info?.live_percent ?? 0);
   return (
     <section id="passes" className="flex flex-col gap-4">
       {info && ready ? (
@@ -68,13 +73,17 @@ export function PassPanel({
             Learners pay <Money>{kes(info.price_kes)}</Money> for a month of the
             full course. You earn{" "}
             <strong className="text-ink">
-              <Money>
-                {kes(Math.max(0, info.price_kes - info.driverush_share_kes))}
-              </Money>
+              <Money>{kes(Math.max(0, info.price_kes - keeps))}</Money>
             </strong>{" "}
             from each one, less Paystack's fee; DriveRush keeps{" "}
-            <Money>{kes(info.driverush_share_kes)}</Money> (
-            {info.driverush_percent}%).
+            <Money>{kes(keeps)}</Money> ({keepsPercent}%
+            {info.live_percent ? (
+              <>
+                , <Money>{kes(info.live_share_kes ?? 0)}</Money> of it for live
+                classes
+              </>
+            ) : null}
+            ).
           </p>
           {info.price_below_min ? (
             <Alert>

@@ -12,7 +12,7 @@
 @import "./components/pass/offer-christmas.css";
 @import "./components/pass/offer-countdown.css";
 @import "./components/board/course-label.css";
-@import "./components/brand/traffic-loader.css";
+@import "@workspace/ui/traffic-loader.css";
 @import "./components/brand/sign-progress.css";
 
 /* The session cookie is there (head script, `signed-in-script.ts`): before

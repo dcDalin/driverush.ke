@@ -7,7 +7,9 @@
  * profile and logos. Earnings (the latest 50 payments and the database's
  * totals), the class at a glance and the school's cars in its livery
  * (`fleet`) are promises the pages show with `<Await>`: the frame draws
- * without waiting for them. `signed-out`, `not-member` and `staff` are drawn by the
+ * without waiting for them. Its live classes (`live`, owner 2026-12-18)
+ * are read beside the dashboard: null if that read failed, so the rest
+ * still draws. `signed-out`, `not-member` and `staff` are drawn by the
  * frame.
  *
  * DriveRush staff are not let in (owner, 2026-11-28): they create a school,
@@ -20,6 +22,7 @@ import {
   getSchoolEarnings,
   getSchoolPassInfo,
 } from "~/database/billing/school";
+import { getSchoolLiveStatus } from "~/database/live/deal";
 import { getSchoolDashboard } from "~/database/schools/dashboard";
 import { getSchoolFleet } from "~/database/schools/fleet";
 import {
@@ -32,7 +35,8 @@ import { type FleetLivery, toFleetLivery } from "~/lib/board/fleet";
 import { mediaUrl } from "~/lib/board/school-catalog";
 import { getServerEnv } from "~/lib/env/env.server";
 import { nairobiStart, previousMonth, today } from "~/lib/ledger/dates";
-import { type Settled, stream, unwrap } from "~/lib/stream";
+import type { LiveStatus } from "~/lib/school/live";
+import { type Settled, settled, stream, unwrap, valueOr } from "~/lib/stream";
 import { IdSchema } from "~/schemas/fields";
 
 export async function loadSchool(
@@ -72,17 +76,22 @@ export async function loadSchool(
       rows.map((row) => toFleetLivery(row, mediaBase)),
     ),
   );
-  const [dashboard, profileRead, passInfoRead, dealsRead] = await Promise.all([
-    getSchoolDashboard(supabase, {
-      schoolId,
-      userId: caller.userId,
-      role: caller.role,
-    }),
-    stream(getSchoolProfile(supabase, schoolId)),
-    stream(getSchoolPassInfo(supabase, schoolId)),
-    // The school's deals with DriveRush (owner, 2026-12-03): a few rows.
-    stream(listSchoolDeals(supabase, schoolId)),
-  ]);
+  const [dashboard, profileRead, passInfoRead, dealsRead, liveRead] =
+    await Promise.all([
+      getSchoolDashboard(supabase, {
+        schoolId,
+        userId: caller.userId,
+        role: caller.role,
+      }),
+      stream(getSchoolProfile(supabase, schoolId)),
+      stream(getSchoolPassInfo(supabase, schoolId)),
+      // The school's deals with DriveRush (owner, 2026-12-03): a few rows.
+      stream(listSchoolDeals(supabase, schoolId)),
+      // Its live classes: on or why not, this week's hours (the money to the
+      // owner and staff only, the database's rule). The console reads them
+      // in its own frame (`routes/console/school.tsx`).
+      asStaff ? settled(null) : stream(getSchoolLiveStatus(supabase, schoolId)),
+    ]);
   if (!dashboard) return { state: "not-member" as const };
   const { role, ...school } = dashboard;
   if (role === "staff" && !asStaff) {
@@ -99,6 +108,7 @@ export async function loadSchool(
   const profile = canManage ? unwrap(profileRead) : null;
   const passInfo = unwrap(passInfoRead);
   const deals = unwrap(dealsRead);
+  const live = valueOr(liveRead, null) as LiveStatus | null;
   const earnings: Promise<Earnings> = earningsRead.then(unwrap);
   const classOverview: Promise<ClassOverview> = classRead.then(unwrap);
   // Logos are shown from Storage by their public URL.
@@ -115,6 +125,7 @@ export async function loadSchool(
     profile,
     passInfo,
     deals,
+    live,
     earnings,
     classOverview,
     fleet,

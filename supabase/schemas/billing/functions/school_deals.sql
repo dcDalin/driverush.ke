@@ -177,7 +177,10 @@ $$;
 
 -- Records a new deal and audits it (`deal_set`, which tells the owner).
 -- The percentage is 10 to 50; it starts today or later (never backdated),
--- within a year, and runs p_months (1 to 24) months. Returns the deal.
+-- within a year, and runs p_months (1 to 24) months. A school with live
+-- classes keeps them: the new deal carries the live percentage in force
+-- (owner, 2026-12-18), and the two together stay under the su's ceiling
+-- (`live_over_ceiling`). Returns the deal.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate; its callers check the caller)
@@ -203,11 +206,16 @@ declare
     6
   );
   v_from integer := private.deal_percent(p_school_id);
+  v_live integer := private.live_percent(p_school_id);
   v_id uuid;
   v_ends date;
 begin
   if p_percent is null or p_percent < 10 or p_percent > 50 then
     raise exception 'percent_out_of_range' using errcode = 'P0001';
+  end if;
+  if v_live is not null
+     and p_percent + v_live > least((private.live_settings()).total_percent_max, 60) then
+    raise exception 'live_over_ceiling' using errcode = 'P0001';
   end if;
   if v_months < 1 or v_months > 24 then
     raise exception 'bad_term' using errcode = 'P0001';
@@ -217,11 +225,11 @@ begin
     raise exception 'deal_backdated' using errcode = 'P0001';
   end if;
   v_ends := (v_starts + make_interval(months => v_months))::date;
-  insert into public.school_deals (school_id, driverush_percent, starts_on, ends_on, note, created_by)
-  values (p_school_id, p_percent, v_starts, v_ends, nullif(btrim(coalesce(p_note, '')), ''), auth.uid())
+  insert into public.school_deals (school_id, driverush_percent, live_percent, starts_on, ends_on, note, created_by)
+  values (p_school_id, p_percent, v_live, v_starts, v_ends, nullif(btrim(coalesce(p_note, '')), ''), auth.uid())
   returning id into v_id;
   perform private.audit(p_school_id, 'deal_set', p_detail => jsonb_build_object(
-    'deal_id', v_id, 'percent', p_percent, 'from_percent', v_from,
+    'deal_id', v_id, 'percent', p_percent, 'from_percent', v_from, 'live_percent', v_live,
     'starts_on', v_starts, 'ends_on', v_ends));
   return v_id;
 end;

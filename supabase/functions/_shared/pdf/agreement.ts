@@ -12,8 +12,8 @@ import {
   dealLines,
   exampleLine,
   kesSaid,
+  keepsSaid,
   momentSaid,
-  percentSaid,
 } from "../emails/deal-words.ts";
 import { EMAIL } from "../emails/theme.ts";
 import { renderPdf } from "./simple-pdf.ts";
@@ -23,6 +23,8 @@ export type AgreementInput = {
   deal: {
     id: string;
     driverush_percent: number;
+    /** Live classes' points on top (owner, 2026-12-18); null without. */
+    live_percent?: number | null;
     starts_on: string;
     ends_on: string;
     note: string | null;
@@ -43,12 +45,13 @@ export function agreementPdf(input: AgreementInput): Uint8Array<ArrayBuffer> {
   const facts = {
     school: input.school,
     percent: deal.driverush_percent,
+    livePercent: deal.live_percent ?? null,
     minPriceKes: input.minPriceKes,
     startsOn: deal.starts_on,
     endsOn: deal.ends_on,
     note: deal.note,
   };
-  const example = exampleLine(facts.percent, input.priceKes);
+  const example = exampleLine(facts.percent, input.priceKes, facts.livePercent);
   const set = momentSaid(deal.created_at);
   return renderPdf({
     title: agreementTitle(input.school),
@@ -64,7 +67,7 @@ export function agreementPdf(input: AgreementInput): Uint8Array<ArrayBuffer> {
       { kind: "heading", text: "In short" },
       {
         kind: "bullet",
-        text: `DriveRush keeps ${percentSaid(facts.percent)} of each pass.`,
+        text: `DriveRush keeps ${keepsSaid(facts.percent, facts.livePercent)}.`,
       },
       {
         kind: "bullet",

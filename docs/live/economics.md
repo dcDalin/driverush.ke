@@ -87,8 +87,10 @@ How it fits the deals that exist ([schools/payments.md](../schools/payments.md))
   percentage (deal plus live) as `percentage_charge`, and the checkout's exact
   `transaction_charge` is the deal's cut plus the live cut (plus the
   self-enrolment part, unchanged). The school's part still pays Paystack's fee.
-- **The books.** The live part is DriveRush's revenue like the cut, recorded in
-  the ledger on its own revenue account so live classes have their own line.
+- **The books.** The live part is DriveRush's revenue like the cut. As built
+  (2026-12-19) it is booked with the cut as the platform fee (4020), and its
+  own line is read from `payments.live_share_kes`; a revenue account of its
+  own is a later change ([status.md](status.md)).
 - **Who sees the numbers.** The school's dashboard, its agreement and the
   DealNotice show its live percentage. **Public pages never state it**, nor
   the cut (owner, 2026-12-10): the help guide says only "Live classes change
@@ -240,9 +242,10 @@ untouched.
 - **One source of truth**: `private.live_allowance(school_id, week_start)` in
   the database ([data-model.md](data-model.md#functions)), answering L, B, S,
   the learner-hours used, the overrun carried, and H.
-- **A mirror for the screens**: packages/live-protocol/src/allowance.ts, for
-  the scheduling form's estimate, kept in step by a parity test like
-  `test/db/deal-cut.test.ts`.
+- **A mirror for the screens**: `apps/web/app/lib/live/allowance.ts`
+  (`liveHours`, `weeklyHoursAt` for the su's table), kept in step with
+  `private.live_hours` by `apps/web/test/db/live-allowance.test.ts`. It moves
+  to a package when the live app's scheduling form needs it.
 - **The settings** (`s`, `c`, the live percentage's default and range, the
   ceiling, the minimum, the first-month weeks, the cap) are the su's, in
   `/console/live`, every change recorded in `platform_audit_events`, like the

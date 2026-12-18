@@ -60,6 +60,7 @@ import { privateAnswers } from "~/lib/server/private-answers.server";
 import { sameOriginPosts } from "~/lib/server/same-origin.server";
 import { securityHeaders } from "~/lib/server/security-headers.server";
 import { serverTiming } from "~/lib/server/server-timing.server";
+import { sessionCookieMove } from "~/lib/server/session-cookies.server";
 import { useSignUpBeacon } from "~/lib/sign-up-beacon";
 import { SIGNS_INIT_SCRIPT } from "~/lib/signs-hint";
 import { absUrl, appMeta, SITE } from "~/lib/site";
@@ -147,6 +148,7 @@ export function headers() {
 export const middleware: Route.MiddlewareFunction[] = [
   serverTiming,
   securityHeaders,
+  sessionCookieMove,
   privateAnswers,
   sameOriginPosts,
   formBodies,

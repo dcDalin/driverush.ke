@@ -6,11 +6,11 @@
  */
 import "../custom/traffic-lights.css";
 
+import { TrafficSignal } from "@workspace/ui/components/brand/traffic-loader";
 import { Button } from "@workspace/ui/components/ui/button";
 import { cn } from "@workspace/ui/lib/utils";
 import type * as React from "react";
 
-import { TrafficSignal } from "~/components/brand/traffic-loader";
 import {
   type Lamp,
   LAMP_ORDER,

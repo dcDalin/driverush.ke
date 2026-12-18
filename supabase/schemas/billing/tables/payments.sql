@@ -40,6 +40,14 @@ create table public.payments (
   -- percentage of the school's price DriveRush kept. Null on an own pass and
   -- on rows written outside start_pass_checkout (seeds, tests).
   deal_percent smallint check (deal_percent is null or deal_percent between 10 and 50),
+  -- Live classes (owner, 2026-12-18): the school's live percentage when the
+  -- checkout started and the shillings it came to (private.live_cut_kes,
+  -- rounded down). live_share_kes is inside driverush_share_kes (so the
+  -- split's sum is unchanged) and funds the school's weekly live hours
+  -- (private.live_allowance). 0 and null on an own pass and when the
+  -- school had no live classes.
+  live_percent smallint check (live_percent is null or live_percent between 1 and 20),
+  live_share_kes integer not null default 0 check (live_share_kes >= 0),
   -- The learner picked branch_id on /pass (owner, 2026-12-05: optional);
   -- false when it came from their invite or enrolment, or was the school's
   -- first open branch because they left it. A self-joined learner's link
@@ -76,6 +84,9 @@ create table public.payments (
   check ((school_share_kes > 0) = (school_id is not null)),
   check (self_enrol_cover_kes between 0 and self_enrol_fee_kes),
   check (self_enrol_fee_kes = 0 or school_id is not null),
+  check (live_share_kes <= driverush_share_kes),
+  check (live_share_kes = 0 or school_id is not null),
+  check (live_share_kes = 0 or live_percent is not null),
   check ((status in ('succeeded', 'refunded')) = (settled_at is not null)),
   unique (provider, provider_ref)
 );

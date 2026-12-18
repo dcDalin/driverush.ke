@@ -2,7 +2,8 @@
  * `/school/:schoolId/passes/price`: what the school's learners pay, set by
  * its owner in a modal over the passes page. At least the lowest price every
  * school shares (KES 100); no ceiling. DriveRush keeps the school's deal, a
- * percentage of the price (owner, 2026-12-06), shown as the owner types.
+ * percentage of the price (owner, 2026-12-06), with its live classes' part
+ * when the school has them (owner, 2026-12-18), shown as the owner types.
  */
 
 import { InputField } from "@workspace/ui/components/ui/forms/server";
@@ -40,11 +41,16 @@ export default function PassPrice() {
     },
   });
   if (!info || !d.canManage) return <CloseTo to={closeTo} />;
-  const percent = info.driverush_percent;
+  // The deal's percentage and, with live classes, theirs (owner,
+  // 2026-12-18): each part rounded down, as the checkout fixes them.
+  const livePercent = info.live_percent ?? 0;
+  const percent = info.driverush_percent + livePercent;
   const min = info.min_price_kes;
   const typed = Number(form.methods.watch("priceKes"));
   const cut =
-    Number.isInteger(typed) && typed >= min ? cutOf(typed, percent) : null;
+    Number.isInteger(typed) && typed >= min
+      ? cutOf(typed, info.driverush_percent) + cutOf(typed, livePercent)
+      : null;
   return (
     <ModalForm
       form={form}

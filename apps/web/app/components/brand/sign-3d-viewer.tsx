@@ -10,11 +10,11 @@
  *
  * Auto-rotate is suppressed under `prefers-reduced-motion`.
  */
+import { LoadingPanel } from "@workspace/ui/components/brand/traffic-loader";
 import { Button } from "@workspace/ui/components/ui/button";
 import { cn } from "@workspace/ui/lib/utils";
 import * as React from "react";
 
-import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { analytics } from "~/lib/analytics";
 import { importWithRetry } from "~/lib/import-with-retry";
 

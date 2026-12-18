@@ -19,6 +19,9 @@ missing backticked path, a broken link or an em dash in the docs.
   world for now: React Router in data mode on Vite, `worker/`,
   `cloudflare.config.ts`, deployed by Workers Builds on a push to `main`;
   `docs/live/`), `packages/ui` (`@workspace/ui`),
+  `packages/session` (`@workspace/session`: one sign-in for both sites,
+  the Supabase session cookies on `.driverush.ke` in production; the live
+  app signs in through the main site's `/auth/live?to=`),
   `packages/eslint-config`, `packages/typescript-config`. `supabase/`,
   `docs/` and the repo's own `scripts/` (prepush, docs-check, db-diff) stay
   at the root. Packages are source only (`exports` point at `.ts`/`.tsx`);
@@ -473,6 +476,20 @@ missing backticked path, a broken link or an em dash in the docs.
   campaigns; the ads land on `/start` (noindex); the su's live offer shows
   in the bar under the top bar (`components/pass/offer-banner.tsx`, from
   `/api/pass-offer`).
+- Live classes, the live deal (owner, 2026-12-18; `docs/live/economics.md`,
+  `docs/schools/payments.md`, Live classes): a school opts in and DriveRush
+  keeps `school_deals.live_percent` more of each pass (the su's default 10,
+  range and ceiling in `live_settings`, `/console/live`). Switching is a new
+  deal (`private.set_live_deal`: the owner's `school_set_live` on
+  `/school/:schoolId/live`, accepted as made; staff's
+  `admin_set_school_live` on the console Payments tab, which the owner
+  accepts), carried by "Change deal" and later deals. On only for an active
+  school taking payments with its deal accepted (`private.live_blocked`),
+  paused when that stops. The checkout fixes `payments.live_share_kes`
+  inside DriveRush's share; Paystack's `percentage_charge` is deal plus
+  live. Weekly hours: `private.live_allowance`, mirrored by
+  `lib/live/allowance.ts` (parity test `test/db/live-allowance.test.ts`).
+  The live part is in the platform fee account until it gets its own.
 - Help for schools (owner, 2026-12-09; `docs/help-centre.md`): `/help`,
   public and prerendered, one MDX guide per task in `app/help/`, sections
   and the dashboard's Help button map in `app/lib/help-sections.ts`. A

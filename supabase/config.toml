@@ -82,6 +82,10 @@ schema_paths = [
   './schemas/billing/tables/paystack_businesses.sql',
   './schemas/billing/tables/free_pass_invites.sql',
 
+  # live classes: the su's settings for the live deal and the weekly hours
+  # (owner, 2026-12-18; docs/live/data-model.md)
+  './schemas/live/tables/live_settings.sql',
+
   # students: a school's invite to a learner, by email; enrolled once paid
   './schemas/students/enums/student_enums.sql',
   './schemas/students/tables/school_student_links.sql',
@@ -168,6 +172,7 @@ schema_paths = [
   './schemas/students/functions/student_months.sql',
   './schemas/billing/functions/my_entitlement.sql',
   './schemas/billing/functions/school_deals.sql',
+  './schemas/live/functions/live_deal.sql',
   './schemas/billing/functions/self_enrolment.sql',
   './schemas/billing/functions/passes.sql',
   './schemas/billing/functions/pricing.sql',
@@ -211,6 +216,7 @@ schema_paths = [
   './schemas/profiles/rls/user_roles_rls.sql',
   './schemas/schools/rls/schools_rls.sql',
   './schemas/billing/rls/billing_rls.sql',
+  './schemas/live/rls/live_rls.sql',
   './schemas/students/rls/school_student_links_rls.sql',
   './schemas/audit/rls/audit_rls.sql',
   './schemas/notifications/rls/notifications_rls.sql',

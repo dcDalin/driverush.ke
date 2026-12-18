@@ -135,10 +135,26 @@ describe("eventWords", () => {
       "bank_reviewed",
       "livery_published",
       "school_status_changed",
+      "deal_set",
+      "deal_acknowledged",
+      "live_set",
     ];
     for (const action of actions) {
       expect(eventWords({ ...base, action }).length).toBeGreaterThan(5);
     }
+  });
+
+  it("says live classes on, with their points, and off", () => {
+    expect(
+      eventWords({
+        ...base,
+        action: "live_set",
+        detail: { on: true, live_percent: 10 },
+      }),
+    ).toBe("switched live classes on (10% more of each pass)");
+    expect(
+      eventWords({ ...base, action: "live_set", detail: { on: false } }),
+    ).toBe("switched live classes off");
   });
 
   it("offers only real actions in the filter", () => {

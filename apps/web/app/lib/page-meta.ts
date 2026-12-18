@@ -150,6 +150,7 @@ const ROUTES: Record<string, Entry> = {
   "routes/share-landing": { group: "Share landing", path: "/s" },
   "routes/auth-callback": { group: "Account", path: "/auth/callback" },
   // The account pages and the profile (owner, 2026-12-04).
+  "routes/auth/live": { group: "Sign in", path: "/auth/live" },
   "routes/auth/sign-in": { group: "Sign in", path: "/sign-in" },
   "routes/auth/sign-up": { group: "Sign up", path: "/sign-up" },
   "routes/auth/sign-up-confirm": {
@@ -308,6 +309,16 @@ const ROUTES: Record<string, Entry> = {
     template: "/console/schools/:schoolId/payments/deal",
     path: "/console/schools/:schoolId/payments/deal",
   },
+  "routes/console/school-live": {
+    group: "Console",
+    template: "/console/schools/:schoolId/payments/live",
+    path: "/console/schools/:schoolId/payments/live",
+  },
+  "routes/console/school-live-off": {
+    group: "Console",
+    template: "/console/schools/:schoolId/payments/live-off",
+    path: "/console/schools/:schoolId/payments/live-off",
+  },
   "routes/console/school-bank": {
     group: "Console",
     template: "/console/schools/:schoolId/payments/bank",
@@ -401,6 +412,11 @@ const ROUTES: Record<string, Entry> = {
   "routes/console/payments": { group: "Console", path: "/console/payments" },
   "routes/console/liveries": { group: "Console", path: "/console/liveries" },
   "routes/console/staff": { group: "Console", path: "/console/staff" },
+  "routes/console/live": { group: "Console", path: "/console/live" },
+  "routes/console/live-settings": {
+    group: "Console",
+    path: "/console/live/settings",
+  },
   "routes/console/pricing": { group: "Console", path: "/console/pricing" },
   "routes/console/pricing-price": {
     group: "Console",
@@ -551,6 +567,16 @@ const ROUTES: Record<string, Entry> = {
     group: "School dashboard",
     template: "/school/:schoolId/theory",
     path: "/school/:schoolId/theory",
+  },
+  "routes/school/live": {
+    group: "School dashboard",
+    template: "/school/:schoolId/live",
+    path: "/school/:schoolId/live",
+  },
+  "routes/school/live-switch": {
+    group: "School dashboard",
+    template: "/school/:schoolId/live/:verb",
+    path: "/school/:schoolId/live/:verb",
   },
   "routes/school/reports": {
     group: "School dashboard",

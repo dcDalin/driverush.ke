@@ -20,6 +20,11 @@ import {
   getConsoleSchool,
 } from "~/database/console/queries";
 import { runPaystackCheck } from "~/database/ledger/paystack-check";
+import {
+  adminSetSchoolLive,
+  getSchoolLiveStatus,
+  setLiveSettings,
+} from "~/database/live/deal";
 import type { Result } from "~/database/result";
 import type { SignedIn } from "~/lib/auth/require.server";
 import {
@@ -38,6 +43,7 @@ import {
 } from "~/lib/forms/toast.server";
 import { validateForm } from "~/lib/forms/validate-form.server";
 import { ledgerAction } from "~/lib/ledger/action.server";
+import { liveBlockSaid } from "~/lib/live/status-words";
 import { notSentProperly } from "~/lib/school/action.server";
 import {
   ReviewBankSchema,
@@ -53,6 +59,12 @@ import {
   SaveLiveryDraftSchema,
   SetSponsorshipSchema,
 } from "~/schemas/console";
+import {
+  AdminLiveOffSchema,
+  AdminLiveOnSchema,
+  type AdminLiveOnSchemaTypes,
+  LiveSettingsSchema,
+} from "~/schemas/live";
 
 export async function consoleAction(staff: SignedIn, formData: FormData) {
   const { supabase, headers } = staff;
@@ -239,6 +251,108 @@ export async function consoleAction(staff: SignedIn, formData: FormData) {
       );
     }
     return reply(result, told);
+  }
+
+  // Live classes (owner, 2026-12-18; docs/live/economics.md): staff switch
+  // them on at a percentage in the su's range, change it, or switch them
+  // off. Each is a new deal from today; the owner is emailed the agreement
+  // (switching on waits for their yes) and Paystack's split follows.
+  if (intent === "set-school-live" || intent === "school-live-off") {
+    const on = intent === "set-school-live";
+    let v: AdminLiveOnSchemaTypes | { schoolId: string };
+    if (on) {
+      const parsed = await validateForm(formData, AdminLiveOnSchema);
+      if (parsed.errors || !parsed.data) return invalid(parsed.errors);
+      v = parsed.data;
+    } else {
+      // A yes from a ConfirmModal: a keyed fetcher's fields, no honeypot.
+      const parsed = AdminLiveOffSchema.safeParse(formFields(formData));
+      if (!parsed.success) return notSentProperly(headers);
+      v = parsed.data;
+    }
+    const livePercent = "livePercent" in v ? v.livePercent : null;
+    const status = await getSchoolLiveStatus(supabase, v.schoolId);
+    const refuse = (message: string) =>
+      dataWithError({ ok: false as const }, message, { status: 400, headers });
+    if (on && status) {
+      // Said in staff's words before the database says it in the owner's.
+      const min = status.live_percent_min;
+      const max = status.live_percent_max;
+      if (livePercent != null && (livePercent < min || livePercent > max)) {
+        return refuse(`Live classes take ${min}% to ${max}% of each pass.`);
+      }
+      const blocked =
+        status.blocked === "live_over_ceiling" ? null : status.blocked;
+      const over =
+        livePercent != null &&
+        status.deal_percent + livePercent > status.total_percent_max;
+      const why = liveBlockSaid(
+        blocked ?? (over ? "live_over_ceiling" : null),
+        "staff",
+        {
+          dealPercent: status.deal_percent,
+          livePercent,
+          totalPercentMax: status.total_percent_max,
+        },
+      );
+      if (why) return refuse(why);
+    }
+    const result = await adminSetSchoolLive(supabase, {
+      schoolId: v.schoolId,
+      livePercent,
+      note: "note" in v ? v.note : undefined,
+    });
+    if (result.error) return reply(result, "");
+    const was = status?.live_percent ?? null;
+    const told = !on
+      ? "Live classes off. The owner is emailed the new agreement."
+      : was == null
+        ? "Live classes switched on. They start once the owner accepts the new agreement, emailed to them."
+        : "Live percentage changed. The owner is emailed the new agreement to accept.";
+    // The subaccount's percentage is the deal plus live classes: set it now
+    // (the trigger has marked the school; this does not wait for the job).
+    const split = await syncSchoolSplit(supabase, v.schoolId);
+    if (split.error) {
+      return dataWithError(
+        { ok: true as const },
+        `${told} Paystack still has the old split: ${split.error} Send it again from Payments.`,
+        { headers },
+      );
+    }
+    return reply(result, told);
+  }
+
+  // The live settings: DriveRush su only (the database checks private.is_su).
+  if (intent === "set-live-settings") {
+    if (!isSuRole(staff.caller.role)) {
+      return dataWithError(
+        { ok: false as const },
+        "Only a DriveRush su changes the live settings.",
+        { status: 403, headers },
+      );
+    }
+    const { errors, data: v } = await validateForm(
+      formData,
+      LiveSettingsSchema,
+    );
+    if (errors || !v) return invalid(errors);
+    const result = await setLiveSettings(supabase, {
+      livePercentDefault: v.livePercentDefault,
+      livePercentMin: v.livePercentMin,
+      livePercentMax: v.livePercentMax,
+      totalPercentMax: v.totalPercentMax,
+      // The form asks a percentage; the database keeps a share (0..1).
+      spendShare: Math.round(v.spendShare * 100) / 10000,
+      learnerHourKes: v.learnerHourKes,
+      maxLearners: v.maxLearners,
+      minWeeklyClassHours: v.minWeeklyClassHours,
+      firstMonthWeeks: v.firstMonthWeeks,
+      recordingDays: v.recordingDays,
+    });
+    return reply(
+      result,
+      "Live settings saved. This week's hours follow at once; deals keep their percentages.",
+    );
   }
 
   if (intent === "review-bank") {

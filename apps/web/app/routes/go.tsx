@@ -5,9 +5,9 @@
  * account's progress; from inside the app the phone's copy decides, with
  * no request. Behind the wall, so a guest signs in first and comes back.
  */
+import { LoadingPanel } from "@workspace/ui/components/brand/traffic-loader";
 import { redirect } from "react-router";
 
-import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { signedInOf } from "~/lib/auth/gate.server";
 import { goDriveHref, goRedoHref, withNudgeParams } from "~/lib/nudges/go";
 import type { LearnerSnapshot } from "~/lib/progress/snapshot";

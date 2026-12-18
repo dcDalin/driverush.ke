@@ -220,6 +220,17 @@
     "description": "A month before your deal with DriveRush ends."
   },
   {
+    "key": "live_changed",
+    "audience": "school",
+    "category": "Money",
+    "default_in_app": true,
+    "default_email": false,
+    "default_push": false,
+    "roles": ["owner"],
+    "label": "Live classes on or off",
+    "description": "DriveRush switched your live classes on or off."
+  },
+  {
     "key": "price_changed",
     "audience": "school",
     "category": "Money",
@@ -713,6 +724,17 @@
     "roles": [],
     "label": "A deal not accepted",
     "description": "A school's owner has not accepted its deal for a week."
+  },
+  {
+    "key": "live_school_changed",
+    "audience": "staff",
+    "category": "Console",
+    "default_in_app": true,
+    "default_email": false,
+    "default_push": false,
+    "roles": [],
+    "label": "A school's live classes",
+    "description": "An owner switched their school's live classes on or off."
   },
   {
     "key": "deal_ending_staff",

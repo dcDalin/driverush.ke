@@ -5,26 +5,32 @@ what to build and test next. The other pages in this folder are the plan;
 this one is the state of play. Update it whenever a step lands, is deployed
 or is tested, with the date.
 
-Last updated 2026-12-18.
+Last updated 2026-12-19.
 
 ## In one line
 
-The monorepo is on `main` and deployed. live.driverush.ke is a hello world
-on a Cloudflare Worker that deploys itself from git on a push to `main`, and
-it passed its first test with a handful of small fixes to make. No classroom
-code exists yet; the next big piece is the spike ([roadmap.md](roadmap.md#the-spike)).
+The monorepo is on `main` and deployed. live.driverush.ke deploys itself
+from git on a push to `main`. One sign-in now serves both sites, the live
+app has every screen of a class on sample data (no video yet), and the live
+deal is built: schools switch live classes on or off, DriveRush keeps the
+live percentage more of each pass, and both dashboards show the weekly
+hours. Not pushed yet (see [Deployed](#deployed)). The next big piece is the
+spike ([roadmap.md](roadmap.md#the-spike)).
 
 ## Done
 
-| What                       | Where                                                                                                                                                                                                                          | Since      |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| The monorepo               | npm workspaces and Turborepo: `apps/web`, `apps/live`, `packages/ui`, `packages/eslint-config`, `packages/typescript-config` ([monorepo.md](monorepo.md))                                                                      | 2026-12-18 |
-| driverush.ke from the move | Netlify builds `apps/web` (base directory the root, package directory `apps/web`, `apps/web/netlify.toml`); its ignore rule (`apps/web/scripts/netlify-ignore.ts`) skips a push that only changes `apps/live/`                 | 2026-12-18 |
-| The nine broken journeys   | Brought up to the app as it is, before the move; `npm run e2e:all` passed after it (117 passed; the two that failed at the stand-in Paystack's checkout passed when run again)                                                 | 2026-12-18 |
-| The live app, hello world  | React Router in data mode on Vite (`apps/live/app/router.tsx`), one page (`apps/live/app/routes/home.tsx`) in the house look from `@workspace/ui`, that asks the Worker's health check (`apps/live/app/lib/health.ts`)         | 2026-12-18 |
-| The live Worker            | `apps/live/worker/index.ts`: `/api/health` (JSON, never cached), a JSON 404 for any other `/api/...`, every other address to the app's files with `index.html` as the fallback. Configured in `apps/live/cloudflare.config.ts` | 2026-12-18 |
-| Deploys from git           | Cloudflare Workers Builds on the Worker `driverush-live`: every push to `main` that touches the build watch paths builds and deploys ([operations.md](operations.md#deploying) has every setting)                              | 2026-12-18 |
-| The custom domain          | live.driverush.ke, made by the deploy from `domains` in `apps/live/cloudflare.config.ts` (DNS record and certificate); no `workers.dev` or preview addresses                                                                   | 2026-12-18 |
+| What                       | Where                                                                                                                                                                                                                                                                                                                              | Since      |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| The monorepo               | npm workspaces and Turborepo: `apps/web`, `apps/live`, `packages/ui`, `packages/eslint-config`, `packages/typescript-config` ([monorepo.md](monorepo.md))                                                                                                                                                                          | 2026-12-18 |
+| driverush.ke from the move | Netlify builds `apps/web` (base directory the root, package directory `apps/web`, `apps/web/netlify.toml`); its ignore rule (`apps/web/scripts/netlify-ignore.ts`) skips a push that only changes `apps/live/`                                                                                                                     | 2026-12-18 |
+| The nine broken journeys   | Brought up to the app as it is, before the move; `npm run e2e:all` passed after it (117 passed; the two that failed at the stand-in Paystack's checkout passed when run again)                                                                                                                                                     | 2026-12-18 |
+| The live app, hello world  | React Router in data mode on Vite (`apps/live/app/router.tsx`), one page in the house look from `@workspace/ui` (since replaced by the screens below; My classes still shows the health check, `apps/live/app/lib/health.ts`)                                                                                                      | 2026-12-18 |
+| The live Worker            | `apps/live/worker/index.ts`: `/api/health` (JSON, never cached), a JSON 404 for any other `/api/...`, every other address to the app's files with `index.html` as the fallback. Configured in `apps/live/cloudflare.config.ts`                                                                                                     | 2026-12-18 |
+| Deploys from git           | Cloudflare Workers Builds on the Worker `driverush-live`: every push to `main` that touches the build watch paths builds and deploys ([operations.md](operations.md#deploying) has every setting)                                                                                                                                  | 2026-12-18 |
+| The custom domain          | live.driverush.ke, made by the deploy from `domains` in `apps/live/cloudflare.config.ts` (DNS record and certificate); no `workers.dev` or preview addresses                                                                                                                                                                       | 2026-12-18 |
+| One sign-in for both sites | `packages/session` (`@workspace/session`): the Supabase session cookies set for `.driverush.ke` in production (host only locally), old host-only cookies moved once (`dr_session_domain`); the live app sends anyone signed out to driverush.ke's `/auth/live?to=`, which signs them in and sends them back                        | 2026-12-19 |
+| The live app's screens     | `apps/live/app/routes/`: My classes (`classes.tsx`), a class (`class.tsx`: the green room, the waiting room, the learner's and the host's room with chat, questions, polls and the wheel), the replay (`replay.tsx`) and a not found page, on the sample classes in `apps/live/app/lib/classes.ts`; no video or Durable Object yet | 2026-12-19 |
+| The live deal              | Phase 2 as built: see [The live deal, as built](#the-live-deal-as-built) below                                                                                                                                                                                                                                                     | 2026-12-19 |
 
 ## Deployed
 
@@ -88,6 +94,65 @@ network and read the badge.
 Not tested yet: a phone, iPhone Safari, a slow network, a second deploy (the
 watch paths skipping or building as they should).
 
+## The live deal, as built
+
+Built 2026-12-19 from [economics.md](economics.md) and
+[data-model.md](data-model.md), with the owner's request: toggles that add
+the live percentage, emails and Paystack's subaccounts kept in step, live
+only for schools whose bank is approved, every edge case, and tests.
+
+- **The database** (`supabase/schemas/live/`): `live_settings` (the su's one
+  row), `school_deals.live_percent`, `payments.live_percent` and
+  `live_share_kes`, and `live/functions/live_deal.sql`: the switches
+  (`school_set_live` for the owner, `admin_set_school_live` for staff), the
+  status both dashboards read (`school_live_status`), the weekly hours
+  (`private.live_allowance`, `private.live_hours`), the su's settings
+  (`live_settings_read`, `admin_set_live_settings`) and staff's list
+  (`admin_live_schools`).
+- **Switching is a new deal.** It keeps the deal's percentage and end, adds
+  or drops the live percentage, and also changes any deal that starts later
+  (so a future deal never switches it back). "Change deal" carries the live
+  percentage on. The owner's own switch is accepted as made; staff switching
+  it on needs the owner's "I accept"; switching off keeps the acceptance.
+- **Who may, and when.** Live classes switch on only for an active school
+  whose bank DriveRush approved (`private.school_takes_payments`), whose
+  owner accepted the deal in force, within the su's range and ceiling
+  (`live_blocked`: `school_in_setup`, `school_inactive`,
+  `payments_not_ready`, `deal_not_accepted`, `live_over_ceiling`). They run
+  only while all of that holds; a bank going away or a new deal waiting for
+  acceptance pauses them (`paused` in the status).
+- **Money.** The checkout fixes the live part in shillings beside the deal's
+  cut (`private.live_cut_kes`, rounded down on its own), inside
+  `driverush_share_kes`, and Paystack's `transaction_charge` carries it. The
+  subaccount's `percentage_charge` is the deal plus live
+  (`private.paystack_school_details`); a new deal marks the school for a
+  Paystack sync, as before.
+- **Emails and notices.** Every switch emails the owner the DealNotice with
+  the agreement PDF, both with a live classes paragraph and the total
+  percentage; the owner hears of staff's switch (`live_changed`), staff of
+  the owner's (`live_school_changed`); each is a `live_set` row in the
+  school's activity.
+- **The hours.** The week is Monday in Nairobi. The first month counts every
+  running pass at the live percentage (DriveRush pays); refunds leave; free
+  time is a seat that adds no money. The app's mirror is
+  `apps/web/app/lib/live/allowance.ts`.
+- **Screens.** The console: a "Live classes" card on a school's Payments tab
+  (switch on at a percentage, change, switch off) and `/console/live` (every
+  live school, the month's live money, the su's settings and a table of
+  hours by price). The school dashboard: a "Live classes" page (on or off,
+  why it is paused, this week's and next week's hours, the owner's switch).
+  The agreement, its PDF and the deal history show the live percentage.
+  A help guide for schools says no percentage.
+
+Tests: `supabase/tests/database/live_deal.test.sql` (69: the formula's
+worked examples, the settings, who may switch, every refusal, the checkout's
+split, Paystack's percentage, the emails and notices, the first month,
+pausing, a future deal, the ceiling), the guard probes in
+`security_function_guards.test.sql`, the parity test
+`apps/web/test/db/live-allowance.test.ts`, and unit tests for the words
+(`apps/web/app/lib/live/`, `lib/payments/deal.test.ts`,
+`lib/payments/agreement.test.ts`, `lib/school/activity.test.ts`).
+
 ## Next
 
 In order. Each item says how we know it is done.
@@ -126,10 +191,20 @@ folder, the decision Cloudflare or LiveKit, and c measured. Before it:
 - [ ] S3 can start now: the colo from Safaricom 4G and 3G, Airtel, Safaricom
       Home fibre and Zuku, read off the hello world's badge.
 
-### 3. Phase 2, alongside: the live deal and the hours
+### 3. Phase 2: the live deal and the hours (built 2026-12-19, not pushed)
 
-The database and the main app's side ([roadmap.md](roadmap.md#phase-2-the-live-deal-and-the-hours),
-[data-model.md](data-model.md)). Needs no Cloudflare work.
+What is left of it:
+
+- [ ] The ledger's own revenue account for the live part. Today it sits
+      inside the platform fee (4020), as the cut does; the live revenue line
+      is read from `payments.live_share_kes` (`admin_live_schools`,
+      "Live money this month"). Splitting the account touches recognition,
+      refunds and the monthly reports on books holding real money, so it is
+      its own change.
+- [ ] Hours used: `used_learner_hours` is 0 until `live_classes` and
+      `live_attendance` exist (phase 3).
+- [ ] Cancelling scheduled classes when a school switches off (there are no
+      classes yet).
 
 ### 4. The rest of the monorepo, as the classroom needs it
 

@@ -6,12 +6,14 @@
   "exports": {
     "./globals.css": "./src/styles/globals.css",
     "./fonts.css": "./src/styles/fonts.css",
+    "./traffic-loader.css": "./src/styles/traffic-loader.css",
     "./lib/*": "./src/lib/*.ts",
     "./components/ui/*": "./src/components/ui/*.tsx",
     "./components/ui/forms/client": "./src/components/ui/forms/client.ts",
     "./components/ui/forms/*": "./src/components/ui/forms/*.tsx",
     "./components/icons/icons": "./src/components/icons/icons.ts",
-    "./components/icons/*": "./src/components/icons/*.tsx"
+    "./components/icons/*": "./src/components/icons/*.tsx",
+    "./components/brand/*": "./src/components/brand/*.tsx"
   },
   "scripts": {
     "lint": "eslint . --cache --cache-location ./node_modules/.cache/eslint",

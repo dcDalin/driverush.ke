@@ -7,11 +7,11 @@
  * says so and offers "Try again". Only a real break (not a missing page, not
  * a dropped connection) is reported to PostHog.
  */
+import { TrafficLoader } from "@workspace/ui/components/brand/traffic-loader";
 import { Button } from "@workspace/ui/components/ui/button";
 import * as React from "react";
 import { isRouteErrorResponse, Link } from "react-router";
 
-import { TrafficLoader } from "~/components/brand/traffic-loader";
 import { analytics, reportError } from "~/lib/analytics";
 import {
   isConnectionError,

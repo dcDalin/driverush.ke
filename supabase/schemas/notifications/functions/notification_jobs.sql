@@ -342,7 +342,9 @@ begin
   -- it is three days old and again at seven (when DriveRush staff hear of
   -- it too); counted from the notice (or from when it was set).
   for v_row in
-    select d.id, d.school_id, d.driverush_percent, d.starts_on, sc.name as school_name,
+    -- What DriveRush keeps in all: the deal and any live classes.
+    select d.id, d.school_id, d.driverush_percent + coalesce(d.live_percent, 0) as driverush_percent,
+           d.starts_on, sc.name as school_name,
            p_now - coalesce(d.notified_at, d.created_at) as age
       from public.school_deals as d
       join public.schools as sc on sc.id = d.school_id and sc.status = 'active'

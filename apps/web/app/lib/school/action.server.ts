@@ -14,6 +14,7 @@ import { isStaffRole } from "~/database/auth/roles";
 import { acknowledgeDeal } from "~/database/billing/deals";
 import { sendSchoolBank } from "~/database/billing/paystack-changes";
 import { setPassPrice, withdrawBank } from "~/database/billing/school";
+import { setSchoolLive } from "~/database/live/deal";
 import { reasonFor, type Result } from "~/database/result";
 import { uploadSchoolLogo } from "~/database/schools/logo.server";
 import * as schools from "~/database/schools/mutations";
@@ -34,6 +35,7 @@ import {
   SetPassPriceSchema,
   WithdrawBankSchema,
 } from "~/schemas/billing";
+import { SetLiveSchema } from "~/schemas/live";
 import {
   AddAdminSchema,
   AddBranchSchema,
@@ -94,6 +96,10 @@ const DONE = {
   "request-bank":
     "Bank sent to DriveRush. We check it with you, then your learners can pay.",
   "withdraw-bank": "Withdrawn. DriveRush will not check it.",
+  "live-on":
+    "Live classes are on. We emailed you your new agreement with DriveRush.",
+  "live-off":
+    "Live classes are off. We emailed you your new agreement with DriveRush.",
   "resend-student": `Sent again. The invite is open for another ${INVITE_DAYS} days.`,
   "resend-invite": `Sent again. The invite is open for another ${INVITE_DAYS} days.`,
 } as const;
@@ -428,6 +434,26 @@ export async function schoolAction(
     return reply(
       await acknowledgeDeal(supabase, deal.data.dealId),
       DONE["acknowledge-deal"],
+    );
+  }
+  // The owner switches live classes on or off (owner, 2026-12-18): a new
+  // deal, accepted at once, the agreement emailed and Paystack's split
+  // brought in step, all by the database (`school_set_live`), which checks
+  // the owner, the bank, the deal accepted and the ceiling again. Staff
+  // switch them from the console (`admin_set_school_live`).
+  const live = SetLiveSchema.safeParse(fields);
+  if (live.success) {
+    if (myRole !== "owner") {
+      return dataWithError(
+        { ok: false as const },
+        "Only the school's owner can switch live classes on or off.",
+        { status: 403, headers },
+      );
+    }
+    const on = live.data.on === "on";
+    return reply(
+      await setSchoolLive(supabase, { schoolId, on }),
+      DONE[on ? "live-on" : "live-off"],
     );
   }
   // The person is told by email, queued by the database (never while the

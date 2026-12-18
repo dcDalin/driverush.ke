@@ -5,9 +5,8 @@
  * for it. The list below stays the full record: the map adds where each
  * branch is, with its directions link in each pin.
  */
+import { LoadingPanel } from "@workspace/ui/components/brand/traffic-loader";
 import * as React from "react";
-
-import { LoadingPanel } from "~/components/brand/traffic-loader";
 
 import type { MapBranch } from "./branch-map-leaflet";
 

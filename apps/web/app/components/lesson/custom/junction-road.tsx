@@ -16,9 +16,9 @@
 import "../lesson-type.css";
 import "./scenes.css";
 
+import { LoadingPanel } from "@workspace/ui/components/brand/traffic-loader";
 import * as React from "react";
 
-import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { importWithRetry } from "~/lib/import-with-retry";
 
 import type { JunctionStageProps } from "../world3d/junction-world";

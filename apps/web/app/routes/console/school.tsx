@@ -17,6 +17,9 @@
  *                 today; its code, price and bank; what it earned
  *     review/:d   approve or turn down a bank its owner sent
  *     code, bank  change the code; set a checked bank yourself
+ *     deal        a new deal
+ *     live        live classes on, or a new live percentage
+ *     live-off    live classes off
  *   sponsorship   when its cars take turns
  *     new         a new sponsorship period
  *   profile       its logo, profile and branch details (staff may do them)
@@ -47,6 +50,7 @@ import { PageHeader, RouteTabs } from "~/components/console/shell";
 import { FrameError } from "~/components/school/frame-error";
 import { getConsoleSchool } from "~/database/console/queries";
 import { getMoneyNow } from "~/database/ledger/statements";
+import { getSchoolLiveStatus } from "~/database/live/deal";
 import { getRequestClient, requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
 import { consoleGateOf, GATED } from "~/lib/console/gate.server";
@@ -82,12 +86,15 @@ export async function loader({
   const gate = consoleGateOf(router);
   const { supabase, headers } = context;
   if (!gate.ok) return data(GATED, { headers });
-  const [school, inside] = await Promise.all([
+  const [school, inside, live] = await Promise.all([
     getConsoleSchool(supabase, params.schoolId),
     // The school as its owner sees it: for the tabs where staff help it
     // set up (profile, branches, team) and read its students. Its earnings
     // serve the payments tab too.
     loadSchool(context, params.schoolId, { asStaff: true }),
+    // Its live classes (owner, 2026-12-18): the Payments tab's card and
+    // the switch's modals. One small read, so drawn with the frame.
+    getSchoolLiveStatus(supabase, params.schoolId).catch(() => null),
   ]);
   if (!school || inside.state !== "ok")
     return data({ state: "missing" as const }, { headers, status: 404 });
@@ -97,6 +104,7 @@ export async function loader({
       school,
       inside,
       earnings: inside.earnings,
+      live,
       // The payments tab's "Right now" (owner, 2026-12-17): paid to its
       // bank so far and what Paystack owes it, streamed behind the frame.
       moneyNow: stream(getMoneyNow(supabase, params.schoolId)),

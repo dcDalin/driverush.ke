@@ -25,7 +25,7 @@ placeholder rule (owner, 2026-12-05):
 A traffic light anywhere else (a lesson's scene, an answer, the light a
 learner sets) is the loader's own signal head, held still:
 `TrafficSignal` (or `SignalHeadArt` inside an SVG) from
-`app/components/brand/traffic-loader.tsx`, with the lamps to light.
+`packages/ui/src/components/brand/traffic-loader.tsx`, with the lamps to light.
 
 ## The look
 

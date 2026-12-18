@@ -29,11 +29,15 @@ alter table public.school_deals
 
 - A deal with `live_percent` is a **live deal**: live classes are on for the
   school while it is in force and accepted.
-- The table stays append-only. Opting in or out is a new deal
-  (`admin_set_school_deal` gains `p_live_percent`).
-- The 1 to 20 range and the 60 ceiling are mirrored from `live_settings` by a
-  check function so the su can change them without a migration (the same way
-  `default_percent` is read from the plan).
+- The table stays append-only. Opting in or out is a new deal. As built
+  (2026-12-19): its own switches, `school_set_live` (the owner) and
+  `admin_set_school_live` (staff), through `private.set_live_deal`;
+  `admin_set_school_deal` keeps its arguments and carries the live
+  percentage of the deal in force on.
+- The 1 to 20 range and the 60 ceiling are the table's hard checks; the su's
+  narrower range and ceiling in `live_settings` are checked by the switch
+  (`percent_out_of_range`, `live_over_ceiling`), so they change without a
+  migration.
 
 ### `payments`: the live part of each pass
 
@@ -53,10 +57,12 @@ alter table public.payments
   `private.live_cut_kes(school, price)` = the price × the live percentage,
   rounded down to the shilling (`private.percent_of`, as `private.deal_cut_kes`
   does).
-- `settle_payment` books the live part to its own revenue account in the
-  ledger.
-- `private.paystack_expected` gives the subaccount `percentage_charge` =
-  deal + live percentage. `payments/paystack-sync.ts` then updates Paystack as
+- The ledger: as built (2026-12-19) the live part stays inside the platform
+  fee (4020) with the cut; the live revenue line is read from
+  `payments.live_share_kes`. Its own revenue account is a later change
+  ([status.md](status.md#3-phase-2-the-live-deal-and-the-hours-built-2026-12-19-not-pushed)).
+- `private.paystack_school_details` (read by `private.paystack_expected`)
+  gives the subaccount `percentage_charge` = deal + live percentage. `payments/paystack-sync.ts` then updates Paystack as
   it does today.
 
 ### `school_role`: instructors (proposed)

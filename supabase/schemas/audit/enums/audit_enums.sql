@@ -43,7 +43,10 @@ create type public.school_audit_action as enum (
   'deal_set',
   'deal_acknowledged',
   'livery_published',
-  'school_status_changed'
+  'school_status_changed',
+  -- live classes switched on or off, a new deal (owner, 2026-12-18;
+  -- docs/live/economics.md); appended last, as an enum only grows there
+  'live_set'
 );
 
 comment on type public.school_audit_action is

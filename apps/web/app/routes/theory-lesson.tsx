@@ -4,10 +4,10 @@
  * block with its answer marked and saves nothing (the authoring preview,
  * linked from `/tools/lessons`), and works while theory is switched off.
  */
+import { LoadingPanel } from "@workspace/ui/components/brand/traffic-loader";
 import * as React from "react";
 import { data } from "react-router";
 
-import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { LessonNotSaved } from "~/components/lesson/lesson-not-saved";
 import { LessonPlayer } from "~/components/lesson/lesson-player";
 import { LessonWall } from "~/components/lesson/lesson-wall";

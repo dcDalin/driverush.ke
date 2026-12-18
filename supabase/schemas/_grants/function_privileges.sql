@@ -372,3 +372,19 @@ grant execute on function public.su_delete_cost_entry(uuid) to authenticated;
 grant execute on function private.su_delete_cost_entry(uuid) to authenticated;
 grant execute on function public.su_save_economics_target(text, text, numeric, numeric, numeric) to authenticated;
 grant execute on function private.su_save_economics_target(text, text, numeric, numeric, numeric) to authenticated;
+
+-- Live classes: the live deal and the weekly hours (owner, 2026-12-18;
+-- live/functions/live_deal.sql). The owner's switch, staff's switch, the
+-- status both dashboards read, and the su's settings.
+grant execute on function public.school_set_live(uuid, boolean) to authenticated;
+grant execute on function private.school_set_live(uuid, boolean) to authenticated;
+grant execute on function public.school_live_status(uuid) to authenticated;
+grant execute on function private.school_live_status(uuid) to authenticated;
+grant execute on function public.admin_set_school_live(uuid, integer, text) to authenticated;
+grant execute on function private.admin_set_school_live(uuid, integer, text) to authenticated;
+grant execute on function public.admin_live_schools() to authenticated;
+grant execute on function private.admin_live_schools() to authenticated;
+grant execute on function public.live_settings_read() to authenticated;
+grant execute on function private.live_settings_read() to authenticated;
+grant execute on function public.admin_set_live_settings(integer, integer, integer, integer, numeric, numeric, integer, numeric, integer, integer) to authenticated;
+grant execute on function private.admin_set_live_settings(integer, integer, integer, integer, numeric, numeric, integer, numeric, integer, integer) to authenticated;

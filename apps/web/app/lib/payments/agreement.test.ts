@@ -52,6 +52,17 @@ describe("the agreement PDF", () => {
     expect(pdf).toContain("Launch partner rate \\(first schools\\).");
   });
 
+  it("carries live classes when the deal has them", () => {
+    const pdf = text(
+      agreementPdf({ ...input, deal: { ...input.deal, live_percent: 10 } }),
+    );
+    expect(pdf).toContain(
+      "DriveRush keeps 35% of each pass \\(10% of it for live classes\\).",
+    );
+    expect(pdf).toContain("Live classes are on.");
+    expect(pdf).toContain("KES 245 \\(KES 70 of it for live classes\\)");
+  });
+
   it("says when the owner read it", () => {
     const pdf = text(
       agreementPdf({

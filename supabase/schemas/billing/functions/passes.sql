@@ -185,6 +185,8 @@ declare
   v_percent integer;
   v_fee integer := 0;
   v_cover integer := 0;
+  v_live integer := 0;
+  v_live_percent integer;
   v_ref text := 'dr_' || replace(gen_random_uuid()::text, '-', '');
   v_payment_id uuid;
   v_list integer;
@@ -286,6 +288,13 @@ begin
     -- percentage it came from.
     v_percent := private.deal_percent(v_school.id);
     v_share := private.deal_cut_kes(v_school.id, v_amount);
+    -- A school with live classes gives its live percentage more (owner,
+    -- 2026-12-18; docs/live/economics.md), fixed here like the cut and
+    -- part of DriveRush's share, so Paystack's exact transaction_charge
+    -- carries it.
+    v_live_percent := private.live_percent(v_school.id);
+    v_live := private.live_cut_kes(v_school.id, v_amount);
+    v_share := v_share + v_live;
     if v_share is null or v_share <= 0 or v_share >= v_amount then
       raise exception 'price_below_min' using errcode = 'P0001';
     end if;
@@ -341,10 +350,12 @@ begin
   insert into public.payments (
     payer_user_id, school_id, branch_id, plan_id, amount_kes,
     driverush_share_kes, school_share_kes, self_enrol_fee_kes, self_enrol_cover_kes, deal_percent,
+    live_percent, live_share_kes,
     branch_picked, period, list_price_kes, price_offer_id, provider, provider_ref
   ) values (
     v_uid, v_school.id, v_branch_id, v_plan.id, v_amount,
-    v_share, v_amount - v_share, v_fee, v_cover, v_percent, v_branch_picked,
+    v_share, v_amount - v_share, v_fee, v_cover, v_percent,
+    v_live_percent, v_live, v_branch_picked,
     v_plan.period, v_list, v_offer, 'paystack', v_ref
   )
   returning id into v_payment_id;

@@ -126,6 +126,13 @@ export function eventWords(
         : "set a new deal";
     case "deal_acknowledged":
       return "accepted the deal with DriveRush";
+    // Live classes (owner, 2026-12-18): their points on top of the deal.
+    case "live_set":
+      return d.on
+        ? typeof d.live_percent === "number"
+          ? `switched live classes on (${d.live_percent}% more of each pass)`
+          : "switched live classes on"
+        : "switched live classes off";
     case "livery_published":
       return "put the school's cars on the board";
     case "school_status_changed":
@@ -167,6 +174,7 @@ export const ACTIVITY_FILTERS: { value: AuditAction | "all"; label: string }[] =
     { value: "price_changed", label: "Price changes" },
     { value: "bank_sent", label: "Bank sent" },
     { value: "deal_set", label: "Deals with DriveRush" },
+    { value: "live_set", label: "Live classes" },
   ];
 
 /**

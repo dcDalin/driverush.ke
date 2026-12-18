@@ -13,13 +13,13 @@
  * Search engines are pointed at that page, not this one: there is nothing here
  * to read.
  */
+import { LoadingPanel } from "@workspace/ui/components/brand/traffic-loader";
 import { Button } from "@workspace/ui/components/ui/button";
 import * as React from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { BoardGame } from "~/components/board/board-player";
 import { PassWall } from "~/components/board/pass-wall";
-import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { analytics } from "~/lib/analytics";
 import { useMe } from "~/lib/auth/use-me";
 import { challengeById } from "~/lib/board/challenges";

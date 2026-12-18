@@ -4,7 +4,8 @@
  * frame streams `money_now`), then whether the school takes
  * payments, its code, price and bank, a bank its owner sent, its deal with
  * DriveRush (and every deal before it), and what it earned. Each change is a
- * modal route over this page (`deal`: Change deal).
+ * modal route over this page (`deal`: Change deal; `live`, `live-off`: live
+ * classes on, changed or off).
  */
 import { Outlet } from "react-router";
 
@@ -23,7 +24,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function SchoolPayments() {
-  const { school, inside, earnings, moneyNow } = useConsoleSchool();
+  const { school, inside, earnings, moneyNow, live } = useConsoleSchool();
   const { students } = useSchool();
   return (
     <>
@@ -38,6 +39,7 @@ export default function SchoolPayments() {
         deals={inside.deals}
         earnings={earnings}
         expectedPayments={students.filter((s) => s.status !== "pending").length}
+        liveClasses={live}
       />
       <Outlet />
     </>

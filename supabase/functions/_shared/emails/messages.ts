@@ -25,7 +25,7 @@ import {
   dealSubject,
   exampleLine,
   kesSaid,
-  percentSaid,
+  keepsSaid,
 } from "./deal-words.ts";
 import { type NoticeAside, NoticeEmail } from "./notice.tsx";
 import { renderEmail } from "./render.ts";
@@ -452,7 +452,7 @@ export function dealNoticeEmail(
   const href = `${input.origin}/school/${input.schoolId}/agreement`;
   // The help centre (owner, 2026-12-09): schools unblock themselves.
   const guideHref = `${input.origin}${HELP_PATH}/your-deal-with-driverush`;
-  const example = exampleLine(input.percent, input.priceKes);
+  const example = exampleLine(input.percent, input.priceKes, input.livePercent);
   const footer =
     "You get this because you run a driving school on DriveRush, or were invited to.";
   const text = [
@@ -460,7 +460,7 @@ export function dealNoticeEmail(
       ? "Your deal with DriveRush"
       : "Your deal with DriveRush is changing",
     "",
-    `DriveRush keeps: ${percentSaid(input.percent)} of each pass`,
+    `DriveRush keeps: ${keepsSaid(input.percent, input.livePercent)}`,
     `Your lowest price: ${kesSaid(input.minPriceKes)}`,
     `From ${daySaid(input.startsOn)} to ${daySaid(input.endsOn)}`,
     "",

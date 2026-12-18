@@ -1,3 +1,4 @@
+import { LoadingPanel } from "@workspace/ui/components/brand/traffic-loader";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
   ArrowLeftIcon,
@@ -12,7 +13,6 @@ import { ChartPreview } from "~/components/brand/chart-preview";
 import { ImageFocusPlayer } from "~/components/brand/image-focus-player";
 import { PelicanSettingsSheet } from "~/components/brand/pelican-settings-sheet";
 import { SignCredit } from "~/components/brand/sign-credit";
-import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { TrainerGuide } from "~/components/brand/trainer-guide";
 import { PageHero } from "~/components/page/page-hero";
 import pelicanJson from "~/data/road-signs-pelican.json";

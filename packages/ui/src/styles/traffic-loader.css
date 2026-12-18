@@ -7,7 +7,7 @@
    look-and-feel in sync with that source.
 
    Plain CSS on purpose (no Tailwind directives) so it can live in its
-   own file. Imported as a side effect from traffic-loader.tsx.
+   own file. Imported by each app's stylesheet (`@workspace/ui/traffic-loader.css`).
 
    Tunables (set by size classes, overridable inline):
      --dr-traffic-size   px width of the lockup (height = 2.55× via aspect-ratio)

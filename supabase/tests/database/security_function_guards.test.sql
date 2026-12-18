@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(221);
+select plan(233);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -40,6 +40,8 @@ insert into probed values
   ('start_pass_checkout'), ('school_pass_info'), ('school_set_pass_price'), ('school_earnings'), ('school_earnings_totals'),
   ('admin_set_school_payments'), ('my_pass_offers'),
   ('admin_set_school_deal'), ('admin_mark_deal_notified'), ('school_acknowledge_deal'),
+  ('school_set_live'), ('admin_set_school_live'), ('school_live_status'),
+  ('live_settings_read'), ('admin_set_live_settings'), ('admin_live_schools'),
   ('admin_school_subaccounts'), ('school_withdraw_bank'),
   ('admin_paystack_check'), ('admin_run_paystack_check'),
   ('admin_hand_over_school'), ('admin_list_schools'), ('admin_school_counts'),
@@ -315,6 +317,32 @@ select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_a
 -- ...and keeps it accepted: no new students before (owner, 2026-12-11).
 select tests.run_as(pg_temp.w('owner_a'), format('select public.school_acknowledge_deal(%L)',
   (select id from public.school_deals where school_id = pg_temp.w('school_a')::uuid order by created_at desc limit 1)));
+-- Live classes (owner, 2026-12-18): the owner switches them, staff switch
+-- or change them, the school's team reads them, the su keeps the settings.
+select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select public.school_set_live(%L, true)', pg_temp.w('school_a'))), '42501',
+  'an admin cannot switch live classes on');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_set_live(%L, true)', pg_temp.w('school_a'))), 'ok',
+  'the owner does');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.admin_set_school_live(%L, 10)', pg_temp.w('school_a'))), '42501',
+  'an owner cannot use staff''s live switch');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.admin_set_school_live(%L, 10)', pg_temp.w('school_a'))), 'ok',
+  'staff do');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select count(*) from public.school_live_status(%L)', pg_temp.w('school_a'))), '42501',
+  'a learner cannot read a school''s live classes');
+select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select count(*) from public.school_live_status(%L)', pg_temp.w('school_a'))), 'ok',
+  'its admin can');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select count(*) from public.live_settings_read()'), '42501',
+  'an owner cannot read the live settings');
+select is(tests.sqlstate_as(pg_temp.w('staff'), 'select count(*) from public.live_settings_read()'), 'ok',
+  'staff can');
+select is(tests.sqlstate_as(pg_temp.w('staff'), 'select public.admin_set_live_settings(10, 1, 20, 60, 0.50, 1.50, 200, 1.0, 4, 30)'), '42501',
+  'a DriveRush admin cannot change the live settings');
+select is(tests.sqlstate_as(pg_temp.w('su'), 'select public.admin_set_live_settings(10, 1, 20, 60, 0.50, 1.50, 200, 1.0, 4, 30)'), 'ok',
+  'the su does');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select count(*) from public.admin_live_schools()'), '42501',
+  'an owner cannot list the live schools');
+select is(tests.sqlstate_as(pg_temp.w('staff'), 'select count(*) from public.admin_live_schools()'), 'ok',
+  'staff can');
 -- Paystack's subaccounts are staff's to read; a waiting bank the owner's to withdraw.
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select count(*) from public.admin_school_subaccounts(%L)', pg_temp.w('school_a'))), '42501',
   'a school owner cannot read the school''s Paystack record');

@@ -378,10 +378,36 @@ begin
       perform private.notify(p.user_id, 'deal_changed', new.school_id,
                              jsonb_strip_nulls(jsonb_build_object(
                                'school', v_school, 'actor', v_actor,
-                               'percent', (new.detail ->> 'percent')::integer,
+                               -- What DriveRush keeps in all: the deal and any live classes.
+                               'percent', (new.detail ->> 'percent')::integer
+                                          + coalesce((new.detail ->> 'live_percent')::integer, 0),
                                'starts', new.detail ->> 'starts_on', 'ends', new.detail ->> 'ends_on')),
                              v_base || '/agreement', v_dedupe, new.actor_id, new.id)
          from private.notify_school_people(new.school_id, null, null, array['owner']::public.school_role[]) as p;
+    when 'live_set' then
+      -- Live classes switched on or off (owner, 2026-12-18): staff's change
+      -- goes to the owner, who accepts it on the Agreement page; the
+      -- owner's own goes to DriveRush staff.
+      if coalesce((new.detail ->> 'by_owner')::boolean, false) then
+        perform private.notify(s.user_id, 'live_school_changed', new.school_id,
+                               jsonb_strip_nulls(jsonb_build_object(
+                                 'school', v_school, 'actor', v_actor,
+                                 'on', (new.detail ->> 'on')::boolean,
+                                 'live', (new.detail ->> 'live_percent')::integer)),
+                               '/console/schools/' || new.school_id::text || '/payments',
+                               v_dedupe, new.actor_id, new.id)
+           from private.staff_people() as s;
+      else
+        perform private.notify(p.user_id, 'live_changed', new.school_id,
+                               jsonb_strip_nulls(jsonb_build_object(
+                                 'school', v_school, 'actor', v_actor,
+                                 'on', (new.detail ->> 'on')::boolean,
+                                 'live', (new.detail ->> 'live_percent')::integer,
+                                 'percent', (new.detail ->> 'percent')::integer
+                                            + coalesce((new.detail ->> 'live_percent')::integer, 0))),
+                               v_base || '/live', v_dedupe, new.actor_id, new.id)
+           from private.notify_school_people(new.school_id, null, null, array['owner']::public.school_role[]) as p;
+      end if;
     when 'price_changed' then
       perform private.notify(p.user_id, 'price_changed', new.school_id, v_params,
                              v_base || '/passes', v_dedupe, new.actor_id, new.id)

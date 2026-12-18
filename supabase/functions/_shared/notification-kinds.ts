@@ -24,6 +24,10 @@ export type NotificationParams = {
   price?: number;
   /** A school's deal: the percentage of each pass DriveRush keeps. */
   percent?: number;
+  /** Live classes switched on (true) or off (owner, 2026-12-18). */
+  on?: boolean;
+  /** A school's live percentage: the points more of each pass DriveRush keeps. */
+  live?: number;
   ends?: string;
   starts?: string;
   level?: string;
@@ -383,6 +387,27 @@ export const KINDS: readonly KindDef[] = [
     title: (p) => `Your deal with DriveRush ends ${day(p.ends)}`,
     body: () =>
       "DriveRush will talk to you about the next one. Until then this one carries on.",
+  },
+  {
+    // Owner, 2026-12-18 (docs/live/economics.md): DriveRush switched the
+    // school's live classes on or off, a new deal. The agreement comes by
+    // email; switching on waits for the owner's yes.
+    key: "live_changed",
+    audience: "school",
+    category: "Money",
+    inApp: true,
+    email: false,
+    roles: ["owner"],
+    label: "Live classes on or off",
+    description: "DriveRush switched your live classes on or off.",
+    title: (p) =>
+      p.on
+        ? `Live classes are on: DriveRush keeps ${p.percent ?? 0}% of each pass`
+        : "Live classes are off",
+    body: (p) =>
+      p.on
+        ? "Accept your agreement to start them and keep adding students."
+        : "Your deal goes back to what it was before live classes.",
   },
   {
     key: "price_changed",
@@ -966,6 +991,23 @@ export const KINDS: readonly KindDef[] = [
     title: (p) => `${p.school ?? "A school"} has not accepted its deal`,
     body: (p) =>
       `A week on, ${p.percent ?? 0}% is not accepted, so it takes no new students. Call the owner.`,
+  },
+  {
+    // An owner switched their school's live classes on or off themselves
+    // (owner, 2026-12-18): a new deal, and Paystack's split follows.
+    key: "live_school_changed",
+    audience: "staff",
+    category: "Console",
+    inApp: true,
+    email: false,
+    label: "A school's live classes",
+    description: "An owner switched their school's live classes on or off.",
+    title: (p) =>
+      `${p.school ?? "A school"} ${p.on ? "switched live classes on" : "switched live classes off"}`,
+    body: (p) =>
+      p.on
+        ? `${p.live ?? 0} more points of each pass from today.`
+        : "Its deal is back to what it was.",
   },
   {
     key: "deal_ending_staff",

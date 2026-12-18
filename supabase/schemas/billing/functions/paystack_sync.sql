@@ -97,7 +97,7 @@ $$;
 -- What Paystack's dashboard shows for a school's subaccounts: the school's
 -- name, its owner's email and name (else the school's email), the school's
 -- phone (no spaces), its pass code, and the deal in force (DriveRush's
--- percentage). For a new subaccount, and for every one already made.
+-- percentage, with the live classes' percentage when the school has them). For a new subaccount, and for every one already made.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -121,7 +121,8 @@ as $$
          op.full_name,
          nullif(regexp_replace(coalesce(sp.phone, ''), '\s', '', 'g'), ''),
          ps.code::text,
-         private.deal_percent(s.id)
+         -- The deal plus live classes' percentage (owner, 2026-12-18).
+         private.deal_percent(s.id) + coalesce(private.live_percent(s.id), 0)
     from public.schools as s
     left join public.school_payment_settings as ps on ps.school_id = s.id
     left join public.school_profiles as sp on sp.school_id = s.id

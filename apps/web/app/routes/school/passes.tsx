@@ -2,7 +2,8 @@
  * `/school/:schoolId/passes`: the code learners pay through and the link
  * to hand out; the owner sets the price and sends the bank (DriveRush checks
  * it). The school's deal with DriveRush, linking to its Agreement page
- * (owner, 2026-12-03). Then what the school earned (every branch, for the
+ * (owner, 2026-12-03), with its live classes' part when it has them (owner,
+ * 2026-12-18). Then what the school earned (every branch, for the
  * owner and admins).
  */
 import { Button } from "@workspace/ui/components/ui/button";
@@ -11,7 +12,7 @@ import { Link, Outlet } from "react-router";
 import { PageHeader } from "~/components/console/shell";
 import { PassPanel, StreamedEarnings } from "~/components/school/pass-panel";
 import { requireUser } from "~/lib/auth/require.server";
-import { currentDeal, daySaid, percentSaid } from "~/lib/payments/deal";
+import { currentDeal, daySaid, keepsSaid } from "~/lib/payments/deal";
 import { schoolAction } from "~/lib/school/action.server";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
@@ -45,9 +46,9 @@ export default function SchoolPasses() {
               <>
                 Your deal with DriveRush: it keeps{" "}
                 <strong className="text-ink">
-                  {percentSaid(deal.driverush_percent)}
-                </strong>{" "}
-                of each pass, until {daySaid(deal.ends_on)}.
+                  {keepsSaid(deal.driverush_percent, deal.live_percent)}
+                </strong>
+                , until {daySaid(deal.ends_on)}.
               </>
             ) : (
               "Your deal with DriveRush: what it keeps of each pass."

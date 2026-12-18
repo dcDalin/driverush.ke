@@ -37,6 +37,7 @@ import {
   daySaid,
   dealLines,
   exampleLine,
+  keepsSaid,
   kesSaid,
   momentSaid,
   percentSaid,
@@ -121,9 +122,10 @@ export default function SchoolAgreement() {
                 A new deal starts {daySaid(next.starts_on)}
               </AlertTitle>
               <AlertDescription>
-                From then DriveRush keeps {percentSaid(next.driverush_percent)}{" "}
-                of each pass, until {daySaid(next.ends_on)}. Accept it before
-                then to keep adding students on that day.
+                From then DriveRush keeps{" "}
+                {keepsSaid(next.driverush_percent, next.live_percent)}, until{" "}
+                {daySaid(next.ends_on)}. Accept it before then to keep adding
+                students on that day.
               </AlertDescription>
               <div className="mt-3">
                 <ReadIt schoolId={d.school.id} deal={next} isOwner={isOwner} />
@@ -185,12 +187,17 @@ function DealCard({
   const lines = dealLines({
     school: schoolName,
     percent: deal.driverush_percent,
+    livePercent: deal.live_percent,
     minPriceKes,
     startsOn: deal.starts_on,
     endsOn: deal.ends_on,
     note: deal.note,
   });
-  const example = exampleLine(deal.driverush_percent, priceKes);
+  const example = exampleLine(
+    deal.driverush_percent,
+    priceKes,
+    deal.live_percent,
+  );
   return (
     <Card className="agreement-print">
       <CardHeader>

@@ -17,6 +17,7 @@ export type SchoolDeal = Pick<
   | "id"
   | "school_id"
   | "driverush_percent"
+  | "live_percent"
   | "starts_on"
   | "ends_on"
   | "note"
@@ -26,7 +27,7 @@ export type SchoolDeal = Pick<
 >;
 
 const COLUMNS =
-  "id, school_id, driverush_percent, starts_on, ends_on, note, created_at, notified_at, acknowledged_at";
+  "id, school_id, driverush_percent, live_percent, starts_on, ends_on, note, created_at, notified_at, acknowledged_at";
 
 /** Every deal of the school, newest first (the one in force is `currentDeal`). */
 export async function listSchoolDeals(

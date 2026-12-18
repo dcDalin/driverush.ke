@@ -154,7 +154,8 @@ as $$
     'deal_notice', p_to,
     jsonb_build_object(
       'dealId', d.id, 'schoolId', s.id, 'school', s.name, 'slug', s.slug,
-      'percent', d.driverush_percent, 'startsOn', d.starts_on, 'endsOn', d.ends_on,
+      'percent', d.driverush_percent, 'livePercent', d.live_percent,
+      'startsOn', d.starts_on, 'endsOn', d.ends_on,
       'note', d.note, 'createdAt', d.created_at, 'first', p_first,
       'minPriceKes', private.school_min_price(s.id),
       'priceKes', (select ps.price_kes from public.school_payment_settings as ps where ps.school_id = s.id)),

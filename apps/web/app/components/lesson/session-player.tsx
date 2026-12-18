@@ -10,6 +10,7 @@
  * lesson's attempt in progress. Nothing is resumed: a session is three
  * minutes, and the next one is picked fresh.
  */
+import { LoadingPanel } from "@workspace/ui/components/brand/traffic-loader";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
   ArrowRightIcon,
@@ -22,7 +23,6 @@ import * as React from "react";
 import { Link } from "react-router";
 
 import { ShareButton } from "~/components/brand/share-button";
-import { LoadingPanel } from "~/components/brand/traffic-loader";
 import {
   chapterById,
   MISTAKES_PATH,

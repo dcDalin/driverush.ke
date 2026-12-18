@@ -13,6 +13,7 @@ import {
   type IconDef,
   ImageIcon,
   LearnerIcon,
+  LiveIcon,
   PeopleIcon,
   SchoolIcon,
   StarIcon,
@@ -68,6 +69,14 @@ export const CONSOLE_NAV: ConsoleGroup[] = [
         icon: CarIcon,
         description:
           "Every school's cars on the board, live and draft, one vehicle or all of them.",
+      },
+      {
+        id: "live",
+        label: "Live classes",
+        to: "/console/live",
+        icon: LiveIcon,
+        description:
+          "Schools with live classes, their hours this week, and the su's settings.",
       },
     ],
   },

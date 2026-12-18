@@ -5,7 +5,9 @@ import {
   cutOf,
   dealLines,
   dealState,
+  dealSubject,
   exampleLine,
+  keepsSaid,
   kenyaToday,
   kesSaid,
   upcomingDeal,
@@ -98,6 +100,27 @@ describe("the deal's words (email, page and PDF)", () => {
       "For example, at your price of KES 1,200, DriveRush keeps KES 300 and you get KES 900, less Paystack's fee.",
     );
     expect(exampleLine(25, null)).toBeNull();
+  });
+
+  it("add live classes when the school has them (owner, 2026-12-18)", () => {
+    const live = { ...facts, percent: 30, livePercent: 10 };
+    const text = dealLines(live).join(" ");
+    expect(text).toContain(
+      "DriveRush keeps 40% of the price of each pass a student buys through Heltz: 30% for the pass and 10% for live classes.",
+    );
+    expect(text).toContain("the other 60% of every pass is yours");
+    expect(text).toContain("Live classes are on.");
+    expect(dealLines(facts).join(" ")).not.toContain("live classes");
+    expect(exampleLine(30, 700, 10)).toBe(
+      "For example, at your price of KES 700, DriveRush keeps KES 280 (KES 70 of it for live classes) and you get KES 420, less Paystack's fee.",
+    );
+    // Each part is rounded down on its own, as the checkout does.
+    expect(exampleLine(25, 699, 10)).toContain("DriveRush keeps KES 243");
+    expect(keepsSaid(30, 10)).toBe(
+      "40% of each pass (10% of it for live classes)",
+    );
+    expect(keepsSaid(30, null)).toBe("30% of each pass");
+    expect(dealSubject(live, false)).toContain("40% of each pass");
   });
 
   it("write shillings with commas, and no em dashes", () => {

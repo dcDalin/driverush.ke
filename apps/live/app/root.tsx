@@ -1,27 +1,43 @@
-import { Spinner } from "@workspace/ui/components/ui/spinner";
-import { isRouteErrorResponse, Outlet, useRouteError } from "react-router";
+import { LoadingPanel } from "@workspace/ui/components/brand/traffic-loader";
+import { Button } from "@workspace/ui/components/ui/button";
+import {
+  isRouteErrorResponse,
+  Link,
+  Outlet,
+  useRouteError,
+} from "react-router";
 
 export function RootLayout() {
   return <Outlet />;
 }
 
-/** Shown while the first page's loader runs. */
+/** Shown while the first page's loader runs (a full-screen wait). */
 export function RootLoading() {
   return (
     <main className="grid min-h-dvh place-items-center">
-      <Spinner />
+      <LoadingPanel label="Opening DriveRush Live" />
     </main>
   );
 }
 
 export function RootError() {
   const error = useRouteError();
-  const message = isRouteErrorResponse(error)
-    ? `${error.status} ${error.statusText}`
-    : "Something went wrong.";
+  const missing = isRouteErrorResponse(error) && error.status === 404;
   return (
-    <main className="grid min-h-dvh place-items-center p-6">
-      <p className="text-muted-foreground">{message}</p>
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col items-center justify-center gap-4 p-6 text-center">
+      <h1 className="font-headline text-4xl tracking-tight text-ink">
+        {missing ? "Not found" : "Something went wrong"}
+      </h1>
+      <p className="text-ink-3">
+        {missing
+          ? "That class or recording is not here. It may have been moved or removed."
+          : "Try again in a moment. If it keeps happening, tell your school."}
+      </p>
+      <Button asChild variant="rush" className="rounded-full">
+        <Link to="/" reloadDocument>
+          My classes
+        </Link>
+      </Button>
     </main>
   );
 }

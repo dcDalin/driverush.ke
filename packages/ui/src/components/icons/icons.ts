@@ -324,6 +324,52 @@ export const SignOutIcon: IconDef = {
   s: "M10 4H5v16h5M15 8l4 4-4 4M19 12H9",
 };
 
+// Live classes (live.driverush.ke): the call's own controls.
+export const MicIcon: IconDef = {
+  s: "M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7",
+  b: "M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z",
+};
+export const MicOffIcon: IconDef = {
+  s: "M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7M4 4l16 16",
+};
+export const VideoIcon: IconDef = {
+  s: "M3 6.5h12v11H3zM15 10.5l6-3.5v10l-6-3.5",
+  b: "M3 6.5h12v11H3z",
+};
+export const VideoOffIcon: IconDef = {
+  s: "M3 6.5h12v11H3zM15 10.5l6-3.5v10l-6-3.5M3 3l18 18",
+};
+export const MuteIcon: IconDef = {
+  s: "M4 9.5h3.5L13 5v14l-5.5-4.5H4zM16 9.5l5 5M21 9.5l-5 5",
+  b: "M4 9.5h3.5L13 5v14l-5.5-4.5H4z",
+};
+export const HandIcon: IconDef = {
+  s: "M8 13V6.5a1.5 1.5 0 0 1 3 0V11M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L3 14.5a1.6 1.6 0 0 1 2.6-1.8L8 15",
+};
+export const ChatIcon: IconDef = {
+  s: "M4 5h16v11H9l-5 4zM8 9h8M8 12.5h5",
+  b: "M4 5h16v11H9l-5 4z",
+};
+export const ScreenIcon: IconDef = {
+  s: "M3 4.5h18v12H3zM8 20.5h8M12 16.5v4M12 13V8M9.5 10.5 12 8l2.5 2.5",
+  b: "M3 4.5h18v12H3z",
+};
+export const RecordIcon: IconDef = {
+  s: circle(12, 12, 8),
+  f: circle(12, 12, 4),
+};
+export const PenIcon: IconDef = {
+  s: "M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5zM13.5 7l3 3",
+};
+export const PointerIcon: IconDef = {
+  s: "M5 3l14 7-6 2-2 6z",
+  b: "M5 3l14 7-6 2-2 6z",
+};
+export const LiveIcon: IconDef = {
+  s: "M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8",
+  f: circle(12, 12, 2),
+};
+
 // Platforms keep their own marks (Simple Icons, CC0).
 export const WhatsappIcon: IconDef = {
   brand:

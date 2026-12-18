@@ -2,7 +2,8 @@
  * A school dashboard's map: the side menu's groups and pages for one school
  * and one person. Everyone who runs the school gets students, passes,
  * activity, the team and the branches (an admin reads the last two; owner,
- * 2026-11-30), and the school's cars on the board (owner, 2026-12-16); the
+ * 2026-11-30), the school's cars on the board (owner, 2026-12-16) and its
+ * live classes (owner, 2026-12-18; the owner switches them); the
  * owner also gets the profile, the money and the agreement
  * with DriveRush (owner, 2026-12-03).
  */
@@ -14,6 +15,7 @@ import {
   GridIcon,
   HistoryIcon,
   LearnerIcon,
+  LiveIcon,
   MailIcon,
   PeopleIcon,
   PinIcon,
@@ -70,6 +72,16 @@ export function schoolNav(
           icon: TrafficLightIcon,
           description:
             "Each theory lesson across your students: scores, goes, the hardest steps.",
+        },
+        // Classes taught live, paid for out of each pass (owner, 2026-12-18).
+        {
+          id: "live",
+          label: "Live classes",
+          to: schoolPath(schoolId, "live"),
+          icon: LiveIcon,
+          description: canManage
+            ? "Classes your students join live each week: switch them on or off, and your hours."
+            : "Classes your students join live each week, and your hours.",
         },
         // A month of the school to print or keep (owner, 2026-12-03).
         {
