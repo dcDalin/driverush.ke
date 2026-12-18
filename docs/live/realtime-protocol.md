@@ -3,7 +3,7 @@
 Every message that moves in a class, how often, how big, in what order, and
 what happens when one is lost. The parts it moves between are in
 [architecture.md](architecture.md). The message types and the pose format live
-in one package, `packages/live-protocol`, shared by the app and the Durable
+in one package, packages/live-protocol, shared by the app and the Durable
 Object, so both sides check the same zod schemas.
 
 ## Three kinds of data, three ways to send them
@@ -41,7 +41,7 @@ are receiving.
 ### The document
 
 The board state is one document, owned by the Durable Object. Its shape (zod,
-`packages/live-protocol/src/board.ts`):
+packages/live-protocol/src/board.ts):
 
 ```ts
 type BoardState = {

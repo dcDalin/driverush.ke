@@ -6,6 +6,20 @@
   "trailingComma": "all",
   "printWidth": 80,
   "plugins": ["prettier-plugin-tailwindcss"],
-  "tailwindStylesheet": "app/app.css",
-  "tailwindFunctions": ["cn", "cva"]
+  "tailwindStylesheet": "apps/web/app/app.css",
+  "tailwindFunctions": ["cn", "cva"],
+  "overrides": [
+    {
+      "files": "apps/live/**",
+      "options": {
+        "tailwindStylesheet": "apps/live/app/app.css"
+      }
+    },
+    {
+      "files": "packages/ui/**",
+      "options": {
+        "tailwindStylesheet": "packages/ui/src/styles/globals.css"
+      }
+    }
+  ]
 }

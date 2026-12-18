@@ -1,0 +1,10 @@
+{
+  "extends": "@workspace/typescript-config/react.json",
+  "include": ["src/**/*", "*.config.ts"],
+  "compilerOptions": {
+    "types": ["node"],
+    "paths": {
+      "@workspace/ui/*": ["./src/*"]
+    }
+  }
+}

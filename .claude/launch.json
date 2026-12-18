@@ -6,16 +6,25 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "run",
-        "dev"
+        "dev:web"
       ],
       "port": 5730
+    },
+    {
+      "name": "live",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:live"
+      ],
+      "port": 5770
     },
     {
       "name": "dev-alt",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "run",
-        "dev",
+        "dev:web",
         "--",
         "--port",
         "5731",
@@ -25,41 +34,28 @@
     },
     {
       "name": "built",
-      "runtimeExecutable": "env",
+      "runtimeExecutable": "bash",
       "runtimeArgs": [
-        "PORT=5740",
-        "NODE_ENV=production",
-        "node",
-        "--env-file=.env",
-        "--env-file-if-exists=.env.local",
-        "node_modules/@react-router/serve/dist/cli.js",
-        "./build/server/index.js"
+        "-c",
+        "cd apps/web && exec env PORT=5740 NODE_ENV=production node --env-file=.env --env-file-if-exists=.env.local ../../node_modules/@react-router/serve/dist/cli.js ./build/server/index.js"
       ],
       "port": 5740
     },
     {
       "name": "built-alt",
-      "runtimeExecutable": "env",
+      "runtimeExecutable": "bash",
       "runtimeArgs": [
-        "PORT=5741",
-        "NODE_ENV=production",
-        "node",
-        "--env-file=.env",
-        "node_modules/@react-router/serve/dist/cli.js",
-        "./build/server/index.js"
+        "-c",
+        "cd apps/web && exec env PORT=5741 NODE_ENV=production node --env-file=.env ../../node_modules/@react-router/serve/dist/cli.js ./build/server/index.js"
       ],
       "port": 5741
     },
     {
       "name": "built-3",
-      "runtimeExecutable": "env",
+      "runtimeExecutable": "bash",
       "runtimeArgs": [
-        "PORT=5742",
-        "NODE_ENV=production",
-        "node",
-        "--env-file=.env",
-        "node_modules/@react-router/serve/dist/cli.js",
-        "./build/server/index.js"
+        "-c",
+        "cd apps/web && exec env PORT=5742 NODE_ENV=production node --env-file=.env ../../node_modules/@react-router/serve/dist/cli.js ./build/server/index.js"
       ],
       "port": 5742
     },
@@ -68,7 +64,7 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "run",
-        "dev",
+        "dev:web",
         "--",
         "--port",
         "5732",
@@ -81,7 +77,7 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "run",
-        "dev",
+        "dev:web",
         "--",
         "--port",
         "5745",

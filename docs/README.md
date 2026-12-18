@@ -68,13 +68,15 @@ The database's own rules (how a schema file is laid out, grants, tests) are in
 ## Commands
 
 Every `npm run` script, by what you are doing. Run them from the repository
-root.
+root: the workspace's own run every app and package through Turborepo, and
+the rest are the web app's, handed to `@workspace/web`
+([live/monorepo.md](live/monorepo.md#how-it-fits-together)).
 
 ### Running the app
 
 | Command              | What it does                                                                                                                                 |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`        | The app on http://localhost:5730, reloading as you edit                                                                                      |
+| `npm run dev`        | Both apps, reloading as you edit: driverush.ke on http://localhost:5730 (`npm run dev:web`), the live app on 5770 (`npm run dev:live`)       |
 | `npm run build`      | The production build (prerenders the public pages; sends source maps to PostHog when `POSTHOG_CLI_API_KEY` is set, then deletes them)        |
 | `npm run start`      | Serves the production build (`PORT` to choose the port)                                                                                      |
 | `npm run cold-start` | What one cold start of the built server costs, in modules and CPU (`:budget` fails over the limit; [deploying.md](deploying.md#cold-starts)) |

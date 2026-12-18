@@ -28,15 +28,20 @@ Pushing `main` starts two things at once, in no set order:
    `supabase/config.toml` (`notification-emails`) and the storage buckets.
    Its log: the project's Branches page, "View logs". It never reads
    `supabase/schemas/`: only committed migrations reach the live database.
-2. **Netlify's Git deploy** (`netlify.toml`: `main` only, no deploy
-   previews or branch deploys) runs `npm run build`, which only builds the
-   site: it writes nothing to the database (owner, 2026-12-09). The course
-   catalog and the notification kinds are migrations
-   (`supabase/migrations/*_catalog.sql`, `*_notification_kinds.sql`),
-   applied by step 1. `@netlify/vite-plugin-react-router` (`vite.config.ts`)
-   wraps the server in one Netlify Function; the prerendered pages and the
-   browser's files in `build/client` are served before it. The settings,
-   the Supabase keys among them, are Netlify's environment variables
+2. **Netlify's Git deploy** (`apps/web/netlify.toml`: `main` only, no deploy
+   previews or branch deploys) runs the web app's build (`npm run build
+--workspace=@workspace/web`), which only builds the site. The repo is a
+   workspace (`docs/live/monorepo.md`): Netlify's base directory is the root,
+   where npm installs every workspace, and its package directory is `apps/web`
+   (Project configuration, Build and deploy, Build settings); the paths in
+   `netlify.toml` are from the root. The build writes nothing to the database
+   (owner, 2026-12-09). The course catalog and the notification kinds are
+   migrations (`supabase/migrations/*_catalog.sql`,
+   `*_notification_kinds.sql`), applied by step 1.
+   `@netlify/vite-plugin-react-router` (`vite.config.ts`) wraps the server in
+   one Netlify Function; the prerendered pages and the browser's files in
+   `apps/web/build/client` are served before it. The settings, the Supabase
+   keys among them, are Netlify's environment variables
    (Project configuration, Environment variables), filled by
    `npm run setup:production`; `SUPABASE_SECRET_KEY` is a secret value.
 

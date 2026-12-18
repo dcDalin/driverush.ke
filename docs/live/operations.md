@@ -37,12 +37,13 @@ the owner.
   survives it, but a learner sees "Reconnecting". The console's live page shows
   classes running now; avoid pushing live changes in the evening teaching hours
   when it can wait.
-- **Durable Object migrations** live in `apps/live/wrangler.jsonc`
-  (`new_sqlite_classes: ["ClassRoom"]` the first time). A class is never
+- **Durable Objects** are declared in `apps/live/cloudflare.config.ts`
+  (`exports.durableObject({ storage: "sqlite" })` for `ClassRoom`), with their
+  renames and deletions recorded there. A class is never
   renamed or deleted without its migration. The object's own storage carries a
   version and upgrades itself.
 - **Rolling back**: Workers keeps earlier versions; roll back from Cloudflare's
-  dashboard or with `wrangler rollback`. A rollback across a storage change is
+  dashboard or with Cloudflare's CLI. A rollback across a storage change is
   refused by the object's version check rather than corrupting a class.
 
 ## Settings and secrets
@@ -74,9 +75,11 @@ the app and Worker refuse to start without them. What differs follows
 - **Production's values** are set by `npm run setup:production`
   (`scripts/production/`), which gains a live part: it asks for the Realtime
   app's id and token once, makes `TICKET_SECRET`, and writes them with
-  `wrangler secret put`. Nothing secret is ever in `wrangler.jsonc`.
-- **Locally**, `apps/live/.dev.vars` (git-ignored, with a checked-in example)
-  points at the development Realtime app and the local Supabase stack.
+  Cloudflare's CLI (`bindings.secret()` in `apps/live/cloudflare.config.ts`
+  names each one). Nothing secret is ever in that file.
+- **Locally**, a git-ignored secrets file beside `cloudflare.config.ts` (with
+  a checked-in example) points at the development Realtime app and the local
+  Supabase stack.
 
 ### Security headers
 

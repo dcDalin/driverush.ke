@@ -240,7 +240,7 @@ secrets, never from a browser.
 | `private.live_learner_may_join(p_class_id, p_user_id)` | The learner rules: a current student, a running pass on the school's track, in the audience                                                         |
 
 `private.live_allowance` is the only home of the formula. Its mirror for the
-screens, `packages/live-protocol/src/allowance.ts`, has a parity test against
+screens, packages/live-protocol/src/allowance.ts, has a parity test against
 it, like `test/db/deal-cut.test.ts`.
 
 ## Policies
@@ -319,7 +319,7 @@ a reload. Nothing in a class uses Supabase Realtime.
   the email queued (`supabase/tests/database/<nnn>_live_*.test.sql`).
 - The security manifest's rows for every new table and function.
 - Parity: the allowance (`private.live_allowance` against
-  `packages/live-protocol/src/allowance.ts`) and the live cut
+  packages/live-protocol/src/allowance.ts) and the live cut
   (`private.live_cut_kes` against the app's version).
 - The pen test (`npm run test:security`) gains attacks on the new functions: a
   learner calling the service-role functions, a learner of school A reading

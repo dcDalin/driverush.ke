@@ -297,7 +297,7 @@ about half a minute.
 What keeps the scores (`docs/deploying.md`, Netlify usage, for the money side):
 
 - One stylesheet holds up the first paint: the fonts are the site's own
-  (`app/fonts.css`), and component CSS every page draws is imported by
+  (`packages/ui/src/styles/fonts.css`), and component CSS every page draws is imported by
   `app/app.css`.
 - Nothing is added to the page once it wakes above the content: the offer
   banner and the ad consent bar are in the first HTML, hidden before the

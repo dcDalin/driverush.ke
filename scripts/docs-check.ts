@@ -1,11 +1,15 @@
 /**
  * Keeps the docs true to the repo (`npm run docs:check`, also part of
  * `npm run check` and CI's static job), as thinkrush's `docs:check` does.
- * For every Markdown file under `docs/`, plus `seed/README.md` and
- * `supabase/schemas/README.md`, it fails when:
+ * For every Markdown file under `docs/`, plus the README of the seed, the
+ * schema and every app and package, it fails when:
  *
- *   - a backticked repo path (`app/...`, `supabase/...`, `seed/...`, ...)
- *     no longer exists. A path also counts when the same path with
+ *   - a backticked repo path (`app/...`, `supabase/...`, `seed/...`,
+ *     `apps/...`, `packages/...`) no longer exists. The repo is a
+ *     workspace: a path is the repository's (`supabase/`, `docs/`,
+ *     `apps/live/...`) or else the web app's, so the docs keep writing the
+ *     web app's files as `app/...`, `public/...`, `seed/...` (they live
+ *     under `apps/web/`). A path also counts when the same path with
  *     `.example` appended exists, so a git-ignored local file such as
  *     `.env` passes through its checked-in example. Paths with `*`, `<`,
  *     `>` or `{` are patterns, not files, and are skipped;
@@ -18,9 +22,30 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
 const ROOT = process.cwd();
-const EXTRA = ["seed/README.md", "supabase/schemas/README.md"];
+/** Where a path that is not the repository's is looked for: the web app. */
+const WEB = join(ROOT, "apps/web");
 const PATH_ROOTS =
-  /`((?:app|supabase|docs|scripts|seed|e2e|test|public|\.github)\/[^`\s]+)`/g;
+  /`((?:app|apps|packages|supabase|docs|scripts|seed|e2e|test|public|\.github)\/[^`\s]+)`/g;
+
+function readmes(): string[] {
+  const inside = (dir: string) =>
+    readdirSync(join(ROOT, dir))
+      .map((name) => join(dir, name, "README.md"))
+      .filter((path) => existsSync(join(ROOT, path)));
+  return [
+    "apps/web/seed/README.md",
+    "supabase/schemas/README.md",
+    ...inside("apps"),
+    ...inside("packages"),
+  ];
+}
+
+function exists(ref: string): boolean {
+  return [ROOT, WEB].some(
+    (base) =>
+      existsSync(join(base, ref)) || existsSync(join(base, `${ref}.example`)),
+  );
+}
 
 function markdownUnder(dir: string): string[] {
   return readdirSync(join(ROOT, dir)).flatMap((name) => {
@@ -37,10 +62,7 @@ export function problemsIn(path: string, text: string): string[] {
   for (const m of prose.matchAll(PATH_ROOTS)) {
     const ref = (m[1] ?? "").replace(/[:#].*$/, "").replace(/[.,)]+$/, "");
     if (/[*<>{]/.test(ref)) continue;
-    if (
-      !existsSync(join(ROOT, ref)) &&
-      !existsSync(join(ROOT, `${ref}.example`))
-    ) {
+    if (!exists(ref)) {
       problems.push(`missing path \`${ref}\``);
     }
   }
@@ -55,7 +77,7 @@ export function problemsIn(path: string, text: string): string[] {
 }
 
 function main() {
-  const docs = [...markdownUnder("docs"), ...EXTRA];
+  const docs = [...markdownUnder("docs"), ...readmes()];
   const problems = docs.flatMap((path) =>
     problemsIn(path, readFileSync(join(ROOT, path), "utf8")).map(
       (p) => `${relative(ROOT, join(ROOT, path))}: ${p}`,

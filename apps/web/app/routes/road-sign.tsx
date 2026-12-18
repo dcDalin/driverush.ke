@@ -1,0 +1,327 @@
+/**
+ * `/road-signs/:slug`: one Kenyan road sign. People search for individual signs by
+ * name, so each gets a page that answers the question and then gets them
+ * practising it. The data is static and the page is prerendered: the loader
+ * hands over this sign's write-up (`road-sign-guide.ts`), so the browser never
+ * loads every sign's text, and an unknown slug returns a real 404.
+ */
+import { Button } from "@workspace/ui/components/ui/button";
+import { Link, redirect } from "react-router";
+
+import { SignCredit } from "~/components/brand/sign-credit";
+import { SignImage } from "~/components/brand/sign-image";
+import { PageHero } from "~/components/page/page-hero";
+import { ogCardAlt, ogCardPath } from "~/lib/og-cards";
+import { signGuide } from "~/lib/road-sign-guide";
+import {
+  hasSign3D,
+  isSignConfirmed,
+  relatedSigns,
+  SIGN_CLASS_GUIDE,
+  SIGN_IMAGE_SIZE,
+  signHeading,
+  signImagePath,
+  signPageByCode,
+  signPageBySlug,
+  signPagePath,
+  signTitle,
+} from "~/lib/road-sign-pages";
+import { signClassPage } from "~/lib/sign-class-pages";
+import { RENAMED_SIGN_SLUGS } from "~/lib/sign-slug";
+import {
+  absUrl,
+  breadcrumbLd,
+  graphLd,
+  pageMeta,
+  TITLE_SUFFIX,
+} from "~/lib/site";
+import { trainerHref } from "~/lib/trainer-rounds";
+
+import type { Route } from "./+types/road-sign";
+
+const DESCRIPTION_LIMIT = 155;
+/** Cut at a word boundary so a search result never ends mid-word. */
+function clip(text: string, limit: number): string {
+  if (text.length <= limit) return text;
+  return `${text.slice(0, text.lastIndexOf(" ", limit - 1))}…`;
+}
+
+export function loader({ params }: Route.LoaderArgs) {
+  const renamed = params.slug ? RENAMED_SIGN_SLUGS[params.slug] : undefined;
+  if (renamed) throw redirect(`/road-signs/${renamed}`, 301);
+  const sign = signPageBySlug(params.slug);
+  if (!sign) throw new Response("Not found", { status: 404 });
+  return { slug: sign.slug, guide: signGuide(sign) ?? null };
+}
+
+export function meta({ loaderData: data }: Route.MetaArgs) {
+  const sign = signPageBySlug(data?.slug);
+  if (!sign) {
+    return [
+      { title: `Road sign not found${TITLE_SUFFIX}` },
+      { name: "robots", content: "noindex, follow" },
+    ];
+  }
+  const guide = SIGN_CLASS_GUIDE[sign.category!];
+  const classPage = signClassPage(sign.category);
+  const path = signPagePath(sign);
+  return [
+    ...pageMeta({
+      title: signTitle(sign.name!),
+      description: clip(
+        `${sign.name} (${sign.code}) is a Kenyan ${guide.singular}. ${sign.note}`,
+        DESCRIPTION_LIMIT,
+      ),
+      path,
+      ogImage: ogCardPath("road-signs"),
+      ogImageAlt: ogCardAlt("road-signs"),
+    }),
+    ...(isSignConfirmed(sign)
+      ? []
+      : [{ name: "robots", content: "noindex, follow" }]),
+    graphLd(
+      breadcrumbLd([
+        { name: "Home", url: "/" },
+        { name: "Road signs", url: "/road-signs" },
+        ...(classPage ? [{ name: classPage.name, url: classPage.path }] : []),
+        { name: sign.name!, url: path },
+      ]),
+      {
+        "@type": "DefinedTerm",
+        name: sign.name,
+        termCode: sign.code,
+        description: sign.note,
+        ...(isSignConfirmed(sign)
+          ? {
+              image: {
+                "@type": "ImageObject",
+                url: absUrl(signImagePath(sign)),
+                width: SIGN_IMAGE_SIZE,
+                height: SIGN_IMAGE_SIZE,
+                caption: `${signHeading(sign.name!)} in Kenya (${sign.code})`,
+              },
+            }
+          : {}),
+        url: absUrl(path),
+        inDefinedTermSet: {
+          "@type": "DefinedTermSet",
+          name: "Kenyan road signs",
+          url: absUrl("/road-signs"),
+        },
+      },
+    ),
+  ];
+}
+
+export default function RoadSign({ loaderData }: Route.ComponentProps) {
+  const sign = signPageBySlug(loaderData.slug)!;
+  const guide = SIGN_CLASS_GUIDE[sign.category!];
+  const classPage = signClassPage(sign.category);
+  const codes = sign.code ? [sign.code] : [];
+  const extra = loaderData.guide;
+  const lookAlikes = (extra?.confusedWith ?? []).flatMap(({ code, how }) => {
+    const other = signPageByCode(code);
+    return other ? [{ other, how }] : [];
+  });
+
+  const picture = isSignConfirmed(sign) ? (
+    // Signs in search have a picture file of their own, so they can be
+    // found in image search. It is the same crop.
+    <img
+      src={signImagePath(sign)}
+      alt={`${signHeading(sign.name!)}, Kenyan road sign ${sign.code}`}
+      width={SIGN_IMAGE_SIZE}
+      height={SIGN_IMAGE_SIZE}
+      fetchPriority="high"
+      className="block aspect-square w-full bg-white"
+    />
+  ) : (
+    <SignImage
+      sign={sign}
+      label={`${sign.name} road sign (${sign.code})`}
+      className="aspect-square w-full"
+    />
+  );
+
+  return (
+    <main className="min-h-screen pb-16 text-ink">
+      <div className="mx-auto w-full max-w-3xl px-5 pt-6 sm:px-9 sm:pt-8">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-ink-3"
+        >
+          <Link to="/road-signs" className="hover:text-ink hover:underline">
+            Road signs
+          </Link>
+          <span aria-hidden>/</span>
+          <Link
+            to={classPage?.path ?? `/road-signs#${sign.category}`}
+            className="hover:text-ink hover:underline"
+          >
+            {guide.label}
+          </Link>
+        </nav>
+      </div>
+
+      <PageHero
+        align="start"
+        size="md"
+        className="max-w-3xl pt-6 sm:pt-8"
+        eyebrow={`Kenyan ${guide.singular} · ${sign.code}`}
+        title={signHeading(sign.name!)}
+        actions={
+          <>
+            <Button variant="rush" size="lg" className="rounded-full" asChild>
+              <Link
+                to={trainerHref("/road-signs/pelican", { codes, go: true })}
+              >
+                Practise this sign
+              </Link>
+            </Button>
+            {hasSign3D(sign) && (
+              <Button variant="quiet" asChild>
+                <Link to={trainerHref("/road-signs/3d", { codes, go: true })}>
+                  Spin it in 3D
+                </Link>
+              </Button>
+            )}
+          </>
+        }
+      >
+        <div className="w-full max-w-[260px] overflow-hidden rounded-2xl border border-line bg-white shadow-[0_3px_0_0_var(--color-paper-lip)]">
+          {picture}
+        </div>
+      </PageHero>
+
+      <article className="mx-auto grid w-full max-w-3xl gap-12 px-5 pt-4 text-[17px] leading-[1.7] text-ink-2 sm:px-9">
+        {extra && (
+          <Block title="What it looks like">
+            <p className="m-0">{extra.looks}</p>
+          </Block>
+        )}
+        <Block title="What it means">
+          <p className="m-0">{sign.detail}</p>
+        </Block>
+        <Block title="What to do">
+          <p className="m-0">{sign.note}</p>
+        </Block>
+        {extra && (
+          <>
+            <Block title="Where you'll see it in Kenya">
+              <p className="m-0">{extra.where}</p>
+            </Block>
+            <Block title="Common mistakes">
+              <ul className="m-0 grid list-disc gap-3 pl-5 marker:text-rush">
+                {extra.mistakes.map((m) => (
+                  <li key={m}>{m}</li>
+                ))}
+              </ul>
+            </Block>
+            {lookAlikes.length > 0 && (
+              <Block title="Don't mix it up with">
+                <ul className="m-0 grid list-none gap-4 p-0">
+                  {lookAlikes.map(({ other, how }) => (
+                    <li
+                      key={other.slug}
+                      className="grid grid-cols-[56px_1fr] items-start gap-4"
+                    >
+                      <SignImage
+                        sign={other}
+                        className="size-14 rounded-xl border border-line"
+                      />
+                      <p className="m-0">
+                        <Link
+                          to={signPagePath(other)}
+                          className="font-semibold text-rush hover:underline"
+                        >
+                          {other.name} ({other.code})
+                        </Link>
+                        . {how}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </Block>
+            )}
+            <Block title="How to remember it">
+              <p className="m-0">{extra.remember}</p>
+            </Block>
+          </>
+        )}
+        <Block title={`How to read ${guide.label.toLowerCase()}`}>
+          <p className="m-0">{guide.rule}</p>
+          {classPage && (
+            <p className="m-0 mt-3">
+              <Link
+                to={classPage.path}
+                className="text-[15px] font-semibold text-rush hover:underline"
+              >
+                The full guide to {guide.label.toLowerCase()}
+              </Link>
+            </p>
+          )}
+        </Block>
+      </article>
+
+      <section className="mx-auto w-full max-w-3xl px-5 pt-16 sm:px-9">
+        <h2 className="m-0 mb-6 font-headline text-[clamp(30px,4.2vw,40px)] leading-[1.08] font-normal tracking-tight text-ink">
+          More {guide.label.toLowerCase()}
+        </h2>
+        <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
+          {relatedSigns(sign).map((other) => (
+            <li key={other.slug}>
+              <Link
+                to={signPagePath(other)}
+                className="grid h-full raised grid-cols-[48px_1fr] items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5 outline-none lip-tile hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rush"
+              >
+                <SignImage
+                  sign={other}
+                  className="size-12 rounded-xl border border-line"
+                />
+                <span className="font-display text-[13.5px] leading-tight font-semibold text-ink">
+                  {other.name}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-8 mb-0 text-[15px] leading-relaxed text-ink-3">
+          On the way to your test? Read{" "}
+          <Link
+            to="/ntsa-test"
+            className="font-semibold text-rush hover:underline"
+          >
+            how the NTSA test works
+          </Link>{" "}
+          and{" "}
+          <Link
+            to="/model-town-board"
+            className="font-semibold text-rush hover:underline"
+          >
+            how the Model Town Board is used
+          </Link>
+          .
+        </p>
+
+        <SignCredit className="mt-8" />
+      </section>
+    </main>
+  );
+}
+
+function Block({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section>
+      <h2 className="m-0 mb-3 font-headline text-[clamp(28px,3.6vw,34px)] leading-[1.1] font-normal tracking-tight text-ink">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}

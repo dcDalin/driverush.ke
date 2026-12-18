@@ -48,7 +48,7 @@ the decision Cloudflare or LiveKit, and c set from S4.
 
 - driverush.ke is built from `apps/web` on Netlify and every page, header and
   redirect is as before (compared page by page against the old deploy).
-- `packages/board`, `ui`, `database`, `schemas` and `env` are used by the web
+- packages/board, `ui`, `database`, `schemas` and `env` are used by the web
   app; the board course, lessons and `/tools/shots` work.
 - `npm run check`, `npm run prepush` and `npm run e2e:all` pass.
 - The docs' paths are updated and `npm run docs:check` covers `apps/` and

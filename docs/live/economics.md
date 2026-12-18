@@ -240,7 +240,7 @@ untouched.
 - **One source of truth**: `private.live_allowance(school_id, week_start)` in
   the database ([data-model.md](data-model.md#functions)), answering L, B, S,
   the learner-hours used, the overrun carried, and H.
-- **A mirror for the screens**: `packages/live-protocol/src/allowance.ts`, for
+- **A mirror for the screens**: packages/live-protocol/src/allowance.ts, for
   the scheduling form's estimate, kept in step by a parity test like
   `test/db/deal-cut.test.ts`.
 - **The settings** (`s`, `c`, the live percentage's default and range, the

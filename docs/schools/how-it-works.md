@@ -433,7 +433,7 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    The own passes come first; an invite link shows only that school's pass;
    "I go to a driving school" is a collapsed card holding the search.
    The search is a shadcn Command in a Popover
-   (`app/components/ui/async-searchable-dropdown.tsx`): it opens with the
+   (`packages/ui/src/components/ui/async-searchable-dropdown.tsx`): it opens with the
    first paying schools by name (nothing typed), then a keyed fetcher
    loads `/api/pass-schools?q=` (`app/routes/api/pass-schools.ts`,
    `pass_school_search`) 250 ms after the last key, React Router cancels an

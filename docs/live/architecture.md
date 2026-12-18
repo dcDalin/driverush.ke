@@ -75,11 +75,16 @@ before anything is built.
 
 ## The browser app
 
-- **React Router 8 in SPA mode** (`ssr: false`, owner 2026-12-18). The app is
-  static files; data comes from `clientLoader`; forms use the field kit's
-  `client` side (`app/components/ui/forms/`). No server rendering: nothing in a
-  class needs search engines, everyone is signed in, and the whole class runs in
-  the browser anyway.
+- **Rendered in the browser only** (owner 2026-12-18): React Router 8 in data
+  mode (`createBrowserRouter`, `apps/live/app/router.tsx`) on Vite, each page a
+  lazy route module with its own `loader` and `Component`. The app is static
+  files; forms use the field kit's `client` side
+  (`packages/ui/src/components/ui/forms/`). No server rendering: nothing in a
+  class needs search engines, everyone is signed in, and the whole class runs
+  in the browser anyway. Not React Router's framework SPA mode (`ssr: false`):
+  Cloudflare's Vite plugin does not support it (found 2026-12-18, building the
+  hello world), and the plugin is what runs the Worker and its Durable Objects
+  beside the app in one dev server.
 - **Three pages only**, so the app stays small:
 
 | Address              | Page                                                                                         |
@@ -92,7 +97,7 @@ before anything is built.
   [open-questions.md](open-questions.md)): scheduling, the hours, attendance
   reports, opting in. Those pages need server forms, the deals and the audit
   trail, which the main app already has (`app/lib/school/action.server.ts`).
-- **The board comes from `packages/board`**, the same code as the board course
+- **The board comes from packages/board**, the same code as the board course
   ([monorepo.md](monorepo.md)). The live app adds a "networked" layer on top:
   it applies board operations, draws other people's cars from received poses,
   and sends its own car's poses while it drives.
@@ -132,7 +137,7 @@ ticket's secret is a Worker secret ([operations.md](operations.md#settings-and-s
 
 ## The class's Durable Object
 
-`ClassRoom` in `apps/live/worker/class-room.ts`, a `partyserver` server, one
+`ClassRoom` in apps/live/worker/class-room.ts, a `partyserver` server, one
 instance per class id. It is the authority for everything in the class except
 the media itself:
 

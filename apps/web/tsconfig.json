@@ -1,0 +1,36 @@
+{
+  "extends": "@workspace/typescript-config/vite.json",
+  "include": [
+    "**/*",
+    "**/.server/**/*",
+    "**/.client/**/*",
+    ".react-router/types/**/*",
+    // Code the Edge Functions share with the site (emails, tokens, types).
+    "../../supabase/functions/_shared/**/*"
+  ],
+  // marketing/ is gitignored: promo films live only on the machine that makes them.
+  "exclude": [
+    "node_modules",
+    "build",
+    "marketing",
+    // seed/ has its own tsconfig: Snaplet's types need `npm run db:sync`.
+    "seed",
+    // Deno-only code (Edge Functions): checked by `npm run fn:check`. Code
+    // both sides run (supabase/functions/_shared/emails, _shared/token.ts)
+    // stays in: it is plain TypeScript.
+    "../../supabase/functions/_shared/deno",
+    "playwright-report",
+    "test-results"
+  ],
+  "compilerOptions": {
+    "rootDirs": [".", "./.react-router/types"],
+    "paths": {
+      "~/*": ["./app/*"],
+      "@workspace/ui/*": ["../../packages/ui/src/*"],
+      // Email components shared with the Edge Functions (Deno), which need
+      // file extensions on relative imports.
+      "~emails/*": ["../../supabase/functions/_shared/emails/*"],
+      "~shared/*": ["../../supabase/functions/_shared/*"]
+    }
+  }
+}

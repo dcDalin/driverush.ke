@@ -1,7 +1,8 @@
 # DriveRush
 
-Built like the thinkrush monorepo, as one app: React Router 8 (loaders,
-actions, fetchers), Supabase schema first, a typed data layer, zod forms on
+Built like the thinkrush monorepo: npm workspaces and Turborepo, packages
+named `@workspace/<name>` (owner, 2026-12-18; `docs/live/monorepo.md`). React
+Router 8 (loaders, actions, fetchers), Supabase schema first, a typed data layer, zod forms on
 remix-hook-form, shadcn everywhere. Docs index: `docs/README.md` (thinkrush's
 layout: flat guides, and `docs/schools/` for the schools platform with
 overview, how-it-works, reference, console, operations, changing-things,
@@ -12,13 +13,29 @@ missing backticked path, a broken link or an em dash in the docs.
 
 ## Layout
 
+- The workspace: `apps/web` (`@workspace/web`, driverush.ke on Netlify: the
+  app, `public/`, its `scripts/`, `seed/`, `test/`, `e2e/`, `.env*`),
+  `apps/live` (`@workspace/live`, live.driverush.ke on Cloudflare, a hello
+  world for now: React Router in data mode on Vite, `worker/`,
+  `cloudflare.config.ts`; `docs/live/`), `packages/ui` (`@workspace/ui`),
+  `packages/eslint-config`, `packages/typescript-config`. `supabase/`,
+  `docs/` and the repo's own `scripts/` (prepush, docs-check, db-diff) stay
+  at the root. Packages are source only (`exports` point at `.ts`/`.tsx`);
+  a package never imports an app. Paths below and in the docs without
+  `apps/` or `packages/` are the web app's (`app/...` is `apps/web/app/...`;
+  `docs:check` looks there too).
 - `app/database/`: every Supabase call, one typed function per read or change
   (client first; reads throw, writes return a `Result`). Clients in
   `supabase/`, generated types in `types/database.ts` (never edit; run
   `npm run db:gen-types`), names in `types/index.ts`.
 - `app/schemas/`: zod schemas for every form and inline action.
-- `app/components/ui/`: shadcn components in the house look; `ui/forms/` is
+- `packages/ui/src/components/ui/` (`@workspace/ui/components/ui/<name>`):
+  shadcn components in the house look, shared by both apps; `ui/forms/` is
   the field kit (`server` for route actions, `client` for browser forms).
+  Beside them the house icons (`components/icons/`), `cn`
+  (`@workspace/ui/lib/utils`), `money`, and the design system both apps'
+  stylesheets import first (`@workspace/ui/globals.css`, `fonts.css`). Add
+  a shadcn component from `packages/ui` (its `components.json`).
 - `app/lib/forms/`: `useServerForm`, `validateForm`, `useInlineAction`,
   honeypot, flash toasts. `app/lib/auth/require.server.ts`: the gates every
   account loader and action opens with.
@@ -42,7 +59,14 @@ missing backticked path, a broken link or an em dash in the docs.
 
 ## Commands
 
-- `npm run check`: typecheck, lint, format check, unit tests.
+- Every command runs from the root: the workspace's own (`dev` starts both
+  apps, `dev:web` on 5730 and `dev:live` on 5770; `build`, `typecheck`,
+  `lint`, `test` go through Turborepo to each workspace, then the root's
+  `scripts/`), and every web app command (`db:seed`, `e2e:all`,
+  `setup:production`, ...) handed to `@workspace/web`. One workspace:
+  `npm run <script> --workspace=@workspace/live`.
+- `npm run check`: typecheck, lint, format check, docs, unit tests, every
+  workspace.
 - `npm run lint:fix`, `npm run format`.
 - Local stack: `npm run db:start` (ports 54720-54729), `npm run db:reset`
   (migrations plus the test personas in `supabase/seeds/local_demo.sql`;
@@ -51,12 +75,15 @@ missing backticked path, a broken link or an em dash in the docs.
 - Full demo: `npm run db:seed` (Snaplet, `seed/`: 6 schools, ~45 learners in
   every state, progress; your own su from `SEED_SU_EMAIL` in `.env.local`,
   never committed: the repo is public). `npm run db:refresh` = `db:sync` +
-  `db:seed`. Guide: `seed/README.md`.
+  `db:seed`. Guide: `seed/README.md`. Snaplet's client remembers where
+  `seed/` was at its last `db:sync`: after the move into `apps/web`, run
+  `npm run db:sync` once.
 - One live environment, no staging and no CI (owner, 2026-12-08): git
   `main` is driverush.ke (one Supabase project on Free, one Netlify site,
   `driverush-ke` on the Personal plan),
   deployed by the native integrations (Netlify's Git deploy of `main` only,
-  `netlify.toml`, `npm run build` only building (it writes nothing to the
+  base directory the root, package directory `apps/web` (owner's Netlify
+  settings), `apps/web/netlify.toml`, the web app's `npm run build` only building (it writes nothing to the
   database; the course catalog and notification kinds are migrations
   `npm run catalog:build`/`notifications:build` write, owner 2026-12-09;
   `@netlify/vite-plugin-react-router` makes the one server function);

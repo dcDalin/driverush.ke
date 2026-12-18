@@ -56,7 +56,7 @@ otherwise. A proposal that is not yet decided lives in
 | It lives at live.driverush.ke, as its own app                                                                                                                        | [architecture.md](architecture.md)                    |
 | The repository becomes a monorepo                                                                                                                                    | [monorepo.md](monorepo.md)                            |
 | Video, audio and the board's fast data run on **Cloudflare Realtime SFU** (not LiveKit, not Supabase Realtime)                                                       | [architecture.md](architecture.md#why-cloudflare)     |
-| The live app is fully client-side rendered: React Router with `ssr: false`                                                                                           | [architecture.md](architecture.md#the-browser-app)    |
+| The live app is fully client-side rendered: React Router in data mode on Vite (Cloudflare does not support its framework SPA mode)                                   | [architecture.md](architecture.md#the-browser-app)    |
 | The main app (driverush.ke) stays on Netlify for now; only the live app runs on Cloudflare                                                                           | [operations.md](operations.md#hosting)                |
 | No SaaS plan for schools. Live classes are opt-in, and a school that opts in gives DriveRush a higher cut (about 10 more percentage points; the number is not final) | [economics.md](economics.md#the-live-deal)            |
 | DriveRush pays the video bill out of that extra cut ("we absorb it")                                                                                                 | [economics.md](economics.md#the-live-deal)            |
@@ -65,15 +65,16 @@ otherwise. A proposal that is not yet decided lives in
 
 ## How these pages refer to files
 
-`npm run docs:check` fails on a backticked path under `app/`, `supabase/`,
-`docs/`, `scripts/`, `seed/`, `e2e/`, `test/` or `public/` that does not exist.
-So in these pages:
+`npm run docs:check` fails on a backticked path under `app/`, `apps/`,
+`packages/`, `supabase/`, `docs/`, `scripts/`, `seed/`, `e2e/`, `test/` or
+`public/` that does not exist (a path is looked for in the repository, then
+in the web app, `apps/web/`). So in these pages:
 
 - A file that **exists today** is written as its path, such as
-  `app/lib/board/replay.ts`, and the check keeps it honest.
-- A file that is **planned** under one of those folders carries a placeholder,
-  such as `supabase/schemas/live/<area>/`, which the check skips.
-- Planned files in the new workspace folders (`apps/live/worker/class-room.ts`,
-  `packages/live-protocol/src/pose.ts`) are written as plain paths: the check
-  does not look under `apps/` or `packages/` yet. When the monorepo move lands,
-  the check gains those roots ([monorepo.md](monorepo.md#the-docs)).
+  `app/lib/board/replay.ts` or `apps/live/worker/index.ts`, and the check
+  keeps it honest.
+- A file that is **planned** is written as a plain path without backticks
+  (apps/live/worker/class-room.ts, packages/live-protocol/src/pose.ts), or
+  with a placeholder the check skips (`supabase/schemas/live/<area>/`). It
+  gains its backticks when it is made
+  ([monorepo.md](monorepo.md#how-it-fits-together)).

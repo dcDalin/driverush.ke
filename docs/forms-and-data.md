@@ -217,7 +217,7 @@ invites, `/api/me/school-invites`, and the pass switcher, `/api/me/tracks`.
 
 The sign-in sheet talks to Supabase Auth from the browser, so it uses plain
 react-hook-form (`useForm` + `zodResolver`) with the same schemas and the
-client field kit (`~/components/ui/forms/client`). Validate on submit, then
+client field kit (`@workspace/ui/components/ui/forms/client`). Validate on submit, then
 as the person types (`mode: "onSubmit"`, `reValidateMode: "onChange"`), so an
 error never moves a button out from under a tap.
 

@@ -1,11 +1,14 @@
 build
 node_modules
 .react-router
+.turbo
+.netlify
+.wrangler
 coverage
 playwright-report
 test-results
-public
-marketing
+apps/web/public
+apps/web/marketing
 supabase/.temp
 supabase/.branches
 package-lock.json
@@ -14,4 +17,5 @@ package-lock.json
 
 # Built from supabase/functions/_shared/emails by npm run emails:build
 supabase/templates/
-app/components/lesson/lottie
+apps/web/app/components/lesson/lottie
+.cloudflare

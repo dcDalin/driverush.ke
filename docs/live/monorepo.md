@@ -5,130 +5,130 @@ thinkrush monorepo (`CLAUDE.md`: "Built like the thinkrush monorepo"): npm
 workspaces, Turborepo, packages named `@workspace/<name>`, and Supabase at the
 root, shared by every app. Decided by the owner on 2026-12-18.
 
-The move comes **before** any live code and changes nothing for users:
-driverush.ke builds, deploys and behaves exactly as before. It is its own
-change, pushed and checked on its own ([roadmap.md](roadmap.md)).
+The move came **before** any live code and changes nothing for users:
+driverush.ke builds and behaves exactly as before. Steps 1, 2, 4 (the ui
+package only) and 7 (a hello world) below were done on 2026-12-18; the rest
+come as the live work needs them ([roadmap.md](roadmap.md)).
 
 ## Why a monorepo
 
 - The live app needs the board: the 3D table (`app/components/board/table/`),
   its rules and physics (`app/lib/board/`), the cars and their liveries. One
   copy, used by both apps, so a fix to the board fixes both.
-- It also needs the house UI (`app/components/ui/`), the typed Supabase
+- It also needs the house UI (now `packages/ui/`), the typed Supabase
   functions (`app/database/`) and the zod schemas (`app/schemas/`).
 - The two apps deploy differently (Netlify and Cloudflare) and load different
   things (the main app never ships the video code; the live app never ships the
   marketing pages).
 
-## The layout
+## The layout today
 
 ```
 driverush.ke/
 ├── apps/
-│   ├── web/                 @workspace/web: driverush.ke, today's app, on Netlify
-│   │   ├── app/             (today's app/, unchanged inside)
+│   ├── web/                 @workspace/web: driverush.ke, on Netlify
+│   │   ├── app/             the app (the docs still write its paths as app/...)
 │   │   ├── public/
-│   │   ├── netlify.toml
+│   │   ├── scripts/         the app's scripts (dev, e2e, builds, production)
+│   │   ├── seed/            the full demo (Snaplet; builds progress with the app's code)
+│   │   ├── test/  e2e/      Vitest's db, routes and security suites; Playwright
+│   │   ├── netlify.toml     (Netlify's package directory)
 │   │   ├── react-router.config.ts
-│   │   └── vite.config.ts
+│   │   ├── vite.config.ts  vitest.config.ts  playwright.config.ts
+│   │   └── .env  .env.local  .env.example
 │   └── live/                @workspace/live: live.driverush.ke, on Cloudflare
-│       ├── app/             the SPA: routes, class screens, media, networked board
-│       ├── worker/          index.ts (Hono routes), class-room.ts (the Durable Object)
-│       ├── public/
-│       ├── react-router.config.ts   (ssr: false)
-│       ├── vite.config.ts           (@cloudflare/vite-plugin)
-│       └── wrangler.jsonc
+│       ├── app/             main.tsx, router.tsx (data mode), root.tsx, routes/
+│       ├── worker/          index.ts: /api/*, then the app's files
+│       ├── index.html
+│       ├── cloudflare.config.ts   the Worker's typed settings (cf/config)
+│       └── vite.config.ts         React, Tailwind, @cloudflare/vite-plugin
 ├── packages/
-│   ├── board/               @workspace/board: the 3D table and lib/board
-│   ├── ui/                  @workspace/ui: shadcn in the house look, icons, tokens, the field kit
-│   ├── database/            @workspace/database: the typed Supabase functions and generated types
-│   ├── schemas/             @workspace/schemas: zod schemas for forms and actions
-│   ├── live-protocol/       @workspace/live-protocol: class messages, the pose format, the allowance mirror
-│   ├── env/                 @workspace/env: the checked settings, one schema per app
-│   ├── eslint-config/       @workspace/eslint-config
-│   └── typescript-config/   @workspace/typescript-config
-├── supabase/                unchanged: schemas, migrations, functions, tests, config.toml
-├── seed/                    unchanged
-├── e2e/                     unchanged for now; gains the live specs
-├── scripts/                 the root's scripts (prepush, docs-check, production)
+│   ├── ui/                  @workspace/ui: shadcn in the house look, the field kit,
+│   │                        the icons, cn and money, globals.css and fonts.css
+│   ├── eslint-config/       @workspace/eslint-config: base, react, node
+│   └── typescript-config/   @workspace/typescript-config: base, react, vite, node
+├── supabase/                schemas, migrations, functions, tests, config.toml
+├── scripts/                 the repository's: prepush, docs-check, db-diff, check-deps
 ├── docs/
-├── package.json             workspaces, turbo scripts
-└── turbo.json
+├── package.json             workspaces, turbo scripts, every old command delegated
+├── turbo.json
+└── tsconfig.json  eslint.config.js  vitest.config.ts   (for scripts/)
 ```
 
-## What moves where
+`seed/`, `e2e/` and `test/` went into `apps/web/` rather than staying at the
+root as first planned: they import the web app's code (`~/...`), and the
+live app gets its own suites.
 
-| Today                                                                           | Moves to                 | Notes                                                                                           |
-| ------------------------------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `app/` (everything else)                                                        | `apps/web/app/`          | `git mv`, so history follows                                                                    |
-| `public/`                                                                       | `apps/web/public/`       | Except the board's models and textures, which move to `packages/board/assets/`                  |
-| `netlify.toml`, `react-router.config.ts`, `vite.config.ts`, `components.json`   | `apps/web/`              | Netlify's base directory becomes `apps/web`                                                     |
-| `app/components/board/table/`, `app/lib/board/` (except the `.server.ts` files) | `packages/board/src/`    | The `.server.ts` files (`school-catalog.server.ts`, `shots-data.server.ts`) stay in the web app |
-| `app/components/ui/`                                                            | `packages/ui/src/`       | The field kit too                                                                               |
-| `app/database/`                                                                 | `packages/database/src/` | `npm run db:gen-types` writes there                                                             |
-| `app/schemas/`                                                                  | `packages/schemas/src/`  |                                                                                                 |
-| `app/lib/env/`                                                                  | `packages/env/src/`      | Each app keeps its own schema of settings                                                       |
-| `supabase/`, `seed/`, `e2e/`, `scripts/`, `docs/`                               | stay at the root         | Shared by both apps                                                                             |
+## How it fits together
 
-The board's assets (cars, the lesson world's models, the sounds the board
-plays) are copied into each app's `public/` at build by a small Vite plugin in
-`packages/board`, keeping their content-hashed names, so both apps serve them
-from their own origin with year-long caching.
+- **npm workspaces and Turborepo**, as thinkrush. `npm run dev` starts both
+  apps (`dev:web` on 5730, `dev:live` on 5770); `typecheck`, `lint`, `test`
+  and `build` run every workspace's own script through Turborepo, then the
+  root's for `scripts/`. Every command the app had (`db:seed`, `e2e:all`,
+  `setup:production`, ...) still runs from the root: the root's
+  `package.json` hands it to `@workspace/web`.
+- **Source-only packages.** A package's `exports` point at its `.ts` and
+  `.tsx` files; the apps compile them. Each app's `tsconfig.json` maps
+  `@workspace/ui/*` to the package's `src/` as thinkrush's do.
+- **One design system.** Both apps' stylesheets start with
+  `@import "@workspace/ui/globals.css"` and `@workspace/ui/fonts.css`;
+  `globals.css` tells Tailwind to scan the package (`@source`).
+- **Paths in the docs.** `npm run docs:check` looks for a backticked path in
+  the repository, then in `apps/web/`, so `app/...`, `public/...` and
+  `seed/...` stay the web app's. A path written without backticks in these
+  live pages is one that is planned, not there yet.
+- **Netlify.** Base directory: the repository's root (npm installs every
+  workspace there). Package directory: `apps/web`, where `netlify.toml`
+  lives; its paths are from the root (`publish = "apps/web/build/client"`,
+  the build `npm run build --workspace=@workspace/web`). The ignore script
+  (`apps/web/scripts/netlify-ignore.ts`) skips a push that touches only
+  `apps/live/`, docs, tests or tooling.
+- **After pulling the move.** `npm install` at the root, then
+  `npm run db:sync` once: Snaplet's generated client remembers the folder
+  `seed/` was in at its last sync and fails to find its config otherwise.
+  The `.env` and `.env.local` files now live in `apps/web/`.
+- **Cloudflare.** `apps/live/cloudflare.config.ts` replaces `wrangler.jsonc`
+  (Cloudflare's Vite plugin 2 reads only that). `cf workers types` writes
+  the Worker's `Env` into `.cloudflare/types/` (git-ignored, run by
+  `typecheck`); `vite build` writes `.cloudflare/output/`; `npm run deploy
+--workspace=@workspace/live` is `cf deploy`. Not deployed yet.
 
 ## The steps
 
-Each step leaves `npm run check` and `npm run prepush` passing.
-
-1. **The workspace.** Root `package.json` with `"workspaces": ["apps/*",
-"packages/*"]`, `turbo.json` (build, dev, typecheck, lint, test, with
-   `dependsOn: ["^build"]` as thinkrush's), `packages/typescript-config` and
-   `packages/eslint-config` from today's `tsconfig.json` and
-   `eslint.config.js`. Prettier stays at the root.
-2. **Move the app.** `git mv` today's app into `apps/web/`. Fix the paths in
-   every script (`scripts/prepush.ts`, `scripts/dev.ts`, `scripts/e2e.ts`,
-   `scripts/production/`), `playwright.config.ts`, `vitest.config.ts` (its
-   `unit` and `three` projects), the husky hooks, and the `~` alias. The
-   `~shared` alias to `supabase/functions/_shared/` keeps pointing at the root.
-3. **Netlify.** In Netlify's settings: base directory `apps/web`, publish
-   `apps/web/build/client`; `netlify.toml` moves with the app and its
-   `ignore` script learns the new paths (a push that only touches `apps/live`
-   does not build driverush.ke). Deploy, and compare the live site's pages,
-   headers and cold start (`npm run cold-start`) with before.
-4. **Extract `packages/ui`, `packages/schemas`, `packages/database`, `packages/env`.**
-   Imports change from `~/components/ui/...` to `@workspace/ui/...`.
-   `npm run db:gen-types` writes `packages/database/src/types/database.ts`.
-5. **Extract `packages/board`.** The biggest step: the table, the board's
+1. **The workspace.** Done.
+2. **Move the app.** Done, with `git mv`, so history follows.
+3. **Netlify.** Before the first push of the workspace, in Netlify's site
+   settings (Build and deploy, Build settings): base directory empty (the
+   root), package directory `apps/web`. Then push, and compare the live
+   site's pages, headers and cold start (`npm run cold-start`) with before.
+4. **Extract the packages.** `packages/ui` is done (the shadcn kit, the
+   field kit, the icon set, `cn`, `money`, the design system and the fonts).
+   Still to come, each when the live app first needs it: packages/database
+   (it imports several of the app's lib modules, which move with it),
+   packages/schemas and packages/env.
+5. **Extract packages/board.** The biggest step: the table, the board's
    logic, its tests (`*.r3f.test.tsx` in the `three` project, the pure tests in
    `unit`), and its assets. The board course, the lessons and `/tools/shots`
    in the web app import it. `docs/3d.md` and `docs/lessons.md` move their
-   paths.
+   paths. The board's assets (cars, the lesson world's models, the sounds the
+   board plays) are copied into each app's `public/` at build by a small Vite
+   plugin in the package, keeping their content-hashed names.
 6. **The cookie.** The Supabase session cookie's domain becomes `.driverush.ke`
    ([operations.md](operations.md#the-cookie-change)).
-7. **Add `apps/live` and `packages/live-protocol`** (empty app that signs in
-   and shows "My classes"), deployed to Cloudflare. From here the live work
-   begins ([roadmap.md](roadmap.md)).
-
-## The docs
-
-When the move lands:
-
-- `scripts/docs-check.ts` adds `apps` and `packages` to the folders whose
-  backticked paths must exist.
-- Every doc's paths move (`app/...` becomes `apps/web/app/...` or
-  `packages/<name>/src/...`); `npm run docs:check` lists every one to fix.
-- `CLAUDE.md`'s Layout section is rewritten for the workspace.
-- These live pages drop their placeholders for real paths as files appear.
+7. **`apps/live`.** A hello world for now (done): one page in the house look
+   that asks the Worker's `/api/health`. Next it signs in and shows "My
+   classes", with packages/live-protocol beside it ([roadmap.md](roadmap.md)).
 
 ## Rules in the workspace
 
 - An app may import any package. A package never imports an app.
-- `packages/board` imports nothing from `packages/database` or Supabase: it is
+- packages/board imports nothing from packages/database or Supabase: it is
   the board, not the data. The web app and the live app each connect it to
   their own data.
-- `packages/live-protocol` has no React and no three.js: plain TypeScript and
+- packages/live-protocol has no React and no three.js: plain TypeScript and
   zod, used by the browser and the Worker alike.
 - The house rules in `CLAUDE.md` apply in every workspace (Supabase calls only
-  in `packages/database`, shadcn controls, strict TypeScript with
+  in the database functions, shadcn controls, strict TypeScript with
   `noUncheckedIndexedAccess`, sorted imports, `type` over `interface`).
 - `npm run check` at the root runs every workspace's checks through Turborepo,
   plus the root's own (`docs:check`, `fn:check`, migrations).

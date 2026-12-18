@@ -1,0 +1,16 @@
+{
+  "extends": "@workspace/typescript-config/vite.json",
+  "include": ["**/*"],
+  "exclude": ["node_modules", "dist", ".cloudflare"],
+  "compilerOptions": {
+    // cloudflare.config.ts imports the Worker with an import attribute.
+    "module": "ESNext",
+    // .cloudflare/types (`cf workers types`, run by typecheck) gives the Worker's `Env`
+    // and the runtime's types.
+    "types": ["node", "vite/client", "./.cloudflare/types/index.d.ts"],
+    "paths": {
+      "~/*": ["./app/*"],
+      "@workspace/ui/*": ["../../packages/ui/src/*"]
+    }
+  }
+}

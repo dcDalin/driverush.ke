@@ -2,21 +2,29 @@
 .env
 .env.local
 !supabase/functions/.env
-/node_modules/
+node_modules/
+
+# Turborepo
+.turbo/
 
 # React Router
-/.react-router/
-/build/
+.react-router/
+build/
+
+# Cloudflare (the cf CLI's generated types and local state, wrangler's)
+.cloudflare/
+.wrangler/
+.dev.vars
 
 # Netlify (the CLI's site link, the build's functions)
-/.netlify/
+.netlify/
 
 # Claude Code (machine-local permission grants; launch.json is shared)
 .claude/settings.local.json
 
 # Marketing (promo videos, their recorder, scripts, captions, schedules and
 # audio) never goes in git. It lives only on the machine that makes them.
-/marketing/
+/apps/web/marketing/
 
 # Supabase CLI (local state and secrets)
 /supabase/.temp/
@@ -24,11 +32,11 @@
 /supabase/.env
 
 # Playwright
-/playwright-report/
-/test-results/
+playwright-report/
+test-results/
 
 # Snaplet (npm run db:sync writes it from the running local database)
-/seed/.snaplet/
+/apps/web/seed/.snaplet/
 
 # Business research and reports (private: the repo is public)
 /reports/

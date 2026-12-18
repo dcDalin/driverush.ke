@@ -1,0 +1,21 @@
+/* The design system (tokens, palettes, base layer) and the house fonts
+   are the workspace's: `packages/ui/src/styles/globals.css` and
+   `fonts.css` beside it. This file adds the CSS every page draws. */
+@import "@workspace/ui/globals.css";
+@import "@workspace/ui/fonts.css";
+/* Component CSS every page draws (the top bar's offer, the loader, the
+   course labels, the sign trainers' progress), kept beside its component
+   but loaded with this file: one stylesheet instead of five small ones that
+   each held up the first paint. A component's own CSS that only some pages
+   use is still imported by the component. */
+@import "./components/pass/offer-banner.css";
+@import "./components/pass/offer-christmas.css";
+@import "./components/pass/offer-countdown.css";
+@import "./components/board/course-label.css";
+@import "./components/brand/traffic-loader.css";
+@import "./components/brand/sign-progress.css";
+
+/* The session cookie is there (head script, `signed-in-script.ts`): before
+   the browser has read the session, the top bar shows the account's
+   skeleton instead of "Sign in". */
+@custom-variant session-hint (&:is(html[data-session] *));

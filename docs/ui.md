@@ -1,8 +1,9 @@
 # UI components
 
-Every control is a shadcn component from `app/components/ui/`, in the house
-look: house icons (`~/components/brand/icon` + `icons.ts`, never an icon
-pack), house colour tokens (`bg-{voice}` with `text-{voice}-foreground`),
+Every control is a shadcn component from `packages/ui/src/components/ui/`
+(`@workspace/ui`, shared by both apps), in the house look: house icons
+(`@workspace/ui/components/icons/icon` + `icons.ts`, never an icon pack),
+house colour tokens (`bg-{voice}` with `text-{voice}-foreground`),
 raised buttons and tiles (see Depth), 44 px touch targets, and one
 placeholder rule (owner, 2026-12-05):
 
@@ -10,7 +11,7 @@ placeholder rule (owner, 2026-12-05):
   text) waits as a **skeleton** the size of what replaces it, so nothing
   jumps: `Skeleton`, `SkeletonText`, `SkeletonCard`, `SkeletonRows`,
   `SkeletonStat`, `SkeletonTable` inside a `SkeletonGroup` that says what is
-  loading (`app/components/ui/skeleton.tsx`), usually as `<Streamed>`'s
+  loading (`packages/ui/src/components/ui/skeleton.tsx`), usually as `<Streamed>`'s
   fallback (`docs/forms-and-data.md`, Loading data fast). Draw what the
   page already knows for real (titles, labels, names from the frame) and
   hold as many rows as the answer will have when a count says; a part of
@@ -36,11 +37,11 @@ few borders, one main action.
   weight, tight tracking), with the phrase that matters in an `<em>`:
   italic, and in rush on a page's own headline. Everything else is Inter
   (`font-sans`), and `font-display` (Inter Tight) for small titles in cards.
-  The fonts are served from the site itself (`app/fonts.css`, owner,
+  The fonts are served from the site itself (`packages/ui/src/styles/fonts.css`, owner,
   2026-12-10), each with a fallback face sized to match, so the text does
   not move when the font arrives; never add a Google Fonts link back.
 - **Money** is IBM Plex Mono (owner, 2026-12-10: every amount in the app):
-  `<Money>` (`app/components/ui/money.tsx`) around a written amount
+  `<Money>` (`packages/ui/src/components/ui/money.tsx`) around a written amount
   (`<Money>{kes(n)}</Money>`, or `<Money kes={n} />`), or `font-money` on a
   whole money column, a chart's readout or a skeleton's stand-in amount.
   It keeps an amount on one line. Charts take `money` (`GroupedBars`,
@@ -98,7 +99,8 @@ What can be pressed stands up; what you type into or read lies flat
   `raised` utility with a `lip-*` colour (`lip-rush`, `lip-ink`,
   `lip-green`, `lip-amber`, `lip-gold`, `lip-paper`, `lip-tile`,
   `lip-tile-picked`, `lip-tile-right`, `lip-tile-wrong`) and `lip-sm` or
-  `lip-lg` for the height, all in `app/app.css`.
+  `lip-lg` for the height, all in `packages/ui/src/styles/globals.css` (the
+  design system both apps import).
 - **Resting:** a `Card` stands on a 2px edge of `--paper-lip`, not pressed.
 - **Flat:** inputs, textareas, selects (a 2px border, rush on focus), text
   buttons (`ghost`, `link`, `quiet`, `quiet-rush`), and
@@ -111,7 +113,7 @@ What can be pressed stands up; what you type into or read lies flat
 A field is as tall as the buttons in its form (owner, 2026-12-03): one
 scale for both, `sm` 36px, `default` 44px, `lg` 52px, `xl` 56px. `Input`,
 `SelectTrigger` and the code boxes (`InputOTPSlot`) read it from
-`<ControlSize size="...">` (`app/components/ui/control-size.tsx`), so a
+`<ControlSize size="...">` (`packages/ui/src/components/ui/control-size.tsx`), so a
 form whose buttons are `xl` (the sign-in sheet, the pass offers) says so
 once; one field can pass its own (`fieldSize` on `Input`, `size` on
 `SelectTrigger`). Never set a field's height with a class. Phones get 16px
@@ -145,21 +147,21 @@ Swap its icons for house ones and its colours for house tokens.
 
 ## What to reach for
 
-| Need                                | Use                                                                                                                                                                                                                                                                                             |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Any button                          | `Button` (`rush`, `ink`, `paper`, `ghost`, `amber`, `green`, `link`, `quiet`, `quiet-rush`; sizes up to `icon`, `stamp`, and `xl`, the full-width pill at the foot of a lesson step). `isLoading` while its action runs: disabled, with a spinner (`Spinner`, `app/components/ui/spinner.tsx`). |
-| A button shaped like something else | `asChild` on `Button`, `Item` or `Card` with one child.                                                                                                                                                                                                                                         |
-| A form field                        | The field kit, `~/components/ui/forms/server` (route actions) or `/client` (browser forms): `InputField`, `TextareaField`, `SelectField`, `CheckboxField`, `CheckboxGroupField`, `SwitchField`, `OtpField`. Label, error and description are wired for screen readers.                          |
-| A one-time code                     | `OtpField` (shadcn input-otp).                                                                                                                                                                                                                                                                  |
-| A list row                          | `Item` (`default`, `outline`, `muted`).                                                                                                                                                                                                                                                         |
-| A panel                             | `Card`.                                                                                                                                                                                                                                                                                         |
-| On/off, pick one                    | `Toggle`, `ToggleGroup`, `Switch`.                                                                                                                                                                                                                                                              |
-| A menu                              | `DropdownMenu`.                                                                                                                                                                                                                                                                                 |
-| Tabs                                | `Tabs`.                                                                                                                                                                                                                                                                                         |
-| A confirm                           | `AlertDialog`.                                                                                                                                                                                                                                                                                  |
-| A side panel                        | `Sheet`.                                                                                                                                                                                                                                                                                        |
-| A part that streams in              | `<Streamed resolve fallback>` (`app/components/data/streamed.tsx`) with a skeleton from `app/components/ui/skeleton.tsx` as the fallback.                                                                                                                                                       |
-| A message after an action           | `toast` (sonner); from an action, remix-toast's `dataWithSuccess` / `dataWithError`.                                                                                                                                                                                                            |
+| Need                                | Use                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Any button                          | `Button` (`rush`, `ink`, `paper`, `ghost`, `amber`, `green`, `link`, `quiet`, `quiet-rush`; sizes up to `icon`, `stamp`, and `xl`, the full-width pill at the foot of a lesson step). `isLoading` while its action runs: disabled, with a spinner (`Spinner`, `packages/ui/src/components/ui/spinner.tsx`). |
+| A button shaped like something else | `asChild` on `Button`, `Item` or `Card` with one child.                                                                                                                                                                                                                                                     |
+| A form field                        | The field kit, `@workspace/ui/components/ui/forms/server` (route actions) or `/client` (browser forms): `InputField`, `TextareaField`, `SelectField`, `CheckboxField`, `CheckboxGroupField`, `SwitchField`, `OtpField`. Label, error and description are wired for screen readers.                          |
+| A one-time code                     | `OtpField` (shadcn input-otp).                                                                                                                                                                                                                                                                              |
+| A list row                          | `Item` (`default`, `outline`, `muted`).                                                                                                                                                                                                                                                                     |
+| A panel                             | `Card`.                                                                                                                                                                                                                                                                                                     |
+| On/off, pick one                    | `Toggle`, `ToggleGroup`, `Switch`.                                                                                                                                                                                                                                                                          |
+| A menu                              | `DropdownMenu`.                                                                                                                                                                                                                                                                                             |
+| Tabs                                | `Tabs`.                                                                                                                                                                                                                                                                                                     |
+| A confirm                           | `AlertDialog`.                                                                                                                                                                                                                                                                                              |
+| A side panel                        | `Sheet`.                                                                                                                                                                                                                                                                                                    |
+| A part that streams in              | `<Streamed resolve fallback>` (`app/components/data/streamed.tsx`) with a skeleton from `packages/ui/src/components/ui/skeleton.tsx` as the fallback.                                                                                                                                                       |
+| A message after an action           | `toast` (sonner); from an action, remix-toast's `dataWithSuccess` / `dataWithError`.                                                                                                                                                                                                                        |
 
 ## Kept custom on purpose
 

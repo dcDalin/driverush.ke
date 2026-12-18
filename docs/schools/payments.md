@@ -257,7 +257,7 @@ KES 1,200 own pass, and the school did not bring them. So:
   clause.
 - **The branch is optional.** With more than one open branch, the pass
   card has "Your branch (optional)", a searchable dropdown
-  (`SearchableSelectField`, `app/components/ui/searchable-dropdown.tsx`)
+  (`SearchableSelectField`, `packages/ui/src/components/ui/searchable-dropdown.tsx`)
   searched by name or town, starting at "Not sure yet". Left empty, the
   learner starts at the school's first open branch (oldest, then by name).
   The payment keeps whether they picked (`payments.branch_picked`), and the

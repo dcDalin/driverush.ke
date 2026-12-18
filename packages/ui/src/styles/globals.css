@@ -1,0 +1,740 @@
+/* The DriveRush design system both apps share (the web app and
+   live.driverush.ke): Tailwind, shadcn's base, the tokens, the light and dark
+   palettes, the raised lip utilities and the base layer. An app's own
+   stylesheet imports this first, then its fonts and its own CSS. */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* The kit's own components (this package's src/). */
+@source "../";
+
+@custom-variant dark (&:is(.dark *));
+
+/* =============================================================
+   DriveRush.ke — Precision design system
+   Calm, product-grade UI: cool neutral surfaces, graphite type,
+   one red accent. 1px hairlines, soft layered elevation, 8–10px
+   corners. Inter Tight for display, Inter for text, JetBrains
+   Mono for numbers. Token names are unchanged from the earlier
+   brutalist system so every call site keeps resolving.
+   ============================================================= */
+
+@theme inline {
+  /* ---------- Typography ---------- */
+  --font-sans:
+    "Inter", "Inter Fallback", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-display:
+    "Inter Tight", "Inter Tight Fallback", ui-sans-serif, system-ui, sans-serif;
+  /* The big headlines only (a page's hero, a section's title): a serif with
+     an italic for the phrase that matters (owner, 2026-12-03: clean, like
+     Brilliant). One family, two small files. */
+  --font-headline:
+    "Instrument Serif", "Instrument Serif Fallback",
+    "Instrument Serif Fallback Noto", Georgia, serif;
+  --font-heading:
+    "Inter Tight", "Inter Tight Fallback", ui-sans-serif, system-ui, sans-serif;
+  /* Precision has no serif: `font-serif` (ledes, asides) now reads as Inter so
+     existing call sites keep working. */
+  --font-serif: "Inter", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+  /* Money, everywhere it shows (owner, 2026-12-10): IBM Plex Mono. */
+  --font-money:
+    "IBM Plex Mono", "IBM Plex Mono Fallback", ui-monospace, SFMono-Regular,
+    Menlo, Consolas, monospace;
+  --font-mono:
+    "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular,
+    Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  /* Tracking — display copy reads tight, body neutral, labels a touch open */
+  --tracking-tighter: -0.035em;
+  --tracking-tight: -0.02em;
+  --tracking-normal: 0em;
+  --tracking-wide: 0.01em;
+  --tracking-wider: 0.06em;
+  --tracking-widest: 0.1em;
+
+  /* ---------- shadcn semantic tokens (mapped to brand below) ---------- */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* ---------- Brand cores (raw hex) ---------- */
+  --color-rush: var(--rush);
+  --color-rush-deep: var(--rush-deep);
+  --color-rush-soft: var(--rush-soft);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-3: var(--paper-3);
+  --color-surface: var(--surface);
+
+  /* ---------- Depth: the pressed edge of what can be pressed ----------
+     Buttons, answer tiles and tappable cards are raised: a lip under them
+     in a darker shade of their own colour, that they sink onto when pressed
+     (`raised` below). Owner, 2026-12-02: raised buttons and tiles, the
+     Brilliant feel, in DriveRush's colours. */
+  --color-rush-lip: var(--rush-lip);
+  --color-ink-lip: var(--ink-lip);
+  --color-green-lip: var(--green-lip);
+  --color-amber-lip: var(--amber-lip);
+  --color-gold-lip: var(--gold-lip);
+  --color-paper-lip: var(--paper-lip);
+  --color-tile: var(--tile);
+  --color-tile-lip: var(--tile-lip);
+  --color-tile-hover: var(--tile-hover);
+  --color-tile-picked: var(--info-soft);
+  --color-tile-picked-lip: var(--tile-picked-lip);
+  --color-tile-right: var(--success-soft);
+  --color-tile-right-lip: var(--tile-right-lip);
+  --color-tile-wrong: var(--danger-soft);
+  --color-tile-wrong-lip: var(--tile-wrong-lip);
+
+  /* ---------- Brand voices (12 supporting accents) ---------- */
+  --color-kenya-green: var(--kenya-green);
+  --color-kenya-black: var(--kenya-black);
+  --color-kenya-gold: var(--kenya-gold);
+  --color-signal-green: var(--signal-green);
+  --color-amber: var(--amber);
+  --color-hazard: var(--hazard);
+  --color-plate-blue: var(--plate-blue);
+  --color-route-cyan: var(--route-cyan);
+  --color-magenta: var(--magenta);
+  --color-cream: var(--cream);
+  --color-rust: var(--rust);
+  --color-olive: var(--olive);
+
+  /* On-voice text. Each voice brightens in dark mode, so a fixed `text-ink`
+     (which itself flips light/dark) goes low-contrast on it — these pick the
+     readable text colour per theme. Pair them with their bg, e.g.
+     `bg-amber text-amber-foreground`. */
+  --color-amber-foreground: var(--amber-foreground);
+  --color-cream-foreground: var(--cream-foreground);
+  --color-kenya-gold-foreground: var(--kenya-gold-foreground);
+  --color-route-cyan-foreground: var(--route-cyan-foreground);
+  --color-hazard-foreground: var(--hazard-foreground);
+  --color-kenya-green-foreground: var(--kenya-green-foreground);
+  --color-plate-blue-foreground: var(--plate-blue-foreground);
+  --color-magenta-foreground: var(--magenta-foreground);
+
+  /* ---------- The Model Town Board's own colours ----------
+     The board's cards, buttons and type are theory's (product, 2026-12-05):
+     the theme's own tokens above, light and dark. These few are what the
+     table itself is drawn in, the same in both themes. */
+  /* A dark ground behind a picture of the board (thumbnails, stills). */
+  --color-game: var(--game);
+  /* The way driven when it went wrong, and the green box a task ends in. */
+  --color-game-wrong: var(--game-wrong);
+  --color-game-goal: var(--game-goal);
+  --color-game-goal-foreground: var(--game-goal-foreground);
+  /* The printed question sheet's small print. */
+  --color-game-ink-2: var(--game-ink-2);
+
+  /* ---------- Status — semantic aliases over brand voices ---------- */
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+
+  /* Status tones: each status in four steps, so a state can be a tinted
+     panel, a border and readable text, not only one loud fill.
+     `-soft` background, `-line` border, `-strong` text on surface/paper. */
+  --color-success-soft: var(--success-soft);
+  --color-success-line: var(--success-line);
+  --color-success-strong: var(--success-strong);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-line: var(--warning-line);
+  --color-warning-strong: var(--warning-strong);
+  --color-info-soft: var(--info-soft);
+  --color-info-line: var(--info-line);
+  --color-info-strong: var(--info-strong);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-danger-strong: var(--danger-strong);
+  --color-neutral: var(--neutral);
+  --color-neutral-foreground: var(--neutral-foreground);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-neutral-line: var(--neutral-line);
+  --color-neutral-strong: var(--neutral-strong);
+
+  /* Progress states (course levels, units, any step list). One meaning each:
+     done = green, next = amber, now (open/playing) = blue, todo = neutral,
+     locked = faded neutral. */
+  --color-state-done: var(--success);
+  --color-state-done-foreground: var(--success-foreground);
+  --color-state-done-soft: var(--success-soft);
+  --color-state-next: var(--amber);
+  --color-state-next-foreground: var(--amber-foreground);
+  --color-state-next-soft: var(--warning-soft);
+  --color-state-now: var(--info);
+  --color-state-now-foreground: var(--info-foreground);
+  --color-state-now-soft: var(--info-soft);
+  --color-state-todo: var(--neutral-line);
+  --color-state-locked: var(--neutral);
+  --color-state-locked-foreground: var(--neutral-foreground);
+  --color-state-locked-soft: var(--neutral-soft);
+
+  /* ---------- Rush (red) ramp 50 → 700 ---------- */
+  --color-rush-50: #fef2f4;
+  --color-rush-100: #fee6e9;
+  --color-rush-200: #fcbfc8;
+  --color-rush-300: #f77b8a;
+  --color-rush-400: #ee3d52;
+  --color-rush-500: #e5243b;
+  --color-rush-600: #b8172b;
+  --color-rush-700: #5a0810;
+
+  /* ---------- Ink (charcoal) ramp 0 → 900 ---------- */
+  --color-ink-0: #ffffff;
+  --color-ink-50: #f6f7f8;
+  --color-ink-100: #e4e6eb;
+  --color-ink-200: #c4c8d0;
+  --color-ink-300: #8a909b;
+  --color-ink-400: #5c6370;
+  --color-ink-500: #3d4350;
+  --color-ink-600: #2f3440;
+  --color-ink-900: #0b0d12;
+
+  /* ---------- Charts: stop · slow · go · info · slate ---------- */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* ---------- Sidebar ---------- */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* ---------- Radius — soft, consistent corners ---------- */
+  --radius-none: 0px;
+  --radius-edge: 6px;
+  --radius-soft: 12px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: var(--radius);
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+  --radius-3xl: 24px;
+  --radius-4xl: 32px;
+  --radius-full: 9999px;
+
+  /* ---------- Elevation — soft, layered, low-contrast ----------
+     The old flat "stamp" names are kept so call sites keep working; they now
+     resolve to the elevation scale. Shadow colour flips per theme. */
+  --shadow-stamp-xs: var(--elev-1);
+  --shadow-stamp-sm: var(--elev-1);
+  --shadow-stamp: var(--elev-2);
+  --shadow-stamp-md: var(--elev-2);
+  --shadow-stamp-lg: var(--elev-3);
+  --shadow-stamp-xl: var(--elev-4);
+  --shadow-stamp-rush: var(--elev-rush);
+  --shadow-stamp-soft: var(--elev-1);
+
+  --shadow-2xs: var(--elev-1);
+  --shadow-xs: var(--elev-1);
+  --shadow-sm: var(--elev-1);
+  --shadow-md: var(--elev-2);
+  --shadow-lg: var(--elev-3);
+  --shadow-xl: var(--elev-4);
+  --shadow-2xl: var(--elev-4);
+
+  /* ---------- Borders — 1px hairlines ---------- */
+  --border-default: 1px;
+
+  /* ---------- Motion — fast, decisive, like a quick lane change ---------- */
+  --ease-snap: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+
+  /* ---------- Container — newsprint gutters ---------- */
+  --container-2xs: 18rem;
+  --container-xs: 22rem;
+  --container-sm: 26rem;
+  --container-md: 32rem;
+  --container-lg: 40rem;
+  --container-xl: 48rem;
+  --container-2xl: 56rem;
+  --container-3xl: 64rem;
+  --container-4xl: 72rem;
+  --container-5xl: 80rem;
+  --container-6xl: 82.5rem; /* 1320px — masthead width */
+  --container-7xl: 96rem;
+  --container-prose: 65ch;
+}
+
+:root {
+  /* Brand cores */
+  --rush: #e5243b;
+  --rush-deep: #b8172b;
+  --rush-soft: #fdecee;
+
+  /* Graphite text scale */
+  --ink: #0b0d12;
+  --ink-2: #2f3440;
+  --ink-3: #5c6370;
+  --ink-4: #8a909b;
+  --line: #dfe2e8;
+  --line-soft: #eef0f3;
+
+  /* Cool neutral surfaces */
+  --paper: #fafafa;
+  --paper-2: #f1f2f4;
+  --paper-3: #f6f7f8;
+  --surface: #ffffff;
+
+  /* Supporting voices */
+  --kenya-green: #1e8449;
+  --kenya-black: #0b0d12;
+  --kenya-gold: #d4a017;
+  --signal-green: #0f7a3b;
+  --amber: #e6a100;
+  --hazard: #ff7a1a;
+  --plate-blue: #2554d8;
+  --route-cyan: #1fb6c1;
+  --magenta: #b6177f;
+  --cream: #fff4d6;
+  --rust: #7a2a12;
+  --olive: #4f5b26;
+
+  /* The game: the same in both themes (see @theme) */
+  --game: #101114;
+  --game-wrong: #ff6b5e;
+  --game-goal: #5fe08a;
+  --game-goal-foreground: #0c3d1f;
+  --game-ink-2: #5b6068;
+
+  /* Depth: each voice's pressed edge, and the tiles' (see @theme) */
+  --lip-sm: 2px;
+  --lip: 3px;
+  --lip-lg: 4px;
+  --rush-lip: #9e1426;
+  --ink-lip: #000000;
+  --green-lip: #14633a;
+  --amber-lip: #b07a00;
+  --gold-lip: #c99a00;
+  --paper-lip: #d3d7de;
+  --tile: var(--surface);
+  --tile-lip: #d3d7de;
+  --tile-hover: var(--paper-3);
+  --tile-picked-lip: #8fa8ea;
+  --tile-right-lip: #7fc39b;
+  --tile-wrong-lip: #ee8f9b;
+
+  --amber-foreground: var(--kenya-black);
+  --cream-foreground: var(--kenya-black);
+  --kenya-gold-foreground: var(--kenya-black);
+  --route-cyan-foreground: var(--kenya-black);
+  --hazard-foreground: var(--kenya-black);
+  --kenya-green-foreground: #ffffff;
+  --plate-blue-foreground: #ffffff;
+  --magenta-foreground: #ffffff;
+
+  /* shadcn semantic mapping */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+
+  --primary: var(--rush);
+  --primary-foreground: #ffffff;
+
+  --secondary: var(--paper-2);
+  --secondary-foreground: var(--ink);
+
+  --muted: var(--paper-2);
+  --muted-foreground: var(--ink-3);
+
+  --accent: var(--paper-2);
+  --accent-foreground: var(--ink);
+
+  --destructive: var(--rush);
+  --destructive-foreground: #ffffff;
+
+  /* Hairlines for layout; form controls get a darker edge (3:1) */
+  --border: var(--line);
+  --input: var(--ink-4);
+  --ring: var(--rush);
+
+  --success: var(--kenya-green);
+  --success-foreground: #ffffff;
+  --warning: var(--amber);
+  --warning-foreground: var(--ink);
+  --info: var(--plate-blue);
+  --info-foreground: #ffffff;
+
+  --success-soft: #e8f5ee;
+  --success-line: #a7d7ba;
+  --success-strong: #146236;
+  --warning-soft: #fff6dc;
+  --warning-line: #f0d084;
+  --warning-strong: #845600;
+  --info-soft: #ecf1fd;
+  --info-line: #b3c5f3;
+  --info-strong: #1f47b8;
+  --danger: var(--rush);
+  --danger-foreground: #ffffff;
+  --danger-soft: #fdecee;
+  --danger-line: #f5b3bb;
+  --danger-strong: #b3121f;
+  --neutral: #3d4350;
+  --neutral-foreground: #ffffff;
+  --neutral-soft: #f1f2f4;
+  --neutral-line: #d5d8de;
+  --neutral-strong: #5c6370;
+
+  --chart-1: var(--rush);
+  --chart-2: var(--amber);
+  --chart-3: var(--kenya-green);
+  --chart-4: var(--plate-blue);
+  --chart-5: var(--ink-3);
+
+  --radius: 10px;
+
+  /* Elevation (see @theme) */
+  --elev-1: 0 1px 2px rgb(11 13 18 / 0.05), 0 1px 3px rgb(11 13 18 / 0.06);
+  --elev-2:
+    0 2px 4px -1px rgb(11 13 18 / 0.05), 0 6px 16px -4px rgb(11 13 18 / 0.1);
+  --elev-3:
+    0 4px 8px -2px rgb(11 13 18 / 0.06), 0 14px 32px -8px rgb(11 13 18 / 0.14);
+  --elev-4:
+    0 8px 16px -4px rgb(11 13 18 / 0.08), 0 28px 56px -12px rgb(11 13 18 / 0.2);
+  --elev-rush: 0 6px 18px -6px rgb(229 36 59 / 0.45);
+
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--rush);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--paper-2);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--rush);
+}
+
+.dark {
+  --rush: #ff4d5e;
+  --rush-deep: #e5243b;
+  --rush-soft: #2b1216;
+
+  --ink: #f4f5f7;
+  --ink-2: #c8ccd3;
+  --ink-3: #8f95a0;
+  --ink-4: #6b717c;
+  --line: #2b303a;
+  --line-soft: #1c1f26;
+
+  --paper: #0b0d12;
+  --paper-2: #1d2129;
+  --paper-3: #101218;
+  --surface: #161a21;
+
+  /* Depth: a lip is always darker than what it holds up */
+  --rush-lip: #b8172b;
+  --ink-lip: #9aa0ab;
+  --green-lip: #1d8a4f;
+  --amber-lip: #c99a20;
+  --gold-lip: #c99a00;
+  --paper-lip: #050608;
+  --tile: #20252e;
+  --tile-lip: #0c0e13;
+  --tile-hover: #272d38;
+  --tile-picked-lip: #070b18;
+  --tile-right-lip: #06120c;
+  --tile-wrong-lip: #15080a;
+
+  --kenya-green: #34c779;
+  --kenya-black: #0a0c10;
+  --kenya-gold: #f4c95b;
+  --signal-green: #36c275;
+  --amber: #ffcf4a;
+  --hazard: #ff9446;
+  --plate-blue: #6b8cff;
+  --route-cyan: #4de1ed;
+  --magenta: #ff5db7;
+  --cream: #ffe9b0;
+  --rust: #e0764a;
+  --olive: #b6c26b;
+
+  --kenya-green-foreground: var(--kenya-black);
+  --plate-blue-foreground: var(--kenya-black);
+  --magenta-foreground: var(--kenya-black);
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+
+  --primary: var(--rush);
+  --primary-foreground: #0b0d12;
+
+  --secondary: var(--paper-2);
+  --secondary-foreground: var(--ink);
+
+  --muted: var(--paper-2);
+  --muted-foreground: var(--ink-3);
+
+  --accent: var(--paper-2);
+  --accent-foreground: var(--ink);
+
+  --destructive: var(--rush);
+  --destructive-foreground: #0b0d12;
+
+  --border: var(--line);
+  --input: var(--ink-4);
+  --ring: var(--rush);
+
+  --success: var(--kenya-green);
+  --success-foreground: #0a0c10;
+  --warning: var(--amber);
+  --warning-foreground: #0b0d12;
+  --info: var(--plate-blue);
+  --info-foreground: #0b0d12;
+
+  --success-soft: #0f241a;
+  --success-line: #22693f;
+  --success-strong: #5fe09a;
+  --warning-soft: #2a2310;
+  --warning-line: #7c6520;
+  --warning-strong: #ffd978;
+  --info-soft: #121a35;
+  --info-line: #2d4384;
+  --info-strong: #9db4ff;
+  --danger: var(--rush);
+  --danger-foreground: #0b0d12;
+  --danger-soft: #2b1216;
+  --danger-line: #7a1e29;
+  --danger-strong: #ff7d8a;
+  --neutral: #3a3f4a;
+  --neutral-foreground: #f4f5f7;
+  --neutral-soft: #1a1d24;
+  --neutral-line: #343944;
+  --neutral-strong: #a3a8b2;
+
+  --chart-1: var(--rush);
+  --chart-2: var(--amber);
+  --chart-3: var(--kenya-green);
+  --chart-4: var(--plate-blue);
+  --chart-5: var(--ink-3);
+
+  --elev-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --elev-2: 0 2px 4px -1px rgb(0 0 0 / 0.4), 0 8px 20px -6px rgb(0 0 0 / 0.5);
+  --elev-3: 0 4px 8px -2px rgb(0 0 0 / 0.45), 0 16px 36px -8px rgb(0 0 0 / 0.6);
+  --elev-4:
+    0 8px 16px -4px rgb(0 0 0 / 0.5), 0 30px 60px -12px rgb(0 0 0 / 0.7);
+  --elev-rush: 0 6px 18px -6px rgb(255 77 94 / 0.5);
+
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--rush);
+  --sidebar-primary-foreground: #0b0d12;
+  --sidebar-accent: var(--paper-2);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--rush);
+}
+
+/* Raised: what can be pressed stands on a lip of a darker shade (its
+   `lip-*` colour; `--lip-h` its height, 3px by default) and sinks onto it
+   when pressed. Buttons, answer tiles and tappable cards; never inputs or
+   text. */
+@utility raised {
+  box-shadow: 0 var(--lip-h, var(--lip)) 0 0
+    var(--lip-color, var(--color-paper-lip));
+  transition:
+    transform 90ms var(--ease-snap),
+    box-shadow 90ms var(--ease-snap),
+    background-color 150ms var(--ease-snap),
+    border-color 150ms var(--ease-snap),
+    color 150ms var(--ease-snap);
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    transform: translateY(var(--lip-h, var(--lip)));
+    box-shadow: 0 0 0 0 var(--lip-color, var(--color-paper-lip));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* The lip's colour: `lip-rush`, `lip-tile-right`, ... (one per voice). */
+@utility lip-rush {
+  --lip-color: var(--color-rush-lip);
+}
+@utility lip-ink {
+  --lip-color: var(--color-ink-lip);
+}
+@utility lip-green {
+  --lip-color: var(--color-green-lip);
+}
+@utility lip-amber {
+  --lip-color: var(--color-amber-lip);
+}
+@utility lip-gold {
+  --lip-color: var(--color-gold-lip);
+}
+@utility lip-paper {
+  --lip-color: var(--color-paper-lip);
+}
+@utility lip-tile {
+  --lip-color: var(--color-tile-lip);
+}
+@utility lip-tile-picked {
+  --lip-color: var(--color-tile-picked-lip);
+}
+@utility lip-tile-right {
+  --lip-color: var(--color-tile-right-lip);
+}
+@utility lip-tile-wrong {
+  --lip-color: var(--color-tile-wrong-lip);
+}
+@utility lip-sm {
+  --lip-h: var(--lip-sm);
+}
+@utility lip-lg {
+  --lip-h: var(--lip-lg);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  /* Keyboard focus is always seen: a link, or anything that acts as a
+     button, gets the house ring (buttons have theirs in `ui/button.tsx`). */
+  a:focus-visible,
+  [role="button"]:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--rush);
+    outline-offset: 2px;
+  }
+
+  html {
+    @apply font-sans antialiased;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv11", "ss01";
+    background: var(--paper);
+    color: var(--ink);
+    transition:
+      background 0.25s ease,
+      color 0.25s ease;
+
+    @media (prefers-color-scheme: dark) {
+      color-scheme: dark;
+    }
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    overflow-x: hidden;
+  }
+
+  /* Display copy: Inter Tight, tight tracking, sentence case */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    letter-spacing: var(--tracking-tight);
+    font-weight: 650;
+    text-wrap: balance;
+  }
+  h1 {
+    font-weight: 700;
+    letter-spacing: var(--tracking-tighter);
+  }
+
+  /* Eyebrows / overlines — small caps label, gently tracked */
+  .eyebrow,
+  [data-eyebrow] {
+    font-family: var(--font-sans);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-widest);
+    font-weight: 600;
+    font-size: 11px;
+  }
+
+  /* Former serif asides: now a quiet, slightly larger sans */
+  .serif,
+  [data-serif] {
+    font-family: var(--font-sans);
+    font-style: normal;
+  }
+
+  .tabular,
+  [data-tabular],
+  time,
+  output {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--rush) 22%, transparent);
+    color: inherit;
+  }
+}
+
+/* Shared keyframes used across components (Skeleton shimmer, indeterminate progress, etc.) */
+@keyframes dr-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes dr-stripe-move {
+  0% {
+    transform: translateX(-22px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}

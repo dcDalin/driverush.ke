@@ -3,7 +3,7 @@
 Every package the live app and its Worker use, why, and what we chose not to
 use. Versions are pinned exactly in `apps/live/package.json` for anything
 before 1.0 (`partytracks`, `partyserver`, `partysocket`), and kept to the main
-app's versions for what both apps share, so `packages/board` renders the same
+app's versions for what both apps share, so packages/board renders the same
 in both.
 
 ## Shared with the main app
@@ -14,12 +14,12 @@ packages ([monorepo.md](monorepo.md)).
 | Package                                                                                                       | Used for in the live app                                                 |
 | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `react`, `react-dom` 19                                                                                       | The app                                                                  |
-| `react-router` 8 (`@react-router/dev`)                                                                        | The app, in SPA mode (`ssr: false`), `clientLoader`                      |
-| `three`, `@react-three/fiber` 9, `@react-three/drei` 10, `@react-three/rapier` 2, `@dimforge/rapier3d-compat` | The board, through `packages/board` ([3d.md](../3d.md))                  |
+| `react-router` 8                                                                                              | The app, in data mode (`createBrowserRouter`), route `loader`s           |
+| `three`, `@react-three/fiber` 9, `@react-three/drei` 10, `@react-three/rapier` 2, `@dimforge/rapier3d-compat` | The board, through packages/board ([3d.md](../3d.md))                    |
 | `radix-ui`, `tailwindcss` 4, `tailwind-merge`, `sonner`                                                       | shadcn controls in the house look, toasts                                |
 | `framer-motion`                                                                                               | Reactions flying up, hands, the control handover banner                  |
 | `zustand`                                                                                                     | The screen's own state: layout, open panels, camera mode, data saver     |
-| `zod` 4                                                                                                       | Every message, in `packages/live-protocol`, checked on both sides        |
+| `zod` 4                                                                                                       | Every message, in packages/live-protocol, checked on both sides          |
 | `@supabase/supabase-js`, `@supabase/ssr`                                                                      | The session (the shared cookie), `my_live_classes()`, scenes, recordings |
 | `vite` 8, `vitest`, `@playwright/test`                                                                        | Build and tests                                                          |
 
@@ -58,7 +58,8 @@ recording (`MediaRecorder`).
 
 | Package                           | Used for                                                                                                                      |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `wrangler`                        | The Worker's settings, secrets, deploys and types (`wrangler types`)                                                          |
+| `cf` (Cloudflare's CLI)           | The Worker's typed settings (`cloudflare.config.ts`), types (`cf workers types`), secrets and deploys (`cf deploy`)           |
+| `@vitejs/plugin-react`            | React in Vite (Fast Refresh), since the app is not React Router's framework mode                                              |
 | `@cloudflare/vite-plugin`         | Builds the app and the Worker together; `vite dev` runs the Worker and the Durable Object locally in Cloudflare's own runtime |
 | `@cloudflare/vitest-pool-workers` | Tests the Worker and the Durable Object in that runtime                                                                       |
 | `turbo`                           | Runs the workspace's builds and checks in order, with caching ([monorepo.md](monorepo.md))                                    |
