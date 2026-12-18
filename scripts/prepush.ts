@@ -15,14 +15,22 @@
  *      (`test:security`: who may read, write and pay what), and the smoke
  *      journeys (`e2e:smoke`, the end-to-end tests tagged @smoke).
  *
+ * The journeys never reuse `npm run dev` (development, not test): with 5730
+ * taken they move to a free port. The checks take minutes, and git holds
+ * its connection to GitHub open meanwhile: `scripts/git-setup.mjs` (run by
+ * `npm install`) keeps an SSH remote's connection alive.
+ *
  * Every journey: `npm run e2e:all`. Skipping the hook (`git push
  * --no-verify`) is for a push that changes no code, such as docs only.
  */
 import { spawnSync } from "node:child_process";
 import { connect } from "node:net";
 
-function run(command: string, args: string[]) {
-  const result = spawnSync(command, args, { stdio: "inherit" });
+function run(command: string, args: string[], env: NodeJS.ProcessEnv = {}) {
+  const result = spawnSync(command, args, {
+    stdio: "inherit",
+    env: { ...process.env, ...env },
+  });
   return result.status ?? 1;
 }
 
@@ -31,9 +39,9 @@ function git(args: string[]) {
   return { ok: result.status === 0, out: result.stdout.trim() };
 }
 
-function up(port: number): Promise<boolean> {
+function up(port: number, host = "127.0.0.1"): Promise<boolean> {
   return new Promise((resolve) => {
-    const socket = connect({ port, host: "127.0.0.1" });
+    const socket = connect({ port, host });
     socket.setTimeout(1000);
     socket.once("connect", () => {
       socket.destroy();
@@ -90,10 +98,29 @@ step("test:db", run("npm", ["run", "test:db"]) === 0);
 console.log("\npre-push 4/5  The security suite\n");
 step("test:security", run("npm", ["run", "test:security"]) === 0);
 
+// The journeys start their own app in test mode. Playwright reuses a server
+// already on 5730, and `npm run dev` there is in development: the ad
+// consent bar covers the phone's buttons. So when 5730 is taken they take
+// the first free port of 5732 to 5738 (5739 is the persona app's).
+async function taken(port: number) {
+  return (await up(port)) || (await up(port, "::1"));
+}
+async function e2ePort(): Promise<string | undefined> {
+  if (process.env.E2E_PORT) return process.env.E2E_PORT;
+  if (!(await taken(5730))) return undefined;
+  for (let port = 5732; port <= 5738; port++) {
+    if (!(await taken(port))) return String(port);
+  }
+  return undefined;
+}
+
 console.log("\npre-push 5/5  The smoke journeys\n");
+const port = await e2ePort();
+if (port)
+  console.log(`5730 is taken (npm run dev?): the journeys use ${port}.\n`);
 step(
   "e2e:smoke",
-  run("npm", ["run", "e2e:smoke"]) === 0,
+  run("npm", ["run", "e2e:smoke"], port ? { E2E_PORT: port } : {}) === 0,
   "\nA journey's own report: npx playwright show-report.",
 );
 

@@ -57,6 +57,14 @@ ran.
    (who may read, write and pay what, through the app and the API), and
    `npm run e2e:smoke` (the journeys tagged `@smoke`).
 
+The journeys start their own app in test mode. When port 5730 is taken
+(`npm run dev` there runs in development, where the ad consent bar covers
+the phone's buttons) they take the first free port from 5732 to 5738;
+`E2E_PORT` picks one by hand. The checks take minutes while git holds its
+connection to GitHub open, so `npm install` (`scripts/git-setup.mjs`) sets
+this checkout's `core.sshCommand` to send SSH keepalives; without them
+GitHub closes the connection and the push fails after every check passed.
+
 The full set of journeys is `npm run e2e:all`, by hand, before a big
 change. Who is covered: [testing.md](testing.md).
 
