@@ -17,8 +17,10 @@ create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
 create function pg_temp.email(k text) returns text language sql as $$
   select email::text from auth.users where id = pg_temp.w(k)::uuid $$;
-create function pg_temp.audits(p_action text) returns integer language sql as $$
-  select count(*)::integer from public.platform_audit_events where action = p_action $$;
+-- This invite's rows only: the database may hold others from before.
+create function pg_temp.audits(p_action text, p_invite uuid) returns integer language sql as $$
+  select count(*)::integer from public.platform_audit_events
+   where action = p_action and detail ->> 'invite_id' = p_invite::text $$;
 create function pg_temp.mails(p_to text) returns integer language sql as $$
   select count(*)::integer from public.outbound_emails
    where kind = 'free_pass_invite' and to_email = p_to::extensions.citext $$;
@@ -43,7 +45,7 @@ select is((select params ->> 'months' from public.outbound_emails where kind = '
             and to_email = 'tester.one@example.test'), '3', 'the email says how many months');
 select is(tests.sqlstate_as(pg_temp.w('su'), $$select public.admin_send_free_pass('TESTER.ONE@example.test', null, 3, 'Again')$$),
   'P0001', 'one waiting free pass per email (already_invited)');
-select is(pg_temp.audits('free_pass_sent'), 1, 'sending it is in DriveRush''s audit trail');
+select is(pg_temp.audits('free_pass_sent', (pg_temp.invite('tester.one@example.test')).id), 1, 'sending it is in DriveRush''s audit trail');
 select is(tests.value_as(pg_temp.w('su'), 'select state from public.admin_free_passes() limit 1'), 'waiting',
   'the console lists it as waiting');
 
@@ -91,7 +93,7 @@ select ok((select track_id = private.ensure_own_track(pg_temp.w('learner_a1')::u
   'on their own track');
 select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select public.accept_free_pass(%L)', (select id from inv))),
   'P0001', 'only once (not_pending)');
-select is(pg_temp.audits('free_pass_accepted'), 1, 'taking it up is in DriveRush''s audit trail');
+select is(pg_temp.audits('free_pass_accepted', (select id from inv)), 1, 'taking it up is in DriveRush''s audit trail');
 select is(tests.value_as(pg_temp.w('staff'), format($$select jsonb_array_length(public.admin_learner_detail(%L) -> 'free_passes')$$, pg_temp.w('learner_a1'))),
   '1', 'staff see the learner took up a free pass (their tester tag)');
 
