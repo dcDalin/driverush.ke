@@ -34,8 +34,12 @@ $$;
 create function pg_temp.price(p_code text, p_col text) returns text language sql as $$
   select tests.value_as('anon', format('select %I::text from public.pass_prices() where code = %L', p_col, p_code))
 $$;
+-- This test's offer's rows only: the database may hold others from before
+-- (the demo seed's own offers).
 create function pg_temp.audits(p_action text) returns integer language sql as $$
-  select count(*)::integer from public.platform_audit_events where action = p_action
+  select count(*)::integer from public.platform_audit_events
+   where action = p_action
+     and detail ->> 'offer_id' in (select id::text from public.price_offers where label = 'Launch month')
 $$;
 
 -- ── A calendar month ────────────────────────────────────────────────────
