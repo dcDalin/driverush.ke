@@ -39,7 +39,7 @@ and the house rules for code.
 | Doc                                            | Kind      | What it covers                                                                                  |
 | ---------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------- |
 | [schools/](schools/README.md)                  | Folder    | The schools platform: accounts, schools, students, dashboards, payments, media                  |
-| [live/](live/README.md)                        | Folder    | Live classes at live.driverush.ke (a plan, not built yet): the stack, protocol, costs, roadmap  |
+| [live/](live/README.md)                        | Folder    | Live classes at live.driverush.ke (a hello world live; the rest a plan): status, stack, roadmap |
 | [database-access.md](database-access.md)       | Patterns  | How the app reads and writes Supabase: clients, the typed data layer, results                   |
 | [forms-and-data.md](forms-and-data.md)         | Patterns  | Loaders, actions, fetchers, zod forms on remix-hook-form, inline actions, toasts                |
 | [ui.md](ui.md)                                 | Patterns  | shadcn components in the house look, the few kept custom, icons and colour tokens               |

@@ -1,7 +1,8 @@
 # Live classes (live.driverush.ke)
 
-**Status: plan. Nothing here is built yet.** These pages are the guide we build
-from. As each part is built, its page is rewritten in the present tense as the
+**Status: the monorepo and a hello world are built and deployed; no classroom
+yet.** What exists, what was tested and what comes next:
+[status.md](status.md). The other pages are the guide we build from. As each part is built, its page is rewritten in the present tense as the
 guide to what exists, the way every other doc in `docs/` reads (see the house
 rules in [the docs index](../README.md#house-rules)). Until then they say
 "will", and every decision carries who made it and when.
@@ -22,6 +23,7 @@ part of it is real time.
 | Building the classroom                   | [architecture.md](architecture.md), [realtime-protocol.md](realtime-protocol.md), [classroom.md](classroom.md), [media.md](media.md) |
 | Building the database side               | [data-model.md](data-model.md), [economics.md](economics.md)                                                                         |
 | Setting up the repo                      | [monorepo.md](monorepo.md), [packages.md](packages.md)                                                                               |
+| Checking where we are                    | [status.md](status.md)                                                                                                               |
 | Planning the work, or checking a phase   | [roadmap.md](roadmap.md), [testing.md](testing.md)                                                                                   |
 | Deploying, or something broke in a class | [operations.md](operations.md)                                                                                                       |
 
@@ -29,6 +31,7 @@ part of it is real time.
 
 | Page                                         | What it covers                                                                                           |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [status.md](status.md)                       | What is built, deployed and tested today, what the tests found, and what to build and test next          |
 | [overview.md](overview.md)                   | What live classes are, who uses them, the journeys, what is in and out of scope, the words we use        |
 | [architecture.md](architecture.md)           | The parts (browser app, Worker, one Durable Object per class, Cloudflare's SFU, Supabase), how they talk |
 | [realtime-protocol.md](realtime-protocol.md) | Every message: the board's state, the car's motion, short-lived marks, sequencing, joining late, control |

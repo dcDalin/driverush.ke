@@ -15,8 +15,11 @@ do when a part fails. The main app's equivalent is
 | Recordings                  | Cloudflare R2: `live-recordings` (production), `live-recordings-dev` | 10 GB free                           |
 | Database                    | Supabase, the existing project (eu-west-1)                           | Free, unchanged                      |
 
-The domain's DNS is already on Cloudflare. live.driverush.ke is added as the
-Worker's custom domain (Cloudflare makes its certificate). The apex and `www`
+The domain's DNS is already on Cloudflare. live.driverush.ke is the Worker's
+custom domain since 2026-12-18, made by the deploy from
+`apps/live/cloudflare.config.ts` (the DNS record and a Google Trust Services
+certificate). Until "Always Use HTTPS" is on for the zone, plain `http://`
+is not redirected ([status.md](status.md#next)). The apex and `www`
 records for Netlify do not change and stay unproxied, as
 [deploying.md](../deploying.md) explains.
 
@@ -49,10 +52,21 @@ the owner.
   so it changes with a push: the name, the custom domain
   (`domains: ["live.driverush.ke"]`, which makes the DNS record and the
   certificate; no `workers.dev` or preview addresses), the bindings.
-  Netlify skips a push that only touches `apps/live/` (`netlify-ignore.ts`).
+  Netlify skips a push that only touches `apps/live/`
+  (`apps/web/scripts/netlify-ignore.ts`).
 
-- The pre-push hook (`scripts/prepush.ts`) gains the live app's checks and the
-  live `@smoke` journeys.
+- **Set up on 2026-12-18** from the dashboard's "Connect to Git" flow: the
+  owner signed in and installed Cloudflare's GitHub app on the repository;
+  Cloudflare made the build's API token itself ("driverush-live build token",
+  Workers Scripts and Workers Routes among its rights), which is enough for
+  `cf deploy` and the custom domain. The first build (`ca509f9c`) took about
+  a minute. A failed clone is retried by Cloudflare up to three times; a
+  build that fails is shown on the Worker's Deployments tab, and the version
+  before it keeps serving.
+
+- The pre-push hook (`scripts/prepush.ts`) runs the live app's typecheck,
+  lint and unit tests today (through `npm run check`); the live `@smoke`
+  journeys join it when there are some.
 - **A deploy restarts every running class's Durable Object.** Everyone
   reconnects within seconds and the board comes back from storage, so a class
   survives it, but a learner sees "Reconnecting". The console's live page shows

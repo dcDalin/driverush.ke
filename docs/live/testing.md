@@ -5,6 +5,9 @@ learners on real networks. The house's testing guide is
 [testing.md](../testing.md); everything here follows it, and the pre-push hook
 (`scripts/prepush.ts`) runs what is quick enough.
 
+What is tested today, and what the first tests of live.driverush.ke found, is
+in [status.md](status.md#tested). This page is the plan for the classroom.
+
 ## The layers
 
 | Layer                     | Tool                                           | What is tested                                                                                                                                                                               |

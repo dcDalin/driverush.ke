@@ -2,7 +2,8 @@
 
 The order of work, from the spike to a finished classroom. Each phase says what
 it delivers and how we know it is done. Nothing in a phase starts before the
-one before it is done, except where it says it can run alongside.
+one before it is done, except where it says it can run alongside. Where we
+are and the next steps, checked off: [status.md](status.md).
 
 | Phase | What                                                                   | Can run alongside       |
 | ----- | ---------------------------------------------------------------------- | ----------------------- |
@@ -43,6 +44,11 @@ the decision Cloudflare or LiveKit, and c set from S4.
 ## Phase 1: the monorepo move
 
 [monorepo.md](monorepo.md) has the steps. Changes nothing for users.
+
+Started before the spike, on 2026-12-18: the workspace, `apps/web` on Netlify,
+`packages/ui` and the live hello world are done and deployed; the other
+packages, the board and the cookie wait until the classroom needs them
+([status.md](status.md)).
 
 **Done when:**
 

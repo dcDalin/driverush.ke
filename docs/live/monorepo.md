@@ -6,9 +6,10 @@ workspaces, Turborepo, packages named `@workspace/<name>`, and Supabase at the
 root, shared by every app. Decided by the owner on 2026-12-18.
 
 The move came **before** any live code and changes nothing for users:
-driverush.ke builds and behaves exactly as before. Steps 1, 2, 4 (the ui
-package only) and 7 (a hello world) below were done on 2026-12-18; the rest
-come as the live work needs them ([roadmap.md](roadmap.md)).
+driverush.ke builds and behaves exactly as before. Steps 1, 2, 3, 4 (the ui
+package only) and 7 (a hello world) below were done, pushed to `main` and
+deployed on 2026-12-18; the rest come as the live work needs them
+([roadmap.md](roadmap.md), [status.md](status.md)).
 
 ## Why a monorepo
 
@@ -91,16 +92,20 @@ live app gets its own suites.
   (Cloudflare's Vite plugin 2 reads only that). `cf workers types` writes
   the Worker's `Env` into `.cloudflare/types/` (git-ignored, run by
   `typecheck`); `vite build` writes `.cloudflare/output/`; `npm run deploy
---workspace=@workspace/live` is `cf deploy`. Not deployed yet.
+--workspace=@workspace/live` is `cf deploy`, which Workers Builds runs on a
+  push to `main` (`npm run deploy:live`; [operations.md](operations.md#deploying)).
 
 ## The steps
 
 1. **The workspace.** Done.
 2. **Move the app.** Done, with `git mv`, so history follows.
-3. **Netlify.** Before the first push of the workspace, in Netlify's site
-   settings (Build and deploy, Build settings): base directory empty (the
-   root), package directory `apps/web`. Then push, and compare the live
-   site's pages, headers and cold start (`npm run cold-start`) with before.
+3. **Netlify.** Done on 2026-12-18: in Netlify's site settings (Build and
+   deploy, Build settings) the base directory is empty (the root) and the
+   package directory `apps/web`. The first deploy of the workspace
+   (`1adfd744`) serves every page checked (`/`, `/road-signs`, `/help`,
+   `/schools`, `/model-town-board`, `/sign-in`, `/api/pass-offer`, the wall's
+   redirect). Still to do: compare headers and cold start
+   (`npm run cold-start`) with before the move.
 4. **Extract the packages.** `packages/ui` is done (the shadcn kit, the
    field kit, the icon set, `cn`, `money`, the design system and the fonts).
    Still to come, each when the live app first needs it: packages/database
@@ -115,8 +120,9 @@ live app gets its own suites.
    plugin in the package, keeping their content-hashed names.
 6. **The cookie.** The Supabase session cookie's domain becomes `.driverush.ke`
    ([operations.md](operations.md#the-cookie-change)).
-7. **`apps/live`.** A hello world for now (done): one page in the house look
-   that asks the Worker's `/api/health`. Next it signs in and shows "My
+7. **`apps/live`.** A hello world for now (done, and live at
+   live.driverush.ke since 2026-12-18): one page in the house look that asks
+   the Worker's `/api/health`. Next it signs in and shows "My
    classes", with packages/live-protocol beside it ([roadmap.md](roadmap.md)).
 
 ## Rules in the workspace
