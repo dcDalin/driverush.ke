@@ -17,7 +17,8 @@ missing backticked path, a broken link or an em dash in the docs.
   app, `public/`, its `scripts/`, `seed/`, `test/`, `e2e/`, `.env*`),
   `apps/live` (`@workspace/live`, live.driverush.ke on Cloudflare, a hello
   world for now: React Router in data mode on Vite, `worker/`,
-  `cloudflare.config.ts`; `docs/live/`), `packages/ui` (`@workspace/ui`),
+  `cloudflare.config.ts`, deployed by Workers Builds on a push to `main`;
+  `docs/live/`), `packages/ui` (`@workspace/ui`),
   `packages/eslint-config`, `packages/typescript-config`. `supabase/`,
   `docs/` and the repo's own `scripts/` (prepush, docs-check, db-diff) stay
   at the root. Packages are source only (`exports` point at `.ts`/`.tsx`);

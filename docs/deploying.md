@@ -20,7 +20,7 @@ back into `main` and the branch is deleted, here and on GitHub.
 
 ## How a push to main goes live
 
-Pushing `main` starts two things at once, in no set order:
+Pushing `main` starts up to three things at once, in no set order:
 
 1. **Supabase's GitHub integration** (project Settings, Integrations,
    GitHub; production branch `main`) applies every new file in
@@ -44,6 +44,10 @@ Pushing `main` starts two things at once, in no set order:
    keys among them, are Netlify's environment variables
    (Project configuration, Environment variables), filled by
    `npm run setup:production`; `SUPABASE_SECRET_KEY` is a secret value.
+3. **Cloudflare's Workers Builds** builds and deploys `apps/live` to
+   live.driverush.ke when the push touches `apps/live/`, `packages/` or the
+   root's `package.json` or lockfile (`npm run deploy:live`). Its settings
+   and log: [live/operations.md](live/operations.md), Deploying.
 
 A change whose code needs a new column: push the migration first, then the
 code, or "Trigger deploy" in Netlify once Supabase's log says the migration

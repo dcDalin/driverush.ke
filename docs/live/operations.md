@@ -30,6 +30,27 @@ the owner.
   is connected to the repository, builds `apps/live` on every push to `main`
   that touches `apps/live/` or `packages/` (its build watch paths), and deploys.
   No branch deploys (the live keys must never build from a branch).
+- **What the Worker `driverush-live` is set to** in Cloudflare's dashboard
+  (Workers & Pages, the Worker, Settings, Build). Set once, by the owner,
+  since connecting GitHub is a sign-in of theirs:
+
+  | Setting                    | Value                                                            |
+  | -------------------------- | ---------------------------------------------------------------- |
+  | Git repository             | `dcDalin/driverush.ke`                                           |
+  | Branch control             | Production branch `main`; Preview Builds off                     |
+  | Root directory             | `/` (the repository root, where the one lockfile is)             |
+  | Build command              | empty (the deploy builds)                                        |
+  | Deploy command             | `npm run deploy:live` (`cf deploy --mode production`)            |
+  | Build watch paths, include | `apps/live/*`, `packages/*`, `package.json`, `package-lock.json` |
+  | Build watch paths, exclude | none                                                             |
+
+  The install is the whole workspace's, from the root, as Netlify's is; Node
+  comes from `.nvmrc`. Everything else is in `apps/live/cloudflare.config.ts`,
+  so it changes with a push: the name, the custom domain
+  (`domains: ["live.driverush.ke"]`, which makes the DNS record and the
+  certificate; no `workers.dev` or preview addresses), the bindings.
+  Netlify skips a push that only touches `apps/live/` (`netlify-ignore.ts`).
+
 - The pre-push hook (`scripts/prepush.ts`) gains the live app's checks and the
   live `@smoke` journeys.
 - **A deploy restarts every running class's Durable Object.** Everyone

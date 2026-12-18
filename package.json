@@ -26,6 +26,7 @@
     "build:lesson-offline": "npm run build:lesson-offline --workspace=@workspace/web --",
     "build:lesson-world": "npm run build:lesson-world --workspace=@workspace/web --",
     "build:live": "turbo build --filter=@workspace/live",
+    "deploy:live": "npm run deploy --workspace=@workspace/live",
     "build:og": "npm run build:og --workspace=@workspace/web --",
     "build:pwa": "npm run build:pwa --workspace=@workspace/web --",
     "build:sign-images": "npm run build:sign-images --workspace=@workspace/web --",
