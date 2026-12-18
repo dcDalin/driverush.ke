@@ -56,6 +56,12 @@ create table public.school_payment_settings (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   paystack_sync_requested_at timestamptz,
+  -- Bank changes (owner, 2026-12-19; billing/functions/bank_rules.sql):
+  -- when the live bank went live (kept by a trigger), and an early change
+  -- DriveRush staff allowed, until when and by whom.
+  bank_live_since timestamptz,
+  bank_change_allowed_until timestamptz,
+  bank_change_allowed_by uuid references auth.users (id) on delete set null,
   check ((pending_subaccount_code is null) = (pending_bank_label is null)),
   check ((pending_subaccount_code is null) = (requested_at is null))
 );
@@ -63,6 +69,7 @@ create table public.school_payment_settings (
 create index school_payment_settings_updated_by_idx on public.school_payment_settings (updated_by);
 create index school_payment_settings_requested_by_idx on public.school_payment_settings (requested_by);
 create index school_payment_settings_reviewed_by_idx on public.school_payment_settings (reviewed_by);
+create index school_payment_settings_allowed_by_idx on public.school_payment_settings (bank_change_allowed_by);
 create index school_payment_settings_sync_idx
   on public.school_payment_settings (paystack_sync_requested_at)
   where paystack_sync_requested_at is not null;

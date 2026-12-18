@@ -4,6 +4,32 @@
  * It moves sixty times a second in `board/runtime.ts`, and this store only hears
  * about it when the referee calls a mistake or a pass.
  */
+import type { BoardCarSetting } from "@workspace/board-core/cars";
+import {
+  BOARD_CHALLENGES,
+  BOARD_ROUND_SIZE,
+  type BoardChallenge,
+  FREE_DRIVE,
+  hasParkedCars,
+  isFreeDrive,
+} from "@workspace/board-core/challenges";
+import type { ArmId } from "@workspace/board-core/geometry";
+import { shuffleParkingLayout } from "@workspace/board-core/parking-layouts";
+import {
+  type Fault,
+  type FaultId,
+  STOPS_ALWAYS,
+} from "@workspace/board-core/referee";
+import {
+  challengeRoute,
+  ROUTE_COLOR,
+  taskParks,
+} from "@workspace/board-core/route-demos";
+import {
+  ALL_RULES,
+  type RuleSet,
+  rulesFrom,
+} from "@workspace/board-core/rules";
 import { create } from "zustand";
 import {
   createJSONStorage,
@@ -12,15 +38,6 @@ import {
 } from "zustand/middleware";
 
 import { analytics } from "./analytics";
-import type { BoardCarSetting } from "./board/cars";
-import {
-  BOARD_CHALLENGES,
-  BOARD_ROUND_SIZE,
-  type BoardChallenge,
-  FREE_DRIVE,
-  hasParkedCars,
-  isFreeDrive,
-} from "./board/challenges";
 import {
   learnedKey,
   type Level,
@@ -28,7 +45,6 @@ import {
   levelDone,
   unitOf,
 } from "./board/curriculum";
-import type { ArmId } from "./board/geometry";
 import type { Seat } from "./board/joystick";
 import {
   pickable,
@@ -36,9 +52,6 @@ import {
   queueChallenge,
   type QueuePose,
 } from "./board/lane-queue";
-import { shuffleParkingLayout } from "./board/parking-layouts";
-import { type Fault, type FaultId, STOPS_ALWAYS } from "./board/referee";
-import { challengeRoute, ROUTE_COLOR, taskParks } from "./board/route-demos";
 import {
   beginChallenge,
   car,
@@ -49,6 +62,7 @@ import {
   hasMoved,
   judging,
   setBack,
+  setRules,
   stopDriving,
   trail,
 } from "./board/runtime";
@@ -91,6 +105,11 @@ export type BoardSettings = {
   car?: BoardCarSetting;
   /** The first-drive tips have been read or skipped. */
   coached?: boolean;
+  /**
+   * The rules free drive judges (`@workspace/board-core/rules`), each group on unless
+   * switched off. Tasks always judge every rule.
+   */
+  rules?: Partial<RuleSet>;
 };
 export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
   sound: true,
@@ -869,6 +888,10 @@ export const useBoardStore = create<BoardState>()(
         if (hasParkedCars(challenge)) shuffleParkingLayout();
         beginChallenge(challenge, { onFault, onSmall, onDeviation, onGoal });
         judging.forgiveLanes = gentle() === "free";
+        // A pass means every rule was kept; free drive keeps the learner's own.
+        setRules(
+          isFreeDrive(challenge) ? rulesFrom(get().settings.rules) : ALL_RULES,
+        );
         // A car from a line-up is told its option: its line is on the table.
         const run = get().lanes;
         const picked = run?.picked
@@ -1303,9 +1326,20 @@ export const useBoardStore = create<BoardState>()(
         setSetting: (patch) => {
           const was = get().settings;
           set({ settings: { ...was, ...patch } });
+          // A free drive under way takes the new rules from its next step.
+          if (patch.rules && isFreeRun(get())) {
+            setRules(rulesFrom(get().settings.rules));
+          }
           for (const [key, value] of Object.entries(patch)) {
             // The first-drive tips closing is not a choice of setting.
             if (key === "coached" || value === undefined) continue;
+            if (key === "rules") {
+              analytics.boardSettingChanged({
+                setting: key,
+                value: JSON.stringify(rulesFrom(value)),
+              });
+              continue;
+            }
             if (was[key as keyof BoardSettings] === value) continue;
             analytics.boardSettingChanged({
               setting: key,

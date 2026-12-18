@@ -3,20 +3,20 @@
  * it, and no part of a car, as it is drawn, ever goes into it, however it is
  * driven at it.
  */
-import { beforeAll, describe, expect, it } from "vitest";
-
-import { boardPhysics } from "../../../test/support/board-physics";
-import { BOARD_CARS, sizeOf } from "./cars";
-import { BOARD_CHALLENGES } from "./challenges";
+import { BOARD_CARS, sizeOf } from "@workspace/board-core/cars";
+import { BOARD_CHALLENGES } from "@workspace/board-core/challenges";
 import {
   BOUNDS,
   carCorners,
   FRAME_ROOM,
   frameShift,
   onTarmac,
-} from "./full-board";
+} from "@workspace/board-core/full-board";
+import { taskStart } from "@workspace/board-core/route-demos";
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { boardPhysics } from "../../../test/support/board-physics";
 import { type Contact, createPhysics, physicsStep } from "./physics";
-import { taskStart } from "./route-demos";
 import { FIRST_DRIVE } from "./warmup";
 
 const DEG = Math.PI / 180;

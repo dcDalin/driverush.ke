@@ -7,11 +7,10 @@
  * has got, where the camera is) live at module scope and never re-render
  * React. The store holds only what the screen has to redraw for.
  */
+import { BOUNDS, type Box, RING_R } from "@workspace/board-core/full-board";
+import type { Vec } from "@workspace/board-core/geometry";
+import { type Pose, poseAt, type Route } from "@workspace/board-core/network";
 import { create } from "zustand";
-
-import { BOUNDS, type Box, RING_R } from "./full-board";
-import type { Vec } from "./geometry";
-import { type Pose, poseAt, type Route } from "./network";
 
 export type StageLine = {
   id: string;

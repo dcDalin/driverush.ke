@@ -43,17 +43,17 @@ import {
   type ShakeController,
 } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
+import { type BoardChallenge } from "@workspace/board-core/challenges";
+import { BOUNDS } from "@workspace/board-core/full-board";
+import { dirOf } from "@workspace/board-core/geometry";
+import type { Pose } from "@workspace/board-core/network";
 import { damp3 } from "maath/easing";
 import * as React from "react";
 import * as THREE from "three";
 
-import { type BoardChallenge } from "~/lib/board/challenges";
 import { directorFrame } from "~/lib/board/director";
-import { BOUNDS } from "~/lib/board/full-board";
-import { dirOf } from "~/lib/board/geometry";
 import { planReel, type ReelPose, reelPose } from "~/lib/board/idle-reel";
 import { type Seat, STICK_DEADZONE } from "~/lib/board/joystick";
-import type { Pose } from "~/lib/board/network";
 import { takeOpeningTurn } from "~/lib/board/opening-turn";
 import { car, hasMoved, shown, stick, view } from "~/lib/board/runtime";
 import {

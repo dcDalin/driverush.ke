@@ -1,7 +1,7 @@
 /**
  * What the course covers' ground is painted with: the Model Town Board's
  * own paint (the same tar, green, white and yellow as
- * `app/lib/board/full-board.ts`), with the grain of the real thing, and a
+ * `packages/board-core/src/full-board.ts`), with the grain of the real thing, and a
  * zebra. Everything that stands up is in `stage.tsx`.
  */
 import { GROUND } from "./ground";

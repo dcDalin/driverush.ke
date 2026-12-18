@@ -23,6 +23,9 @@
  * Built for a small phone: the table, the question and two rows of moves
  * fit above the step bar.
  */
+import { type Route, routeOf } from "@workspace/board-core/network";
+import { ROUTE_COLOR } from "@workspace/board-core/route-demos";
+import type { WayKind } from "@workspace/board-core/ways";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import { ArrowLeftIcon } from "@workspace/ui/components/icons/icons";
 import { Button } from "@workspace/ui/components/ui/button";
@@ -38,15 +41,12 @@ import {
   type Shot,
   showcase,
 } from "~/lib/board/director";
-import { type Route, routeOf } from "~/lib/board/network";
-import { ROUTE_COLOR } from "~/lib/board/route-demos";
 import {
   flyTo,
   playSeconds,
   type StageLine,
   useStage,
 } from "~/lib/board/stage";
-import type { WayKind } from "~/lib/board/ways";
 import {
   choices,
   driven,

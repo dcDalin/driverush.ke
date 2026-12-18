@@ -10,7 +10,11 @@
  * each payment, less Paystack's fee, so there is no balance to withdraw.
  *
  * The page shows and links; the price and the bank are changed in their own
- * modal routes (`passes/price`, `passes/bank`).
+ * modal routes (`passes/price`, `passes/bank`). How often the bank may
+ * change is the database's (owner, 2026-12-19: a live bank stays 30 days,
+ * 3 sends in 30 days, DriveRush may allow an early change): when it would
+ * refuse a new bank, the card says why and until when, and the buttons that
+ * send one wait.
  */
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
@@ -44,6 +48,13 @@ import { kes } from "~/components/account/pass-offers";
 import { PayoutTiming } from "~/components/ledger/payout-timing";
 import { type Earnings, type SchoolPassInfo } from "~/database/billing/school";
 import { kenyaDates } from "~/lib/kenya-dates";
+import {
+  BANK_RULES,
+  bankHold,
+  daySaidAt,
+  sendsLeftSaid,
+} from "~/lib/payments/bank-rules";
+import { allowedSaid, type BankRules } from "~/lib/school/bank";
 import { schoolPath } from "~/lib/school/nav";
 import { SITE } from "~/lib/site";
 
@@ -52,11 +63,14 @@ export function PassPanel({
   schoolName,
   info,
   canManage,
+  bankRules = null,
 }: {
   schoolId: string;
   schoolName: string;
   info: SchoolPassInfo | null;
   canManage: boolean;
+  /** When the bank may change (the school's own dashboard; null for staff). */
+  bankRules?: BankRules | null;
 }) {
   const ready = Boolean(info?.ready);
   // DriveRush's share: the deal's cut and, with live classes, their part
@@ -116,20 +130,59 @@ export function PassPanel({
           school's bank, then learners can pay through you.
         </p>
       ) : null}
-      {canManage ? <BankCard schoolId={schoolId} info={info} /> : null}
+      {canManage ? (
+        <BankCard schoolId={schoolId} info={info} rules={bankRules} />
+      ) : (
+        <BankHoldNote rules={bankRules} />
+      )}
     </section>
+  );
+}
+
+/**
+ * An admin's view of the bank rules (owner, 2026-12-19): read only, the
+ * owner sends the bank. Nothing while a new bank could be sent.
+ */
+function BankHoldNote({ rules }: { rules: BankRules | null }) {
+  if (!bankHold(rules)) return null;
+  const when = rules?.next_send_at
+    ? ` from ${daySaidAt(rules.next_send_at)}`
+    : " later";
+  return (
+    <Alert>
+      <AlertBody>
+        <AlertTitle>Your school's bank can change{when}</AlertTitle>
+        <AlertDescription>
+          A bank stays at least {BANK_RULES.keepDays} days once it is live, and
+          at most {BANK_RULES.maxSends} are sent in {BANK_RULES.windowDays}{" "}
+          days: DriveRush and Paystack check each one before money goes to it.
+          Your school's owner sends the bank.
+        </AlertDescription>
+      </AlertBody>
+    </Alert>
   );
 }
 
 function BankCard({
   schoolId,
   info,
+  rules,
 }: {
   schoolId: string;
   info: SchoolPassInfo | null;
+  rules: BankRules | null;
 }) {
   const live = info?.ready ? info.bank_label : null;
   const waiting = info?.pending_bank_label ?? null;
+  // Why a new bank would be refused now, and until when (null: it would not).
+  const hold = bankHold(rules);
+  const allowed = hold ? null : allowedSaid(rules);
+  const sendsLeft = hold ? null : sendsLeftSaid(rules);
+  const sendLabel = waiting
+    ? "Send a different bank"
+    : live
+      ? "Change bank"
+      : "Add your bank";
   return (
     <Card>
       <CardHeader>
@@ -173,13 +226,26 @@ function BankCard({
             </AlertBody>
           </Alert>
         ) : null}
+        {hold ? (
+          <Alert>
+            <AlertBody>
+              <AlertTitle>{hold.title}</AlertTitle>
+              <AlertDescription>{hold.body}</AlertDescription>
+            </AlertBody>
+          </Alert>
+        ) : null}
+        {allowed ? (
+          <p className="m-0 text-[14px] text-ink-2">{allowed}</p>
+        ) : null}
         {waiting ? (
           <div className="flex flex-wrap gap-2">
-            <Button asChild variant="paper" size="sm">
-              <Link to={schoolPath(schoolId, "passes/bank")} preventScrollReset>
-                Send a different bank
-              </Link>
-            </Button>
+            <SendBankButton
+              schoolId={schoolId}
+              label={sendLabel}
+              held={Boolean(hold)}
+              variant="paper"
+              size="sm"
+            />
             <Button asChild variant="paper" size="sm">
               <Link
                 to={schoolPath(schoolId, "passes/bank/withdraw")}
@@ -190,19 +256,58 @@ function BankCard({
             </Button>
           </div>
         ) : (
-          <Button
-            asChild
+          <SendBankButton
+            schoolId={schoolId}
+            label={sendLabel}
+            held={Boolean(hold)}
             variant={live ? "paper" : "rush"}
             size={live ? "sm" : "default"}
-            className="self-start"
-          >
-            <Link to={schoolPath(schoolId, "passes/bank")} preventScrollReset>
-              {live ? "Change bank" : "Add your bank"}
-            </Link>
-          </Button>
+          />
         )}
+        {sendsLeft ? (
+          <p className="m-0 text-[13px] text-ink-3">{sendsLeft}.</p>
+        ) : null}
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * The button that opens the bank form, or the same words on a disabled
+ * button while the database would refuse a new bank (the card says why).
+ */
+function SendBankButton({
+  schoolId,
+  label,
+  held,
+  variant,
+  size,
+}: {
+  schoolId: string;
+  label: string;
+  held: boolean;
+  variant: "paper" | "rush";
+  size: "sm" | "default";
+}) {
+  if (held) {
+    return (
+      <Button
+        type="button"
+        variant={variant}
+        size={size}
+        className="self-start"
+        disabled
+      >
+        {label}
+      </Button>
+    );
+  }
+  return (
+    <Button asChild variant={variant} size={size} className="self-start">
+      <Link to={schoolPath(schoolId, "passes/bank")} preventScrollReset>
+        {label}
+      </Link>
+    </Button>
   );
 }
 

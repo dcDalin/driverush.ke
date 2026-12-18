@@ -1,6 +1,6 @@
+import { fullBoardSvg, laneNumbers } from "@workspace/board-core/full-board";
 import { describe, expect, it } from "vitest";
 
-import { fullBoardSvg, laneNumbers } from "./full-board";
 import {
   antialiasFor,
   deviceClass,

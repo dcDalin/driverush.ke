@@ -19,6 +19,7 @@
 import { listSchoolDeals } from "~/database/billing/deals";
 import {
   type Earnings,
+  getSchoolBankRules,
   getSchoolEarnings,
   getSchoolPassInfo,
 } from "~/database/billing/school";
@@ -35,6 +36,7 @@ import { type FleetLivery, toFleetLivery } from "~/lib/board/fleet";
 import { mediaUrl } from "~/lib/board/school-catalog";
 import { getServerEnv } from "~/lib/env/env.server";
 import { nairobiStart, previousMonth, today } from "~/lib/ledger/dates";
+import type { BankRules } from "~/lib/school/bank";
 import type { LiveStatus } from "~/lib/school/live";
 import { type Settled, settled, stream, unwrap, valueOr } from "~/lib/stream";
 import { IdSchema } from "~/schemas/fields";
@@ -76,7 +78,7 @@ export async function loadSchool(
       rows.map((row) => toFleetLivery(row, mediaBase)),
     ),
   );
-  const [dashboard, profileRead, passInfoRead, dealsRead, liveRead] =
+  const [dashboard, profileRead, passInfoRead, dealsRead, liveRead, bankRead] =
     await Promise.all([
       getSchoolDashboard(supabase, {
         schoolId,
@@ -91,6 +93,9 @@ export async function loadSchool(
       // owner and staff only, the database's rule). The console reads them
       // in its own frame (`routes/console/school.tsx`).
       asStaff ? settled(null) : stream(getSchoolLiveStatus(supabase, schoolId)),
+      // How often its bank may change (owner, 2026-12-19): when the owner
+      // may send a different one. The console reads it in its own frame.
+      asStaff ? settled(null) : stream(getSchoolBankRules(supabase, schoolId)),
     ]);
   if (!dashboard) return { state: "not-member" as const };
   const { role, ...school } = dashboard;
@@ -109,6 +114,7 @@ export async function loadSchool(
   const passInfo = unwrap(passInfoRead);
   const deals = unwrap(dealsRead);
   const live = valueOr(liveRead, null) as LiveStatus | null;
+  const bankRules = valueOr(bankRead, null) as BankRules | null;
   const earnings: Promise<Earnings> = earningsRead.then(unwrap);
   const classOverview: Promise<ClassOverview> = classRead.then(unwrap);
   // Logos are shown from Storage by their public URL.
@@ -126,6 +132,7 @@ export async function loadSchool(
     passInfo,
     deals,
     live,
+    bankRules,
     earnings,
     classOverview,
     fleet,

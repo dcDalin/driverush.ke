@@ -19,6 +19,7 @@
  */
 import { useAnimations } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
+import { BOARD_CARS } from "@workspace/board-core/cars";
 import * as React from "react";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
@@ -30,7 +31,6 @@ import {
   steerWheels,
 } from "~/components/board/table/car-parts";
 import { seatRider } from "~/components/lesson/world3d/rider-pose";
-import { BOARD_CARS } from "~/lib/board/cars";
 import type { BoardTier } from "~/lib/board/quality";
 import { carModel } from "~/lib/lesson/car-mix";
 import {

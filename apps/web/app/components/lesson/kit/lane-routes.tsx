@@ -15,14 +15,19 @@
  * (`lane-routes.test.ts` holds every line to it). With less motion the
  * finished drawing shows at once.
  */
+import { fullBoardSvg, RING_R } from "@workspace/board-core/full-board";
+import {
+  ARMS,
+  ISLAND_R,
+  LANE_W,
+  lanePoint,
+} from "@workspace/board-core/geometry";
+import { routeFromPoints } from "@workspace/board-core/network";
+import { laneOptions } from "@workspace/board-core/route-demos";
 import { cn } from "@workspace/ui/lib/utils";
 import * as React from "react";
 
 import { direct, roundabout } from "~/lib/board/director";
-import { fullBoardSvg, RING_R } from "~/lib/board/full-board";
-import { ARMS, ISLAND_R, LANE_W, lanePoint } from "~/lib/board/geometry";
-import { routeFromPoints } from "~/lib/board/network";
-import { laneOptions } from "~/lib/board/route-demos";
 import { flyTo, type StageLine, useStage } from "~/lib/board/stage";
 import {
   armFor,

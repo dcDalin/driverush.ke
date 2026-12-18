@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(233);
+select plan(239);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -42,6 +42,7 @@ insert into probed values
   ('admin_set_school_deal'), ('admin_mark_deal_notified'), ('school_acknowledge_deal'),
   ('school_set_live'), ('admin_set_school_live'), ('school_live_status'),
   ('live_settings_read'), ('admin_set_live_settings'), ('admin_live_schools'),
+  ('school_bank_rules'), ('admin_allow_bank_change'), ('admin_subaccounts_to_verify'),
   ('admin_school_subaccounts'), ('school_withdraw_bank'),
   ('admin_paystack_check'), ('admin_run_paystack_check'),
   ('admin_hand_over_school'), ('admin_list_schools'), ('admin_school_counts'),
@@ -342,6 +343,20 @@ select is(tests.sqlstate_as(pg_temp.w('su'), 'select public.admin_set_live_setti
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select count(*) from public.admin_live_schools()'), '42501',
   'an owner cannot list the live schools');
 select is(tests.sqlstate_as(pg_temp.w('staff'), 'select count(*) from public.admin_live_schools()'), 'ok',
+  'staff can');
+-- Bank changes (owner, 2026-12-19): the rules for the school and staff,
+-- an early change staff's alone.
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select count(*) from public.school_bank_rules(%L)', pg_temp.w('school_a'))), '42501',
+  'a learner cannot read a school''s bank rules');
+select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select count(*) from public.school_bank_rules(%L)', pg_temp.w('school_a'))), 'ok',
+  'its admin can');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format($$select public.admin_allow_bank_change(%L, 'mine')$$, pg_temp.w('school_a'))), '42501',
+  'an owner cannot allow themselves an early bank change');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format($$select public.admin_allow_bank_change(%L, 'A closed account.')$$, pg_temp.w('school_a'))), 'ok',
+  'staff can');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select count(*) from public.admin_subaccounts_to_verify()'), '42501',
+  'an owner cannot list subaccounts to verify');
+select is(tests.sqlstate_as(pg_temp.w('staff'), 'select count(*) from public.admin_subaccounts_to_verify()'), 'ok',
   'staff can');
 -- Paystack's subaccounts are staff's to read; a waiting bank the owner's to withdraw.
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select count(*) from public.admin_school_subaccounts(%L)', pg_temp.w('school_a'))), '42501',

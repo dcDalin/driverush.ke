@@ -238,7 +238,8 @@ function Facts({ status }: { status: SchoolBankStatus }) {
   );
 }
 
-function VerifyLink() {
+/** "Open Paystack's subaccounts", where Verify is pressed (a new tab). */
+export function VerifyLink() {
   return (
     <Button asChild variant="link" size="sm" className="h-auto p-0">
       <a href={PAYSTACK_SUBACCOUNTS} target="_blank" rel="noreferrer">

@@ -10,10 +10,9 @@ import path from "node:path";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { dequantize } from "@gltf-transform/functions";
+import { BOARD_CARS, isBig } from "@workspace/board-core/cars";
 import { MeshoptDecoder } from "meshoptimizer";
 import { describe, expect, it } from "vitest";
-
-import { BOARD_CARS, isBig } from "~/lib/board/cars";
 
 const ROOT = process.cwd();
 

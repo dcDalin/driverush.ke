@@ -39,6 +39,7 @@ export default function SchoolPasses() {
           schoolName={d.school.name}
           info={d.passInfo}
           canManage={d.canManage}
+          bankRules={d.bankRules}
         />
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-surface p-5 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-6">
           <p className="m-0 text-[14px] text-ink-2">

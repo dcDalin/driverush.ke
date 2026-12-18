@@ -7,12 +7,13 @@
  * (row level security lets staff upload; nobody else). The route action then
  * saves the draft row that names them.
  */
+import { BOARD_CARS } from "@workspace/board-core/cars";
+
 import {
   listStoredNames,
   uploadSchoolMedia,
 } from "~/database/storage/school-media";
 import type { TypedSupabaseClient } from "~/database/types";
-import { BOARD_CARS } from "~/lib/board/cars";
 import {
   contentTypeOf,
   DEFAULT_LIVERY_META,

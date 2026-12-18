@@ -17,9 +17,10 @@
  */
 import type { CarState } from "./car";
 import type { TurnChallenge } from "./challenges";
+import type { Contact } from "./contact";
 import { ARMS, type Turn } from "./geometry";
-import type { Contact } from "./physics";
 import { createRoad, type RoadState, roadStep } from "./road-rules";
+import { ALL_RULES, type RuleSet, withRules } from "./rules";
 
 export type SmallFaultId =
   | "kerb"
@@ -168,8 +169,23 @@ export function refStep(
   car: CarState,
   contacts: readonly Contact[],
   dt: number,
+  rules: RuleSet = ALL_RULES,
 ): RefResult {
-  const road = roadStep(ref.road, car, contacts, dt, { stopLines: true });
+  return withRules(judgeTurn(ref, challenge, car, contacts, dt, rules), rules);
+}
+
+function judgeTurn(
+  ref: RefState,
+  challenge: TurnChallenge,
+  car: CarState,
+  contacts: readonly Contact[],
+  dt: number,
+  rules: RuleSet,
+): RefResult {
+  const road = roadStep(ref.road, car, contacts, dt, {
+    stopLines: true,
+    rules,
+  });
   const result: RefResult = { small: road.small };
   if (road.fault) {
     result.fault = road.fault;

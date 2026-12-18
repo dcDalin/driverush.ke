@@ -9,12 +9,12 @@ import path from "node:path";
 
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import { BOARD_CARS } from "@workspace/board-core/cars";
 import { MeshoptDecoder } from "meshoptimizer";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
 import { lampSpots } from "~/components/lesson/world3d/indicators";
-import { BOARD_CARS } from "~/lib/board/cars";
 
 /** A car's meshes as three would hold them, named as in the file. */
 async function modelOf(car: string): Promise<THREE.Group> {

@@ -21,8 +21,9 @@
  * opening turn does. Pure numbers, so it can be tested; `table/view.tsx`
  * blends it over the seat's view.
  */
-import { BOUNDS } from "./full-board";
-import { dirOf } from "./geometry";
+import { BOUNDS } from "@workspace/board-core/full-board";
+import { dirOf } from "@workspace/board-core/geometry";
+
 import { onWall, WALL_ITEMS, WALLS } from "./room";
 import { overCars, overFrame, type Standing } from "./showcase";
 

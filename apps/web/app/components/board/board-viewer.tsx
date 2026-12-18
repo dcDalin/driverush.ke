@@ -4,6 +4,8 @@
  * only downloads once the learner has asked to drive. Until the board is
  * painted, the house traffic-light loader covers it.
  */
+import type { BoardCarId } from "@workspace/board-core/cars";
+import type { BoardChallenge } from "@workspace/board-core/challenges";
 import { LoadingPanel } from "@workspace/ui/components/brand/traffic-loader";
 import { Button } from "@workspace/ui/components/ui/button";
 import { cn } from "@workspace/ui/lib/utils";
@@ -11,8 +13,6 @@ import * as React from "react";
 
 import type { ExtraCar } from "~/components/board/board-table";
 import { analytics } from "~/lib/analytics";
-import type { BoardCarId } from "~/lib/board/cars";
-import type { BoardChallenge } from "~/lib/board/challenges";
 import type { Seat } from "~/lib/board/joystick";
 import {
   type Device,

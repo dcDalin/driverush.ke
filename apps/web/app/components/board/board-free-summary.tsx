@@ -3,12 +3,12 @@
  * each with how often. Nothing here is saved. From it the learner drives on,
  * starts a new drive with a clean count, or closes the board.
  */
+import { faultRule, faultTip } from "@workspace/board-core/board-rules";
+import type { FaultId } from "@workspace/board-core/referee";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import { PlayIcon, RefreshIcon } from "@workspace/ui/components/icons/icons";
 import { Button } from "@workspace/ui/components/ui/button";
 
-import { faultRule, faultTip } from "~/lib/board/board-rules";
-import type { FaultId } from "~/lib/board/referee";
 import { type FreeEntry, rulesBroken } from "~/lib/board-store";
 
 import { BoardSheet } from "./board-sheet";

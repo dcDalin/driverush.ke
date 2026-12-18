@@ -16,12 +16,13 @@
  * there is no other traffic on the board yet to give way to.
  */
 import type { CarState } from "./car";
+import type { Contact } from "./contact";
 import { wrapPi } from "./geometry";
 import { poseAt, type Route } from "./network";
-import type { Contact } from "./physics";
 import type { Fault, RefResult } from "./referee";
 import { createRoad, type RoadState, roadStep } from "./road-rules";
 import { ROAD_BOX } from "./route-demos";
+import { ALL_RULES, type RuleSet, withRules } from "./rules";
 
 /** How the car is getting on along one of the ways a task may be driven. */
 export type WayTrack = {
@@ -260,6 +261,22 @@ export function routeRefStep(
   car: CarState,
   contacts: readonly Contact[],
   dt: number,
+  rules: RuleSet = ALL_RULES,
+): RefResult {
+  return withRules(
+    judgeRoute(ref, ways, parks, car, contacts, dt, rules),
+    rules,
+  );
+}
+
+function judgeRoute(
+  ref: RouteRefState,
+  ways: Route | readonly Route[],
+  parks: boolean,
+  car: CarState,
+  contacts: readonly Contact[],
+  dt: number,
+  rules: RuleSet,
 ): RefResult {
   const routes: readonly Route[] = Array.isArray(ways)
     ? (ways as readonly Route[])
@@ -317,6 +334,7 @@ export function routeRefStep(
   const road = roadStep(ref.road, car, contacts, dt, {
     crossing,
     stopLines: wasOff,
+    rules,
   });
   const result: RefResult = { small: road.small };
   if (road.fault) {

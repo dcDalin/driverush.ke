@@ -1,6 +1,6 @@
 /**
  * `npm run board:stills`: a still of the real 3D Model Town Board on each
- * of its painted things (`app/lib/board/features.ts`), for the popups of
+ * of its painted things (`packages/board-core/src/features.ts`), for the popups of
  * the board's words (`<Term>` with `art: { board }`, `<Peek board>`).
  * With the dev server running (`DEV_URL`, default http://localhost:5730)
  * it opens `/tools/board-still?feature=<id>` in Playwright's Chromium,
@@ -26,8 +26,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { chromium } from "@playwright/test";
+import { BOARD_FEATURES } from "@workspace/board-core/features";
 
-import { BOARD_FEATURES } from "../app/lib/board/features";
 import { BOARD_STILLS } from "../app/lib/lesson/board-stills.gen";
 
 const DEV_URL = process.env.DEV_URL ?? "http://localhost:5730";

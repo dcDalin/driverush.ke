@@ -6,6 +6,7 @@
  * A director shot (the opening sweep, the hero, the diorama...) can be
  * scrubbed too, and taken as keys to start from.
  */
+import { BOUNDS } from "@workspace/board-core/full-board";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
   CopyIcon,
@@ -35,7 +36,6 @@ import {
   type ShotKey,
   showcase,
 } from "~/lib/board/director";
-import { BOUNDS } from "~/lib/board/full-board";
 import {
   canWriteShots,
   readShots,

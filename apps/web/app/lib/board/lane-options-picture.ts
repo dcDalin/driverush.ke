@@ -8,7 +8,8 @@
  * shown with an `<img>`: drawn inline, the whole board under each crop added
  * about 95 KB of markup to the page.
  */
-import { fullBoardSvg, RING_R } from "~/lib/board/full-board";
+import { fullBoardSvg, RING_R } from "@workspace/board-core/full-board";
+
 import { queueCars } from "~/lib/board/lane-queue";
 
 export type LaneOptionsRoad = "S" | "W";

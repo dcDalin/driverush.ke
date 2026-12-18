@@ -52,6 +52,8 @@ const REASONS: Record<string, string> = {
   deal_immutable: "A deal is never changed. Set a new one instead.",
   // Live classes, the live deal (live/functions/live_deal.sql).
   live_already_off: "Live classes are already off.",
+  live_locked:
+    "Live classes stay on for 7 days after they start. The Live classes page says from when you can switch them off.",
   live_percent_out_of_range:
     "That live percentage is outside the range DriveRush allows. Check the hint.",
   live_unchanged: "Live classes are already on at that percentage.",
@@ -131,8 +133,13 @@ const REASONS: Record<string, string> = {
     "That is 500 new students today, the most one school can invite in a day. Add the rest tomorrow.",
   too_many_tries:
     "That is a lot of payments started in an hour. Wait a while, then try again.",
+  // How often a bank may change (owner, 2026-12-19; billing/functions/bank_rules.sql).
   bank_limit:
-    "That is 5 banks sent today. Try again tomorrow, or call DriveRush.",
+    "That is 3 banks sent in 30 days. The Passes page says when you can send another; call DriveRush if it cannot wait.",
+  bank_too_soon:
+    "Your bank went live less than 30 days ago. The Passes page says when you can change it; call DriveRush if it cannot wait.",
+  nothing_to_allow:
+    "This school has never sent a bank, so nothing holds a new one back.",
   unknown_bank:
     "Pick your bank from the list. If it is not there, call DriveRush.",
   // Promotions (promos/functions/promos.sql).

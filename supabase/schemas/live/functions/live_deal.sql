@@ -345,6 +345,77 @@ as $$
    where s.id = p_school_id;
 $$;
 
+-- How long an owner's live classes stay on once they start (owner,
+-- 2026-12-19: no switching on and off week to week). Mirrored by
+-- LIVE_LOCK_DAYS in supabase/functions/_shared/emails/deal-words.ts
+-- (parity test apps/web/test/db/live-allowance.test.ts).
+--
+-- Access:  service_role
+-- Guard:   none (a constant)
+-- Callers: private.live_locked_until
+create or replace function private.live_lock_days()
+returns integer
+language sql
+immutable
+set search_path = ''
+as $$
+  select 7;
+$$;
+
+-- Until when the owner may not switch live classes off: 7 days from the
+-- moment they started, which is the owner's own switch-on, or their yes to
+-- the deal staff switched on with (a switch-on still waiting for that yes
+-- holds nothing: the owner may decline it). A change of percentage while
+-- on does not start the days again. Null when off, or the days are over.
+-- DriveRush staff are never held back (support).
+--
+-- Access:  service_role
+-- Guard:   none (callers guard)
+-- Callers: set_live_deal, school_live_status
+create or replace function private.live_locked_until(p_school_id uuid)
+returns timestamptz
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_event record;
+  v_started timestamptz;
+  v_until timestamptz;
+begin
+  if private.live_percent(p_school_id) is null then
+    return null;
+  end if;
+  -- The latest switch-on from off: when this run of live classes began.
+  select e.occurred_at, coalesce((e.detail ->> 'by_owner')::boolean, false) as by_owner,
+         (e.detail ->> 'deal_id')::uuid as deal_id
+    into v_event
+    from public.school_audit_events as e
+   where e.school_id = p_school_id and e.action = 'live_set'
+     and (e.detail ->> 'on')::boolean
+     and e.detail ->> 'from_live_percent' is null
+   order by e.occurred_at desc
+   limit 1;
+  if v_event.occurred_at is null then
+    return null;
+  end if;
+  if v_event.by_owner then
+    v_started := v_event.occurred_at;
+  else
+    -- The owner's first yes to a live deal from that switch-on on (staff may
+    -- have changed the percentage before they answered).
+    select min(d.acknowledged_at) into v_started
+      from public.school_deals as d
+     where d.school_id = p_school_id and d.live_percent is not null
+       and d.acknowledged_at is not null
+       and d.created_at >= (select x.created_at from public.school_deals as x where x.id = v_event.deal_id);
+  end if;
+  v_until := v_started + make_interval(days => private.live_lock_days());
+  return case when v_until > now() then v_until end;
+end;
+$$;
+
 -- Switches live classes on (p_live_percent) or off (null) for a school, as
 -- a new deal from today: the deal in force's percentage and end, with the
 -- new live percentage. A deal set to start later gets the same change (a
@@ -413,6 +484,10 @@ begin
          and d.driverush_percent + coalesce(d.live_percent, 0) >= v_percent
        order by d.acknowledged_at desc
        limit 1;
+    end if;
+    -- Once on, an owner's live classes stay on 7 days (owner, 2026-12-19).
+    if p_by_owner and private.live_locked_until(p_school_id) is not null then
+      raise exception 'live_locked' using errcode = 'P0001';
     end if;
     -- The owner may not pass a higher deal they have not accepted by
     -- switching off.
@@ -585,7 +660,8 @@ returns table (
   class_hours_shown numeric,
   left_learner_hours numeric,
   next_week_class_hours_shown numeric,
-  paid_until timestamptz
+  paid_until timestamptz,
+  locked_until timestamptz
 )
 language plpgsql
 stable
@@ -639,7 +715,8 @@ begin
     v_now.class_hours_shown,
     v_now.left_learner_hours,
     v_next.class_hours_shown,
-    v_now.paid_until;
+    v_now.paid_until,
+    private.live_locked_until(p_school_id);
 end;
 $$;
 
@@ -842,7 +919,8 @@ returns table (
   class_hours_shown numeric,
   left_learner_hours numeric,
   next_week_class_hours_shown numeric,
-  paid_until timestamptz
+  paid_until timestamptz,
+  locked_until timestamptz
 )
 language sql
 stable
@@ -934,6 +1012,14 @@ revoke all on function public.school_set_live(uuid, boolean) from public;
 revoke all on function private.admin_set_school_live(uuid, integer, text) from public;
 revoke all on function public.admin_set_school_live(uuid, integer, text) from public;
 revoke all on function private.school_live_status(uuid) from public;
+revoke all on function private.live_lock_days() from public;
+revoke all on function private.live_locked_until(uuid) from public;
+grant execute on function private.live_lock_days() to service_role;
+grant execute on function private.live_locked_until(uuid) to service_role;
+comment on function private.live_lock_days() is
+  'Days an owner''s live classes stay on once they start (owner, 2026-12-19): 7.';
+comment on function private.live_locked_until(uuid) is
+  'Until when the owner may not switch live classes off (7 days from their switch-on or their yes); null when free.';
 revoke all on function public.school_live_status(uuid) from public;
 revoke all on function private.live_settings_read() from public;
 revoke all on function public.live_settings_read() from public;

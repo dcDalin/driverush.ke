@@ -1,6 +1,6 @@
+import { locate, ringRadius } from "@workspace/board-core/geometry";
 import { describe, expect, it } from "vitest";
 
-import { locate, ringRadius } from "~/lib/board/geometry";
 import { trueFalseScore } from "~/lib/lesson/score";
 
 import {

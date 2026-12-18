@@ -5,7 +5,7 @@
  * payments, its code, price and bank, a bank its owner sent, its deal with
  * DriveRush (and every deal before it), and what it earned. Each change is a
  * modal route over this page (`deal`: Change deal; `live`, `live-off`: live
- * classes on, changed or off).
+ * classes on, changed or off; `allow-bank`: an early bank change).
  */
 import { Outlet } from "react-router";
 
@@ -24,7 +24,8 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function SchoolPayments() {
-  const { school, inside, earnings, moneyNow, live } = useConsoleSchool();
+  const { school, inside, earnings, moneyNow, live, bankRules } =
+    useConsoleSchool();
   const { students } = useSchool();
   return (
     <>
@@ -40,6 +41,7 @@ export default function SchoolPayments() {
         earnings={earnings}
         expectedPayments={students.filter((s) => s.status !== "pending").length}
         liveClasses={live}
+        bankRules={bankRules}
       />
       <Outlet />
     </>

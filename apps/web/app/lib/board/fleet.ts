@@ -9,9 +9,10 @@
  * one; the console shows every livery of a school (its Livery tab) and every
  * school's (`/console/liveries`).
  */
+import { BOARD_CARS, type BoardCarId } from "@workspace/board-core/cars";
+
 import type { FleetListRow, FleetRow } from "~/database/schools/fleet";
 
-import { BOARD_CARS, type BoardCarId } from "./cars";
 import { type Sponsor, toSponsor } from "./school-catalog";
 
 export type FleetLivery = {

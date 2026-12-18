@@ -72,6 +72,13 @@ export function percentSaid(percent: number): string {
   return `${percent}%`;
 }
 
+/**
+ * Days live classes stay on once the owner starts them (owner, 2026-12-19),
+ * mirroring `private.live_lock_days()` (parity test
+ * `apps/web/test/db/live-allowance.test.ts`).
+ */
+export const LIVE_LOCK_DAYS = 7;
+
 /** What DriveRush keeps in all: the deal and any live classes. */
 export function totalPercent(percent: number, livePercent?: number | null) {
   return percent + (livePercent ?? 0);
@@ -100,7 +107,7 @@ export function dealLines(facts: DealFacts): string[] {
     "A learner who finds you on DriveRush and joins without your invite pays DriveRush a self-enrolment fee on top of your price, on each pass, until you enrol them as your student. It never comes out of your share.",
     ...(live > 0
       ? [
-          `Live classes are on. The ${percentSaid(live)} for live classes pays for them: each week your school gets hours of live classes from your students' passes, shown on your dashboard. You can switch them off there at any time; hours already paid for stay until those passes end.`,
+          `Live classes are on. The ${percentSaid(live)} for live classes pays for them: each week your school gets hours of live classes from your students' passes, shown on your dashboard. Once they start they stay on for at least ${LIVE_LOCK_DAYS} days; after that you can switch them off there, and hours already paid for stay until those passes end.`,
         ]
       : []),
     `This deal runs from ${daySaid(facts.startsOn)} to ${daySaid(facts.endsOn)}. DriveRush may change it with notice: each change is a new deal, sent to you like this one. If no new deal is set by then, this one carries on.`,

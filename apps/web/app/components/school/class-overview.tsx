@@ -5,6 +5,7 @@
  * is stuck, the commonest mistakes, branch by branch, and minutes a week.
  * Streamed: the page draws first and this fills in (`school_class_overview`).
  */
+import { faultName } from "@workspace/board-core/fault-names";
 import { Badge } from "@workspace/ui/components/ui/badge";
 import { SkeletonGroup } from "@workspace/ui/components/ui/skeleton";
 import * as React from "react";
@@ -12,7 +13,6 @@ import { Await, Link } from "react-router";
 
 import { Section, StatTile } from "~/components/console/shell";
 import type { ClassAlert, ClassOverview } from "~/database/schools/progress";
-import { faultName } from "~/lib/board/fault-names";
 import { kenyaDates } from "~/lib/kenya-dates";
 import { plural, sinceDay } from "~/lib/progress/format";
 import { PROGRESS_LIMITS } from "~/lib/progress/limits";

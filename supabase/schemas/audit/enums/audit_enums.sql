@@ -46,7 +46,10 @@ create type public.school_audit_action as enum (
   'school_status_changed',
   -- live classes switched on or off, a new deal (owner, 2026-12-18;
   -- docs/live/economics.md); appended last, as an enum only grows there
-  'live_set'
+  'live_set',
+  -- DriveRush staff allowed a school an early bank change (owner, 2026-12-19).
+
+  'bank_change_allowed'
 );
 
 comment on type public.school_audit_action is

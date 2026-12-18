@@ -6,14 +6,18 @@
  * tasks whose point is not their lane or their rule say it in their own
  * words, taken from the course's own cards (`curriculum.ts`).
  */
-import { type BoardChallenge, isRouteTask, isTurnTask } from "./challenges";
+import {
+  type BoardChallenge,
+  isRouteTask,
+  isTurnTask,
+} from "@workspace/board-core/challenges";
 import {
   demoPlan,
   laneOptions,
   ROUTE_RULES,
   routeDemoById,
   TURN_LABEL,
-} from "./route-demos";
+} from "@workspace/board-core/route-demos";
 
 const OWN_WORDS: Readonly<Record<string, string>> = {
   "turn-back":

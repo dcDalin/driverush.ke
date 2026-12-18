@@ -8,7 +8,9 @@
  *   on   while off and nothing blocks it (`owner_blocked`)
  *   off  while on, paused, or waiting for the owner's yes after DriveRush
  *        switched them on (declining it: the deal the owner accepted
- *        before covers the one without live, so students keep coming)
+ *        before covers the one without live, so students keep coming);
+ *        not in the 7 days after they started (owner, 2026-12-19), which
+ *        never holds a switch-on still waiting for the owner's yes
  */
 import { Money } from "@workspace/ui/components/ui/money";
 import { useParams } from "react-router";
@@ -18,7 +20,12 @@ import { CloseTo, ConfirmModal } from "~/components/console/route-modal";
 import { requireUser } from "~/lib/auth/require.server";
 import { percentSaid } from "~/lib/payments/deal";
 import { schoolAction } from "~/lib/school/action.server";
-import { liveMoney, liveStateOf } from "~/lib/school/live";
+import {
+  liveLockedUntil,
+  liveMoney,
+  liveStateOf,
+  lockAheadSaid,
+} from "~/lib/school/live";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
 
@@ -64,8 +71,7 @@ export default function LiveSwitch() {
               "DriveRush keeps a little more of each pass to pay for them. "
             )}
             Passes already bought keep what was agreed. It is a new agreement
-            from today: we email it to you, and you can switch them off at any
-            time.
+            from today, and we email it to you. {lockAheadSaid()}
           </>
         }
         confirm="Switch on"
@@ -76,7 +82,8 @@ export default function LiveSwitch() {
 
   if (
     verb === "off" &&
-    (state === "on" || state === "paused" || state === "waiting")
+    (state === "on" || state === "paused" || state === "waiting") &&
+    !liveLockedUntil(s)
   ) {
     return (
       <ConfirmModal

@@ -388,3 +388,12 @@ grant execute on function public.live_settings_read() to authenticated;
 grant execute on function private.live_settings_read() to authenticated;
 grant execute on function public.admin_set_live_settings(integer, integer, integer, integer, numeric, numeric, integer, numeric, integer, integer) to authenticated;
 grant execute on function private.admin_set_live_settings(integer, integer, integer, integer, numeric, numeric, integer, numeric, integer, integer) to authenticated;
+
+-- Bank changes (owner, 2026-12-19; billing/functions/bank_rules.sql): the
+-- rules both dashboards show, and staff's early change.
+grant execute on function public.school_bank_rules(uuid) to authenticated;
+grant execute on function private.school_bank_rules(uuid) to authenticated;
+grant execute on function public.admin_allow_bank_change(uuid, text) to authenticated;
+grant execute on function private.admin_allow_bank_change(uuid, text) to authenticated;
+grant execute on function public.admin_subaccounts_to_verify() to authenticated;
+grant execute on function private.admin_subaccounts_to_verify() to authenticated;

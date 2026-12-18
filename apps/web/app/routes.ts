@@ -312,6 +312,8 @@ export default [
               // Live classes on, changed or off (owner, 2026-12-18).
               route("live", "routes/console/school-live.tsx"),
               route("live-off", "routes/console/school-live-off.tsx"),
+              // An early bank change (owner, 2026-12-19).
+              route("allow-bank", "routes/console/school-allow-bank.tsx"),
             ]),
             route("activity", "routes/console/school-activity.tsx"),
             route("theory", "routes/console/school-theory.tsx"),

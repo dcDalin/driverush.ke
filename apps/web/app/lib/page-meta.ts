@@ -319,6 +319,11 @@ const ROUTES: Record<string, Entry> = {
     template: "/console/schools/:schoolId/payments/live-off",
     path: "/console/schools/:schoolId/payments/live-off",
   },
+  "routes/console/school-allow-bank": {
+    group: "Console",
+    template: "/console/schools/:schoolId/payments/allow-bank",
+    path: "/console/schools/:schoolId/payments/allow-bank",
+  },
   "routes/console/school-bank": {
     group: "Console",
     template: "/console/schools/:schoolId/payments/bank",

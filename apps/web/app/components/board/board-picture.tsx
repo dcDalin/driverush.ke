@@ -3,13 +3,12 @@
  * trainer's table (`full-board.ts`), so the guides and the game always show the
  * same board. Pure SVG in the server's HTML: no three.js, no image file.
  */
-import { cn } from "@workspace/ui/lib/utils";
-
 import {
   BOARD_LANDMARKS,
   BOARD_VIEWS,
   fullBoardSvg,
-} from "~/lib/board/full-board";
+} from "@workspace/board-core/full-board";
+import { cn } from "@workspace/ui/lib/utils";
 
 /** What the numbered discs on the whole-board picture point at, in order. */
 const LEGEND: { at: keyof typeof BOARD_LANDMARKS; text: string }[] = [

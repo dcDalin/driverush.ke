@@ -3,9 +3,7 @@
  * each road so a learner on a phone can find their exit, and cars drive over
  * it going round. Also the drive's view drawing out on the ring.
  */
-import { describe, expect, it } from "vitest";
-
-import type { CarState } from "./car";
+import type { CarState } from "@workspace/board-core/car";
 import {
   continuousLines,
   fullBoardSvg,
@@ -13,9 +11,11 @@ import {
   RING_LANES,
   RING_R,
   roundaboutCross,
-} from "./full-board";
-import { ringRadius } from "./geometry";
-import { createLineState, lineStep } from "./lines";
+} from "@workspace/board-core/full-board";
+import { ringRadius } from "@workspace/board-core/geometry";
+import { createLineState, lineStep } from "@workspace/board-core/lines";
+import { describe, expect, it } from "vitest";
+
 import { RING_VIEW, ringPull } from "./stage";
 
 const at = (x: number, z: number): CarState => ({

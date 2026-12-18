@@ -111,7 +111,15 @@ live app gets its own suites.
    Still to come, each when the live app first needs it: packages/database
    (it imports several of the app's lib modules, which move with it),
    packages/schemas and packages/env.
-5. **Extract packages/board.** The biggest step: the table, the board's
+5. **Extract packages/board.** Begun on 2026-12-19 with
+   `packages/board-core` (`@workspace/board-core`): the board's model and
+   rules with no React and no three.js (geometry, the road network, the
+   cars' sizes, tasks, the referees, the fault words, the rule groups and
+   the board's drawing, `fullBoardSvg`), so the web app, the live app and
+   later the Worker judge a drive the same way. The web app imports it
+   (`@workspace/board-core/<file>`); the live app draws the real board from
+   it and gives the host the rules switch. Still to come in packages/board:
+   the table, the board's
    logic, its tests (`*.r3f.test.tsx` in the `three` project, the pure tests in
    `unit`), and its assets. The board course, the lessons and `/tools/shots`
    in the web app import it. `docs/3d.md` and `docs/lessons.md` move their
@@ -128,8 +136,10 @@ live app gets its own suites.
 ## Rules in the workspace
 
 - An app may import any package. A package never imports an app.
-- packages/board imports nothing from packages/database or Supabase: it is
-  the board, not the data. The web app and the live app each connect it to
+- packages/board and packages/board-core import nothing from
+  packages/database or Supabase: they are the board, not the data.
+  packages/board-core has no React and no three.js either, so a Worker can
+  run it. The web app and the live app each connect it to
   their own data.
 - packages/live-protocol has no React and no three.js: plain TypeScript and
   zod, used by the browser and the Worker alike.

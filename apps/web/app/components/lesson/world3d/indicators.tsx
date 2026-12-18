@@ -18,10 +18,9 @@
  * Every frame only moves refs and numbers (`docs/3d.md`, rule 4).
  */
 import { useFrame, useThree } from "@react-three/fiber";
+import type { BoardCarId } from "@workspace/board-core/cars";
 import * as React from "react";
 import * as THREE from "three";
-
-import type { BoardCarId } from "~/lib/board/cars";
 
 import { canvasTexture } from "./canvas-texture";
 

@@ -3,7 +3,7 @@
  * board word's popup (`<Term>` with `art: { board }`, `<Peek board>`).
  * Photographed by `npm run board:stills` into `board-stills.gen.ts`.
  */
-import { BOARD_FEATURES } from "~/lib/board/features";
+import { BOARD_FEATURES } from "@workspace/board-core/features";
 
 import { BOARD_STILLS } from "./board-stills.gen";
 

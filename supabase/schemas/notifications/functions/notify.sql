@@ -408,6 +408,15 @@ begin
                                v_base || '/live', v_dedupe, new.actor_id, new.id)
            from private.notify_school_people(new.school_id, null, null, array['owner']::public.school_role[]) as p;
       end if;
+    when 'bank_change_allowed' then
+      -- DriveRush staff allowed an early bank change (owner, 2026-12-19):
+      -- the owner hears, with the reason, and sends it from Passes.
+      perform private.notify(p.user_id, 'bank_change_allowed', new.school_id,
+                             jsonb_strip_nulls(jsonb_build_object(
+                               'school', v_school, 'actor', v_actor,
+                               'note', new.detail ->> 'note')),
+                             v_base || '/passes', v_dedupe, new.actor_id, new.id)
+         from private.notify_school_people(new.school_id, null, null, array['owner']::public.school_role[]) as p;
     when 'price_changed' then
       perform private.notify(p.user_id, 'price_changed', new.school_id, v_params,
                              v_base || '/passes', v_dedupe, new.actor_id, new.id)

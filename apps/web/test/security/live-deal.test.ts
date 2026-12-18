@@ -10,7 +10,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { serviceClient } from "../db/helpers";
-import { remixFields, signInCookies } from "../routes/harness";
+import { flashOf, remixFields, signInCookies } from "../routes/harness";
 import {
   newSchool,
   postConsole,
@@ -31,14 +31,15 @@ async function dealCount(schoolId: string) {
   return count ?? 0;
 }
 
-const post = (schoolId: string, fields: Record<string, unknown>, who: string) =>
+/**
+ * The owner's switch is a one-tap form (`useInlineAction`): plain fields, as
+ * the dashboard sends them, so a refusal is the server's check and not a
+ * malformed form.
+ */
+const post = (schoolId: string, fields: Record<string, string>, who: string) =>
   postSchool(
     schoolId,
-    rawPost(
-      `/school/${schoolId}`,
-      Object.entries(remixFields(fields)),
-      cookie[who] ?? who,
-    ),
+    rawPost(`/school/${schoolId}`, Object.entries(fields), cookie[who] ?? who),
   );
 
 beforeAll(async () => {
@@ -54,6 +55,7 @@ beforeAll(async () => {
     "owner@topgear.test",
     "westlands.admin@heltz.test",
     "amina@learner.test",
+    "owner@heltz.test",
   ]) {
     cookie[email] = await signInCookies(email);
   }
@@ -70,6 +72,7 @@ describe("who may switch live classes", () => {
       "westlands.admin@heltz.test",
     );
     expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(await flashOf(res.headers)).not.toMatch(/not sent properly/);
     expect(await dealCount(heltz)).toBe(before);
   });
 
@@ -81,6 +84,7 @@ describe("who may switch live classes", () => {
       "owner@topgear.test",
     );
     expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(await flashOf(res.headers)).not.toMatch(/not sent properly/);
     expect(await dealCount(heltz)).toBe(before);
   });
 
@@ -92,6 +96,7 @@ describe("who may switch live classes", () => {
       "admin@driverush.test",
     );
     expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(await flashOf(res.headers)).not.toMatch(/not sent properly/);
     expect(await dealCount(heltz)).toBe(before);
   });
 
@@ -111,7 +116,39 @@ describe("who may switch live classes", () => {
       ),
     );
     expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(await flashOf(res.headers)).not.toMatch(/not sent properly/);
     expect(await dealCount(heltz)).toBe(before);
+  });
+});
+
+describe("once on, the owner's stay on 7 days (owner, 2026-12-19)", () => {
+  it("the owner cannot switch them straight off again; staff can", async () => {
+    const start = await dealCount(heltz);
+    const on = await post(
+      heltz,
+      { intent: "set-live", on: "on" },
+      "owner@heltz.test",
+    );
+    expect(on.status, await flashOf(on.headers)).toBeLessThan(400);
+    expect(await dealCount(heltz)).toBe(start + 1);
+    const off = await post(
+      heltz,
+      { intent: "set-live", on: "off" },
+      "owner@heltz.test",
+    );
+    expect(off.status).toBeGreaterThanOrEqual(400);
+    expect(await dealCount(heltz)).toBe(start + 1);
+    // Staff are never held back (and this leaves Heltz as it was).
+    const staff = await postConsole(
+      rawPost(
+        "/console",
+        // A ConfirmModal's yes: plain fields, as the console sends them.
+        Object.entries({ intent: "school-live-off", schoolId: heltz }),
+        cookie["admin@driverush.test"],
+      ),
+    );
+    expect(staff.status, await flashOf(staff.headers)).toBeLessThan(400);
+    expect(await dealCount(heltz)).toBe(start + 2);
   });
 });
 

@@ -7,18 +7,27 @@
  * Each car is a turn task of its own, with the other cars standing on the
  * table, so the referee that judges the driving tasks judges these too.
  */
-import { CAR } from "./car";
-import { BOARD_CARS, type BoardCarId, isBig, sizeOf, SMALL_CARS } from "./cars";
-import type { OtherCar, TurnChallenge } from "./challenges";
-import { SOLID_TO } from "./full-board";
+import { CAR } from "@workspace/board-core/car";
+import {
+  BOARD_CARS,
+  type BoardCarId,
+  isBig,
+  sizeOf,
+  SMALL_CARS,
+} from "@workspace/board-core/cars";
+import type { OtherCar, TurnChallenge } from "@workspace/board-core/challenges";
+import { SOLID_TO } from "@workspace/board-core/full-board";
 import {
   armForTurn,
   type ArmId,
   ARMS,
   laneBearing,
   lanePoint,
-} from "./geometry";
-import { type LaneOption, laneOptions } from "./route-demos";
+} from "@workspace/board-core/geometry";
+import {
+  type LaneOption,
+  laneOptions,
+} from "@workspace/board-core/route-demos";
 
 export type QueuePose = { x: number; z: number; heading: number };
 

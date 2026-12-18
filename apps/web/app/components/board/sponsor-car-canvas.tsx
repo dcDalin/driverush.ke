@@ -9,10 +9,10 @@
  */
 import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
+import { BOARD_CARS, type BoardCarId } from "@workspace/board-core/cars";
 import * as React from "react";
 import * as THREE from "three";
 
-import { BOARD_CARS, type BoardCarId } from "~/lib/board/cars";
 import type { TopBoard } from "~/lib/board/school-catalog";
 import { RoomLight } from "~/lib/three/room-light";
 

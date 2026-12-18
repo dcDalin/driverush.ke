@@ -6,6 +6,7 @@
  * opens on a cover like a finished lesson's: the best kept, how often
  * passed, from the first score to the best, and two ways in.
  */
+import type { BoardChallenge } from "@workspace/board-core/challenges";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
   GridIcon,
@@ -25,7 +26,6 @@ import {
   StarRow,
   Stat,
 } from "~/components/progress/result-card";
-import type { BoardChallenge } from "~/lib/board/challenges";
 import { COURSE_LEVELS, type Level } from "~/lib/board/curriculum";
 import { drivePoint } from "~/lib/board/drive-point";
 import { driveRecord, scorePercent } from "~/lib/board/score";

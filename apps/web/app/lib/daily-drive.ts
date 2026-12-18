@@ -11,9 +11,9 @@
  * Pure apart from the small record of today's pass, kept on the device under
  * its own key like the streak and the test date.
  */
+import { TASK_NAMES, type TaskName } from "@workspace/board-core/task-names";
 import * as React from "react";
 
-import { TASK_NAMES, type TaskName } from "./board/task-names";
 import { BOARD_PLAY_PATH } from "./board-guides";
 import { PROGRESS_WRITTEN } from "./progress/snapshot";
 

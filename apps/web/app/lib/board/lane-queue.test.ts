@@ -1,10 +1,7 @@
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-
-import { boardPhysics } from "../../../test/support/board-physics";
-import { CAR } from "./car";
-import { sizeOf } from "./cars";
-import type { TurnChallenge } from "./challenges";
-import { goalBox } from "./full-board";
+import { CAR } from "@workspace/board-core/car";
+import { sizeOf } from "@workspace/board-core/cars";
+import type { TurnChallenge } from "@workspace/board-core/challenges";
+import { goalBox } from "@workspace/board-core/full-board";
 import {
   allowedTurns,
   armForTurn,
@@ -14,7 +11,11 @@ import {
   EXIT_CLEAR,
   locate,
   type Vec,
-} from "./geometry";
+} from "@workspace/board-core/geometry";
+import type { Fault } from "@workspace/board-core/referee";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { boardPhysics } from "../../../test/support/board-physics";
 import {
   pickable,
   type QueueCar,
@@ -23,7 +24,6 @@ import {
   queueGoal,
   type QueuePose,
 } from "./lane-queue";
-import type { Fault } from "./referee";
 import {
   beginChallenge,
   car,

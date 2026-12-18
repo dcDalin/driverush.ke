@@ -29,10 +29,10 @@ import {
   useBeforePhysicsStep,
   useRapier,
 } from "@react-three/rapier";
+import { type BoardCarId, sizeOf } from "@workspace/board-core/cars";
+import type { BoardChallenge } from "@workspace/board-core/challenges";
 import * as React from "react";
 
-import { type BoardCarId, sizeOf } from "~/lib/board/cars";
-import type { BoardChallenge } from "~/lib/board/challenges";
 import { keyStick, STICK_DEADZONE } from "~/lib/board/joystick";
 import {
   BODY_Y,

@@ -3,13 +3,13 @@
  * the drive's own step hooks: a car driven at a kerb stops at it, and a car
  * driven into another shoves it.
  */
+import { CAR } from "@workspace/board-core/car";
+import type { BoardChallenge } from "@workspace/board-core/challenges";
+import { FREE_DRIVE } from "@workspace/board-core/challenges";
+import type { Fault } from "@workspace/board-core/referee";
 import * as React from "react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { CAR } from "~/lib/board/car";
-import type { BoardChallenge } from "~/lib/board/challenges";
-import { FREE_DRIVE } from "~/lib/board/challenges";
-import type { Fault } from "~/lib/board/referee";
 import {
   beginChallenge,
   car,

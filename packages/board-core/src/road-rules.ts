@@ -15,6 +15,7 @@
  * Where the car goes is not judged here. That is the task's business.
  */
 import type { CarState } from "./car";
+import type { Contact } from "./contact";
 import { kerbHighlights, ROADS } from "./full-board";
 import {
   type ArmId,
@@ -41,8 +42,8 @@ import {
 } from "./geometry";
 import { createLineState, type LineState, lineStep } from "./lines";
 import { network } from "./network";
-import type { Contact } from "./physics";
 import type { Fault, SmallFaultId } from "./referee";
+import { ALL_RULES, type RuleSet, withRules } from "./rules";
 
 type RingVisit = {
   entryArm: ArmId;
@@ -161,6 +162,11 @@ export type RoadOptions = {
    * route, where the route's own stop lines are counted instead.
    */
   stopLines?: boolean;
+  /**
+   * Which rules are judged (`rules.ts`); all of them when left out. A fault
+   * of a group switched off is never said.
+   */
+  rules?: RuleSet;
 };
 
 const WRONG_WAY_GRACE = 0.8;
@@ -443,6 +449,19 @@ export function roadStep(
   contacts: readonly Contact[],
   dt: number,
   options: RoadOptions = {},
+): RoadResult {
+  return withRules(
+    judgeRoad(ref, car, contacts, dt, options),
+    options.rules ?? ALL_RULES,
+  );
+}
+
+function judgeRoad(
+  ref: RoadState,
+  car: CarState,
+  contacts: readonly Contact[],
+  dt: number,
+  options: RoadOptions,
 ): RoadResult {
   const loc = locate(car.x, car.z);
   const result: RoadResult = { small: [], frame: false, loc };

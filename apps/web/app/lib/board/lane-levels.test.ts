@@ -3,10 +3,10 @@
  * three-lane road is split in two). Every car of the road is in exactly one
  * level, and progress and links from before the split still count.
  */
+import { ARMS } from "@workspace/board-core/geometry";
 import { describe, expect, it } from "vitest";
 
 import { COURSE_LEVELS, type Level, levelById, levelDone } from "./curriculum";
-import { ARMS } from "./geometry";
 import { queueCars } from "./lane-queue";
 
 type LanesLevel = Level & { kind: "lanes" };

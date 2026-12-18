@@ -1,6 +1,6 @@
+import { BOARD_CARS, resolveCar } from "@workspace/board-core/cars";
 import { describe, expect, it } from "vitest";
 
-import { BOARD_CARS, resolveCar } from "~/lib/board/cars";
 import type { BoardSchool } from "~/schemas/board-schools";
 
 import {

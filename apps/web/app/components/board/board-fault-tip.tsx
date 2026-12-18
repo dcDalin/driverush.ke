@@ -4,7 +4,7 @@
  * A drive that left its route broke no rule, so there it says where the car
  * left and what the task asked for.
  */
-import { type FaultTip, RULES_SOURCE } from "~/lib/board/board-rules";
+import { type FaultTip, RULES_SOURCE } from "@workspace/board-core/board-rules";
 
 const LABEL =
   "m-0 text-[12px] uppercase font-display tracking-wider text-ink-3";

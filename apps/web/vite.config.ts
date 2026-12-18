@@ -114,7 +114,11 @@ function lessonPictures(): string[] {
       "components/lesson/world3d/world-assets.gen.ts",
       /"(\/assets\/lesson\/world\/[^"]+)"/g,
     ),
-    ...filesIn("lib/board/cars.ts", /src:\s*"(\/assets\/board\/cars\/[^"]+)"/g),
+    // The board's cars live in packages/board-core, beside the app.
+    ...filesIn(
+      "../../../packages/board-core/src/cars.ts",
+      /src:\s*"(\/assets\/board\/cars\/[^"]+)"/g,
+    ),
   ];
   return [...new Set([...ground, ...pictures, ...world])];
 }

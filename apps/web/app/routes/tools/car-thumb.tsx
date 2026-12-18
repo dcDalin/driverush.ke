@@ -18,12 +18,12 @@
  *
  * Internal: noindex, outside the tools layout so nothing else is in the shot.
  */
+import { BOARD_CARS, type BoardCarId } from "@workspace/board-core/cars";
+import { CAR_COLORS } from "@workspace/board-core/full-board";
 import * as React from "react";
 import { useSearchParams } from "react-router";
 
 import type { CarView } from "~/components/board/sponsor-car-canvas";
-import { BOARD_CARS, type BoardCarId } from "~/lib/board/cars";
-import { CAR_COLORS } from "~/lib/board/full-board";
 import { useLiveryPreview } from "~/lib/board/livery-preview";
 import { sponsorById, useCatalog } from "~/lib/board/school-catalog";
 import { promoSponsors } from "~/lib/promos/sponsors";

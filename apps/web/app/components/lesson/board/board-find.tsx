@@ -15,10 +15,10 @@
  * says each stands on the screen (`picks`). A phone that cannot draw the
  * board gets the same question as stills of the real table.
  */
+import { type BoardFeature, featurePin } from "@workspace/board-core/features";
 import * as React from "react";
 
 import { direct, pushIn } from "~/lib/board/director";
-import { type BoardFeature, featurePin } from "~/lib/board/features";
 import { flyTo, picks, setMarks } from "~/lib/board/stage";
 import { boardStill } from "~/lib/lesson/board-stills";
 import { pickScore } from "~/lib/lesson/score";

@@ -14,10 +14,10 @@ import {
   PivotControls,
 } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
+import { BOARD_CARS } from "@workspace/board-core/cars";
 import * as React from "react";
 import * as THREE from "three";
 
-import { BOARD_CARS } from "~/lib/board/cars";
 import type { CameraPose, V3 } from "~/lib/board/director";
 import { RoomLight } from "~/lib/three/room-light";
 

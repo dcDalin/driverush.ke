@@ -326,7 +326,7 @@ and the money rules in [payments.md](payments.md#the-money-owner-2026-11-25-and-
 ## 7b. Changing a level, a driving task or a sign
 
 The course lives in code (`app/lib/board/curriculum.ts`,
-`app/lib/board/challenges.ts`, the two signs files in `app/data/`). The
+`packages/board-core/src/challenges.ts`, the two signs files in `app/data/`). The
 database keeps a copy, the course catalog, so progress is stored per level
 and still counts when the course changes (owner, 2026-11-30).
 

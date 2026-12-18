@@ -25,7 +25,7 @@
  *
  * Pure. Run once per physics step.
  */
-import { CAR, type CarState } from "./car";
+import { CAR, type CarState } from "@workspace/board-core/car";
 import {
   type ArmId,
   ARMS,
@@ -36,8 +36,8 @@ import {
   turnBetween,
   type Vec,
   wrapPi,
-} from "./geometry";
-import { type NetEdge, network } from "./network";
+} from "@workspace/board-core/geometry";
+import { type NetEdge, network } from "@workspace/board-core/network";
 
 const DEG = Math.PI / 180;
 

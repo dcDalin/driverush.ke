@@ -4,6 +4,40 @@
  * The way in is the Board page (`board-levels.tsx`).
  * The store (`board-store.ts`) owns the run; this is the shell.
  */
+import { faultRule, faultTip } from "@workspace/board-core/board-rules";
+import {
+  BOARD_CARS,
+  type BoardCarId,
+  isBig,
+  resolveCar,
+  SMALL_CARS,
+} from "@workspace/board-core/cars";
+import {
+  blockCars,
+  BOARD_CHALLENGES,
+  type BoardChallenge,
+  hasReverse,
+  isFreeDrive,
+  isRouteTask,
+} from "@workspace/board-core/challenges";
+import {
+  BOUNDS,
+  CAR_COLORS,
+  fullBoardSvg,
+  placeOnPage,
+} from "@workspace/board-core/full-board";
+import {
+  distanceNear,
+  poseAt,
+  stepPoints,
+} from "@workspace/board-core/network";
+import {
+  challengeRoute,
+  ROUTE_COLOR,
+  taskGoalBox,
+  taskParks,
+  taskUsesAngleBay,
+} from "@workspace/board-core/route-demos";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
   CheckIcon,
@@ -69,32 +103,9 @@ import { IdleNudge } from "~/components/lesson/idle-nudge";
 import { LottieMoment, warmMoment } from "~/components/lesson/lottie-moment";
 import { boardNudgeTargets } from "~/components/lesson/nudge-targets";
 import { analytics } from "~/lib/analytics";
-import { faultRule, faultTip } from "~/lib/board/board-rules";
-import {
-  BOARD_CARS,
-  type BoardCarId,
-  isBig,
-  resolveCar,
-  SMALL_CARS,
-} from "~/lib/board/cars";
-import {
-  blockCars,
-  BOARD_CHALLENGES,
-  type BoardChallenge,
-  hasReverse,
-  isFreeDrive,
-  isRouteTask,
-} from "~/lib/board/challenges";
 import { COURSE_LEVELS, levelAfter, levelById } from "~/lib/board/curriculum";
-import {
-  BOUNDS,
-  CAR_COLORS,
-  fullBoardSvg,
-  placeOnPage,
-} from "~/lib/board/full-board";
 import type { Seat } from "~/lib/board/joystick";
 import { pickable, queueCars } from "~/lib/board/lane-queue";
-import { distanceNear, poseAt, stepPoints } from "~/lib/board/network";
 import {
   isReplaying,
   lastDrive,
@@ -102,13 +113,6 @@ import {
   subscribeReplay,
   watchDrive,
 } from "~/lib/board/replay";
-import {
-  challengeRoute,
-  ROUTE_COLOR,
-  taskGoalBox,
-  taskParks,
-  taskUsesAngleBay,
-} from "~/lib/board/route-demos";
 import {
   car,
   currentWay,

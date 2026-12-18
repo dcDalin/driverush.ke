@@ -7,32 +7,45 @@
  * with the parked cars in every layout, is proved with the other route tasks
  * in `board.test.ts`.
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-
-import { boardPhysics } from "../../../test/support/board-physics";
-import { blockById, blocks, closedEdges, touchesBlock } from "./blocks";
-import { faultTip } from "./board-rules";
-import type { CarState } from "./car";
+import {
+  blockById,
+  blocks,
+  closedEdges,
+  touchesBlock,
+} from "@workspace/board-core/blocks";
+import { faultTip } from "@workspace/board-core/board-rules";
+import type { CarState } from "@workspace/board-core/car";
 import {
   BOARD_CHALLENGES,
   isRouteTask,
   type RouteChallenge,
-} from "./challenges";
-import { ALL_LEVELS } from "./curriculum";
-import { levelSlides } from "./curriculum-content";
-import { onTarmac } from "./full-board";
-import { bearingOf } from "./geometry";
-import { createLineState, lineStep } from "./lines";
-import { network, planRoute, poseAt, type Route } from "./network";
-import { PARKING_LAYOUTS, setParkingLayout } from "./parking-layouts";
-import type { Fault } from "./referee";
+} from "@workspace/board-core/challenges";
+import { onTarmac } from "@workspace/board-core/full-board";
+import { bearingOf } from "@workspace/board-core/geometry";
+import { createLineState, lineStep } from "@workspace/board-core/lines";
+import {
+  network,
+  planRoute,
+  poseAt,
+  type Route,
+} from "@workspace/board-core/network";
+import {
+  PARKING_LAYOUTS,
+  setParkingLayout,
+} from "@workspace/board-core/parking-layouts";
+import type { Fault } from "@workspace/board-core/referee";
 import {
   BLOCKED_ROUTES,
   challengeRoute,
   demoPlan,
   ROUTE_DEMOS,
   routeDemoById,
-} from "./route-demos";
+} from "@workspace/board-core/route-demos";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { boardPhysics } from "../../../test/support/board-physics";
+import { ALL_LEVELS } from "./curriculum";
+import { levelSlides } from "./curriculum-content";
 import {
   beginChallenge,
   car,

@@ -6,13 +6,13 @@
  * here, and only a page that wants a picture loads it.
  */
 import { useFrame, useThree } from "@react-three/fiber";
+import { sizeOf } from "@workspace/board-core/cars";
 import * as React from "react";
 
 import SponsorCarCanvas, {
   type CarView,
 } from "~/components/board/sponsor-car-canvas";
 import { finishStill, useStillQueue } from "~/lib/board/car-stills";
-import { sizeOf } from "~/lib/board/cars";
 
 /** The picture's size in CSS pixels (drawn at the screen's density, up to 2x). */
 const STILL_WIDTH = 480;

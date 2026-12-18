@@ -15,7 +15,9 @@
  * the school's banner on the wall behind the car, so the replay sells the
  * school's paint. No React and no three.js: the tests read it as it is.
  */
-import type { CarState } from "./car";
+import type { CarState } from "@workspace/board-core/car";
+import { dirOf, wrapPi } from "@workspace/board-core/geometry";
+
 import {
   type CameraPose,
   diorama,
@@ -25,7 +27,6 @@ import {
   type Shot,
   type V3,
 } from "./director";
-import { dirOf, wrapPi } from "./geometry";
 import type { OtherPose } from "./physics";
 import { WALLS } from "./room";
 

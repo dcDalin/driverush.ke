@@ -5,13 +5,12 @@
  * and a two-way road is driven on the left. Each of these used to be cheap or
  * free. Each now ends the attempt.
  */
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-
-import { boardPhysics } from "../../../test/support/board-physics";
-import { useBoardStore } from "../board-store";
-import type { CarState } from "./car";
-import { challengeById, type TurnChallenge } from "./challenges";
-import { U_TURN_GAPS } from "./full-board";
+import type { CarState } from "@workspace/board-core/car";
+import {
+  challengeById,
+  type TurnChallenge,
+} from "@workspace/board-core/challenges";
+import { U_TURN_GAPS } from "@workspace/board-core/full-board";
 import {
   ARMS,
   dirOf,
@@ -19,11 +18,24 @@ import {
   lanePoint,
   ringRadius,
   SOLID_ZONE,
-} from "./geometry";
-import { poseAt } from "./network";
-import { createRef, type Fault, type RefState, refStep } from "./referee";
-import { challengeRoute } from "./route-demos";
-import { createRouteRef, createWayTrack, routeRefStep } from "./route-referee";
+} from "@workspace/board-core/geometry";
+import { poseAt } from "@workspace/board-core/network";
+import {
+  createRef,
+  type Fault,
+  type RefState,
+  refStep,
+} from "@workspace/board-core/referee";
+import { challengeRoute } from "@workspace/board-core/route-demos";
+import {
+  createRouteRef,
+  createWayTrack,
+  routeRefStep,
+} from "@workspace/board-core/route-referee";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { boardPhysics } from "../../../test/support/board-physics";
+import { useBoardStore } from "../board-store";
 import { car, stick, tick } from "./runtime";
 import { WARMUP_LEVEL_ID } from "./warmup";
 

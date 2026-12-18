@@ -2,10 +2,18 @@
  * The lane options in a learner's words (`optionWords`): plain, with no
  * "minus 1" and no em dash, and always saying which lane the car leaves in.
  */
+import {
+  armForTurn,
+  type ArmId,
+  ARMS,
+  laneRules,
+} from "@workspace/board-core/geometry";
+import {
+  exitLaneWords,
+  laneOptions,
+  optionWords,
+} from "@workspace/board-core/route-demos";
 import { describe, expect, it } from "vitest";
-
-import { armForTurn, type ArmId, ARMS, laneRules } from "./geometry";
-import { exitLaneWords, laneOptions, optionWords } from "./route-demos";
 
 const ALL: ArmId[] = ["S", "N", "W", "E"];
 

@@ -6,9 +6,13 @@
  * data saver or a 2G line, never while a drive is live). Start then opens a
  * board with nothing left to wait for.
  */
+import {
+  BOARD_CARS,
+  type BoardCarId,
+  resolveCar,
+} from "@workspace/board-core/cars";
 import * as React from "react";
 
-import { BOARD_CARS, type BoardCarId, resolveCar } from "~/lib/board/cars";
 import { visitSponsor } from "~/lib/board/sponsor-visit";
 import { useBoardStore } from "~/lib/board-store";
 import { warmBoard, warmFiles, whenEngaged } from "~/lib/three/warm";

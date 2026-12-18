@@ -3,6 +3,12 @@
  * the controls to play, pause, step and scrub. Learn mode uses it for lessons,
  * and the driving tasks use it for "Show me" and "Watch the right way".
  */
+import {
+  type Route,
+  type RouteStep,
+  stepPoints,
+} from "@workspace/board-core/network";
+import { REVERSE_COLOR, ROUTE_COLOR } from "@workspace/board-core/route-demos";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
   ChevronLeftIcon,
@@ -16,8 +22,6 @@ import { Slider } from "@workspace/ui/components/ui/slider";
 import { cn } from "@workspace/ui/lib/utils";
 import * as React from "react";
 
-import { type Route, type RouteStep, stepPoints } from "~/lib/board/network";
-import { REVERSE_COLOR, ROUTE_COLOR } from "~/lib/board/route-demos";
 import {
   cam,
   play,

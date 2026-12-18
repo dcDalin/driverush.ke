@@ -14,8 +14,8 @@ import {
   rulesFor,
   type Turn,
   type Vec,
-} from "~/lib/board/geometry";
-import { lanePath } from "~/lib/board/lane-paths";
+} from "@workspace/board-core/geometry";
+import { lanePath } from "@workspace/board-core/lane-paths";
 
 export type Way = {
   key: string;

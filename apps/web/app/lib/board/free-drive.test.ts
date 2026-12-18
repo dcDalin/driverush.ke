@@ -4,18 +4,18 @@
  * driving against the traffic puts the car back a little; reaching the frame
  * at the end of a road picks the car up and turns it round.
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-
-import { boardPhysics } from "../../../test/support/board-physics";
-import { rulesBroken, useBoardStore } from "../board-store";
-import { sizeOf } from "./cars";
+import { sizeOf } from "@workspace/board-core/cars";
 import {
   BOARD_CHALLENGES,
   FREE_DRIVE,
   type FreeChallenge,
   hasParkedCars,
-} from "./challenges";
-import { createFree, freeRefStep, turnedRound } from "./free-referee";
+} from "@workspace/board-core/challenges";
+import {
+  createFree,
+  freeRefStep,
+  turnedRound,
+} from "@workspace/board-core/free-referee";
 import {
   ARMS,
   bearingOf,
@@ -25,11 +25,15 @@ import {
   ringRadius,
   type Vec,
   wrapPi,
-} from "./geometry";
-import { lanePath } from "./lane-paths";
-import type { Fault } from "./referee";
-import { createRef } from "./referee";
-import { challengeRoute, taskGoalBox } from "./route-demos";
+} from "@workspace/board-core/geometry";
+import { lanePath } from "@workspace/board-core/lane-paths";
+import type { Fault } from "@workspace/board-core/referee";
+import { createRef } from "@workspace/board-core/referee";
+import { challengeRoute, taskGoalBox } from "@workspace/board-core/route-demos";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { boardPhysics } from "../../../test/support/board-physics";
+import { rulesBroken, useBoardStore } from "../board-store";
 import {
   beginChallenge,
   car,

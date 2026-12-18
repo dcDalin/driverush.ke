@@ -8,10 +8,9 @@ import path from "node:path";
 
 import { type Node, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import { BOARD_CARS } from "@workspace/board-core/cars";
 import { MeshoptDecoder } from "meshoptimizer";
 import { describe, expect, it } from "vitest";
-
-import { BOARD_CARS } from "~/lib/board/cars";
 
 const ROOT = process.cwd();
 const SECTORS = 36;

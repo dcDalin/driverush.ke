@@ -1,10 +1,10 @@
+import { BOARD_CHALLENGES } from "@workspace/board-core/challenges";
+import { challengeRoute, taskParks } from "@workspace/board-core/route-demos";
 import { describe, expect, it } from "vitest";
 
 import type { BlockInfo } from "~/lib/lesson/block-types";
 import { lessonStars, starsForScore } from "~/lib/lesson/score";
 
-import { BOARD_CHALLENGES } from "./challenges";
-import { challengeRoute, taskParks } from "./route-demos";
 import {
   beats,
   bestLine,

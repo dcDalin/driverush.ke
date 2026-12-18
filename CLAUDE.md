@@ -19,6 +19,10 @@ missing backticked path, a broken link or an em dash in the docs.
   world for now: React Router in data mode on Vite, `worker/`,
   `cloudflare.config.ts`, deployed by Workers Builds on a push to `main`;
   `docs/live/`), `packages/ui` (`@workspace/ui`),
+  `packages/board-core` (`@workspace/board-core`: the board's model and
+  rules, no React or three.js: geometry, network, tasks, referees, fault
+  words, the rule groups and switch (`rules.ts`), `fullBoardSvg`; both
+  apps import it, the 3D table stays in the web app for now),
   `packages/session` (`@workspace/session`: one sign-in for both sites,
   the Supabase session cookies on `.driverush.ke` in production; the live
   app signs in through the main site's `/auth/live?to=`),
@@ -254,6 +258,12 @@ missing backticked path, a broken link or an em dash in the docs.
   whose pictures are 3D stills (`npm run board:stills`, `<Peek board>`).
   Every question fits an iPhone SE (`e2e/specs/board-lessons.spec.ts`,
   the `iphone-se` project; a board block's question at most 80 letters).
+- The board's rules switch (owner, 2026-12-19): rule groups in
+  `@workspace/board-core/rules` (lanes and lines, keep left, stop lines,
+  kerbs, no standing, other cars) that the referees drop when off
+  (`roadStep`'s `rules`, `withRules`); a graded task always judges every
+  rule, free drive keeps the learner's own (`BoardSettings.rules`, "Rules in
+  free drive" in the board's settings), a live class the host's (Rules tab).
 - All 3D is R3F, drei and live `@react-three/rapier` (owner, 2026-12-04;
   `docs/3d.md`): no hand-built three.js in components (ESLint), models
   through typed `useModel`, physics only in `<SteppedPhysics>`. The board
@@ -408,8 +418,12 @@ missing backticked path, a broken link or an em dash in the docs.
   the school's part pays Paystack's fee (`bearer: "subaccount"`; the cut
   goes as an exact `transaction_charge`). The owner sends
   the bank, staff approve it (`school_request_bank`, `admin_review_bank`);
-  a waiting bank can be replaced or withdrawn (`school_withdraw_bank`), 5
-  sends a day (`bank_limit`). DriveRush is Paystack's source of truth
+  a waiting bank can be replaced or withdrawn (`school_withdraw_bank`). A
+  live bank stays 30 days and 3 are sent in 30 days unless staff allow an
+  early change (owner, 2026-12-19; `billing/functions/bank_rules.sql`,
+  asked by the payments function before Paystack); the console lists
+  subaccounts Paystack still needs verified (`admin_subaccounts_to_verify`).
+  DriveRush is Paystack's source of truth
   (owner, 2026-12-11): every subaccount we make is recorded
   (`school_subaccounts`), `private.paystack_expected` says what each
   should hold (the deal as `percentage_charge`, never 0; on or off; the
@@ -483,7 +497,9 @@ missing backticked path, a broken link or an em dash in the docs.
   deal (`private.set_live_deal`: the owner's `school_set_live` on
   `/school/:schoolId/live`, accepted as made; staff's
   `admin_set_school_live` on the console Payments tab, which the owner
-  accepts), carried by "Change deal" and later deals. On only for an active
+  accepts), carried by "Change deal" and later deals; once on, the owner
+  cannot switch off for 7 days (`private.live_locked_until`, owner
+  2026-12-19; staff can). On only for an active
   school taking payments with its deal accepted (`private.live_blocked`),
   paused when that stops. The checkout fixes `payments.live_share_kes`
   inside DriveRush's share; Paystack's `percentage_charge` is deal plus

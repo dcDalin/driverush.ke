@@ -1,3 +1,28 @@
+import { blockById } from "@workspace/board-core/blocks";
+import {
+  BOARD_CHALLENGES,
+  isRouteTask,
+} from "@workspace/board-core/challenges";
+import {
+  CAR_COLORS,
+  type FullBoardOptions,
+  fullBoardSvg,
+} from "@workspace/board-core/full-board";
+import {
+  type Maneuver,
+  type NetEdge,
+  network,
+  planRoute,
+  type Route,
+  stepPoints,
+} from "@workspace/board-core/network";
+import { parkedCars } from "@workspace/board-core/parking-layouts";
+import {
+  challengeRoute,
+  demoPlan,
+  routeDemoById,
+  taskGoalBox,
+} from "@workspace/board-core/route-demos";
 import { Button } from "@workspace/ui/components/ui/button";
 import { Checkbox } from "@workspace/ui/components/ui/checkbox";
 import {
@@ -15,29 +40,6 @@ import {
 } from "@workspace/ui/components/ui/select";
 import { cn } from "@workspace/ui/lib/utils";
 import * as React from "react";
-
-import { blockById } from "~/lib/board/blocks";
-import { BOARD_CHALLENGES, isRouteTask } from "~/lib/board/challenges";
-import {
-  CAR_COLORS,
-  type FullBoardOptions,
-  fullBoardSvg,
-} from "~/lib/board/full-board";
-import {
-  type Maneuver,
-  type NetEdge,
-  network,
-  planRoute,
-  type Route,
-  stepPoints,
-} from "~/lib/board/network";
-import { parkedCars } from "~/lib/board/parking-layouts";
-import {
-  challengeRoute,
-  demoPlan,
-  routeDemoById,
-  taskGoalBox,
-} from "~/lib/board/route-demos";
 
 import type { Route as PageRoute } from "./+types/board-network";
 

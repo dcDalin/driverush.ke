@@ -48,6 +48,7 @@ import { data, Link, Outlet, useLocation } from "react-router";
 import { STATUS_BADGE, STATUS_LABEL } from "~/components/console/school-status";
 import { PageHeader, RouteTabs } from "~/components/console/shell";
 import { FrameError } from "~/components/school/frame-error";
+import { getSchoolBankRules } from "~/database/billing/school";
 import { getConsoleSchool } from "~/database/console/queries";
 import { getMoneyNow } from "~/database/ledger/statements";
 import { getSchoolLiveStatus } from "~/database/live/deal";
@@ -86,7 +87,7 @@ export async function loader({
   const gate = consoleGateOf(router);
   const { supabase, headers } = context;
   if (!gate.ok) return data(GATED, { headers });
-  const [school, inside, live] = await Promise.all([
+  const [school, inside, live, bankRules] = await Promise.all([
     getConsoleSchool(supabase, params.schoolId),
     // The school as its owner sees it: for the tabs where staff help it
     // set up (profile, branches, team) and read its students. Its earnings
@@ -95,6 +96,9 @@ export async function loader({
     // Its live classes (owner, 2026-12-18): the Payments tab's card and
     // the switch's modals. One small read, so drawn with the frame.
     getSchoolLiveStatus(supabase, params.schoolId).catch(() => null),
+    // How often its bank may change (owner, 2026-12-19): the Payments
+    // tab's hold and the early change staff may allow.
+    getSchoolBankRules(supabase, params.schoolId).catch(() => null),
   ]);
   if (!school || inside.state !== "ok")
     return data({ state: "missing" as const }, { headers, status: 404 });
@@ -105,6 +109,7 @@ export async function loader({
       inside,
       earnings: inside.earnings,
       live,
+      bankRules,
       // The payments tab's "Right now" (owner, 2026-12-17): paid to its
       // bank so far and what Paystack owes it, streamed behind the frame.
       moneyNow: stream(getMoneyNow(supabase, params.schoolId)),

@@ -462,6 +462,38 @@ describe("a school end to end", () => {
     expect(row.sentCount).toBe(2);
   });
 
+  it("a live bank stays 30 days, unless staff allow an early change", async () => {
+    // Its bank went live a moment ago: a new one is refused before Paystack
+    // is asked, and the dashboard says from when.
+    const before = made;
+    const early = await asSchool(ownerCookie, {
+      intent: "request-bank",
+      bankCode: "68",
+      accountNumber: "5555555555",
+      accountName: "Journey Driving School Ltd",
+    });
+    expect(early.data.ok).toBe(false);
+    expect(await flashOf(early.headers)).toMatch(/less than 30 days ago/);
+    expect(made).toBe(before);
+    expect((await loadSchool(ownerCookie)).data.bankRules?.blocked).toBe(
+      "bank_too_soon",
+    );
+    // Staff allow one, with a reason the owner reads.
+    const noReason = await asStaff({
+      intent: "allow-bank-change",
+      schoolId,
+      note: "",
+    });
+    expect(noReason.data.ok).toBe(false);
+    const allowed = await asStaff({
+      intent: "allow-bank-change",
+      schoolId,
+      note: "The owner's bank closed the account.",
+    });
+    expect(allowed.data.ok).toBe(true);
+    expect((await loadSchool(ownerCookie)).data.bankRules?.blocked).toBe(null);
+  });
+
   it("a new bank waits while the old one is paid; turning it down switches it off", async () => {
     await asSchool(ownerCookie, {
       intent: "request-bank",

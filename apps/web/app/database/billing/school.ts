@@ -60,6 +60,50 @@ export async function withdrawBank(
   );
 }
 
+export type SchoolBankRules = Fn<"school_bank_rules">[number];
+
+/**
+ * How often the school's bank may change (owner, 2026-12-19): when the live
+ * bank went live, sends left in 30 days, an early change DriveRush allowed,
+ * and why a new bank would be refused now and from when it would not be.
+ * The owner, the school's admins and staff.
+ */
+export async function getSchoolBankRules(
+  supabase: TypedSupabaseClient,
+  schoolId: string,
+): Promise<SchoolBankRules | null> {
+  const rows = orThrow(
+    await supabase.rpc("school_bank_rules", { p_school_id: schoolId }),
+  );
+  return rows[0] ?? null;
+}
+
+/** Staff: allow the school an early bank change for 7 days, with a reason. */
+export async function allowBankChange(
+  supabase: TypedSupabaseClient,
+  input: { schoolId: string; note: string },
+) {
+  return toResult(
+    await supabase.rpc("admin_allow_bank_change", {
+      p_school_id: input.schoolId,
+      p_note: input.note,
+    }),
+  );
+}
+
+export type SubaccountToVerify = Fn<"admin_subaccounts_to_verify">[number];
+
+/**
+ * Staff: every live or waiting subaccount Paystack still needs someone to
+ * Verify on its dashboard (its first payout waits for that; no API can),
+ * live banks first. One list instead of a visit to each school.
+ */
+export async function listSubaccountsToVerify(
+  supabase: TypedSupabaseClient,
+): Promise<SubaccountToVerify[]> {
+  return orThrow(await supabase.rpc("admin_subaccounts_to_verify"));
+}
+
 export async function setPassPrice(
   supabase: TypedSupabaseClient,
   schoolId: string,

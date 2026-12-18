@@ -21,7 +21,7 @@ import {
   ARMS,
   type Turn,
   type Vec,
-} from "~/lib/board/geometry";
+} from "@workspace/board-core/geometry";
 import {
   type Maneuver,
   type NetEdge,
@@ -29,9 +29,9 @@ import {
   type Road,
   roadName,
   type RouteStep,
-} from "~/lib/board/network";
-import { demoWays, routeDemoById } from "~/lib/board/route-demos";
-import { shapeOf, type WayKind } from "~/lib/board/ways";
+} from "@workspace/board-core/network";
+import { demoWays, routeDemoById } from "@workspace/board-core/route-demos";
+import { shapeOf, type WayKind } from "@workspace/board-core/ways";
 
 /** The moves that make a way different (as `ways.ts`, less the exit). */
 const DECISIONS: ReadonlySet<Maneuver> = new Set<Maneuver>([

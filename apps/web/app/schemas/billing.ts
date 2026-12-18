@@ -218,6 +218,22 @@ export const WithdrawBankSchema = z.object({
   intent: z.literal("withdraw-bank"),
 });
 
+/**
+ * Staff allow a school an early bank change, for 7 days (owner,
+ * 2026-12-19: a live bank otherwise stays 30 days, 3 sends in 30), with a
+ * reason the owner reads and the activity keeps.
+ */
+export const AllowBankChangeSchema = z.object({
+  intent: z.literal("allow-bank-change"),
+  schoolId: IdSchema,
+  note: z
+    .string()
+    .trim()
+    .min(1, "Say why, in a few words.")
+    .max(300, "At most 300 characters."),
+});
+export type AllowBankChangeSchemaTypes = z.infer<typeof AllowBankChangeSchema>;
+
 // ── Prices the su runs (owner, 2026-12-06) ──────────────────────────────
 
 /** DriveRush's own passes: the plans the su prices and runs offers on. */

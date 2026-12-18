@@ -38,6 +38,7 @@ import {
   liveStanding,
   liveSwitchBlock,
 } from "~/lib/live/status-words";
+import { daySaidAt } from "~/lib/payments/bank-rules";
 import {
   cutOf,
   daySaid,
@@ -166,6 +167,15 @@ export function SchoolLiveCard({
                 {firstMonth
                   ? `; first month until ${daySaid(firstMonth)} (every running pass counts, DriveRush pays)`
                   : ""}
+              </dd>
+            </>
+          ) : null}
+          {live.locked_until ? (
+            <>
+              <dt className="text-ink-3">Owner's lock</dt>
+              <dd className="m-0" data-testid="live-locked">
+                The owner cannot switch them off until{" "}
+                {daySaidAt(live.locked_until)}; you can.
               </dd>
             </>
           ) : null}

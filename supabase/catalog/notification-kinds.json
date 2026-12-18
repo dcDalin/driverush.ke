@@ -220,6 +220,17 @@
     "description": "A month before your deal with DriveRush ends."
   },
   {
+    "key": "bank_change_allowed",
+    "audience": "school",
+    "category": "Money",
+    "default_in_app": true,
+    "default_email": true,
+    "default_push": false,
+    "roles": ["owner"],
+    "label": "A bank change allowed",
+    "description": "DriveRush let you send a different bank early."
+  },
+  {
     "key": "live_changed",
     "audience": "school",
     "category": "Money",

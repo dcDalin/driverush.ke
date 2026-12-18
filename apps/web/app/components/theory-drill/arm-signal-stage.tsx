@@ -11,6 +11,7 @@
  */
 import { ContactShadows, PerspectiveCamera } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { BOARD_CARS } from "@workspace/board-core/cars";
 import * as React from "react";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
@@ -18,7 +19,6 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 import { fitOf } from "~/components/lesson/world3d/fit";
 import { PEOPLE_FILES } from "~/components/lesson/world3d/world-assets.gen";
 import type { DrillArm } from "~/data/theory-drill";
-import { BOARD_CARS } from "~/lib/board/cars";
 import { useAnyModel } from "~/lib/three/use-model";
 
 import {

@@ -242,8 +242,9 @@ $$;
 -- subaccount, as waiting for DriveRush. Makes the school's settings (code from
 -- its short name, the usual first price) if it has none. A bank already
 -- waiting is replaced (owner, 2026-12-11: the owner changes their mind
--- without asking anyone); at most five a day, since each one is a new
--- Paystack subaccount (`bank_limit`). Every owner is emailed at once
+-- without asking anyone); since each one is a new Paystack subaccount, a
+-- live bank stays 30 days and at most 3 are sent in 30 days
+-- (`bank_too_soon`, `bank_limit`; bank_rules.sql). Every owner is emailed at once
 -- (`bank_change`, owner 2026-12-15), so a bank sent from a stolen account is
 -- seen before DriveRush approves it. Returns the subaccount it replaces
 -- (null if none); the payments function switches it off, as it does every
@@ -269,6 +270,7 @@ as $$
 declare
   v_slug text;
   v_replaced text;
+  v_blocked text;
 begin
   select s.slug into v_slug from public.schools as s
    where s.id = p_school_id and s.status in ('setup', 'active');
@@ -282,12 +284,13 @@ begin
   end if;
   select ps.pending_subaccount_code into v_replaced
     from public.school_payment_settings as ps where ps.school_id = p_school_id for update;
-  -- One bank waits for DriveRush's check at a time (a new one replaces it),
-  -- and at most five are sent a day.
-  if (select count(*) from public.school_audit_events as e
-       where e.school_id = p_school_id and e.action = 'bank_sent'
-         and e.occurred_at > now() - interval '1 day') >= 5 then
-    raise exception 'bank_limit' using errcode = 'P0001';
+  -- One bank waits for DriveRush's check at a time (a new one replaces it).
+  -- A live bank stays 30 days and at most 3 are sent in 30 days, unless
+  -- staff allowed an early change (owner, 2026-12-19; bank_rules.sql). The
+  -- payments function asked the same before Paystack made the subaccount.
+  v_blocked := private.bank_send_blocked(p_school_id);
+  if v_blocked is not null then
+    raise exception '%', v_blocked using errcode = 'P0001';
   end if;
   insert into public.school_payment_settings (
     school_id, code, price_kes, pending_subaccount_code, pending_bank_label,

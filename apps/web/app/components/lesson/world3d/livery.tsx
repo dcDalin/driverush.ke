@@ -7,10 +7,10 @@
  * painted), at most `CAR_PATIENCE`; a paint that does not come leaves the
  * car in the school's base colour.
  */
+import type { BoardCarId } from "@workspace/board-core/cars";
 import * as React from "react";
 
 import type { RoofArt } from "~/components/board/table/board-car";
-import type { BoardCarId } from "~/lib/board/cars";
 import type { BoardTier } from "~/lib/board/quality";
 import type { Sponsor } from "~/lib/board/school-catalog";
 import { sponsorShown, visitSponsor } from "~/lib/board/sponsor-visit";

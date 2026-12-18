@@ -31,7 +31,11 @@ import {
 } from "~/components/console/payments-panel";
 import { SchoolList } from "~/components/console/school-list";
 import { PageHeader, Section, StatTile } from "~/components/console/shell";
-import { getPaymentTotals, listBankRequests } from "~/database/billing/school";
+import {
+  getPaymentTotals,
+  listBankRequests,
+  listSubaccountsToVerify,
+} from "~/database/billing/school";
 import { getConversion } from "~/database/console/growth";
 import { getLearningMetrics } from "~/database/console/learners";
 import {
@@ -63,13 +67,21 @@ export async function loader({ request, context: router }: Route.LoaderArgs) {
   const gate = consoleGateOf(router);
   const { supabase, headers } = context;
   if (!gate.ok) return data(GATED, { headers });
-  const [counts, newest, bankRequests, totals, promos] = await Promise.all([
-    countConsoleSchools(supabase),
-    listConsoleSchools(supabase, ANY),
-    oncePerRequest(request, "bank-requests", () => listBankRequests(supabase)),
-    getPaymentTotals(supabase),
-    countLivePromos(supabase),
-  ]);
+  const [counts, newest, bankRequests, totals, promos, toVerify] =
+    await Promise.all([
+      countConsoleSchools(supabase),
+      listConsoleSchools(supabase, ANY),
+      oncePerRequest(request, "bank-requests", () =>
+        listBankRequests(supabase),
+      ),
+      getPaymentTotals(supabase),
+      countLivePromos(supabase),
+      // Subaccounts to Verify on Paystack (owner, 2026-12-19): only a count
+      // in the banks tile, so a failed read leaves it out.
+      listSubaccountsToVerify(supabase)
+        .then((rows) => rows.length)
+        .catch(() => null),
+    ]);
   return data(
     {
       // Learning this week, streamed (the page draws first).
@@ -78,6 +90,7 @@ export async function loader({ request, context: router }: Route.LoaderArgs) {
       converting: getConversion(supabase, 30),
       schools: { ...counts, latest: newest.schools.slice(0, LATEST) },
       bankRequests,
+      toVerify,
       promos,
       // Newest month first; the overview shows only this month.
       thisMonth: totals.slice(0, 1),
@@ -97,7 +110,7 @@ function plural(n: number, one: string, many: string) {
 
 export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
   if ("gated" in loaderData) return null;
-  const { schools, bankRequests, thisMonth, promos } = loaderData;
+  const { schools, bankRequests, toVerify, thisMonth, promos } = loaderData;
   const calm = bankRequests.length === 0 && schools.setup === 0;
   return (
     <>
@@ -176,8 +189,12 @@ export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
             label="Banks to check"
             icon={WalletIcon}
             value={bankRequests.length}
-            note="Sent by owners"
-            tone={bankRequests.length > 0 ? "warn" : "neutral"}
+            note={
+              toVerify
+                ? `Sent by owners; ${toVerify} to verify on Paystack`
+                : "Sent by owners"
+            }
+            tone={bankRequests.length > 0 || toVerify ? "warn" : "neutral"}
             to="/console/payments"
           />
           <StatTile

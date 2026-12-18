@@ -14,11 +14,11 @@
  * mounted and nothing loads twice. A block the learner has moved past keeps
  * its slot empty; going Back to it claims the table again.
  */
+import { BOARD_CARS } from "@workspace/board-core/cars";
 import * as React from "react";
 import { createPortal } from "react-dom";
 
 import { BoardViewer } from "~/components/board/board-viewer";
-import { BOARD_CARS } from "~/lib/board/cars";
 import { resetDirector } from "~/lib/board/director";
 import { cam, setMarks, useStage } from "~/lib/board/stage";
 

@@ -3,9 +3,9 @@
  * of the driver. The words are the ones the trainer's Learn cards use
  * (`features.ts`), so the guide and the game always say the same thing.
  */
+import { BOARD_FEATURES } from "@workspace/board-core/features";
 import { Link } from "react-router";
 
-import { BOARD_FEATURES } from "~/lib/board/features";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
 export function BoardFeatureList() {

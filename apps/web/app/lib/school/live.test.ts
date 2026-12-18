@@ -9,8 +9,11 @@ import { describe, expect, it } from "vitest";
 import {
   blockSaid,
   learnerHoursSaid,
+  liveLockedUntil,
   liveMoney,
   liveStateOf,
+  lockAheadSaid,
+  lockSaid,
   pausedSaid,
 } from "./live";
 
@@ -132,5 +135,59 @@ describe("learnerHoursSaid", () => {
     expect(learnerHoursSaid(1)).toBe("1 learner-hour");
     expect(learnerHoursSaid(-3)).toBe("0 learner-hours");
     expect(learnerHoursSaid(6600)).toBe("6,600 learner-hours");
+  });
+});
+
+describe("the 7-day lock", () => {
+  // Noon in Nairobi, 19 December 2026.
+  const now = new Date("2026-12-19T09:00:00Z");
+  const on = {
+    live_on: true,
+    pending_acceptance: false,
+    paused: null,
+    locked_until: "2026-12-24T09:00:00Z",
+  };
+
+  it("holds while the days run", () => {
+    expect(liveLockedUntil(on, now)).toBe("2026-12-24T09:00:00Z");
+  });
+
+  it("holds a paused school too", () => {
+    expect(
+      liveLockedUntil(
+        { ...on, live_on: false, paused: "payments_not_ready" },
+        now,
+      ),
+    ).toBe("2026-12-24T09:00:00Z");
+  });
+
+  it("lets go once the days are over", () => {
+    expect(
+      liveLockedUntil({ ...on, locked_until: "2026-12-19T08:59:59Z" }, now),
+    ).toBeNull();
+    expect(liveLockedUntil({ ...on, locked_until: null }, now)).toBeNull();
+  });
+
+  it("never holds a switch-on waiting for the owner's yes", () => {
+    expect(
+      liveLockedUntil({ ...on, live_on: false, pending_acceptance: true }, now),
+    ).toBeNull();
+  });
+
+  it("says the day in Nairobi", () => {
+    // 22:30 UTC on the 25th is already the 26th in Nairobi.
+    expect(lockSaid("2026-12-25T22:30:00Z")).toBe(
+      "Live classes stay on until 26 December 2026. You can switch them off from then.",
+    );
+  });
+
+  it("tells the owner before they switch on", () => {
+    expect(lockAheadSaid(now)).toBe(
+      "Once on, they stay on for 7 days: you can switch them off from 26 December 2026.",
+    );
+    // Late at night in Nairobi the days count from Nairobi's date.
+    expect(lockAheadSaid(new Date("2026-12-19T22:00:00Z"))).toBe(
+      "Once on, they stay on for 7 days: you can switch them off from 27 December 2026.",
+    );
   });
 });

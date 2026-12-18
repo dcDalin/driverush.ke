@@ -11,11 +11,6 @@
  * the table looks as it does with no sponsor.
  */
 import type { ThreeEvent } from "@react-three/fiber";
-import * as React from "react";
-import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-
-import { PLATE, sponsoredPlate } from "~/components/board/board-sponsor";
 import {
   BOUNDS,
   type Box,
@@ -25,7 +20,12 @@ import {
   reserves,
   SPONSOR_PAINT,
   sponsorSpot,
-} from "~/lib/board/full-board";
+} from "@workspace/board-core/full-board";
+import * as React from "react";
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+
+import { PLATE, sponsoredPlate } from "~/components/board/board-sponsor";
 import type { BoardTier } from "~/lib/board/quality";
 import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
 

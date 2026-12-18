@@ -12,10 +12,10 @@
  */
 import { PerspectiveCamera } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
+import { dirOf } from "@workspace/board-core/geometry";
 import * as React from "react";
 import * as THREE from "three";
 
-import { dirOf } from "~/lib/board/geometry";
 import { shown, view } from "~/lib/board/runtime";
 
 /** The mirror's picture, pixels: small, it is a glance. */

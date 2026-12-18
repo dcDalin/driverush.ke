@@ -452,6 +452,14 @@ export function buildRoutes(env: PaymentsEnv, wiring: Wiring = {}): Deps {
           });
           if (error) throw new Error(`fail_payment: ${error.message}`);
         },
+        bankSendBlocked: async (schoolId) => {
+          const { data, error } = await db.rpc("school_bank_send_blocked", {
+            p_school_id: schoolId,
+          });
+          if (error)
+            throw new Error(`school_bank_send_blocked: ${error.message}`);
+          return data ?? null;
+        },
         requestBank: async (input) =>
           orRefused(
             await db.rpc("school_request_bank", {

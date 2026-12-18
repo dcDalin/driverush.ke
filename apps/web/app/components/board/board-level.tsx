@@ -4,6 +4,24 @@
  * and where each may go, or a car driving a route a step at a time. It ends
  * with the way on to the next level.
  */
+import {
+  BLOCK_SOURCE,
+  laneRule,
+  RULES_SOURCE,
+} from "@workspace/board-core/board-rules";
+import { RING_R } from "@workspace/board-core/full-board";
+import { type ArmId, ARMS, OPTION_CODES } from "@workspace/board-core/geometry";
+import type { Route } from "@workspace/board-core/network";
+import { shuffleParkingLayout } from "@workspace/board-core/parking-layouts";
+import {
+  APPROACHES,
+  demoPlan,
+  demoWays,
+  ROUTE_COLOR,
+  ROUTE_DEMOS,
+  ROUTE_RULES,
+} from "@workspace/board-core/route-demos";
+import { shownWays, type Way } from "@workspace/board-core/ways";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
   ArrowRightIcon,
@@ -56,7 +74,6 @@ import { LevelTestNote } from "~/components/board/level-test-note";
 import { useOpenLevels } from "~/components/board/levels-sheet-context";
 import { useParkingLayout } from "~/components/board/use-parking-layout";
 import { analytics } from "~/lib/analytics";
-import { BLOCK_SOURCE, laneRule, RULES_SOURCE } from "~/lib/board/board-rules";
 import {
   COURSE_LEVELS,
   learnedKey,
@@ -65,20 +82,8 @@ import {
   unitOf,
 } from "~/lib/board/curriculum";
 import { findSpots, levelSlides } from "~/lib/board/curriculum-content";
-import { RING_R } from "~/lib/board/full-board";
-import { type ArmId, ARMS, OPTION_CODES } from "~/lib/board/geometry";
 import type { Seat } from "~/lib/board/joystick";
 import { pickable, queueCars } from "~/lib/board/lane-queue";
-import type { Route } from "~/lib/board/network";
-import { shuffleParkingLayout } from "~/lib/board/parking-layouts";
-import {
-  APPROACHES,
-  demoPlan,
-  demoWays,
-  ROUTE_COLOR,
-  ROUTE_DEMOS,
-  ROUTE_RULES,
-} from "~/lib/board/route-demos";
 import {
   cam,
   fitTable,
@@ -87,7 +92,6 @@ import {
   setMarks,
   useStage,
 } from "~/lib/board/stage";
-import { shownWays, type Way } from "~/lib/board/ways";
 import { BOARD_LEVELS_PATH, levelHref } from "~/lib/board-guides";
 import { useBoardStore } from "~/lib/board-store";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";

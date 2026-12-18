@@ -11,10 +11,10 @@
  * Their pulses are set from the scene's frame through the refs they hand
  * back, so nothing here re-renders while it glows.
  */
+import { COLORS } from "@workspace/board-core/full-board";
 import * as React from "react";
 import * as THREE from "three";
 
-import { COLORS } from "~/lib/board/full-board";
 import type { StageLine } from "~/lib/board/stage";
 
 import { fadeTexture, paintTexture, sharedPicture } from "./shared";

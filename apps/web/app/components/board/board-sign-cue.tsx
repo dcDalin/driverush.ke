@@ -8,10 +8,10 @@
  * It reads the car a few times a second, not every frame: a sign does not need
  * to be quicker than that, and the drive stays out of React.
  */
+import { type Control, controlAhead } from "@workspace/board-core/network";
 import * as React from "react";
 
 import { SignImage } from "~/components/brand/sign-image";
-import { type Control, controlAhead } from "~/lib/board/network";
 import { car } from "~/lib/board/runtime";
 import { signPageBySlug } from "~/lib/road-sign-pages";
 

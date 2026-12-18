@@ -13,6 +13,12 @@
  * the car is driving, Watch again and ½× replay the step, and the words
  * take the lessons' emphasis (`said`).
  */
+import {
+  type Maneuver,
+  type Route,
+  type RouteStep,
+} from "@workspace/board-core/network";
+import { demoRoute, routeDemoById } from "@workspace/board-core/route-demos";
 import * as React from "react";
 
 import {
@@ -25,8 +31,6 @@ import {
   type Shot,
   showcase,
 } from "~/lib/board/director";
-import { type Maneuver, type Route, type RouteStep } from "~/lib/board/network";
-import { demoRoute, routeDemoById } from "~/lib/board/route-demos";
 import { cam, playSeconds, redraw, useStage } from "~/lib/board/stage";
 
 import { useRevealRef } from "../glide";

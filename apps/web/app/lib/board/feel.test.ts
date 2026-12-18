@@ -3,12 +3,12 @@
  * speed, a car wedged on a kerb frees itself, the clock waits for the learner,
  * and the car is drawn between physics steps.
  */
+import { CAR, type CarInput, type CarState } from "@workspace/board-core/car";
+import type { TurnChallenge } from "@workspace/board-core/challenges";
+import { armForTurn, wrapPi } from "@workspace/board-core/geometry";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { boardPhysics } from "../../../test/support/board-physics";
-import { CAR, type CarInput, type CarState } from "./car";
-import type { TurnChallenge } from "./challenges";
-import { armForTurn, wrapPi } from "./geometry";
 import { createAssist, stickToInput } from "./joystick";
 import { createPhysics, physicsStep } from "./physics";
 import {

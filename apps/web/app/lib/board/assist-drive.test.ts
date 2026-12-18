@@ -4,26 +4,26 @@
  * on along the route, and the assist gives way to a lane change asked for
  * where the lines are broken.
  */
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-
-import { boardPhysics } from "../../../test/support/board-physics";
-import { useBoardStore } from "../board-store";
-import type { CarInput, CarState } from "./car";
-import { ALL_LEVELS } from "./curriculum";
+import type { CarInput, CarState } from "@workspace/board-core/car";
 import {
   bearingOf,
   laneBearing,
   lanePoint,
   locate,
   SOLID_ZONE,
-} from "./geometry";
+} from "@workspace/board-core/geometry";
+import { challengeRoute } from "@workspace/board-core/route-demos";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { boardPhysics } from "../../../test/support/board-physics";
+import { useBoardStore } from "../board-store";
+import { ALL_LEVELS } from "./curriculum";
 import {
   AISLE_SPEED,
   type AssistState,
   createAssist,
   stickToInput,
 } from "./joystick";
-import { challengeRoute } from "./route-demos";
 import { car, drive, stick, tick } from "./runtime";
 
 const STEP = 1 / 60;

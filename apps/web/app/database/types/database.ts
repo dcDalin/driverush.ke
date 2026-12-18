@@ -3670,7 +3670,10 @@ export type Database = {
       school_payment_settings: {
         Row: {
           account_name: string | null;
+          bank_change_allowed_by: string | null;
+          bank_change_allowed_until: string | null;
           bank_label: string | null;
+          bank_live_since: string | null;
           code: string;
           created_at: string;
           is_active: boolean;
@@ -3692,7 +3695,10 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           account_name?: string | null;
+          bank_change_allowed_by?: string | null;
+          bank_change_allowed_until?: string | null;
           bank_label?: string | null;
+          bank_live_since?: string | null;
           code: string;
           created_at?: string;
           is_active?: boolean;
@@ -3713,7 +3719,10 @@ export type Database = {
         };
         Update: {
           account_name?: string | null;
+          bank_change_allowed_by?: string | null;
+          bank_change_allowed_until?: string | null;
           bank_label?: string | null;
+          bank_live_since?: string | null;
           code?: string;
           created_at?: string;
           is_active?: boolean;
@@ -4115,6 +4124,10 @@ export type Database = {
         Returns: undefined;
       };
       active_promos: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_allow_bank_change: {
+        Args: { p_note: string; p_school_id: string };
+        Returns: string;
+      };
       admin_close_period: {
         Args: { p_month: string; p_reason: string };
         Returns: undefined;
@@ -4511,6 +4524,18 @@ export type Database = {
       admin_stop_price_offer: {
         Args: { p_offer_id: string };
         Returns: undefined;
+      };
+      admin_subaccounts_to_verify: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          bank_label: string;
+          checked_at: string;
+          code: string;
+          made_at: string;
+          role: string;
+          school_id: string;
+          school_name: string;
+        }[];
       };
       admin_withdraw_free_pass: {
         Args: { p_invite_id: string };
@@ -5104,6 +5129,24 @@ export type Database = {
           outcome: string;
         }[];
       };
+      school_bank_rules: {
+        Args: { p_school_id: string };
+        Returns: {
+          allowed_until: string;
+          bank_live_since: string;
+          blocked: string;
+          keep_days: number;
+          keep_until: string;
+          max_sends: number;
+          next_send_at: string;
+          sends_in_window: number;
+          sends_left: number;
+        }[];
+      };
+      school_bank_send_blocked: {
+        Args: { p_school_id: string };
+        Returns: string;
+      };
       school_branch_compare: {
         Args: { p_school_id: string; p_when?: string };
         Returns: {
@@ -5235,6 +5278,7 @@ export type Database = {
           live_percent_min: number;
           live_share_kes: number;
           live_since: string;
+          locked_until: string;
           next_week_class_hours_shown: number;
           owner_blocked: string;
           paid_until: string;
@@ -5779,7 +5823,8 @@ export type Database = {
         | "deal_acknowledged"
         | "livery_published"
         | "school_status_changed"
-        | "live_set";
+        | "live_set"
+        | "bank_change_allowed";
       school_role: "owner" | "admin";
       school_status: "setup" | "active" | "suspended" | "archived";
       student_link_status: "pending" | "active" | "ended" | "cancelled";
@@ -6017,6 +6062,7 @@ export const Constants = {
         "livery_published",
         "school_status_changed",
         "live_set",
+        "bank_change_allowed",
       ],
       school_role: ["owner", "admin"],
       school_status: ["setup", "active", "suspended", "archived"],

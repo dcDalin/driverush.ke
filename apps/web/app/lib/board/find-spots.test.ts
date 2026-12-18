@@ -1,8 +1,8 @@
+import { BOARD_FEATURES, featurePin } from "@workspace/board-core/features";
 import { describe, expect, it } from "vitest";
 
 import { ALL_LEVELS } from "./curriculum";
 import { FIND_APART, findSpots } from "./curriculum-content";
-import { BOARD_FEATURES, featurePin } from "./features";
 
 describe("find it on the board", () => {
   it("asks after the first unit's decks left, with pins a thumb can tell apart", () => {

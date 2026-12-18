@@ -22,12 +22,11 @@
  * `npm run livery:publish <slug>` and Publish in the console
  * (docs/schools/media.md). No commit, no deploy.
  */
+import type { BoardCarId } from "@workspace/board-core/cars";
 import * as React from "react";
 
 import { useFreshList } from "~/lib/fresh-list";
 import type { BoardSchool } from "~/schemas/board-schools";
-
-import type { BoardCarId } from "./cars";
 
 /** A school's paint for one car, at two sizes (phones that struggle get `lo`). */
 export type CarPaint = { hi: string; lo: string };

@@ -1,6 +1,9 @@
+import {
+  BOUNDS,
+  onTarmac,
+  sponsorSpot,
+} from "@workspace/board-core/full-board";
 import { describe, expect, it } from "vitest";
-
-import { BOUNDS, onTarmac, sponsorSpot } from "~/lib/board/full-board";
 
 describe("the sponsor's spot on the board", () => {
   const spot = sponsorSpot();

@@ -5,6 +5,22 @@
  * Tap anything and a car drives it, a step at a time, with the rule for each
  * step.
  */
+import { laneRule, RULES_SOURCE } from "@workspace/board-core/board-rules";
+import { BOARD_FEATURES } from "@workspace/board-core/features";
+import { RING_R } from "@workspace/board-core/full-board";
+import { OPTION_CODES } from "@workspace/board-core/geometry";
+import { type ArmId, ARMS } from "@workspace/board-core/geometry";
+import { shuffleParkingLayout } from "@workspace/board-core/parking-layouts";
+import {
+  APPROACHES,
+  demoPlan,
+  demoRoute,
+  laneOptions,
+  ROUTE_COLOR,
+  ROUTE_DEMOS,
+  ROUTE_RULES,
+  type RouteDemo,
+} from "@workspace/board-core/route-demos";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
   ArrowRightIcon,
@@ -45,23 +61,7 @@ import {
 } from "~/components/board/board-playback";
 import { useParkingLayout } from "~/components/board/use-parking-layout";
 import { analytics } from "~/lib/analytics";
-import { laneRule, RULES_SOURCE } from "~/lib/board/board-rules";
-import { BOARD_FEATURES } from "~/lib/board/features";
-import { RING_R } from "~/lib/board/full-board";
-import { OPTION_CODES } from "~/lib/board/geometry";
-import { type ArmId, ARMS } from "~/lib/board/geometry";
 import type { Seat } from "~/lib/board/joystick";
-import { shuffleParkingLayout } from "~/lib/board/parking-layouts";
-import {
-  APPROACHES,
-  demoPlan,
-  demoRoute,
-  laneOptions,
-  ROUTE_COLOR,
-  ROUTE_DEMOS,
-  ROUTE_RULES,
-  type RouteDemo,
-} from "~/lib/board/route-demos";
 import { cam, fitTable, flyTo, useStage } from "~/lib/board/stage";
 import { BOARD_PATH } from "~/lib/board-guides";
 import { useBoardStore } from "~/lib/board-store";

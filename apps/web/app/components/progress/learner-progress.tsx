@@ -4,6 +4,7 @@
  * mistakes by road rule, mock tests and signs. Shared by a school's student
  * page and the console's learner page; it only draws what it is given.
  */
+import { faultName } from "@workspace/board-core/fault-names";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
   ChevronDownIcon,
@@ -28,7 +29,6 @@ import type {
   TheoryDetail,
   TrackDetail,
 } from "~/database/schools/progress";
-import { faultName } from "~/lib/board/fault-names";
 import { kenyaDay } from "~/lib/daily-drive";
 import { kenyaDates } from "~/lib/kenya-dates";
 import { formatDuration, plural, sinceDay } from "~/lib/progress/format";

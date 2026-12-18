@@ -6,9 +6,8 @@
  * pieces mount it with `dispose={null}`, so no one piece frees it for the
  * rest (docs/3d.md, rule 2).
  */
+import { BOUNDS } from "@workspace/board-core/full-board";
 import * as THREE from "three";
-
-import { BOUNDS } from "~/lib/board/full-board";
 
 export const BOARD_W = BOUNDS.x1 - BOUNDS.x0;
 export const BOARD_H = BOUNDS.z1 - BOUNDS.z0;

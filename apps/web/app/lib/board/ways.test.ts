@@ -4,19 +4,15 @@
  * its options allow, and a star down when it is clearly longer. The way that
  * cuts through the parking area when another does not is shown, never passed.
  */
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
-
-import { boardPhysics } from "../../../test/support/board-physics";
-import { useBoardStore } from "../board-store";
-import { CAR } from "./car";
+import { CAR } from "@workspace/board-core/car";
 import {
   BOARD_CHALLENGES,
   type BoardChallenge,
   challengeById,
   isRouteTask,
-} from "./challenges";
-import { bearingOf } from "./geometry";
-import { poseAt, type Route } from "./network";
+} from "@workspace/board-core/challenges";
+import { bearingOf } from "@workspace/board-core/geometry";
+import { poseAt, type Route } from "@workspace/board-core/network";
 import {
   BLOCKED_ROUTES,
   challengeWays,
@@ -25,9 +21,13 @@ import {
   ROUTE_DEMOS,
   routeDemoById,
   taskParks,
-} from "./route-demos";
+} from "@workspace/board-core/route-demos";
+import { shownWays, type Way, wayLimit } from "@workspace/board-core/ways";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+
+import { boardPhysics } from "../../../test/support/board-physics";
+import { useBoardStore } from "../board-store";
 import { car, stick, tick } from "./runtime";
-import { shownWays, type Way, wayLimit } from "./ways";
 
 const STEP = 1 / 60;
 const RELEASE_DECEL = 0.7 * CAR.brake + CAR.coast;

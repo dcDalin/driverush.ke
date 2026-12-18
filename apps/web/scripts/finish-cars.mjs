@@ -21,7 +21,7 @@
  *
  *   node scripts/finish-cars.mjs [car ...]
  *
- * After it changes a model: bump its `?v=` in `app/lib/board/cars.ts` and
+ * After it changes a model: bump its `?v=` in `packages/board-core/src/cars.ts` and
  * `public/sw.js`, and take the car pictures again (`build:car-thumbs`).
  */
 import path from "node:path";

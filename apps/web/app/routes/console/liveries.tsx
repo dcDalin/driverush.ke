@@ -9,6 +9,7 @@
  * Staff read every livery (row level security); the pictures are taken in
  * the browser, one hidden canvas for the page (`CarStillsHost`).
  */
+import { BOARD_CARS, type BoardCarId } from "@workspace/board-core/cars";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import { ArrowOutIcon } from "@workspace/ui/components/icons/icons";
 import { Badge } from "@workspace/ui/components/ui/badge";
@@ -29,7 +30,6 @@ import {
 import { FLEET_PAGE_SIZE, listFleet } from "~/database/schools/fleet";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { stillJob } from "~/lib/board/car-stills";
-import { BOARD_CARS, type BoardCarId } from "~/lib/board/cars";
 import {
   type FleetLivery,
   type FleetSchool,

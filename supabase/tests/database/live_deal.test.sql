@@ -16,7 +16,7 @@
 -- ===================================================
 begin;
 
-select plan(73);
+select plan(79);
 
 create temp table w as select tests.make_world() as j;
 -- The plain split at a 30% deal (self-enrolment is self_enrolment.test.sql's).
@@ -191,6 +191,20 @@ select tests.run_as(pg_temp.w('owner_a'), format('select public.school_acknowled
 select tests.run_as(pg_temp.w('staff'), format('select public.admin_set_school_deal(%L, 33, %L)',
   pg_temp.a(), private.kenya_today() + 5));
 
+-- ── Once on, the owner's stay on 7 days (owner, 2026-12-19) ────────────
+select ok(pg_temp.status(pg_temp.w('owner_a'), 'locked_until')::timestamptz
+            between now() + interval '6 days 23 hours' and now() + interval '7 days 1 minute',
+  'the owner reads until when they stay on: 7 days from switching on');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_set_live(%L, false)', pg_temp.a())),
+  'P0001', 'switching off inside the 7 days is refused (live_locked)');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.admin_set_school_live(%L, 11)', pg_temp.a())),
+  'ok', 'DriveRush staff are never held back');
+select is(private.live_lock_days(), 7, 'seven days');
+-- The 7 days pass (in this transaction only).
+create or replace function private.live_lock_days() returns integer
+  language sql immutable set search_path = '' as $$ select -1 $$;
+select is(pg_temp.status(pg_temp.w('owner_a'), 'locked_until'), '<null>', 'after them, nothing holds it');
+
 -- ── The owner switches it off ──────────────────────────────────────────
 select isnt(tests.run_as(pg_temp.w('owner_a'), format('select public.school_set_live(%L, false)', pg_temp.a())),
   '', 'the owner switches live classes off');
@@ -211,6 +225,10 @@ select ok((select count(*) from public.notifications where kind = 'live_changed'
 select tests.run_as(pg_temp.w('owner_a'), format('select public.school_acknowledge_deal(%L)',
   (private.current_deal(pg_temp.a())).id));
 select is(private.school_live_on(pg_temp.a()), true, 'accepted, they run');
+create or replace function private.live_lock_days() returns integer
+  language sql immutable set search_path = '' as $$ select 7 $$;
+select isnt(pg_temp.status(pg_temp.w('owner_a'), 'locked_until'), '<null>',
+  'the owner''s yes to staff''s switch starts the 7 days');
 
 -- ── A bank that goes away pauses them; staff switching off ─────────────
 update public.school_payment_settings set is_active = false where school_id = pg_temp.a();

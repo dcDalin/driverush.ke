@@ -8,11 +8,10 @@
  */
 import "./board-blocks.css";
 
+import { BOUNDS, type Box } from "@workspace/board-core/full-board";
+import type { Vec } from "@workspace/board-core/geometry";
 import { cn } from "@workspace/ui/lib/utils";
 import type * as React from "react";
-
-import { BOUNDS, type Box } from "~/lib/board/full-board";
-import type { Vec } from "~/lib/board/geometry";
 
 /** A box grown by `pad` metres on every side. */
 export function padBox(box: Box, pad: number): Box {

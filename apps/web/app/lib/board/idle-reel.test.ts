@@ -1,6 +1,6 @@
+import { BOUNDS } from "@workspace/board-core/full-board";
 import { describe, expect, it } from "vitest";
 
-import { BOUNDS } from "./full-board";
 import {
   BANNERS,
   overTable,

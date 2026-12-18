@@ -13,7 +13,7 @@ import {
   setSchoolBank,
   syncSchoolSplit,
 } from "~/database/billing/paystack-changes";
-import { setSchoolPayments } from "~/database/billing/school";
+import { allowBankChange, setSchoolPayments } from "~/database/billing/school";
 import * as consoleDb from "~/database/console/mutations";
 import {
   findAccountIdByEmail,
@@ -46,6 +46,7 @@ import { ledgerAction } from "~/lib/ledger/action.server";
 import { liveBlockSaid } from "~/lib/live/status-words";
 import { notSentProperly } from "~/lib/school/action.server";
 import {
+  AllowBankChangeSchema,
   ReviewBankSchema,
   SetDealSchema,
   SetPassCodeSchema,
@@ -251,6 +252,20 @@ export async function consoleAction(staff: SignedIn, formData: FormData) {
       );
     }
     return reply(result, told);
+  }
+
+  // An early bank change (owner, 2026-12-19): a live bank otherwise stays
+  // 30 days and 3 are sent in 30 days. Any staff; the owner is told.
+  if (intent === "allow-bank-change") {
+    const { errors, data: v } = await validateForm(
+      formData,
+      AllowBankChangeSchema,
+    );
+    if (errors || !v) return invalid(errors);
+    return reply(
+      await allowBankChange(supabase, { schoolId: v.schoolId, note: v.note }),
+      "Early bank change allowed. The owner has been told.",
+    );
   }
 
   // Live classes (owner, 2026-12-18; docs/live/economics.md): staff switch

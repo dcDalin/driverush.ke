@@ -178,6 +178,7 @@ schema_paths = [
   './schemas/billing/functions/pricing.sql',
   './schemas/billing/functions/free_passes.sql',
   './schemas/billing/functions/school_passes.sql',
+  './schemas/billing/functions/bank_rules.sql',
   './schemas/billing/functions/paystack_sync.sql',
   './schemas/progress/functions/catalog_sync.sql',
   './schemas/progress/functions/theory_progress.sql',

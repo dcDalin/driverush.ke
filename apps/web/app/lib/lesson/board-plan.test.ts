@@ -1,7 +1,10 @@
+import {
+  network,
+  routeFromPoints,
+  routeOf,
+} from "@workspace/board-core/network";
+import { BLOCKED_ROUTES, ROUTE_DEMOS } from "@workspace/board-core/route-demos";
 import { describe, expect, it } from "vitest";
-
-import { network, routeFromPoints, routeOf } from "~/lib/board/network";
-import { BLOCKED_ROUTES, ROUTE_DEMOS } from "~/lib/board/route-demos";
 
 import {
   captionFor,

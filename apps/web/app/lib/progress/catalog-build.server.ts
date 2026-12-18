@@ -20,13 +20,17 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 
+import {
+  BOARD_CHALLENGES,
+  type BoardChallenge,
+} from "@workspace/board-core/challenges";
+import { routeDemoById } from "@workspace/board-core/route-demos";
+
 import { roadTestId, THEORY_COURSE } from "~/content/theory/course";
 import { THEORY_SKILLS } from "~/content/theory/skills";
 import signs3d from "~/data/road-signs-3d.json";
 import pelican from "~/data/road-signs-pelican.json";
-import { BOARD_CHALLENGES, type BoardChallenge } from "~/lib/board/challenges";
 import { formerIds, type Level, UNITS } from "~/lib/board/curriculum";
-import { routeDemoById } from "~/lib/board/route-demos";
 import type { BlockName } from "~/lib/lesson/block-types";
 import {
   lessonManifests,

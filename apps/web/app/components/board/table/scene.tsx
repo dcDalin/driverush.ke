@@ -20,23 +20,27 @@
  */
 import { useFBO } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import * as React from "react";
-import type * as THREE from "three";
-
-import { analytics } from "~/lib/analytics";
-import { seesPromotions, useEntitlement } from "~/lib/auth/entitlement";
 import {
   BOARD_CARS,
   type BoardCarId,
   modelBeside,
   parkedModel,
   sizeOf,
-} from "~/lib/board/cars";
-import { type BoardChallenge, hasParkedCars } from "~/lib/board/challenges";
+} from "@workspace/board-core/cars";
+import {
+  type BoardChallenge,
+  hasParkedCars,
+} from "@workspace/board-core/challenges";
+import { CAR_COLORS } from "@workspace/board-core/full-board";
+import { parkedCars } from "@workspace/board-core/parking-layouts";
+import { taskGoalBox } from "@workspace/board-core/route-demos";
+import * as React from "react";
+import type * as THREE from "three";
+
+import { analytics } from "~/lib/analytics";
+import { seesPromotions, useEntitlement } from "~/lib/auth/entitlement";
 import { setDirectorWake } from "~/lib/board/director";
-import { CAR_COLORS } from "~/lib/board/full-board";
 import type { Seat } from "~/lib/board/joystick";
-import { parkedCars } from "~/lib/board/parking-layouts";
 import type { BoardTier } from "~/lib/board/quality";
 import {
   createReplay,
@@ -44,7 +48,6 @@ import {
   recordFrame,
   replayFrame,
 } from "~/lib/board/replay";
-import { taskGoalBox } from "~/lib/board/route-demos";
 import {
   car,
   recordSteps,

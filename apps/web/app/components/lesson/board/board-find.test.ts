@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { featurePin } from "@workspace/board-core/features";
 import { describe, expect, it } from "vitest";
 
 import { BOARD_LESSON_FILES } from "~/content/board/lessons";
 import { FIND_APART } from "~/lib/board/curriculum-content";
-import { featurePin } from "~/lib/board/features";
 
 import { findPins } from "./board-find";
 import { featuresOf } from "./board-look";

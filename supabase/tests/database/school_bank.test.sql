@@ -11,7 +11,7 @@
 -- ===================================================
 begin;
 
-select plan(42);
+select plan(46);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -87,6 +87,13 @@ select is(tests.sqlstate_as(pg_temp.w('owner_a'), $$select public.record_paystac
 select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.admin_review_bank(%L, true, null)', pg_temp.w('school_a'))),
   'P0001', 'there is nothing more to review (nothing_to_review)');
 
+-- ── A live bank stays 30 days (owner, 2026-12-19) ──────────────────────
+select is(tests.sqlstate_as('service', format($$select public.school_request_bank(%L, %L, 'ACCT_early', 'Coop ••0000', null)$$,
+  pg_temp.w('school_a'), pg_temp.w('owner_a'))),
+  'P0001', 'a different bank straight after one went live is refused (bank_too_soon)');
+update public.school_payment_settings set bank_live_since = now() - interval '31 days'
+ where school_id = pg_temp.w('school_a')::uuid;
+
 -- ── A change, turned down ──────────────────────────────────────────────
 select tests.run_as('service', format($$select public.school_request_bank(%L, %L, 'ACCT_third', 'Coop ••3333', null)$$,
   pg_temp.w('school_a'), pg_temp.w('owner_a')));
@@ -96,7 +103,14 @@ select is(tests.run_as(pg_temp.w('staff'), format($$select public.admin_review_b
 select is(tests.value_as(pg_temp.w('owner_a'), format('select review_note from public.school_pass_info(%L)', pg_temp.w('school_a'))),
   'The account name does not match.', 'the owner reads why');
 
--- ── Withdrawn by the owner, and a day's limit ──────────────────────────
+-- ── Three banks in 30 days, then staff allow an early change ───────────
+select is(tests.sqlstate_as('service', format($$select public.school_request_bank(%L, %L, 'ACCT_fourth', 'Coop ••4444', null)$$,
+  pg_temp.w('school_a'), pg_temp.w('owner_a'))),
+  'P0001', 'a fourth bank in 30 days is refused (bank_limit): each is a Paystack subaccount');
+select ok(tests.run_as(pg_temp.w('staff'), format($$select public.admin_allow_bank_change(%L, 'The bank closed the account.')$$,
+  pg_temp.w('school_a')))::timestamptz > now() + interval '6 days', 'staff allow an early change, for 7 days');
+
+-- ── Withdrawn by the owner ─────────────────────────────────────────────
 select tests.run_as('service', format($$select public.school_request_bank(%L, %L, 'ACCT_fourth', 'Coop ••4444', null)$$,
   pg_temp.w('school_a'), pg_temp.w('owner_a')));
 select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select public.school_withdraw_bank(%L)', pg_temp.w('school_a'))),
@@ -108,9 +122,11 @@ select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_w
   'P0001', 'with nothing waiting, nothing to withdraw (nothing_to_review)');
 select tests.run_as('service', format($$select public.school_request_bank(%L, %L, 'ACCT_fifth', 'Coop ••5555', null)$$,
   pg_temp.w('school_a'), pg_temp.w('owner_a')));
+select tests.run_as(pg_temp.w('staff'), format('select public.admin_review_bank(%L, true, null)', pg_temp.w('school_a')));
+select is((pg_temp.settings()).bank_change_allowed_until, null, 'a bank going live ends the early change');
 select is(tests.sqlstate_as('service', format($$select public.school_request_bank(%L, %L, 'ACCT_sixth', 'Coop ••6666', null)$$,
   pg_temp.w('school_a'), pg_temp.w('owner_a'))),
-  'P0001', 'a sixth bank in a day is refused (bank_limit): each is a Paystack subaccount');
+  'P0001', '...and starts its 30 days again');
 
 -- ── Prices: a floor from the plan, no ceiling ──────────────────────────
 select is(tests.value_as(pg_temp.w('owner_a'), format('select min_price_kes::text from public.school_pass_info(%L)', pg_temp.w('school_a'))),

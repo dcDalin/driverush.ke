@@ -1,6 +1,6 @@
 /**
  * `<BoardCar>`: a car on the table, made from one of the downloaded models
- * (`~/lib/board/cars`), in a school's paint and with its roof board when it
+ * (`@workspace/board-core/cars`), in a school's paint and with its roof board when it
  * wears them, a soft shadow under it. Its nose points down -z and its wheels
  * sit on y = 0.
  *

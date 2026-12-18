@@ -4,7 +4,7 @@
  * come into the same cache the scene reads. Plain data, no three.js, so
  * the lesson player can ask without loading the 3D.
  */
-import { BOARD_CARS } from "~/lib/board/cars";
+import { BOARD_CARS } from "@workspace/board-core/cars";
 
 import { VEHICLES } from "./catalog";
 import { LAB_SIGNS } from "./lab-signs.gen";

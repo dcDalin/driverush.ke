@@ -1,17 +1,18 @@
 import type { RapierCollider } from "@react-three/rapier";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-
-import { boardPhysics } from "../../../test/support/board-physics";
-import { useBoardStore } from "../board-store";
-import { faultTip } from "./board-rules";
-import { CAR } from "./car";
+import { faultTip } from "@workspace/board-core/board-rules";
+import { CAR } from "@workspace/board-core/car";
 import {
   BOARD_CHALLENGES,
   type BoardChallenge,
   isRouteTask,
   type TurnChallenge,
-} from "./challenges";
-import { BOUNDS, onTarmac, ROADS, U_TURN_GAPS } from "./full-board";
+} from "@workspace/board-core/challenges";
+import {
+  BOUNDS,
+  onTarmac,
+  ROADS,
+  U_TURN_GAPS,
+} from "@workspace/board-core/full-board";
 import {
   allowedTurns,
   armForTurn,
@@ -34,10 +35,14 @@ import {
   turnBetween,
   type Vec,
   wrapPi,
-} from "./geometry";
-import { type Seat, SEATS, stickBearing } from "./joystick";
-import { lanePath, turnBackPath } from "./lane-paths";
-import { distanceNear, network, poseAt, type Route } from "./network";
+} from "@workspace/board-core/geometry";
+import { lanePath, turnBackPath } from "@workspace/board-core/lane-paths";
+import {
+  distanceNear,
+  network,
+  poseAt,
+  type Route,
+} from "@workspace/board-core/network";
 import {
   parkedCars,
   PARKING_LAYOUTS,
@@ -45,10 +50,19 @@ import {
   setParkingLayout,
   shuffleParkingLayout,
   targetBays,
-} from "./parking-layouts";
+} from "@workspace/board-core/parking-layouts";
+import { type Fault, STOPS_ALWAYS } from "@workspace/board-core/referee";
+import {
+  challengeRoute,
+  taskParks,
+  taskUsesAngleBay,
+} from "@workspace/board-core/route-demos";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { boardPhysics } from "../../../test/support/board-physics";
+import { useBoardStore } from "../board-store";
+import { type Seat, SEATS, stickBearing } from "./joystick";
 import { BODY_Y, createPhysics, isBodyTag, physicsStep } from "./physics";
-import { type Fault, STOPS_ALWAYS } from "./referee";
-import { challengeRoute, taskParks, taskUsesAngleBay } from "./route-demos";
 import {
   beginChallenge,
   car,

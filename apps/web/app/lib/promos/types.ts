@@ -10,7 +10,8 @@
  * bucket, or school-media for a school's promotion wearing its own live
  * livery. Files are named by content and cached for a year.
  */
-import type { BoardCarId } from "~/lib/board/cars";
+import type { BoardCarId } from "@workspace/board-core/cars";
+
 import type { CarPaint, TopBoard } from "~/lib/board/school-catalog";
 import {
   type ActivePromo,

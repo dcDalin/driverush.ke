@@ -16,6 +16,7 @@
   "dependencies": {
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.119.2",
+    "@workspace/board-core": "*",
     "@workspace/session": "*",
     "@workspace/ui": "*",
     "react": "^19.3.1",

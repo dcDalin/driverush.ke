@@ -5,7 +5,7 @@ what to build and test next. The other pages in this folder are the plan;
 this one is the state of play. Update it whenever a step lands, is deployed
 or is tested, with the date.
 
-Last updated 2026-12-19.
+Last updated 2026-12-19 (the 7-day lock).
 
 ## In one line
 
@@ -109,6 +109,11 @@ only for schools whose bank is approved, every edge case, and tests.
   (`private.live_allowance`, `private.live_hours`), the su's settings
   (`live_settings_read`, `admin_set_live_settings`) and staff's list
   (`admin_live_schools`).
+- **Once on, 7 days** (owner, 2026-12-19): the owner cannot switch live
+  classes off for 7 days after they start (their switch-on, or their yes
+  to staff's); `private.live_locked_until`, `live_locked`, said on the page,
+  in the switch-on modal and the agreement. Declining a staff switch-on
+  still waiting is allowed; staff are never held back.
 - **Switching is a new deal.** It keeps the deal's percentage and end, adds
   or drops the live percentage, and also changes any deal that starts later
   (so a future deal never switches it back). "Change deal" carries the live

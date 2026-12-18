@@ -1,12 +1,18 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import {
+  BOARD_CHALLENGES,
+  challengeById,
+  isRouteTask,
+} from "@workspace/board-core/challenges";
+import { BOARD_FEATURES } from "@workspace/board-core/features";
+import { ROUTE_DEMOS } from "@workspace/board-core/route-demos";
 import { describe, expect, it } from "vitest";
 
 import { BOARD_LESSON_FILES } from "~/content/board/lessons";
 import { levelHref } from "~/lib/board-guides";
 
-import { BOARD_CHALLENGES, challengeById, isRouteTask } from "./challenges";
 import {
   ALL_LEVELS,
   COURSE_LEVELS,
@@ -26,8 +32,6 @@ import {
 } from "./curriculum";
 import { levelSlides } from "./curriculum-content";
 import { drivePoint } from "./drive-point";
-import { BOARD_FEATURES } from "./features";
-import { ROUTE_DEMOS } from "./route-demos";
 
 const EMPTY = { learned: [], bestStars: {} };
 

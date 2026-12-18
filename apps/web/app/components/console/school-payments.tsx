@@ -4,6 +4,9 @@
  *
  *   - whether it takes payments, its code and price, and the bank it is paid
  *     to, with "Change code" and "Set the bank yourself";
+ *   - how often its bank may change (owner, 2026-12-19): banks sent in 30
+ *     days, since when the live one is live, why a new one would be refused
+ *     now and "Allow an early bank change", or the change staff allowed;
  *   - a bank its owner sent, waiting: staff call the school, check it against
  *     the bank letter (Paystack cannot check a Kenyan account number), then
  *     approve it or turn it down with a reason the owner reads;
@@ -44,7 +47,12 @@ import {
 import { DealFacts, DealHistory } from "~/components/school/deal";
 import { StreamedEarnings } from "~/components/school/pass-panel";
 import type { SchoolDeal } from "~/database/billing/deals";
-import type { Earnings, SchoolPassInfo } from "~/database/billing/school";
+import type {
+  Earnings,
+  SchoolBankRules,
+  SchoolPassInfo,
+} from "~/database/billing/school";
+import { bankRulesSaid } from "~/lib/console/bank-rules-said";
 import {
   useConsoleSchoolPath,
   useConsoleSu,
@@ -75,6 +83,7 @@ export function SchoolPaymentsBlock({
   earnings,
   expectedPayments,
   liveClasses,
+  bankRules,
 }: {
   schoolId: string;
   payments: SchoolPassInfo | null;
@@ -82,6 +91,8 @@ export function SchoolPaymentsBlock({
   earnings: Promise<Earnings>;
   /** Its live classes (`school_live_status`), or null when unread. */
   liveClasses: LiveStatus | null;
+  /** How often its bank may change (`school_bank_rules`), or null unread. */
+  bankRules: SchoolBankRules | null;
   /** The learners who paid, so the waiting list holds their rows. */
   expectedPayments: number;
 }) {
@@ -137,6 +148,7 @@ export function SchoolPaymentsBlock({
               </>
             ) : null}
           </dl>
+          {bankRules ? <BankChanges rules={bankRules} to={to} /> : null}
           <section className="flex flex-col gap-2">
             <h3 className="m-0 text-xs font-semibold text-ink-3">
               At Paystack, every subaccount
@@ -171,6 +183,59 @@ export function SchoolPaymentsBlock({
         expected={expectedPayments}
       />
     </div>
+  );
+}
+
+/**
+ * How often its bank may change: banks sent in 30 days, since when the live
+ * one is live, and the early change staff allowed or why a new bank would
+ * be refused now, with "Allow an early bank change".
+ */
+function BankChanges({
+  rules,
+  to,
+}: {
+  rules: SchoolBankRules;
+  to: (page: string) => string;
+}) {
+  const said = bankRulesSaid(rules);
+  return (
+    <section className="flex flex-col gap-2" data-testid="bank-changes">
+      <h3 className="m-0 text-xs font-semibold text-ink-3">Bank changes</h3>
+      <dl className="m-0 grid gap-x-6 gap-y-1 text-[14px] sm:grid-cols-[auto_1fr]">
+        <dt className="text-ink-3">Banks sent in 30 days</dt>
+        <dd className="m-0">{said.sends}</dd>
+        {said.liveSince ? (
+          <>
+            <dt className="text-ink-3">Live since</dt>
+            <dd className="m-0">{said.liveSince}</dd>
+          </>
+        ) : null}
+        {said.allowed ? (
+          <>
+            <dt className="text-ink-3">Early change</dt>
+            <dd className="m-0">
+              <Badge variant="green">{said.allowed}</Badge>
+            </dd>
+          </>
+        ) : null}
+      </dl>
+      {said.hold ? (
+        <Alert>
+          <AlertBody>
+            <AlertTitle>{said.hold.title}</AlertTitle>
+            <AlertDescription>{said.hold.body}</AlertDescription>
+            <div className="mt-2">
+              <Button asChild size="sm" variant="paper">
+                <Link to={to("payments/allow-bank")} preventScrollReset>
+                  Allow an early bank change
+                </Link>
+              </Button>
+            </div>
+          </AlertBody>
+        </Alert>
+      ) : null}
+    </section>
   );
 }
 

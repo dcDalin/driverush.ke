@@ -11,9 +11,9 @@
  * This file has no three.js in it: cards ask with `useCarStill`, the
  * studio works through `useStillQueue`.
  */
+import type { BoardCarId } from "@workspace/board-core/cars";
 import * as React from "react";
 
-import type { BoardCarId } from "./cars";
 import type { FleetLivery } from "./fleet";
 import type { TopBoard } from "./school-catalog";
 

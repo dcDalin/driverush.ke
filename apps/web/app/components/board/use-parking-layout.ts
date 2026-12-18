@@ -1,10 +1,9 @@
-import * as React from "react";
-
 import {
   onParkingLayout,
   type ParkingLayout,
   parkingLayout,
-} from "~/lib/board/parking-layouts";
+} from "@workspace/board-core/parking-layouts";
+import * as React from "react";
 
 /** The parking layout showing now. Redraws when the parked cars are moved. */
 export function useParkingLayout(): ParkingLayout {

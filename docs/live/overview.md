@@ -15,8 +15,8 @@ transport) still get the board lesson, and so one instructor can reach far
 more learners than fit round a table.
 
 DriveRush already has the hard part: the real board in 3D
-(`app/components/board/table/`), its rules (`app/lib/board/road-rules.ts`), a
-referee that calls faults (`app/lib/board/referee.ts`), cars in each school's
+(`app/components/board/table/`), its rules (`packages/board-core/src/road-rules.ts`), a
+referee that calls faults (`packages/board-core/src/referee.ts`), cars in each school's
 paint, a drive that is recorded and replayed (`app/lib/board/replay.ts`), and
 the schools platform with students, passes and payments
 ([schools/overview.md](../schools/overview.md)). Live classes join those to a

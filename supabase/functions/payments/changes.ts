@@ -130,6 +130,12 @@ export type ChangeDeps = {
     shareOf: (reference: string) => Promise<number>;
     recordCheckoutUrl: (reference: string, url: string) => Promise<void>;
     failPayment: (reference: string, raw: Json) => Promise<void>;
+    /**
+     * Why the owner may not send a bank now (`bank_too_soon`,
+     * `bank_limit`; owner, 2026-12-19), or null: asked before Paystack
+     * makes a subaccount.
+     */
+    bankSendBlocked: (schoolId: string) => Promise<string | null>;
     /** The owner's bank, recorded (the function checks the owner again). */
     requestBank: (input: {
       schoolId: string;
@@ -343,8 +349,9 @@ async function subaccountFor(
 /**
  * The owner sends their bank for DriveRush's check, or another in place of
  * one still waiting (owner, 2026-12-11: a waiting bank is replaced). The
- * owner gate comes first, so Paystack makes a subaccount only for a request
- * the database will take (it checks again, with its daily limit).
+ * owner gate and the bank rules come first (a live bank stays 30 days, 3
+ * sends in 30 days; owner, 2026-12-19), so Paystack makes a subaccount only
+ * for a request the database will take (it checks both again).
  */
 export function requestBank(
   caller: Caller,
@@ -355,6 +362,8 @@ export function requestBank(
     if ((await deps.asCaller.schoolRole(request.schoolId)) !== "owner") {
       return refused({ message: "forbidden", code: "42501" });
     }
+    const blocked = await deps.service.bankSendBlocked(request.schoolId);
+    if (blocked) return refused({ message: blocked, code: "P0001" });
     const made = await subaccountFor(request, "bank-request", caller, deps);
     if (!made.ok) return refused(made.refusal);
     try {

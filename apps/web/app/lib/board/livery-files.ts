@@ -17,9 +17,8 @@
  * those names still count. A `stills/` folder (board pictures, until
  * 2026-12-05) is left out: the site's pictures are its own (`public/og/`).
  */
+import { BOARD_CARS, type BoardCarId } from "@workspace/board-core/cars";
 import { z } from "zod";
-
-import { BOARD_CARS, type BoardCarId } from "./cars";
 
 const HexSchema = z
   .string()

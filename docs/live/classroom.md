@@ -120,7 +120,7 @@ A palette of pieces from the board's own models: cars from the fleet
 through [asset-rights.md](../asset-rights.md) first.
 
 - Drag from the palette onto the board; it snaps to the nearest lane's centre
-  and heading (`app/lib/board/lane-paths.ts`) unless Alt is held.
+  and heading (`packages/board-core/src/lane-paths.ts`) unless Alt is held.
 - Drag to move, two-finger or Q/E to turn, Delete to remove, L to lock.
 - A placed car can be "parked" (still) or "traffic" (drives its lane at the
   board's traffic speed, using the lesson scenes' brains in `app/lib/lesson/sim/`).
@@ -134,7 +134,7 @@ through [asset-rights.md](../asset-rights.md) first.
 - **End**: drop the finish flag. A drive that reaches it ends with the
   referee's summary.
 - **Show the route**: the lanes' route from start to end is drawn
-  (`app/lib/board/ways.ts`); the host can drag it through a different exit.
+  (`packages/board-core/src/ways.ts`); the host can drag it through a different exit.
 - **Tasks from the course**: any level of the board course
   (`app/lib/board/curriculum.ts`) loads as a start, end and pieces, so a class
   can practise exactly what learners practise alone.
@@ -154,8 +154,16 @@ through [asset-rights.md](../asset-rights.md) first.
 - The host drives with the keyboard (`app/components/board/table/keys.tsx`)
   or the stick.
 - **Referee on**: faults are called for the class ("Failed to give way") with
-  the existing names (`app/lib/board/fault-names.ts`), and the drive ends with
+  the existing names (`packages/board-core/src/fault-names.ts`), and the drive ends with
   its score.
+- **The rules switch** (owner, 2026-12-19; built): the host's Rules tab turns
+  the board's rules on or off, all at once or a group at a time (lanes and
+  lines, keep left, stop lines, kerbs, no standing, other cars;
+  `packages/board-core/src/rules.ts`, the same groups the main site's free
+  drive offers). Off, the driver can show a mistake without the drive
+  ending; everyone's board says which rules are off. A task's own ending
+  (the box, the route) is never switched off. With the class's Durable
+  Object the switch is room state the host sends and every board follows.
 - **Pause** freezes the world; **½×** and **¼×** slow it, so a tricky moment
   can be talked through.
 

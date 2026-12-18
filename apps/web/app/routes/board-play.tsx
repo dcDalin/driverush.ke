@@ -13,6 +13,7 @@
  * Search engines are pointed at that page, not this one: there is nothing here
  * to read.
  */
+import { challengeById } from "@workspace/board-core/challenges";
 import { LoadingPanel } from "@workspace/ui/components/brand/traffic-loader";
 import { Button } from "@workspace/ui/components/ui/button";
 import * as React from "react";
@@ -22,7 +23,6 @@ import { BoardGame } from "~/components/board/board-player";
 import { PassWall } from "~/components/board/pass-wall";
 import { analytics } from "~/lib/analytics";
 import { useMe } from "~/lib/auth/use-me";
-import { challengeById } from "~/lib/board/challenges";
 import type { Level } from "~/lib/board/curriculum";
 import { useLiveryPreview } from "~/lib/board/livery-preview";
 import { playTarget } from "~/lib/board/paywall";

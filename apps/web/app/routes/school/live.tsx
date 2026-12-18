@@ -7,8 +7,10 @@
  * paused, off), why they cannot be switched on yet (no bank live, the deal
  * not accepted, the deal at the ceiling), this week's and next week's
  * hours, and (owner) what they cost at the school's price. The owner
- * switches them in a modal over the page (`live/on`, `live/off`). No
- * loader: the frame read the status (`useSchool().live`).
+ * switches them in a modal over the page (`live/on`, `live/off`); once
+ * on they stay on 7 days (owner, 2026-12-19), and the page says until
+ * when, with Switch off shown but waiting. No loader: the frame read the
+ * status (`useSchool().live`).
  */
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
@@ -44,11 +46,13 @@ import {
   blockSaid,
   learnerHoursSaid,
   LIVE_STATE_LABEL,
+  liveLockedUntil,
   liveMoney,
   type LiveReason,
   type LiveState,
   liveStateOf,
   type LiveStatus,
+  lockSaid,
   pausedSaid,
 } from "~/lib/school/live";
 import { schoolPath } from "~/lib/school/nav";
@@ -103,6 +107,9 @@ export default function SchoolLive() {
   const canSwitch = isOwner && !schoolPaused;
   const switchOn = canSwitch && state === "off" && !s.owner_blocked;
   const switchOff = canSwitch && (state === "on" || state === "paused");
+  // Once on, 7 days before they may be switched off (never a switch-on
+  // DriveRush made that waits for the owner's yes).
+  const lockedUntil = liveLockedUntil(s);
   const block =
     state === "off" && s.owner_blocked
       ? blockSaid(s.owner_blocked, isOwner)
@@ -133,7 +140,17 @@ export default function SchoolLive() {
                 </Link>
               </Button>
             ) : null}
-            {switchOff ? (
+            {switchOff && lockedUntil ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="paper"
+                disabled
+                title={lockSaid(lockedUntil)}
+              >
+                Switch off
+              </Button>
+            ) : switchOff ? (
               <Button asChild size="sm" variant="paper">
                 <Link to={page("live/off")} preventScrollReset>
                   Switch off
@@ -156,13 +173,23 @@ export default function SchoolLive() {
       </PageHeader>
 
       <div className="flex flex-col gap-10">
-        <StateNote
-          state={state}
-          status={s}
-          isOwner={isOwner}
-          reason={block ?? pause}
-          page={page}
-        />
+        <div className="flex flex-col gap-3">
+          <StateNote
+            state={state}
+            status={s}
+            isOwner={isOwner}
+            reason={block ?? pause}
+            page={page}
+          />
+          {lockedUntil ? (
+            <p
+              className="m-0 max-w-2xl text-[14px] text-ink-3"
+              data-testid="live-locked"
+            >
+              {lockSaid(lockedUntil)}
+            </p>
+          ) : null}
+        </div>
 
         {/* Waiting for the owner's yes, nothing runs yet: no hours to show.
             Switched off, the time already paid for, while there is some. */}
@@ -190,6 +217,10 @@ export default function SchoolLive() {
               Switching on or off is a new agreement from that day, emailed to{" "}
               {isOwner ? "you" : "your school's owner"}. Each pass keeps what
               was agreed when it was bought.
+            </li>
+            <li>
+              Once on, live classes stay on for 7 days before they can be
+              switched off, so your students and instructors can count on them.
             </li>
             <li>
               Switched off, the class time already paid for stays until the

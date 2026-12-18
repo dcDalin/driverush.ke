@@ -28,10 +28,15 @@ import type {
   RapierContext,
   RapierRigidBody,
 } from "@react-three/rapier";
-
-import { CAR, type CarInput, type CarState } from "./car";
-import { type BoardCarId, type CarSize, modelBeside, sizeOf } from "./cars";
-import type { BoardChallenge } from "./challenges";
+import { CAR, type CarInput, type CarState } from "@workspace/board-core/car";
+import {
+  type BoardCarId,
+  type CarSize,
+  modelBeside,
+  sizeOf,
+} from "@workspace/board-core/cars";
+import type { BoardChallenge } from "@workspace/board-core/challenges";
+import type { Contact } from "@workspace/board-core/contact";
 import {
   BOUNDS,
   carCorners,
@@ -39,8 +44,8 @@ import {
   kerbSegments,
   onTarmac,
   reserves,
-} from "./full-board";
-import { ISLAND_R } from "./geometry";
+} from "@workspace/board-core/full-board";
+import { ISLAND_R } from "@workspace/board-core/geometry";
 
 /** The Rapier `@react-three/rapier` runs (its module, and its world). */
 export type Rapier = RapierContext["rapier"];
@@ -127,7 +132,11 @@ export function isBodyTag(value: unknown): value is BodyTag {
 }
 
 /** What the learner's car has just touched. */
-export type Contact = Exclude<BodyTag["kind"], "player">;
+export type { Contact } from "@workspace/board-core/contact";
+// The referees' contacts are exactly the bodies other than the player's.
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
+const contactsMatch: Same<Exclude<BodyTag["kind"], "player">, Contact> = true;
+void contactsMatch;
 
 export type OtherPose = { x: number; z: number; heading: number };
 
@@ -291,6 +300,11 @@ export type Physics = {
   /** New contacts made during the latest step. */
   contacts: Contact[];
   crashed: boolean;
+  /**
+   * Touching another car ends the drive in a crash. Off when the rules'
+   * "Other cars" are switched off (`rules.ts`): the cars still bump.
+   */
+  crashes: boolean;
   /** The crash was into an upside-down car closing a way. */
   hitBlock: boolean;
   crashTime: number;
@@ -339,6 +353,7 @@ function physicsOf(
     poses: others.map(() => ({ x: 0, z: 0, heading: 0 })),
     contacts: [],
     crashed: false,
+    crashes: true,
     hitBlock: false,
     crashTime: 0,
     impact: 0,
@@ -386,6 +401,7 @@ export function resetPhysics(
   });
   Object.assign(physics, {
     crashed: false,
+    crashes: true,
     hitBlock: false,
     crashTime: 0,
     impact: 0,
@@ -742,7 +758,11 @@ function readContacts(physics: Physics): void {
     // A new touch: what it was, and how hard.
     physics.contacts.push(tag.kind);
     physics.impact = impactOf(physics.speed);
-    if ((tag.kind === "car" || tag.kind === "block") && !physics.crashed) {
+    if (
+      (tag.kind === "car" || tag.kind === "block") &&
+      !physics.crashed &&
+      physics.crashes
+    ) {
       physics.crashed = true;
       physics.hitBlock = tag.kind === "block";
       // From here the bump plays out by itself.

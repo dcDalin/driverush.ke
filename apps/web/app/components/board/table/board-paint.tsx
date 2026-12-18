@@ -16,17 +16,16 @@
  * The shapes are worked out once a page and shared by every table that
  * shows them (`dispose={null}`).
  */
-import * as React from "react";
-import * as THREE from "three";
-import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
-
 import {
   BOUNDS,
   COLORS,
   fullBoardSvg,
   LANE_NUMBER,
   laneNumbers,
-} from "~/lib/board/full-board";
+} from "@workspace/board-core/full-board";
+import * as React from "react";
+import * as THREE from "three";
+import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 
 /** Points along a curve. A lane ring is 125 m round: this keeps it round. */
 const CURVE_STEPS = 48;

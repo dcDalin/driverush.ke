@@ -138,6 +138,7 @@ describe("eventWords", () => {
       "deal_set",
       "deal_acknowledged",
       "live_set",
+      "bank_change_allowed",
     ];
     for (const action of actions) {
       expect(eventWords({ ...base, action }).length).toBeGreaterThan(5);

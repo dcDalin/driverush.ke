@@ -40,14 +40,14 @@
  */
 import { appendFileSync } from "node:fs";
 
+import { bearingOf, wrapPi } from "@workspace/board-core/geometry";
+import { locate } from "@workspace/board-core/geometry";
+import { challengeRoute } from "@workspace/board-core/route-demos";
 import { beforeAll, beforeEach, describe, it } from "vitest";
 
 import { boardPhysics } from "../../../test/support/board-physics";
 import { useBoardStore } from "../board-store";
 import { ALL_LEVELS } from "./curriculum";
-import { bearingOf, wrapPi } from "./geometry";
-import { locate } from "./geometry";
-import { challengeRoute } from "./route-demos";
 import { assistState, car, drive, stick, tick, view } from "./runtime";
 
 const STEP = 1 / 60;

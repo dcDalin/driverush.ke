@@ -476,6 +476,19 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.live_allowance(uuid, date)', 'service_role', 'none', '', 'called by school_live_status, admin_live_schools'),
   ('private.live_blocked(uuid, integer, boolean)', 'service_role', 'none', '', 'called by set_live_deal, school_live_status'),
   ('private.set_live_deal(uuid, integer, boolean, text)', 'service_role', 'none', '', 'called by school_set_live, admin_set_school_live'),
+  ('private.live_lock_days()', 'service_role', 'none', '', 'called by live_locked_until; the parity test'),
+  ('private.live_locked_until(uuid)', 'service_role', 'none', '', 'called by set_live_deal, school_live_status'),
+  ('private.bank_rules()', 'service_role', 'none', '', 'called by bank_rules_of, admin_allow_bank_change; the parity test'),
+  ('private.on_bank_live()', 'trigger', 'none', '', 'trigger on school_payment_settings'),
+  ('private.bank_rules_of(uuid)', 'service_role', 'none', '', 'called by bank_send_blocked, school_bank_rules'),
+  ('private.bank_send_blocked(uuid)', 'service_role', 'none', '', 'called by school_bank_send_blocked, school_request_bank'),
+  ('school_bank_send_blocked(uuid)', 'service_role', 'none', '', 'Edge Function payments (/bank-request), before Paystack makes a subaccount'),
+  ('school_bank_rules(uuid)', 'authenticated', 'school', 'is_school_member or is_staff', 'school dashboard Passes tab, console Payments tab (session)'),
+  ('private.school_bank_rules(uuid)', 'authenticated', 'school', 'is_school_member or is_staff', 'school dashboard Passes tab, console Payments tab (session)'),
+  ('admin_allow_bank_change(uuid, text)', 'authenticated', 'admin', 'private.is_staff', 'DriveRush console Payments tab (session)'),
+  ('private.admin_allow_bank_change(uuid, text)', 'authenticated', 'admin', 'private.is_staff', 'DriveRush console Payments tab (session)'),
+  ('admin_subaccounts_to_verify()', 'authenticated', 'admin', 'private.is_staff', 'DriveRush console Payments page (session)'),
+  ('private.admin_subaccounts_to_verify()', 'authenticated', 'admin', 'private.is_staff', 'DriveRush console Payments page (session)'),
   ('private.school_deals_append_only()', 'trigger', 'none', '', 'trigger on school_deals'),
   ('private.new_pass_code(text)', 'service_role', 'none', '', 'called by school_request_bank'),
   ('school_request_bank(uuid, uuid, text, text, text)', 'service_role', 'none', '', 'bank form (server, after the owner gate; the body checks p_actor owns the school)'),
@@ -686,7 +699,7 @@ insert into tests.table_access (tbl, anon, authenticated, reads, writes) values
   ('school_member_invites', '', 'SELECT', 'staff; school owner', 'school_add_admin, admin_* functions, match_pending_invites'),
   ('school_liveries', 'SELECT(banner, base_color, created_at, id, label, marks, paint, posters, published_at, rail, school_id, status, thumbs, top_board)', 'SELECT(banner, base_color, created_at, id, label, marks, paint, posters, published_at, rail, school_id, status, thumbs, top_board), INSERT(banner, base_color, label, marks, paint, posters, rail, school_id, thumbs, top_board), UPDATE(banner, base_color, label, marks, paint, posters, rail, thumbs, top_board), DELETE', 'anyone: live liveries of active schools; staff: all', 'staff only (policies + admin_publish_livery, admin_retire_livery), livery:publish included'),
   ('school_members', '', 'SELECT', 'staff; school members', 'admin_* functions, school_add_admin, school_remove_admin'),
-  ('school_payment_settings', '', 'SELECT', 'school owner; staff', 'admin_set_school_payments, admin_review_bank, school_request_bank, school_set_pass_price'),
+  ('school_payment_settings', '', 'SELECT', 'school owner; staff', 'admin_set_school_payments, admin_review_bank, school_request_bank, school_set_pass_price, admin_allow_bank_change'),
   ('school_deals', '', 'SELECT', 'the school''s owner and admins; staff', 'admin_set_school_deal, admin_create_school, admin_mark_deal_notified (staff); school_acknowledge_deal (owner); append-only; set_live_deal (school_set_live owner, admin_set_school_live staff)'),
   ('live_settings', '', '', 'no client; staff through live_settings_read, schools through school_live_status', 'migration; admin_set_live_settings (su)'),
   ('school_profiles', 'SELECT(about, brand_ink, brand_paint, email, logo, logo_mono, phone, school_id, socials, tagline, updated_at, website_url, whatsapp)', 'SELECT(about, brand_ink, brand_paint, email, logo, logo_mono, phone, school_id, socials, tagline, updated_at, website_url, whatsapp)', 'anyone: active schools; members and staff: their own', 'school_update_profile (owner, staff); school_set_logo (server)'),
@@ -1028,6 +1041,10 @@ as $$
                                             excluded.paystack_subaccount_code),
         bank_label = coalesce(public.school_payment_settings.bank_label, excluded.bank_label),
         is_active = true;
+  -- A bank live long enough to be changed (owner, 2026-12-19: a live bank
+  -- stays 30 days); the bank rules' own tests set their dates.
+  update public.school_payment_settings set bank_live_since = now() - interval '60 days'
+   where school_id = p_school;
   -- Its owner accepted its deals (owner, 2026-12-11: no new students before).
   update public.school_deals set acknowledged_at = now()
    where school_id = p_school and acknowledged_at is null;

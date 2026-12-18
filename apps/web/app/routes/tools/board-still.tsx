@@ -11,13 +11,13 @@
  *
  * Internal: noindex, outside the tools layout so nothing else is in the shot.
  */
+import { BOARD_CARS } from "@workspace/board-core/cars";
+import { BOARD_FEATURES } from "@workspace/board-core/features";
 import * as React from "react";
 import { useSearchParams } from "react-router";
 
 import { BoardViewer } from "~/components/board/board-viewer";
 import { boxOf, padBox } from "~/components/lesson/board/board-frame";
-import { BOARD_CARS } from "~/lib/board/cars";
-import { BOARD_FEATURES } from "~/lib/board/features";
 import { cam, flyTo, useStage } from "~/lib/board/stage";
 
 import type { Route } from "./+types/board-still";

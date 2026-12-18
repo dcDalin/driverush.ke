@@ -10,15 +10,15 @@
  * `/tools/og?card=board-3d` photographs it (`npm run build:og`, with its
  * `tweaks` from the address). Always 1200 x 630; shrink it with CSS.
  */
-import * as React from "react";
-
-import { coverPose, direct, still } from "~/lib/board/director";
 import {
   dirOf,
   laneBearing,
   lanePoint,
   ringRadius,
-} from "~/lib/board/geometry";
+} from "@workspace/board-core/geometry";
+import * as React from "react";
+
+import { coverPose, direct, still } from "~/lib/board/director";
 import type { Seat } from "~/lib/board/joystick";
 import { car as boardCar } from "~/lib/board/runtime";
 import { cam, panBy } from "~/lib/board/stage";

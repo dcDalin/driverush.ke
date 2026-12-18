@@ -29,7 +29,7 @@ the real ones.
 | Roof board: yes or no   | Many cars have none (ride-hailing cars, some schools). With one: a photo, and its words                     |
 | Words for the room      | Phone, website, tagline: the banner and the two posters (schools only)                                      |
 
-The board's vehicles (`app/lib/board/cars.ts`): saloon, hatchback, wagon,
+The board's vehicles (`packages/board-core/src/cars.ts`): saloon, hatchback, wagon,
 pickup, SUV, van, lorry and crossover. Each is a real Kenyan road model;
 a partner's real car is painted onto the nearest one (Stega's real fleet,
 one car per vehicle, is the example: `scripts/sponsor-art/stega/`).

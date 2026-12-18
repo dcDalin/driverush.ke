@@ -5,8 +5,12 @@
  * school's board. Several things: `at="stop-line give-way-line"`. The
  * words for each are `features.ts`'s, the board trainer's own.
  */
+import {
+  BOARD_FEATURES,
+  type BoardFeature,
+} from "@workspace/board-core/features";
+
 import { direct, drift, establish } from "~/lib/board/director";
-import { BOARD_FEATURES, type BoardFeature } from "~/lib/board/features";
 import { flyTo, useStage } from "~/lib/board/stage";
 
 import { BoardSlot, boxOf, padBox } from "./board-frame";

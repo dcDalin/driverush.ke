@@ -163,6 +163,10 @@ begin
   insert into public.school_payment_settings (school_id, code, price_kes, paystack_subaccount_code, bank_label) values
     (v_heltz, 'HELTZ', 700, 'ACCT_local_heltz', 'Equity ••4321'),
     (v_topgear, 'TOPGEAR', 600, 'ACCT_local_topgear', 'KCB ••1188');
+  -- Live long enough that the owners may send a different bank (owner,
+  -- 2026-12-19: a live bank stays 30 days).
+  update public.school_payment_settings set bank_live_since = now() - interval '60 days'
+   where school_id in (v_heltz, v_topgear);
 
   -- Each school's deal with DriveRush (owner, 2026-12-03; a percentage
   -- since 2026-12-06): the percentage of each pass DriveRush keeps, for six

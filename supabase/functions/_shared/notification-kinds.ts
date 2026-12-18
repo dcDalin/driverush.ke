@@ -28,6 +28,8 @@ export type NotificationParams = {
   on?: boolean;
   /** A school's live percentage: the points more of each pass DriveRush keeps. */
   live?: number;
+  /** Why DriveRush allowed an early bank change (owner, 2026-12-19). */
+  note?: string;
   ends?: string;
   starts?: string;
   level?: string;
@@ -387,6 +389,21 @@ export const KINDS: readonly KindDef[] = [
     title: (p) => `Your deal with DriveRush ends ${day(p.ends)}`,
     body: () =>
       "DriveRush will talk to you about the next one. Until then this one carries on.",
+  },
+  {
+    // DriveRush staff allowed an early bank change (owner, 2026-12-19): a
+    // live bank otherwise stays 30 days, and 3 are sent in 30 days.
+    key: "bank_change_allowed",
+    audience: "school",
+    category: "Money",
+    inApp: true,
+    email: true,
+    roles: ["owner"],
+    label: "A bank change allowed",
+    description: "DriveRush let you send a different bank early.",
+    title: () => "You can send a different bank",
+    body: (p) =>
+      `DriveRush allowed it for 7 days${p.note ? `: ${p.note}` : ""}. Send it from Passes.`,
   },
   {
     // Owner, 2026-12-18 (docs/live/economics.md): DriveRush switched the

@@ -51,6 +51,8 @@ function fakes(
     subaccountMade?: "refuse";
     role?: string | null;
     requestBank?: string | null | Refused;
+    /** What school_bank_send_blocked answers (null by default). */
+    bankBlocked?: string | null;
     setPayments?: string | null | Refused;
     reviewed?: string | null;
     refundRef?: string | null | Refused;
@@ -209,6 +211,10 @@ function fakes(
       failPayment: (reference, raw) => {
         failed.push({ reference, raw });
         return Promise.resolve();
+      },
+      bankSendBlocked: (schoolId) => {
+        calls.push(`bankSendBlocked ${schoolId}`);
+        return Promise.resolve(over.bankBlocked ?? null);
       },
       requestBank: (input) => {
         calls.push(`requestBank ${input.actorId} ${input.bankLabel}`);
@@ -382,6 +388,7 @@ Deno.test(
     });
     assertEquals(await requestBank(OWNER, BANK, deps), { ok: true });
     assertEquals(calls, [
+      `bankSendBlocked ${SCHOOL}`,
       "paystack.createSubaccount",
       "recordSubaccount ACCT_new bank-request",
       "requestBank owner-1 Equity Bank ••6789",
@@ -402,6 +409,24 @@ Deno.test("bank request: not the owner: Paystack is not asked", async () => {
   });
   assertEquals(admin.calls, []);
 });
+
+Deno.test(
+  "bank request: too soon after the last bank: Paystack is not asked",
+  async () => {
+    for (const blocked of ["bank_too_soon", "bank_limit"]) {
+      const { deps, calls } = fakes({ bankBlocked: blocked });
+      assertEquals(await requestBank(OWNER, BANK, deps), {
+        ok: false,
+        refusal: { message: blocked, code: "P0001" },
+      });
+      assertEquals(
+        calls.filter((c) => c.startsWith("paystack.")),
+        [],
+        "no subaccount made",
+      );
+    }
+  },
+);
 
 Deno.test(
   "bank request: refused by the database, the new subaccount goes off",
@@ -426,7 +451,10 @@ Deno.test(
       ok: false,
       refusal: { message: "paystack", detail: "Account number is invalid" },
     });
-    assertEquals(calls, ["paystack.createSubaccount"]);
+    assertEquals(calls, [
+      `bankSendBlocked ${SCHOOL}`,
+      "paystack.createSubaccount",
+    ]);
   },
 );
 
@@ -524,7 +552,7 @@ Deno.test(
       ok: false,
       refusal: { message: "unknown_bank" },
     });
-    assertEquals(calls, []);
+    assertEquals(calls, [`bankSendBlocked ${SCHOOL}`]);
   },
 );
 

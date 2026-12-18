@@ -4,12 +4,9 @@
  * exit, lane 4 goes once round only for the Q-turn and the 360°, and a car of
  * a lane options lesson drives the option it was given and no other.
  */
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
-
-import { boardPhysics } from "../../../test/support/board-physics";
-import { faultTip } from "./board-rules";
-import { CAR } from "./car";
-import type { TurnChallenge } from "./challenges";
+import { faultTip } from "@workspace/board-core/board-rules";
+import { CAR } from "@workspace/board-core/car";
+import type { TurnChallenge } from "@workspace/board-core/challenges";
 import {
   armForTurn,
   type ArmId,
@@ -22,10 +19,13 @@ import {
   type Turn,
   turnSweep,
   type Vec,
-} from "./geometry";
-import { lanePath } from "./lane-paths";
+} from "@workspace/board-core/geometry";
+import { lanePath } from "@workspace/board-core/lane-paths";
+import type { Fault } from "@workspace/board-core/referee";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+
+import { boardPhysics } from "../../../test/support/board-physics";
 import { queueCars, queueChallenge } from "./lane-queue";
-import type { Fault } from "./referee";
 import {
   beginChallenge,
   car,

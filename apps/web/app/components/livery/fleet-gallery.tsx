@@ -9,6 +9,11 @@
  * tab). The pictures are taken in the browser by one hidden canvas
  * (`CarStillsHost`, `~/lib/board/car-stills`).
  */
+import {
+  BOARD_CARS,
+  type BoardCarId,
+  sizeOf,
+} from "@workspace/board-core/cars";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
   CarIcon,
@@ -31,7 +36,6 @@ import { useSearchParams } from "react-router";
 
 import type { CarView } from "~/components/board/sponsor-car-canvas";
 import { type StillJob, stillJob, useCarStill } from "~/lib/board/car-stills";
-import { BOARD_CARS, type BoardCarId, sizeOf } from "~/lib/board/cars";
 import type { FleetLivery } from "~/lib/board/fleet";
 
 const SponsorCarCanvas = React.lazy(

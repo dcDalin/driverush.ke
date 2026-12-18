@@ -6,17 +6,18 @@
  * (`laneOptions`, `queueCars`), so the page and the game cannot disagree;
  * the picture is a file of its own (`lib/board/lane-options-picture.ts`).
  */
+import { ARMS } from "@workspace/board-core/geometry";
+import { laneOptions } from "@workspace/board-core/route-demos";
+
 import { UNSURE_NOTE } from "~/components/board/board-playback";
 import { MDX } from "~/components/brand/mdx-components";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
-import { ARMS } from "~/lib/board/geometry";
 import {
   LANE_OPTIONS_PICTURE,
   laneOptionsPictureSize,
   type LaneOptionsRoad,
 } from "~/lib/board/lane-options-picture";
 import { queueCars } from "~/lib/board/lane-queue";
-import { laneOptions } from "~/lib/board/route-demos";
 import { levelHref } from "~/lib/board-guides";
 
 type Road = LaneOptionsRoad;

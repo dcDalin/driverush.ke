@@ -4,11 +4,8 @@
  * option has its own way through, goes round in its own roundabout lane and
  * leaves in its own lane, and the referee judges a drive by the same table.
  */
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
-
-import { boardPhysics } from "../../../test/support/board-physics";
-import { CAR } from "./car";
-import type { TurnChallenge } from "./challenges";
+import { CAR } from "@workspace/board-core/car";
+import type { TurnChallenge } from "@workspace/board-core/challenges";
 import {
   armForTurn,
   type ArmId,
@@ -19,12 +16,15 @@ import {
   locate,
   type Turn,
   type Vec,
-} from "./geometry";
-import { lanePath } from "./lane-paths";
+} from "@workspace/board-core/geometry";
+import { lanePath } from "@workspace/board-core/lane-paths";
+import { network, roundaboutWay } from "@workspace/board-core/network";
+import type { Fault } from "@workspace/board-core/referee";
+import { laneOptions } from "@workspace/board-core/route-demos";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+
+import { boardPhysics } from "../../../test/support/board-physics";
 import { queueCars } from "./lane-queue";
-import { network, roundaboutWay } from "./network";
-import type { Fault } from "./referee";
-import { laneOptions } from "./route-demos";
 import {
   beginChallenge,
   car,

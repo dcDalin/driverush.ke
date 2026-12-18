@@ -14,8 +14,8 @@
  * Pure, and run once per physics step so the steering tracks the car as it
  * turns.
  */
-import { CAR, type CarInput, type CarState } from "./car";
-import type { BoardSide } from "./full-board";
+import { CAR, type CarInput, type CarState } from "@workspace/board-core/car";
+import type { BoardSide } from "@workspace/board-core/full-board";
 import {
   ARM_ORDER,
   type ArmId,
@@ -25,7 +25,8 @@ import {
   locate,
   type Vec,
   wrapPi,
-} from "./geometry";
+} from "@workspace/board-core/geometry";
+
 import { createRails, rails, type RailsState } from "./rails";
 
 export { AISLE_SPEED } from "./rails";

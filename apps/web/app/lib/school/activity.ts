@@ -126,6 +126,11 @@ export function eventWords(
         : "set a new deal";
     case "deal_acknowledged":
       return "accepted the deal with DriveRush";
+    // An early bank change DriveRush allowed (owner, 2026-12-19).
+    case "bank_change_allowed":
+      return str(d, "note")
+        ? `allowed an early bank change: ${str(d, "note")}`
+        : "allowed an early bank change";
     // Live classes (owner, 2026-12-18): their points on top of the deal.
     case "live_set":
       return d.on
@@ -173,6 +178,7 @@ export const ACTIVITY_FILTERS: { value: AuditAction | "all"; label: string }[] =
     { value: "branch_updated", label: "Branches changed" },
     { value: "price_changed", label: "Price changes" },
     { value: "bank_sent", label: "Bank sent" },
+    { value: "bank_change_allowed", label: "Early bank changes allowed" },
     { value: "deal_set", label: "Deals with DriveRush" },
     { value: "live_set", label: "Live classes" },
   ];

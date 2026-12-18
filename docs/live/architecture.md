@@ -145,7 +145,7 @@ the media itself:
   connection per person (a second tab replaces the first).
 - **Permissions**: who may speak, draw, place pieces, drive; mute and remove.
 - **Board state**: the current board and a numbered log of every change. It
-  checks every change (zod, the board's bounds from `app/lib/board/full-board.ts`,
+  checks every change (zod, the board's bounds from `packages/board-core/src/full-board.ts`,
   the piece limits) before applying and sending it on.
 - **Control**: who drives, each handover numbered (the **epoch**), time limits,
   taking it back when the driver goes quiet.

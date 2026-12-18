@@ -23,7 +23,7 @@
  * (`npm run livery:publish <school> -- --live`).
  *
  * After a vehicle's model changes, run this again and bump `THUMB_V` in
- * `app/lib/board/cars.ts` and the `?v=` in `public/sw.js` (the plain
+ * `packages/board-core/src/cars.ts` and the `?v=` in `public/sw.js` (the plain
  * pictures; a school's are named by content). The script prints the picture
  * size to put in `CAR_THUMB_SIZE` there.
  *
@@ -210,7 +210,7 @@ async function main() {
       );
     }
     console.log(
-      `\n${shots.length} pictures at ${OUT_WIDTH}×${outHeight}. CAR_THUMB_SIZE in app/lib/board/cars.ts must say the same.`,
+      `\n${shots.length} pictures at ${OUT_WIDTH}×${outHeight}. CAR_THUMB_SIZE in packages/board-core/src/cars.ts must say the same.`,
     );
   } finally {
     await rm(tmp, { recursive: true, force: true });

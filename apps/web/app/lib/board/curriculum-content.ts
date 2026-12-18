@@ -4,11 +4,16 @@
  * from `features.ts` and the route rules from `route-demos.ts`, so a rule is
  * written in one place. Only the game loads this file.
  */
-import { blockById } from "./blocks";
+import { blockById } from "@workspace/board-core/blocks";
+import {
+  BOARD_FEATURES,
+  type BoardFeature,
+  featurePin,
+} from "@workspace/board-core/features";
+import type { Box } from "@workspace/board-core/full-board";
+import { ROUTE_RULES } from "@workspace/board-core/route-demos";
+
 import type { Level, SlideRef } from "./curriculum";
-import { BOARD_FEATURES, type BoardFeature, featurePin } from "./features";
-import type { Box } from "./full-board";
-import { ROUTE_RULES } from "./route-demos";
 
 export type Slide = {
   title: string;

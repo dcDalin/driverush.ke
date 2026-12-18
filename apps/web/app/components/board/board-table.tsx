@@ -13,12 +13,12 @@
  * is its canvas and the quality ladder.
  */
 import { Canvas } from "@react-three/fiber";
+import type { BoardCarId } from "@workspace/board-core/cars";
+import type { BoardChallenge } from "@workspace/board-core/challenges";
 import * as React from "react";
 import * as THREE from "three";
 
 import { analytics } from "~/lib/analytics";
-import type { BoardCarId } from "~/lib/board/cars";
-import type { BoardChallenge } from "~/lib/board/challenges";
 import type { Seat } from "~/lib/board/joystick";
 import {
   antialiasFor,

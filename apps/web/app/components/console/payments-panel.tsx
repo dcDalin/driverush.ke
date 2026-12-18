@@ -28,6 +28,7 @@ import type * as React from "react";
 import { Link } from "react-router";
 
 import { kes } from "~/components/account/pass-offers";
+import { VerifyLink } from "~/components/console/paystack-bank-state";
 import { FilterBar } from "~/components/list/filter-bar";
 import { FilterSelect } from "~/components/list/filter-select";
 import { PaginationBar } from "~/components/list/pagination-bar";
@@ -37,6 +38,7 @@ import {
   type PaymentRow,
   PAYMENTS_PAGE_SIZE,
   type PaymentTotals,
+  type SubaccountToVerify,
 } from "~/database/billing/school";
 import { kenyaDates } from "~/lib/kenya-dates";
 
@@ -86,6 +88,69 @@ export function BankRequests({ requests }: { requests: BankRequest[] }) {
         </AlertDescription>
       </AlertBody>
     </Alert>
+  );
+}
+
+/**
+ * Subaccounts Paystack still needs someone to Verify on its dashboard
+ * (owner, 2026-12-19): a new bank's first payout waits for it and no API
+ * can press it, so they are listed here, live banks first, instead of a
+ * visit to each school. A row leaves once a sync finds it verified.
+ */
+export function SubaccountsToVerify({ rows }: { rows: SubaccountToVerify[] }) {
+  return (
+    <div className="flex flex-col gap-3" data-testid="to-verify">
+      <p className="m-0 text-[14px] leading-relaxed text-ink-3">
+        Paystack holds a new bank's first payout until someone presses Verify on
+        its dashboard; no API can. When you have, Bring Paystack in step on the
+        school's Payments tab (or wait for the next sync) and it leaves this
+        list. <VerifyLink />
+      </p>
+      {rows.length === 0 ? (
+        <p className="m-0 text-[14px] text-ink-3">Nothing to verify.</p>
+      ) : (
+        <ItemGroup className="overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]">
+          {rows.map((r, i) => (
+            <Item
+              key={r.code}
+              asChild
+              className={
+                i > 0
+                  ? "rounded-none border-t border-line-soft"
+                  : "rounded-none"
+              }
+            >
+              <Link to={`/console/schools/${r.school_id}/payments`}>
+                <ItemContent>
+                  <ItemTitle className="flex flex-wrap items-center gap-2">
+                    {r.school_name}
+                    {r.role === "live" ? (
+                      <Badge variant="green">live</Badge>
+                    ) : (
+                      <Badge variant="outline">waiting</Badge>
+                    )}
+                  </ItemTitle>
+                  <ItemDescription className="flex flex-wrap gap-x-1">
+                    <Parts
+                      parts={[
+                        r.bank_label,
+                        `made ${DAY.format(new Date(r.made_at))}`,
+                        r.checked_at
+                          ? `last checked ${DAY.format(new Date(r.checked_at))}`
+                          : "not checked yet",
+                      ]}
+                    />
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <Icon icon={ChevronRightIcon} size={16} />
+                </ItemActions>
+              </Link>
+            </Item>
+          ))}
+        </ItemGroup>
+      )}
+    </div>
   );
 }
 

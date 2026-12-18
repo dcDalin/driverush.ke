@@ -561,9 +561,9 @@ once a Nairobi day) and lists each one with what to do on
    send another in its place ("Send a different bank": the one it replaces
    is switched off on Paystack) or withdraw it (`school_withdraw_bank`,
    owner only, audited `bank_withdrawn`, the route
-   `passes/bank/withdraw`). Every bank sent is a Paystack subaccount, so a
-   school sends at most 5 a day (`bank_limit`, counted from `bank_sent`
-   audit rows).
+   `passes/bank/withdraw`). Every bank sent is a Paystack subaccount that
+   staff check by phone and verify on Paystack's dashboard, so a bank
+   changes rarely (owner, 2026-12-19; see How often a bank may change).
 4. **A DriveRush su can also set a bank they have already checked** ("Set the
    bank yourself"). It goes live at once. Other staff review the owner's
    request instead (`consoleAction` in `app/lib/console/action.server.ts`
@@ -572,6 +572,44 @@ once a Nairobi day) and lists each one with what to do on
    only when the subaccount is new; a code change emails nobody. So no
    school's money moves to a bank its owner was not told of, whoever
    changed it.
+
+### How often a bank may change (owner, 2026-12-19)
+
+`supabase/schemas/billing/functions/bank_rules.sql`, the numbers in
+`private.bank_rules()` mirrored by `BANK_RULES`
+(`app/lib/payments/bank-rules.ts`, parity test `test/db/bank-rules.test.ts`):
+
+- **A live bank stays 30 days** from when it went live
+  (`school_payment_settings.bank_live_since`, set by a trigger whenever the
+  live subaccount changes: an approval or su's own bank). Before then a new
+  send is refused (`bank_too_soon`). A bank of an older Paystack business
+  holds nothing.
+- **At most 3 banks are sent in any 30 days** (`bank_limit`), counted from
+  the `bank_sent` audit rows: a replaced, withdrawn or turned-down bank
+  still counts.
+- **Staff may allow an early change** (a wrong account approved, a bank
+  closing): "Allow an early bank change" on the school's console Payments
+  tab, with a reason (`admin_allow_bank_change`, audited
+  `bank_change_allowed`, the owner hears by bell and email). It lasts 7
+  days and ends when a bank goes live.
+- **Asked before Paystack.** The payments function asks
+  `school_bank_send_blocked` before Paystack makes a subaccount, so a
+  refused bank leaves no subaccount behind; `school_request_bank` checks
+  again. su's "Set the bank yourself" is never held back.
+- **Said on both dashboards** (`school_bank_rules`, the owner, admins and
+  staff): from when a different bank may be sent, the sends left, an early
+  change allowed; "Change bank" stays on the page, disabled with the reason.
+
+### Paystack's Verify, in one list
+
+Paystack holds a new subaccount's first payout until someone presses
+Verify on its dashboard, and no API can. The console's Payments page lists
+every live or waiting subaccount Paystack has not verified
+(`admin_subaccounts_to_verify`, from what the sync last read), live banks
+first, with a link to Paystack's subaccounts. Verify there; the next sync
+(or "Bring Paystack in step") takes it off the list. Live classes and deal
+changes never need Paystack's dashboard: the sync updates the split by
+API, and every checkout sends the exact shillings anyway.
 
 A school is not taking payments until it has a live bank. Its set-up
 checklist in the console says so. Nor does it take students (owner,

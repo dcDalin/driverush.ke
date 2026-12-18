@@ -110,6 +110,7 @@ describe("the deal's words (email, page and PDF)", () => {
     );
     expect(text).toContain("the other 60% of every pass is yours");
     expect(text).toContain("Live classes are on.");
+    expect(text).toContain("stay on for at least 7 days");
     expect(dealLines(facts).join(" ")).not.toContain("live classes");
     expect(exampleLine(30, 700, 10)).toBe(
       "For example, at your price of KES 700, DriveRush keeps KES 280 (KES 70 of it for live classes) and you get KES 420, less Paystack's fee.",

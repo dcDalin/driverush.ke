@@ -4,7 +4,10 @@
  * the whole account shown back to check before it is sent (nothing can
  * check a Kenyan account number). DriveRush checks it too before it goes
  * live; a bank already being paid keeps being paid until then. A bank sent
- * while another is waiting replaces it (owner, 2026-12-11).
+ * while another is waiting replaces it (owner, 2026-12-11). While the
+ * database would refuse a new bank (owner, 2026-12-19: a live bank stays 30
+ * days, 3 sends in 30 days) the form does not open: the passes page says
+ * why and until when.
  */
 import * as React from "react";
 
@@ -12,6 +15,7 @@ import { CloseTo, ModalForm } from "~/components/console/route-modal";
 import { BankCheck, BankFields } from "~/components/school/bank-fields";
 import { requireUser } from "~/lib/auth/require.server";
 import { useServerForm } from "~/lib/forms/use-server-form";
+import { bankHold, sendsLeftSaid } from "~/lib/payments/bank-rules";
 import { schoolAction } from "~/lib/school/action.server";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
@@ -40,8 +44,10 @@ export default function PassBank() {
     },
   });
   const [bankName, setBankName] = React.useState("");
-  // Owner only. A bank waiting for DriveRush's check is replaced.
-  if (!d.canManage) return <CloseTo to={closeTo} />;
+  // Owner only. A bank waiting for DriveRush's check is replaced; none is
+  // sent while the bank rules hold (a typed address included).
+  if (!d.canManage || bankHold(d.bankRules)) return <CloseTo to={closeTo} />;
+  const sendsLeft = sendsLeftSaid(d.bankRules);
   const waiting = d.passInfo?.pending_bank_label ?? null;
   const replacing = Boolean(d.passInfo?.ready) || Boolean(waiting);
   return (
@@ -58,7 +64,7 @@ export default function PassBank() {
             ? "Change your bank"
             : "Add your bank"
       }
-      description={`Paystack pays your share of every pass here. DriveRush calls you to check it against your bank letter before it goes live. We keep only the bank and the last four digits.${waiting ? ` It replaces ${waiting}, which DriveRush will not check.` : ""}`}
+      description={`Paystack pays your share of every pass here. DriveRush calls you to check it against your bank letter before it goes live. We keep only the bank and the last four digits.${waiting ? ` It replaces ${waiting}, which DriveRush will not check.` : ""}${sendsLeft ? ` ${sendsLeft}.` : ""}`}
       submit={replacing ? "Send the new bank" : "Send to DriveRush"}
       check={{
         render: () => {

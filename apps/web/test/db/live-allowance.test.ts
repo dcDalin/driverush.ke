@@ -9,6 +9,7 @@ import postgres from "postgres";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { liveHours } from "~/lib/live/allowance";
+import { LIVE_LOCK_DAYS } from "~/lib/payments/deal";
 
 const sql = postgres(
   "postgresql://postgres:postgres@127.0.0.1:54722/postgres",
@@ -77,6 +78,13 @@ describe("the weekly hours formula", () => {
       expect(app.classHours, at).toBe(Number(row.class_hours));
       expect(app.classHoursShown, at).toBe(Number(row.class_hours_shown));
     }
+  });
+
+  it("keeps an owner's live classes on as many days as the database", async () => {
+    const [row] = await sql<
+      { days: number }[]
+    >`select private.live_lock_days() as days`;
+    expect(row?.days).toBe(LIVE_LOCK_DAYS);
   });
 
   it("starts from the settings the migration made", async () => {

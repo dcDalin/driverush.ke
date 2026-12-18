@@ -11,6 +11,7 @@
  * the school with `holdPreview` while this is mounted, and `releasePreview`
  * hands it back after, so a learner's own school or turns are untouched.
  */
+import { dirOf, ringRadius } from "@workspace/board-core/geometry";
 import * as React from "react";
 
 import BoardTable from "~/components/board/board-table";
@@ -21,7 +22,6 @@ import {
   showcase,
   still,
 } from "~/lib/board/director";
-import { dirOf, ringRadius } from "~/lib/board/geometry";
 import type { BoardTier } from "~/lib/board/quality";
 import { car as boardCar } from "~/lib/board/runtime";
 import type { Sponsor } from "~/lib/board/school-catalog";

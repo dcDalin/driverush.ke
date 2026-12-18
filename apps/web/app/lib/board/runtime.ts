@@ -11,25 +11,46 @@
  * builds and steps a world of its own with the same two functions.
  */
 import type { RapierRigidBody } from "@react-three/rapier";
-
-import { importWithRetry } from "~/lib/import-with-retry";
-
-import type { CarInput, CarState } from "./car";
-import { type BoardCarId, sizeOf } from "./cars";
+import type { CarInput, CarState } from "@workspace/board-core/car";
+import { type BoardCarId, sizeOf } from "@workspace/board-core/cars";
 import {
   type BoardChallenge,
   hasReverse,
   isFreeDrive,
   isRouteTask,
   isTurnTask,
-} from "./challenges";
+} from "@workspace/board-core/challenges";
 import {
   createFree,
   freeRefStep,
   type FreeState,
   type Pose,
-} from "./free-referee";
-import { bearingOf, wrapPi } from "./geometry";
+} from "@workspace/board-core/free-referee";
+import { bearingOf, wrapPi } from "@workspace/board-core/geometry";
+import { poseAt, type Route } from "@workspace/board-core/network";
+import {
+  COLLISION,
+  createRef,
+  type Fault,
+  LANE_FAULTS,
+  type RefState,
+  refStep,
+} from "@workspace/board-core/referee";
+import {
+  challengeWays,
+  taskParks,
+  taskStart,
+} from "@workspace/board-core/route-demos";
+import {
+  createRouteRef,
+  type RouteRefState,
+  routeRefStep,
+} from "@workspace/board-core/route-referee";
+import { ALL_RULES, type RuleSet } from "@workspace/board-core/rules";
+import type { Way } from "@workspace/board-core/ways";
+
+import { importWithRetry } from "~/lib/import-with-retry";
+
 import {
   AISLE_SPEED,
   type AssistState,
@@ -39,24 +60,8 @@ import {
   STICK_DEADZONE,
   stickToInput,
 } from "./joystick";
-import { poseAt, type Route } from "./network";
 import type * as PhysicsModule from "./physics";
 import type { OtherPose, Physics, World } from "./physics";
-import {
-  COLLISION,
-  createRef,
-  type Fault,
-  LANE_FAULTS,
-  type RefState,
-  refStep,
-} from "./referee";
-import { challengeWays, taskParks, taskStart } from "./route-demos";
-import {
-  createRouteRef,
-  type RouteRefState,
-  routeRefStep,
-} from "./route-referee";
-import type { Way } from "./ways";
 
 const STEP = 1 / 60;
 /** A stalled tab mustn't fast-forward the car when it wakes. */
@@ -95,7 +100,14 @@ export function setVehicle(id: BoardCarId) {
  * discipline is only said, as a small mistake, and the drive carries on. On
  * every other level it ends the attempt.
  */
-export const judging = { forgiveLanes: false };
+export const judging: { forgiveLanes: boolean; rules: RuleSet } = {
+  forgiveLanes: false,
+  /**
+   * Which rules the drive is held to (`rules.ts`): every one on a task;
+   * free drive and a live class may switch groups off.
+   */
+  rules: ALL_RULES,
+};
 
 /** What the scene needs to know about the drive, beyond `car`. */
 export const view = {
@@ -285,9 +297,20 @@ function rebuild(): void {
     engine.freePhysics(physics);
     physics = null;
   }
+  if (physics) physics.crashes = judging.rules.collisions;
   view.others = physics
     ? physics.poses
     : challenge.otherCars.map(({ x, z, heading }) => ({ x, z, heading }));
+}
+
+/**
+ * Hold the drive to these rules from now on (`rules.ts`). The store sets every
+ * rule for a task and the learner's own for free drive; a live class sets
+ * the host's.
+ */
+export function setRules(rules: RuleSet): void {
+  judging.rules = rules;
+  if (physics) physics.crashes = rules.collisions;
 }
 
 /** Fetch the physics. The car waits on its start line until it's in. */
@@ -733,6 +756,7 @@ export function afterStep(): boolean {
       physics.contacts,
       STEP,
       sizeOf(vehicle),
+      judging.rules,
     );
     saySmall(said.small, physics.impact);
     if (said.place) {
@@ -759,10 +783,11 @@ export function afterStep(): boolean {
           car,
           physics.contacts,
           STEP,
+          judging.rules,
         )
       : { small: [] }
     : isTurnTask(challenge)
-      ? refStep(ref, challenge, car, physics.contacts, STEP)
+      ? refStep(ref, challenge, car, physics.contacts, STEP, judging.rules)
       : { small: [] };
   saySmall(result.small, physics.impact);
   if (

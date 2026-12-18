@@ -9,10 +9,10 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
+import { BOARD_CARS } from "@workspace/board-core/cars";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
-import { BOARD_CARS } from "~/lib/board/cars";
 import { LIVERY_CAP } from "~/lib/promos/types";
 import { PROMO_WRAP_CARS } from "~/schemas/promos";
 

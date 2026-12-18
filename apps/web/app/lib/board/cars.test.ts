@@ -1,9 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { describe, expect, it } from "vitest";
-
-import { CAR } from "./car";
+import { CAR } from "@workspace/board-core/car";
 import {
   BOARD_CARS,
   carsBeside,
@@ -13,9 +11,10 @@ import {
   resolveCar,
   sizeOf,
   SMALL_CARS,
-} from "./cars";
-import { BOARD_CHALLENGES } from "./challenges";
-import { taskUsesAngleBay } from "./route-demos";
+} from "@workspace/board-core/cars";
+import { BOARD_CHALLENGES } from "@workspace/board-core/challenges";
+import { taskUsesAngleBay } from "@workspace/board-core/route-demos";
+import { describe, expect, it } from "vitest";
 
 describe("board cars", () => {
   it("has a picture of every car for the menu, saved for offline", () => {

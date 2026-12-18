@@ -4,11 +4,11 @@
  * roundabout leaves at the next exit, and down brakes. Checked here as
  * numbers, and by driving every roundabout task with the keys alone.
  */
-import { beforeAll, describe, expect, it } from "vitest";
-
-import { boardPhysics } from "../../../test/support/board-physics";
-import type { CarInput, CarState } from "./car";
-import { BOARD_CHALLENGES, type TurnChallenge } from "./challenges";
+import type { CarInput, CarState } from "@workspace/board-core/car";
+import {
+  BOARD_CHALLENGES,
+  type TurnChallenge,
+} from "@workspace/board-core/challenges";
 import {
   ARMS,
   bearingOf,
@@ -16,7 +16,10 @@ import {
   locate,
   rulesFor,
   wrapPi,
-} from "./geometry";
+} from "@workspace/board-core/geometry";
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { boardPhysics } from "../../../test/support/board-physics";
 import {
   createAssist,
   type Keys,

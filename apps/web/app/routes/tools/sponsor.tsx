@@ -5,6 +5,12 @@
  *
  * `?id=<school>` picks the school. See `~/lib/board/school-catalog` for how to add one.
  */
+import {
+  BOARD_CARS,
+  type BoardCarId,
+  sizeOf,
+} from "@workspace/board-core/cars";
+import { fullBoardSvg } from "@workspace/board-core/full-board";
 import { Button } from "@workspace/ui/components/ui/button";
 import { Checkbox } from "@workspace/ui/components/ui/checkbox";
 import { cn } from "@workspace/ui/lib/utils";
@@ -16,8 +22,6 @@ import {
   SponsorCredit,
   SponsorReadyCard,
 } from "~/components/board/sponsor-credit";
-import { BOARD_CARS, type BoardCarId, sizeOf } from "~/lib/board/cars";
-import { fullBoardSvg } from "~/lib/board/full-board";
 import { useLiveryPreview } from "~/lib/board/livery-preview";
 import { sponsorById, useCatalog } from "~/lib/board/school-catalog";
 import { promoSponsors } from "~/lib/promos/sponsors";

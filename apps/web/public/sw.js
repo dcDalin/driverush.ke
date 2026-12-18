@@ -96,7 +96,7 @@ const SHELL = [
   "/logo-dark.svg",
 ];
 /**
- * The board's cars and their menu pictures, from `app/lib/board/cars.ts`, and
+ * The board's cars and their menu pictures, from `packages/board-core/src/cars.ts`, and
  * the classroom's signs chart (`components/board/table/room.tsx`). The
  * board's still (`app/lib/board/poster.ts`) comes in two sizes and the
  * phone picks one, so it is not saved here: it is kept once seen, like any

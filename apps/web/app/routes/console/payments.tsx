@@ -1,6 +1,7 @@
 /**
  * `/console/payments`: DriveRush's money. Banks school owners sent, waiting
- * for a check; this month's and last month's totals; and every payment,
+ * for a check; subaccounts to Verify on Paystack's dashboard (owner,
+ * 2026-12-19); this month's and last month's totals; and every payment,
  * searched and filtered in the address (`?pq=&pstatus=&ppage=`).
  */
 import { Skeleton, SkeletonGhost } from "@workspace/ui/components/ui/skeleton";
@@ -12,6 +13,7 @@ import {
   PaymentRows,
   PAYMENTS_SECTION,
   PaymentTotalsGrid,
+  SubaccountsToVerify,
 } from "~/components/console/payments-panel";
 import { PageHeader, Section } from "~/components/console/shell";
 import { Streamed } from "~/components/data/streamed";
@@ -19,6 +21,7 @@ import {
   getPaymentTotals,
   listBankRequests,
   listPayments,
+  listSubaccountsToVerify,
   type PaymentRow,
   PAYMENTS_PAGE_SIZE,
   type PaymentTotals,
@@ -72,7 +75,13 @@ export async function loader({
   const bankRequests = await oncePerRequest(request, "bank-requests", () =>
     listBankRequests(supabase),
   );
-  return data({ su: gate.su, bankRequests, totals, payments }, { headers });
+  // Subaccounts Paystack still needs Verified: a few rows, streamed so a
+  // slow read never holds the page.
+  const toVerify = stream(listSubaccountsToVerify(supabase));
+  return data(
+    { su: gate.su, bankRequests, toVerify, totals, payments },
+    { headers },
+  );
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -130,7 +139,7 @@ export default function ConsolePayments({ loaderData }: Route.ComponentProps) {
   const { search } = useLocation();
   const known = useSeen<PaymentsPage>("console-payments");
   if ("gated" in loaderData) return null;
-  const { bankRequests, totals, payments, su } = loaderData;
+  const { bankRequests, toVerify, totals, payments, su } = loaderData;
   const refundTo = su
     ? (r: PaymentRow) => `/console/payments/${r.id}/refund${search}`
     : undefined;
@@ -141,6 +150,14 @@ export default function ConsolePayments({ loaderData }: Route.ComponentProps) {
         description="Passes learners paid for, what DriveRush kept and what schools earned."
       />
       <BankRequests requests={bankRequests} />
+      <Section title="To verify on Paystack">
+        <Streamed
+          resolve={toVerify}
+          fallback={<Skeleton className="h-16 w-full rounded-3xl" />}
+        >
+          {(rows) => <SubaccountsToVerify rows={rows} />}
+        </Streamed>
+      </Section>
       <Section title="Totals">
         <Streamed
           resolve={totals}

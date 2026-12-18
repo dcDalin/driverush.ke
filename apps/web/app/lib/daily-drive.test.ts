@@ -1,6 +1,6 @@
+import { BOARD_CHALLENGES } from "@workspace/board-core/challenges";
 import { describe, expect, it } from "vitest";
 
-import { BOARD_CHALLENGES } from "./board/challenges";
 import {
   dailyDriveHref,
   dailyDriveId,

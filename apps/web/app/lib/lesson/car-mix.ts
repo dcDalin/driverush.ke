@@ -11,7 +11,7 @@
  * extra model is a download, and assets stay light for normal phones
  * (owner, 2026-12-03).
  */
-import type { BoardCarId } from "~/lib/board/cars";
+import type { BoardCarId } from "@workspace/board-core/cars";
 
 /** The cars a car can be: the board's, no van, lorry or pickup. */
 export const CAR_MODELS = [

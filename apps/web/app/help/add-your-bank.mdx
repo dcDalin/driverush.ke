@@ -4,8 +4,30 @@ description: "Send the bank account your share is paid to. DriveRush checks it w
 section: money
 order: 1
 role: owner
-updated: "2026-12-15"
-keywords: [bank, account, payout, paystack, bank details, change bank, approved, rejected, getting paid, branch, search bank, withdraw, wrong bank, 5 banks, bank email, not me, hacked, stolen account]
+updated: "2026-12-19"
+keywords:
+  [
+    bank,
+    account,
+    payout,
+    paystack,
+    bank details,
+    change bank,
+    approved,
+    rejected,
+    getting paid,
+    branch,
+    search bank,
+    withdraw,
+    wrong bank,
+    3 banks,
+    30 days,
+    change bank early,
+    bank email,
+    not me,
+    hacked,
+    stolen account,
+  ]
 ---
 
 import { Note, Where } from "~/components/help/help-mdx";
@@ -14,39 +36,44 @@ Your students cannot pay you, and you cannot add students, until your bank is ap
 
 <Where path="Passes > Add your bank" />
 
-1. Press **Bank** and type a few letters of your bank's name, like *equ* for Equity. Pick it from the list. There is no branch to choose: the bank and your account number are enough.
+1. Press **Bank** and type a few letters of your bank's name, like _equ_ for Equity. Pick it from the list. There is no branch to choose: the bank and your account number are enough.
 2. Type the **Account number** as on the bank letter. Spaces and dashes are fine.
 3. Type the **Account name**, exactly as the bank has it.
 4. Press **Continue**. You see the bank, the whole account number in groups of four and the name. Check every digit against your bank letter, then press **Send to DriveRush**. To fix something, press **Edit**.
 
 <Note title="Why check every digit">
-  Paystack cannot look up a Kenyan account number to confirm the name on it. One wrong digit would send your money to the wrong place, so the check is yours and ours.
+  Paystack cannot look up a Kenyan account number to confirm the name on it. One
+  wrong digit would send your money to the wrong place, so the check is yours
+  and ours.
 </Note>
 
-You see *Bank sent to DriveRush. We check it with you, then your learners can pay.* The card now says **DriveRush is checking**.
+You see _Bank sent to DriveRush. We check it with you, then your learners can pay._ The card now says **DriveRush is checking**.
 
 ## An email each time your bank changes
 
 Every owner of the school gets an email each time a bank is sent for it, and each time DriveRush sets one:
 
-- *(your school): a new bank was sent for your payouts*: a bank was sent from an owner's account. DriveRush checks it with you before any money goes there.
-- *(your school): DriveRush changed the bank you are paid to*: DriveRush set it for you, and it is live now.
+- _(your school): a new bank was sent for your payouts_: a bank was sent from an owner's account. DriveRush checks it with you before any money goes there.
+- _(your school): DriveRush changed the bank you are paid to_: DriveRush set it for you, and it is live now.
 
 Each email names the bank (only its last four digits), the account name and when it happened.
 
 <Note title="Not you?">
-  If you did not send that bank, or did not ask DriveRush to change it, call DriveRush at once and change your DriveRush password. Until DriveRush approves a bank you sent, no money goes to it.
+  If you did not send that bank, or did not ask DriveRush to change it, call
+  DriveRush at once and change your DriveRush password. Until DriveRush approves
+  a bank you sent, no money goes to it.
 </Note>
 
 ## The check
 
 DriveRush calls you to check the details against your bank letter, and confirms the account with Paystack before your first payout. Then we either:
 
-- **approve it**: you get the email *(your school) can take payments now* and the card says **getting paid**, or
-- **do not approve it**: you get *we could not approve that bank*, with our reason. Fix the details and send them again.
+- **approve it**: you get the email _(your school) can take payments now_ and the card says **getting paid**, or
+- **do not approve it**: you get _we could not approve that bank_, with our reason. Fix the details and send them again.
 
 <Note title="Your details stay with Paystack">
-  Paystack keeps the account details. DriveRush keeps only the bank's name and the last four digits.
+  Paystack keeps the account details. DriveRush keeps only the bank's name and
+  the last four digits.
 </Note>
 
 If your bank is not in the list, call DriveRush. The list is Paystack's own.
@@ -55,6 +82,19 @@ If your bank is not in the list, call DriveRush. The list is Paystack's own.
 
 Press **Change bank**, fill in the new one, press **Continue**, check it and press **Send the new bank**. It is checked the same way. **Until the new one is approved, the old bank keeps being paid.**
 
+## How often your bank can change
+
+Each new bank is checked by DriveRush and by Paystack before any money goes to it, so a bank is not changed often:
+
+- **A bank stays at least 30 days** once it is live. Until then **Change bank** waits, and the card says from which day you can change it.
+- **You can send at most 3 banks in 30 days**, counting every bank you send, the ones you replaced or withdrew too. Under the button the card says how many sends you have left.
+
+<Note title="It cannot wait?">
+  A closed account or a mistake cannot wait 30 days. Call DriveRush: once we
+  have checked it with you, we can let you send a different bank early. The card
+  then says until which day you can send it.
+</Note>
+
 ## Sent the wrong one?
 
 Only one bank waits at a time. While one is being checked, the card shows two links:
@@ -62,7 +102,7 @@ Only one bank waits at a time. While one is being checked, the card shows two li
 - **Send a different bank**: send another in its place. The one you sent before is not checked.
 - **Withdraw it**: take it back without sending another. If you already have an approved bank, it keeps being paid.
 
-You can send at most 5 banks a day: *That is 5 banks sent today. Try again tomorrow, or call DriveRush.*
+Every bank you send counts toward the 3 in 30 days, so check it before you press send. After the third, the card says _You can send another bank from_ a day, and **Send a different bank** waits until then.
 
 ## Next
 

@@ -1,3 +1,4 @@
+import { ALL_RULES, type RuleSet } from "@workspace/board-core/rules";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
   CarIcon,
@@ -54,6 +55,7 @@ import {
 
 import { ChatPanel } from "./chat-panel";
 import { Control } from "./control";
+import { RulesPanel } from "./rules-panel";
 import { VideoTile } from "./video-tile";
 
 const PIECES = [
@@ -96,6 +98,7 @@ export function HostRoom({
   const [chat, setChat] = useState<ChatLine[]>(sampleChat);
   const [driver, setDriver] = useState<string | null>(null);
   const [drivers, setDrivers] = useState<string[]>([]);
+  const [rules, setRules] = useState<RuleSet>(ALL_RULES);
   const hands = people.filter((p) => p.hand);
   const queue = people.filter((p) => p.asksToDrive);
   const driverName = people.find((p) => p.id === driver)?.name;
@@ -129,6 +132,7 @@ export function HostRoom({
           <BoardStage
             className="size-full"
             caption={driverName ? `${driverName} is driving` : "Sample board"}
+            rules={rules}
           >
             <div className="absolute top-3 right-3 w-44 sm:w-56">
               <VideoTile stream={camera ? stream : null} name={name} you />
@@ -180,7 +184,7 @@ export function HostRoom({
           aria-label="The class"
         >
           <Tabs defaultValue="people" className="flex min-h-0 flex-1 flex-col">
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="people" className="px-1 text-xs">
                 People
               </TabsTrigger>
@@ -192,6 +196,9 @@ export function HostRoom({
               </TabsTrigger>
               <TabsTrigger value="chat" className="px-1 text-xs">
                 Chat
+              </TabsTrigger>
+              <TabsTrigger value="rules" className="px-1 text-xs">
+                Rules
               </TabsTrigger>
             </TabsList>
             <TabsContent value="people" className="min-h-0 overflow-y-auto">
@@ -267,6 +274,9 @@ export function HostRoom({
                   ])
                 }
               />
+            </TabsContent>
+            <TabsContent value="rules" className="min-h-0 overflow-y-auto">
+              <RulesPanel rules={rules} onChange={setRules} />
             </TabsContent>
           </Tabs>
         </aside>

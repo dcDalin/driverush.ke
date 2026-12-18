@@ -20,8 +20,9 @@
  * phone's lesson step. No React and no three.js, so they can be tested;
  * `board-table.tsx` places the camera with `directorFrame`.
  */
-import { BOUNDS, type Box } from "./full-board";
-import { dirOf, type Vec } from "./geometry";
+import { BOUNDS, type Box } from "@workspace/board-core/full-board";
+import { dirOf, type Vec } from "@workspace/board-core/geometry";
+
 import placed from "./shots.gen.json";
 
 export type V3 = [number, number, number];

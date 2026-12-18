@@ -4,10 +4,7 @@
  * the car, on the road and on the roundabout, whatever the lines say (the
  * referee judges that, not the assist).
  */
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
-
-import { boardPhysics } from "../../../test/support/board-physics";
-import type { TurnChallenge } from "./challenges";
+import type { TurnChallenge } from "@workspace/board-core/challenges";
 import {
   armForTurn,
   type ArmId,
@@ -19,8 +16,11 @@ import {
   SOLID_ZONE,
   type Turn,
   wrapPi,
-} from "./geometry";
-import type { Fault } from "./referee";
+} from "@workspace/board-core/geometry";
+import type { Fault } from "@workspace/board-core/referee";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+
+import { boardPhysics } from "../../../test/support/board-physics";
 import {
   beginChallenge,
   car,

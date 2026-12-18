@@ -7,7 +7,7 @@
  * It is a turn task the referee can judge, but it is not in `BOARD_CHALLENGES`,
  * so it never turns up in a mock round.
  */
-import type { TurnChallenge } from "./challenges";
+import type { TurnChallenge } from "@workspace/board-core/challenges";
 
 export const WARMUP_LEVEL_ID = "first-drive";
 

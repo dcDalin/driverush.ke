@@ -83,7 +83,7 @@ type Stroke = {
 type Label = { id: string; x: number; z: number; text: string };
 ```
 
-Positions are the board's own metres, the same as `app/lib/board/full-board.ts`
+Positions are the board's own metres, the same as `packages/board-core/src/full-board.ts`
 (`x` east, `z` south, the roundabout's centre at the origin), so every phone
 places things identically whatever its screen. Ink points are pairs of board
 coordinates rounded to 5 cm, so a stroke is small and lies on the table, not on
@@ -181,7 +181,7 @@ frames stop, it carries the car on along its last speed and heading for up to
 250 ms, then holds it still. After 2 seconds with no frames, the class shows
 "waiting for the driver".
 
-**The referee runs on the driver's phone** (`app/lib/board/referee.ts`). A
+**The referee runs on the driver's phone** (`packages/board-core/src/referee.ts`). A
 fault goes over the `class` WebSocket as `fault` (kind, time, where), so the
 Durable Object can save it and everyone sees the same call.
 

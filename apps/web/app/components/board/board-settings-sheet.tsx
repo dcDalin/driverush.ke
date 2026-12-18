@@ -2,6 +2,25 @@
  * The board's settings: which side of the table you stand at, which car you
  * drive, how sharp the picture is, lane assist and sound. Opened from the gear button while driving.
  */
+import {
+  BOARD_CARS,
+  type BoardCarId,
+  type BoardCarSetting,
+  CAR_THUMB_SIZE,
+  carThumb,
+  CC_BY,
+} from "@workspace/board-core/cars";
+import { fullBoardSvg } from "@workspace/board-core/full-board";
+import {
+  ALL_RULES,
+  allOff,
+  allOn,
+  NO_RULES,
+  RULE_GROUPS,
+  RULE_WORDS,
+  type RuleSet,
+  rulesFrom,
+} from "@workspace/board-core/rules";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
   RoadIcon,
@@ -26,15 +45,6 @@ import * as React from "react";
 
 import { SponsorCredit } from "~/components/board/sponsor-credit";
 import { SettingSection, ToggleRow } from "~/components/brand/setting-controls";
-import {
-  BOARD_CARS,
-  type BoardCarId,
-  type BoardCarSetting,
-  CAR_THUMB_SIZE,
-  carThumb,
-  CC_BY,
-} from "~/lib/board/cars";
-import { fullBoardSvg } from "~/lib/board/full-board";
 import type { Seat } from "~/lib/board/joystick";
 import { useVisitSponsor } from "~/lib/board/sponsor-visit";
 import { type BoardQuality, useBoardStore } from "~/lib/board-store";
@@ -268,6 +278,11 @@ export function BoardSettingsSheet({
               onCheckedChange={(sound) => setSetting({ sound })}
             />
           </SettingSection>
+
+          <FreeDriveRules
+            rules={rulesFrom(settings.rules)}
+            onChange={(rules) => setSetting({ rules })}
+          />
         </SheetBody>
 
         <SheetFooter>
@@ -282,6 +297,46 @@ export function BoardSettingsSheet({
         </SheetFooter>
       </SheetContent>
     </Sheet>
+  );
+}
+
+/**
+ * Which rules free drive judges: all at once, or a group at a time. Tasks
+ * always judge every rule, so a pass still means the rules were kept.
+ */
+function FreeDriveRules({
+  rules,
+  onChange,
+}: {
+  rules: RuleSet;
+  onChange: (rules: RuleSet) => void;
+}) {
+  const off = allOff(rules);
+  return (
+    <SettingSection title="Rules in free drive">
+      <ToggleRow
+        label="Judge the rules"
+        description={
+          off
+            ? "Off: drive anywhere and nothing is said. Tasks still judge every rule."
+            : allOn(rules)
+              ? "Every rule of the road is said as you drive. Tasks always judge every rule."
+              : "Some rules are off. Tasks always judge every rule."
+        }
+        checked={!off}
+        onCheckedChange={(on) => onChange(on ? ALL_RULES : NO_RULES)}
+      />
+      {!off &&
+        RULE_GROUPS.map((group) => (
+          <ToggleRow
+            key={group}
+            label={RULE_WORDS[group].title}
+            description={RULE_WORDS[group].hint}
+            checked={rules[group]}
+            onCheckedChange={(on) => onChange({ ...rules, [group]: on })}
+          />
+        ))}
+    </SettingSection>
   );
 }
 

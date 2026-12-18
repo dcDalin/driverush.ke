@@ -14,9 +14,9 @@
  * over, 2 at 70%, else 1. The 0 to 1,000 stays underneath, in the events and
  * on the server.
  */
-import { starsForScore } from "~/lib/lesson/score";
+import type { Route } from "@workspace/board-core/network";
 
-import type { Route } from "./network";
+import { starsForScore } from "~/lib/lesson/score";
 
 export const SCORE_VERSION = 1;
 export const SCORE_MAX = 1000;

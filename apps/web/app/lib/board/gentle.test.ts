@@ -1,9 +1,9 @@
+import { locate } from "@workspace/board-core/geometry";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { boardPhysics } from "../../../test/support/board-physics";
 import { useBoardStore } from "../board-store";
 import { ALL_LEVELS, levelById, levelDone, nextLevel } from "./curriculum";
-import { locate } from "./geometry";
 import { car, stick, tick } from "./runtime";
 import { FIRST_DRIVE, WARMUP_LEVEL_ID } from "./warmup";
 

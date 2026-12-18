@@ -11,6 +11,7 @@
  * page's first download; until it is drawn, the car's still picture. It
  * takes no touches: the page scrolls over it.
  */
+import { type BoardCarId } from "@workspace/board-core/cars";
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -18,7 +19,6 @@ import {
 import { cn } from "@workspace/ui/lib/utils";
 import * as React from "react";
 
-import { type BoardCarId } from "~/lib/board/cars";
 import {
   liveSchools,
   type Sponsor,

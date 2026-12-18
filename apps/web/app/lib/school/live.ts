@@ -6,7 +6,8 @@
  * it. Shared by the Live classes page and its switch modal.
  */
 import type { SchoolLiveStatus } from "~/database/live/deal";
-import { cutOf } from "~/lib/payments/deal";
+import { daySaidAt } from "~/lib/payments/bank-rules";
+import { cutOf, LIVE_LOCK_DAYS } from "~/lib/payments/deal";
 
 /**
  * `school_live_status`'s row as it comes: the generated type says every
@@ -172,4 +173,34 @@ export function liveMoney(
 export function learnerHoursSaid(hours: number): string {
   const n = Math.max(0, Math.floor(hours));
   return `${n.toLocaleString("en-KE")} ${n === 1 ? "learner-hour" : "learner-hours"}`;
+}
+
+/**
+ * Until when the owner may not switch live classes off (owner, 2026-12-19:
+ * once on, they stay on 7 days; `private.live_locked_until`), or null when
+ * they may. A switch-on by DriveRush still waiting for the owner's yes
+ * holds nothing: declining it is always allowed.
+ */
+export function liveLockedUntil(
+  s: Pick<
+    LiveStatus,
+    "live_on" | "pending_acceptance" | "paused" | "locked_until"
+  >,
+  now: Date = new Date(),
+): string | null {
+  if (liveStateOf(s) === "waiting" || !s.locked_until) return null;
+  return new Date(s.locked_until).getTime() > now.getTime()
+    ? s.locked_until
+    : null;
+}
+
+/** "Live classes stay on until 26 December 2026. You can switch them off from then." */
+export function lockSaid(lockedUntil: string): string {
+  return `Live classes stay on until ${daySaidAt(lockedUntil)}. You can switch them off from then.`;
+}
+
+/** For the switch-on modal: from when they could be switched off again. */
+export function lockAheadSaid(now: Date = new Date()): string {
+  const until = new Date(now.getTime() + LIVE_LOCK_DAYS * 24 * 60 * 60 * 1000);
+  return `Once on, they stay on for ${LIVE_LOCK_DAYS} days: you can switch them off from ${daySaidAt(until.toISOString())}.`;
 }

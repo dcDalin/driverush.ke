@@ -214,6 +214,17 @@ async function seedBankWaiting(schools: Map<string, SeededSchool>) {
     .eq("email", school.spec.owner.email)
     .maybeSingle();
   if (!owner) return;
+  // A demo school has been paid into its bank for months: a live bank stays
+  // 30 days before a new one is sent (owner, 2026-12-19; bank_rules.sql).
+  must(
+    "bank live since petanns",
+    await serviceClient()
+      .from("school_payment_settings")
+      .update({
+        bank_live_since: new Date(Date.now() - 90 * 86_400_000).toISOString(),
+      })
+      .eq("school_id", school.id),
+  );
   must(
     "school_request_bank petanns",
     await serviceClient().rpc("school_request_bank", {

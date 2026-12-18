@@ -126,6 +126,12 @@ create or replace trigger school_deals_paystack_sync
   after insert on public.school_deals
   for each row execute function private.paystack_sync_trigger();
 
+-- When a bank went live (owner, 2026-12-19): a new live subaccount starts
+-- the 30 days it stays, and ends any early change staff allowed.
+create or replace trigger school_payment_settings_bank_live_since
+  before insert or update of paystack_subaccount_code on public.school_payment_settings
+  for each row execute function private.on_bank_live();
+
 create or replace trigger school_payment_settings_paystack_sync
   after insert or update of paystack_subaccount_code, pending_subaccount_code on public.school_payment_settings
   for each row execute function private.paystack_sync_trigger();

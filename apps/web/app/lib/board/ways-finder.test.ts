@@ -6,11 +6,10 @@
  *
  *   FIND=1 npx vitest run app/lib/board/ways-finder.test.ts
  */
+import { blocks, closedEdges } from "@workspace/board-core/blocks";
+import { type NetEdge, network } from "@workspace/board-core/network";
+import { accepted, findWays, shownWays } from "@workspace/board-core/ways";
 import { describe, it } from "vitest";
-
-import { blocks, closedEdges } from "./blocks";
-import { type NetEdge, network } from "./network";
-import { accepted, findWays, shownWays } from "./ways";
 
 const run = process.env.FIND ? describe : describe.skip;
 
