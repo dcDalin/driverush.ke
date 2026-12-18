@@ -20,11 +20,14 @@
  * its connection to GitHub open meanwhile: `scripts/git-setup.mjs` (run by
  * `npm install`) keeps an SSH remote's connection alive.
  *
- * Every journey: `npm run e2e:all`. Skipping the hook (`git push
- * --no-verify`) is for a push that changes no code, such as docs only.
+ * A push of docs only (every file it changes under `docs/` or a `.md`;
+ * `scripts/push-scope.ts`) runs only the docs' checks: `docs:check` and
+ * Prettier on those files. Every journey: `npm run e2e:all`.
  */
 import { spawnSync } from "node:child_process";
 import { connect } from "node:net";
+
+import { isDocsOnly } from "./push-scope";
 
 function run(command: string, args: string[], env: NodeJS.ProcessEnv = {}) {
   const result = spawnSync(command, args, {
@@ -78,6 +81,28 @@ if (git(["rev-parse", "--verify", "--quiet", "origin/main"]).ok) {
     changed.length === 0,
     `\n${changed.join("\n")}\nThese ran on the live project already. Put the change in a new migration: npm run db:diff -- <name>.`,
   );
+}
+
+// 2. A push of docs only runs the docs' checks and stops.
+function changedFiles(filter?: string): string[] {
+  if (!git(["rev-parse", "--verify", "--quiet", "origin/main"]).ok) return [];
+  const args = ["diff", "--name-only", "origin/main", "HEAD"];
+  if (filter) args.push(`--diff-filter=${filter}`);
+  return git(args).out.split("\n").filter(Boolean);
+}
+if (isDocsOnly(changedFiles())) {
+  console.log("\npre-push: docs only. The docs' checks, not the suites.\n");
+  step("docs:check", run("npm", ["run", "docs:check"]) === 0);
+  // Deleted files have nothing to format.
+  const present = changedFiles("d");
+  step(
+    "Prettier",
+    present.length === 0 ||
+      run("npx", ["prettier", "--check", ...present]) === 0,
+    "\nnpm run format, then commit.",
+  );
+  console.log("\npre-push: docs only, all green.\n");
+  process.exit(0);
 }
 
 console.log("\npre-push 1/5  npm run check\n");

@@ -66,6 +66,14 @@ ran.
    (who may read, write and pay what, through the app and the API), and
    `npm run e2e:smoke` (the journeys tagged `@smoke`).
 
+A push of docs only (owner, 2026-12-18) skips all of that: when every file
+it changes against `origin/main` is under `docs/` or is a `.md` (never an
+`.mdx`: lessons and help guides are built), the hook runs `npm run docs:check`
+and Prettier on those files and lets it through in seconds
+(`scripts/push-scope.ts`). Anything else, or no `origin/main` to compare
+with, runs every check. Nothing deploys from such a push either: Netlify's
+ignore rule and the live app's build watch paths leave docs out.
+
 The journeys start their own app in test mode. When port 5730 is taken
 (`npm run dev` there runs in development, where the ad consent bar covers
 the phone's buttons) they take the first free port from 5732 to 5738;

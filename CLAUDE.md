@@ -101,7 +101,9 @@ missing backticked path, a broken link or an em dash in the docs.
   `~/Backups/driverush/` (restore: `docs/deploying.md`, Backups). Guide: `docs/deploying.md`. Tests run
   before a push instead: husky's pre-push runs `npm run prepush`
   (`scripts/prepush.ts`: migrations append-only, `check`, `db:diff:check`,
-  `test:db`, `test:security`, `e2e:smoke`, the journeys tagged `@smoke`).
+  `test:db`, `test:security`, `e2e:smoke`, the journeys tagged `@smoke`;
+  a push of docs only, every file under `docs/` or a `.md`, runs just
+  `docs:check` and Prettier, `scripts/push-scope.ts`).
 - Main only (owner, 2026-12-09): work is committed on `main` and pushed
   to `main`; small fixes go straight there. There is no `staging` branch
   and none is made again. A bigger piece of work may branch off `main`,
