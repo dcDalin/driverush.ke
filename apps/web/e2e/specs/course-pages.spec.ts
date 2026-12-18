@@ -5,6 +5,7 @@
  * the signs' pages are public (search finds them); theory's is behind the
  * sign-in wall (owner, 2026-12-04), so its learner signs up first.
  */
+import { theoryLessons } from "../../app/content/theory/course";
 import { newLearner } from "../support/flows";
 import { expect, say, test } from "../support/teach";
 
@@ -50,11 +51,13 @@ test("the signs' page opens on one Start button, with the two trainers under it"
   await expect(
     trainers.getByRole("heading", { name: "Two ways to practise" }),
   ).toBeVisible();
+  // Each trainer's row is one link named by its visible words, title
+  // first (`components/brand/sign-trainer-list.tsx`).
   await expect(
-    trainers.getByRole("link", { name: /^Pelican chart:/ }),
+    trainers.getByRole("link", { name: /^Pelican chart / }),
   ).toBeVisible();
   await expect(
-    trainers.getByRole("link", { name: /^3D signs:/ }),
+    trainers.getByRole("link", { name: /^3D signs / }),
   ).toBeVisible();
 });
 
@@ -75,7 +78,9 @@ test("the theory page opens on one Start button beside its lessons", async ({
   await expect(
     page.getByRole("link", { name: "Start: Stop or give way?" }),
   ).toBeVisible();
-  await expect(page.getByText("0 of 73 lessons")).toBeVisible();
+  await expect(
+    page.getByText(`0 of ${theoryLessons().length} lessons`),
+  ).toBeVisible();
 
   // Every chapter is open, its lessons as a path: the first one is next.
   const main = page.getByRole("main");

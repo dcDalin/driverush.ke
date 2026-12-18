@@ -197,8 +197,10 @@ test("a learner pays a school's price and DriveRush keeps the school's deal", as
     "The statement: KES 600 paid, DriveRush's 20% (KES 120) as the deal says, the rest theirs",
   );
   await open(owner, `${base}/money`);
-  const sale = owner.getByRole("row").filter({ hasText: email });
-  await expect(sale).toContainText("KES 600");
-  await expect(sale).toContainText(/KES 120 \+ KES 9/);
-  await expect(sale).toContainText("KES 471");
+  // The statement lists each entry (`routes/school/money.tsx`).
+  const sale = owner.getByRole("listitem").filter({ hasText: email });
+  await expect(sale).toContainText("Learner paid KES 600");
+  await expect(sale).toContainText("DriveRush 20% KES 120");
+  await expect(sale).toContainText("Paystack fee KES 9");
+  await expect(sale).toContainText("Yours KES 471");
 });

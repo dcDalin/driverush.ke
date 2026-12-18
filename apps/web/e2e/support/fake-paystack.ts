@@ -134,6 +134,48 @@ const textOr = (value: unknown, fallback: string | null) =>
   typeof value === "string" ? value : fallback;
 const subaccounts = new Map<string, Subaccount>();
 
+/**
+ * The local demo's two schools hold subaccounts the seed wrote, not made
+ * here (`supabase/seeds/local_demo.sql`: Heltz on Equity, Top Gear on KCB).
+ * Paystack holds every subaccount DriveRush records, so this one starts
+ * with them: the hourly check asks for their payouts by number.
+ */
+for (const [id, code, name, bank, number, percent] of [
+  [
+    3_900_001,
+    "ACCT_local_heltz",
+    "Heltz Driving Academy",
+    "Equity Bank",
+    "0123454321",
+    25,
+  ],
+  [
+    3_900_002,
+    "ACCT_local_topgear",
+    "Top Gear Driving School",
+    "KCB Bank",
+    "0123451188",
+    20,
+  ],
+] as const) {
+  subaccounts.set(code, {
+    id,
+    code,
+    active: true,
+    verified: true,
+    business_name: name,
+    settlement_bank: bank,
+    account_number: number,
+    percentage_charge: percent,
+    description: null,
+    primary_contact_email: null,
+    primary_contact_name: null,
+    primary_contact_phone: null,
+    metadata: null,
+    sent: {},
+  });
+}
+
 /** Paystack's Kenyan list in miniature: three banks (one spelt as Paystack does, "I & M") and M-PESA. */
 const BANKS = [
   {

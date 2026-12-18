@@ -163,10 +163,12 @@ test("an existing learner joins by paying the school's price, and the books foll
     "Reads the statement: KES 700 paid, DriveRush's 25% (KES 175), Paystack's fee, the rest theirs",
   );
   await owner.goto(`${base}/money`);
-  const sale = owner.getByRole("row").filter({ hasText: email });
-  await expect(sale).toContainText("KES 700");
-  await expect(sale).toContainText("KES 175 + KES 10.50");
-  await expect(sale).toContainText("KES 514.50");
+  // The statement lists each entry (`routes/school/money.tsx`).
+  const sale = owner.getByRole("listitem").filter({ hasText: email });
+  await expect(sale).toContainText("Learner paid KES 700");
+  await expect(sale).toContainText("DriveRush 25% KES 175");
+  await expect(sale).toContainText("Paystack fee KES 10.50");
+  await expect(sale).toContainText("Yours KES 514.50");
 
   // DriveRush's books: the sale, and debits equal credits.
   const su = await as("su@driverush.test");
@@ -197,9 +199,10 @@ test("an existing learner joins by paying the school's price, and the books foll
     const run = await runPaymentJobs("check");
     expect(run).toMatchObject({ task: "check", started: true, problems: 0 });
     await owner.goto(`${base}/money`);
-    await expect(
-      owner.getByText(/Paystack paid KES .* to your bank/).first(),
-    ).toBeVisible({ timeout: 3_000 });
+    // A payout's entry names the bank it reached (Heltz banks with Equity).
+    await expect(owner.getByText(/^Paystack paid Equity/).first()).toBeVisible({
+      timeout: 3_000,
+    });
   }).toPass({ timeout: 60_000 });
   await su.goto("/console/finance/payouts");
   await expect(su.getByText("Matches its sales").first()).toBeVisible();

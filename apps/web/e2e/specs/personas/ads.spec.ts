@@ -1,15 +1,16 @@
 /**
- * Paid ads (owner, 2026-12-03): shown to free learners only, one ad touch
- * per scene. The demo's one ad, Savanna Tyres (`seed/fixtures/promos/`),
- * has a picture for every place, so whichever place a scene draws is
- * Savanna's:
+ * Paid ads (owner, 2026-12-03), shown to every learner but those on a
+ * running school pass (owner, 2026-12-10: free and own-pass learners alike,
+ * `seesPromotions`), one ad touch per scene. The demo's one ad, Savanna
+ * Tyres (`seed/fixtures/promos/`), has a picture for every place, so
+ * whichever place a scene draws is Savanna's:
  *
  *   - a lesson's street scene: the hoarding or the duka's board;
  *   - the board: the roof boards of the parked cars, or the classroom's
  *     banner when no school hangs its own.
  *
  * What a scene draws is a 3D picture, so the journey watches for the
- * picture the scene fetches. A learner with a pass gets none.
+ * picture the scene fetches. A learner on a running school pass gets none.
  */
 import type { Page } from "@playwright/test";
 
@@ -67,8 +68,9 @@ test("a free learner sees an ad in a street scene and on the board", async ({
   await board;
 });
 
-test("a learner with a pass sees no ad", async ({ as, db }) => {
-  const learner = await as("dan@learner.test");
+test("a learner on a running school pass sees no ad", async ({ as, db }) => {
+  // Amina is enrolled with Heltz and paid its pass (local_demo.sql).
+  const learner = await as("amina@learner.test");
   // Only the ads' pictures count: an exclusive livery (Faras) is no ad, and
   // a learner without a school pass may wear one.
   const { data: ads } = await db.from("promos").select("id").eq("kind", "ad");
@@ -78,7 +80,7 @@ test("a learner with a pass sees no ad", async ({ as, db }) => {
   await say(
     learner,
     "Learner",
-    "Dan has a pass: the same street, with no ad on it",
+    "Amina is on Heltz's pass: the same street, with no ad on it",
   );
   await open(learner, LESSON);
   await expect(learner.getByRole("button", { name: "Watch" })).toBeVisible();

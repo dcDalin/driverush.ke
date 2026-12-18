@@ -1,6 +1,6 @@
 /**
  * Playing a theory lesson through its own screens, as a learner does: the
- * bar's main button (Continue, Next step, Check, Lock it in), an answer
+ * bar's main button (Continue, Next step, Check, Lock it in, Knew it), an answer
  * when a question waits for one (the first choice; a wrong one is followed
  * by Try again, then Show me, as the lesson offers), Watch when a scene
  * must be watched first. Not a fast way through: every step is the
@@ -8,8 +8,13 @@
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 
-/** Buttons inside a step that are not answers: words to look up, replays. */
-const NOT_ANSWERS = /see what|Watch again|Slow motion|means/i;
+/**
+ * Buttons inside a step that are not answers: words to look up, replays,
+ * and a sign, a sound or a card that says itself again (`kit/sign-art.tsx`,
+ * `kit/listen-pick.tsx`, `kit/name-it.tsx`).
+ */
+const NOT_ANSWERS =
+  /see what|Watch again|Slow motion|means|Tap to hear|Hear it|Play the sign/i;
 
 async function enabled(page: Page, name: RegExp) {
   const button = page.getByRole("button", { name }).last();
@@ -39,11 +44,13 @@ async function firstAnswer(buttons: Locator) {
 
 /**
  * Plays the open lesson (or a revise) to its end: "Lesson done", or back
- * on the cover after a revise. Gives up after `steps` presses.
+ * on the cover after a revise. Gives up after `steps` tries (a press, or a
+ * wait while a card counts down: a full go of a lesson with sound blocks
+ * takes about 200).
  */
 export async function playLesson(
   page: Page,
-  { until, steps = 160 }: { until: RegExp; steps?: number },
+  { until, steps = 400 }: { until: RegExp; steps?: number },
 ) {
   const done = page.getByText(until).first();
   for (let i = 0; i < steps; i += 1) {
@@ -56,6 +63,9 @@ export async function playLesson(
       (await enabled(page, /^Show me$/)) ??
       (await enabled(page, /^Try again$/)) ??
       (await enabled(page, /^(Check|Lock it in)$/)) ??
+      // A card the learner rates themself: turned, then "Knew it"
+      // (`kit/examiner-asks.tsx`, `kit/name-it.tsx`).
+      (await enabled(page, /^(Show the answer|Knew it)$/)) ??
       (await enabled(page, /^Watch$/));
     if (main) {
       await main.click();

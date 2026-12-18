@@ -8,6 +8,8 @@
  *   - the owner tries a price below the floor (refused), then sets one;
  *   - renames a branch;
  *   - invites an admin, thinks better of it and withdraws the invite;
+ *   - accepts DriveRush's deal on Agreement (until then the school adds
+ *     no students; owner, 2026-12-11);
  *   - adds a student who lets the invite lapse (a week passes), and sends
  *     it again: it is open another 7 days;
  *   - reads all of it on Activity, in their school's own words.
@@ -178,6 +180,14 @@ test("an owner's week: a bank turned down and sent again, the price, a branch, t
   const withdrawn = owner.getByRole("listitem").filter({ hasText: adminEmail });
   await expect(withdrawn.getByText("Withdrawn", { exact: true })).toBeVisible();
   await expect(withdrawn.getByText("Admin", { exact: true })).toBeVisible();
+
+  // ── The deal: accepted, so the school takes new students ──────────
+  await say(owner, "Owner", "Reads the deal on Agreement and taps I accept");
+  await owner.goto(`${base}/agreement`);
+  await owner.getByRole("button", { name: "I accept" }).click();
+  await expect(
+    owner.getByText("Accepted. You can add and take new students."),
+  ).toBeVisible();
 
   // ── A student's invite lapses, and goes again ──────────────────────
   const studentEmail = freshEmail("week-student");
