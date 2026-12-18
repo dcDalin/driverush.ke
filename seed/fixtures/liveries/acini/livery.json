@@ -1,0 +1,19 @@
+{
+  "label": "Their real fleet, one car per vehicle (2026-12-16)",
+  "base": "#f7f7f4",
+  "rail": {
+    "gold": "#f8c400",
+    "red": "#1550e0"
+  },
+  "topBoard": {
+    "width": 1.35,
+    "height": 0.45,
+    "cut": 0.05,
+    "edge": "#5eb2ec"
+  },
+  "brand": {
+    "paint": "#1550e0",
+    "ink": "#0d1f78"
+  },
+  "note": "Their real fleet from their WhatsApp photos: navy Axio, black Fielder with the navy panel, navy Fielder, silver car, a car in their new logo, white and sky-blue Isuzu ELF; their sky-blue roof box."
+}

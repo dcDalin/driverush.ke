@@ -1,0 +1,11 @@
+{
+  "note": "Acini Driving School (Eldoret and Kisumu): their real fleet, one Acini car per board vehicle (navy Axio, black Fielder with the navy panel, navy Fielder, silver car, their new logo, white and sky-blue Isuzu ELF), copied from the photos (scripts/sponsor-art/acini/reference-*.jpg) and their logo. See acini/design.mjs.",
+  "design": "acini/design.mjs",
+  "fonts": [
+    "Arvo-Bold.ttf",
+    "Poppins-Medium.ttf",
+    "Poppins-Bold.ttf",
+    "Poppins-ExtraBold.ttf"
+  ],
+  "colors": { "base": "#f7f7f4" }
+}
