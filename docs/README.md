@@ -26,6 +26,7 @@ and the house rules for code.
 | The bell, notification emails, settings | [notifications.md](notifications.md)                                                                                                          |
 | Adding a school's art, a car or a sound | [asset-rights.md](asset-rights.md), then [schools/media.md](schools/media.md)                                                                 |
 | Exclusive liveries and paid ads         | [schools/promotions.md](schools/promotions.md)                                                                                                |
+| Planning or building live classes       | [live/README.md](live/README.md)                                                                                                              |
 | Making a school's or partner's livery   | [schools/livery-generation.md](schools/livery-generation.md)                                                                                  |
 | Points and the leaderboards             | [leaderboards.md](leaderboards.md)                                                                                                            |
 | The streak, its sheet, the `/go` links  | [streaks.md](streaks.md)                                                                                                                      |
@@ -38,6 +39,7 @@ and the house rules for code.
 | Doc                                            | Kind      | What it covers                                                                                  |
 | ---------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------- |
 | [schools/](schools/README.md)                  | Folder    | The schools platform: accounts, schools, students, dashboards, payments, media                  |
+| [live/](live/README.md)                        | Folder    | Live classes at live.driverush.ke (a plan, not built yet): the stack, protocol, costs, roadmap  |
 | [database-access.md](database-access.md)       | Patterns  | How the app reads and writes Supabase: clients, the typed data layer, results                   |
 | [forms-and-data.md](forms-and-data.md)         | Patterns  | Loaders, actions, fetchers, zod forms on remix-hook-form, inline actions, toasts                |
 | [ui.md](ui.md)                                 | Patterns  | shadcn components in the house look, the few kept custom, icons and colour tokens               |
