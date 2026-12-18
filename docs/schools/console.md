@@ -387,6 +387,17 @@ A school's own price is never set here: it is its owner's.
 `admin_grant_time`): months and days on their own track, after what runs,
 with a note. It is a pass with source `grant` (plan `staff_grant`).
 
+### Free passes: `/console/free-passes` (su only)
+
+`app/routes/console/free-passes.tsx` (owner, 2026-12-18): months of the
+whole course emailed to people trying DriveRush before they bring schools
+on. "Send a free pass" (`free-passes/new`) takes one email, a name, the
+months (3 unless said) and who it is for; the list shows each one waiting,
+expired, started (with the learner, and when their time ends) or
+withdrawn, with "Email again" and "Withdraw"
+(`free-passes/:inviteId/withdraw`). How it works:
+[Free passes](payments.md#free-passes).
+
 ### Unit economics: `/console/economics` (su only)
 
 `app/routes/console/unit-economics.tsx` (owner, 2026-12-10: "obsess over

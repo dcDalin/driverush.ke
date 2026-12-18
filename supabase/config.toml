@@ -80,6 +80,7 @@ schema_paths = [
   './schemas/billing/tables/school_subaccounts.sql',
   './schemas/billing/tables/paystack_banks.sql',
   './schemas/billing/tables/paystack_businesses.sql',
+  './schemas/billing/tables/free_pass_invites.sql',
 
   # students: a school's invite to a learner, by email; enrolled once paid
   './schemas/students/enums/student_enums.sql',
@@ -170,6 +171,7 @@ schema_paths = [
   './schemas/billing/functions/self_enrolment.sql',
   './schemas/billing/functions/passes.sql',
   './schemas/billing/functions/pricing.sql',
+  './schemas/billing/functions/free_passes.sql',
   './schemas/billing/functions/school_passes.sql',
   './schemas/billing/functions/paystack_sync.sql',
   './schemas/progress/functions/catalog_sync.sql',

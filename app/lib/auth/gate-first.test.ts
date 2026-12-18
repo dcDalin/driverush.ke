@@ -18,7 +18,7 @@ import { describe, expect, it } from "vitest";
 
 const ROUTES = path.resolve(__dirname, "../../routes");
 const GATED =
-  /^(school[-/]|console|pass|api\/|layouts\/(console|school|signed-in)|account-|auth\/|auth-callback|welcome|profile|leaderboard|app-home)/;
+  /^(school[-/]|console|pass|free-pass|api\/|layouts\/(console|school|signed-in)|account-|auth\/|auth-callback|welcome|profile|leaderboard|app-home)/;
 /**
  * No session on purpose. The board's schools and the promotions: the same answer for everyone,
  * cached by the CDN. The visit check and the flash message: about this
@@ -142,6 +142,7 @@ describe("the sign-in wall (owner, 2026-12-04)", async () => {
     "/learn",
     "/leaderboard",
     "/pass",
+    "/free-pass/:inviteId",
     "/account/settings",
     "/account/schools",
     "/school",

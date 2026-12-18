@@ -75,6 +75,11 @@ export const TrophyIcon: IconDef = {
   s: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1.2a3.3 3.3 0 0 0 3.3 3.3M16 6h3v1.2a3.3 3.3 0 0 1-3.3 3.3M12 13v3.5M9 20h6M10 16.5h4V20h-4z",
   b: "M8 4h8v5a4 4 0 0 1-8 0z",
 };
+/** A free pass: a present with a bow. */
+export const GiftIcon: IconDef = {
+  s: "M4.5 9.5h15v3.5h-15zM6 13h12v7.5H6zM12 9.5v11M12 9.5C10.6 6.2 6.8 5.2 6.8 7.6c0 1.5 2.3 1.9 5.2 1.9zM12 9.5c1.4-3.3 5.2-4.3 5.2-1.9 0 1.5-2.3 1.9-5.2 1.9z",
+  b: "M6 13h12v7.5H6z",
+};
 /** A streak freeze: a missed day kept. */
 export const FreezeIcon: IconDef = {
   s: "M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5",

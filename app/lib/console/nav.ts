@@ -8,6 +8,7 @@ import {
   CarIcon,
   ChartIcon,
   FlameIcon,
+  GiftIcon,
   GridIcon,
   type IconDef,
   ImageIcon,
@@ -100,6 +101,15 @@ export const CONSOLE_NAV: ConsoleGroup[] = [
         icon: LearnerIcon,
         description:
           "Every learner, with or without a school: practice, passes, schools.",
+      },
+      {
+        id: "free-passes",
+        label: "Free passes",
+        to: "/console/free-passes",
+        icon: GiftIcon,
+        description:
+          "Months of the whole course, emailed to people trying DriveRush before they bring schools on.",
+        suOnly: true,
       },
       {
         id: "insights",

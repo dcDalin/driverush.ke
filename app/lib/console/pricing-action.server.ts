@@ -1,10 +1,16 @@
 /**
  * The console's price changes (owner, 2026-12-06), su only: an own pass's
- * list price, the school pass's terms, price offers and free time. Each is
+ * list price, the school pass's terms, price offers, free time and the free
+ * passes emailed to testers (owner, 2026-12-18). Each is
  * validated with its zod schema and done by one `~/database` function; the
  * database checks the su again (private.is_su) and records it in DriveRush's
  * audit trail.
  */
+import {
+  resendFreePass,
+  sendFreePass,
+  withdrawFreePass,
+} from "~/database/billing/free-passes";
 import {
   createPriceOffer,
   grantTime,
@@ -19,7 +25,9 @@ import { dataWithError, dataWithSuccess } from "~/lib/forms/toast.server";
 import { validateForm } from "~/lib/forms/validate-form.server";
 import {
   CreatePriceOfferSchema,
+  FreePassIntentSchema,
   GrantTimeSchema,
+  SendFreePassSchema,
   SetPlanPriceSchema,
   SetSchoolPassTermsSchema,
   StopPriceOfferSchema,
@@ -31,6 +39,9 @@ export const PRICING_INTENTS = new Set([
   "create-price-offer",
   "stop-price-offer",
   "grant-time",
+  "send-free-pass",
+  "resend-free-pass",
+  "withdraw-free-pass",
 ]);
 
 /** A Kenyan day's first instant ("2026-12-06" is 00:00 in Nairobi). */
@@ -120,6 +131,31 @@ export async function pricingAction(
         await grantTime(supabase, v),
         "Free time given. It follows any pass they have running.",
       );
+    }
+    case "send-free-pass": {
+      const { errors, data: v } = await validateForm(
+        formData,
+        SendFreePassSchema,
+      );
+      if (errors || !v) return invalid(errors);
+      return reply(
+        await sendFreePass(supabase, v),
+        `Free pass sent to ${v.email}.`,
+      );
+    }
+    case "resend-free-pass":
+    case "withdraw-free-pass": {
+      const parsed = FreePassIntentSchema.safeParse(formFields(formData));
+      if (!parsed.success) return invalid(null);
+      return parsed.data.intent === "resend-free-pass"
+        ? reply(
+            await resendFreePass(supabase, parsed.data.inviteId),
+            "Sent again. It is open for another 7 days.",
+          )
+        : reply(
+            await withdrawFreePass(supabase, parsed.data.inviteId),
+            "Free pass withdrawn. Its link no longer works.",
+          );
     }
     default:
       return dataWithError({ ok: false as const }, "Reload and try again.", {

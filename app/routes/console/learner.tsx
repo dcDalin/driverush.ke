@@ -1,7 +1,8 @@
 /**
  * `/console/learners/:userId`: one learner in full (owner, 2026-11-30):
  * who they are, each of their tracks (their own and one per school they
- * paid; `?track=`) with its practice, and their payments. Read only, but
+ * paid; `?track=`) with its practice, their payments and a "Tester" tag
+ * for a free pass they took up (owner, 2026-12-18). Read only, but
  * for the su's "Give free time" (owner, 2026-12-06), a modal route
  * (`free-time`) over the page.
  */
@@ -74,6 +75,8 @@ export default function ConsoleLearner({ loaderData }: Route.ComponentProps) {
   const [params, setParams] = useSearchParams();
   if ("gated" in loaderData) return null;
   const { learner, tracks, payments, chosen_track_id, su } = loaderData;
+  // An older answer kept offline may have none.
+  const freePasses = loaderData.free_passes ?? [];
   const asked = params.get("track");
   const track =
     tracks.find((t) => t.track_id === asked) ??
@@ -121,6 +124,20 @@ export default function ConsoleLearner({ loaderData }: Route.ComponentProps) {
           ) : undefined
         }
       />
+      {freePasses.length > 0 ? (
+        <div className="flex flex-col gap-1.5 rounded-2xl border border-line bg-surface px-5 py-4 text-[14px]">
+          <span className="flex items-center gap-2 font-semibold text-ink">
+            <Badge variant="magenta">Tester</Badge>
+            On a free pass from DriveRush
+          </span>
+          {freePasses.map((f) => (
+            <span key={f.invite_id} className="break-words text-ink-3">
+              {f.months === 1 ? "1 month" : `${f.months} months`}, started{" "}
+              {DATE.format(new Date(f.accepted_at))}: {f.note}
+            </span>
+          ))}
+        </div>
+      ) : null}
       {tracks.length > 1 ? (
         <Tabs
           value={track?.track_id}

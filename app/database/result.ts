@@ -66,6 +66,11 @@ const REASONS: Record<string, string> = {
   bad_terms: "One of those numbers is out of range: check the hints.",
   bad_length: "Give at least one day, at most 12 months and 90 days.",
   bad_note: "Say why, in a few words.",
+  // Free passes the su emails (billing/functions/free_passes.sql).
+  bad_email: "That is not an email address.",
+  bad_full_name: "A name is at most 80 characters.",
+  already_invited:
+    "That email already has a free pass waiting. Send it again from the list instead.",
   audit_immutable: "The audit trail is never changed.",
   // Joining by yourself (billing/functions/self_enrolment.sql).
   not_self_joined:

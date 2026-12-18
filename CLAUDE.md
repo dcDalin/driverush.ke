@@ -353,7 +353,10 @@ missing backticked path, a broken link or an em dash in the docs.
   `/console/pricing`, never plain staff): own pass list prices, price offers
   on own passes only (`price_offers`, `private.current_price`; the launch's
   KES 10 December month), the school pass's terms, free time for a learner
-  (`admin_grant_time`), every change in `platform_audit_events`; a payment
+  (`admin_grant_time`), free passes emailed to testers (owner, 2026-12-18;
+  `free_pass_invites`, `/console/free-passes`, `/free-pass/:inviteId`: only
+  that confirmed email starts it, as free time; testers count, tagged),
+  every change in `platform_audit_events`; a payment
   fixes its amount, length and offer at checkout. A school's price is never
   discounted; an invite link shows only its pass; `/pass` leads with the own
   pass and "I go to a driving school" is the fallback. DriveRush's cut of a school pass is the school's deal

@@ -172,6 +172,11 @@ const ROUTES: Record<string, Entry> = {
   },
   "routes/pass": { group: "Pass", path: "/pass" },
   "routes/pass-done": { group: "Pass", path: "/pass/done" },
+  "routes/free-pass": {
+    group: "Pass",
+    template: "/free-pass/:inviteId",
+    path: "/free-pass/:inviteId",
+  },
   "routes/account-schools": { group: "Account", path: "/account/schools" },
   "routes/account-notifications": {
     group: "Account",
@@ -500,6 +505,19 @@ const ROUTES: Record<string, Entry> = {
     group: "Console",
     template: "/console/learners/:userId/free-time",
     path: "/console/learners/:userId/free-time",
+  },
+  "routes/console/free-passes": {
+    group: "Console",
+    path: "/console/free-passes",
+  },
+  "routes/console/free-passes-new": {
+    group: "Console",
+    path: "/console/free-passes/new",
+  },
+  "routes/console/free-passes-withdraw": {
+    group: "Console",
+    template: "/console/free-passes/:inviteId/withdraw",
+    path: "/console/free-passes/:inviteId/withdraw",
   },
   "routes/console/insights": {
     group: "Console",

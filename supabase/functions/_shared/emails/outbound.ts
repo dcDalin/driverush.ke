@@ -16,6 +16,7 @@ import {
   bankChangeEmail,
   bankDecisionEmail,
   dealNoticeEmail,
+  freePassEmail,
   handOverLists,
   inviteWithdrawnEmail,
   ownerEmail,
@@ -92,6 +93,12 @@ export const OUTBOUND = {
     inviteId: z.uuid(),
     schoolId: z.uuid(),
     fullName: z.string().nullable(),
+  }),
+  // A free pass from the su (owner, 2026-12-18).
+  free_pass_invite: z.object({
+    inviteId: z.uuid(),
+    fullName: z.string().nullable(),
+    months: z.number().int().min(1).max(12),
   }),
 } as const;
 
@@ -253,6 +260,16 @@ export function renderOutbound(
         idempotencyKey: `welcome-team/${p.inviteId}`,
         ...words({ ...p, origin: site }),
       };
+    }
+    case "free_pass_invite": {
+      const p = parse("free_pass_invite");
+      return (
+        p && {
+          to,
+          idempotencyKey: key,
+          ...freePassEmail({ ...p, origin: site }),
+        }
+      );
     }
     default:
       return null;

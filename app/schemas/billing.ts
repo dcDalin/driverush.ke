@@ -2,12 +2,13 @@
  * The pass forms: a learner paying (alone for a month or three, or through
  * their school), a school owner setting their price, staff turning on a
  * school's payments and setting its deal, the owner reading the deal, and
- * the su's prices, offers and free time (owner, 2026-12-06).
+ * the su's prices, offers and free time (owner, 2026-12-06), and the free
+ * passes the su emails to testers (owner, 2026-12-18).
  * The database checks every rule again.
  */
 import { z } from "zod";
 
-import { IdSchema, OptionalDaySchema } from "./fields";
+import { EmailSchema, IdSchema, OptionalDaySchema } from "./fields";
 
 /** HELTZ-style: what a school hands its learners. */
 export const SchoolCodeSchema = z
@@ -322,4 +323,42 @@ export type GrantTimeSchemaTypes = z.infer<typeof GrantTimeSchema>;
 export const StopPriceOfferSchema = z.object({
   intent: z.literal("stop-price-offer"),
   offerId: IdSchema,
+});
+
+/**
+ * The su emails one person a free pass (owner, 2026-12-18): their email,
+ * their name to greet them (optional), how many months (3 unless said) and
+ * why.
+ */
+export const SendFreePassSchema = z.object({
+  intent: z.literal("send-free-pass"),
+  email: EmailSchema,
+  fullName: z
+    .string()
+    .trim()
+    .max(80, "At most 80 characters.")
+    .optional()
+    .transform((v) => v || null),
+  months: z.coerce
+    .number({ message: "Type a number of months." })
+    .int("Whole months.")
+    .min(1, "At least 1 month.")
+    .max(12, "At most 12 months."),
+  note: z
+    .string()
+    .trim()
+    .min(2, "Say who it is for, in a few words.")
+    .max(200, "At most 200 characters."),
+});
+export type SendFreePassSchemaTypes = z.infer<typeof SendFreePassSchema>;
+
+/** The su sends a waiting free pass again (one tap) or withdraws it. */
+export const FreePassIntentSchema = z.object({
+  intent: z.enum(["resend-free-pass", "withdraw-free-pass"]),
+  inviteId: IdSchema,
+});
+
+/** The person it is for starts their free months (`/free-pass/:inviteId`). */
+export const AcceptFreePassSchema = z.object({
+  intent: z.literal("accept-free-pass"),
 });

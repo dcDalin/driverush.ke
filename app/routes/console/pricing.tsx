@@ -202,7 +202,7 @@ export default function ConsolePricing({ loaderData }: Route.ComponentProps) {
 
       <Section
         title="Audit trail"
-        description="Every price change, offer and free time, by whom."
+        description="Every price change, offer, free time and free pass, by whom."
       >
         <AuditList audit={audit} />
       </Section>
@@ -284,6 +284,10 @@ const ACTION_SAID: Record<string, string> = {
   price_offer_created: "Offer made",
   price_offer_stopped: "Offer stopped",
   time_granted: "Free time given",
+  free_pass_sent: "Free pass sent",
+  free_pass_resent: "Free pass sent again",
+  free_pass_withdrawn: "Free pass withdrawn",
+  free_pass_accepted: "Free pass started",
   settled_while_running: "A payment queued behind a running pass",
 };
 
@@ -325,6 +329,10 @@ function auditLine(e: PlatformAuditEvent): string {
       return `${String(d.plan)} at KES ${String(d.price_kes)} (list KES ${String(d.list_price_kes)})`;
     case "time_granted":
       return `${String(d.months)} months and ${String(d.days)} days: ${String(d.note)}`;
+    case "free_pass_sent":
+      return `${String(d.months)} months: ${String(d.note)}`;
+    case "free_pass_accepted":
+      return `${String(d.months)} months, by learner ${String(e.subject_user_id)}`;
     default:
       return e.subject_user_id ? `Learner ${e.subject_user_id}` : "";
   }

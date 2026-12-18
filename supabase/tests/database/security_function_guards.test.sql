@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(213);
+select plan(221);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -59,6 +59,8 @@ insert into probed values
   ('claim_referral'), ('my_referrals'), ('admin_referral_stats'),
   ('admin_set_plan_price'), ('admin_set_school_pass_terms'), ('admin_create_price_offer'),
   ('admin_stop_price_offer'), ('admin_grant_time'), ('record_acquisition'),
+  ('admin_send_free_pass'), ('admin_resend_free_pass'), ('admin_withdraw_free_pass'), ('admin_free_passes'),
+  ('free_pass_for_me'), ('accept_free_pass'),
   ('su_unit_economics'), ('su_unit_economics_breakdown'), ('su_customer_personas'),
   ('su_cost_categories'), ('su_cost_entries'), ('su_economics_targets'),
   ('su_save_cost_category'), ('su_archive_cost_category'), ('su_save_cost_entry'),
@@ -356,6 +358,23 @@ select is(tests.sqlstate_as(pg_temp.w('staff'), format($$select public.admin_gra
   'a DriveRush admin cannot give free time');
 select is(tests.sqlstate_as(pg_temp.w('su'), format($$select public.admin_grant_time(%L, 1, 0, 'Test')$$, pg_temp.w('learner_free'))), 'ok',
   'the su gives a learner free time');
+select is(tests.sqlstate_as(pg_temp.w('staff'), $$select public.admin_send_free_pass('tester@guard.test', null, 3, 'Test')$$), '42501',
+  'a DriveRush admin cannot send a free pass');
+select is(tests.sqlstate_as(pg_temp.w('su'), $$select public.admin_send_free_pass('tester@guard.test', null, 3, 'Test')$$), 'ok',
+  'the su sends a free pass');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.admin_resend_free_pass(%L)', gen_random_uuid())), '42501',
+  'a DriveRush admin cannot send a free pass again');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.admin_withdraw_free_pass(%L)', gen_random_uuid())), '42501',
+  'a DriveRush admin cannot withdraw a free pass');
+select is(tests.sqlstate_as(pg_temp.w('staff'), 'select count(*) from public.admin_free_passes()'), '42501',
+  'a DriveRush admin cannot list free passes');
+select is(tests.sqlstate_as('anon', format('select count(*) from public.free_pass_for_me(%L)', gen_random_uuid())), '42501',
+  'anon cannot read a free pass');
+select is(tests.sqlstate_as(pg_temp.w('learner_free'),
+  'select public.accept_free_pass(invite_id) from public.admin_free_passes() limit 1'), '42501',
+  'a learner cannot list free passes to take one');
+select is(tests.sqlstate_as(pg_temp.w('learner_free'), format('select public.accept_free_pass(%L)', gen_random_uuid())), '42501',
+  'a learner cannot take up a free pass that is not theirs');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select count(*) from public.admin_list_bank_requests()'), '42501',
   'a school owner cannot list bank requests');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), $$select count(*) from public.admin_list_payments(null, null, 20, 0)$$), '42501',

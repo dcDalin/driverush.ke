@@ -83,6 +83,7 @@ the console's Pricing page (`/console/pricing`). Every function is in
 - **Free time** for one learner (`admin_grant_time`, "Give free time" on
   `/console/learners/:userId`): months and days on their own track, after
   what runs, with a note (source `grant`, plan `staff_grant`).
+- **Free passes** by email (owner, 2026-12-18; below).
 - **Written down.** Every change writes one append-only row in
   `public.platform_audit_events` (`private.platform_audit`,
   `supabase/schemas/audit/functions/platform_audit.sql`), which the su reads
@@ -90,6 +91,37 @@ the console's Pricing page (`/console/pricing`). Every function is in
 - **Anyone can read today's prices:** `pass_prices()` and GET
   `/api/pass-offer` (`app/routes/api/pass-offer.ts`), which the offer banner
   under the top bar (`app/components/pass/offer-banner.tsx`) uses.
+
+### Free passes
+
+Owner, 2026-12-18: people who want to try DriveRush before they spend
+their time bringing schools on (agents, partners, a school's owner deciding)
+get a free pass, 3 months unless the su says otherwise (1 to 12).
+
+- **The su sends it** from `/console/free-passes` ("Send a free pass",
+  `admin_send_free_pass`): one email, a name to greet them (optional), the
+  months and who it is for. One waiting free pass per email
+  (`free_pass_invites`, `supabase/schemas/billing/tables/free_pass_invites.sql`).
+- **DriveRush emails it** (`free_pass_invite`, queued in the same change)
+  with a link to `/free-pass/:inviteId` (`app/routes/free-pass.tsx`). It is
+  open 7 days from the last send, like every invite; "Email again"
+  (`admin_resend_free_pass`, 5 sends, 10 minutes apart) reopens it, and the
+  su can withdraw one still waiting (`admin_withdraw_free_pass`).
+- **Only that email starts it.** The page is behind the wall: a guest signs
+  in or signs up first. An account whose confirmed email is the invite's
+  taps "Start my 3 months" (`accept_free_pass`); anyone else is told it went
+  to another email (a masked hint, `free_pass_for_me`). Sign-up never takes
+  one up by itself.
+- **It is free time.** The months go on their own track after any pass
+  running there (`private.add_free_time`, shared with "Give free time":
+  source `grant`, plan `staff_grant`). Never a sale, never in the books.
+- **Testers count as learners** in Growth and Insights like anyone else.
+  The tag is the invite: the Free passes page lists who started each one,
+  and the learner's console page shows "Tester" with the note.
+- **Written down.** Sending, sending again, withdrawing and starting each
+  write a row in `platform_audit_events` (`free_pass_sent`,
+  `free_pass_resent`, `free_pass_withdrawn`, `free_pass_accepted`).
+- Tests: `supabase/tests/database/free_passes.test.sql`.
 
 **Launch** (owner, 2026-12-06): the su runs a "Launch month" offer, KES 10
 for the month pass in December. School passes are never discounted.

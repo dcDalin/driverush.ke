@@ -87,6 +87,14 @@ export type LearnerDetail = {
     created_at: string;
     settled_at: string | null;
   }[];
+  /** Free passes they took up (owner, 2026-12-18): a tester's tag. */
+  free_passes: {
+    invite_id: string;
+    months: number;
+    note: string;
+    sent_at: string;
+    accepted_at: string;
+  }[];
 };
 
 export async function getLearnerDetail(

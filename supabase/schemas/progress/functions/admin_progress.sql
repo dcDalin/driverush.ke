@@ -249,7 +249,14 @@ begin
                                           'settled_at', py.settled_at)
              order by py.created_at desc)
         from public.payments as py left join public.schools as sc on sc.id = py.school_id
-       where py.payer_user_id = p_user_id), '[]'::jsonb)
+       where py.payer_user_id = p_user_id), '[]'::jsonb),
+    -- The free passes they took up (owner, 2026-12-18): a tester's tag.
+    'free_passes', coalesce((
+      select jsonb_agg(jsonb_build_object('invite_id', i.id, 'months', i.months, 'note', i.note,
+                                          'sent_at', i.created_at, 'accepted_at', i.closed_at)
+             order by i.closed_at desc)
+        from public.free_pass_invites as i
+       where i.accepted_by = p_user_id and i.status = 'accepted'), '[]'::jsonb)
   ) into v_result;
   return v_result;
 end;
@@ -575,7 +582,7 @@ comment on function private.track_figures(uuid, uuid, timestamptz) is
 comment on function private.admin_list_learners(text, uuid, text, text, text, text, integer, integer) is
   'Staff: a page of learners, searched, filtered (school, activity, paying), sorted (guarded).';
 comment on function private.admin_learner_detail(uuid) is
-  'Staff: one learner in full: tracks with figures and detail, payments (guarded).';
+  'Staff: one learner in full: tracks with figures and detail, payments, free passes taken up (guarded).';
 comment on function private.admin_learning_metrics(integer) is
   'Staff: activity, growth, funnel, outcomes, retention and schools for a period (guarded).';
 comment on function private.progress_nightly(timestamptz, integer) is

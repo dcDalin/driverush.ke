@@ -270,21 +270,19 @@ begin
 end;
 $$;
 
--- The su gives a learner free time on their own track (influencers, an ad's
--- winners, a support fix): p_months and p_days, added after any time already
--- running there, with a note saying why. Free time is a pass like any other
--- (source grant) but never counts as a sale. If the learner's chosen track
--- has nothing running, their own track is chosen, so the time is used.
--- Returns the pass.
+-- Free time on a learner's own track (p_months and p_days), added after
+-- any time already running there: a pass like any other (source grant,
+-- plan staff_grant) that never counts as a sale. If the learner's chosen
+-- track has nothing running, their own track is chosen, so the time is
+-- used. Returns the pass.
 --
--- Access:  authenticated (DriveRush su)
--- Guard:   su (private.is_su)
--- Callers: DriveRush console learner page (session)
-create or replace function private.admin_grant_time(
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.admin_grant_time, private.accept_free_pass
+create or replace function private.add_free_time(
   p_user_id uuid,
   p_months integer,
-  p_days integer,
-  p_note text
+  p_days integer
 )
 returns uuid
 language plpgsql
@@ -296,23 +294,8 @@ declare
   v_chosen uuid;
   v_start timestamptz;
   v_end timestamptz;
-  v_note text := btrim(p_note);
   v_sub uuid;
 begin
-  if not private.is_su() then
-    raise exception 'forbidden' using errcode = '42501';
-  end if;
-  if coalesce(p_months, 0) not between 0 and 12 or coalesce(p_days, 0) not between 0 and 90
-     or coalesce(p_months, 0) + coalesce(p_days, 0) = 0 then
-    raise exception 'bad_length' using errcode = 'P0001';
-  end if;
-  if v_note is null or char_length(v_note) not between 2 and 200 then
-    raise exception 'bad_note' using errcode = 'P0001';
-  end if;
-  if not exists (select 1 from public.profiles as p where p.id = p_user_id) then
-    raise exception 'not_found' using errcode = 'P0002';
-  end if;
-
   v_track := private.ensure_own_track(p_user_id);
   -- One grant at a time per track queues behind what runs.
   perform 1 from public.learner_tracks where id = v_track for update;
@@ -333,11 +316,55 @@ begin
   if v_chosen is distinct from v_track and not private.track_running(v_chosen) then
     update public.learner_tracks set chosen_at = clock_timestamp() where id = v_track;
   end if;
+  return v_sub;
+end;
+$$;
+
+-- The su gives a learner free time on their own track (influencers, an ad's
+-- winners, a support fix): p_months and p_days, added after any time already
+-- running there (private.add_free_time), with a note saying why. Returns
+-- the pass.
+--
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (private.is_su)
+-- Callers: DriveRush console learner page (session)
+create or replace function private.admin_grant_time(
+  p_user_id uuid,
+  p_months integer,
+  p_days integer,
+  p_note text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_note text := btrim(p_note);
+  v_sub public.learner_subscriptions;
+  v_id uuid;
+begin
+  if not private.is_su() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if coalesce(p_months, 0) not between 0 and 12 or coalesce(p_days, 0) not between 0 and 90
+     or coalesce(p_months, 0) + coalesce(p_days, 0) = 0 then
+    raise exception 'bad_length' using errcode = 'P0001';
+  end if;
+  if v_note is null or char_length(v_note) not between 2 and 200 then
+    raise exception 'bad_note' using errcode = 'P0001';
+  end if;
+  if not exists (select 1 from public.profiles as p where p.id = p_user_id) then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+
+  v_id := private.add_free_time(p_user_id, p_months, p_days);
+  select * into v_sub from public.learner_subscriptions where id = v_id;
 
   perform private.platform_audit('time_granted', jsonb_build_object(
-    'subscription_id', v_sub, 'months', coalesce(p_months, 0), 'days', coalesce(p_days, 0),
-    'starts_at', v_start, 'ends_at', v_end, 'note', v_note), p_user_id);
-  return v_sub;
+    'subscription_id', v_sub.id, 'months', coalesce(p_months, 0), 'days', coalesce(p_days, 0),
+    'starts_at', v_sub.starts_at, 'ends_at', v_sub.ends_at, 'note', v_note), p_user_id);
+  return v_sub.id;
 end;
 $$;
 
@@ -456,6 +483,7 @@ revoke all on function private.admin_create_price_offer(text, integer, text, tim
 revoke all on function public.admin_create_price_offer(text, integer, text, timestamptz, timestamptz) from public;
 revoke all on function private.admin_stop_price_offer(uuid) from public;
 revoke all on function public.admin_stop_price_offer(uuid) from public;
+revoke all on function private.add_free_time(uuid, integer, integer) from public;
 revoke all on function private.admin_grant_time(uuid, integer, integer, text) from public;
 revoke all on function public.admin_grant_time(uuid, integer, integer, text) from public;
 grant execute on function private.own_pass_codes() to service_role;
@@ -470,6 +498,7 @@ grant execute on function private.admin_create_price_offer(text, integer, text, 
 grant execute on function public.admin_create_price_offer(text, integer, text, timestamptz, timestamptz) to service_role;
 grant execute on function private.admin_stop_price_offer(uuid) to service_role;
 grant execute on function public.admin_stop_price_offer(uuid) to service_role;
+grant execute on function private.add_free_time(uuid, integer, integer) to service_role;
 grant execute on function private.admin_grant_time(uuid, integer, integer, text) to service_role;
 grant execute on function public.admin_grant_time(uuid, integer, integer, text) to service_role;
 
@@ -497,6 +526,8 @@ comment on function private.admin_stop_price_offer(uuid) is
   'su: stops a price offer now.';
 comment on function public.admin_stop_price_offer(uuid) is
   'su: stops a price offer now.';
+comment on function private.add_free_time(uuid, integer, integer) is
+  'Free time on a learner''s own track after what runs (a grant, never a sale); returns the pass.';
 comment on function private.admin_grant_time(uuid, integer, integer, text) is
   'su: gives a learner free time on their own track, after what runs.';
 comment on function public.admin_grant_time(uuid, integer, integer, text) is

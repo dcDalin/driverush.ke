@@ -287,7 +287,7 @@ export async function consoleAction(staff: SignedIn, formData: FormData) {
     if (!isSuRole(staff.caller.role)) {
       return dataWithError(
         { ok: false as const },
-        "Only a DriveRush su changes prices or gives free time.",
+        "Only a DriveRush su changes prices or gives free time and free passes.",
         { status: 403, headers },
       );
     }

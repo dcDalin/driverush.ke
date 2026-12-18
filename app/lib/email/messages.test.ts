@@ -7,6 +7,7 @@ import {
   bankChangeEmail,
   bankDecisionEmail,
   dealNoticeEmail,
+  freePassEmail,
   inviteWithdrawnEmail,
   ownerEmail,
   studentEmail,
@@ -183,6 +184,7 @@ describe("email messages", () => {
         schoolId: "s",
         origin: "o",
       }),
+      freePassEmail({ inviteId: "i", fullName: null, months: 3, origin: "o" }),
     ];
     for (const m of all) {
       expect(m.text).not.toContain("—");
@@ -378,6 +380,51 @@ describe("welcome emails", () => {
     });
     expect(admin.subject).toBe("Welcome to the Heltz team on DriveRush");
     expect(admin.text).toContain("You're in, Achieng!");
+  });
+});
+
+describe("a free pass (free_pass_invite)", () => {
+  const inviteId = "6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b";
+
+  it("greets them, says how long, and starts it on its own page", () => {
+    const m = freePassEmail({
+      inviteId,
+      fullName: "Wanjiku Mwangi",
+      months: 3,
+      origin: "https://driverush.ke",
+    });
+    expect(m.subject).toBe("3 months of DriveRush, on us");
+    expect(m.text).toContain("Wanjiku, here is 3 months of DriveRush");
+    expect(m.text).toContain("Sign in with this email address");
+    expect(m.text).toContain("only opens with this email address");
+    expect(m.html).toContain(
+      `href="https://driverush.ke/free-pass/${inviteId}"`,
+    );
+    expect(m.html).toContain("Start my 3 months");
+  });
+
+  it("reads well with no name and one month", () => {
+    const m = freePassEmail({
+      inviteId,
+      fullName: null,
+      months: 1,
+      origin: "https://driverush.ke",
+    });
+    expect(m.subject).toBe("1 month of DriveRush, on us");
+    expect(m.text).toContain("Here is 1 month of DriveRush");
+  });
+
+  it("is rendered from what the database queued, and refuses bad params", () => {
+    const queued = (params: unknown) =>
+      renderOutbound(
+        { id: "q1", kind: "free_pass_invite", to: "t@x.test", params },
+        "https://driverush.ke/",
+      );
+    const m = queued({ inviteId, fullName: null, months: 3 });
+    expect(m?.to).toBe("t@x.test");
+    expect(m?.html).toContain(`/free-pass/${inviteId}`);
+    expect(queued({ inviteId, fullName: null, months: 0 })).toBeNull();
+    expect(queued({ inviteId: "nope", fullName: null, months: 3 })).toBeNull();
   });
 });
 

@@ -506,6 +506,66 @@ export type Database = {
         };
         Relationships: [];
       };
+      free_pass_invites: {
+        Row: {
+          accepted_by: string | null;
+          closed_at: string | null;
+          created_at: string;
+          email: string;
+          expires_at: string;
+          full_name: string | null;
+          id: string;
+          invited_by: string | null;
+          last_sent_at: string;
+          months: number;
+          note: string;
+          sent_count: number;
+          status: Database["public"]["Enums"]["invite_status"];
+          subscription_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_by?: string | null;
+          closed_at?: string | null;
+          created_at?: string;
+          email: string;
+          expires_at?: string;
+          full_name?: string | null;
+          id?: string;
+          invited_by?: string | null;
+          last_sent_at?: string;
+          months?: number;
+          note: string;
+          sent_count?: number;
+          status?: Database["public"]["Enums"]["invite_status"];
+          subscription_id?: string | null;
+        };
+        Update: {
+          accepted_by?: string | null;
+          closed_at?: string | null;
+          created_at?: string;
+          email?: string;
+          expires_at?: string;
+          full_name?: string | null;
+          id?: string;
+          invited_by?: string | null;
+          last_sent_at?: string;
+          months?: number;
+          note?: string;
+          sent_count?: number;
+          status?: Database["public"]["Enums"]["invite_status"];
+          subscription_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "free_pass_invites_subscription_id_fkey";
+            columns: ["subscription_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_subscriptions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       journal_entries: {
         Row: {
           book_id: string;
@@ -3969,6 +4029,14 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      accept_free_pass: {
+        Args: { p_invite_id: string };
+        Returns: {
+          ends_at: string;
+          starts_at: string;
+          subscription_id: string;
+        }[];
+      };
       ack_notification_email: {
         Args: { p_msg_id: number; p_notification_id: string; p_state: string };
         Returns: undefined;
@@ -4017,6 +4085,26 @@ export type Database = {
       admin_end_sponsorship: {
         Args: { p_sponsorship_id: string };
         Returns: undefined;
+      };
+      admin_free_passes: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          accepted_by: string;
+          accepted_by_name: string;
+          closed_at: string;
+          created_at: string;
+          email: string;
+          expires_at: string;
+          full_name: string;
+          invite_id: string;
+          invited_by_name: string;
+          last_sent_at: string;
+          months: number;
+          note: string;
+          pass_ends_at: string;
+          sent_count: number;
+          state: string;
+        }[];
       };
       admin_grant_time: {
         Args: {
@@ -4204,6 +4292,10 @@ export type Database = {
         Args: { p_month: string; p_reason: string };
         Returns: undefined;
       };
+      admin_resend_free_pass: {
+        Args: { p_invite_id: string };
+        Returns: undefined;
+      };
       admin_retire_livery: {
         Args: { p_livery_id: string };
         Returns: undefined;
@@ -4260,6 +4352,15 @@ export type Database = {
           want_active: boolean;
         }[];
       };
+      admin_send_free_pass: {
+        Args: {
+          p_email: string;
+          p_full_name: string;
+          p_months: number;
+          p_note: string;
+        };
+        Returns: string;
+      };
       admin_set_plan_price: {
         Args: { p_code: string; p_price_kes: number };
         Returns: undefined;
@@ -4313,6 +4414,10 @@ export type Database = {
       };
       admin_stop_price_offer: {
         Args: { p_offer_id: string };
+        Returns: undefined;
+      };
+      admin_withdraw_free_pass: {
+        Args: { p_invite_id: string };
         Returns: undefined;
       };
       board_schools: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -4386,6 +4491,18 @@ export type Database = {
           p_unit: string;
         };
         Returns: undefined;
+      };
+      free_pass_for_me: {
+        Args: { p_invite_id: string };
+        Returns: {
+          email_hint: string;
+          expires_at: string;
+          for_me: boolean;
+          full_name: string;
+          months: number;
+          pass_ends_at: string;
+          state: string;
+        }[];
       };
       grant_platform_role: {
         Args: {

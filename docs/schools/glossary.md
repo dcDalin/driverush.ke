@@ -134,6 +134,10 @@ how much) are left out on purpose: they live in
   inviter's 7 days (source `referral`) or the su's grant ("Give free time",
   `admin_grant_time`, source `grant`, plan `staff_grant`). Added on the own
   track after what runs.
+- **Free pass:** Months of free time the su emails to one person trying
+  DriveRush (`free_pass_invites`, `/console/free-passes`); only an account
+  with that confirmed email starts it, at `/free-pass/:inviteId`. A learner
+  who started one is a tester.
 - **Free tier:** A signed-in learner whose chosen track has no pass running.
   The exclusive liveries (promotions) take turns on their board.
 - **Full access:** Whether a pass is running on the chosen track. It is the

@@ -273,19 +273,20 @@ itself (not a notification, not an Auth code) is queued by the database
 function that makes the change, in the same transaction, so a change that
 rolls back emails nobody, and one that commits always emails.
 
-| Kind                             | Queued by                                                                                             | To                  |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------- |
-| `student_invite`                 | `school_add_student` (one or a class), `school_resend_student_invite`; never to a learner who said no | the student         |
-| `student_released`               | `school_release_student`                                                                              | the student         |
-| `invite_withdrawn`               | `school_cancel_student_invite`, `school_cancel_member_invite`                                         | the invited person  |
-| `owner_invite`                   | `admin_create_school` with an owner email, `admin_hand_over_school` (with what is done and left)      | the new owner       |
-| `admin_invite`                   | `school_add_admin`, `school_resend_member_invite`, the held invites at hand-over                      | the admin           |
-| `admin_removed`                  | `school_remove_admin`                                                                                 | the admin           |
-| `deal_notice`                    | `admin_create_school`, `admin_hand_over_school`, `admin_set_school_deal` (the agreement PDF attached) | the owner           |
-| `bank_decision`                  | `admin_review_bank`                                                                                   | the owner           |
-| `bank_change`                    | `school_request_bank` (sent, checked first), `admin_set_school_payments` with a new bank (live now)   | every owner         |
-| `welcome_learner`                | `complete_onboarding` (not when a team invite waits for them)                                         | the new learner     |
-| `welcome_owner`, `welcome_admin` | `school_accept_member_invite`                                                                         | the new team member |
+| Kind                             | Queued by                                                                                             | To                   |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------- |
+| `student_invite`                 | `school_add_student` (one or a class), `school_resend_student_invite`; never to a learner who said no | the student          |
+| `student_released`               | `school_release_student`                                                                              | the student          |
+| `invite_withdrawn`               | `school_cancel_student_invite`, `school_cancel_member_invite`                                         | the invited person   |
+| `owner_invite`                   | `admin_create_school` with an owner email, `admin_hand_over_school` (with what is done and left)      | the new owner        |
+| `admin_invite`                   | `school_add_admin`, `school_resend_member_invite`, the held invites at hand-over                      | the admin            |
+| `admin_removed`                  | `school_remove_admin`                                                                                 | the admin            |
+| `deal_notice`                    | `admin_create_school`, `admin_hand_over_school`, `admin_set_school_deal` (the agreement PDF attached) | the owner            |
+| `bank_decision`                  | `admin_review_bank`                                                                                   | the owner            |
+| `bank_change`                    | `school_request_bank` (sent, checked first), `admin_set_school_payments` with a new bank (live now)   | every owner          |
+| `welcome_learner`                | `complete_onboarding` (not when a team invite waits for them)                                         | the new learner      |
+| `welcome_owner`, `welcome_admin` | `school_accept_member_invite`                                                                         | the new team member  |
+| `free_pass_invite`               | `admin_send_free_pass`, `admin_resend_free_pass`                                                      | the person it is for |
 
 Nothing goes while a school is in set-up; its admins hear at hand-over.
 

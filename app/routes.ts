@@ -124,6 +124,9 @@ export default [
         // back. Signed in to pay; private like the dashboards.
         route("pass", "routes/pass.tsx"),
         route("pass/done", "routes/pass-done.tsx"),
+        // A free pass the su emailed (owner, 2026-12-18): only the account
+        // with that email starts it.
+        route("free-pass/:inviteId", "routes/free-pass.tsx"),
         // A learner's schools: the ones waiting for a yes, and the current one.
         route("account/schools", "routes/account-schools.tsx"),
         // What a person hears (owner, 2026-11-30): all of it, and the switches.
@@ -256,6 +259,14 @@ export default [
         // The list, and "New school" as a modal route over it.
         // Learners (owner, 2026-11-30): everyone, one in full, the numbers.
         route("learners", "routes/console/learners.tsx"),
+        // Free passes the su emails to testers (owner, 2026-12-18).
+        route("free-passes", "routes/console/free-passes.tsx", [
+          route("new", "routes/console/free-passes-new.tsx"),
+          route(
+            ":inviteId/withdraw",
+            "routes/console/free-passes-withdraw.tsx",
+          ),
+        ]),
         route("learners/:userId", "routes/console/learner.tsx", [
           route("free-time", "routes/console/learner-free-time.tsx"),
         ]),

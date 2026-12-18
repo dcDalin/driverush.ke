@@ -154,3 +154,17 @@ alter table public.paystack_businesses enable row level security;
 create policy "paystack_businesses: clients no access"
   on public.paystack_businesses for all to anon, authenticated
   using (false) with check (false);
+
+-- ===================================================
+-- ACCESS: public.free_pass_invites
+-- ===================================================
+-- Reads:  No client: the su through admin_free_passes, the person it is for
+--         through free_pass_for_me (both security definer).
+-- Writes: No client: admin_send_free_pass, admin_resend_free_pass,
+--         admin_withdraw_free_pass (su), accept_free_pass (the person).
+-- Grants: anon: none; authenticated: none
+alter table public.free_pass_invites enable row level security;
+
+create policy "free_pass_invites: clients no access"
+  on public.free_pass_invites for all to anon, authenticated
+  using (false) with check (false);

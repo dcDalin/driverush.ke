@@ -522,6 +522,43 @@ function welcome({
   };
 }
 
+/**
+ * A free pass from DriveRush (owner, 2026-12-18): for someone trying
+ * DriveRush before they bring schools on. Tied to this email address: they
+ * sign in or sign up with it and start their months themselves.
+ */
+export function freePassEmail({
+  inviteId,
+  fullName,
+  months,
+  origin,
+}: {
+  inviteId: string;
+  fullName: string | null;
+  months: number;
+  origin: string;
+}): Message {
+  const length = months === 1 ? "1 month" : `${months} months`;
+  const first = fullName?.trim().split(/\s+/)[0];
+  return message({
+    subject: `${length} of DriveRush, on us`,
+    heading: first
+      ? `${first}, here is ${length} of DriveRush`
+      : `Here is ${length} of DriveRush`,
+    lines: [
+      `DriveRush gave you ${length} of the whole course for free: the Model Town Board in 3D, every theory lesson and every trainer. Try it the way a learner does and see if it is worth your time.`,
+      `Sign in with this email address (or sign up with it, with Google or a password), then start your ${length}. They start the moment you do, after any pass you already have.`,
+      "This free pass is for you alone: it only opens with this email address.",
+      openUntil(),
+    ],
+    button: {
+      label: `Start my ${length}`,
+      href: `${origin}/free-pass/${inviteId}`,
+    },
+    footer: "You get this because DriveRush sent you a free pass.",
+  });
+}
+
 /** A learner who just made their account and picked a name (`/welcome`). */
 export function welcomeLearnerEmail({
   fullName,
