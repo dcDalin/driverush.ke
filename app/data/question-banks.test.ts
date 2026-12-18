@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { levelById } from "~/lib/board/curriculum";
+import { COURSE_LEVELS } from "~/lib/board/curriculum";
 
 import {
   BOARD_QUESTIONS,
@@ -40,7 +40,12 @@ describe("the Model Town Board question bank", () => {
     expect(shown.length).toBe(BOARD_QUESTIONS.length);
     for (const topic of BOARD_TOPICS) {
       expect(boardQuestionsIn(topic.id).length, topic.id).toBeGreaterThan(0);
-      expect(levelById(topic.level), topic.level).toBeDefined();
+      // By its own id: the page and the PDF number it from the course, and
+      // an old id a lesson replaced would leave the topic without its level.
+      expect(
+        COURSE_LEVELS.some((level) => level.id === topic.level),
+        topic.level,
+      ).toBe(true);
     }
   });
 });

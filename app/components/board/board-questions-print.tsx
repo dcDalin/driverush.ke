@@ -14,22 +14,28 @@ import {
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
 
 const PAGE_URL = "driverush.ke/model-town-board/questions";
+/** On every page, in its bottom margin (a page margin box, so it never sits on a question). */
+const FOOT = `Free from DriveRush. Practise every answer on the 3D board at ${PAGE_URL}. Not affiliated with NTSA.`;
 
 export function BoardQuestionsPrint() {
   let n = 0;
   return (
     <div className="bg-white font-sans text-[#0e1014]">
       <style>{`
-        @page { size: A4 portrait; margin: 12mm 12mm 16mm; }
+        @page {
+          size: A4 portrait;
+          margin: 12mm 12mm 16mm;
+          @bottom-center {
+            content: "${FOOT}";
+            font: 8px/1.2 system-ui, sans-serif;
+            color: #5b6068;
+            vertical-align: middle;
+          }
+        }
         html, body { background: #fff; }
-        .bq-foot { position: fixed; bottom: -10mm; left: 0; right: 0; }
         .bq-item { break-inside: avoid; }
         .bq-topic { break-after: avoid; }
       `}</style>
-      <p className="bq-foot m-0 text-center text-[8px] text-game-ink-2">
-        Free from DriveRush. Practise every answer on the 3D board at {PAGE_URL}
-        . Not affiliated with NTSA.
-      </p>
 
       <header className="border-b-2 border-[#0e1014] pb-2">
         <h1 className="m-0 font-display text-[24px] leading-none font-extrabold tracking-tight uppercase">
