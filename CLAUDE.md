@@ -15,14 +15,20 @@ missing backticked path, a broken link or an em dash in the docs.
 
 - The workspace: `apps/web` (`@workspace/web`, driverush.ke on Netlify: the
   app, `public/`, its `scripts/`, `seed/`, `test/`, `e2e/`, `.env*`),
-  `apps/live` (`@workspace/live`, live.driverush.ke on Cloudflare, a hello
-  world for now: React Router in data mode on Vite, `worker/`,
+  `apps/live` (`@workspace/live`, live.driverush.ke on Cloudflare: React
+  Router in data mode on Vite, the class screens on a mock class in
+  `app/components/class/` and `app/lib/class/` (a zustand store per class),
+  `worker/`,
   `cloudflare.config.ts`, deployed by Workers Builds on a push to `main`;
   `docs/live/`), `packages/ui` (`@workspace/ui`),
   `packages/board-core` (`@workspace/board-core`: the board's model and
   rules, no React or three.js: geometry, network, tasks, referees, fault
   words, the rule groups and switch (`rules.ts`), `fullBoardSvg`; both
   apps import it, the 3D table stays in the web app for now),
+  `packages/live-protocol` (`@workspace/live-protocol`: a live class's
+  state and messages, no React: the board document and its ops, the
+  class, `serve` (what the class does with each message) and `reduce` (a
+  screen's copy); the live app's mock runs it, the Durable Object will),
   `packages/session` (`@workspace/session`: one sign-in for both sites,
   the Supabase session cookies on `.driverush.ke` in production; the live
   app signs in through the main site's `/auth/live?to=`),

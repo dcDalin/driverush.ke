@@ -1,0 +1,144 @@
+import { driveQueue } from "@workspace/live-protocol/room";
+import { Icon } from "@workspace/ui/components/icons/icon";
+import { CarIcon, StopIcon } from "@workspace/ui/components/icons/icons";
+import { Button } from "@workspace/ui/components/ui/button";
+import { Label } from "@workspace/ui/components/ui/label";
+import { Progress } from "@workspace/ui/components/ui/progress";
+import { Slider } from "@workspace/ui/components/ui/slider";
+import { useMemo } from "react";
+
+import { timeLeft } from "~/lib/class/board-view";
+import { useTurnLeft } from "~/lib/class/hooks";
+import { useClass } from "~/lib/class/store";
+
+import { Empty, PersonAvatar } from "./people-panel";
+
+/**
+ * The wheel (docs/live/realtime-protocol.md, Control): who drives and for
+ * how long, the brake, how long a turn is, and who asked to drive, first
+ * asked first.
+ */
+export function DrivePanel() {
+  const people = useClass((s) => s.room.people);
+  const control = useClass((s) => s.room.control);
+  const minutes = useClass((s) => s.room.turnMinutes);
+  const hostDriving = useClass((s) => s.hostDriving);
+  const send = useClass((s) => s.send);
+  const setHostDriving = useClass((s) => s.setHostDriving);
+  const queue = useMemo(() => driveQueue(people), [people]);
+  const driver = control.holder ? people[control.holder] : null;
+  const left = useTurnLeft();
+  const total = minutes * 60_000;
+
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-4">
+      {driver ? (
+        <section className="rounded-2xl border border-rush/30 bg-rush/5 p-3">
+          <div className="flex items-center gap-2.5">
+            <PersonAvatar person={driver} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-ink">
+                {driver.name} is driving
+              </p>
+              <p className="text-xs text-ink-3 tabular-nums">
+                {left !== null ? `${timeLeft(left)} left` : ""}
+              </p>
+            </div>
+            <Button
+              variant="rush"
+              size="sm"
+              onClick={() => send({ type: "control.take" })}
+            >
+              <Icon icon={StopIcon} />
+              Take back
+            </Button>
+          </div>
+          {left !== null ? (
+            <Progress
+              value={Math.min(100, (left / total) * 100)}
+              className="mt-3 h-1.5"
+              aria-label="Time left on the wheel"
+            />
+          ) : null}
+        </section>
+      ) : (
+        <section className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3">
+          <span className="grid size-9 place-items-center rounded-full bg-paper-2">
+            <Icon icon={CarIcon} size={18} />
+          </span>
+          <p className="min-w-0 flex-1 text-sm text-ink-2">
+            {hostDriving ? "You are driving." : "Nobody is driving."}
+          </p>
+          <Button
+            size="sm"
+            variant={hostDriving ? "ink" : "paper"}
+            onClick={() => setHostDriving(!hostDriving)}
+          >
+            {hostDriving ? "Stop" : "Drive it myself"}
+          </Button>
+        </section>
+      )}
+
+      <div className="px-1">
+        <div className="mb-2 flex items-center justify-between">
+          <Label htmlFor="turn-minutes" className="text-sm">
+            A turn on the wheel
+          </Label>
+          <span className="text-sm font-semibold text-ink tabular-nums">
+            {minutes} min
+          </span>
+        </div>
+        <Slider
+          id="turn-minutes"
+          min={1}
+          max={10}
+          step={1}
+          value={[minutes]}
+          onValueChange={([value]) =>
+            value && send({ type: "turn.minutes", minutes: value })
+          }
+          aria-label="Minutes a turn lasts"
+        />
+      </div>
+
+      <section className="flex min-h-0 flex-1 flex-col gap-2">
+        <h3 className="text-[11px] font-semibold tracking-wide text-ink-3 uppercase">
+          Asked to drive ({queue.length})
+        </h3>
+        {queue.length === 0 ? (
+          <Empty
+            icon={CarIcon}
+            title="Nobody in line"
+            text="Learners who tap Ask to drive line up here."
+          />
+        ) : (
+          <ol className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto">
+            {queue.map((p, i) => (
+              <li
+                key={p.id}
+                className="flex items-center gap-2.5 rounded-xl border border-line bg-surface p-2"
+              >
+                <span className="w-5 text-center text-sm font-bold text-ink-3">
+                  {i + 1}
+                </span>
+                <PersonAvatar person={p} />
+                <p className="min-w-0 flex-1 truncate text-sm font-medium text-ink">
+                  {p.name}
+                </p>
+                <Button
+                  size="sm"
+                  variant={i === 0 ? "rush" : "paper"}
+                  onClick={() =>
+                    send({ type: "control.give", userId: p.id, minutes })
+                  }
+                >
+                  {driver ? "Next" : "Give the wheel"}
+                </Button>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+    </div>
+  );
+}

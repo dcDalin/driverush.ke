@@ -6,6 +6,33 @@ what happens when one is lost. The parts it moves between are in
 in one package, packages/live-protocol, shared by the app and the Durable
 Object, so both sides check the same zod schemas.
 
+## As built
+
+`packages/live-protocol/src` (2026-12-19), plain TypeScript and zod:
+
+- `board.ts`: the board document (`BoardState`), its ops (`OpSchema`) and
+  `applyOp`, the one place an op is checked and made (on the board, not
+  locked, not too many, short words with no links).
+- `room.ts`: the class (`ClassState`: people and what they may do, hands,
+  the wheel, chat and its mode, the poll, faults, the rules, the board, the
+  host's camera and pointer, the driven car) and every message a screen
+  sends (`ClientMessageSchema`).
+- `serve.ts`: what the class does with one message, as one pure function:
+  who may send it, what changes, and which events go to whom (everyone,
+  staff, learners, one person). Learners see a poll's counts only once it
+  is shown. The Durable Object will call it; the live app's mock class
+  calls it today.
+- `reduce.ts`: a screen's copy of the class, kept in step by the events.
+  The tests run `serve` and `reduce` side by side and check every screen
+  ends where the class is.
+
+Two changes from the plan below: the host's camera is a box of board
+(centre, width, height), which each screen fits whole to its own shape, so
+a phone held upright sees everything the host framed; and a `fault`
+carries `serious`. The live app's store (`apps/live/app/lib/class/store.ts`,
+zustand) holds the `ClassState` beside the screen's own state, and each
+part of a screen reads only its own slice.
+
 ## Three kinds of data, three ways to send them
 
 | Kind            | Examples                                                          | Must arrive?                | How often         | Sent over                                                |

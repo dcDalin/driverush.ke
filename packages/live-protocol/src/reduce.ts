@@ -1,0 +1,87 @@
+/**
+ * A screen's copy of the class, kept in step with the events it is sent
+ * (`serve.ts` says which). Pure: the live app's store calls it; tests call
+ * it beside `serve` to check every screen ends where the class is.
+ */
+import { applyOp } from "./board";
+import { CHAT_KEEP, type ClassState } from "./room";
+import type { ServerEvent } from "./serve";
+
+export function reduce(state: ClassState, event: ServerEvent): ClassState {
+  switch (event.type) {
+    case "welcome":
+      return event.state;
+    case "op": {
+      // Already applied (a repeat after a gap): skip.
+      if (event.seq <= state.seq) return state;
+      const applied = applyOp(
+        state.board,
+        event.op,
+        event.by,
+        () => event.id ?? "",
+      );
+      return applied.ok
+        ? { ...state, board: applied.board, seq: event.seq }
+        : { ...state, seq: event.seq };
+    }
+    case "people": {
+      const people = { ...state.people };
+      for (const p of event.people) people[p.id] = p;
+      return { ...state, people };
+    }
+    case "left": {
+      const p = state.people[event.id];
+      if (!p) return state;
+      return {
+        ...state,
+        people: {
+          ...state.people,
+          [event.id]: {
+            ...p,
+            connected: false,
+            hand: null,
+            asked: null,
+            mic: false,
+          },
+        },
+      };
+    }
+    case "control":
+      return { ...state, control: event.control };
+    case "chat":
+      return {
+        ...state,
+        chat: [...state.chat, event.message].slice(-CHAT_KEEP),
+      };
+    case "chat.removed":
+      return { ...state, chat: state.chat.filter((m) => m.id !== event.id) };
+    case "chat.mode":
+      return { ...state, chatMode: event.mode };
+    case "poll":
+      return { ...state, poll: event.poll };
+    case "fault":
+      return { ...state, faults: [...state.faults, event.fault].slice(-50) };
+    case "status":
+      return { ...state, status: event.status, startedAt: event.startedAt };
+    case "rules":
+      return { ...state, rules: event.rules };
+    case "turn.minutes":
+      return { ...state, turnMinutes: event.minutes };
+    case "recording":
+      return { ...state, recording: event.on };
+    case "pointer":
+      return { ...state, pointer: event.at };
+    case "camera":
+      return { ...state, camera: event.camera };
+    case "pose":
+      return event.epoch === state.control.epoch
+        ? { ...state, car: event.pose }
+        : state;
+    // Said to the screen, not kept: the store handles them.
+    case "refused":
+    case "react":
+    case "poll.mine":
+    case "bye":
+      return state;
+  }
+}

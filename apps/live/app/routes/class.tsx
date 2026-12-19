@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { data, type LoaderFunctionArgs, useLoaderData } from "react-router";
 
+import { type ClassDone, ClassRoom } from "~/components/class/class-room";
+import { ClassSummary } from "~/components/class/class-summary";
 import { ClassClosed } from "~/components/room/class-closed";
 import { GreenRoom, type RoomSettings } from "~/components/room/green-room";
-import { HostRoom } from "~/components/room/host-room";
-import { ClassSummary, LearnerRoom } from "~/components/room/learner-room";
 import { WaitingRoom } from "~/components/room/waiting-room";
 import { closedReason } from "~/lib/class-actions";
 import { classState, findClass, isStaff } from "~/lib/classes";
@@ -13,9 +13,9 @@ import { useSignedIn } from "~/lib/use-signed-in";
 
 /**
  * The class (`/c/:classId`, docs/live/overview.md, "A class from start to
- * finish"): the green room, the waiting room (learners, before the start),
- * the class, and its summary. Each stage is a step on this one page, so
- * leaving the address is leaving the class.
+ * finish"): the green room, the waiting room (learners, before the start
+ * time), the class itself (`ClassRoom`), and its summary. Each stage is a
+ * step on this one page, so leaving the address is leaving the class.
  */
 export function loader({ params }: LoaderFunctionArgs) {
   const now = new Date();
@@ -35,27 +35,10 @@ export function Component() {
     stream: null,
     dataSaver: false,
   });
-  const [startedAt, setStartedAt] = useState<number | null>(() =>
-    classState(liveClass, loadedAt) === "live"
-      ? liveClass.startsAt.getTime()
-      : null,
-  );
-  const [summary, setSummary] = useState({
-    seconds: 0,
-    drivers: [] as string[],
-    left: false,
-  });
+  const [done, setDone] = useState<ClassDone | null>(null);
   const staff = isStaff(liveClass.role);
-  const started = startedAt !== null;
-  const seconds = started ? (now.getTime() - startedAt) / 1000 : 0;
-
-  // The class starts on its own for learners once its time comes (the host's
-  // "Start class" in a real one).
-  useEffect(() => {
-    if (!staff && !started && classState(liveClass, now) === "live") {
-      setStartedAt(liveClass.startsAt.getTime());
-    }
-  }, [staff, started, liveClass, now]);
+  // Learners wait until the class's time; the instructor goes straight in.
+  const due = staff || classState(liveClass, now) !== "opening";
 
   // The camera stops when the page is left.
   useEffect(
@@ -96,16 +79,16 @@ export function Component() {
     );
   }
 
-  if (stage === "summary") {
+  if (stage === "summary" && done) {
     return (
       <>
         {title}
-        <ClassSummary liveClass={liveClass} {...summary} />
+        <ClassSummary liveClass={liveClass} {...done} />
       </>
     );
   }
 
-  if (!staff && !started) {
+  if (!due) {
     return (
       <>
         {title}
@@ -117,31 +100,18 @@ export function Component() {
   return (
     <>
       {title}
-      {staff ? (
-        <HostRoom
-          liveClass={liveClass}
-          name={me.name}
-          stream={settings.stream}
-          started={started}
-          seconds={seconds}
-          onStart={() => setStartedAt(Date.now())}
-          onEnd={({ drivers }) => {
-            setSummary({ seconds, drivers, left: !started });
-            setStage("summary");
-          }}
-        />
-      ) : (
-        <LearnerRoom
-          liveClass={liveClass}
-          name={me.name}
-          seconds={seconds}
-          dataSaver={settings.dataSaver}
-          onLeave={() => {
-            setSummary({ seconds, drivers: [], left: true });
-            setStage("summary");
-          }}
-        />
-      )}
+      <ClassRoom
+        liveClass={liveClass}
+        name={me.name}
+        stream={settings.stream}
+        dataSaver={settings.dataSaver}
+        onDone={(next) => {
+          // The camera stops with the class.
+          for (const track of settings.stream?.getTracks() ?? []) track.stop();
+          setDone(next);
+          setStage("summary");
+        }}
+      />
     </>
   );
 }

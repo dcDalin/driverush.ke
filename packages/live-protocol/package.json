@@ -1,0 +1,26 @@
+{
+  "name": "@workspace/live-protocol",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --cache --cache-location ./node_modules/.cache/eslint",
+    "lint:fix": "eslint . --fix --cache --cache-location ./node_modules/.cache/eslint",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@workspace/board-core": "*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@workspace/eslint-config": "*",
+    "@workspace/typescript-config": "*",
+    "eslint": "^9.39.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.0"
+  }
+}

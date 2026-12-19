@@ -5,6 +5,16 @@ case we could think of. The messages behind each action are in
 [realtime-protocol.md](realtime-protocol.md); camera and mic in
 [media.md](media.md).
 
+The screens are built (2026-12-19) on a mock class in the page:
+`apps/live/app/components/class/` (the instructor's screen in `host/`, the
+learner's in `learner/`, the board in `board/`), their state in
+`apps/live/app/lib/class/`. Open a sample class as its host
+(`/c/sample-junctions`) or as a learner (`/c/sample-roundabouts`): made-up
+learners fill the room, raise hands, chat, ask to drive and answer polls;
+a made-up instructor sets the board up, points, asks a poll and hands the
+wheel to whoever asked. Phones keep the board whole with the room in a
+sheet; tablets and computers put the room beside it.
+
 ## Roles and permissions
 
 A person's role in a class comes from `live_join_check`

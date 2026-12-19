@@ -1,0 +1,554 @@
+/**
+ * The class's referee of messages: what the Durable Object does with each
+ * message a screen sends, as one pure function (docs/live/classroom.md,
+ * Roles and permissions; realtime-protocol.md). It checks who may, changes
+ * the `ClassState` and says which events go to whom. The live app's mock
+ * class runs it in the browser today; the Worker's Durable Object will run
+ * the same function, so the rules are written once.
+ */
+import { rulesFrom } from "@workspace/board-core/rules";
+
+import {
+  applyOp,
+  DRAW_OPS,
+  HOST_OPS,
+  type Op,
+  type OpRefusal,
+  OpSchema,
+  type Pose2,
+} from "./board";
+import {
+  CHAT_KEEP,
+  type ChatMessage,
+  chatText,
+  type ClassState,
+  type ClientMessage,
+  type Control,
+  type Fault,
+  isStaffRole,
+  type Person,
+  type Poll,
+  type Reaction,
+  SLOW_MODE_MS,
+} from "./room";
+
+export type Refusal =
+  | OpRefusal
+  | "not_live"
+  | "chat_off"
+  | "slow_mode"
+  | "empty"
+  | "too_many_mics"
+  | "no_poll";
+
+/** What one screen is told. */
+export type ServerEvent =
+  | { type: "welcome"; me: string; state: ClassState }
+  | { type: "op"; seq: number; op: Op; by: string; id: string | null }
+  | { type: "refused"; clientOpId: string | null; reason: Refusal }
+  | { type: "people"; people: Person[] }
+  | { type: "left"; id: string; banned: boolean }
+  | { type: "control"; control: Control }
+  | { type: "chat"; message: ChatMessage }
+  | { type: "chat.removed"; id: string }
+  | { type: "chat.mode"; mode: ClassState["chatMode"] }
+  | { type: "poll"; poll: Poll | null }
+  | { type: "poll.mine"; pollId: string; answer: number }
+  | { type: "react"; id: string; by: string; emoji: Reaction }
+  | { type: "fault"; fault: Fault }
+  | { type: "status"; status: ClassState["status"]; startedAt: number | null }
+  | { type: "rules"; rules: ClassState["rules"] }
+  | { type: "turn.minutes"; minutes: number }
+  | { type: "recording"; on: boolean }
+  | { type: "pointer"; at: ClassState["pointer"] }
+  | { type: "camera"; camera: NonNullable<ClassState["camera"]> }
+  | { type: "pose"; epoch: number; pose: Pose2 }
+  | { type: "bye"; reason: "removed" | "banned" | "ended" };
+
+export type To = "all" | "staff" | "learners" | { id: string };
+export type Outgoing = { to: To; event: ServerEvent };
+
+export type ServeContext = {
+  now: number;
+  nextId: () => string;
+  /** The poll answers so far, by learner (kept beside the state). */
+  answers: Map<string, number>;
+  /** When each learner last chatted, for slow mode. */
+  lastChat: Map<string, number>;
+};
+
+export type Served = { state: ClassState; out: Outgoing[] };
+
+/** At most this many microphones open at once (hosts included). */
+export const MAX_OPEN_MICS = 6;
+
+/** A poll as a learner sees it: the counts only after the reveal. */
+export function pollForLearners(poll: Poll | null): Poll | null {
+  if (!poll || poll.state === "revealed") return poll;
+  return { ...poll, counts: poll.counts.map(() => 0), correct: null };
+}
+
+/** The state a newcomer is sent (learners get no counts before a reveal). */
+export function stateFor(state: ClassState, who: Person): ClassState {
+  if (isStaffRole(who.role)) return state;
+  return { ...state, poll: pollForLearners(state.poll) };
+}
+
+function may(person: Person, op: Op): boolean {
+  if (isStaffRole(person.role)) return true;
+  if (HOST_OPS.has(op.type)) return false;
+  if (DRAW_OPS.has(op.type)) return person.perms.draw;
+  return person.perms.board;
+}
+
+const openMics = (state: ClassState) =>
+  Object.values(state.people).filter((p) => p.connected && p.mic).length;
+
+/**
+ * One message from `from`. Unknown senders and messages they may not send
+ * change nothing; a refusal goes back to the sender only.
+ */
+export function serve(
+  state: ClassState,
+  fromId: string,
+  msg: ClientMessage,
+  ctx: ServeContext,
+): Served {
+  const from = state.people[fromId];
+  const out: Outgoing[] = [];
+  const me = { id: fromId };
+  if (!from || !from.connected) return { state, out };
+  const staffer = isStaffRole(from.role);
+  const refuse = (
+    reason: Refusal,
+    clientOpId: string | null = null,
+  ): Served => ({
+    state,
+    out: [{ to: me, event: { type: "refused", clientOpId, reason } }],
+  });
+  const person = (
+    id: string,
+    change: Partial<Person>,
+    s: ClassState = state,
+  ): ClassState => {
+    const p = s.people[id];
+    if (!p) return s;
+    const next = { ...p, ...change };
+    out.push({ to: "all", event: { type: "people", people: [next] } });
+    return { ...s, people: { ...s.people, [id]: next } };
+  };
+  const setControl = (control: Control, s: ClassState): ClassState => {
+    out.push({ to: "all", event: { type: "control", control } });
+    return { ...s, control };
+  };
+
+  switch (msg.type) {
+    case "op": {
+      const parsed = OpSchema.safeParse(msg.op);
+      if (!parsed.success) return refuse("not_allowed", msg.clientOpId);
+      const op = parsed.data;
+      if (!may(from, op)) return refuse("not_allowed", msg.clientOpId);
+      if (
+        op.type === "ink.remove" &&
+        !staffer &&
+        state.board.ink.find((s) => s.id === op.id)?.by !== fromId
+      ) {
+        return refuse("not_allowed", msg.clientOpId);
+      }
+      let made: string | null = null;
+      const applied = applyOp(
+        state.board,
+        op,
+        fromId,
+        () => (made = ctx.nextId()),
+        ctx.now,
+      );
+      if (!applied.ok) return refuse(applied.reason, msg.clientOpId);
+      const seq = state.seq + 1;
+      out.push({
+        to: "all",
+        event: { type: "op", seq, op, by: fromId, id: made },
+      });
+      return { state: { ...state, board: applied.board, seq }, out };
+    }
+
+    case "chat.send": {
+      const text = chatText(msg.text);
+      if (!text) return refuse("empty");
+      if (!staffer) {
+        if (state.chatMode === "off" || state.chatMode === "hosts") {
+          return refuse("chat_off");
+        }
+        const last = ctx.lastChat.get(fromId) ?? 0;
+        if (state.chatMode === "slow" && ctx.now - last < SLOW_MODE_MS) {
+          return refuse("slow_mode");
+        }
+      }
+      ctx.lastChat.set(fromId, ctx.now);
+      const message: ChatMessage = {
+        id: ctx.nextId(),
+        by: fromId,
+        name: from.name,
+        text,
+        at: ctx.now,
+        staff: staffer,
+      };
+      out.push({ to: "all", event: { type: "chat", message } });
+      return {
+        state: { ...state, chat: [...state.chat, message].slice(-CHAT_KEEP) },
+        out,
+      };
+    }
+    case "chat.delete":
+      if (!staffer) return refuse("not_allowed");
+      out.push({ to: "all", event: { type: "chat.removed", id: msg.id } });
+      return {
+        state: { ...state, chat: state.chat.filter((m) => m.id !== msg.id) },
+        out,
+      };
+    case "chat.mode":
+      if (!staffer) return refuse("not_allowed");
+      out.push({ to: "all", event: { type: "chat.mode", mode: msg.mode } });
+      return { state: { ...state, chatMode: msg.mode }, out };
+
+    case "hand.raise":
+      if (staffer || from.hand !== null) return { state, out };
+      return { state: person(fromId, { hand: ctx.now }), out };
+    case "hand.lower": {
+      const id = msg.userId ?? fromId;
+      if (id !== fromId && !staffer) return refuse("not_allowed");
+      return { state: person(id, { hand: null }), out };
+    }
+    case "hands.lower": {
+      if (!staffer) return refuse("not_allowed");
+      let s = state;
+      for (const p of Object.values(state.people)) {
+        if (p.hand !== null) s = person(p.id, { hand: null }, s);
+      }
+      return { state: s, out };
+    }
+
+    case "react":
+      out.push({
+        to: "all",
+        event: {
+          type: "react",
+          id: ctx.nextId(),
+          by: fromId,
+          emoji: msg.emoji,
+        },
+      });
+      return { state, out };
+
+    case "control.ask":
+      if (staffer || from.asked !== null) return { state, out };
+      if (state.control.holder === fromId) return { state, out };
+      return { state: person(fromId, { asked: ctx.now }), out };
+    case "control.cancel":
+      return { state: person(fromId, { asked: null }), out };
+    case "control.give": {
+      if (!staffer) return refuse("not_allowed");
+      const to = state.people[msg.userId];
+      if (!to || !to.connected) return refuse("no_such_thing");
+      let s = person(msg.userId, { asked: null });
+      // The wheel comes with the microphone for the turn.
+      if (!to.perms.speak) {
+        s = person(msg.userId, { perms: { ...to.perms, speak: true } }, s);
+      }
+      s = setControl(
+        {
+          holder: msg.userId,
+          epoch: state.control.epoch + 1,
+          endsAt: ctx.now + msg.minutes * 60_000,
+          from: state.car ?? state.board.start,
+        },
+        s,
+      );
+      return { state: s, out };
+    }
+    case "control.take":
+    case "control.release": {
+      if (msg.type === "control.take" && !staffer) return refuse("not_allowed");
+      if (msg.type === "control.release" && state.control.holder !== fromId) {
+        return { state, out };
+      }
+      return { state: handBack(state, ctx, out), out };
+    }
+
+    case "permit": {
+      if (!staffer) return refuse("not_allowed");
+      const p = state.people[msg.userId];
+      if (!p || isStaffRole(p.role)) return refuse("no_such_thing");
+      const perms = {
+        speak: msg.speak ?? p.perms.speak,
+        draw: msg.draw ?? p.perms.draw,
+        board: msg.board ?? p.perms.board,
+      };
+      return {
+        state: person(msg.userId, {
+          perms,
+          // Taking speak away closes their mic too.
+          mic: perms.speak ? p.mic : false,
+        }),
+        out,
+      };
+    }
+    case "mute": {
+      if (!staffer) return refuse("not_allowed");
+      if (msg.userId === "all") {
+        let s = state;
+        for (const p of Object.values(state.people)) {
+          if (p.mic && p.id !== fromId) s = person(p.id, { mic: false }, s);
+        }
+        return { state: s, out };
+      }
+      return { state: person(msg.userId, { mic: false }), out };
+    }
+    case "mic": {
+      if (msg.on) {
+        if (!staffer && !from.perms.speak) return refuse("not_allowed");
+        if (!from.mic && openMics(state) >= MAX_OPEN_MICS) {
+          return refuse("too_many_mics");
+        }
+      }
+      return { state: person(fromId, { mic: msg.on }), out };
+    }
+    case "remove": {
+      if (!staffer) return refuse("not_allowed");
+      const p = state.people[msg.userId];
+      if (!p || p.role === "host") return refuse("not_allowed");
+      out.push({
+        to: { id: msg.userId },
+        event: { type: "bye", reason: msg.ban ? "banned" : "removed" },
+      });
+      out.push({
+        to: "all",
+        event: { type: "left", id: msg.userId, banned: msg.ban },
+      });
+      let s: ClassState = {
+        ...state,
+        people: {
+          ...state.people,
+          [msg.userId]: {
+            ...p,
+            connected: false,
+            hand: null,
+            asked: null,
+            mic: false,
+          },
+        },
+      };
+      if (s.control.holder === msg.userId) s = handBack(s, ctx, out);
+      return { state: s, out };
+    }
+
+    case "poll.start": {
+      if (!staffer) return refuse("not_allowed");
+      ctx.answers.clear();
+      const options =
+        msg.kind === "yes-no" ? ["Yes", "No"] : msg.options.slice(0, 4);
+      const poll: Poll = {
+        id: ctx.nextId(),
+        kind: msg.kind,
+        question: msg.question.trim(),
+        options,
+        correct:
+          msg.correct !== null && msg.correct < options.length
+            ? msg.correct
+            : null,
+        state: "open",
+        counts: options.map(() => 0),
+        answered: 0,
+        of: Object.values(state.people).filter(
+          (p) => p.connected && p.role === "learner",
+        ).length,
+      };
+      return { state: sendPoll({ ...state, poll }, out), out };
+    }
+    case "poll.answer": {
+      const poll = state.poll;
+      if (staffer || !poll || poll.id !== msg.pollId || poll.state !== "open") {
+        return refuse("no_poll");
+      }
+      if (msg.answer >= poll.options.length) return refuse("no_poll");
+      const before = ctx.answers.get(fromId);
+      ctx.answers.set(fromId, msg.answer);
+      const counts = poll.counts.slice();
+      if (before !== undefined) counts[before] = (counts[before] ?? 1) - 1;
+      counts[msg.answer] = (counts[msg.answer] ?? 0) + 1;
+      const next = {
+        ...poll,
+        counts,
+        answered: ctx.answers.size,
+      };
+      out.push({
+        to: me,
+        event: { type: "poll.mine", pollId: poll.id, answer: msg.answer },
+      });
+      // Learners are not told every answer; staff are.
+      out.push({ to: "staff", event: { type: "poll", poll: next } });
+      return { state: { ...state, poll: next }, out };
+    }
+    case "poll.close":
+    case "poll.reveal": {
+      if (!staffer) return refuse("not_allowed");
+      if (!state.poll || state.poll.id !== msg.pollId) return refuse("no_poll");
+      const poll: Poll = {
+        ...state.poll,
+        state: msg.type === "poll.close" ? "closed" : "revealed",
+      };
+      return { state: sendPoll({ ...state, poll }, out), out };
+    }
+    case "poll.clear":
+      if (!staffer) return refuse("not_allowed");
+      ctx.answers.clear();
+      return { state: sendPoll({ ...state, poll: null }, out), out };
+
+    case "fault": {
+      // The referee runs on the driver's phone; only the driver calls faults.
+      if (
+        state.control.holder !== fromId &&
+        !(staffer && !state.control.holder)
+      ) {
+        return refuse("not_allowed");
+      }
+      const fault: Fault = {
+        id: ctx.nextId(),
+        by: fromId,
+        kind: msg.kind,
+        serious: msg.serious,
+        x: msg.x,
+        z: msg.z,
+        at: ctx.now,
+      };
+      out.push({ to: "all", event: { type: "fault", fault } });
+      return {
+        state: { ...state, faults: [...state.faults, fault].slice(-50) },
+        out,
+      };
+    }
+
+    case "class.start": {
+      if (!staffer) return refuse("not_allowed");
+      if (state.status !== "waiting") return { state, out };
+      out.push({
+        to: "all",
+        event: { type: "status", status: "live", startedAt: ctx.now },
+      });
+      return { state: { ...state, status: "live", startedAt: ctx.now }, out };
+    }
+    case "class.end": {
+      if (from.role !== "host") return refuse("not_allowed");
+      out.push({
+        to: "all",
+        event: { type: "status", status: "ended", startedAt: state.startedAt },
+      });
+      out.push({ to: "all", event: { type: "bye", reason: "ended" } });
+      return { state: { ...state, status: "ended" }, out };
+    }
+    case "recording":
+      if (!staffer) return refuse("not_allowed");
+      out.push({ to: "all", event: { type: "recording", on: msg.on } });
+      return { state: { ...state, recording: msg.on }, out };
+
+    case "rules.set": {
+      if (!staffer) return refuse("not_allowed");
+      const rules = rulesFrom(msg.rules);
+      out.push({ to: "all", event: { type: "rules", rules } });
+      return { state: { ...state, rules }, out };
+    }
+    case "turn.minutes":
+      if (!staffer) return refuse("not_allowed");
+      out.push({
+        to: "staff",
+        event: { type: "turn.minutes", minutes: msg.minutes },
+      });
+      return { state: { ...state, turnMinutes: msg.minutes }, out };
+
+    case "pointer":
+      if (!staffer) return refuse("not_allowed");
+      out.push({ to: "all", event: { type: "pointer", at: msg.at } });
+      return { state: { ...state, pointer: msg.at }, out };
+    case "camera":
+      if (!staffer) return refuse("not_allowed");
+      out.push({
+        to: "learners",
+        event: { type: "camera", camera: msg.camera },
+      });
+      return { state: { ...state, camera: msg.camera }, out };
+    case "pose": {
+      const driving =
+        state.control.holder === fromId ||
+        (staffer && state.control.holder === null);
+      if (!driving || msg.epoch !== state.control.epoch) return { state, out };
+      out.push({
+        to: "all",
+        event: { type: "pose", epoch: msg.epoch, pose: msg.pose },
+      });
+      return { state: { ...state, car: msg.pose }, out };
+    }
+  }
+}
+
+/** The wheel goes back to the host; the turn's microphone goes with it. */
+export function handBack(
+  state: ClassState,
+  ctx: ServeContext,
+  out: Outgoing[],
+): ClassState {
+  const holder = state.control.holder;
+  if (!holder) return state;
+  const control: Control = {
+    holder: null,
+    epoch: state.control.epoch + 1,
+    endsAt: null,
+    from: state.car,
+  };
+  out.push({ to: "all", event: { type: "control", control } });
+  let s: ClassState = { ...state, control };
+  const p = s.people[holder];
+  if (p && p.role === "learner") {
+    const next = { ...p, perms: { ...p.perms, speak: false }, mic: false };
+    out.push({ to: "all", event: { type: "people", people: [next] } });
+    s = { ...s, people: { ...s.people, [holder]: next } };
+  }
+  void ctx;
+  return s;
+}
+
+function sendPoll(state: ClassState, out: Outgoing[]): ClassState {
+  out.push({ to: "staff", event: { type: "poll", poll: state.poll } });
+  out.push({
+    to: "learners",
+    event: { type: "poll", poll: pollForLearners(state.poll) },
+  });
+  return state;
+}
+
+/** Someone joins (or comes back): everyone hears, they get the whole class. */
+export function join(state: ClassState, person: Person): Served {
+  const back = state.people[person.id];
+  const next: Person = back
+    ? { ...back, connected: true, name: person.name }
+    : person;
+  const s = { ...state, people: { ...state.people, [person.id]: next } };
+  return {
+    state: s,
+    out: [
+      { to: "all", event: { type: "people", people: [next] } },
+      {
+        to: { id: person.id },
+        event: { type: "welcome", me: person.id, state: stateFor(s, next) },
+      },
+    ],
+  };
+}
+
+/** A turn ran out (the Durable Object's alarm). */
+export function turnUp(state: ClassState, ctx: ServeContext): Served {
+  const out: Outgoing[] = [];
+  if (!state.control.endsAt || state.control.endsAt > ctx.now) {
+    return { state, out };
+  }
+  return { state: handBack(state, ctx, out), out };
+}

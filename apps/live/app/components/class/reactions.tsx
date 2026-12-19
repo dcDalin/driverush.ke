@@ -1,0 +1,63 @@
+import { REACTIONS } from "@workspace/live-protocol/room";
+import { Button } from "@workspace/ui/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@workspace/ui/components/ui/popover";
+import { type ReactNode, useState } from "react";
+
+import { useClass } from "~/lib/class/store";
+
+/** Reactions rising up the side of the board, with who sent them. */
+export function FloatingReactions() {
+  const reactions = useClass((s) => s.reactions);
+  return (
+    <div
+      className="pointer-events-none absolute right-2 bottom-20 z-10 h-56 w-28 overflow-hidden sm:right-4"
+      aria-hidden
+    >
+      {reactions.map((r) => (
+        <span
+          key={r.id}
+          className="absolute bottom-0 flex animate-float-up flex-col items-center"
+          style={{ left: `${10 + r.lane * 60}%` }}
+        >
+          <span className="text-3xl drop-shadow">{r.emoji}</span>
+          <span className="max-w-24 truncate rounded-full bg-ink/70 px-1.5 text-[10px] text-paper">
+            {r.name}
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** A row of reactions to send; it closes after one. */
+export function ReactionPicker({ children }: { children: ReactNode }) {
+  const send = useClass((s) => s.send);
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>{children}</PopoverTrigger>
+      <PopoverContent side="top" className="w-auto p-1.5">
+        <div className="flex gap-1" role="group" aria-label="React">
+          {REACTIONS.map((emoji) => (
+            <Button
+              key={emoji}
+              variant="ghost"
+              size="icon"
+              className="size-11 text-2xl"
+              onClick={() => {
+                send({ type: "react", emoji });
+                setOpen(false);
+              }}
+            >
+              {emoji}
+            </Button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

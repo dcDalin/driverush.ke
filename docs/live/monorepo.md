@@ -130,8 +130,9 @@ live app gets its own suites.
    ([operations.md](operations.md#the-cookie-change)).
 7. **`apps/live`.** A hello world for now (done, and live at
    live.driverush.ke since 2026-12-18): one page in the house look that asks
-   the Worker's `/api/health`. Next it signs in and shows "My
-   classes", with packages/live-protocol beside it ([roadmap.md](roadmap.md)).
+   the Worker's `/api/health`. It now signs in, shows "My classes", and
+   runs a class's screens on a mock class, with packages/live-protocol
+   beside it (2026-12-19, [status.md](status.md)).
 
 ## Rules in the workspace
 

@@ -1,5 +1,6 @@
 import { LoadingPanel } from "@workspace/ui/components/brand/traffic-loader";
 import { Button } from "@workspace/ui/components/ui/button";
+import { Toaster } from "@workspace/ui/components/ui/sonner";
 import {
   isRouteErrorResponse,
   Link,
@@ -8,7 +9,14 @@ import {
 } from "react-router";
 
 export function RootLayout() {
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      {/* Top centre, under the class's header: the bottom is the class's
+          controls and the right its chat. */}
+      <Toaster position="top-center" offset={{ top: 64 }} />
+    </>
+  );
 }
 
 /** Shown while the first page's loader runs (a full-screen wait). */

@@ -1,0 +1,294 @@
+/**
+ * Everything about a live class except the board: who is in it and what
+ * they may do, hands, the drive queue and who drives, chat, polls,
+ * reactions, the referee's calls and the class's status
+ * (docs/live/classroom.md, docs/live/realtime-protocol.md, Class talk and
+ * Control). The Durable Object holds a `ClassState`; each screen holds the
+ * same shape, kept up to date by `reduce` from the events it is sent.
+ */
+import type { RuleSet } from "@workspace/board-core/rules";
+import { ALL_RULES } from "@workspace/board-core/rules";
+import { z } from "zod";
+
+import { type BoardState, emptyBoard, type Pose2 } from "./board";
+
+export type Role = "host" | "cohost" | "learner";
+export const isStaffRole = (role: Role) => role !== "learner";
+
+export type Permissions = {
+  speak: boolean;
+  draw: boolean;
+  board: boolean;
+};
+
+export const NO_PERMS: Permissions = {
+  speak: false,
+  draw: false,
+  board: false,
+};
+export const ALL_PERMS: Permissions = { speak: true, draw: true, board: true };
+
+export type Person = {
+  id: string;
+  /** As this screen may see it: a learner sees others as @username. */
+  name: string;
+  role: Role;
+  perms: Permissions;
+  /** When their hand went up, or null. */
+  hand: number | null;
+  /** When they asked to drive, or null. */
+  asked: number | null;
+  /** Their mic is open (sending). */
+  mic: boolean;
+  /** Has a camera on (hosts and co-hosts only). */
+  camera: boolean;
+  connected: boolean;
+  /** Joined at, for the people list's order. */
+  joinedAt: number;
+};
+
+export const REACTIONS = ["👍", "👏", "😂", "😮", "❤️", "🙏"] as const;
+export type Reaction = (typeof REACTIONS)[number];
+
+export type ChatMode = "on" | "off" | "hosts" | "slow";
+export const SLOW_MODE_MS = 10_000;
+export const CHAT_MAX = 300;
+export const CHAT_KEEP = 200;
+
+export type ChatMessage = {
+  id: string;
+  by: string;
+  name: string;
+  text: string;
+  at: number;
+  staff: boolean;
+};
+
+export type PollKind = "choice" | "yes-no" | "tap-car";
+export type Poll = {
+  id: string;
+  kind: PollKind;
+  question: string;
+  /** Two to four answers ("Yes", "No" for yes-no; piece ids for tap-car). */
+  options: string[];
+  /** The right answer, when there is one, shown at the reveal. */
+  correct: number | null;
+  state: "open" | "closed" | "revealed";
+  /** How many chose each option. Hosts see it live, learners at the reveal. */
+  counts: number[];
+  /** Answers so far, of how many learners there were when it opened. */
+  answered: number;
+  of: number;
+};
+
+export type Control = {
+  /** Who drives; null is nobody (the host's own world). */
+  holder: string | null;
+  /** Bumps on every change, so an old driver's poses are dropped. */
+  epoch: number;
+  /** When the turn ends, or null for the host's own drive. */
+  endsAt: number | null;
+  /** Where the car starts this turn. */
+  from: Pose2 | null;
+};
+
+export type Status = "waiting" | "live" | "ended";
+
+export type Fault = {
+  id: string;
+  by: string;
+  /** A fault id of `@workspace/board-core/referee` (`faultName` says it). */
+  kind: string;
+  /** A serious fault (a test would end on it), not a small one. */
+  serious: boolean;
+  x: number;
+  z: number;
+  at: number;
+};
+
+/**
+ * What the host's screen shows, for learners following the instructor: a
+ * box of board (centre and size, metres). Each screen fits the whole box to
+ * its own shape, so a phone held upright sees all the host framed.
+ */
+export type Camera = { x: number; z: number; w: number; h: number };
+
+export type ClassState = {
+  status: Status;
+  startedAt: number | null;
+  people: Record<string, Person>;
+  chat: ChatMessage[];
+  chatMode: ChatMode;
+  control: Control;
+  /** Minutes a learner's turn lasts, 1 to 10. */
+  turnMinutes: number;
+  poll: Poll | null;
+  faults: Fault[];
+  rules: RuleSet;
+  board: BoardState;
+  /** The last op applied, for gaps. */
+  seq: number;
+  /** The host's pointer on the board, while held. */
+  pointer: { x: number; z: number } | null;
+  /** The host's camera. */
+  camera: Camera | null;
+  /** The driven car, as last sent. */
+  car: Pose2 | null;
+  recording: boolean;
+};
+
+export function emptyClass(): ClassState {
+  return {
+    status: "waiting",
+    startedAt: null,
+    people: {},
+    chat: [],
+    chatMode: "on",
+    control: { holder: null, epoch: 0, endsAt: null, from: null },
+    turnMinutes: 3,
+    poll: null,
+    faults: [],
+    rules: ALL_RULES,
+    board: emptyBoard(),
+    seq: 0,
+    pointer: null,
+    camera: null,
+    car: null,
+    recording: false,
+  };
+}
+
+/** A chat line: trimmed, at most 300 letters, never empty. */
+export function chatText(raw: string): string | null {
+  const text = raw.replace(/\s+/g, " ").trim().slice(0, CHAT_MAX);
+  return text.length > 0 ? text : null;
+}
+
+/** The raised hands, first up first. */
+export function handsUp(people: Record<string, Person>): Person[] {
+  return Object.values(people)
+    .filter((p) => p.hand !== null && p.connected)
+    .sort((a, b) => a.hand! - b.hand!);
+}
+
+/** Who asked to drive, first asked first. */
+export function driveQueue(people: Record<string, Person>): Person[] {
+  return Object.values(people)
+    .filter((p) => p.asked !== null && p.connected)
+    .sort((a, b) => a.asked! - b.asked!);
+}
+
+export function learners(people: Record<string, Person>): Person[] {
+  return Object.values(people)
+    .filter((p) => p.role === "learner" && p.connected)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function staff(people: Record<string, Person>): Person[] {
+  return Object.values(people)
+    .filter((p) => isStaffRole(p.role) && p.connected)
+    .sort((a, b) => (a.role === "host" ? -1 : b.role === "host" ? 1 : 0));
+}
+
+/** A learner's place in the queue, from 1, or null. */
+export function queuePlace(
+  people: Record<string, Person>,
+  id: string,
+): number | null {
+  const at = driveQueue(people).findIndex((p) => p.id === id);
+  return at < 0 ? null : at + 1;
+}
+
+/** Messages a screen sends. */
+export const ClientMessageSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("op"),
+    clientOpId: z.string(),
+    op: z.any(),
+  }),
+  z.object({ type: z.literal("chat.send"), text: z.string() }),
+  z.object({ type: z.literal("chat.delete"), id: z.string() }),
+  z.object({
+    type: z.literal("chat.mode"),
+    mode: z.enum(["on", "off", "hosts", "slow"]),
+  }),
+  z.object({ type: z.literal("hand.raise") }),
+  z.object({ type: z.literal("hand.lower"), userId: z.string().optional() }),
+  z.object({ type: z.literal("hands.lower") }),
+  z.object({ type: z.literal("react"), emoji: z.enum(REACTIONS) }),
+  z.object({ type: z.literal("control.ask") }),
+  z.object({ type: z.literal("control.cancel") }),
+  z.object({
+    type: z.literal("control.give"),
+    userId: z.string(),
+    minutes: z.number().int().min(1).max(10),
+  }),
+  z.object({ type: z.literal("control.take") }),
+  z.object({ type: z.literal("control.release") }),
+  z.object({
+    type: z.literal("permit"),
+    userId: z.string(),
+    speak: z.boolean().optional(),
+    draw: z.boolean().optional(),
+    board: z.boolean().optional(),
+  }),
+  z.object({ type: z.literal("mute"), userId: z.string() }),
+  z.object({ type: z.literal("mic"), on: z.boolean() }),
+  z.object({
+    type: z.literal("remove"),
+    userId: z.string(),
+    ban: z.boolean(),
+  }),
+  z.object({
+    type: z.literal("poll.start"),
+    kind: z.enum(["choice", "yes-no", "tap-car"]),
+    question: z.string().min(1).max(140),
+    options: z.array(z.string().min(1).max(60)).min(2).max(4),
+    correct: z.number().int().min(0).max(3).nullable(),
+  }),
+  z.object({
+    type: z.literal("poll.answer"),
+    pollId: z.string(),
+    answer: z.number().int().min(0).max(3),
+  }),
+  z.object({ type: z.literal("poll.close"), pollId: z.string() }),
+  z.object({ type: z.literal("poll.reveal"), pollId: z.string() }),
+  z.object({ type: z.literal("poll.clear") }),
+  z.object({
+    type: z.literal("fault"),
+    kind: z.string().max(40),
+    serious: z.boolean(),
+    x: z.number(),
+    z: z.number(),
+  }),
+  z.object({ type: z.literal("class.start") }),
+  z.object({ type: z.literal("class.end") }),
+  z.object({ type: z.literal("recording"), on: z.boolean() }),
+  z.object({
+    type: z.literal("rules.set"),
+    rules: z.record(z.string(), z.boolean()),
+  }),
+  z.object({
+    type: z.literal("turn.minutes"),
+    minutes: z.number().int().min(1).max(10),
+  }),
+  z.object({
+    type: z.literal("pointer"),
+    at: z.object({ x: z.number(), z: z.number() }).nullable(),
+  }),
+  z.object({
+    type: z.literal("camera"),
+    camera: z.object({
+      x: z.number(),
+      z: z.number(),
+      w: z.number().min(5).max(400),
+      h: z.number().min(5).max(400),
+    }),
+  }),
+  z.object({
+    type: z.literal("pose"),
+    epoch: z.number().int(),
+    pose: z.object({ x: z.number(), z: z.number(), heading: z.number() }),
+  }),
+]);
+export type ClientMessage = z.infer<typeof ClientMessageSchema>;
