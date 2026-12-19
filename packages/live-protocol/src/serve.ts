@@ -20,7 +20,7 @@ import {
   OpSchema,
   type Pose2,
 } from "./board";
-import { opInTheWay } from "./footprint";
+import { atFinish, opInTheWay, opOffRoad } from "./footprint";
 import {
   CHAT_KEEP,
   type ChatMessage,
@@ -62,6 +62,7 @@ export type ServerEvent =
   | { type: "poll.mine"; pollId: string; answer: number }
   | { type: "react"; id: string; by: string; emoji: Reaction }
   | { type: "fault"; fault: Fault }
+  | { type: "finished"; by: string; at: number }
   | { type: "status"; status: ClassState["status"]; startedAt: number | null }
   | { type: "rules"; rules: ClassState["rules"] }
   | { type: "turn.minutes"; minutes: number }
@@ -164,7 +165,11 @@ export function serve(
       if (!parsed.success) return refuse("not_allowed", msg.clientOpId);
       const op = parsed.data;
       if (!may(from, op)) return refuse("not_allowed", msg.clientOpId);
-      // Two things never stand in one place (`footprint.ts`).
+      // Pieces go on the road only, and two things never stand in one
+      // place (`footprint.ts`).
+      if (opOffRoad(state.board, op)) {
+        return refuse("off_road", msg.clientOpId);
+      }
       if (opInTheWay(state.board, op, state.car)) {
         return refuse("in_the_way", msg.clientOpId);
       }
@@ -187,7 +192,10 @@ export function serve(
         to: "all",
         event: { type: "op", seq, op, by: fromId, id: made },
       });
-      return { state: { ...state, board: applied.board, seq }, out };
+      return {
+        state: afterOp({ ...state, board: applied.board, seq }, op),
+        out,
+      };
     }
 
     case "chat.send": {
@@ -471,6 +479,25 @@ export function serve(
       };
     }
 
+    case "finish.reached": {
+      // Only the driver, and only with the car at the finish.
+      if (
+        state.control.holder !== fromId &&
+        !(staffer && !state.control.holder)
+      ) {
+        return refuse("not_allowed");
+      }
+      const { finish } = state.board;
+      if (!finish || !state.car || !atFinish(state.car, finish)) {
+        return { state, out };
+      }
+      out.push({
+        to: "all",
+        event: { type: "finished", by: fromId, at: ctx.now },
+      });
+      return { state, out };
+    }
+
     case "class.start": {
       if (!staffer) return refuse("not_allowed");
       if (state.status !== "waiting") return { state, out };
@@ -709,4 +736,16 @@ export function pushPieces(
       return pose ? { ...piece, pose } : piece;
     }),
   };
+}
+
+/**
+ * What an op does beyond the board: a new start with nobody else at the
+ * wheel parks the school car on it (where the next drive begins), so the
+ * instructor sets the start by placing the car. `reduce` does the same.
+ */
+export function afterOp(state: ClassState, op: Op): ClassState {
+  if (op.type === "start.set" && op.pose && state.control.holder === null) {
+    return { ...state, car: op.pose };
+  }
+  return state;
 }

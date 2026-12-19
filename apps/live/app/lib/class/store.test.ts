@@ -110,16 +110,16 @@ describe("the board tools in the store", () => {
           type: "piece.add",
           kind: "cone",
           colour: "plain",
-          pose: { x, z: 30, heading: 0 },
+          pose: { x, z: 30, heading: 0 }, // a lane: pieces go on the road
         },
       });
-    add(1);
-    add(3);
+    add(6);
+    add(8);
     const mine = () =>
       store.getState().room.board.pieces.filter((p) => p.by === "me");
     expect(mine()).toHaveLength(2);
     store.getState().undo();
-    expect(mine().map((p) => p.pose.x)).toEqual([1]);
+    expect(mine().map((p) => p.pose.x)).toEqual([6]);
     store.getState().undo();
     expect(mine()).toHaveLength(0);
     room.close();

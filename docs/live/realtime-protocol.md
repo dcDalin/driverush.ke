@@ -197,6 +197,23 @@ screen asks `freeSpot` first, so a piece dropped on another lands in the
 nearest room along its lane, and a vehicle takes its model's real size (a
 lorry is 6 m).
 
+Pieces go on the road only (owner, 2026-12-19): every corner of a piece's
+footprint on tarmac and off the green strips down the middle (`onRoad`, a
+wheel's width of kerb allowed); a pedestrian may also wait on the verge,
+within 3 m of the road. The class refuses a piece, a move, a change into
+something bigger, a start or a finish (`pointOnRoad`) off the road
+(`off_road`), checked before `in_the_way`. `freeSpot` slides a piece only
+along the road and never onto it: a drop on the grass is refused, not
+moved.
+
+The start is where the school car parks: a `start.set` while nobody but
+the host has the wheel puts the class's car on it (`afterOp`, in `serve`
+and `reduce` alike), and is refused `in_the_way` where a car would not
+fit. The driver's phone sends `finish.reached` once its car crosses the
+finish line (`atFinish`: the middle within the line's length and 1.5 m of
+it); the class checks the last pose it has and tells everyone
+(`finished`, with who).
+
 This is the frame `app/lib/board/replay.ts` already records, sent over the
 network: five numbers for a car (x, z, heading, steer, speed), plus lights.
 

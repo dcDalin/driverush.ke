@@ -12,27 +12,29 @@
  * few times a second; a learner's follows it, or the car, or their own hand.
  */
 import {
-  DndContext,
   type DragEndEvent,
   type DragMoveEvent,
   DragOverlay,
-  PointerSensor,
-  useSensor,
-  useSensors,
+  useDndMonitor,
 } from "@dnd-kit/core";
 import type { Sponsor } from "@workspace/board-3d/school";
 import type { BoardCarId } from "@workspace/board-core/cars";
 import {
   clampToBoard,
   MAX_STROKE_POINTS,
+  type Op,
   type PieceKind,
   type Point,
   type Pose2,
 } from "@workspace/live-protocol/board";
 import {
+  DRIVEN,
+  footprint,
   freeSpot,
   isVehicle,
+  onRoad,
   pieceSize,
+  pointOnRoad,
 } from "@workspace/live-protocol/footprint";
 import type { Camera } from "@workspace/live-protocol/room";
 import { cn } from "@workspace/ui/lib/utils";
@@ -49,16 +51,21 @@ import { toast } from "sonner";
 import {
   distanceToStroke,
   easeCamera,
+  FINISH,
+  FINISH_REACH,
   headingAt,
+  parkedCar,
   PEN_METRES,
   ROUNDABOUT,
   sameCamera,
+  SCHOOL_CAR,
   thinStroke,
   zoomAt,
 } from "~/lib/class/board-view";
 import { groundAt, keeping, TILT } from "~/lib/class/camera-3d";
 import { capture } from "~/lib/class/capture";
 import { boxesTouch } from "~/lib/class/contact";
+import { sfx } from "~/lib/class/sfx";
 import {
   type ClassStore,
   type DragItem,
@@ -131,6 +138,162 @@ function pieceAt(s: ClassStore, at: Point): string | null {
   return null;
 }
 
+/** Nobody is driving the school car: the instructor may place it. */
+const idle = (s: ClassStore) =>
+  s.room.control.holder === null && !s.hostDriving;
+
+/**
+ * What the move tool would take at a board point, if this person may move
+ * it: the finish, the school car (staff, while nobody drives), or a piece.
+ */
+function grabAt(s: ClassStore, at: Point, staff: boolean): string | null {
+  const board = s.room.board;
+  if (staff && board.finish) {
+    const d = Math.hypot(at.x - board.finish.x, at.z - board.finish.z);
+    if (d < FINISH_REACH) return FINISH;
+  }
+  if (staff && idle(s)) {
+    const car = parkedCar(s.room);
+    if (
+      boxesTouch(
+        { ...car, length: DRIVEN.length + 0.6, width: DRIVEN.width + 0.6 },
+        { x: at.x, z: at.z, heading: 0, length: 0.2, width: 0.2 },
+      )
+    ) {
+      return SCHOOL_CAR;
+    }
+  }
+  const id = pieceAt(s, at);
+  if (!id) return null;
+  const piece = board.pieces.find((p) => p.id === id);
+  const may = mayUse("piece", staff, s.room.people[s.me]?.perms);
+  return piece && may && !piece.locked ? id : null;
+}
+
+/**
+ * A scroll from a trackpad's two fingers, not a mouse wheel's notches: a
+ * wheel moves in whole steps of about 100, straight up and down.
+ */
+function trackpadScroll(e: WheelEvent): boolean {
+  if (e.deltaMode !== 0) return false;
+  if (e.deltaX !== 0) return true;
+  const y = Math.abs(e.deltaY);
+  return !Number.isInteger(e.deltaY) || y < 40 || y % 50 !== 0;
+}
+
+/** A board point inside a box's four corners on the ground (a convex shape). */
+function inside(corners: Point[], at: Point): boolean {
+  let sign = 0;
+  for (let i = 0; i < corners.length; i++) {
+    const a = corners[i]!;
+    const b = corners[(i + 1) % corners.length]!;
+    const cross = (b.x - a.x) * (at.z - a.z) - (b.z - a.z) * (at.x - a.x);
+    if (cross === 0) continue;
+    if (sign === 0) sign = Math.sign(cross);
+    else if (Math.sign(cross) !== sign) return false;
+  }
+  return true;
+}
+
+/**
+ * A right click with something picked: it goes there, as an order. The
+ * school car parks there (the start), the finish moves there, and pieces
+ * go keeping their places to each other, each facing its lane, each in the
+ * nearest room. Locked pieces stay. Says whether anything went.
+ */
+function orderTo(s: ClassStore, at: Point, staff: boolean): boolean {
+  const send = (op: Op) =>
+    s.send({ type: "op", clientOpId: crypto.randomUUID(), op });
+  if (staff && s.selected === FINISH && s.room.board.finish) {
+    if (!pointOnRoad(at.x, at.z)) {
+      refuseAt("driven", undefined, { ...at, heading: 0 });
+      return false;
+    }
+    send({ type: "finish.set", point: at });
+  } else if (staff && s.selected === SCHOOL_CAR && idle(s)) {
+    const spot = freeSpot(s.room.board, "car", undefined, {
+      ...at,
+      heading: headingAt(at.x, at.z),
+    });
+    if (!spot) {
+      refuseAt("driven", undefined, { ...at, heading: headingAt(at.x, at.z) });
+      return false;
+    }
+    send({ type: "start.set", pose: spot });
+  } else {
+    const ids = s.group.length ? s.group : s.selected ? [s.selected] : [];
+    const pieces = s.room.board.pieces.filter(
+      (p) => ids.includes(p.id) && !p.locked,
+    );
+    if (!pieces.length) return false;
+    const mid = {
+      x: pieces.reduce((t, p) => t + p.pose.x, 0) / pieces.length,
+      z: pieces.reduce((t, p) => t + p.pose.z, 0) / pieces.length,
+    };
+    // Each move is tried on the board as the moves before it left it.
+    let board = s.room.board;
+    let sent = 0;
+    for (const piece of pieces) {
+      const to = clampToBoard({
+        x: at.x + piece.pose.x - mid.x,
+        z: at.z + piece.pose.z - mid.z,
+        heading: piece.pose.heading,
+      });
+      const want = { ...to, heading: headingAt(to.x, to.z) };
+      const spot = freeSpot(
+        board,
+        piece.kind,
+        piece.model,
+        want,
+        piece.id,
+        s.localCar ?? s.room.car,
+      );
+      if (!spot) continue;
+      send({ type: "piece.move", id: piece.id, pose: spot });
+      board = {
+        ...board,
+        pieces: board.pieces.map((p) =>
+          p.id === piece.id ? { ...p, pose: spot } : p,
+        ),
+      };
+      sent++;
+    }
+    if (!sent) {
+      const first = pieces[0]!;
+      refuseAt(first.kind, first.model, {
+        ...at,
+        heading: headingAt(at.x, at.z),
+      });
+      return false;
+    }
+  }
+  s.markOrder(at);
+  sfx("order");
+  return true;
+}
+
+/** The mouse says what a click would do, as a strategy game's does. */
+function cursorFor(s: ClassStore, over: string | null): string {
+  switch (s.tool) {
+    case "move":
+      if (over) return "grab";
+      // Something picked: a click elsewhere (the right button) sends it.
+      return s.group.length || s.selected ? "crosshair" : "default";
+    case "pen":
+    case "arrow":
+    case "circle":
+      return "crosshair";
+    case "erase":
+      return "cell";
+    case "label":
+      return "text";
+    case "pointer":
+      return "pointer";
+    default:
+      return "copy";
+  }
+}
+
 /** The stroke under a board point, newest first. */
 function strokeAt(s: ClassStore, at: Point): string | null {
   const ink = s.room.board.ink;
@@ -170,6 +333,24 @@ function roomFor(
 }
 
 const NO_ROOM = "No room there: something is in the way.";
+const OFF_ROAD =
+  "Only on the road: not the grass or the strip down the middle.";
+
+/**
+ * Says why nothing can go at `pose` (off the road, or no room near it),
+ * with the refusing sound.
+ */
+function refuseAt(
+  kind: PieceKind | "driven",
+  model: BoardCarId | null | undefined,
+  pose: Pose2,
+) {
+  const size = kind === "driven" ? DRIVEN : footprint(kind, model);
+  toast(onRoad(kind, { ...pose, ...size }) ? NO_ROOM : OFF_ROAD, {
+    id: "no-room",
+  });
+  sfx("refuse");
+}
 
 /** The op that puts a piece down at `pose`, its vehicle if it is one. */
 function addOp(
@@ -202,7 +383,11 @@ type Action =
       sx: number;
       sy: number;
       piece: string | null;
+      /** A right click: left where it was, it sends what is picked there. */
+      order?: boolean;
     }
+  /** A box dragged with the mouse round pieces, to pick them together. */
+  | { kind: "box"; sx: number; sy: number }
   | { kind: "pinch"; startCam: Camera; at: Point; dist: number }
   | {
       kind: "drag";
@@ -272,6 +457,13 @@ export function ClassBoard({
     id: string;
     pose: Pose2;
     blocked: boolean;
+  } | null>(null);
+  /** The box being dragged, in the board's own pixels. */
+  const [box, setBox] = useState<{
+    x: number;
+    y: number;
+    w: number;
+    h: number;
   } | null>(null);
   useBoardKeys(staff);
 
@@ -380,11 +572,12 @@ export function ClassBoard({
         if (cam.current === goal && s.follow === "free") target.current = null;
         apply();
       }
-      if (staff && now - sentAt > CAMERA_EVERY) {
+      if (now - sentAt > CAMERA_EVERY) {
         if (!sent || !sameCamera(sent, cam.current, 0.3)) {
           sent = cam.current;
           sentAt = now;
-          s.send({ type: "camera", camera: cam.current });
+          s.setLooking(cam.current);
+          if (staff) s.send({ type: "camera", camera: cam.current });
         }
       }
       frame = requestAnimationFrame(loop);
@@ -434,6 +627,17 @@ export function ClassBoard({
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       byHand();
+      if (!e.ctrlKey && trackpadScroll(e)) {
+        // Two fingers on a trackpad slide the board, as in a map.
+        cam.current = cameraKeeping(
+          cam.current,
+          toBoard(e.clientX, e.clientY),
+          e.clientX - e.deltaX,
+          e.clientY - e.deltaY,
+        );
+        apply();
+        return;
+      }
       const speed = e.ctrlKey ? 0.012 : 0.0016;
       const factor = Math.exp(-e.deltaY * speed);
       cam.current = cameraKeeping(
@@ -455,7 +659,24 @@ export function ClassBoard({
   };
 
   const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 && e.pointerType === "mouse") return;
+    if (e.pointerType === "mouse" && e.button !== 0) {
+      if (e.button !== 1 && e.button !== 2) return;
+      // The right button (or the wheel's): held, it slides the board; a
+      // right click sends what is picked where it was.
+      capture(e.currentTarget, e.pointerId);
+      pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      action.current = {
+        kind: "pan",
+        startCam: cam.current,
+        at: toBoard(e.clientX, e.clientY),
+        moved: false,
+        sx: e.clientX,
+        sy: e.clientY,
+        piece: null,
+        order: e.button === 2,
+      };
+      return;
+    }
     capture(e.currentTarget, e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const s = store.getState();
@@ -515,6 +736,24 @@ export function ClassBoard({
           };
           return;
         }
+        const grab = grabAt(s, at, staff);
+        if (grab === SCHOOL_CAR || grab === FINISH) {
+          const pose =
+            grab === SCHOOL_CAR
+              ? parkedCar(s.room)
+              : { ...s.room.board.finish!, heading: 0 };
+          action.current = {
+            kind: "drag",
+            id: grab,
+            offset: { x: pose.x - at.x, z: pose.z - at.z },
+            pose,
+            blocked: false,
+            sx: e.clientX,
+            sy: e.clientY,
+            moved: false,
+          };
+          return;
+        }
         const id = pieceAt(s, at);
         const piece = id ? s.room.board.pieces.find((p) => p.id === id) : null;
         if (piece && canBoard && !piece.locked) {
@@ -528,6 +767,8 @@ export function ClassBoard({
             sy: e.clientY,
             moved: false,
           };
+        } else if (!piece && e.pointerType === "mouse" && !grab && canBoard) {
+          action.current = { kind: "box", sx: e.clientX, sy: e.clientY };
         } else {
           action.current = pan(piece?.id ?? null);
         }
@@ -564,13 +805,10 @@ export function ClassBoard({
       case "piece": {
         if (!canBoard) break;
         action.current = { kind: "none" };
-        const spot = roomFor(s, s.piece, s.pieceModel, {
-          x: at.x,
-          z: at.z,
-          heading: headingAt(at.x, at.z),
-        });
+        const want = { x: at.x, z: at.z, heading: headingAt(at.x, at.z) };
+        const spot = roomFor(s, s.piece, s.pieceModel, want);
         if (!spot) {
-          toast(NO_ROOM, { id: "no-room" });
+          refuseAt(s.piece, s.pieceModel, want);
           return;
         }
         s.send({
@@ -578,23 +816,33 @@ export function ClassBoard({
           clientOpId: crypto.randomUUID(),
           op: addOp(s, s.piece, spot),
         });
+        sfx("place");
         return;
       }
-      case "start":
+      case "start": {
         if (!staff) break;
+        const want = { x: at.x, z: at.z, heading: headingAt(at.x, at.z) };
+        const spot = freeSpot(s.room.board, "car", undefined, want);
+        action.current = { kind: "none" };
+        if (!spot) {
+          refuseAt("driven", undefined, want);
+          return;
+        }
         s.send({
           type: "op",
           clientOpId: crypto.randomUUID(),
-          op: {
-            type: "start.set",
-            pose: { x: at.x, z: at.z, heading: headingAt(at.x, at.z) },
-          },
+          op: { type: "start.set", pose: spot },
         });
         s.setTool("move");
-        action.current = { kind: "none" };
         return;
+      }
       case "finish":
         if (!staff) break;
+        if (!pointOnRoad(at.x, at.z)) {
+          refuseAt("driven", undefined, { ...at, heading: 0 });
+          action.current = { kind: "none" };
+          return;
+        }
         s.send({
           type: "op",
           clientOpId: crypto.randomUUID(),
@@ -639,7 +887,18 @@ export function ClassBoard({
   };
 
   const onMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!pointers.current.has(e.pointerId)) return;
+    if (!pointers.current.has(e.pointerId)) {
+      // A mouse over the board: what it would pick, outlined, and a hand.
+      if (e.pointerType !== "mouse") return;
+      const s = store.getState();
+      const over =
+        s.tool === "move"
+          ? grabAt(s, toBoard(e.clientX, e.clientY), staff)
+          : null;
+      s.setHovered(over);
+      e.currentTarget.style.cursor = cursorFor(s, over);
+      return;
+    }
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const current = action.current;
     switch (current.kind) {
@@ -656,6 +915,19 @@ export function ClassBoard({
           current.dist / dist,
         );
         apply();
+        return;
+      }
+      case "box": {
+        const rect = wrap.current?.getBoundingClientRect();
+        if (!rect) return;
+        const x = Math.min(current.sx, e.clientX) - rect.left;
+        const y = Math.min(current.sy, e.clientY) - rect.top;
+        setBox({
+          x,
+          y,
+          w: Math.abs(e.clientX - current.sx),
+          h: Math.abs(e.clientY - current.sy),
+        });
         return;
       }
       case "pan": {
@@ -692,10 +964,16 @@ export function ClassBoard({
           x: at.x + current.offset.x,
           z: at.z + current.offset.z,
         });
-        // Solid: it slides to the nearest room, never onto another piece.
+        // Solid: it slides to the nearest room, never onto another piece,
+        // and only on the road. The school car as a car (nothing drives
+        // it); the finish is paint, on the road.
         const spot = piece
           ? roomFor(s, piece.kind, piece.model, wanted, piece.id)
-          : wanted;
+          : current.id === SCHOOL_CAR
+            ? freeSpot(s.room.board, "car", undefined, wanted)
+            : pointOnRoad(wanted.x, wanted.z)
+              ? wanted
+              : null;
         current.pose = spot ?? wanted;
         current.blocked = spot === null;
         setGhost({
@@ -775,18 +1053,60 @@ export function ClassBoard({
     if (pointers.current.size > 0) return;
     switch (current.kind) {
       case "pan":
+        if (current.moved) break;
+        if (current.order) {
+          // A right click: what is picked goes there.
+          if (staff || mayUse("piece", staff, s.room.people[s.me]?.perms)) {
+            orderTo(s, toBoard(e.clientX, e.clientY), staff);
+          }
+          break;
+        }
         // A tap on a piece with the move tool picks it (or lets it go).
-        if (!current.moved) s.select(current.piece);
+        s.select(current.piece);
+        if (current.piece) sfx("pick");
         break;
+      case "box": {
+        setBox(null);
+        const far = Math.hypot(e.clientX - current.sx, e.clientY - current.sy);
+        if (far < TAP) {
+          // A click on the empty board lets go of what was picked.
+          s.select(null);
+          break;
+        }
+        const corners = [
+          toBoard(current.sx, current.sy),
+          toBoard(e.clientX, current.sy),
+          toBoard(e.clientX, e.clientY),
+          toBoard(current.sx, e.clientY),
+        ];
+        const ids = s.room.board.pieces
+          .filter((p) => inside(corners, p.pose))
+          .map((p) => p.id);
+        s.setGroup(ids);
+        if (ids.length) sfx("pick");
+        break;
+      }
       case "drag":
         if (current.moved && current.blocked) {
-          toast(NO_ROOM, { id: "no-room" });
+          const piece = s.room.board.pieces.find((p) => p.id === current.id);
+          if (piece) refuseAt(piece.kind, piece.model, current.pose);
+          else refuseAt("driven", undefined, current.pose);
         } else if (current.moved) {
           s.send({
             type: "op",
             clientOpId: crypto.randomUUID(),
-            op: { type: "piece.move", id: current.id, pose: current.pose },
+            // The car placed is the start: the next drive begins there.
+            op:
+              current.id === SCHOOL_CAR
+                ? { type: "start.set", pose: current.pose }
+                : current.id === FINISH
+                  ? {
+                      type: "finish.set",
+                      point: { x: current.pose.x, z: current.pose.z },
+                    }
+                  : { type: "piece.move", id: current.id, pose: current.pose },
           });
+          sfx("place");
         } else {
           s.select(s.selected === current.id ? null : current.id);
         }
@@ -843,11 +1163,9 @@ export function ClassBoard({
     action.current = { kind: "none" };
   };
 
-  // ---- dragging from the menu onto the board (`@dnd-kit/core`) ----
-  const sensors = useSensors(
-    // A tap still chooses; a drag starts once the finger has moved.
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-  );
+  // ---- dragging from a menu onto the board (`@dnd-kit/core`; the drag
+  // context is the screen's, `board-drag.tsx`, so a sidebar outside the
+  // board can hold pieces too) ----
   const dragging = useClass((s) => s.dragging);
   const pieceColour = useClass((s) => s.pieceColour);
   const [drop, setDrop] = useState<{
@@ -902,35 +1220,36 @@ export function ClassBoard({
     if ("kind" in item) {
       const spot = roomFor(s, item.kind, item.model ?? s.pieceModel, pose);
       if (!spot) {
-        toast(NO_ROOM, { id: "no-room" });
+        refuseAt(item.kind, item.model ?? s.pieceModel, pose);
         return;
       }
       op = addOp(s, item.kind, spot, item.model);
+    } else if (item.mark === "start") {
+      const spot = freeSpot(s.room.board, "car", undefined, pose);
+      if (!spot) {
+        refuseAt("driven", undefined, pose);
+        return;
+      }
+      op = { type: "start.set", pose: spot } as const;
     } else {
-      op =
-        item.mark === "start"
-          ? ({ type: "start.set", pose } as const)
-          : ({ type: "finish.set", point: at } as const);
+      if (!pointOnRoad(at.x, at.z)) {
+        refuseAt("driven", undefined, pose);
+        return;
+      }
+      op = { type: "finish.set", point: at } as const;
     }
     s.send({ type: "op", clientOpId: crypto.randomUUID(), op });
+    sfx("place");
   };
 
+  useDndMonitor({
+    onDragMove,
+    onDragEnd,
+    onDragCancel: () => setDrop(null),
+  });
+
   return (
-    <DndContext
-      sensors={sensors}
-      autoScroll={false}
-      onDragStart={(e) =>
-        store
-          .getState()
-          .setDragging((e.active.data.current as DragItem | undefined) ?? null)
-      }
-      onDragMove={onDragMove}
-      onDragEnd={onDragEnd}
-      onDragCancel={() => {
-        setDrop(null);
-        store.getState().setDragging(null);
-      }}
-    >
+    <>
       <div
         ref={wrap}
         className={cn(
@@ -950,6 +1269,10 @@ export function ClassBoard({
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={onUp}
+          onPointerLeave={(e) => {
+            store.getState().setHovered(null);
+            e.currentTarget.style.cursor = "";
+          }}
           onContextMenu={(e) => e.preventDefault()}
         >
           <ClassTable
@@ -963,6 +1286,18 @@ export function ClassBoard({
             onReady={onReady}
           />
         </div>
+        {box ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute border border-route-cyan bg-route-cyan/10"
+            style={{
+              left: box.x,
+              top: box.y,
+              width: box.w,
+              height: box.h,
+            }}
+          />
+        ) : null}
         {children}
       </div>
       {/* Under the finger while it is off the board; over the board, the
@@ -984,6 +1319,6 @@ export function ClassBoard({
           </div>
         ) : null}
       </DragOverlay>
-    </DndContext>
+    </>
   );
 }

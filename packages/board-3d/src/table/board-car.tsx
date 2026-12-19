@@ -31,6 +31,7 @@ import { useAnyModel } from "../use-any-model";
 import { useSturdyTexture } from "../use-sturdy-texture";
 import { CarFromCode, collect } from "./car-from-code";
 import { type CarParts, WHEEL_RADIUS } from "./car-parts";
+import { Edge } from "./highlight";
 import { Quietly } from "./quietly";
 import { blobTexture, sharedPicture } from "./shared";
 import { TopBoard } from "./top-board";
@@ -314,12 +315,29 @@ const Part = React.memo(function Part({
         // The shapes are the model's (the loader's cache keeps them).
         dispose={null}
       >
+        {outlined(node) ? <Edge /> : null}
         {children}
       </mesh>
     );
   }
   return <group {...place}>{children}</group>;
 });
+
+/**
+ * Its big parts only (the body, the bumpers, the wheels): a lamp or a
+ * badge outlined on its own would draw lines across the body.
+ */
+function outlined(mesh: THREE.Mesh): boolean {
+  if (mesh.name === "glass") return false;
+  const geometry = mesh.geometry;
+  if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+  const radius = geometry.boundingSphere?.radius ?? 0;
+  const scale = Math.max(mesh.scale.x, mesh.scale.y, mesh.scale.z);
+  return radius * scale >= OUTLINED_FROM;
+}
+
+/** A part at least this big (its bounding sphere, metres) is outlined. */
+const OUTLINED_FROM = 0.3;
 
 type CarLook = {
   /** The body colour with no school paint (or while it is missing). */

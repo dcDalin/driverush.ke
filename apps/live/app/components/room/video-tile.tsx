@@ -28,7 +28,7 @@ export function VideoTile({
   return (
     <div
       className={cn(
-        "@container relative grid aspect-video place-items-center overflow-hidden rounded-xl bg-ink text-paper",
+        "@container relative grid aspect-video place-items-center overflow-hidden rounded-xl bg-game text-white",
         className,
       )}
     >
@@ -43,12 +43,12 @@ export function VideoTile({
       ) : (
         // The initials grow with the tile, so a small tile never has its
         // name written over them.
-        <span className="grid size-[22cqw] place-items-center rounded-full bg-paper/15 text-[8cqw] font-semibold @min-[200px]:-translate-y-[8%]">
+        <span className="grid size-[22cqw] place-items-center rounded-full bg-white/15 text-[8cqw] font-semibold @min-[200px]:-translate-y-[8%]">
           {initials(name)}
         </span>
       )}
       {bare ? null : (
-        <span className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-ink/70 px-2 py-0.5 text-xs @max-[160px]:hidden">
+        <span className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-black/60 px-2 py-0.5 text-xs @max-[160px]:hidden">
           {you ? `${name} (you)` : name}
         </span>
       )}

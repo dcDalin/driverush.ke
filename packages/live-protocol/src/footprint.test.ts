@@ -45,15 +45,23 @@ describe("footprints", () => {
 
 describe("freeSpot", () => {
   it("is where it was asked for when there is room", () => {
-    const pose = { x: 0, z: 0, heading: 0 };
+    const pose = { x: 6, z: 40, heading: 0 };
     expect(freeSpot(emptyBoard(), "car", null, pose)).toEqual(pose);
   });
 
+  it("refuses a drop off the road instead of sliding it on", () => {
+    const grass = { x: 20, z: 40, heading: 0 };
+    expect(freeSpot(emptyBoard(), "car", null, grass)).toBeNull();
+    const strip = { x: 0, z: 40, heading: 0 };
+    expect(freeSpot(emptyBoard(), "car", null, strip)).toBeNull();
+    expect(freeSpot(emptyBoard(), "pedestrian", null, strip)).toEqual(strip);
+  });
+
   it("slides a car along its lane, behind or in front of the one there", () => {
-    const board = { pieces: [car("a", 0, 0)] };
-    const spot = freeSpot(board, "car", null, { x: 0, z: 1, heading: 0 })!;
-    expect(spot.x).toBeCloseTo(0);
-    expect(Math.abs(spot.z)).toBeGreaterThanOrEqual(4.2 + GAP);
+    const board = { pieces: [car("a", 6, 40)] };
+    const spot = freeSpot(board, "car", null, { x: 6, z: 41, heading: 0 })!;
+    expect(spot.x).toBeCloseTo(6);
+    expect(Math.abs(spot.z - 40)).toBeGreaterThanOrEqual(4.2 + GAP);
     expect(inTheWay(board, { ...spot, length: 4.2, width: 1.8 })).toBeNull();
   });
 
@@ -62,14 +70,14 @@ describe("freeSpot", () => {
       emptyBoard(),
       "cone",
       null,
-      { x: 0, z: 0, heading: 0 },
+      { x: 6, z: 40, heading: 0 },
       null,
       {
-        x: 0,
-        z: 0,
+        x: 6,
+        z: 40,
         heading: 0,
       },
     )!;
-    expect(Math.hypot(spot.x, spot.z)).toBeGreaterThan(2);
+    expect(Math.hypot(spot.x - 6, spot.z - 40)).toBeGreaterThan(2);
   });
 });

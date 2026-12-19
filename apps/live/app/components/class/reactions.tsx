@@ -5,6 +5,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@workspace/ui/components/ui/popover";
+import { cn } from "@workspace/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 
 import { useClass } from "~/lib/class/store";
@@ -34,13 +35,23 @@ export function FloatingReactions() {
 }
 
 /** A row of reactions to send; it closes after one. */
-export function ReactionPicker({ children }: { children: ReactNode }) {
+export function ReactionPicker({
+  children,
+  dark = false,
+}: {
+  children: ReactNode;
+  /** In the dark game frame: the picker dark too. */
+  dark?: boolean;
+}) {
   const send = useClass((s) => s.send);
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent side="top" className="w-auto p-1.5">
+      <PopoverContent
+        side="top"
+        className={cn("w-auto p-1.5", dark && "dark bg-game text-ink")}
+      >
         <div
           className="flex gap-1"
           role="group"

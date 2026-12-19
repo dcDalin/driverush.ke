@@ -23,6 +23,14 @@ import type { BoardTier } from "@workspace/board-3d/quality";
 import type { Sponsor } from "@workspace/board-3d/school";
 import { BoardCar, type RoofArt } from "@workspace/board-3d/table/board-car";
 import { BoardStage, type SunAt } from "@workspace/board-3d/table/board-stage";
+import {
+  BLOCKED,
+  Edge,
+  Highlight,
+  type HighlightLook,
+  HOVERED,
+  PICKED,
+} from "@workspace/board-3d/table/highlight";
 import { Quietly } from "@workspace/board-3d/table/quietly";
 import { BOARD_CARS, type BoardCarId } from "@workspace/board-core/cars";
 import { faultName } from "@workspace/board-core/fault-names";
@@ -33,7 +41,12 @@ import type {
   Pose2,
   Stroke,
 } from "@workspace/live-protocol/board";
-import { DEFAULT_MODEL, pieceSize } from "@workspace/live-protocol/footprint";
+import {
+  DEFAULT_MODEL,
+  DRIVEN,
+  FINISH_LINE,
+  pieceSize,
+} from "@workspace/live-protocol/footprint";
 import type { Camera } from "@workspace/live-protocol/room";
 import {
   memo,
@@ -48,7 +61,11 @@ import * as THREE from "three";
 import {
   arrowHeadPoints,
   CAR_PAINT,
+  FINISH,
+  headingAt,
   INK_PAINT,
+  parkedCar,
+  SCHOOL_CAR,
   strokeOutline,
 } from "~/lib/class/board-view";
 import { FOV, rigFor } from "~/lib/class/camera-3d";
@@ -217,6 +234,7 @@ function Scene({
   return (
     <BoardStage tier={tier} school={school} sunAt={sunAt}>
       <Marks />
+      <Finish ghost={ghost?.id === FINISH ? ghost : null} />
       <Ink />
       <LiveInk stroke={stroke} />
       <Pieces ghost={ghost} school={school} tier={tier} />
@@ -233,13 +251,19 @@ function Scene({
           }}
           pose={drop.pose}
           selected
+          placing
           blocked={drop.blocked}
           snap
           school={school}
           tier={tier}
         />
       ) : null}
-      <DrivenCar school={school} tier={tier} />
+      <DrivenCar
+        school={school}
+        tier={tier}
+        ghost={ghost?.id === SCHOOL_CAR ? ghost : null}
+      />
+      <OrderMark />
       <Labels ghost={labelGhost} />
       <Faults />
       <PointerDot view={view} />
@@ -369,7 +393,6 @@ const START_ARROW: [number, number][] = [
 
 const Marks = memo(function Marks() {
   const start = useClass((s) => s.room.board.start);
-  const finish = useClass((s) => s.room.board.finish);
   const startShapes = useMemo(() => [...frame(2.8, 5.4, 0.3), START_ARROW], []);
   return (
     <>
@@ -378,24 +401,94 @@ const Marks = memo(function Marks() {
           <FlatInk outlines={startShapes} colour="#1e8449" />
         </group>
       ) : null}
-      {finish && CHEQUER ? (
-        <mesh
-          position={[finish.x, 0.06, finish.z]}
-          rotation-x={-Math.PI / 2}
-          renderOrder={4}
-        >
-          <planeGeometry args={[4, 4]} />
-          <meshBasicMaterial
-            map={CHEQUER}
-            transparent
-            opacity={0.9}
-            depthWrite={false}
-            polygonOffset
-            polygonOffsetFactor={-4}
-          />
-        </mesh>
-      ) : null}
     </>
+  );
+});
+
+/** A picked thing's outline: blocked, picked, under the mouse, or none. */
+function lookOf(
+  picked: boolean,
+  hovered: boolean,
+  blocked = false,
+): HighlightLook | null {
+  if (blocked) return BLOCKED;
+  if (picked) return PICKED;
+  return hovered ? HOVERED : null;
+}
+
+const FINISH_BAR = new THREE.BoxGeometry(
+  FINISH_LINE.width,
+  0.04,
+  FINISH_LINE.depth,
+);
+const POLE = new THREE.CylinderGeometry(0.06, 0.06, 2.4, 10);
+const FLAG = new THREE.BoxGeometry(1.1, 0.7, 0.02);
+const POLE_PAINT = new THREE.MeshStandardMaterial({
+  color: "#e9e7e2",
+  roughness: 0.5,
+});
+
+/**
+ * The finish: a chequered line across the lane it is on, and a flag on a
+ * pole at its side, so it reads from any seat. The instructor drags it, or
+ * picks it to take it off.
+ */
+const Finish = memo(function Finish({
+  ghost,
+}: {
+  ghost: { pose: Pose2; blocked: boolean } | null;
+}) {
+  const finish = useClass((s) => s.room.board.finish);
+  const look = useClass((s) =>
+    lookOf(s.selected === FINISH, s.hovered === FINISH),
+  );
+  const paint = useMemo(
+    () =>
+      CHEQUER
+        ? new THREE.MeshStandardMaterial({ map: CHEQUER, roughness: 0.8 })
+        : POLE_PAINT,
+    [],
+  );
+  const at = ghost?.pose ?? finish;
+  if (!at || !CHEQUER) return null;
+  const heading = headingAt(at.x, at.z);
+  return (
+    <Highlight.Provider value={look}>
+      <group position={[at.x, 0, at.z]} rotation-y={-heading}>
+        {look === PICKED ? (
+          <Brackets length={FINISH_LINE.depth} width={FINISH_LINE.width} />
+        ) : null}
+        <mesh
+          geometry={FINISH_BAR}
+          material={paint}
+          position-y={0.03}
+          receiveShadow
+          dispose={null}
+        >
+          <Edge />
+        </mesh>
+        <group position={[FINISH_LINE.width / 2 + 0.25, 0, 0]}>
+          <mesh
+            geometry={POLE}
+            material={POLE_PAINT}
+            position-y={1.2}
+            castShadow
+            dispose={null}
+          >
+            <Edge />
+          </mesh>
+          <mesh
+            geometry={FLAG}
+            material={paint}
+            position={[0.58, 2.05, 0]}
+            castShadow
+            dispose={null}
+          >
+            <Edge />
+          </mesh>
+        </group>
+      </group>
+    </Highlight.Provider>
   );
 });
 
@@ -440,8 +533,14 @@ const Pieces = memo(function Pieces({
 }) {
   const pieces = useClass((s) => s.room.board.pieces);
   const selected = useClass((s) => s.selected);
+  const group = useClass((s) => s.group);
+  const hovered = useClass((s) => s.hovered);
   // Shoved by this screen's own drive: drawn where its physics has them.
   const shoved = useClass((s) => s.shoved);
+  // What was there when the board came: only pieces put down after it pop.
+  const known = useRef<Set<string> | null>(null);
+  known.current ??= new Set(pieces.map((p) => p.id));
+  const seen = known.current;
   return (
     <>
       {pieces.map((piece) => (
@@ -453,8 +552,11 @@ const Pieces = memo(function Pieces({
               ? ghost.pose
               : (shoved?.[piece.id] ?? piece.pose)
           }
-          selected={selected === piece.id}
+          selected={selected === piece.id || group.includes(piece.id)}
+          hovered={hovered === piece.id}
+          pop={!seen.has(piece.id)}
           blocked={ghost?.id === piece.id && ghost.blocked}
+          placing={ghost?.id === piece.id}
           snap={ghost?.id === piece.id || Boolean(shoved?.[piece.id])}
           school={school}
           tier={tier}
@@ -464,19 +566,6 @@ const Pieces = memo(function Pieces({
   );
 });
 
-const RING = new THREE.RingGeometry(2.9, 3.25, 48);
-const RING_PAINT = new THREE.MeshBasicMaterial({
-  color: "#1fb6c1",
-  transparent: true,
-  opacity: 0.95,
-  depthWrite: false,
-});
-const RING_BLOCKED = new THREE.MeshBasicMaterial({
-  color: "#e5243b",
-  transparent: true,
-  opacity: 0.95,
-  depthWrite: false,
-});
 const PIN = new THREE.CylinderGeometry(0.35, 0.35, 0.12, 20);
 const PIN_PAINT = new THREE.MeshStandardMaterial({ color: "#0b0d12" });
 
@@ -484,18 +573,27 @@ const PieceMesh = memo(function PieceMesh({
   piece,
   pose,
   selected,
+  hovered = false,
   blocked = false,
   snap = false,
+  pop = false,
+  placing = false,
   school,
   tier,
 }: {
   piece: Piece;
   pose: Pose2;
   selected: boolean;
+  /** Just put down: it lands with a small bounce. */
+  pop?: boolean;
+  /** Under the mouse, and can be picked. */
+  hovered?: boolean;
   /** Nowhere for it here: a red ring. */
   blocked?: boolean;
   /** Drawn at `pose` at once (dragged, or shoved by this screen). */
   snap?: boolean;
+  /** Being put down or dragged: its footprint shows, green or red. */
+  placing?: boolean;
   school: Sponsor | null;
   tier: BoardTier;
 }) {
@@ -505,49 +603,54 @@ const PieceMesh = memo(function PieceMesh({
     piece.kind === "flipped-car" ||
     piece.kind === "broken-down";
   const look = vehicle ? pieceLook(piece, school, tier) : null;
-  const size = pieceSize(piece);
   const group = useGlide(pose, snap);
+  const body = useLanding(pop);
+  const size = pieceSize(piece);
   return (
-    <group ref={group}>
-      {look ? (
-        <Quietly>
-          <Suspense fallback={null}>
-            <BoardCar
-              model={look.model}
-              base={look.base}
-              wrap={look.wrap}
-              roof={look.roof}
-              plate={plateOf(piece.id)}
-              simple={simple}
-              flipped={piece.kind === "flipped-car"}
+    <Highlight.Provider value={lookOf(selected, hovered, blocked)}>
+      <group ref={group}>
+        {placing ? (
+          <Footprint
+            length={size.length}
+            width={size.width}
+            blocked={blocked}
+          />
+        ) : null}
+        {selected || blocked ? (
+          <Brackets length={size.length} width={size.width} blocked={blocked} />
+        ) : null}
+        <group ref={body}>
+          {look ? (
+            <Quietly>
+              <Suspense fallback={null}>
+                <BoardCar
+                  model={look.model}
+                  base={look.base}
+                  wrap={look.wrap}
+                  roof={look.roof}
+                  plate={plateOf(piece.id)}
+                  simple={simple}
+                  flipped={piece.kind === "flipped-car"}
+                />
+              </Suspense>
+            </Quietly>
+          ) : null}
+          {piece.kind === "broken-down" ? <HazardLights /> : null}
+          {piece.kind === "cone" ? <Cone /> : null}
+          {piece.kind === "triangle" ? <WarningTriangle /> : null}
+          {piece.kind === "pedestrian" ? <Pedestrian /> : null}
+
+          {piece.locked ? (
+            <mesh
+              geometry={PIN}
+              material={PIN_PAINT}
+              position-y={vehicle ? 1.9 : 1.2}
+              dispose={null}
             />
-          </Suspense>
-        </Quietly>
-      ) : null}
-      {piece.kind === "broken-down" ? <HazardLights /> : null}
-      {piece.kind === "cone" ? <Cone /> : null}
-      {piece.kind === "triangle" ? <WarningTriangle /> : null}
-      {piece.kind === "pedestrian" ? <Pedestrian /> : null}
-      {selected ? (
-        <mesh
-          geometry={RING}
-          material={blocked ? RING_BLOCKED : RING_PAINT}
-          rotation-x={-Math.PI / 2}
-          position-y={0.08}
-          scale={Math.max(0.45, size.length / 4.2)}
-          renderOrder={6}
-          dispose={null}
-        />
-      ) : null}
-      {piece.locked ? (
-        <mesh
-          geometry={PIN}
-          material={PIN_PAINT}
-          position-y={vehicle ? 1.9 : 1.2}
-          dispose={null}
-        />
-      ) : null}
-    </group>
+          ) : null}
+        </group>
+      </group>
+    </Highlight.Provider>
   );
 });
 
@@ -595,22 +698,231 @@ function useGlide(pose: Pose2, snap: boolean) {
 /** Further than this, a piece is put in its new place, not eased there. */
 const GLIDE_FAR = 4;
 
+/** Just put down: from a little small, past its size and back, in 0.28 s. */
+function useLanding(pop: boolean) {
+  const body = useRef<THREE.Group>(null);
+  const born = useRef(pop ? performance.now() : 0);
+  const invalidate = useThree((s) => s.invalidate);
+  useFrame(() => {
+    const g = body.current;
+    if (!g || !born.current) return;
+    const t = (performance.now() - born.current) / LANDING_MS;
+    if (t >= 1 || reducedMotion()) {
+      g.scale.setScalar(1);
+      born.current = 0;
+    } else {
+      // Eased out with a little overshoot (back-out).
+      const k = 1.7;
+      const u = t - 1;
+      g.scale.setScalar(0.7 + 0.3 * (1 + (k + 1) * u ** 3 + k * u ** 2));
+    }
+    invalidate();
+  });
+  return body;
+}
+
+const LANDING_MS = 280;
+
+const reducedMotion = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const BRACKET = new THREE.BoxGeometry(1, 0.04, 1);
+const BRACKET_PAINT = new THREE.MeshBasicMaterial({
+  color: "#1fb6c1",
+  toneMapped: false,
+});
+const BRACKET_BLOCKED = new THREE.MeshBasicMaterial({
+  color: "#e5243b",
+  toneMapped: false,
+});
+
+const PLATE = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const PLATE_OK = new THREE.MeshBasicMaterial({
+  color: "#34c779",
+  transparent: true,
+  opacity: 0.6,
+  depthWrite: false,
+  toneMapped: false,
+});
+const PLATE_NO = new THREE.MeshBasicMaterial({
+  color: "#e5243b",
+  transparent: true,
+  opacity: 0.55,
+  depthWrite: false,
+  toneMapped: false,
+});
+
+/**
+ * The ground a piece would take, under it while it is put down or
+ * dragged, as a strategy game shows where a building goes: green where it
+ * can go (on the road, with room), red where it cannot (the grass, the
+ * strip down the middle, something in the way).
+ */
+function Footprint({
+  length,
+  width,
+  blocked,
+}: {
+  length: number;
+  width: number;
+  blocked: boolean;
+}) {
+  return (
+    <mesh
+      geometry={PLATE}
+      material={blocked ? PLATE_NO : PLATE_OK}
+      position-y={0.05}
+      scale={[width + 0.6, 1, length + 0.6]}
+      renderOrder={2}
+      dispose={null}
+    />
+  );
+}
+
+/**
+ * Corner brackets on the road round something picked, a strategy game's
+ * mark for "this one": four L shapes just outside its footprint, closing
+ * in as it is picked.
+ */
+function Brackets({
+  length,
+  width,
+  blocked = false,
+}: {
+  length: number;
+  width: number;
+  blocked?: boolean;
+}) {
+  const ref = useRef<THREE.Group>(null);
+  const born = useRef(performance.now());
+  const invalidate = useThree((s) => s.invalidate);
+  useFrame(() => {
+    const g = ref.current;
+    if (!g) return;
+    const t = Math.min(1, (performance.now() - born.current) / 160);
+    const k = reducedMotion() ? 1 : 1.25 - 0.25 * (1 - (1 - t) ** 3);
+    g.scale.set(k, 1, k);
+    if (t < 1) invalidate();
+  });
+  const half = { x: width / 2 + 0.35, z: length / 2 + 0.35 };
+  const arm = Math.max(0.5, Math.min(width, length) * 0.32);
+  const bar = 0.14;
+  const paint = blocked ? BRACKET_BLOCKED : BRACKET_PAINT;
+  const corners = [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ] as const;
+  return (
+    <group ref={ref} position-y={0.06}>
+      {corners.map(([sx, sz]) => (
+        <group key={`${sx}${sz}`} position={[sx * half.x, 0, sz * half.z]}>
+          <mesh
+            geometry={BRACKET}
+            material={paint}
+            position={[(-sx * arm) / 2, 0, 0]}
+            scale={[arm, 1, bar]}
+            dispose={null}
+          />
+          <mesh
+            geometry={BRACKET}
+            material={paint}
+            position={[0, 0, (-sz * arm) / 2]}
+            scale={[bar, 1, arm]}
+            dispose={null}
+          />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+const RING_GEO = new THREE.RingGeometry(0.85, 1, 40);
+
+/**
+ * Where an order sent something: two rings closing on the spot and gone in
+ * 0.6 s, on this screen only (the person who gave it).
+ */
+const OrderMark = memo(function OrderMark() {
+  const order = useClass((s) => s.order);
+  const inner = useRef<THREE.Mesh>(null);
+  const outer = useRef<THREE.Mesh>(null);
+  const started = useRef(0);
+  const invalidate = useThree((s) => s.invalidate);
+  const paint = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: "#1fb6c1",
+        transparent: true,
+        toneMapped: false,
+        depthWrite: false,
+      }),
+    [],
+  );
+  useEffect(() => () => paint.dispose(), [paint]);
+  useEffect(() => {
+    started.current = performance.now();
+    invalidate();
+  }, [order, invalidate]);
+  useFrame(() => {
+    if (!order || !inner.current || !outer.current) return;
+    const t = (performance.now() - started.current) / 600;
+    const live = t < 1;
+    inner.current.visible = live;
+    outer.current.visible = live;
+    if (!live) return;
+    const ease = 1 - (1 - t) ** 2;
+    inner.current.scale.setScalar(2.2 - 1.6 * ease);
+    outer.current.scale.setScalar(3.4 - 2.2 * ease);
+    paint.opacity = 0.9 * (1 - t);
+    invalidate();
+  });
+  if (!order) return null;
+  return (
+    <group position={[order.x, 0.07, order.z]} rotation-x={-Math.PI / 2}>
+      <mesh ref={inner} geometry={RING_GEO} material={paint} dispose={null} />
+      <mesh ref={outer} geometry={RING_GEO} material={paint} dispose={null} />
+    </group>
+  );
+});
+
 // ---- the driven car ------------------------------------------------------------
 
 /** How quickly someone else's car catches up with its last pose (per second). */
 const CATCH_UP = 18;
 
+/**
+ * The school's car. Always on the board: driven, or parked where the next
+ * drive starts, where the instructor picks it up and puts it (`ghost`
+ * while dragged), outlined like a piece.
+ */
 function DrivenCar({
   school,
   tier,
+  ghost,
 }: {
   school: Sponsor | null;
   tier: BoardTier;
+  ghost: { pose: Pose2; blocked: boolean } | null;
 }) {
   const store = useClassStore();
   const group = useRef<THREE.Group>(null);
   const invalidate = useThree((s) => s.invalidate);
-  const shown = useClass((s) => Boolean(s.localCar ?? s.room.car));
+  const outline = useClass((s) =>
+    lookOf(
+      s.selected === SCHOOL_CAR,
+      s.hovered === SCHOOL_CAR,
+      ghost?.blocked ?? false,
+    ),
+  );
+  const picked = useClass(
+    (s) => s.selected === SCHOOL_CAR || Boolean(ghost?.blocked),
+  );
+  const ghostAt = useRef(ghost);
+  ghostAt.current = ghost;
+  useEffect(() => invalidate(), [ghost, invalidate]);
   const name = useClass((s) => {
     const holder = s.room.control.holder;
     if (holder === s.me) return "You";
@@ -625,10 +937,13 @@ function DrivenCar({
     const mine =
       s.room.control.holder === s.me ||
       (s.hostDriving && s.room.control.holder === null);
-    const pose = mine ? (s.localCar ?? s.room.car) : (s.room.car ?? s.localCar);
-    if (!pose) return;
+    const dragged = ghostAt.current?.pose;
+    const pose =
+      dragged ??
+      (mine ? (s.localCar ?? s.room.car) : (s.room.car ?? s.localCar)) ??
+      parkedCar(s.room);
     // Others' cars come 20 times a second: eased in between, so they glide.
-    const k = mine ? 1 : 1 - Math.exp(-dt * CATCH_UP);
+    const k = mine || dragged ? 1 : 1 - Math.exp(-dt * CATCH_UP);
     const far = Math.hypot(pose.x - g.position.x, pose.z - g.position.z) > 12;
     const t = far ? 1 : k;
     g.position.x += (pose.x - g.position.x) * t;
@@ -640,29 +955,37 @@ function DrivenCar({
       invalidate();
     }
   });
-  if (!shown) return null;
   return (
-    <group ref={group}>
-      <Quietly>
-        <Suspense fallback={null}>
-          <BoardCar
-            model={look.model}
-            base={look.base}
-            wrap={look.wrap}
-            roof={look.roof}
-            plate="KDR 254U"
-            simple={tier !== "high"}
+    <Highlight.Provider value={outline}>
+      <group ref={group}>
+        {picked ? (
+          <Brackets
+            length={DRIVEN.length}
+            width={DRIVEN.width}
+            blocked={ghost?.blocked ?? false}
           />
-        </Suspense>
-      </Quietly>
-      {name ? (
-        <Html position={[0, 3.2, 0]} center zIndexRange={[30, 20]}>
-          <span className="pointer-events-none rounded-full bg-rush px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white shadow">
-            {name}
-          </span>
-        </Html>
-      ) : null}
-    </group>
+        ) : null}
+        <Quietly>
+          <Suspense fallback={null}>
+            <BoardCar
+              model={look.model}
+              base={look.base}
+              wrap={look.wrap}
+              roof={look.roof}
+              plate="KDR 254U"
+              simple={tier !== "high"}
+            />
+          </Suspense>
+        </Quietly>
+        {name ? (
+          <Html position={[0, 3.2, 0]} center zIndexRange={[30, 20]}>
+            <span className="pointer-events-none rounded-full bg-rush px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white shadow">
+              {name}
+            </span>
+          </Html>
+        ) : null}
+      </group>
+    </Highlight.Provider>
   );
 }
 

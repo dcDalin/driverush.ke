@@ -6,6 +6,7 @@ import {
   HandIcon,
   type IconDef,
   PeopleIcon,
+  PlusIcon,
   SettingsIcon,
 } from "@workspace/ui/components/icons/icons";
 import {
@@ -46,7 +47,17 @@ function Count({ n, loud = false }: { n: number; loud?: boolean }) {
  * polls and the board's settings. Beside the board on a wide screen, in a
  * sheet on a narrow one.
  */
-export function SidePanel({ top }: { top?: ReactNode }) {
+export function SidePanel({
+  top,
+  build,
+  dense = false,
+}: {
+  top?: ReactNode;
+  /** The instructor's console: a first tab of things to put down. */
+  build?: ReactNode;
+  /** The game frame's tighter, squarer tabs. */
+  dense?: boolean;
+}) {
   const panel = useClass((s) => s.panel);
   const setPanel = useClass((s) => s.setPanel);
   const counts = useCounts();
@@ -59,6 +70,16 @@ export function SidePanel({ top }: { top?: ReactNode }) {
     icon: IconDef;
     badge: ReactNode;
   }[] = [
+    ...(build
+      ? [
+          {
+            value: "build" as const,
+            label: "Build",
+            icon: PlusIcon,
+            badge: null,
+          },
+        ]
+      : []),
     {
       value: "people",
       label: "People",
@@ -104,12 +125,25 @@ export function SidePanel({ top }: { top?: ReactNode }) {
       {/* One row: a tab is an icon over its word, its count at the icon's
           corner, the chosen one standing inside the track with room round
           it on every side. */}
-      <TabsList className="grid h-auto w-full shrink-0 grid-cols-6 gap-1 rounded-2xl p-1">
+      <TabsList
+        className={cn(
+          "grid h-auto w-full shrink-0 gap-1 p-1",
+          dense ? "rounded-md bg-game" : "rounded-2xl",
+        )}
+        style={{
+          gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`,
+        }}
+      >
         {tabs.map((t) => (
           <TabsTrigger
             key={t.value}
             value={t.value}
-            className="relative min-h-12 flex-col gap-0.5 rounded-xl px-0 py-1.5 text-xs"
+            className={cn(
+              "relative min-h-12 flex-col gap-0.5 px-0 py-1.5",
+              dense
+                ? "rounded-sm text-[11px] data-[state=active]:bg-paper-3 data-[state=active]:text-route-cyan"
+                : "rounded-xl text-xs",
+            )}
           >
             <span className="relative">
               <Icon icon={t.icon} size={18} />
@@ -119,6 +153,11 @@ export function SidePanel({ top }: { top?: ReactNode }) {
           </TabsTrigger>
         ))}
       </TabsList>
+      {build ? (
+        <TabsContent value="build" className="min-h-0 flex-1">
+          {build}
+        </TabsContent>
+      ) : null}
       <TabsContent value="people" className="min-h-0 flex-1">
         <PeoplePanel />
       </TabsContent>

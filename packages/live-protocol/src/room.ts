@@ -286,6 +286,8 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
     x: z.number(),
     z: z.number(),
   }),
+  /** The driver's car came to the finish (its phone sees it). */
+  z.object({ type: z.literal("finish.reached") }),
   z.object({ type: z.literal("class.start") }),
   z.object({ type: z.literal("class.end") }),
   z.object({ type: z.literal("recording"), on: z.boolean() }),

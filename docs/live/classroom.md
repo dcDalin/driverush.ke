@@ -63,28 +63,64 @@ on the school's track and invited to this class
 
 ## The host's screen
 
-On a laptop (hosting needs a keyboard and mouse,
-[proposed](open-questions.md)):
+On a computer (1024 px and wider; hosting needs a keyboard and mouse,
+[proposed](open-questions.md)) the instructor's screen is laid out as a
+strategy game's (owner, 2026-12-19: "emulate the ui/ux of strategy games";
+genre conventions only, never one game's look). It is drawn in the dark
+theme on `bg-game`, so the board is the only bright thing on the screen
+(`apps/live/app/components/class/hud/`):
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ Roundabouts and lane choice · LIVE 23:41 · 148 learners · 2.5 h left     │
+│ Title, school · LIVE 23:41      👥 148  ✋ 4  🚗 1     Start class / End  │
 ├──────────────────────────────────────────────────────┬───────────────────┤
-│                                                      │ People | Chat |   │
-│                                                      │ Hands (4) | Queue │
-│                 THE 3D BOARD                         │                   │
-│                                                      │  ✋ Wanjiru K.     │
-│   pieces palette ▸  car · flipped · broken-down ·    │  ✋ Otieno M.      │
-│                     cone · pedestrian · triangle      │  🚗 Achieng (asks) │
-│                                                      │  ...              │
-│  ┌──────────┐                                        │                   │
-│  │ your cam │                                        │                   │
-│  └──────────┘                                        │                   │
-├──────────────────────────────────────────────────────┴───────────────────┤
-│ 🎤 📷 ✨blur  🖥 share │ ✏ draw 🔦 pointer 🏁 start/end │ ▶ drive  🛑 BRAKE │
-│ ⏸ pause ½× │ 👁 look here │ 📊 poll ↺ replay │ ⏺ rec │ ⚙ │ End class     │
-└──────────────────────────────────────────────────────────────────────────┘
+│                                                      │ ┌─map─┐ ┌───────┐ │
+│                                                      │ │ ▭   │ │ your  │ │
+│                 THE 3D BOARD                         │ │ ·  ·│ │ camera│ │
+│                                                      │ └─────┘ │ stage │ │
+│                                                      ├───────────────────┤
+│                                                      │ Build People Hands│
+│                                                      │ Wheel Chat Poll   │
+│                                                      │ Rules             │
+│                                                      │ [vehicle tiles]   │
+├────────┬─────────────────────────────────────────────┴──┬────────────────┤
+│portrait│ Name of what is picked      [orders, 2 rows]   │ [class keys]   │
+│        │ what it is doing            with key letters   │ mic cam drive  │
+└────────┴────────────────────────────────────────────────┴────────────────┘
 ```
+
+- The top strip (`host-hud.tsx`): the title, the clock, counts of
+  learners, hands up and learners asking to drive (each opens its tab),
+  Start class and End class.
+- The map (`minimap.tsx`): the whole board small, every piece (teal when
+  picked), the school car, the finish and a frame where this screen is
+  looking (`looking` in the store). A click or a drag moves the view.
+- The sidebar's tabs open on Build (`build-panel.tsx`): every vehicle and
+  piece as a tile with its picture and its real length in the corner, the
+  start and the finish. A tile goes down by dragging it onto a road (owner,
+  2026-12-19: "adding a car etc should be drag and drop"): over the board
+  the piece shows where it would land on its footprint, green where it can
+  go, red on the grass, a strip down the middle or something already there,
+  where letting go puts nothing down. A click on a tile only says to drag
+  it. The drag context wraps the whole screen (`board/board-drag.tsx`), so
+  the sidebar and the board share it.
+- The console along the bottom (`command-console.tsx`): a portrait of
+  what is picked (or of the tool in hand), its name and what it is doing,
+  then its orders as keys from `lib/class/commands.ts`, each with its key
+  letter and a hover card. The same list drives the keyboard
+  (`use-board-keys.ts`), so a key on screen and on the keyboard never
+  disagree. At the right the class's own keys: mic, camera, drive or
+  brake, look here, pause, speed, record.
+- Selecting as in a strategy game: a drag on empty board draws a box and
+  picks every piece inside it; a right-click sends what is picked there
+  (pieces keep their places round each other and face the lane; the
+  school car parks; the finish moves), marked by teal rings. Picked pieces
+  carry teal corner brackets. A piece put down lands with a small pop and
+  every action has a quiet sound (`lib/class/sfx.ts`). Two fingers on a
+  trackpad pan; a wheel or a pinch zooms.
+
+On a tablet or a phone the host keeps the earlier layout: the tool dock,
+the bar over a picked piece, and the room in a sheet.
 
 Every control is a shadcn component in the house look (`docs/ui.md`), with
 the house icons.
@@ -118,6 +154,18 @@ On a phone, portrait (the common case):
   appears, the camera goes to the driver's seat view the board course uses, and
   the turn's time left shows at the top.
 - Landscape gives the board the whole screen with the video in a corner.
+
+On a computer (1024 px wide and 600 px high, or more) the learner gets the
+same game frame as the instructor (`hud/learner-hud.tsx`): the board in
+the middle, the map and the instructor's video at the top of the sidebar,
+the chat below, the console along the bottom. Its portrait and words say
+where the learner stands (waiting, watching, next or in line, driving)
+and, with a piece picked, what it is and its real length. Its orders are
+only the tools the instructor allows (none for a learner who may only
+look; then a drag only looks round, never draws a box). Its keys
+(`hud/learner-keys.tsx`), in two rows: hand, ask to drive (the place in
+line, driving), the microphone once allowed, a signal and the sound; then
+the three views (the instructor's, the car, their own) and saving data.
 
 ## The instructor's tools
 
@@ -198,7 +246,21 @@ hatchback, wagon, pickup, SUV, van, lorry, crossover), each its real size,
 chosen in the put-down menu (dragged on as it is, or chosen for the taps)
 or changed on a picked car ("Change the vehicle"). Nothing goes down on
 anything else: a piece dropped or dragged where something stands slides to
-the nearest room along its lane, a red ring where there is none.
+the nearest room along its lane, outlined red where there is none. And
+pieces go on the road only (owner, 2026-12-19): over the grass or a green
+strip down the middle the piece, its corners and the ground it would take
+show red, and letting go there says so and puts nothing down
+(`realtime-protocol.md`, the road rule).
+
+Picking (2026-12-19): what the move tool would take is outlined round its
+own shape under the mouse, and picked, bolder, in the room's teal: the
+whole car, never a ring on the road (`@workspace/board-3d/table/highlight`,
+drei's `Outlines` on a car's big parts and the props). The school car is
+always on the board: parked on the start while nobody drives, where the
+instructor drags it to set the start, turns it (`[` `]`) or lines it up
+with its lane from its bar. The finish is a chequered line two lanes long
+with a flag, dragged the same way or taken off from its bar; a car that
+crosses it tells every screen ("Amina made it to the finish").
 
 The room, for the instructor: switches for what every learner may do at
 once (unmute, draw, move things); "Mute everyone" (co-hosts talk on);

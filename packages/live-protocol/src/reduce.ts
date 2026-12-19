@@ -5,7 +5,7 @@
  */
 import { applyOp } from "./board";
 import { CHAT_KEEP, type ClassState } from "./room";
-import { pushPieces, type ServerEvent } from "./serve";
+import { afterOp, pushPieces, type ServerEvent } from "./serve";
 
 export function reduce(state: ClassState, event: ServerEvent): ClassState {
   switch (event.type) {
@@ -21,7 +21,7 @@ export function reduce(state: ClassState, event: ServerEvent): ClassState {
         () => event.id ?? "",
       );
       return applied.ok
-        ? { ...state, board: applied.board, seq: event.seq }
+        ? afterOp({ ...state, board: applied.board, seq: event.seq }, event.op)
         : { ...state, seq: event.seq };
     }
     case "people": {
@@ -84,6 +84,7 @@ export function reduce(state: ClassState, event: ServerEvent): ClassState {
       };
     // Said to the screen, not kept: the store handles them.
     case "refused":
+    case "finished":
     case "react":
     case "poll.mine":
     case "bye":

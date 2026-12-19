@@ -25,12 +25,15 @@ export function StageStrip({
   stream,
   name,
   compact = false,
+  stacked = false,
   className,
 }: {
   stream: MediaStream | null;
   name: string;
   /** Under the board on a narrow screen: a smaller picture. */
   compact?: boolean;
+  /** In the game frame's narrow column: the picture over the names. */
+  stacked?: boolean;
   className?: string;
 }) {
   const people = useClass((s) => s.room.people);
@@ -52,12 +55,21 @@ export function StageStrip({
   }, [people, holder]);
 
   return (
-    <div className={cn("flex shrink-0 gap-3", className)}>
+    <div
+      className={cn(
+        "flex shrink-0 gap-3",
+        stacked && "flex-col gap-2",
+        className,
+      )}
+    >
       <VideoTile
         stream={camOn ? stream : null}
         name={name}
         you
-        className={cn("shrink-0", compact ? "w-28" : "w-[46%]")}
+        className={cn(
+          "shrink-0",
+          stacked ? "w-full rounded-sm" : compact ? "w-28" : "w-[46%]",
+        )}
       />
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
         {stage.length === 0 ? (

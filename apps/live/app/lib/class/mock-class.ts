@@ -30,6 +30,8 @@ import {
   turnUp,
 } from "@workspace/live-protocol/serve";
 
+import { defaultStart } from "./board-view";
+
 export type Listener = (event: ServerEvent) => void;
 
 /** What a screen holds: send to the class, and leave it. */
@@ -69,10 +71,7 @@ const CHAT_LINES = [
 ];
 
 /** Where a car starts by default: the south road, lane 1, coming in. */
-export function defaultStart(): Pose2 {
-  const at = lanePoint("S", "approach", 1, 46);
-  return { x: at.x, z: at.z, heading: laneBearing("S", "approach") };
-}
+export { defaultStart };
 
 const pick = <T>(list: readonly T[]) =>
   list[Math.floor(Math.random() * list.length)]!;

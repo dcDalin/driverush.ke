@@ -27,6 +27,7 @@ import {
   PointerIcon,
   RefreshIcon,
   RingIcon,
+  RoadIcon,
   RotateIcon,
   UndoIcon,
   WarningIcon,
@@ -57,13 +58,23 @@ import {
   PopoverTrigger,
 } from "@workspace/ui/components/ui/popover";
 import { cn } from "@workspace/ui/lib/utils";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import {
   CAR_COLOURS,
+  FINISH,
+  headingAt,
   INK,
+  parkedCar,
   PIECE_WORDS,
   pieceName,
+  SCHOOL_CAR,
 } from "~/lib/class/board-view";
 import { mayUse, type PenWidth, type Tool, useClass } from "~/lib/class/store";
 import { keyOf } from "~/lib/class/use-board-keys";
@@ -134,7 +145,7 @@ function ToolButton({
  * each true to its size on the board. In the menu each can be dragged onto
  * the board as it is (`drag`).
  */
-function Vehicles({
+export function Vehicles({
   value,
   onPick,
   drag = false,
@@ -195,7 +206,7 @@ function Vehicles({
   );
 }
 
-function Swatches({
+export function Swatches({
   value,
   onPick,
   label,
@@ -233,14 +244,20 @@ const WIDTHS: { width: PenWidth; label: string; dot: string }[] = [
 ];
 
 /** Colour and size for the pen, the arrow and the circle. */
-function PenOptions() {
+export function PenOptions({ inline = false }: { inline?: boolean }) {
   const ink = useClass((s) => s.ink);
   const width = useClass((s) => s.width);
   const setInk = useClass((s) => s.setInk);
   const setWidth = useClass((s) => s.setWidth);
   return (
     // A row on a phone, part of the dock; beside the dock on a bigger screen.
-    <div className="flex items-center gap-1 border-line p-1 max-md:border-l md:absolute md:top-0 md:left-full md:ml-2 md:rounded-2xl md:bg-surface/95 md:p-1.5 md:shadow-lg md:backdrop-blur">
+    <div
+      className={
+        inline
+          ? "flex items-center gap-1"
+          : "flex items-center gap-1 border-line p-1 max-md:border-l md:absolute md:top-0 md:left-full md:ml-2 md:rounded-2xl md:bg-surface/95 md:p-1.5 md:shadow-lg md:backdrop-blur"
+      }
+    >
       <div className="flex gap-1" role="radiogroup" aria-label="Colour">
         {INK_COLOURS.map((c) => (
           <button
@@ -465,7 +482,19 @@ function useScrollEdges() {
 type Clearing = { title: string; text: string; op: Op } | null;
 
 /** Take a kind of thing off the board; the big ones ask first. */
-function ClearMenu({ staff }: { staff: boolean }) {
+export function ClearMenu({
+  staff,
+  trigger,
+  side = "right",
+  dark = false,
+}: {
+  staff: boolean;
+  /** What opens it, in place of the dock's button. */
+  trigger?: ReactElement;
+  side?: "right" | "top";
+  /** In the dark console: its menu dark too. */
+  dark?: boolean;
+}) {
   const me = useClass((s) => s.me);
   const send = useClass((s) => s.send);
   const mine = useClass(
@@ -482,19 +511,25 @@ function ClearMenu({ staff }: { staff: boolean }) {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Clear the board"
-            title="Clear the board"
-            disabled={empty}
-            className="size-10 shrink-0 rounded-xl text-ink-2"
-          >
-            <Icon icon={DeleteIcon} size={20} />
-          </Button>
+        <DropdownMenuTrigger asChild disabled={empty}>
+          {trigger ?? (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Clear the board"
+              title="Clear the board"
+              disabled={empty}
+              className="size-10 shrink-0 rounded-xl text-ink-2"
+            >
+              <Icon icon={DeleteIcon} size={20} />
+            </Button>
+          )}
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="right" align="start" className="w-60">
+        <DropdownMenuContent
+          side={side}
+          align="start"
+          className={cn("w-60", dark && "dark")}
+        >
           <DropdownMenuLabel>Clear</DropdownMenuLabel>
           <DropdownMenuItem
             disabled={mine === 0}
@@ -701,7 +736,119 @@ const TURN = Math.PI / 12;
  * The piece the move tool picked: turn it, turn a car upside down or break
  * it down, paint it, lock it, take it off.
  */
+/** The bar's frame, shared by a piece's and the marks' bars. */
+const BAR =
+  "flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl bg-surface/95 p-1 pl-3 shadow-lg backdrop-blur [scrollbar-width:none]";
+
+/**
+ * The school car or the finish, picked by the instructor: turn the car where
+ * the next drive starts, line it up with its lane, or take the finish off.
+ */
+function MarkBar({
+  mark,
+  className,
+}: {
+  mark: typeof SCHOOL_CAR | typeof FINISH;
+  className?: string;
+}) {
+  const send = useClass((s) => s.send);
+  const select = useClass((s) => s.select);
+  const carNow = useClass((s) => s.room.car);
+  const start = useClass((s) => s.room.board.start);
+  const car = parkedCar({ car: carNow, board: { start } });
+  const op = (o: Op) => send(newOp(o));
+  const place = (heading: number) =>
+    op({ type: "start.set", pose: { ...car, heading } });
+  const title =
+    mark === SCHOOL_CAR ? "School car, where the drive starts" : "Finish";
+  return (
+    <div className={cn(BAR, className)} role="toolbar" aria-label={title}>
+      <span className="mr-1 shrink-0 text-sm font-semibold whitespace-nowrap text-ink">
+        {title}
+      </span>
+      {mark === SCHOOL_CAR ? (
+        <>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-9 shrink-0 -scale-x-100"
+            aria-label="Turn it left"
+            title="Turn it left ([)"
+            onClick={() => place(car.heading - TURN)}
+          >
+            <Icon icon={RotateIcon} size={18} />
+          </Button>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-9 shrink-0"
+            aria-label="Turn it right"
+            title="Turn it right (])"
+            onClick={() => place(car.heading + TURN)}
+          >
+            <Icon icon={RotateIcon} size={18} />
+          </Button>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-9 shrink-0"
+            aria-label="Line it up with the lane"
+            title="Line it up with the lane"
+            onClick={() => place(headingAt(car.x, car.z))}
+          >
+            <Icon icon={RoadIcon} size={18} />
+          </Button>
+        </>
+      ) : (
+        <Button
+          size="icon"
+          variant="ghost"
+          className="size-9 shrink-0 text-danger"
+          aria-label="Take the finish off"
+          title="Take the finish off (Delete)"
+          onClick={() => {
+            op({ type: "finish.set", point: null });
+            select(null);
+          }}
+        >
+          <Icon icon={DeleteIcon} size={18} />
+        </Button>
+      )}
+      <Button
+        size="icon"
+        variant="ghost"
+        className="size-9 shrink-0"
+        aria-label="Done"
+        title="Done (Esc)"
+        onClick={() => select(null)}
+      >
+        <Icon icon={CheckIcon} size={18} />
+      </Button>
+    </div>
+  );
+}
+
 export function SelectedPieceBar({
+  staff,
+  className,
+}: {
+  staff: boolean;
+  className?: string;
+}) {
+  const mark = useClass((s) =>
+    s.selected === SCHOOL_CAR &&
+    s.room.control.holder === null &&
+    !s.hostDriving
+      ? SCHOOL_CAR
+      : s.selected === FINISH && s.room.board.finish
+        ? FINISH
+        : null,
+  );
+  if (staff && mark) return <MarkBar mark={mark} className={className} />;
+  return <PieceBar staff={staff} className={className} />;
+}
+
+function PieceBar({
   staff,
   className,
 }: {
@@ -743,10 +890,7 @@ export function SelectedPieceBar({
     : "Broken down, hazards on";
   return (
     <div
-      className={cn(
-        "flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl bg-surface/95 p-1 pl-3 shadow-lg backdrop-blur [scrollbar-width:none]",
-        className,
-      )}
+      className={cn(BAR, className)}
       role="toolbar"
       aria-label={pieceName(selected.kind, selected.model)}
     >

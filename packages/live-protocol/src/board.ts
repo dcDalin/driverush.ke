@@ -228,7 +228,9 @@ export type OpRefusal =
   | "too_many"
   | "bad_text"
   /** Something already stands there (`footprint.ts`). */
-  | "in_the_way";
+  | "in_the_way"
+  /** Not on the road: the grass, the green strips (`footprint.ts`). */
+  | "off_road";
 
 export type Applied =
   { ok: true; board: BoardState } | { ok: false; reason: OpRefusal };

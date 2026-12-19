@@ -12,6 +12,7 @@ import { type Bye, ClassContext, createClassStore } from "~/lib/class/store";
 import { isStaff, type LiveClass } from "~/lib/classes";
 import { useSignedIn } from "~/lib/use-signed-in";
 
+import { BoardDrag } from "./board/board-drag";
 import { HostScreen } from "./host/host-screen";
 import { LearnerScreen } from "./learner/learner-screen";
 
@@ -101,16 +102,21 @@ export function ClassRoom({
   return (
     <ClassContext value={store}>
       <SchoolContext value={school}>
-        {staff ? (
-          <HostScreen
-            liveClass={liveClass}
-            name={name}
-            stream={stream}
-            onEnd={() => finish("left")}
-          />
-        ) : (
-          <LearnerScreen liveClass={liveClass} onLeave={() => finish("left")} />
-        )}
+        <BoardDrag>
+          {staff ? (
+            <HostScreen
+              liveClass={liveClass}
+              name={name}
+              stream={stream}
+              onEnd={() => finish("left")}
+            />
+          ) : (
+            <LearnerScreen
+              liveClass={liveClass}
+              onLeave={() => finish("left")}
+            />
+          )}
+        </BoardDrag>
       </SchoolContext>
     </ClassContext>
   );

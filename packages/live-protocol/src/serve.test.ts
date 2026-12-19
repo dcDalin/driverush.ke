@@ -106,7 +106,7 @@ const CAR: Op = {
   type: "piece.add",
   kind: "car",
   colour: "blue",
-  pose: { x: 0, z: 20, heading: 0 },
+  pose: { x: 6, z: 20, heading: 0 },
 };
 
 describe("the board", () => {
@@ -143,7 +143,7 @@ describe("the board", () => {
       refusedOf(
         r.send(
           "amina",
-          op({ type: "piece.move", id, pose: { x: 1, z: 1, heading: 0 } }),
+          op({ type: "piece.move", id, pose: { x: 6, z: 30, heading: 0 } }),
         ),
       ),
     ).toMatchObject({ reason: "locked" });
@@ -196,12 +196,49 @@ describe("solid pieces", () => {
     });
     expect(
       refusedOf(
-        r.send("host", op({ ...CAR, pose: { x: 0, z: 22, heading: 0 } })),
+        r.send("host", op({ ...CAR, pose: { x: 6, z: 22, heading: 0 } })),
       ),
     ).toMatchObject({ reason: "in_the_way" });
     // A car's length and a gap behind it: room.
-    r.send("host", op({ ...CAR, pose: { x: 0, z: 25, heading: 0 } }));
+    r.send("host", op({ ...CAR, pose: { x: 6, z: 25, heading: 0 } }));
     expect(r.screen("amina").board.pieces).toHaveLength(2);
+  });
+
+  it("pieces go on the road: not the grass, not the strip down the middle", () => {
+    const r = room();
+    for (const pose of [
+      { x: 20, z: 40, heading: 0 },
+      { x: 0, z: 40, heading: 0 },
+    ]) {
+      expect(refusedOf(r.send("host", op({ ...CAR, pose })))).toMatchObject({
+        reason: "off_road",
+      });
+    }
+    // Half on the kerb is off the road too; a person may wait on the verge.
+    expect(
+      refusedOf(
+        r.send("host", op({ ...CAR, pose: { x: 3, z: 40, heading: 0 } })),
+      ),
+    ).toMatchObject({ reason: "off_road" });
+    r.send(
+      "host",
+      op({ ...CAR, kind: "pedestrian", pose: { x: 0, z: 40, heading: 0 } }),
+    );
+    expect(r.state.board.pieces).toHaveLength(1);
+    // The finish and the start too.
+    expect(
+      refusedOf(
+        r.send("host", op({ type: "finish.set", point: { x: 20, z: 40 } })),
+      ),
+    ).toMatchObject({ reason: "off_road" });
+    expect(
+      refusedOf(
+        r.send(
+          "host",
+          op({ type: "start.set", pose: { x: 20, z: 40, heading: 0 } }),
+        ),
+      ),
+    ).toMatchObject({ reason: "off_road" });
   });
 
   it("a vehicle takes up its own model's room: a lorry is longer", () => {
@@ -212,17 +249,17 @@ describe("solid pieces", () => {
       refusedOf(
         r.send(
           "host",
-          op({ ...CAR, model: "lorry", pose: { x: 0, z: 25, heading: 0 } }),
+          op({ ...CAR, model: "lorry", pose: { x: 6, z: 25, heading: 0 } }),
         ),
       ),
     ).toMatchObject({ reason: "in_the_way" });
     r.send(
       "host",
-      op({ ...CAR, model: "lorry", pose: { x: 0, z: 26, heading: 0 } }),
+      op({ ...CAR, model: "lorry", pose: { x: 6, z: 26, heading: 0 } }),
     );
     expect(r.state.board.pieces[1]).toMatchObject({ model: "lorry" });
     // A saloon made a lorry where a lorry does not fit: refused.
-    r.send("host", op({ ...CAR, pose: { x: 0, z: 15.3, heading: 0 } }));
+    r.send("host", op({ ...CAR, pose: { x: 6, z: 15.3, heading: 0 } }));
     const tight = r.state.board.pieces[2]!.id;
     expect(
       refusedOf(
@@ -249,7 +286,7 @@ describe("solid pieces", () => {
           op({
             type: "piece.move",
             id: cone,
-            pose: { x: 0.5, z: 20, heading: 0 },
+            pose: { x: 6.5, z: 20, heading: 0 },
           }),
         ),
       ),
@@ -267,10 +304,72 @@ describe("solid pieces", () => {
     ).toMatchObject({ reason: "in_the_way" });
   });
 
+  it("a new start parks the school car on it, unless a learner is driving", () => {
+    const r = room();
+    const start = { x: 6, z: 30, heading: 0 };
+    r.send("host", op({ type: "start.set", pose: start }));
+    expect(r.screen("amina").car).toEqual(start);
+    // Not on a piece.
+    r.send("host", op({ ...CAR, pose: { x: 20, z: 0, heading: 0 } }));
+    expect(
+      refusedOf(
+        r.send(
+          "host",
+          op({ type: "start.set", pose: { x: 20, z: 1, heading: 0 } }),
+        ),
+      ),
+    ).toMatchObject({ reason: "in_the_way" });
+    // A learner at the wheel keeps the car where it is.
+    r.send("host", { type: "control.give", userId: "amina", minutes: 2 });
+    const driving = { x: 5, z: 5, heading: 1 };
+    r.send("amina", {
+      type: "pose",
+      epoch: r.state.control.epoch,
+      pose: driving,
+    });
+    r.send(
+      "host",
+      op({ type: "start.set", pose: { x: 6, z: 40, heading: 0 } }),
+    );
+    expect(r.screen("otieno").car).toEqual(driving);
+    // Their turn over, the instructor puts it back on the start.
+    r.send("host", { type: "control.take" });
+    r.send(
+      "host",
+      op({ type: "start.set", pose: { x: 6, z: 40, heading: 0 } }),
+    );
+    expect(r.screen("otieno").car).toEqual({ x: 6, z: 40, heading: 0 });
+    expect(r.screen("host")).toMatchObject({ car: r.state.car });
+  });
+
+  it("the driver at the finish is told to every screen, once there", () => {
+    const r = room();
+    r.send("host", op({ type: "finish.set", point: { x: 6, z: 40 } }));
+    r.send("host", { type: "control.give", userId: "amina", minutes: 2 });
+    const epoch = r.state.control.epoch;
+    r.send("amina", { type: "pose", epoch, pose: { x: 6, z: 30, heading: 0 } });
+    // Not there yet: nothing.
+    expect(r.send("amina", { type: "finish.reached" })).toEqual([]);
+    r.send("amina", {
+      type: "pose",
+      epoch,
+      pose: { x: 6, z: 40.5, heading: 0 },
+    });
+    expect(r.send("amina", { type: "finish.reached" })).toEqual([
+      { type: "finished", by: "amina", at: expect.any(Number) },
+    ]);
+    // Only the driver says so.
+    expect(
+      refusedOf(r.send("otieno", { type: "finish.reached" })),
+    ).toMatchObject({
+      reason: "not_allowed",
+    });
+  });
+
   it("the driver's shoves move pieces on every screen, never a locked one or a person", () => {
     const r = room();
     r.send("host", op(CAR));
-    r.send("host", op({ ...CAR, pose: { x: 0, z: 30, heading: 0 } }));
+    r.send("host", op({ ...CAR, pose: { x: 6, z: 30, heading: 0 } }));
     r.send(
       "host",
       op({ ...CAR, kind: "pedestrian", pose: { x: 10, z: 30, heading: 0 } }),
@@ -292,7 +391,7 @@ describe("solid pieces", () => {
     });
     const pieces = r.screen("otieno").board.pieces;
     expect(pieces[0]!.pose).toEqual(moved);
-    expect(pieces[1]!.pose).toEqual({ x: 0, z: 30, heading: 0 });
+    expect(pieces[1]!.pose).toEqual({ x: 6, z: 30, heading: 0 });
     expect(pieces[2]!.pose).toEqual({ x: 10, z: 30, heading: 0 });
     expect(r.screen("host").board).toEqual(r.state.board);
     // Someone who is not driving shoves nothing.
@@ -523,7 +622,14 @@ describe("teaching tools", () => {
       refusedOf(
         r.send(
           "amina",
-          op({ ...CAR, pose: { x: i * 6, z: 20, heading: 0 } } as Op),
+          op({
+            ...CAR,
+            pose: {
+              x: i % 2 ? 8 : -8,
+              z: 20 + Math.floor(i / 2) * 6,
+              heading: 0,
+            },
+          } as Op),
         ),
       ),
     );

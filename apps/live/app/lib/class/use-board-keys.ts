@@ -3,13 +3,10 @@
  * picked, undo. Letters are left alone while this person drives (W A S D
  * steer) and while they type.
  */
-import type { Op } from "@workspace/live-protocol/board";
 import { useEffect } from "react";
 
+import { commandsFor } from "./commands";
 import { mayUse, type Tool, useClassStore } from "./store";
-
-/** A quarter of a right angle per press: a piece turns in eight steps. */
-const TURN = Math.PI / 12;
 
 /** Letter to tool; shown in each tool's title. */
 export const TOOL_KEYS: Partial<Record<string, Tool>> = {
@@ -48,8 +45,6 @@ export function useBoardKeys(staff: boolean) {
       const driving =
         s.room.control.holder === s.me ||
         (s.hostDriving && s.room.control.holder === null);
-      const op = (o: Op) =>
-        s.send({ type: "op", clientOpId: crypto.randomUUID(), op: o });
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         if (e.shiftKey) return;
@@ -60,31 +55,25 @@ export function useBoardKeys(staff: boolean) {
       if (e.metaKey || e.ctrlKey) return;
 
       if (e.key === "Escape") {
-        if (s.selected) s.select(null);
+        if (s.selected || s.group.length) s.select(null);
         else if (s.tool !== "move") s.setTool("move");
         return;
       }
 
-      const piece = s.selected
-        ? s.room.board.pieces.find((p) => p.id === s.selected)
-        : null;
-      const canBoard = mayUse("piece", staff, me?.perms);
-      if (piece && canBoard) {
-        if (e.key === "Delete" || e.key === "Backspace") {
+      // What is picked answers its own keys (the console's list), else
+      // the board's tools do. Letters are left alone while driving.
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      const letter = /^[a-z]$/.test(key);
+      if (!(letter && (driving || e.shiftKey))) {
+        const command = commandsFor(s, staff).find(
+          (c) =>
+            c.run &&
+            !c.disabled &&
+            (c.key === key || (c.key === "Delete" && key === "Backspace")),
+        );
+        if (command?.run) {
           e.preventDefault();
-          if (piece.locked && !staff) return;
-          op({ type: "piece.remove", id: piece.id });
-          s.select(null);
-          return;
-        }
-        if ((e.key === "[" || e.key === "]") && !piece.locked) {
-          e.preventDefault();
-          const by = e.key === "[" ? -TURN : TURN;
-          op({
-            type: "piece.move",
-            id: piece.id,
-            pose: { ...piece.pose, heading: piece.pose.heading + by },
-          });
+          command.run();
           return;
         }
       }

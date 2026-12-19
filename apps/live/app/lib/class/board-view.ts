@@ -6,11 +6,12 @@
  */
 import { BOARD_CARS, type BoardCarId } from "@workspace/board-core/cars";
 import { BOUNDS } from "@workspace/board-core/full-board";
-import { laneBearing, locate } from "@workspace/board-core/geometry";
+import { laneBearing, lanePoint } from "@workspace/board-core/geometry";
 import type {
   InkColour,
   PieceKind,
   Point,
+  Pose2,
   Stroke,
 } from "@workspace/live-protocol/board";
 import type { Camera } from "@workspace/live-protocol/room";
@@ -104,12 +105,7 @@ export function sameCamera(a: Camera, b: Camera, within = 0.05): boolean {
  * it is in (round the ring clockwise, as Kenya drives), otherwise up the
  * board.
  */
-export function headingAt(x: number, z: number): number {
-  const where = locate(x, z);
-  if (where.kind === "arm") return laneBearing(where.arm, where.side);
-  if (where.kind === "ring") return where.bearing + Math.PI / 2;
-  return 0;
-}
+export { headingAt } from "@workspace/live-protocol/footprint";
 
 /** Size of each piece on the board, metres (length along its heading). */
 export const PIECE_WORDS: Record<PieceKind, string> = {
@@ -281,4 +277,25 @@ export const degrees = (heading: number) => (heading * 180) / Math.PI;
 export function timeLeft(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** Where a class's car starts when the instructor has set no start. */
+export function defaultStart(): Pose2 {
+  const at = lanePoint("S", "approach", 1, 46);
+  return { x: at.x, z: at.z, heading: laneBearing("S", "approach") };
+}
+
+/** The ids the move tool gives the school car and the finish, beside pieces'. */
+export const SCHOOL_CAR = "@car";
+export const FINISH = "@finish";
+
+/** How near the finish a tap picks it, and the car counts as there, metres. */
+export { FINISH_REACH } from "@workspace/live-protocol/footprint";
+
+/** Where the school car stands while nobody drives it. */
+export function parkedCar(room: {
+  car: Pose2 | null;
+  board: { start: Pose2 | null };
+}): Pose2 {
+  return room.car ?? room.board.start ?? defaultStart();
 }

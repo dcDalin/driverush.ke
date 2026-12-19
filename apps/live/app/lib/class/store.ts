@@ -52,7 +52,8 @@ export type Tool =
 /** How a learner's camera moves: with the instructor's, with the car, or by hand. */
 export type Follow = "instructor" | "car" | "free";
 
-export type PanelTab = "people" | "hands" | "queue" | "chat" | "poll" | "board";
+export type PanelTab =
+  "build" | "people" | "hands" | "queue" | "chat" | "poll" | "board";
 
 export type FloatingReaction = {
   id: string;
@@ -133,8 +134,22 @@ export type ClassStore = {
   shoved: Record<string, Pose2> | null;
   /** The vehicle a car is put down as. */
   pieceModel: BoardCarId;
-  /** The piece the move tool has picked. */
+  /**
+   * What the move tool has picked: a piece's id, or the school car
+   * (`SCHOOL_CAR`) or the finish (`FINISH`).
+   */
   selected: string | null;
+  /** What is under the mouse that could be picked, the same way. */
+  hovered: string | null;
+  /**
+   * Pieces picked together, two or more (a box dragged round them). Picking
+   * one thing, or nothing, lets the group go.
+   */
+  group: string[];
+  /** Where the last order sent something, for the mark on the board. */
+  order: { x: number; z: number; n: number } | null;
+  /** Where this screen's board is looking, a few times a second (the map). */
+  looking: Camera | null;
   /** Sound from the class (the instructor's voice, later). */
   sound: boolean;
   /** No video, to save data. */
@@ -168,6 +183,10 @@ export type ClassStore = {
   setShoved: (shoved: Record<string, Pose2> | null) => void;
   setPieceModel: (model: BoardCarId) => void;
   select: (id: string | null) => void;
+  setHovered: (id: string | null) => void;
+  setGroup: (ids: string[]) => void;
+  markOrder: (at: { x: number; z: number }) => void;
+  setLooking: (camera: Camera) => void;
   setSound: (on: boolean) => void;
   setDataSaver: (on: boolean) => void;
   setCamOn: (on: boolean) => void;
@@ -181,6 +200,7 @@ export const REFUSAL_WORDS: Record<Refusal, string> = {
   locked: "That piece is locked. The instructor can unlock it.",
   off_the_board: "That is off the board.",
   in_the_way: "Something is already there.",
+  off_road: "Pieces go on the road, not the grass.",
   too_many: "The board is full. Take something off first.",
   bad_text: "That can't go on the board. Keep it short, with no links.",
   not_live: "The class has not started yet.",
@@ -236,6 +256,10 @@ export function createClassStore(init: {
     shoved: null,
     pieceModel: "saloon",
     selected: null,
+    hovered: null,
+    group: [],
+    order: null,
+    looking: null,
     sound: true,
     dataSaver: init.dataSaver,
     camOn: init.camOn,
@@ -299,6 +323,20 @@ export function createClassStore(init: {
                 reactions: s.reactions.filter((r) => r.id !== event.id),
               })),
             REACTION_MS,
+          );
+          break;
+        }
+        case "finished": {
+          // Every screen hears who made it: the class sees a drive through.
+          const name =
+            event.by === me
+              ? null
+              : (room.people[event.by]?.name.split(" ")[0] ?? "The driver");
+          toast.success(
+            name
+              ? `${name} made it to the finish`
+              : "You made it to the finish!",
+            { id: `finished:${event.by}` },
           );
           break;
         }
@@ -383,7 +421,7 @@ export function createClassStore(init: {
       set(next);
     },
 
-    setTool: (tool) => set({ tool, selected: null }),
+    setTool: (tool) => set({ tool, selected: null, group: [] }),
     setPiece: (piece) => set({ piece, tool: "piece" }),
     setDragging: (dragging) => set({ dragging }),
     setInk: (ink) => set({ ink }),
@@ -445,7 +483,19 @@ export function createClassStore(init: {
     setLocalCar: (localCar) => set({ localCar }),
     setShoved: (shoved) => set({ shoved }),
     setPieceModel: (pieceModel) => set({ pieceModel }),
-    select: (selected) => set({ selected }),
+    select: (selected) => set({ selected, group: [] }),
+    setGroup: (ids) =>
+      set(
+        ids.length > 1
+          ? { group: ids, selected: null }
+          : { group: [], selected: ids[0] ?? null },
+      ),
+    setLooking: (looking) => set({ looking }),
+    markOrder: (at) =>
+      set((s) => ({ order: { ...at, n: (s.order?.n ?? 0) + 1 } })),
+    setHovered: (hovered) => {
+      if (get().hovered !== hovered) set({ hovered });
+    },
     setSound: (sound) => set({ sound }),
     setDataSaver: (dataSaver) => set({ dataSaver }),
     setCamOn: (camOn) => set({ camOn }),

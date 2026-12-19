@@ -9,6 +9,8 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 
+import { Edge } from "../table/highlight";
+
 const ORANGE = new THREE.MeshStandardMaterial({
   color: "#f26a1b",
   roughness: 0.6,
@@ -41,7 +43,9 @@ export function Cone() {
         position-y={0.025}
         castShadow
       />
-      <mesh geometry={CONE} material={ORANGE} position-y={0.41} castShadow />
+      <mesh geometry={CONE} material={ORANGE} position-y={0.41} castShadow>
+        <Edge />
+      </mesh>
       <mesh geometry={BAND} material={WHITE} position-y={0.47} />
     </group>
   );
@@ -86,7 +90,9 @@ export function WarningTriangle() {
         position-y={0.06}
         rotation-x={-0.25}
         castShadow
-      />
+      >
+        <Edge />
+      </mesh>
       <mesh geometry={LEG} material={DARK} position={[-0.25, 0.02, 0.12]} />
       <mesh geometry={LEG} material={DARK} position={[0.25, 0.02, 0.12]} />
     </group>
@@ -116,28 +122,36 @@ export function Pedestrian({ colour = "#2554d8" }: { colour?: string }) {
         position={[-0.1, 0.4, 0]}
         castShadow
         dispose={null}
-      />
+      >
+        <Edge />
+      </mesh>
       <mesh
         geometry={LEGS}
         material={DARK}
         position={[0.1, 0.4, 0]}
         castShadow
         dispose={null}
-      />
+      >
+        <Edge />
+      </mesh>
       <mesh
         geometry={BODY}
         material={shirt}
         position-y={1.12}
         castShadow
         dispose={null}
-      />
+      >
+        <Edge />
+      </mesh>
       <mesh
         geometry={HEAD}
         material={SKIN}
         position-y={1.62}
         castShadow
         dispose={null}
-      />
+      >
+        <Edge />
+      </mesh>
     </group>
   );
 }

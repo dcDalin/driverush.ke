@@ -12,6 +12,7 @@ import { carStep, keysStick, stickInput } from "@workspace/board-core/drive";
 import { faultName } from "@workspace/board-core/fault-names";
 import { createFree, freeRefStep } from "@workspace/board-core/free-referee";
 import { createRef } from "@workspace/board-core/referee";
+import { atFinish, FINISH_LINE } from "@workspace/live-protocol/footprint";
 import { MAX_PUSHED } from "@workspace/live-protocol/room";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
@@ -113,6 +114,8 @@ export function useDriveLoop(stick: { current: Stick }) {
       let sentAt = 0;
       /** Time not yet stepped: the physics runs in fixed steps. */
       let owed = 0;
+      /** At the finish already: said once, again only after driving off. */
+      let arrived = false;
       /** When each piece was last hit, so a car resting on it is called once. */
       const hitAt = new Map<string, number>();
 
@@ -233,6 +236,17 @@ export function useDriveLoop(stick: { current: Stick }) {
             pose,
             ...(pushed.length ? { pushed: pushed.slice(0, MAX_PUSHED) } : {}),
           });
+          // After the pose, so the class sees the car there too.
+          const finish = state.room.board.finish;
+          const there = finish !== null && atFinish(pose, finish);
+          if (there && !arrived) state.send({ type: "finish.reached" });
+          if (there) arrived = true;
+          else if (
+            !finish ||
+            Math.hypot(pose.x - finish.x, pose.z - finish.z) > FINISH_LINE.width
+          ) {
+            arrived = false;
+          }
         }
         frame = requestAnimationFrame(tick);
       };

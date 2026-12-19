@@ -18,6 +18,7 @@
     "./table/board-stage": "./src/table/board-stage.tsx",
     "./table/car-from-code": "./src/table/car-from-code.tsx",
     "./table/car-parts": "./src/table/car-parts.ts",
+    "./table/highlight": "./src/table/highlight.tsx",
     "./table/plate": "./src/table/plate.ts",
     "./table/quietly": "./src/table/quietly.tsx",
     "./table/reflections": "./src/table/reflections.tsx",
