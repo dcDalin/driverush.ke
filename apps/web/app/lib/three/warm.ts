@@ -139,7 +139,7 @@ export function warmFiles(
   return warm(key, async () => {
     const [{ useModel }, { useSturdyTexture }] = await Promise.all([
       import("./use-model"),
-      import("./use-sturdy-texture"),
+      import("@workspace/board-3d/use-sturdy-texture"),
     ]);
     for (const url of models) useModel.preload(url);
     for (const url of pictures) useSturdyTexture.preload(url);

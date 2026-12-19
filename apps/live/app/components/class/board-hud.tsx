@@ -137,7 +137,7 @@ export function BoardStatus({ className }: { className?: string }) {
       aria-live="polite"
     >
       {holder ? (
-        <Badge variant="rush" className="shadow-md">
+        <Badge variant="ink" className="shadow-md">
           <Icon icon={CarIcon} />
           {holder === me ? "You are driving" : `${driver} is driving`}
           {left !== null ? (
@@ -145,7 +145,7 @@ export function BoardStatus({ className }: { className?: string }) {
           ) : null}
         </Badge>
       ) : hostDriving ? (
-        <Badge variant="rush" className="shadow-md">
+        <Badge variant="ink" className="shadow-md">
           <Icon icon={CarIcon} />
           You are driving
         </Badge>

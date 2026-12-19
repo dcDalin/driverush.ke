@@ -7,6 +7,7 @@
  * checked and made: the mock class in the browser runs it now, the Durable
  * Object later.
  */
+import { BOARD_CARS, type BoardCarId } from "@workspace/board-core/cars";
 import { BOUNDS } from "@workspace/board-core/full-board";
 import { z } from "zod";
 
@@ -15,6 +16,8 @@ export const MAX_STROKES = 300;
 export const MAX_STROKE_POINTS = 2000;
 export const MAX_LABELS = 30;
 export const MAX_ROUTE_POINTS = 400;
+/** What one learner may have on the board at once (staff: the board's own limits). */
+export const LEARNER_MAX = { pieces: 8, labels: 5, strokes: 60 } as const;
 
 export const Pose2Schema = z.object({
   x: z.number().finite(),
@@ -40,11 +43,22 @@ export const PIECE_KINDS = [
 export const PieceKindSchema = z.enum(PIECE_KINDS);
 export type PieceKind = z.infer<typeof PieceKindSchema>;
 
+/** The vehicles a car piece can be: the board's own models, true to size. */
+export const CAR_MODELS = BOARD_CARS.map((car) => car.id) as [
+  BoardCarId,
+  ...BoardCarId[],
+];
+export const CarModelSchema = z.enum(CAR_MODELS);
+/** The vehicle a piece is when it says none (boards from before models). */
+export const DEFAULT_MODEL: BoardCarId = "saloon";
+
 export const PieceSchema = z.object({
   id: z.string().min(1).max(16),
   kind: PieceKindSchema,
   /** A fleet colour for a car; the kind's own look for the rest. */
   colour: z.string().max(16),
+  /** Which vehicle a car, upside-down or broken-down car is (saloon if none). */
+  model: CarModelSchema.optional(),
   pose: Pose2Schema,
   /** Drives can hit it, but nobody can drag it. */
   locked: z.boolean(),
@@ -125,6 +139,7 @@ export const OpSchema = z.discriminatedUnion("type", [
     type: z.literal("piece.add"),
     kind: PieceKindSchema,
     colour: z.string().max(16),
+    model: CarModelSchema.optional(),
     pose: Pose2Schema,
   }),
   z.object({
@@ -133,6 +148,17 @@ export const OpSchema = z.discriminatedUnion("type", [
     pose: Pose2Schema,
   }),
   z.object({ type: z.literal("piece.remove"), id: z.string() }),
+  /**
+   * Change what a piece is, its vehicle or its colour: a car turned over,
+   * broken down, made a lorry, repainted.
+   */
+  z.object({
+    type: z.literal("piece.set"),
+    id: z.string(),
+    kind: PieceKindSchema.optional(),
+    model: CarModelSchema.optional(),
+    colour: z.string().max(16).optional(),
+  }),
   z.object({
     type: z.literal("piece.lock"),
     id: z.string(),
@@ -145,8 +171,14 @@ export const OpSchema = z.discriminatedUnion("type", [
     stroke: StrokeSchema.omit({ id: true, by: true }),
   }),
   z.object({ type: z.literal("ink.remove"), id: z.string() }),
+  /**
+   * Take a kind of thing off the board: everyone's, one person's (`by`), or
+   * everyone's but the sender's (`by: "others"`, a host clearing the
+   * learners' drawings).
+   */
   z.object({
-    type: z.literal("ink.clear"),
+    type: z.literal("clear"),
+    what: z.enum(["ink", "pieces", "labels"]),
     by: z.string().optional(),
   }),
   z.object({
@@ -154,6 +186,12 @@ export const OpSchema = z.discriminatedUnion("type", [
     x: z.number().finite(),
     z: z.number().finite(),
     text: z.string(),
+  }),
+  z.object({
+    type: z.literal("label.move"),
+    id: z.string(),
+    x: z.number().finite(),
+    z: z.number().finite(),
   }),
   z.object({ type: z.literal("label.remove"), id: z.string() }),
   z.object({ type: z.literal("world.set"), world: WorldSchema.partial() }),
@@ -169,7 +207,7 @@ export type OpType = Op["type"];
 /** Ops only a host or co-host may send; the rest need the board permission. */
 export const HOST_OPS: ReadonlySet<OpType> = new Set<OpType>([
   "piece.lock",
-  "ink.clear",
+  "clear",
   "world.set",
   "focus.set",
   "board.reset",
@@ -180,13 +218,17 @@ export const DRAW_OPS: ReadonlySet<OpType> = new Set<OpType>([
   "ink.remove",
 ]);
 
+const VEHICLES = new Set<PieceKind>(["car", "flipped-car", "broken-down"]);
+
 export type OpRefusal =
   | "not_allowed"
   | "no_such_thing"
   | "locked"
   | "off_the_board"
   | "too_many"
-  | "bad_text";
+  | "bad_text"
+  /** Something already stands there (`footprint.ts`). */
+  | "in_the_way";
 
 export type Applied =
   { ok: true; board: BoardState } | { ok: false; reason: OpRefusal };
@@ -205,9 +247,21 @@ export const to5cm = (v: number) => Math.round(v * 20) / 20;
 
 const LINK = /(https?:\/\/|www\.|\.[a-z]{2,}\/)/i;
 
+/** Keep a point on the board. */
+export function clampToBoard<T extends Point>(p: T): T {
+  return {
+    ...p,
+    x: Math.min(BOUNDS.x1, Math.max(BOUNDS.x0, p.x)),
+    z: Math.min(BOUNDS.z1, Math.max(BOUNDS.z0, p.z)),
+  };
+}
+
 /**
  * Apply one op from `by` (already checked as allowed to send it). Pure: the
- * board passed in is never changed; ids come from `nextId`.
+ * board passed in is never changed; ids come from `nextId`. `staff` says
+ * whether the sender is a host or co-host: only they take a locked piece
+ * off or change it. A screen replaying the class's ops applies them as
+ * staff, since the class already checked them.
  */
 export function applyOp(
   board: BoardState,
@@ -215,6 +269,7 @@ export function applyOp(
   by: string,
   nextId: () => string,
   now = Date.now(),
+  staff = true,
 ): Applied {
   const refuse = (reason: OpRefusal): Applied => ({ ok: false, reason });
   const done = (next: Partial<BoardState>): Applied => ({
@@ -233,6 +288,7 @@ export function applyOp(
             id: nextId(),
             kind: op.kind,
             colour: op.colour,
+            ...(op.model && VEHICLES.has(op.kind) ? { model: op.model } : {}),
             pose: op.pose,
             locked: false,
             by,
@@ -250,9 +306,29 @@ export function applyOp(
         ),
       });
     }
-    case "piece.remove":
-      if (!piece(op.id)) return refuse("no_such_thing");
+    case "piece.remove": {
+      const p = piece(op.id);
+      if (!p) return refuse("no_such_thing");
+      if (p.locked && !staff) return refuse("locked");
       return done({ pieces: board.pieces.filter((q) => q.id !== op.id) });
+    }
+    case "piece.set": {
+      const p = piece(op.id);
+      if (!p) return refuse("no_such_thing");
+      if (p.locked && !staff) return refuse("locked");
+      return done({
+        pieces: board.pieces.map((q) =>
+          q.id === op.id
+            ? {
+                ...q,
+                kind: op.kind ?? q.kind,
+                colour: op.colour ?? q.colour,
+                ...(op.model ? { model: op.model } : {}),
+              }
+            : q,
+        ),
+      });
+    }
     case "piece.lock":
       if (!piece(op.id)) return refuse("no_such_thing");
       return done({
@@ -291,10 +367,23 @@ export function applyOp(
         return refuse("no_such_thing");
       }
       return done({ ink: board.ink.filter((s) => s.id !== op.id) });
-    case "ink.clear":
+    case "clear": {
+      // Kept: what this clear does not reach.
+      const keep = (thing: { by: string }) =>
+        op.by === undefined
+          ? false
+          : op.by === "others"
+            ? thing.by === by
+            : thing.by !== op.by;
+      if (op.what === "ink") return done({ ink: board.ink.filter(keep) });
+      if (op.what === "labels") {
+        return done({ labels: board.labels.filter(keep) });
+      }
+      // A locked piece stays unless staff clear it.
       return done({
-        ink: op.by ? board.ink.filter((s) => s.by !== op.by) : [],
+        pieces: board.pieces.filter((p) => keep(p) || (p.locked && !staff)),
       });
+    }
     case "label.add": {
       const text = op.text.replace(/\s+/g, " ").trim();
       if (!text || text.length > 40 || LINK.test(text)) {
@@ -306,6 +395,16 @@ export function applyOp(
         labels: [...board.labels, { id: nextId(), x: op.x, z: op.z, text, by }],
       });
     }
+    case "label.move":
+      if (!board.labels.some((l) => l.id === op.id)) {
+        return refuse("no_such_thing");
+      }
+      if (!onBoard(op.x, op.z)) return refuse("off_the_board");
+      return done({
+        labels: board.labels.map((l) =>
+          l.id === op.id ? { ...l, x: op.x, z: op.z } : l,
+        ),
+      });
     case "label.remove":
       if (!board.labels.some((l) => l.id === op.id)) {
         return refuse("no_such_thing");

@@ -13,14 +13,10 @@
  * cache (see `warm.ts`).
  */
 import { type ObjectMap, useLoader } from "@react-three/fiber";
+import { SturdyGLTFLoader } from "@workspace/board-3d/loaders";
+import { withMeshopt } from "@workspace/board-3d/use-any-model";
 import type * as THREE from "three";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import type {
-  GLTF,
-  GLTFLoader,
-} from "three/examples/jsm/loaders/GLTFLoader.js";
-
-import { SturdyGLTFLoader } from "~/lib/sturdy-loaders";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import type { ModelNames } from "./models.gen";
 
@@ -38,10 +34,6 @@ export type Model<P extends ModelPath = ModelPath> = GLTF &
     materials: Record<ModelNames[P]["materials"], THREE.Material>;
   };
 
-function withMeshopt(loader: THREE.Loader) {
-  (loader as GLTFLoader).setMeshoptDecoder(MeshoptDecoder);
-}
-
 /** Loads (suspending) and returns a model, typed by its address. */
 export function useModel<U extends ModelUrl>(
   url: U,
@@ -51,13 +43,8 @@ export function useModel<U extends ModelUrl>(
   >;
 }
 
-/**
- * For an address only known at run time (a school's car from the catalog):
- * the same cache, typed loosely. Prefer `useModel` with a literal address.
- */
-export function useAnyModel(url: string): GLTF & ObjectMap {
-  return useLoader(SturdyGLTFLoader, url, withMeshopt);
-}
+/** For an address only known at run time (a school's car from the catalog). */
+export { useAnyModel } from "@workspace/board-3d/use-any-model";
 
 /** Starts loading a model into the cache, without waiting for it. */
 useModel.preload = (url: string): void => {

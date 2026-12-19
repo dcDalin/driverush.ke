@@ -13,6 +13,7 @@
  * is its canvas and the quality ladder.
  */
 import { Canvas } from "@react-three/fiber";
+import { CX, CZ, VFOV } from "@workspace/board-3d/table/shared";
 import type { BoardCarId } from "@workspace/board-core/cars";
 import type { BoardChallenge } from "@workspace/board-core/challenges";
 import * as React from "react";
@@ -34,7 +35,6 @@ import { useStage } from "~/lib/board/stage";
 
 import type { Adapt, Stretch } from "./table/quality-watch";
 import { BoardScene } from "./table/scene";
-import { CX, CZ, VFOV } from "./table/shared";
 
 export type { BoardTier };
 

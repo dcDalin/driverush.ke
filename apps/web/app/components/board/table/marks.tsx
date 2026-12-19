@@ -11,13 +11,16 @@
  * Their pulses are set from the scene's frame through the refs they hand
  * back, so nothing here re-renders while it glows.
  */
+import {
+  fadeTexture,
+  paintTexture,
+  sharedPicture,
+} from "@workspace/board-3d/table/shared";
 import { COLORS } from "@workspace/board-core/full-board";
 import * as React from "react";
 import * as THREE from "three";
 
 import type { StageLine } from "~/lib/board/stage";
-
-import { fadeTexture, paintTexture, sharedPicture } from "./shared";
 
 /** How far apart the chevrons are, in metres. */
 const CHEVRON_EVERY = 3.4;

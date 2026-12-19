@@ -43,6 +43,25 @@ import {
   type ShakeController,
 } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
+import {
+  BOARD_H,
+  BOARD_W,
+  clamp,
+  CX,
+  CZ,
+  DEG,
+  ease,
+  FRAME,
+  lerp,
+  MARGIN,
+  SHADOW_REACH,
+  SHADOW_STEPS,
+  SUN_OFFSET,
+  SUN_RIGHT,
+  SUN_UP,
+  TABLE_BOX,
+  VFOV,
+} from "@workspace/board-3d/table/shared";
 import { type BoardChallenge } from "@workspace/board-core/challenges";
 import { BOUNDS } from "@workspace/board-core/full-board";
 import { dirOf } from "@workspace/board-core/geometry";
@@ -81,25 +100,6 @@ import {
 } from "~/lib/board/stage";
 
 import { FENCE_H, type Goal } from "./marks";
-import {
-  BOARD_H,
-  BOARD_W,
-  clamp,
-  CX,
-  CZ,
-  DEG,
-  ease,
-  FRAME,
-  lerp,
-  MARGIN,
-  SHADOW_REACH,
-  SHADOW_STEPS,
-  SUN_OFFSET,
-  SUN_RIGHT,
-  SUN_UP,
-  TABLE_BOX,
-  VFOV,
-} from "./shared";
 
 const { ACTION } = CameraControlsImpl;
 

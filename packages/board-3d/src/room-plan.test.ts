@@ -11,7 +11,7 @@ import {
   TABLE,
   WALL_ITEMS,
   WALLS,
-} from "~/lib/board/room";
+} from "./room-plan";
 
 describe("the classroom", () => {
   it("has a school banner on every wall", () => {

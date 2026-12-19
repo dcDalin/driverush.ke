@@ -10,14 +10,13 @@
  * Without a livery the car keeps its own paint, given a clear coat over it
  * as a real car's has.
  */
+import { TopBoard } from "@workspace/board-3d/table/top-board";
+import { useSturdyTexture } from "@workspace/board-3d/use-sturdy-texture";
 import * as React from "react";
 import * as THREE from "three";
 
 import type { BoardTier } from "~/lib/board/quality";
 import type { CabinLook } from "~/lib/lesson/cabin/livery";
-import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
-
-import { TopBoard } from "../../board/table/top-board";
 
 /**
  * Puts the look on the car (`scene`, the cabin file's): suspends until the

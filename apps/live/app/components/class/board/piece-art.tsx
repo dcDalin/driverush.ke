@@ -1,7 +1,8 @@
 import type { PieceKind } from "@workspace/live-protocol/board";
+import { footprint } from "@workspace/live-protocol/footprint";
 import { memo } from "react";
 
-import { CAR_COLOURS, PIECE_SIZE } from "~/lib/class/board-view";
+import { CAR_COLOURS } from "~/lib/class/board-view";
 
 const INK = "var(--color-ink)";
 
@@ -16,14 +17,15 @@ export const PieceArt = memo(function PieceArt({
   kind: PieceKind;
   colour: string;
 }) {
-  const { length: l, width: w } = PIECE_SIZE[kind];
+  const { length: l, width: w } = footprint(kind);
+  const paint = CAR_COLOURS[colour] ?? colour;
   switch (kind) {
     case "car":
-      return <CarArt fill={CAR_COLOURS[colour] ?? colour} />;
+      return <CarArt fill={paint} />;
     case "broken-down":
       return (
         <g>
-          <CarArt fill={CAR_COLOURS.plain!} />
+          <CarArt fill={paint} />
           {/* hazard lights at the four corners */}
           {[
             [-w / 2 + 0.15, -l / 2 + 0.2],
@@ -52,8 +54,9 @@ export const PieceArt = memo(function PieceArt({
             height={l}
             rx={0.4}
             fill="var(--color-ink-600)"
-            stroke={INK}
-            strokeWidth={0.12}
+            // Its paint shows round the edge: the same car, wheels up.
+            stroke={paint}
+            strokeWidth={0.32}
           />
           {[
             [-w / 2 - 0.1, -l / 2 + 0.55],
@@ -119,7 +122,7 @@ export function CarArt({
   fill: string;
   stroke?: string;
 }) {
-  const { length: l, width: w } = PIECE_SIZE.car;
+  const { length: l, width: w } = footprint("car");
   return (
     <g>
       <rect

@@ -1,6 +1,7 @@
 import { cn } from "@workspace/ui/lib/utils";
 import { type PointerEvent, useRef } from "react";
 
+import { capture } from "~/lib/class/capture";
 import type { Stick } from "~/lib/class/use-drive";
 
 /**
@@ -57,7 +58,7 @@ export function Joystick({
         className,
       )}
       onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
+        capture(e.currentTarget, e.pointerId);
         held.current = e.pointerId;
         move(e);
       }}
@@ -65,10 +66,10 @@ export function Joystick({
       onPointerUp={release}
       onPointerCancel={release}
     >
-      <span className="pointer-events-none absolute top-2 text-[10px] font-semibold tracking-wide text-paper/80 uppercase">
+      <span className="pointer-events-none absolute top-2 text-xs font-semibold tracking-wide text-paper/80 uppercase">
         Go
       </span>
-      <span className="pointer-events-none absolute bottom-2 text-[10px] font-semibold tracking-wide text-paper/80 uppercase">
+      <span className="pointer-events-none absolute bottom-2 text-xs font-semibold tracking-wide text-paper/80 uppercase">
         Back
       </span>
       <div

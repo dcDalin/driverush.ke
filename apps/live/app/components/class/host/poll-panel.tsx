@@ -86,7 +86,7 @@ export function PollPanel() {
         ) : null}
         {poll.state !== "revealed" ? (
           <Button
-            variant="rush"
+            variant="ink"
             onClick={() => send({ type: "poll.reveal", pollId: poll.id })}
           >
             Show everyone
@@ -250,7 +250,7 @@ function PollBuilder() {
           {error}
         </p>
       ) : null}
-      <Button type="submit" variant="rush" className="mt-auto">
+      <Button type="submit" variant="ink" className="mt-auto">
         Ask the class
       </Button>
     </form>

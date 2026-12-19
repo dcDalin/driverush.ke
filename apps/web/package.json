@@ -91,6 +91,7 @@
     "@react-three/rapier": "^2.2.0",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.119.2",
+    "@workspace/board-3d": "*",
     "@workspace/board-core": "*",
     "@workspace/session": "*",
     "@workspace/ui": "*",

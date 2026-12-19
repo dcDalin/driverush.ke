@@ -14,7 +14,7 @@ import * as React from "react";
 import { suspend } from "suspend-react";
 import * as THREE from "three";
 
-import { SturdyTextureLoader } from "~/lib/sturdy-loaders";
+import { SturdyTextureLoader } from "./loaders";
 
 type Options = {
   /** Not a colour picture (a normal or roughness map): keep it linear. */

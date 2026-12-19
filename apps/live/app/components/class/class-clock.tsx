@@ -12,7 +12,7 @@ export function ClassClock() {
   const startedAt = useClass((s) => s.room.startedAt);
   const now = useTicker(1000, status === "live");
   if (status !== "live" || startedAt === null) {
-    return <Badge variant="amber">Not started</Badge>;
+    return <Badge variant="outline">Not started</Badge>;
   }
   return (
     <Badge variant="rush">

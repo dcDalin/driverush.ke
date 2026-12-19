@@ -10,7 +10,7 @@
  * only, its height and tilt locked (no gravity, no floor to pay for).
  *
  * Two places run it, with the same functions:
- *  - the scene (`components/board/table/board-physics.tsx`): `<RigidBody>`s
+ *  - the main site's scene (`apps/web/app/components/board/table/board-physics.tsx`): `<RigidBody>`s
  *    inside `<SteppedPhysics>`, `boardCarStep` before each step and
  *    `readStep` after it, through `@react-three/rapier`'s step hooks;
  *  - Node, for the tests (`createPhysics` / `physicsStep`): the same bodies
@@ -151,7 +151,7 @@ export const quatOf = (heading: number) => ({
   z: 0,
   w: Math.cos(yawOf(heading) / 2),
 });
-function headingOfBody(body: RapierRigidBody): number {
+export function headingOfBody(body: RapierRigidBody): number {
   const q = body.rotation();
   return -2 * Math.atan2(q.y, q.w);
 }
@@ -299,6 +299,11 @@ export type Physics = {
   poses: OtherPose[];
   /** New contacts made during the latest step. */
   contacts: Contact[];
+  /**
+   * Which standing bodies (their tags' `index`) the car newly touched in
+   * the latest step: a class's board says which piece was hit by it.
+   */
+  hits: number[];
   crashed: boolean;
   /**
    * Touching another car ends the drive in a crash. Off when the rules'
@@ -352,6 +357,7 @@ function physicsOf(
     width: size.width,
     poses: others.map(() => ({ x: 0, z: 0, heading: 0 })),
     contacts: [],
+    hits: [],
     crashed: false,
     crashes: true,
     hitBlock: false,
@@ -413,6 +419,7 @@ export function resetPhysics(
     speed: 0,
   });
   physics.contacts.length = 0;
+  physics.hits.length = 0;
   physics.walls.length = 0;
   physics.touched.clear();
 }
@@ -456,20 +463,68 @@ export function hasRapier(): boolean {
 }
 
 /**
- * The table in a world of its own, for a drive with no scene: the same
- * bodies `board-physics.tsx` declares, built by hand.
+ * Something standing on the table: a vehicle (a box its model's size) or a
+ * small piece (round: a cone, a warning triangle, a person).
  */
-export function createPhysics(
-  challenge: BoardChallenge,
+export type Standing = {
+  tag: BodyTag;
+  x: number;
+  z: number;
+  heading: number;
+  shape: { size: CarSize } | { radius: number };
+  /** Stays where it was put: a car on its roof, a person, a locked piece. */
+  fixed: boolean;
+  /** How quickly it stops once shoved: a car's tyres, a cone's base. */
+  damping: number;
+  /** Weight for its size, a car's being 1: a cone flies, a lorry barely moves. */
+  density?: number;
+};
+
+/** A standing body in a world, made by hand (a scene declares its own). */
+export function addStanding(world: World, one: Standing): RapierRigidBody {
+  const rapier = RAPIER;
+  if (!rapier) throw new Error("addStanding: no Rapier (setRapier first)");
+  const rules = rapier.CoefficientCombineRule;
+  const body = world.createRigidBody(
+    (one.fixed ? rapier.RigidBodyDesc.fixed() : rapier.RigidBodyDesc.dynamic())
+      .setTranslation(one.x, BODY_Y, one.z)
+      .setRotation(quatOf(one.heading))
+      .enabledRotations(false, true, false)
+      .enabledTranslations(true, false, true)
+      .setLinearDamping(one.damping)
+      .setAngularDamping(one.damping),
+  );
+  body.userData = one.tag;
+  const desc =
+    "size" in one.shape
+      ? rapier.ColliderDesc.roundCuboid(...carShape(one.shape.size))
+      : rapier.ColliderDesc.cylinder(CAR_HALF_HEIGHT, one.shape.radius);
+  world.createCollider(
+    desc
+      .setDensity(CAR_COLLIDER.density * (one.density ?? 1))
+      .setFriction(CAR_COLLIDER.friction)
+      .setRestitution(CAR_COLLIDER.restitution)
+      .setFrictionCombineRule(rules[CAR_COLLIDER.frictionRule])
+      .setRestitutionCombineRule(rules[CAR_COLLIDER.restitutionRule]),
+    body,
+  );
+  return body;
+}
+
+/**
+ * The table in a world of its own, for a drive with no scene (a test, or a
+ * live class's driver): the scenery, the driven car on `car`, and `others`
+ * standing where they are given.
+ */
+export function createDrive(
   car: CarState,
-  /** The vehicle being driven. Left out, a car. */
-  driven: BoardCarId = "saloon",
+  driven: BoardCarId,
+  others: readonly Standing[],
 ): Physics {
   const rapier = RAPIER;
-  if (!rapier) throw new Error("createPhysics: no Rapier (setRapier first)");
+  if (!rapier) throw new Error("createDrive: no Rapier (setRapier first)");
   const world = new rapier.World({ x: 0, y: 0, z: 0 });
   world.timestep = DT;
-  const rules = rapier.CoefficientCombineRule;
 
   const kinds = new Map<string, RapierRigidBody>();
   const fixedOf = (kind: FixedPiece["kind"]) => {
@@ -497,63 +552,45 @@ export function createPhysics(
     world.createCollider(desc, fixedOf(piece.kind));
   }
 
-  const carBody = (
-    tag: BodyTag,
-    x: number,
-    z: number,
-    heading: number,
-    size: CarSize,
-    fixed: boolean,
-    damping: number,
-  ) => {
-    const body = world.createRigidBody(
-      (fixed ? rapier.RigidBodyDesc.fixed() : rapier.RigidBodyDesc.dynamic())
-        .setTranslation(x, BODY_Y, z)
-        .setRotation(quatOf(heading))
-        .enabledRotations(false, true, false)
-        .enabledTranslations(true, false, true)
-        .setLinearDamping(damping)
-        .setAngularDamping(damping),
-    );
-    body.userData = tag;
-    const [hx, hy, hz, r] = carShape(size);
-    world.createCollider(
-      rapier.ColliderDesc.roundCuboid(hx, hy, hz, r)
-        .setDensity(CAR_COLLIDER.density)
-        .setFriction(CAR_COLLIDER.friction)
-        .setRestitution(CAR_COLLIDER.restitution)
-        .setFrictionCombineRule(rules[CAR_COLLIDER.frictionRule])
-        .setRestitutionCombineRule(rules[CAR_COLLIDER.restitutionRule]),
-      body,
-    );
-    return body;
-  };
-
   const size = sizeOf(driven);
-  const player = carBody(
-    { kind: "player" },
-    car.x,
-    car.z,
-    car.heading,
-    size,
-    false,
-    0,
-  );
-  const starts = otherBodies(challenge, driven);
-  const others = starts.map((one) =>
-    carBody(
-      one.tag,
-      one.x,
-      one.z,
-      one.heading,
-      one.size,
-      one.fixed,
-      SHOVED_DAMPING,
-    ),
-  );
-  const physics = physicsOf(world, player, others, size, true);
-  resetPhysics(physics, car, starts);
+  const player = addStanding(world, {
+    tag: { kind: "player" },
+    x: car.x,
+    z: car.z,
+    heading: car.heading,
+    shape: { size },
+    fixed: false,
+    damping: 0,
+  });
+  const bodies = others.map((one) => addStanding(world, one));
+  const physics = physicsOf(world, player, bodies, size, true);
+  resetPhysics(physics, car, others);
   return physics;
+}
+
+/**
+ * The table in a world of its own, for a drive with no scene: the same
+ * bodies the main site's `board-physics.tsx` declares, built by hand.
+ */
+export function createPhysics(
+  challenge: BoardChallenge,
+  car: CarState,
+  /** The vehicle being driven. Left out, a car. */
+  driven: BoardCarId = "saloon",
+): Physics {
+  return createDrive(
+    car,
+    driven,
+    otherBodies(challenge, driven).map((one) => ({
+      tag: one.tag,
+      x: one.x,
+      z: one.z,
+      heading: one.heading,
+      shape: { size: one.size },
+      fixed: one.fixed,
+      damping: SHOVED_DAMPING,
+    })),
+  );
 }
 
 function quatOfYaw(yaw: number) {
@@ -574,6 +611,7 @@ export function freePhysics(physics: Physics | null): void {
  */
 export function boardCarStep(physics: Physics, input: CarInput): void {
   physics.contacts.length = 0;
+  physics.hits.length = 0;
   if (physics.crashed) return;
   const { player } = physics;
   const sin = Math.sin(physics.heading);
@@ -757,6 +795,8 @@ function readContacts(physics: Physics): void {
     if (physics.touched.has(other.handle)) return;
     // A new touch: what it was, and how hard.
     physics.contacts.push(tag.kind);
+    if (tag.kind === "car" || tag.kind === "block")
+      physics.hits.push(tag.index);
     physics.impact = impactOf(physics.speed);
     if (
       (tag.kind === "car" || tag.kind === "block") &&

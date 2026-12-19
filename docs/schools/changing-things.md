@@ -171,7 +171,7 @@ through each one.
    `updateProfile` (`app/database/schools/mutations.ts`).
 6. **Schema.** Add the rule to `UpdateProfileSchema` in `app/schemas/school.ts`,
    the same rule the CHECK holds. If the manifest carries it, add it to
-   `app/schemas/board-schools.ts`, which parses `board_schools()`.
+   `packages/board-3d/src/school-schema.ts`, which parses `board_schools()`.
 7. **Form and page.** The field in the edit modal,
    `app/routes/school/profile-edit.tsx`, and its value in
    `app/components/school/profile-panel.tsx`. The console reuses both pages

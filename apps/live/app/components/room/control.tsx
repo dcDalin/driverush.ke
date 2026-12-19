@@ -32,7 +32,7 @@ export function Control({
       variant={danger ? "rush" : active ? "ink" : "ghost"}
       aria-pressed={danger ? undefined : active}
       className={cn(
-        "relative h-auto min-h-11 min-w-14 shrink-0 flex-col gap-1 rounded-xl px-1.5 py-1.5 text-[11px] font-medium sm:min-w-16 sm:px-2",
+        "relative h-auto min-h-12 min-w-14 shrink-0 flex-col gap-1 rounded-xl px-1.5 py-1.5 text-xs font-medium sm:min-w-16 sm:px-2",
         className,
       )}
       {...props}
@@ -40,7 +40,7 @@ export function Control({
       <Icon icon={icon} size={20} />
       {label}
       {count > 0 ? (
-        <span className="absolute top-0.5 right-1 min-w-4 rounded-full bg-rush px-1 text-[10px] leading-4 font-bold text-primary-foreground tabular-nums">
+        <span className="absolute top-0.5 right-1 min-w-5 rounded-full bg-rush px-1 text-xs leading-5 font-bold text-primary-foreground tabular-nums">
           {count > 99 ? "99+" : count}
         </span>
       ) : null}

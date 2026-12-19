@@ -4,13 +4,15 @@
  * `car` and `view` every frame and the controls write `stick`, and none of it
  * goes through React.
  *
- * The physics is Rapier (`physics.ts`). On a phone its world is the scene's
+ * The physics is Rapier (`@workspace/board-3d/physics`). On a phone its world is the scene's
  * (`<SteppedPhysics>` in `board-physics.tsx`): the scene hands its bodies
  * over (`attachScene`) and calls `beforeStep` / `afterStep` round each step
  * from `@react-three/rapier`'s step hooks. With no scene (the tests), `tick`
  * builds and steps a world of its own with the same two functions.
  */
 import type { RapierRigidBody } from "@react-three/rapier";
+import type * as PhysicsModule from "@workspace/board-3d/physics";
+import type { OtherPose, Physics, World } from "@workspace/board-3d/physics";
 import type { CarInput, CarState } from "@workspace/board-core/car";
 import { type BoardCarId, sizeOf } from "@workspace/board-core/cars";
 import {
@@ -60,8 +62,6 @@ import {
   STICK_DEADZONE,
   stickToInput,
 } from "./joystick";
-import type * as PhysicsModule from "./physics";
-import type { OtherPose, Physics, World } from "./physics";
 
 const STEP = 1 / 60;
 /** A stalled tab mustn't fast-forward the car when it wakes. */
@@ -170,7 +170,7 @@ type Callbacks = {
   onGoal: () => void;
 };
 
-// The physics code lives behind `physics.ts`. It is fetched the first time
+// The physics code lives behind `@workspace/board-3d/physics`. It is fetched the first time
 // someone starts a drive, so a visitor who only reads the guide never
 // downloads it (Rapier itself comes with the scene).
 let engine: typeof PhysicsModule | null = null;
@@ -315,7 +315,7 @@ export function setRules(rules: RuleSet): void {
 
 /** Fetch the physics. The car waits on its start line until it's in. */
 export function loadPhysics(): Promise<void> {
-  loading ??= importWithRetry(() => import("./physics")).then(
+  loading ??= importWithRetry(() => import("@workspace/board-3d/physics")).then(
     (mod) => {
       engine = mod;
       if (driving && challenge && !physics) rebuild();

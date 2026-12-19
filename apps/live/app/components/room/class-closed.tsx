@@ -1,9 +1,12 @@
+import { Icon } from "@workspace/ui/components/icons/icon";
+import { CalendarIcon } from "@workspace/ui/components/icons/icons";
 import { Button } from "@workspace/ui/components/ui/button";
 import { Link } from "react-router";
 
 import { LiveHeader } from "~/components/live-header";
+import { addToCalendar } from "~/lib/calendar";
 import { closedReason } from "~/lib/class-actions";
-import type { LiveClass } from "~/lib/classes";
+import { classState, type LiveClass } from "~/lib/classes";
 
 export function ClassClosed({
   liveClass,
@@ -27,7 +30,24 @@ export function ClassClosed({
           {reason.title}
         </h1>
         <p className="text-ink-3">{reason.text}</p>
-        <div className="flex gap-2">
+        {reason.action === "back" &&
+        classState(liveClass, now) === "upcoming" ? (
+          <p className="max-w-md text-sm text-ink-2">
+            {liveClass.about} With {liveClass.instructor}, {liveClass.school}
+            {liveClass.branch ? `, ${liveClass.branch}` : ""}.
+          </p>
+        ) : null}
+        <div className="flex flex-wrap justify-center gap-2">
+          {classState(liveClass, now) === "upcoming" && !liveClass.refusal ? (
+            <Button
+              variant="ink"
+              className="rounded-full"
+              onClick={() => addToCalendar(liveClass, window.location.href)}
+            >
+              <Icon icon={CalendarIcon} size={16} />
+              Add to my calendar
+            </Button>
+          ) : null}
           {reason.action === "renew" ? (
             <Button asChild variant="rush" className="rounded-full">
               <a href={`${mainOrigin}/pass`}>Renew your pass</a>

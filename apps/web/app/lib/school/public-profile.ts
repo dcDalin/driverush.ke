@@ -4,7 +4,7 @@
  * from the same `board_schools()` row the board reads. Plain functions, so the
  * page, its structured data and the tests share one reading.
  */
-import type { BoardSchool } from "~/schemas/board-schools";
+import type { BoardSchool } from "@workspace/board-3d/school-schema";
 
 import { mediaUrl } from "../board/school-catalog";
 

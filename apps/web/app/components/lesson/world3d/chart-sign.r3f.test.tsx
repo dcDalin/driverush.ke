@@ -21,7 +21,7 @@ const pictureOf = (url: string) => {
   }
   return t;
 };
-vi.mock("~/lib/three/use-sturdy-texture", () => ({
+vi.mock("@workspace/board-3d/use-sturdy-texture", () => ({
   useSturdyTexture: (url: string) => pictureOf(url),
 }));
 const playVoice = vi.fn();

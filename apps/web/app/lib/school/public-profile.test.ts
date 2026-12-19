@@ -1,6 +1,5 @@
+import type { BoardSchool } from "@workspace/board-3d/school-schema";
 import { describe, expect, it } from "vitest";
-
-import type { BoardSchool } from "~/schemas/board-schools";
 
 import {
   clockTime,

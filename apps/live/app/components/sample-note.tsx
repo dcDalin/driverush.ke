@@ -7,7 +7,7 @@ import {
 /** Says plainly that what the page shows is made up, until classes are real. */
 export function SampleNote({ children }: { children?: React.ReactNode }) {
   return (
-    <Alert variant="info">
+    <Alert variant="neutral">
       <div>
         <AlertTitle>Sample classes</AlertTitle>
         <AlertDescription>

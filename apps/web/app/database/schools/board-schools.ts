@@ -3,7 +3,10 @@
  * livery, from `board_schools()` (anyone may call it, guests included), and
  * one livery shaped the same way for staff to preview (`?livery=<id>`).
  */
-import { type BoardSchool, parseBoardSchools } from "~/schemas/board-schools";
+import {
+  type BoardSchool,
+  parseBoardSchools,
+} from "@workspace/board-3d/school-schema";
 
 import { orThrow } from "../result";
 import type { TypedSupabaseClient } from "../types";

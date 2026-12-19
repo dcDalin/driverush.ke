@@ -8,9 +8,9 @@ import { Icon } from "@workspace/ui/components/icons/icon";
 import {
   CarIcon,
   HandIcon,
-  MenuIcon,
   MicIcon,
   MicOffIcon,
+  MoreIcon,
   PenIcon,
   SearchIcon,
 } from "@workspace/ui/components/icons/icons";
@@ -43,6 +43,8 @@ import { useClass } from "~/lib/class/store";
 import { useTicker } from "~/lib/class/use-ticker";
 import { initials } from "~/lib/names";
 
+import { PanelHeading, SettingRow } from "../setting-row";
+
 /** "just now", "3 min", for how long a hand has been up. */
 function waited(since: number, now: number): string {
   const minutes = Math.floor((now - since) / 60_000);
@@ -71,6 +73,66 @@ export function PersonAvatar({
     >
       {initials(person.name)}
     </span>
+  );
+}
+
+type Perm = keyof Person["perms"];
+
+const ROOM_SWITCHES: { perm: Perm; label: string; hint: string }[] = [
+  {
+    perm: "speak",
+    label: "Learners may unmute",
+    hint: "Off: every learner's mic closes and stays closed (the driver keeps theirs).",
+  },
+  {
+    perm: "draw",
+    label: "Learners may draw",
+    hint: "Pen, arrows and circles on the board.",
+  },
+  {
+    perm: "board",
+    label: "Learners may move things",
+    hint: "Put down, move and take off pieces and labels (not locked ones).",
+  },
+];
+
+/** What every learner may do, at once: one switch each. */
+function RoomSwitches({ everyone }: { everyone: Person[] }) {
+  const send = useClass((s) => s.send);
+  const holder = useClass((s) => s.room.control.holder);
+  if (everyone.length === 0) return null;
+  return (
+    <section
+      aria-label="What every learner may do"
+      className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3"
+    >
+      {ROOM_SWITCHES.map(({ perm, label, hint }) => {
+        // The driver's microphone is the turn's, so it does not count here.
+        const counted = everyone.filter(
+          (p) => !(perm === "speak" && p.id === holder),
+        );
+        const on = counted.filter((p) => p.perms[perm]).length;
+        const all = counted.length > 0 && on === counted.length;
+        return (
+          <SettingRow
+            key={perm}
+            id={`room-${perm}`}
+            title={label}
+            hint={
+              <>
+                {on > 0 && !all ? `${on} of ${counted.length} may now. ` : ""}
+                {hint}
+              </>
+            }
+            checked={all}
+            onChange={(checked) => {
+              const change: Partial<Person["perms"]> = { [perm]: checked };
+              send({ type: "permit", userId: "all", ...change });
+            }}
+          />
+        );
+      })}
+    </section>
   );
 }
 
@@ -108,18 +170,15 @@ export function PeoplePanel() {
         />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
-        <h3 className="mb-1 text-[11px] font-semibold tracking-wide text-ink-3 uppercase">
-          Instructors
-        </h3>
+        <RoomSwitches everyone={all.filter((p) => p.connected)} />
+        <PanelHeading className="mt-4 mb-1">Instructors</PanelHeading>
         <ul className="mb-3 flex flex-col">
           {team.map((p) => (
             <PersonRow key={p.id} person={p} />
           ))}
         </ul>
         <div className="mb-1 flex items-center justify-between gap-2">
-          <h3 className="text-[11px] font-semibold tracking-wide text-ink-3 uppercase">
-            Learners ({all.length})
-          </h3>
+          <PanelHeading>Learners ({all.length})</PanelHeading>
           {talking > 0 ? (
             <Button
               variant="quiet"
@@ -127,7 +186,7 @@ export function PeoplePanel() {
               className="h-7 text-xs"
               onClick={() => send({ type: "mute", userId: "all" })}
             >
-              Mute everyone
+              Mute everyone ({talking})
             </Button>
           ) : null}
         </div>
@@ -167,7 +226,7 @@ const PersonRow = memo(function PersonRow({ person }: { person: Person }) {
           {person.name}
           {person.id === me ? " (you)" : ""}
         </p>
-        <p className="flex flex-wrap items-center gap-1 text-[11px] text-ink-3">
+        <p className="flex flex-wrap items-center gap-1 text-xs text-ink-3">
           {person.role === "host"
             ? "Host"
             : person.role === "cohost"
@@ -208,10 +267,10 @@ const PersonRow = memo(function PersonRow({ person }: { person: Person }) {
             <Button
               variant="ghost"
               size="icon"
-              className="size-9"
+              className="size-10"
               aria-label={`What ${person.name} may do`}
             >
-              <Icon icon={MenuIcon} size={18} />
+              <Icon icon={MoreIcon} size={18} />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-60">
@@ -358,7 +417,7 @@ export function HandsPanel() {
             <PersonAvatar person={p} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-ink">{p.name}</p>
-              <p className="text-[11px] text-ink-3">{waited(p.hand!, now)}</p>
+              <p className="text-xs text-ink-3">{waited(p.hand!, now)}</p>
             </div>
             {p.perms.speak ? (
               <Badge variant="green">May speak</Badge>

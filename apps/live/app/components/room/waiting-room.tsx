@@ -22,7 +22,7 @@ export function WaitingRoom({
       <LiveHeader />
       <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8">
         <div className="flex flex-wrap items-center gap-3">
-          <Badge variant="amber">Starts in {clockLabel(left)}</Badge>
+          <Badge variant="outline">Starts in {clockLabel(left)}</Badge>
           <span className="text-sm text-ink-3">{waiting} people waiting</span>
         </div>
         <h1 className="font-headline text-4xl tracking-tight text-ink">

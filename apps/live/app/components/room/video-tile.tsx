@@ -9,6 +9,7 @@ export function VideoTile({
   name,
   you = false,
   mirrored = true,
+  bare = false,
   className,
 }: {
   stream: MediaStream | null;
@@ -16,6 +17,8 @@ export function VideoTile({
   /** The signed-in person's own tile: "(you)" after the name. */
   you?: boolean;
   mirrored?: boolean;
+  /** No name on the picture: the name is said beside it. */
+  bare?: boolean;
   className?: string;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -25,7 +28,7 @@ export function VideoTile({
   return (
     <div
       className={cn(
-        "relative grid aspect-video place-items-center overflow-hidden rounded-xl bg-ink text-paper",
+        "@container relative grid aspect-video place-items-center overflow-hidden rounded-xl bg-ink text-paper",
         className,
       )}
     >
@@ -38,13 +41,17 @@ export function VideoTile({
           className={cn("size-full object-cover", mirrored && "-scale-x-100")}
         />
       ) : (
-        <span className="grid size-14 place-items-center rounded-full bg-paper/15 text-lg font-semibold">
+        // The initials grow with the tile, so a small tile never has its
+        // name written over them.
+        <span className="grid size-[22cqw] place-items-center rounded-full bg-paper/15 text-[8cqw] font-semibold @min-[200px]:-translate-y-[8%]">
           {initials(name)}
         </span>
       )}
-      <span className="absolute bottom-2 left-2 rounded-full bg-ink/70 px-2 py-0.5 text-[11px]">
-        {you ? `${name} (you)` : name}
-      </span>
+      {bare ? null : (
+        <span className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-ink/70 px-2 py-0.5 text-xs @max-[160px]:hidden">
+          {you ? `${name} (you)` : name}
+        </span>
+      )}
     </div>
   );
 }

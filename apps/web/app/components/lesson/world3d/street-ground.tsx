@@ -10,11 +10,11 @@
  * runs along x; your lane is the far one, Kenya keeps left).
  */
 import { useThree } from "@react-three/fiber";
+import { useSturdyTexture } from "@workspace/board-3d/use-sturdy-texture";
 import * as React from "react";
 import * as THREE from "three";
 
 import { STREET, type StreetLayout } from "~/lib/lesson/street/street";
-import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
 
 import { Tree } from "./models";
 import { along, hashOf, wearPaint, weatherTar } from "./road-wear";

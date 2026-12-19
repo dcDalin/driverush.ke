@@ -3,6 +3,11 @@
  * it, and no part of a car, as it is drawn, ever goes into it, however it is
  * driven at it.
  */
+import {
+  type Contact,
+  createPhysics,
+  physicsStep,
+} from "@workspace/board-3d/physics";
 import { BOARD_CARS, sizeOf } from "@workspace/board-core/cars";
 import { BOARD_CHALLENGES } from "@workspace/board-core/challenges";
 import {
@@ -16,7 +21,6 @@ import { taskStart } from "@workspace/board-core/route-demos";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { boardPhysics } from "../../../test/support/board-physics";
-import { type Contact, createPhysics, physicsStep } from "./physics";
 import { FIRST_DRIVE } from "./warmup";
 
 const DEG = Math.PI / 180;

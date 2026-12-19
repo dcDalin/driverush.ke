@@ -121,6 +121,98 @@ On a phone, portrait (the common case):
 
 ## The instructor's tools
 
+### As built (2026-12-19)
+
+On the main site's 3D table (`apps/live/app/components/class/tool-dock.tsx`,
+`board/class-board.tsx`, `board/table-3d.tsx`, drawn with
+`@workspace/board-3d`'s `BoardStage`), checked by the class
+(`packages/live-protocol/src/serve.ts`) and tested in its `serve.test.ts`:
+
+| Tool               | What it does                                                                                                           | Key            |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Move               | Pan and zoom (drag, pinch, the wheel); drag a piece or a label; tap a piece to pick it                                 | V              |
+| Pen, arrow, circle | Five colours, three sizes; a circle is dragged out from its middle                                                     | P, R, O        |
+| Pointer (staff)    | A dot everyone sees while held                                                                                         | L              |
+| Label              | Short words (40 letters, no links) on the board, dragged to move                                                       | T              |
+| Put down           | Car (five colours), upside-down car, broken-down car, warning triangle, cone, pedestrian; the start and finish (staff) |                |
+| The picked piece   | Turn, turn a car upside down or back, break it down (hazards) or mend it, paint it, lock it (staff), take it off       | [ ] Delete Esc |
+| Rubber             | Takes off what is under the finger that this person may take off                                                       | E              |
+| Undo               | Takes back the last thing this person put down that is still there                                                     | Ctrl Z         |
+| Clear              | Mine; everyone else's drawings; all drawings; all labels; all pieces, locked too (asks first); everything (asks first) |                |
+
+The board is the same 3D table, room and cars as the main site. The class
+car and every car in the school's colour wear the class's school livery
+(its paint, roof board and the brass plate on the table), read from
+`board_schools()` (`apps/live/app/lib/class/school.ts`); a sample class
+wears the first school with one. The camera looks down at the table on a
+tilt with north up; ink and labels lie on the board. Anything in the
+put-down menu is dragged straight onto the table (`@dnd-kit/core`;
+`board/piece-icon.tsx`): while it is over the board the piece itself
+shows where it will land, facing the way of the lane, and the menu fades
+out of the way. Tapping one and then the board still works. A broken-down
+car flashes its hazards.
+
+The design pass (2026-12-19), after a review of every screen:
+
+- The instructor sees the room: their own camera (or initials) and the
+  learners who are driving, talking or have a hand up, the rest counted
+  (`host/stage-strip.tsx`), beside the board on a computer and under it on
+  a phone. A hand up, an ask to drive, or a chat message while the chat is
+  not on screen comes as a toast with the one thing to do about it ("Let
+  them speak", "Give the wheel", "Open chat"), with a soft chime for the
+  first two (`lib/class/use-room-alerts.ts`, `lib/class/chime.ts`).
+- One home per control: pausing and speed in the control bar (More on a
+  phone), the start and finish (and taking the finish off) in the put-down
+  menu, clearing in the tools' Clear. The room's last tab is Rules: the
+  referee and the rules judged, nothing else. The tabs are one row, an icon
+  over each word.
+- "Start class" is a bar over the top of the board, so the board stays in
+  reach while learners wait.
+- Red is for Live and End class only; in-room actions are ink, chips are
+  plain. The instructor and learners share one header (`class-header.tsx`),
+  with Leave as a quiet button. The bar says actions (Mute, Unmute, Start
+  video), not states.
+- One look: three corner sizes (round for pills, `xl` for controls, `2xl`
+  for surfaces), no type under 12px, every switch a `SettingRow`
+  (`setting-row.tsx`) in sentence case.
+- A phone held upright puts the instructor and the last chat message under
+  the board (where its floor was) and fades the tool row at the side that
+  scrolls.
+- A class not open yet says what it covers and offers "Add to my
+  calendar", an .ics with a reminder as the room opens (`lib/calendar.ts`).
+
+Physics (2026-12-19): the driver's screen drives through the board's own
+Rapier world, the main site's (`@workspace/board-3d/physics`,
+`lib/class/class-physics.ts`): kerbs, the central reserve, the island and
+the frame are solid, and so is every piece. A car, a broken-down car or a
+cone the driven car hits is shoved as heavy as it is (a cone flies, a
+lorry barely moves) and stays where it ended up on every screen; a person,
+a car on its roof and a locked piece stand fast. The referee calls
+"Hitting another car", "Hit a pedestrian" or "Hit an obstacle" where they
+met (once a piece every 3 seconds, and only while "Other cars" is on in
+the rules); kerb bumps are its small calls. The small calls (a stop on the
+roundabout, at a crossing) show on the board too.
+
+Vehicles: a car piece is one of the board's eight models (saloon,
+hatchback, wagon, pickup, SUV, van, lorry, crossover), each its real size,
+chosen in the put-down menu (dragged on as it is, or chosen for the taps)
+or changed on a picked car ("Change the vehicle"). Nothing goes down on
+anything else: a piece dropped or dragged where something stands slides to
+the nearest room along its lane, a red ring where there is none.
+
+The room, for the instructor: switches for what every learner may do at
+once (unmute, draw, move things); "Mute everyone" (co-hosts talk on);
+"Next" in the line passes the wheel straight on (the last driver's turn
+and microphone end first); "One more minute" (never more than ten minutes
+ahead). A learner whose connection drops hands the wheel back, lowers
+their hand and leaves the line.
+
+What a learner may do, even with the permission: take off or change only
+unlocked pieces, rub out only their own ink, clear only their own drawings,
+have at most 8 pieces, 5 labels and 60 strokes of their own on the board,
+and change the board at most 12 times in 3 seconds. Losing a permission
+puts their tool back to Move and says so.
+
 ### Pieces
 
 A palette of pieces from the board's own models: cars from the fleet
@@ -231,12 +323,14 @@ attendance ([data-model.md](data-model.md)).
 
 ## The learner's tools
 
-- **Raise hand**, **react** (a fixed set of six), **chat**.
+- **Raise hand**, **signal** (five teaching signals: Got it, Not sure,
+  Slower, Again, Nice), **chat**.
 - **Ask to drive**: joins the queue; the button shows the place in the queue.
 - **Drive** when given control; **I'm done** to hand back.
 - **Answer polls**.
 - **Speaker**: phone speaker or earpiece, volume.
-- **Data saver**: no video; board and audio only.
+- **Save data**: no video; board and audio only. On by default on a phone
+  (a touch screen under 768 wide), off on a computer.
 - **Leave**, and come back with the same link while the class runs.
 
 ## Names and privacy

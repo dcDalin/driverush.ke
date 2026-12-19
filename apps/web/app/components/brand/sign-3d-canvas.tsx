@@ -18,6 +18,7 @@ import {
   OrbitControls,
 } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
+import { useSturdyTexture } from "@workspace/board-3d/use-sturdy-texture";
 import * as React from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -26,7 +27,6 @@ import { analytics } from "~/lib/analytics";
 import { SIGN_BRAND } from "~/lib/sign-credits";
 import { useActiveTheme } from "~/lib/theme";
 import { useAnyModel, useModel } from "~/lib/three/use-model";
-import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
 
 const DEG = Math.PI / 180;
 

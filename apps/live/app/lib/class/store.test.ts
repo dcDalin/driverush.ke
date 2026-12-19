@@ -90,3 +90,61 @@ describe("a learner's class store", () => {
     vi.useRealTimers();
   });
 });
+
+describe("the board tools in the store", () => {
+  it("Undo takes back this person's last thing still on the board", () => {
+    const { store, room } = joined();
+    vi.advanceTimersByTime(4000);
+    // Brian may draw: the instructor lets everyone.
+    room.handle("host", {
+      type: "permit",
+      userId: "all",
+      draw: true,
+      board: true,
+    });
+    const add = (x: number) =>
+      store.getState().send({
+        type: "op",
+        clientOpId: "c",
+        op: {
+          type: "piece.add",
+          kind: "cone",
+          colour: "plain",
+          pose: { x, z: 30, heading: 0 },
+        },
+      });
+    add(1);
+    add(3);
+    const mine = () =>
+      store.getState().room.board.pieces.filter((p) => p.by === "me");
+    expect(mine()).toHaveLength(2);
+    store.getState().undo();
+    expect(mine().map((p) => p.pose.x)).toEqual([1]);
+    store.getState().undo();
+    expect(mine()).toHaveLength(0);
+    room.close();
+    vi.useRealTimers();
+  });
+
+  it("a tool goes back to Move when its permission is taken away", () => {
+    const { store, room } = joined();
+    vi.advanceTimersByTime(4000);
+    room.handle("host", { type: "permit", userId: "me", draw: true });
+    store.getState().setTool("pen");
+    room.handle("host", { type: "permit", userId: "me", draw: false });
+    expect(store.getState().tool).toBe("move");
+    room.close();
+    vi.useRealTimers();
+  });
+
+  it("a driver who leaves hands the wheel back for everyone", () => {
+    const { store, room } = joined();
+    vi.advanceTimersByTime(4000);
+    store.getState().send({ type: "control.ask" });
+    vi.advanceTimersByTime(4100);
+    expect(room.state.control.holder).toBe("me");
+    room.close();
+    expect(room.state.control.holder).toBeNull();
+    vi.useRealTimers();
+  });
+});

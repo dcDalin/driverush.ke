@@ -1,4 +1,4 @@
-import { REACTIONS } from "@workspace/live-protocol/room";
+import { REACTION_WORDS, REACTIONS } from "@workspace/live-protocol/room";
 import { Button } from "@workspace/ui/components/ui/button";
 import {
   Popover,
@@ -14,7 +14,7 @@ export function FloatingReactions() {
   const reactions = useClass((s) => s.reactions);
   return (
     <div
-      className="pointer-events-none absolute right-2 bottom-20 z-10 h-56 w-28 overflow-hidden sm:right-4"
+      className="pointer-events-none absolute right-2 bottom-20 z-10 h-56 w-32 overflow-hidden sm:right-4"
       aria-hidden
     >
       {reactions.map((r) => (
@@ -24,8 +24,8 @@ export function FloatingReactions() {
           style={{ left: `${10 + r.lane * 60}%` }}
         >
           <span className="text-3xl drop-shadow">{r.emoji}</span>
-          <span className="max-w-24 truncate rounded-full bg-ink/70 px-1.5 text-[10px] text-paper">
-            {r.name}
+          <span className="max-w-24 truncate rounded-full bg-ink/70 px-1.5 text-xs text-paper">
+            {REACTION_WORDS[r.emoji]} · {r.name}
           </span>
         </span>
       ))}
@@ -41,19 +41,25 @@ export function ReactionPicker({ children }: { children: ReactNode }) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
       <PopoverContent side="top" className="w-auto p-1.5">
-        <div className="flex gap-1" role="group" aria-label="React">
+        <div
+          className="flex gap-1"
+          role="group"
+          aria-label="Tell the instructor"
+        >
           {REACTIONS.map((emoji) => (
             <Button
               key={emoji}
               variant="ghost"
-              size="icon"
-              className="size-11 text-2xl"
+              className="h-auto min-h-14 w-16 flex-col gap-0.5 rounded-xl px-1 py-1.5 text-xs font-medium"
               onClick={() => {
                 send({ type: "react", emoji });
                 setOpen(false);
               }}
             >
-              {emoji}
+              <span className="text-2xl leading-none" aria-hidden>
+                {emoji}
+              </span>
+              {REACTION_WORDS[emoji]}
             </Button>
           ))}
         </div>

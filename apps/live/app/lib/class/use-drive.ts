@@ -1,18 +1,34 @@
 /**
  * Driving in a class (docs/live/realtime-protocol.md, Motion): the driver's
- * own screen moves the car (`carStep`, the board's car on the flat), sends
- * its pose 20 times a second and runs the referee (`freeRefStep`, with the
+ * own screen moves the car through the board's physics (`class-physics.ts`:
+ * solid kerbs and pieces, shoved cars and cones), sends its pose and what
+ * it shoved 20 times a second and runs the referee (`freeRefStep`, with the
  * class's rules), calling each fault to the class. Everyone else only draws
  * the poses. Steered by the on-screen stick or the arrow keys (or WASD).
  */
 import { CAR, type CarState } from "@workspace/board-core/car";
+import type { Contact } from "@workspace/board-core/contact";
 import { carStep, keysStick, stickInput } from "@workspace/board-core/drive";
 import { faultName } from "@workspace/board-core/fault-names";
 import { createFree, freeRefStep } from "@workspace/board-core/free-referee";
 import { createRef } from "@workspace/board-core/referee";
+import { MAX_PUSHED } from "@workspace/live-protocol/room";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
+import {
+  type ClassDrive,
+  endDrive,
+  loadClassPhysics,
+  moved,
+  placeCar,
+  shovedPoses,
+  startDrive,
+  STEP,
+  stepDrive,
+  syncPieces,
+} from "./class-physics";
+import { contactFault, touching } from "./contact";
 import { defaultStart } from "./mock-class";
 import { useClassStore } from "./store";
 
@@ -21,6 +37,10 @@ export type Stick = { x: number; y: number };
 const SEND_EVERY = 50;
 /** How far back a "put it back" goes, in frames (60 a second). */
 const BACK_FRAMES = 60;
+/** At most this many physics steps a frame (a slow phone catches up, a little). */
+const MAX_STEPS = 4;
+/** One contact with the same piece is called once in this long. */
+const CONTACT_COOLDOWN = 3000;
 
 const KEYS: Record<string, "up" | "down" | "left" | "right"> = {
   ArrowUp: "up",
@@ -76,72 +96,162 @@ export function useDriveLoop(stick: { current: Stick }) {
   }, []);
 
   useEffect(() => {
-    const s = store.getState();
-    const start =
-      s.localCar ?? s.room.car ?? s.room.board.start ?? defaultStart();
-    let car: CarState = { ...start, speed: 0, steer: 0 };
-    const ref = createRef();
-    const free = createFree();
-    const history: CarState[] = [];
-    let last = performance.now();
-    let sentAt = 0;
     let frame = 0;
+    let drive: ClassDrive | null = null;
+    let alive = true;
 
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      const state = store.getState();
-      const paused = state.room.board.world.paused;
-      const scale = state.room.board.world.timeScale;
-      if (!paused && dt > 0) {
+    const run = (physical: boolean) => {
+      const s = store.getState();
+      const start =
+        s.localCar ?? s.room.car ?? s.room.board.start ?? defaultStart();
+      let car: CarState = { ...start, speed: 0, steer: 0 };
+      if (physical) drive = startDrive(car, s.room.board.pieces);
+      const ref = createRef();
+      const free = createFree();
+      const history: CarState[] = [];
+      let last = performance.now();
+      let sentAt = 0;
+      /** Time not yet stepped: the physics runs in fixed steps. */
+      let owed = 0;
+      /** When each piece was last hit, so a car resting on it is called once. */
+      const hitAt = new Map<string, number>();
+
+      const call = (
+        kind: string,
+        serious: boolean,
+        words?: boolean,
+        at: { x: number; z: number } = car,
+      ) => {
+        const state = store.getState();
+        state.send({ type: "fault", kind, serious, x: at.x, z: at.z });
+        if (words) toast.error(faultName(kind), { id: "contact" });
+      };
+
+      /** A piece the car touched: called once in a while, if the rules ask. */
+      const hit = (id: string, now: number) => {
+        const state = store.getState();
+        const piece = state.room.board.pieces.find((p) => p.id === id);
+        if (
+          !piece ||
+          !state.room.board.world.referee ||
+          !state.room.rules.collisions ||
+          now - (hitAt.get(id) ?? -Infinity) < CONTACT_COOLDOWN
+        ) {
+          return;
+        }
+        hitAt.set(id, now);
+        // Called where the two met, between the car and what it hit.
+        call(contactFault(piece.kind), true, true, {
+          x: (car.x + piece.pose.x) / 2,
+          z: (car.z + piece.pose.z) / 2,
+        });
+      };
+
+      /** The referee for one step of `dt` seconds. */
+      const judge = (contacts: readonly Contact[], dt: number) => {
+        const state = store.getState();
+        if (!state.room.board.world.referee) return;
+        const result = freeRefStep(
+          ref,
+          free,
+          car,
+          contacts,
+          dt,
+          { length: CAR.length, width: CAR.width },
+          state.room.rules,
+        );
+        // The small calls (a kerb, a stop where one should not stop):
+        // shown on the board, not said.
+        for (const small of result.small) call(small.id, false);
+        if (result.fault) {
+          // The board shows every call where it happened; a serious one
+          // is also said to the driver.
+          call(result.fault.id, result.fault.serious, result.fault.serious);
+        }
+        const to = result.place
+          ? { ...result.place, speed: 0, steer: 0 }
+          : result.back && history.length
+            ? { ...history[0]!, speed: 0, steer: 0 }
+            : null;
+        if (to) {
+          car = to;
+          history.length = 0;
+          if (drive) placeCar(drive, car);
+        }
+      };
+
+      const tick = (now: number) => {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        const state = store.getState();
+        const paused = state.room.board.world.paused;
+        const scale = state.room.board.world.timeScale;
         const k = keysStick(keys.current);
-        const x = k.x || stick.current.x;
-        const y = k.y || stick.current.y;
-        car = carStep(car, stickInput(x, y), dt * scale);
-        history.push(car);
-        if (history.length > BACK_FRAMES) history.shift();
-
-        if (state.room.board.world.referee) {
-          const result = freeRefStep(
-            ref,
-            free,
-            car,
-            [],
-            dt * scale,
-            { length: CAR.length, width: CAR.width },
-            state.room.rules,
-          );
-          if (result.fault) {
-            const words = faultName(result.fault.id);
-            state.send({
-              type: "fault",
-              kind: result.fault.id,
-              serious: result.fault.serious,
-              x: car.x,
-              z: car.z,
-            });
-            // The board shows every call where it happened; a serious one
-            // is also said to the driver.
-            if (result.fault.serious) toast.error(words);
-          }
-          if (result.place) {
-            car = { ...result.place, speed: 0, steer: 0 };
-            history.length = 0;
-          } else if (result.back && history.length) {
-            car = { ...history[0]!, speed: 0, steer: 0 };
-            history.length = 0;
+        const input = stickInput(
+          k.x || stick.current.x,
+          k.y || stick.current.y,
+        );
+        if (!paused && dt > 0) {
+          if (drive) {
+            syncPieces(drive, state.room.board.pieces, now);
+            owed = Math.min(owed + dt * scale, STEP * MAX_STEPS);
+            while (owed >= STEP) {
+              owed -= STEP;
+              const step = stepDrive(drive, car, input, now);
+              for (const id of step.hits) hit(id, now);
+              history.push({ ...car });
+              if (history.length > BACK_FRAMES) history.shift();
+              judge(step.contacts, STEP);
+            }
+            state.setShoved(shovedPoses(drive, now));
+          } else {
+            // No physics (Rapier did not load): the car rolls and stops at
+            // a piece, as a flat board's would.
+            const before = car;
+            car = carStep(car, input, dt * scale);
+            const size = { length: CAR.length, width: CAR.width };
+            const pieces = state.room.board.pieces;
+            const piece = touching({ ...car, ...size }, pieces);
+            const was = piece ? touching({ ...before, ...size }, pieces) : null;
+            if (piece && piece.id !== was?.id) {
+              car = { ...before, speed: 0 };
+              hit(piece.id, now);
+            }
+            history.push(car);
+            if (history.length > BACK_FRAMES) history.shift();
+            judge([], dt * scale);
           }
         }
-      }
-      const pose = { x: car.x, z: car.z, heading: car.heading };
-      state.setLocalCar(pose);
-      if (now - sentAt >= SEND_EVERY) {
-        sentAt = now;
-        state.send({ type: "pose", epoch: state.room.control.epoch, pose });
-      }
+        const pose = { x: car.x, z: car.z, heading: car.heading };
+        state.setLocalCar(pose);
+        if (now - sentAt >= SEND_EVERY) {
+          sentAt = now;
+          const pushed = drive ? moved(drive) : [];
+          state.send({
+            type: "pose",
+            epoch: state.room.control.epoch,
+            pose,
+            ...(pushed.length ? { pushed: pushed.slice(0, MAX_PUSHED) } : {}),
+          });
+        }
+        frame = requestAnimationFrame(tick);
+      };
       frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+
+    loadClassPhysics().then(
+      () => alive && run(true),
+      () => {
+        if (!alive) return;
+        toast("The board's physics did not load: driving without it.");
+        run(false);
+      },
+    );
+    return () => {
+      alive = false;
+      cancelAnimationFrame(frame);
+      endDrive(drive);
+      store.getState().setShoved(null);
+    };
   }, [store, stick]);
 }

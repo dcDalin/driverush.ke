@@ -5,7 +5,7 @@ what to build and test next. The other pages in this folder are the plan;
 this one is the state of play. Update it whenever a step lands, is deployed
 or is tested, with the date.
 
-Last updated 2026-12-19 (the class screens on a mock class).
+Last updated 2026-12-19 (the teaching tools on the class board).
 
 ## In one line
 
@@ -37,4 +37,6 @@ Object. The next big piece is the spike
 | The live deal              | Phase 2 as built: see [The live deal, as built](#the-live-deal-as-built) below                                                                                                                                                                                                                                                     | 2026-12-19 |
 | The shared board           | `packages/board-core` (`@workspace/board-core`): the board's model and rules for both apps, the rules switch (`rules.ts`), and a car for the flat board (`drive.ts`)                                                                                                                                                               | 2026-12-19 |
 | The class's state          | `packages/live-protocol`: the board document and its ops (`board.ts`), the class (`room.ts`), the server's one function (`serve.ts`: who may, what changes, who hears) and each screen's copy (`reduce.ts`); 13 tests ([realtime-protocol.md](realtime-protocol.md#as-built))                                                      | 2026-12-19 |
+| The teaching tools         | Circles, pen sizes, labels that move, Undo, Clear by kind, cars painted, upside down or broken down, pieces the driven car stops at, room-wide permissions, passing the wheel on, more time, leaving mid-turn ([classroom.md](classroom.md#as-built-2026-12-19))                                                                   | 2026-12-19 |
+| The 3D class board         | The main site's table, room and cars in a live class, in the class's school livery, from `packages/board-3d` (`@workspace/board-3d`, shared by both apps); pieces dragged from the menu onto the table ([classroom.md](classroom.md#as-built-2026-12-19))                                                                          | 2026-12-19 |
 | The class screens          | `apps/live/app/components/class/`: the instructor's screen (board, tools, people, hands, the wheel, chat, polls, the board's rules) and the learner's (board, poll card, chat, hand, ask to drive, the stick), on a zustand store per class (`apps/live/app/lib/class/store.ts`) joined to a mock class (`mock-class.ts`)          | 2026-12-19 |

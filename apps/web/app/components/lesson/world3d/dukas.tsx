@@ -19,13 +19,13 @@
  * painted name board) goes when it goes.
  */
 import { useThree } from "@react-three/fiber";
+import { useSturdyTexture } from "@workspace/board-3d/use-sturdy-texture";
 import * as React from "react";
 import * as THREE from "three";
 
 import { analytics } from "~/lib/analytics";
 import type { BoardTier } from "~/lib/board/quality";
 import type { Promo } from "~/lib/promos/types";
-import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
 
 import { canvasTexture } from "./canvas-texture";
 import { stillData } from "./overlap-watch";

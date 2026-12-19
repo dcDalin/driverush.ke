@@ -11,7 +11,7 @@
 import * as React from "react";
 import * as THREE from "three";
 
-import type { TopBoard as TopBoardSpec } from "~/lib/board/school-catalog";
+import type { TopBoard as TopBoardSpec } from "../school";
 
 /** How thick the board is, and how far its foot lifts it off the roof. */
 const THICK = 0.035;

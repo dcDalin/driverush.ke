@@ -15,6 +15,7 @@ import {
 } from "./room";
 import {
   join,
+  leave,
   MAX_OPEN_MICS,
   type Outgoing,
   serve,
@@ -44,6 +45,7 @@ function room() {
     nextId: () => `i${(n += 1)}`,
     answers: new Map(),
     lastChat: new Map(),
+    opTimes: new Map(),
   };
   let state: ClassState = emptyClass();
   const screens: Record<string, ClassState> = {};
@@ -82,6 +84,11 @@ function room() {
       return state;
     },
     screen: (id: string) => screens[id]!,
+    leave: (id: string) => {
+      const done = leave(state, id, ctx);
+      state = done.state;
+      deliver(done.out);
+    },
     tick: (ms: number) => {
       ctx.now += ms;
       const done = turnUp(state, ctx);
@@ -176,6 +183,126 @@ describe("the board", () => {
     expect(
       refusedOf(r.send("amina", op({ type: "ink.remove", id: hostStroke }))),
     ).toBeTruthy();
+  });
+});
+
+describe("solid pieces", () => {
+  it("nothing goes down on top of something else", () => {
+    const r = room();
+    r.send("host", op(CAR));
+    // The same place, and half a car along: both refused.
+    expect(refusedOf(r.send("host", op(CAR)))).toMatchObject({
+      reason: "in_the_way",
+    });
+    expect(
+      refusedOf(
+        r.send("host", op({ ...CAR, pose: { x: 0, z: 22, heading: 0 } })),
+      ),
+    ).toMatchObject({ reason: "in_the_way" });
+    // A car's length and a gap behind it: room.
+    r.send("host", op({ ...CAR, pose: { x: 0, z: 25, heading: 0 } }));
+    expect(r.screen("amina").board.pieces).toHaveLength(2);
+  });
+
+  it("a vehicle takes up its own model's room: a lorry is longer", () => {
+    const r = room();
+    r.send("host", op(CAR));
+    // Behind a saloon there is room for a saloon at 25, not for a lorry.
+    expect(
+      refusedOf(
+        r.send(
+          "host",
+          op({ ...CAR, model: "lorry", pose: { x: 0, z: 25, heading: 0 } }),
+        ),
+      ),
+    ).toMatchObject({ reason: "in_the_way" });
+    r.send(
+      "host",
+      op({ ...CAR, model: "lorry", pose: { x: 0, z: 26, heading: 0 } }),
+    );
+    expect(r.state.board.pieces[1]).toMatchObject({ model: "lorry" });
+    // A saloon made a lorry where a lorry does not fit: refused.
+    r.send("host", op({ ...CAR, pose: { x: 0, z: 15.3, heading: 0 } }));
+    const tight = r.state.board.pieces[2]!.id;
+    expect(
+      refusedOf(
+        r.send("host", op({ type: "piece.set", id: tight, model: "lorry" })),
+      ),
+    ).toMatchObject({ reason: "in_the_way" });
+    // Turned over, it is no bigger: allowed.
+    r.send("host", op({ type: "piece.set", id: tight, kind: "flipped-car" }));
+    expect(r.screen("otieno").board.pieces[2]!.kind).toBe("flipped-car");
+  });
+
+  it("a piece is not dragged onto another, nor onto the driven car", () => {
+    const r = room();
+    r.send("host", op(CAR));
+    r.send(
+      "host",
+      op({ ...CAR, kind: "cone", pose: { x: 8, z: 20, heading: 0 } }),
+    );
+    const cone = r.state.board.pieces[1]!.id;
+    expect(
+      refusedOf(
+        r.send(
+          "host",
+          op({
+            type: "piece.move",
+            id: cone,
+            pose: { x: 0.5, z: 20, heading: 0 },
+          }),
+        ),
+      ),
+    ).toMatchObject({ reason: "in_the_way" });
+    r.send("host", { type: "control.give", userId: "amina", minutes: 2 });
+    r.send("amina", {
+      type: "pose",
+      epoch: r.state.control.epoch,
+      pose: { x: 20, z: 0, heading: 0 },
+    });
+    expect(
+      refusedOf(
+        r.send("host", op({ ...CAR, pose: { x: 20, z: 1, heading: 0 } })),
+      ),
+    ).toMatchObject({ reason: "in_the_way" });
+  });
+
+  it("the driver's shoves move pieces on every screen, never a locked one or a person", () => {
+    const r = room();
+    r.send("host", op(CAR));
+    r.send("host", op({ ...CAR, pose: { x: 0, z: 30, heading: 0 } }));
+    r.send(
+      "host",
+      op({ ...CAR, kind: "pedestrian", pose: { x: 10, z: 30, heading: 0 } }),
+    );
+    const [car, locked, person] = r.state.board.pieces.map((p) => p.id);
+    r.send("host", op({ type: "piece.lock", id: locked!, locked: true }));
+    r.send("host", { type: "control.give", userId: "amina", minutes: 2 });
+    const epoch = r.state.control.epoch;
+    const moved = { x: 1, z: 21, heading: 0.3 };
+    r.send("amina", {
+      type: "pose",
+      epoch,
+      pose: { x: 0, z: 15, heading: 0 },
+      pushed: [
+        { id: car!, pose: moved },
+        { id: locked!, pose: { x: 3, z: 33, heading: 0 } },
+        { id: person!, pose: { x: 12, z: 30, heading: 0 } },
+      ],
+    });
+    const pieces = r.screen("otieno").board.pieces;
+    expect(pieces[0]!.pose).toEqual(moved);
+    expect(pieces[1]!.pose).toEqual({ x: 0, z: 30, heading: 0 });
+    expect(pieces[2]!.pose).toEqual({ x: 10, z: 30, heading: 0 });
+    expect(r.screen("host").board).toEqual(r.state.board);
+    // Someone who is not driving shoves nothing.
+    r.send("otieno", {
+      type: "pose",
+      epoch,
+      pose: { x: 0, z: 15, heading: 0 },
+      pushed: [{ id: car!, pose: { x: 9, z: 9, heading: 0 } }],
+    });
+    expect(r.state.board.pieces[0]!.pose).toEqual(moved);
   });
 });
 
@@ -307,5 +434,178 @@ describe("the room", () => {
     r.send("host", { type: "remove", userId: "otieno", ban: false });
     expect(r.screen("amina").people.otieno!.connected).toBe(false);
     expect(r.state.control.holder).toBeNull();
+  });
+});
+
+describe("teaching tools", () => {
+  it("a car is turned over, broken down and repainted on every screen", () => {
+    const r = room();
+    r.send("host", op(CAR));
+    const id = r.state.board.pieces[0]!.id;
+    r.send("host", op({ type: "piece.set", id, kind: "flipped-car" }));
+    r.send("host", op({ type: "piece.set", id, colour: "amber" }));
+    expect(r.screen("amina").board.pieces[0]).toMatchObject({
+      kind: "flipped-car",
+      colour: "amber",
+    });
+  });
+
+  it("a locked piece stays put for learners: no move, change or removal", () => {
+    const r = room();
+    r.send("host", op(CAR));
+    const id = r.state.board.pieces[0]!.id;
+    r.send("host", op({ type: "piece.lock", id, locked: true }));
+    r.send("host", { type: "permit", userId: "amina", board: true });
+    for (const o of [
+      { type: "piece.remove", id },
+      { type: "piece.set", id, kind: "car" },
+    ] as Op[]) {
+      expect(refusedOf(r.send("amina", op(o)))).toMatchObject({
+        reason: "locked",
+      });
+    }
+    // A learner's "clear the pieces" is not theirs to send at all.
+    expect(
+      refusedOf(r.send("amina", op({ type: "clear", what: "pieces" }))),
+    ).toMatchObject({ reason: "not_allowed" });
+    // The host takes it off.
+    r.send("host", op({ type: "piece.remove", id }));
+    expect(r.screen("amina").board.pieces).toHaveLength(0);
+  });
+
+  it("clears: the learners' drawings, one person's, and a learner their own", () => {
+    const r = room();
+    const line = (from: string) =>
+      r.send(
+        from,
+        op({
+          type: "ink.add",
+          stroke: {
+            colour: "rush",
+            width: 2,
+            points: [0, 0, 5, 5],
+            arrow: false,
+          },
+        }),
+      );
+    r.send("host", { type: "permit", userId: "all", draw: true });
+    line("host");
+    line("amina");
+    line("otieno");
+    r.send("amina", op({ type: "clear", what: "ink", by: "amina" }));
+    expect(r.state.board.ink.map((s) => s.by)).toEqual(["host", "otieno"]);
+    // A learner may not clear someone else's.
+    expect(
+      refusedOf(
+        r.send("amina", op({ type: "clear", what: "ink", by: "otieno" })),
+      ),
+    ).toBeTruthy();
+    r.send("host", op({ type: "clear", what: "ink", by: "others" }));
+    expect(r.state.board.ink.map((s) => s.by)).toEqual(["host"]);
+    expect(r.screen("otieno").board.ink).toEqual(r.state.board.ink);
+  });
+
+  it("labels move, and stay on the board", () => {
+    const r = room();
+    r.send("host", op({ type: "label.add", x: 0, z: 20, text: "Give way" }));
+    const id = r.state.board.labels[0]!.id;
+    r.send("host", op({ type: "label.move", id, x: 4, z: 22 }));
+    expect(r.screen("amina").board.labels[0]).toMatchObject({ x: 4, z: 22 });
+    expect(
+      refusedOf(r.send("host", op({ type: "label.move", id, x: 9999, z: 0 }))),
+    ).toMatchObject({ reason: "off_the_board" });
+  });
+
+  it("a learner can't flood the board or fill it alone", () => {
+    const r = room();
+    r.send("host", { type: "permit", userId: "amina", board: true });
+    const results = Array.from({ length: 10 }, (_, i) =>
+      refusedOf(
+        r.send(
+          "amina",
+          op({ ...CAR, pose: { x: i * 6, z: 20, heading: 0 } } as Op),
+        ),
+      ),
+    );
+    expect(results.filter(Boolean)).toHaveLength(2);
+    expect(results.at(-1)).toMatchObject({ reason: "too_many" });
+    r.ctx.now += 5000;
+    r.send("host", op({ type: "clear", what: "pieces", by: "amina" }));
+    for (let i = 0; i < 12; i++) {
+      r.send("amina", op({ type: "label.remove", id: "nothing" }));
+    }
+    expect(refusedOf(r.send("amina", op(CAR)))).toMatchObject({
+      reason: "too_fast",
+    });
+  });
+
+  it("mute everyone, and nobody but the driver may unmute", () => {
+    const r = room();
+    r.send("host", { type: "permit", userId: "all", speak: true });
+    r.send("amina", { type: "mic", on: true });
+    r.send("otieno", { type: "control.ask" });
+    r.send("host", { type: "control.give", userId: "otieno", minutes: 3 });
+    r.send("otieno", { type: "mic", on: true });
+    r.send("host", { type: "mic", on: true });
+    r.send("host", { type: "mute", userId: "all" });
+    expect(r.state.people.amina!.mic).toBe(false);
+    expect(r.state.people.host!.mic).toBe(true);
+    r.send("host", { type: "permit", userId: "all", speak: false });
+    expect(r.state.people.amina!.perms.speak).toBe(false);
+    // The driver keeps the turn's microphone.
+    expect(r.state.people.otieno!.perms.speak).toBe(true);
+    expect(refusedOf(r.send("amina", { type: "mic", on: true }))).toBeTruthy();
+    expect(r.send("otieno", { type: "mic", on: true })).not.toContainEqual(
+      expect.objectContaining({ type: "refused" }),
+    );
+  });
+
+  it("passing the wheel on ends the last turn, and its microphone", () => {
+    const r = room();
+    r.send("host", { type: "control.give", userId: "amina", minutes: 3 });
+    r.send("amina", { type: "mic", on: true });
+    r.send("host", { type: "control.give", userId: "otieno", minutes: 3 });
+    expect(r.state.control.holder).toBe("otieno");
+    expect(r.state.people.amina).toMatchObject({
+      mic: false,
+      perms: { speak: false },
+    });
+    expect(r.screen("amina").control.holder).toBe("otieno");
+    // Amina's old turn can't move the car any more.
+    const epoch = r.state.control.epoch;
+    r.send("amina", {
+      type: "pose",
+      epoch: epoch - 1,
+      pose: { x: 1, z: 1, heading: 0 },
+    });
+    expect(r.state.car).toBeNull();
+  });
+
+  it("more time on the wheel, never more than ten minutes ahead", () => {
+    const r = room();
+    r.send("host", { type: "control.give", userId: "amina", minutes: 3 });
+    r.send("host", { type: "control.extend", minutes: 2 });
+    expect(r.state.control.endsAt).toBe(r.ctx.now + 5 * 60_000);
+    for (let i = 0; i < 5; i++) {
+      r.send("host", { type: "control.extend", minutes: 5 });
+    }
+    expect(r.state.control.endsAt).toBe(r.ctx.now + 10 * 60_000);
+    expect(
+      refusedOf(r.send("amina", { type: "control.extend", minutes: 5 })),
+    ).toBeTruthy();
+  });
+
+  it("a driver whose connection drops hands the wheel back", () => {
+    const r = room();
+    r.send("amina", { type: "hand.raise" });
+    r.send("host", { type: "control.give", userId: "amina", minutes: 3 });
+    r.leave("amina");
+    expect(r.state.control.holder).toBeNull();
+    expect(r.state.people.amina).toMatchObject({
+      connected: false,
+      hand: null,
+    });
+    expect(r.screen("otieno").control.holder).toBeNull();
+    expect(r.screen("otieno").people.amina!.connected).toBe(false);
   });
 });

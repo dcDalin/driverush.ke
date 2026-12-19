@@ -9,6 +9,7 @@ import {
   MenuIcon,
   MicIcon,
   MicOffIcon,
+  MuteIcon,
   PauseIcon,
   PeopleIcon,
   PlayIcon,
@@ -29,7 +30,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@workspace/ui/components/ui/alert-dialog";
-import { Badge } from "@workspace/ui/components/ui/badge";
 import { Button } from "@workspace/ui/components/ui/button";
 import {
   DropdownMenu,
@@ -47,19 +47,21 @@ import {
 import { useState } from "react";
 
 import { Control } from "~/components/room/control";
-import { VideoTile } from "~/components/room/video-tile";
 import { useCounts, useUnread } from "~/lib/class/hooks";
+import { useClassSchool } from "~/lib/class/school";
 import { useClass } from "~/lib/class/store";
 import { useMediaQuery } from "~/lib/class/use-media-query";
+import { useRoomAlerts } from "~/lib/class/use-room-alerts";
 import type { LiveClass } from "~/lib/classes";
 
 import { ClassBoard } from "../board/class-board";
 import { BoardStatus, ZoomControls } from "../board-hud";
-import { ClassClock } from "../class-clock";
+import { ClassHeader } from "../class-header";
 import { DrivePad } from "../drive-pad";
 import { FloatingReactions } from "../reactions";
 import { LabelForm, SelectedPieceBar, ToolDock, ToolHint } from "../tool-dock";
 import { SidePanel } from "./side-panel";
+import { StageStrip } from "./stage-strip";
 
 /**
  * The instructor's screen (docs/live/classroom.md, The host's screen): the
@@ -78,56 +80,38 @@ export function HostScreen({
   stream: MediaStream | null;
   onEnd: () => void;
 }) {
+  const school = useClassSchool();
   const wide = useMediaQuery("(min-width: 1024px)");
   const sheetOpen = useClass((s) => s.sheetOpen);
   const setSheetOpen = useClass((s) => s.setSheetOpen);
   const status = useClass((s) => s.room.status);
-  const recording = useClass((s) => s.room.recording);
-  const camOn = useClass((s) => s.camOn);
   const counts = useCounts();
   const send = useClass((s) => s.send);
   const [labelAt, setLabelAt] = useState<Point | null>(null);
+  useRoomAlerts(true);
 
   return (
     <div className="flex h-dvh flex-col bg-paper">
-      <header className="flex items-center gap-2 border-b border-line-soft px-3 py-2 sm:gap-3 sm:px-4">
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display text-sm font-semibold text-ink sm:text-base">
-            {liveClass.title}
-          </h1>
-          <p className="hidden truncate text-xs text-ink-3 sm:block">
-            {liveClass.school} · {counts.learners} learners in the room · 2.5 h
-            left this week
-          </p>
-        </div>
-        <ClassClock />
-        {recording ? (
-          <Badge variant="outline" className="hidden sm:inline-flex">
-            <Icon icon={RecordIcon} className="animate-pulse text-rush" />
-            Recording
-          </Badge>
-        ) : null}
-        <EndClass onEnd={onEnd} started={status === "live"} />
-      </header>
+      <ClassHeader
+        title={liveClass.title}
+        subtitle={`${liveClass.school} · 2.5 h left this week`}
+        action={<EndClass onEnd={onEnd} started={status === "live"} />}
+      />
 
       <div className="flex min-h-0 flex-1 lg:gap-3 lg:p-3">
-        <main className="relative min-h-0 min-w-0 flex-1 p-1.5 sm:p-2 lg:p-0">
+        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 p-1.5 sm:gap-2 sm:p-2 lg:p-0">
           <ClassBoard
+            school={school}
             staff
-            className="size-full"
+            className="min-h-0 w-full flex-1"
             onLabelAt={(at) => setLabelAt(at)}
           >
             <ToolDock
               staff
-              className="absolute top-2 left-2 max-w-[calc(100%-4rem)] overflow-x-auto max-md:[scrollbar-width:none]"
+              className="absolute top-2 left-2 max-md:max-w-[calc(100%-4rem)] max-md:overflow-x-auto max-md:[scrollbar-width:none]"
             />
             <BoardStatus className="absolute top-14 left-2 md:top-2 md:left-16" />
             <ZoomControls className="absolute top-1/2 right-2 hidden -translate-y-1/2 sm:flex" />
-            {wide || !camOn ? null : (
-              <div className="absolute top-2 right-2 w-24 sm:w-36">
-                <VideoTile stream={stream} name={name} you />
-              </div>
-            )}
             <div className="absolute inset-x-2 bottom-3 flex flex-col items-center gap-2">
               {labelAt ? (
                 <LabelForm at={labelAt} onDone={() => setLabelAt(null)} />
@@ -141,27 +125,33 @@ export function HostScreen({
             <DrivePad className="bottom-16" />
             <FloatingReactions />
             {status === "waiting" ? (
-              <div className="absolute inset-0 grid place-items-center bg-ink/35 p-4 backdrop-blur-[1px]">
-                <div className="flex max-w-sm flex-col items-center gap-3 rounded-3xl bg-surface p-6 text-center shadow-xl">
-                  <p className="font-display text-xl font-semibold text-ink">
-                    The room is open
-                  </p>
-                  <p className="text-sm text-ink-3">
-                    Set the board up while {counts.learners} learners wait. They
-                    see the class the moment you start it.
-                  </p>
-                  <Button
-                    variant="rush"
-                    size="lg"
-                    className="rounded-full"
-                    onClick={() => send({ type: "class.start" })}
-                  >
-                    Start class
-                  </Button>
-                </div>
+              // A bar along the top of the board, not a box over it: the
+              // instructor sets the board up underneath while learners wait.
+              <div className="absolute inset-x-2 top-16 z-10 mx-auto flex max-w-xl items-center gap-3 rounded-2xl bg-surface/95 py-2.5 pr-2.5 pl-4 shadow-lg ring-1 ring-line backdrop-blur md:top-2 md:left-16">
+                <p className="min-w-0 flex-1 text-sm text-ink-2">
+                  <span className="font-semibold text-ink">
+                    {counts.learners} waiting.
+                  </span>{" "}
+                  Set the board up; they see it when you start.
+                </p>
+                <Button
+                  variant="rush"
+                  className="shrink-0 rounded-full"
+                  onClick={() => send({ type: "class.start" })}
+                >
+                  Start class
+                </Button>
               </div>
             ) : null}
           </ClassBoard>
+          {wide ? null : (
+            <StageStrip
+              stream={stream}
+              name={name}
+              compact
+              className="rounded-2xl bg-surface p-2 ring-1 ring-line-soft"
+            />
+          )}
         </main>
 
         {wide ? (
@@ -169,18 +159,7 @@ export function HostScreen({
             className="flex w-[380px] shrink-0 flex-col gap-3 rounded-2xl border border-line-soft bg-surface p-3"
             aria-label="The room"
           >
-            <SidePanel
-              top={
-                camOn ? (
-                  <VideoTile
-                    stream={stream}
-                    name={name}
-                    you
-                    className="shrink-0"
-                  />
-                ) : null
-              }
-            />
+            <SidePanel top={<StageStrip stream={stream} name={name} />} />
           </aside>
         ) : null}
       </div>
@@ -193,14 +172,14 @@ export function HostScreen({
             side="right"
             className="flex w-full max-w-md flex-col gap-0 p-0 sm:max-w-md"
           >
-            <SheetHeader className="pb-0">
+            <SheetHeader>
               <SheetTitle>The room</SheetTitle>
               <SheetDescription className="sr-only">
                 People, hands, the wheel, chat, polls and the board.
               </SheetDescription>
             </SheetHeader>
-            <div className="min-h-0 flex-1 p-4 pt-3">
-              <SidePanel />
+            <div className="min-h-0 flex-1 p-4">
+              <SidePanel top={<StageStrip stream={stream} name={name} />} />
             </div>
           </SheetContent>
         </Sheet>
@@ -214,9 +193,15 @@ function EndClass({ onEnd, started }: { onEnd: () => void; started: boolean }) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="rush" size="sm" className="rounded-full">
-          {started ? "End class" : "Leave"}
-        </Button>
+        {started ? (
+          <Button variant="rush" className="shrink-0 rounded-full max-sm:px-4">
+            End class
+          </Button>
+        ) : (
+          <Button variant="quiet" size="sm" className="shrink-0">
+            Leave
+          </Button>
+        )}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -264,6 +249,11 @@ function HostBar({
   const holder = useClass((s) => s.room.control.holder);
   const hostDriving = useClass((s) => s.hostDriving);
   const world = useClass((s) => s.room.board.world);
+  const talking = useClass(
+    (s) =>
+      Object.values(s.room.people).filter((p) => p.mic && p.role === "learner")
+        .length,
+  );
   const recording = useClass((s) => s.room.recording);
   const status = useClass((s) => s.room.status);
   const send = useClass((s) => s.send);
@@ -293,14 +283,14 @@ function HostBar({
     >
       <Control
         icon={me?.mic ? MicIcon : MicOffIcon}
-        label={me?.mic ? "Mic on" : "Mic off"}
+        label={me?.mic ? "Mute" : "Unmute"}
         active={!me?.mic}
         onClick={() => send({ type: "mic", on: !me?.mic })}
       />
       <Control
         icon={camOn ? VideoIcon : VideoOffIcon}
-        label={camOn ? "Camera" : "No camera"}
-        active={!camOn}
+        label={!hasCamera ? "No camera" : camOn ? "Stop video" : "Start video"}
+        active={hasCamera && !camOn}
         disabled={!hasCamera}
         onClick={() => setCamOn(!camOn)}
         className="max-sm:hidden"
@@ -334,7 +324,7 @@ function HostBar({
       />
       <Control
         icon={SettingsIcon}
-        label={`${speedSaid} speed`}
+        label={`Speed ${speedSaid}`}
         active={world.timeScale !== 1}
         onClick={() => setWorld({ timeScale: nextSpeed })}
         className="max-lg:hidden"
@@ -414,7 +404,20 @@ function HostBar({
             onSelect={() => setCamOn(!camOn)}
           >
             <Icon icon={camOn ? VideoOffIcon : VideoIcon} />
-            {camOn ? "Turn the camera off" : "Turn the camera on"}
+            {!hasCamera
+              ? "No camera found"
+              : camOn
+                ? "Turn the camera off"
+                : "Turn the camera on"}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={talking === 0}
+            onSelect={() => send({ type: "mute", userId: "all" })}
+          >
+            <Icon icon={MuteIcon} />
+            {talking > 0
+              ? `Mute every learner (${talking})`
+              : "Nobody else is talking"}
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => setWorld({ paused: !world.paused })}
@@ -424,8 +427,9 @@ function HostBar({
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setWorld({ timeScale: nextSpeed })}>
             <Icon icon={SettingsIcon} />
-            Speed: {speedSaid} (tap for{" "}
-            {nextSpeed === 1 ? "1×" : nextSpeed === 0.5 ? "½×" : "¼×"})
+            {nextSpeed === 1
+              ? "Back to full speed"
+              : `Slow the board to ${nextSpeed === 0.5 ? "½×" : "¼×"}`}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => openPanel("poll")}>
             <Icon icon={ChartIcon} />
@@ -439,7 +443,7 @@ function HostBar({
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => openPanel("board")}>
             <Icon icon={SettingsIcon} />
-            The board and its rules
+            The referee and rules
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

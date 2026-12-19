@@ -14,13 +14,13 @@
  * Each is marked for the scenes' overlap check (`stillData`), so a car is
  * never drawn through one.
  */
+import { useSturdyTexture } from "@workspace/board-3d/use-sturdy-texture";
 import * as React from "react";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 import type { BoardTier } from "~/lib/board/quality";
 import { useAnyModel } from "~/lib/three/use-model";
-import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
 
 import { fitOf } from "./fit";
 import { stillData } from "./overlap-watch";

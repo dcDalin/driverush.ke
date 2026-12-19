@@ -20,8 +20,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 
-import { RoomLight } from "~/lib/three/room-light";
-
+import { RoomLight } from "../room-light";
 import { CX, CZ } from "./shared";
 
 /**

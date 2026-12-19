@@ -21,6 +21,31 @@
 import { useFBO } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
+  BoardCar,
+  CarReflection,
+  type RoofArt,
+} from "@workspace/board-3d/table/board-car";
+import {
+  BoardPaint,
+  boardPaintShapes,
+  paintPicture,
+} from "@workspace/board-3d/table/board-paint";
+import {
+  type CarParts,
+  rollWheels,
+  steerWheels,
+} from "@workspace/board-3d/table/car-parts";
+import { Quietly } from "@workspace/board-3d/table/quietly";
+import { Reflections } from "@workspace/board-3d/table/reflections";
+import { Room } from "@workspace/board-3d/table/room";
+import {
+  CX,
+  CZ,
+  ROOM_COLOUR,
+  SUN_OFFSET,
+} from "@workspace/board-3d/table/shared";
+import { SchoolBrass, TableTop } from "@workspace/board-3d/table/table-top";
+import {
   BOARD_CARS,
   type BoardCarId,
   modelBeside,
@@ -77,10 +102,7 @@ import { holdWarm, warmFiles } from "~/lib/three/warm";
 
 import type { ExtraCar } from "../board-table";
 import { useParkingLayout } from "../use-parking-layout";
-import { BoardCar, CarReflection, type RoofArt } from "./board-car";
-import { BoardPaint, boardPaintShapes, paintPicture } from "./board-paint";
 import { BoardPhysics } from "./board-physics";
-import { type CarParts, rollWheels, steerWheels } from "./car-parts";
 import { DriveHud } from "./drive-stick";
 import { BoardKeys, ViewKeys } from "./keys";
 import {
@@ -94,11 +116,6 @@ import {
 } from "./marks";
 import { MIRROR_PX, MirrorCamera, MirrorInset } from "./mirror";
 import { type Adapt, QualityWatch } from "./quality-watch";
-import { Quietly } from "./quietly";
-import { Reflections } from "./reflections";
-import { Room } from "./room";
-import { CX, CZ, ROOM_COLOUR, SUN_OFFSET } from "./shared";
-import { SchoolBrass, TableTop } from "./table-top";
 import { BoardView, doubleTap, useCalm, type ViewFrame } from "./view";
 
 /** The board with no task on (free drive, a still): one ad visit of its own. */

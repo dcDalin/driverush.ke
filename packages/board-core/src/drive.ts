@@ -2,7 +2,7 @@
  * A car driven on the flat board, for screens with no physics (the live
  * class's 2D board): a kinematic bicycle model with the board car's own
  * numbers (`CAR`), stick in, pose out. The 3D table's car is Rapier's
- * (apps/web `lib/board/physics.ts`); this one only rolls, so it touches
+ * (`@workspace/board-3d/physics`); this one only rolls, so it touches
  * nothing and the referee judges it from where it is (`road-rules.ts`
  * needs no contacts for lines, lanes, stop lines and direction).
  */

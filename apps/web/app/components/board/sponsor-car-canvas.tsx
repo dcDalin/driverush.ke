@@ -9,15 +9,17 @@
  */
 import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
+import { RoomLight } from "@workspace/board-3d/room-light";
+import { BoardCar } from "@workspace/board-3d/table/board-car";
+import {
+  type CarParts,
+  steerWheels,
+} from "@workspace/board-3d/table/car-parts";
 import { BOARD_CARS, type BoardCarId } from "@workspace/board-core/cars";
 import * as React from "react";
 import * as THREE from "three";
 
 import type { TopBoard } from "~/lib/board/school-catalog";
-import { RoomLight } from "~/lib/three/room-light";
-
-import { BoardCar } from "./table/board-car";
-import { type CarParts, steerWheels } from "./table/car-parts";
 
 export type CarView = { heading: number; tilt: number; dist: number };
 

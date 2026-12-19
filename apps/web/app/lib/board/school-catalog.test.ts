@@ -1,7 +1,6 @@
+import type { BoardSchool } from "@workspace/board-3d/school-schema";
 import { BOARD_CARS, resolveCar } from "@workspace/board-core/cars";
 import { describe, expect, it } from "vitest";
-
-import type { BoardSchool } from "~/schemas/board-schools";
 
 import {
   mediaUrl,

@@ -2,12 +2,14 @@ import { laneBearing, lanePoint } from "@workspace/board-core/geometry";
 import { describe, expect, it } from "vitest";
 
 import {
-  arrowHead,
+  arrowHeadPoints,
+  distanceToStroke,
   fitBox,
   headingAt,
   MAX_SPAN,
   MIN_SPAN,
-  strokePath,
+  pieceName,
+  strokeOutline,
   thinStroke,
   timeLeft,
   zoomAt,
@@ -60,12 +62,30 @@ describe("ink", () => {
 
   it("draws a stroke and an arrowhead", () => {
     const flat = [0, 0, 5, 0, 10, 0];
-    expect(strokePath(flat, 2)).toMatch(/^M.*Z$/);
-    expect(arrowHead(flat, 2)).toMatch(/^M10\.00 0\.00L/);
+    expect(strokeOutline(flat, 2).length).toBeGreaterThan(4);
+    const head = arrowHeadPoints(flat, 2);
+    expect(head?.[0]).toEqual([10, 0]);
+    expect(head?.[1]?.[0]).toBeLessThan(10);
+  });
+
+  it("measures how near a point is to a stroke", () => {
+    const flat = [0, 0, 10, 0];
+    expect(distanceToStroke(flat, { x: 5, z: 2 })).toBeCloseTo(2);
+    expect(distanceToStroke(flat, { x: 13, z: 4 })).toBeCloseTo(5);
   });
 
   it("says a turn's time left", () => {
     expect(timeLeft(65_000)).toBe("1:05");
     expect(timeLeft(-5)).toBe("0:00");
+  });
+});
+
+describe("pieceName", () => {
+  it("names a car by its vehicle", () => {
+    expect(pieceName("car", "lorry")).toBe("Lorry");
+    expect(pieceName("broken-down", "van")).toBe("Broken-down van");
+    expect(pieceName("flipped-car", "suv")).toBe("Upside-down SUV");
+    expect(pieceName("car")).toBe("Saloon");
+    expect(pieceName("cone", "lorry")).toBe("Cone");
   });
 });

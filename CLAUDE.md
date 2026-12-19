@@ -24,7 +24,11 @@ missing backticked path, a broken link or an em dash in the docs.
   `packages/board-core` (`@workspace/board-core`: the board's model and
   rules, no React or three.js: geometry, network, tasks, referees, fault
   words, the rule groups and switch (`rules.ts`), `fullBoardSvg`; both
-  apps import it, the 3D table stays in the web app for now),
+  apps import it),
+  `packages/board-3d` (`@workspace/board-3d`: the board's 3D, shared by
+  both apps: the table, room, cars and liveries (`toSponsor`), the
+  loaders, `BoardStage`, road props, the board's Rapier physics
+  (`physics.ts`, both apps); `docs/3d.md`),
   `packages/live-protocol` (`@workspace/live-protocol`: a live class's
   state and messages, no React: the board document and its ops, the
   class, `serve` (what the class does with each message) and `reduce` (a

@@ -22,6 +22,7 @@ import {
 } from "@workspace/live-protocol/room";
 import {
   join,
+  leave,
   type Outgoing,
   serve,
   type ServeContext,
@@ -103,6 +104,8 @@ export class MockClass {
   private n = 0;
   /** A made-up driver's progress along their path, by person. */
   private drives = new Map<string, { path: Pose2[]; at: number }>();
+  /** Made-up learners allowed to draw (each draws once when allowed). */
+  private drawers = new Set<string>();
   /** The poll the made-up learners have already answered. */
   private pollSeen: string | null = null;
 
@@ -112,6 +115,7 @@ export class MockClass {
       nextId: () => `m${(this.n += 1).toString(36)}`,
       answers: new Map(),
       lastChat: new Map(),
+      opTimes: new Map(),
     };
     // The Durable Object's alarm: turns that run out.
     this.every(1000, () => this.apply(turnUp(this.state, this.tick())));
@@ -153,18 +157,7 @@ export class MockClass {
 
   /** A made-up person leaves (as a socket closing would). */
   private leave(id: string) {
-    const p = this.state.people[id];
-    if (!p) return;
-    this.state = {
-      ...this.state,
-      people: {
-        ...this.state.people,
-        [id]: { ...p, connected: false, hand: null, asked: null, mic: false },
-      },
-    };
-    for (const listen of this.listeners.values()) {
-      listen({ type: "left", id, banned: false });
-    }
+    this.apply(leave(this.state, id, this.tick()));
   }
 
   private after(ms: number, fn: () => void) {
@@ -181,6 +174,48 @@ export class MockClass {
 
   /** What the made-up people do when something happens. */
   private watch(event: ServerEvent) {
+    // A made-up learner allowed to draw marks the board once: an arrow
+    // where they would go, so "Clear the learners' drawings" has something
+    // to clear.
+    if (event.type === "people") {
+      for (const p of event.people) {
+        const was = this.drawers.has(p.id);
+        if (p.perms.draw && !was && !this.listeners.has(p.id)) {
+          this.drawers.add(p.id);
+          this.after(1500 + Math.random() * 4000, () => {
+            if (!this.state.people[p.id]?.perms.draw) return;
+            const lane = pick([1, 2, 3] as const);
+            const turn =
+              lane === 1 ? "left" : lane === 2 ? "straight" : "right";
+            const points = lanePath(
+              pick(["S", "E", "W"] as const),
+              lane,
+              turn,
+              30,
+              20,
+            )
+              .filter((_, i) => i % 3 === 0)
+              .flatMap((q) => [
+                Math.round(q.x * 20) / 20,
+                Math.round(q.z * 20) / 20,
+              ]);
+            if (points.length >= 4) {
+              this.op(p.id, {
+                type: "ink.add",
+                stroke: {
+                  colour: pick(["blue", "green", "amber"] as const),
+                  width: 2,
+                  points,
+                  arrow: true,
+                },
+              });
+            }
+          });
+        } else if (!p.perms.draw) {
+          this.drawers.delete(p.id);
+        }
+      }
+    }
     if (event.type === "control") {
       const holder = event.control.holder;
       this.drives.clear();
@@ -406,7 +441,10 @@ export class MockClass {
   close() {
     for (const t of this.timers) clearTimeout(t);
     for (const t of this.loops) clearInterval(t);
+    // The screen's own people leave, as a socket closing would.
+    const ids = [...this.listeners.keys()];
     this.listeners.clear();
+    for (const id of ids) this.leave(id);
   }
 }
 

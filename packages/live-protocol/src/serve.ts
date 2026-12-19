@@ -10,13 +10,17 @@ import { rulesFrom } from "@workspace/board-core/rules";
 
 import {
   applyOp,
+  type BoardState,
   DRAW_OPS,
   HOST_OPS,
+  LEARNER_MAX,
+  onBoard,
   type Op,
   type OpRefusal,
   OpSchema,
   type Pose2,
 } from "./board";
+import { opInTheWay } from "./footprint";
 import {
   CHAT_KEEP,
   type ChatMessage,
@@ -28,6 +32,7 @@ import {
   isStaffRole,
   type Person,
   type Poll,
+  type Pushed,
   type Reaction,
   SLOW_MODE_MS,
 } from "./room";
@@ -39,7 +44,8 @@ export type Refusal =
   | "slow_mode"
   | "empty"
   | "too_many_mics"
-  | "no_poll";
+  | "no_poll"
+  | "too_fast";
 
 /** What one screen is told. */
 export type ServerEvent =
@@ -62,7 +68,7 @@ export type ServerEvent =
   | { type: "recording"; on: boolean }
   | { type: "pointer"; at: ClassState["pointer"] }
   | { type: "camera"; camera: NonNullable<ClassState["camera"]> }
-  | { type: "pose"; epoch: number; pose: Pose2 }
+  | { type: "pose"; epoch: number; pose: Pose2; pushed?: Pushed[] }
   | { type: "bye"; reason: "removed" | "banned" | "ended" };
 
 export type To = "all" | "staff" | "learners" | { id: string };
@@ -75,7 +81,13 @@ export type ServeContext = {
   answers: Map<string, number>;
   /** When each learner last chatted, for slow mode. */
   lastChat: Map<string, number>;
+  /** A learner's recent board changes, to slow down one who floods it. */
+  opTimes: Map<string, number[]>;
 };
+
+/** A learner may change the board this many times in `OPS_WINDOW` ms. */
+export const OPS_PER_WINDOW = 12;
+export const OPS_WINDOW = 3000;
 
 export type Served = { state: ClassState; out: Outgoing[] };
 
@@ -96,6 +108,10 @@ export function stateFor(state: ClassState, who: Person): ClassState {
 
 function may(person: Person, op: Op): boolean {
   if (isStaffRole(person.role)) return true;
+  // A learner may clear their own drawing.
+  if (op.type === "clear") {
+    return op.what === "ink" && op.by === person.id && person.perms.draw;
+  }
   if (HOST_OPS.has(op.type)) return false;
   if (DRAW_OPS.has(op.type)) return person.perms.draw;
   return person.perms.board;
@@ -148,12 +164,13 @@ export function serve(
       if (!parsed.success) return refuse("not_allowed", msg.clientOpId);
       const op = parsed.data;
       if (!may(from, op)) return refuse("not_allowed", msg.clientOpId);
-      if (
-        op.type === "ink.remove" &&
-        !staffer &&
-        state.board.ink.find((s) => s.id === op.id)?.by !== fromId
-      ) {
-        return refuse("not_allowed", msg.clientOpId);
+      // Two things never stand in one place (`footprint.ts`).
+      if (opInTheWay(state.board, op, state.car)) {
+        return refuse("in_the_way", msg.clientOpId);
+      }
+      if (!staffer) {
+        const why = learnerLimit(state, fromId, op, ctx);
+        if (why) return refuse(why, msg.clientOpId);
       }
       let made: string | null = null;
       const applied = applyOp(
@@ -162,6 +179,7 @@ export function serve(
         fromId,
         () => (made = ctx.nextId()),
         ctx.now,
+        staffer,
       );
       if (!applied.ok) return refuse(applied.reason, msg.clientOpId);
       const seq = state.seq + 1;
@@ -250,7 +268,10 @@ export function serve(
       if (!staffer) return refuse("not_allowed");
       const to = state.people[msg.userId];
       if (!to || !to.connected) return refuse("no_such_thing");
-      let s = person(msg.userId, { asked: null });
+      if (state.control.holder === msg.userId) return { state, out };
+      // Someone else has it: their turn ends first (and its microphone).
+      let s = handBack(state, ctx, out);
+      s = person(msg.userId, { asked: null }, s);
       // The wheel comes with the microphone for the turn.
       if (!to.perms.speak) {
         s = person(msg.userId, { perms: { ...to.perms, speak: true } }, s);
@@ -258,13 +279,27 @@ export function serve(
       s = setControl(
         {
           holder: msg.userId,
-          epoch: state.control.epoch + 1,
+          epoch: s.control.epoch + 1,
           endsAt: ctx.now + msg.minutes * 60_000,
           from: state.car ?? state.board.start,
         },
         s,
       );
       return { state: s, out };
+    }
+    case "control.extend": {
+      if (!staffer) return refuse("not_allowed");
+      const { holder, endsAt } = state.control;
+      if (!holder || endsAt === null) return { state, out };
+      // Never more than ten minutes ahead.
+      const next = Math.min(
+        Math.max(endsAt, ctx.now) + msg.minutes * 60_000,
+        ctx.now + 10 * 60_000,
+      );
+      return {
+        state: setControl({ ...state.control, endsAt: next }, state),
+        out,
+      };
     }
     case "control.take":
     case "control.release": {
@@ -277,6 +312,27 @@ export function serve(
 
     case "permit": {
       if (!staffer) return refuse("not_allowed");
+      if (msg.userId === "all") {
+        let s = state;
+        for (const p of Object.values(state.people)) {
+          if (!p.connected || isStaffRole(p.role)) continue;
+          // The driver keeps the turn's microphone.
+          const driving = p.id === state.control.holder;
+          const perms = {
+            speak: driving ? p.perms.speak : (msg.speak ?? p.perms.speak),
+            draw: msg.draw ?? p.perms.draw,
+            board: msg.board ?? p.perms.board,
+          };
+          const same =
+            perms.speak === p.perms.speak &&
+            perms.draw === p.perms.draw &&
+            perms.board === p.perms.board;
+          if (!same) {
+            s = person(p.id, { perms, mic: perms.speak ? p.mic : false }, s);
+          }
+        }
+        return { state: s, out };
+      }
       const p = state.people[msg.userId];
       if (!p || isStaffRole(p.role)) return refuse("no_such_thing");
       const perms = {
@@ -298,7 +354,10 @@ export function serve(
       if (msg.userId === "all") {
         let s = state;
         for (const p of Object.values(state.people)) {
-          if (p.mic && p.id !== fromId) s = person(p.id, { mic: false }, s);
+          // Everyone but staff: co-hosts talk on.
+          if (p.mic && !isStaffRole(p.role)) {
+            s = person(p.id, { mic: false }, s);
+          }
         }
         return { state: s, out };
       }
@@ -321,25 +380,9 @@ export function serve(
         to: { id: msg.userId },
         event: { type: "bye", reason: msg.ban ? "banned" : "removed" },
       });
-      out.push({
-        to: "all",
-        event: { type: "left", id: msg.userId, banned: msg.ban },
-      });
-      let s: ClassState = {
-        ...state,
-        people: {
-          ...state.people,
-          [msg.userId]: {
-            ...p,
-            connected: false,
-            hand: null,
-            asked: null,
-            mic: false,
-          },
-        },
-      };
-      if (s.control.holder === msg.userId) s = handBack(s, ctx, out);
-      return { state: s, out };
+      const gone = leave(state, msg.userId, ctx, msg.ban);
+      out.push(...gone.out);
+      return { state: gone.state, out };
     }
 
     case "poll.start": {
@@ -481,13 +524,91 @@ export function serve(
         state.control.holder === fromId ||
         (staffer && state.control.holder === null);
       if (!driving || msg.epoch !== state.control.epoch) return { state, out };
+      const pushed = shoved(state.board, msg.pushed);
       out.push({
         to: "all",
-        event: { type: "pose", epoch: msg.epoch, pose: msg.pose },
+        event: {
+          type: "pose",
+          epoch: msg.epoch,
+          pose: msg.pose,
+          ...(pushed.length ? { pushed } : {}),
+        },
       });
-      return { state: { ...state, car: msg.pose }, out };
+      return {
+        state: {
+          ...state,
+          car: msg.pose,
+          board: pushed.length ? pushPieces(state.board, pushed) : state.board,
+        },
+        out,
+      };
     }
   }
+}
+
+/**
+ * What a learner may not do even with the permission: flood the board, or
+ * fill it alone (`LEARNER_MAX`). Null when the op may go ahead.
+ */
+function learnerLimit(
+  state: ClassState,
+  id: string,
+  op: Op,
+  ctx: ServeContext,
+): Refusal | null {
+  const recent = (ctx.opTimes.get(id) ?? []).filter(
+    (t) => ctx.now - t < OPS_WINDOW,
+  );
+  if (recent.length >= OPS_PER_WINDOW) return "too_fast";
+  recent.push(ctx.now);
+  ctx.opTimes.set(id, recent);
+  const mine = <T extends { by: string }>(list: T[]) =>
+    list.filter((t) => t.by === id).length;
+  const board = state.board;
+  if (op.type === "piece.add" && mine(board.pieces) >= LEARNER_MAX.pieces) {
+    return "too_many";
+  }
+  if (op.type === "label.add" && mine(board.labels) >= LEARNER_MAX.labels) {
+    return "too_many";
+  }
+  if (op.type === "ink.add" && mine(board.ink) >= LEARNER_MAX.strokes) {
+    return "too_many";
+  }
+  // A learner's rubber takes off only their own ink.
+  if (
+    op.type === "ink.remove" &&
+    board.ink.find((s) => s.id === op.id)?.by !== id
+  ) {
+    return "not_allowed";
+  }
+  return null;
+}
+
+/**
+ * Someone's connection closed (or they were removed): their hand comes
+ * down, they leave the line, their mic closes, and a turn on the wheel
+ * ends. They may come back (`join`) as they were otherwise.
+ */
+export function leave(
+  state: ClassState,
+  id: string,
+  ctx: ServeContext,
+  banned = false,
+): Served {
+  const out: Outgoing[] = [];
+  const p = state.people[id];
+  if (!p || !p.connected) return { state, out };
+  out.push({ to: "all", event: { type: "left", id, banned } });
+  let s: ClassState = {
+    ...state,
+    people: {
+      ...state.people,
+      [id]: { ...p, connected: false, hand: null, asked: null, mic: false },
+    },
+  };
+  if (s.control.holder === id) s = handBack(s, ctx, out);
+  ctx.answers.delete(id);
+  return { state: s, out };
 }
 
 /** The wheel goes back to the host; the turn's microphone goes with it. */
@@ -551,4 +672,41 @@ export function turnUp(state: ClassState, ctx: ServeContext): Served {
     return { state, out };
   }
   return { state: handBack(state, ctx, out), out };
+}
+
+/**
+ * The shoves a driver's screen may make: pieces that are on the board, not
+ * locked, and can be moved by a car (not a person, nor a car on its roof,
+ * which stand fast), kept on the board.
+ */
+function shoved(
+  board: BoardState,
+  pushed: readonly Pushed[] | undefined,
+): Pushed[] {
+  if (!pushed?.length) return [];
+  return pushed.filter((p) => {
+    const piece = board.pieces.find((q) => q.id === p.id);
+    return (
+      piece !== undefined &&
+      !piece.locked &&
+      piece.kind !== "pedestrian" &&
+      piece.kind !== "flipped-car" &&
+      onBoard(p.pose.x, p.pose.z)
+    );
+  });
+}
+
+/** The board with shoved pieces where they are now (`reduce` does the same). */
+export function pushPieces(
+  board: BoardState,
+  pushed: readonly Pushed[],
+): BoardState {
+  const at = new Map(pushed.map((p) => [p.id, p.pose]));
+  return {
+    ...board,
+    pieces: board.pieces.map((piece) => {
+      const pose = at.get(piece.id);
+      return pose ? { ...piece, pose } : piece;
+    }),
+  };
 }

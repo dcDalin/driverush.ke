@@ -4,7 +4,7 @@
  * drive's `MAX_FRAME` had it). The physics is held still whenever the drive
  * is (a sheet over the table, the opening turn round the car, no drive on).
  *
- * The bodies are declared from the same data the rules use (`physics.ts`):
+ * The bodies are declared from the same data the rules use (`@workspace/board-3d/physics`):
  * the kerbs, reserves, island and ends of the roads are fixed primitive
  * colliders; the learner's car is a dynamic body turning about the upright
  * only; the other cars are dynamic and can be shoved, unless turned upside
@@ -29,11 +29,6 @@ import {
   useBeforePhysicsStep,
   useRapier,
 } from "@react-three/rapier";
-import { type BoardCarId, sizeOf } from "@workspace/board-core/cars";
-import type { BoardChallenge } from "@workspace/board-core/challenges";
-import * as React from "react";
-
-import { keyStick, STICK_DEADZONE } from "~/lib/board/joystick";
 import {
   BODY_Y,
   type BodyTag,
@@ -46,7 +41,12 @@ import {
   OTHER_DAMPING,
   otherBodies,
   yawOf,
-} from "~/lib/board/physics";
+} from "@workspace/board-3d/physics";
+import { type BoardCarId, sizeOf } from "@workspace/board-core/cars";
+import type { BoardChallenge } from "@workspace/board-core/challenges";
+import * as React from "react";
+
+import { keyStick, STICK_DEADZONE } from "~/lib/board/joystick";
 import {
   afterStep,
   attachScene,

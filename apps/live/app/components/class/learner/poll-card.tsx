@@ -57,7 +57,7 @@ export function PollCard({ className }: { className?: string }) {
     <section
       aria-label="Poll"
       className={cn(
-        "w-full max-w-md animate-in rounded-3xl bg-surface p-4 shadow-2xl duration-300 fade-in slide-in-from-bottom-4",
+        "w-full max-w-md animate-in rounded-2xl bg-surface p-4 shadow-2xl duration-300 fade-in slide-in-from-bottom-4",
         className,
       )}
     >

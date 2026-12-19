@@ -9,9 +9,11 @@
  * when it can't keep up. Nothing here touches three.js, so the rules can be
  * tested on their own.
  */
+import type { BoardTier } from "@workspace/board-3d/quality";
+
 import type { BoardQuality } from "~/lib/board-store";
 
-export type BoardTier = "low" | "high";
+export type { BoardTier };
 
 /** What can be read about the device before the scene is built. */
 export type Device = {

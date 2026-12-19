@@ -29,11 +29,8 @@ export function Component() {
     <>
       <title>My classes · DriveRush Live</title>
       <LiveHeader />
-      <main className="mx-auto flex max-w-5xl flex-col gap-10 px-4 py-10">
+      <main className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-10">
         <div className="flex flex-col gap-2">
-          <p className="text-xs font-semibold tracking-[0.14em] text-ink-3 uppercase">
-            DriveRush Live
-          </p>
           <h1 className="font-headline text-4xl tracking-tight text-ink sm:text-5xl">
             Hello {first}, here are <em className="text-rush">your classes</em>
           </h1>
@@ -89,17 +86,20 @@ export function Component() {
           </section>
         ) : null}
 
-        <footer className="text-xs text-ink-3">
-          <Suspense fallback="Live server: checking">
-            <Await resolve={health}>
-              {(answer) =>
-                answer
-                  ? `Live server: ${answer.env}${answer.colo ? `, ${answer.colo}` : ""}`
-                  : "Live server: not answering"
-              }
-            </Await>
-          </Suspense>
-        </footer>
+        {/* For us, while it is built: never on the live site. */}
+        {env.APP_ENV === "production" ? null : (
+          <footer className="text-xs text-ink-3">
+            <Suspense fallback="Live server: checking">
+              <Await resolve={health}>
+                {(answer) =>
+                  answer
+                    ? `Live server: ${answer.env}${answer.colo ? `, ${answer.colo}` : ""}`
+                    : "Live server: not answering"
+                }
+              </Await>
+            </Suspense>
+          </footer>
+        )}
       </main>
     </>
   );

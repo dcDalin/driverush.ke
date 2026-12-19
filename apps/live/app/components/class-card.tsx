@@ -32,21 +32,21 @@ export function ClassCard({
   const action = classAction(liveClass, now, mainOrigin);
   const live = state === "live";
   return (
-    <Card data-testid={`class-${liveClass.id}`}>
-      <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+    <Card
+      data-testid={`class-${liveClass.id}`}
+      className="gap-0 rounded-2xl py-5"
+    >
+      <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge
-              variant={
-                live ? "rush" : state === "opening" ? "amber" : "default"
-              }
-            >
+            <Badge variant={live ? "rush" : "default"}>
               {live ? <Icon icon={LiveIcon} /> : null}
               {whenLabel(liveClass, now)}
             </Badge>
-            <Badge variant={isStaff(liveClass.role) ? "ink" : "outline"}>
-              {ROLE_LABEL[liveClass.role]}
-            </Badge>
+            {/* Learner is the usual: only teaching is said. */}
+            {isStaff(liveClass.role) ? (
+              <Badge variant="ink">{ROLE_LABEL[liveClass.role]}</Badge>
+            ) : null}
             {liveClass.refusal === "pass_ended" ? (
               <Badge variant="amber">
                 <Icon icon={LockIcon} />
@@ -60,10 +60,7 @@ export function ClassCard({
           <p className="text-sm text-ink-3">
             {liveClass.school}
             {liveClass.branch ? `, ${liveClass.branch}` : ""} ·{" "}
-            {liveClass.instructor === "You"
-              ? "you teach"
-              : liveClass.instructor}{" "}
-            ·{" "}
+            {liveClass.instructor === "You" ? "" : `${liveClass.instructor} · `}
             {lengthLabel(
               state === "ended" && liveClass.recording
                 ? liveClass.recording.minutes
@@ -92,9 +89,7 @@ export function ClassCard({
             )}
           </Button>
         ) : (
-          <Button variant="quiet" disabled className="rounded-full">
-            {action.label}
-          </Button>
+          <p className="shrink-0 text-sm text-ink-3">{action.label}</p>
         )}
       </CardContent>
     </Card>

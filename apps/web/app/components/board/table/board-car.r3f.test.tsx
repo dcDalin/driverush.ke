@@ -6,6 +6,12 @@
  */
 import { useFrame } from "@react-three/fiber";
 import ReactThreeTestRenderer from "@react-three/test-renderer";
+import { BoardCar } from "@workspace/board-3d/table/board-car";
+import {
+  type CarParts,
+  rollLimit,
+  rollWheels,
+} from "@workspace/board-3d/table/car-parts";
 import * as React from "react";
 import type * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
@@ -18,8 +24,6 @@ import {
   step,
   textureFixture,
 } from "../../../../test/support/r3f";
-import { BoardCar } from "./board-car";
-import { type CarParts, rollLimit, rollWheels } from "./car-parts";
 
 /** Pictures that arrive when the test says so: a slow line, on demand. */
 const pictures = new Map<
@@ -57,11 +61,11 @@ const model = modelFixture({
 model.scene.userData.spokes = 5;
 model.scene.userData.wheelRadius = 0.3;
 
-vi.mock("~/lib/three/use-model", () => ({
+vi.mock("@workspace/board-3d/use-any-model", () => ({
   useAnyModel: () => model,
-  useModel: Object.assign(() => model, { preload: () => {}, clear: () => {} }),
+  withMeshopt: () => {},
 }));
-vi.mock("~/lib/three/use-sturdy-texture", () => ({
+vi.mock("@workspace/board-3d/use-sturdy-texture", () => ({
   useSturdyTexture: (urls: string | readonly string[]) => {
     const list = typeof urls === "string" ? [urls] : urls;
     const out = list.map((url) => React.use(picture(url).promise));

@@ -52,6 +52,10 @@ export const ChevronLeftIcon: IconDef = { s: "M14.5 5.5L8 12l6.5 6.5" };
 export const ChevronUpIcon: IconDef = { s: "M5.5 14.5L12 8l6.5 6.5" };
 export const ChevronDownIcon: IconDef = { s: "M5.5 9.5L12 16l6.5-6.5" };
 export const MenuIcon: IconDef = { s: "M4 7h16M4 12h16M4 17h10" };
+/** "More": three dots, for a row's or a bar's menu of further things. */
+export const MoreIcon: IconDef = {
+  f: `${circle(5.5, 12, 1.75)}${circle(12, 12, 1.75)}${circle(18.5, 12, 1.75)}`,
+};
 
 // Do
 export const CheckIcon: IconDef = { s: "M5 12.5l4.5 4.5L19 7" };
@@ -360,6 +364,17 @@ export const RecordIcon: IconDef = {
 };
 export const PenIcon: IconDef = {
   s: "M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5zM13.5 7l3 3",
+};
+export const UndoIcon: IconDef = {
+  s: "M9 14 4.5 9.5 9 5M4.5 9.5h10a5 5 0 0 1 0 10H11",
+};
+export const RingIcon: IconDef = {
+  s: circle(12, 12, 8),
+  b: circle(12, 12, 8),
+};
+export const EraserIcon: IconDef = {
+  s: "M8.5 20H20M4.6 14.6l9.8-9.8a2 2 0 0 1 2.8 0l2 2a2 2 0 0 1 0 2.8l-8.5 8.5a2 2 0 0 1-1.4.6H8.5L4.6 17.4a2 2 0 0 1 0-2.8zM10 9.2l4.8 4.8",
+  b: "M10 9.2l4.8 4.8-3.6 3.6a2 2 0 0 1-1.4.6H8.5L4.6 17.4a2 2 0 0 1 0-2.8z",
 };
 export const PointerIcon: IconDef = {
   s: "M5 3l14 7-6 2-2 6z",

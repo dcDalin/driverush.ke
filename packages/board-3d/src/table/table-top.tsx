@@ -25,10 +25,9 @@ import * as React from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-import { PLATE, sponsoredPlate } from "~/components/board/board-sponsor";
-import type { BoardTier } from "~/lib/board/quality";
-import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
-
+import type { BoardTier } from "../quality";
+import { useSturdyTexture } from "../use-sturdy-texture";
+import { PLATE, sponsoredPlate } from "./plate";
 import {
   BOARD_H,
   BOARD_W,

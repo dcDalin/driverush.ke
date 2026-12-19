@@ -33,10 +33,9 @@ import {
   type WallItem,
   type WallItemKind,
   WALLS,
-} from "~/lib/board/room";
-import type { Sponsor } from "~/lib/board/school-catalog";
-import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
-
+} from "../room-plan";
+import type { Sponsor } from "../school";
+import { useSturdyTexture } from "../use-sturdy-texture";
 import { Quietly } from "./quietly";
 import { CX, CZ, paintTexture, sharedPicture } from "./shared";
 

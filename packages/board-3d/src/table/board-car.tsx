@@ -26,10 +26,9 @@
 import * as React from "react";
 import * as THREE from "three";
 
-import type { TopBoard as TopBoardSpec } from "~/lib/board/school-catalog";
-import { useAnyModel } from "~/lib/three/use-model";
-import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
-
+import type { TopBoard as TopBoardSpec } from "../school";
+import { useAnyModel } from "../use-any-model";
+import { useSturdyTexture } from "../use-sturdy-texture";
 import { CarFromCode, collect } from "./car-from-code";
 import { type CarParts, WHEEL_RADIUS } from "./car-parts";
 import { Quietly } from "./quietly";

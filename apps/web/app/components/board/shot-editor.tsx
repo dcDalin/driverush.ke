@@ -14,18 +14,25 @@ import {
   PivotControls,
 } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
+import { RoomLight } from "@workspace/board-3d/room-light";
+import { BoardCar } from "@workspace/board-3d/table/board-car";
+import {
+  BoardPaint,
+  boardPaintShapes,
+} from "@workspace/board-3d/table/board-paint";
+import { Room } from "@workspace/board-3d/table/room";
+import {
+  CX,
+  CZ,
+  ROOM_COLOUR,
+  SUN_OFFSET,
+} from "@workspace/board-3d/table/shared";
+import { TableTop } from "@workspace/board-3d/table/table-top";
 import { BOARD_CARS } from "@workspace/board-core/cars";
 import * as React from "react";
 import * as THREE from "three";
 
 import type { CameraPose, V3 } from "~/lib/board/director";
-import { RoomLight } from "~/lib/three/room-light";
-
-import { BoardCar } from "./table/board-car";
-import { BoardPaint, boardPaintShapes } from "./table/board-paint";
-import { Room } from "./table/room";
-import { CX, CZ, ROOM_COLOUR, SUN_OFFSET } from "./table/shared";
-import { TableTop } from "./table/table-top";
 
 export type EditorCar = { x: number; z: number; heading: number };
 

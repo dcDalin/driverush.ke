@@ -5,7 +5,8 @@
  *
  *   beforeAll(() => boardPhysics());
  */
-import { setRapier } from "~/lib/board/physics";
+import { setRapier } from "@workspace/board-3d/physics";
+
 import { loadPhysics } from "~/lib/board/runtime";
 
 import { loadRapier } from "./rapier-world";

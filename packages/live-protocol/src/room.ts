@@ -10,7 +10,7 @@ import type { RuleSet } from "@workspace/board-core/rules";
 import { ALL_RULES } from "@workspace/board-core/rules";
 import { z } from "zod";
 
-import { type BoardState, emptyBoard, type Pose2 } from "./board";
+import { type BoardState, emptyBoard, type Pose2, Pose2Schema } from "./board";
 
 export type Role = "host" | "cohost" | "learner";
 export const isStaffRole = (role: Role) => role !== "learner";
@@ -47,8 +47,19 @@ export type Person = {
   joinedAt: number;
 };
 
-export const REACTIONS = ["👍", "👏", "😂", "😮", "❤️", "🙏"] as const;
+/**
+ * What a learner can say without a word: teaching signals, not party
+ * emoji, so the instructor learns whether to go on, slow down or go again.
+ */
+export const REACTIONS = ["👍", "🤔", "🐢", "🔁", "👏"] as const;
 export type Reaction = (typeof REACTIONS)[number];
+export const REACTION_WORDS: Record<Reaction, string> = {
+  "👍": "Got it",
+  "🤔": "Not sure",
+  "🐢": "Slower",
+  "🔁": "Again",
+  "👏": "Nice",
+};
 
 export type ChatMode = "on" | "off" | "hosts" | "slow";
 export const SLOW_MODE_MS = 10_000;
@@ -200,6 +211,14 @@ export function queuePlace(
 }
 
 /** Messages a screen sends. */
+/** At most this many shoved pieces ride on one pose. */
+export const MAX_PUSHED = 12;
+export const PushedSchema = z.object({
+  id: z.string().max(16),
+  pose: Pose2Schema,
+});
+export type Pushed = z.infer<typeof PushedSchema>;
+
 export const ClientMessageSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("op"),
@@ -223,8 +242,14 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
     userId: z.string(),
     minutes: z.number().int().min(1).max(10),
   }),
+  /** More time on the wheel for whoever has it. */
+  z.object({
+    type: z.literal("control.extend"),
+    minutes: z.number().int().min(1).max(5),
+  }),
   z.object({ type: z.literal("control.take") }),
   z.object({ type: z.literal("control.release") }),
+  /** What one learner may do, or every learner (`userId: "all"`). */
   z.object({
     type: z.literal("permit"),
     userId: z.string(),
@@ -289,6 +314,11 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("pose"),
     epoch: z.number().int(),
     pose: z.object({ x: z.number(), z: z.number(), heading: z.number() }),
+    /**
+     * Pieces the car has shoved, where they are now: the driver's screen
+     * runs the physics, and a shoved car or cone stays where it ended up.
+     */
+    pushed: z.array(PushedSchema).max(MAX_PUSHED).optional(),
   }),
 ]);
 export type ClientMessage = z.infer<typeof ClientMessageSchema>;

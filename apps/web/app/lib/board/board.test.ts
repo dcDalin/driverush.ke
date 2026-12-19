@@ -1,4 +1,10 @@
 import type { RapierCollider } from "@react-three/rapier";
+import {
+  BODY_Y,
+  createPhysics,
+  isBodyTag,
+  physicsStep,
+} from "@workspace/board-3d/physics";
 import { faultTip } from "@workspace/board-core/board-rules";
 import { CAR } from "@workspace/board-core/car";
 import {
@@ -62,7 +68,6 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { boardPhysics } from "../../../test/support/board-physics";
 import { useBoardStore } from "../board-store";
 import { type Seat, SEATS, stickBearing } from "./joystick";
-import { BODY_Y, createPhysics, isBodyTag, physicsStep } from "./physics";
 import {
   beginChallenge,
   car,

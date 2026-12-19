@@ -7,14 +7,14 @@
  * painted), at most `CAR_PATIENCE`; a paint that does not come leaves the
  * car in the school's base colour.
  */
+import type { RoofArt } from "@workspace/board-3d/table/board-car";
+import { useSturdyTexture } from "@workspace/board-3d/use-sturdy-texture";
 import type { BoardCarId } from "@workspace/board-core/cars";
 import * as React from "react";
 
-import type { RoofArt } from "~/components/board/table/board-car";
 import type { BoardTier } from "~/lib/board/quality";
 import type { Sponsor } from "~/lib/board/school-catalog";
 import { sponsorShown, visitSponsor } from "~/lib/board/sponsor-visit";
-import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
 
 /** How long the scene waits for the paint on a slow line (ms), as the board does. */
 const CAR_PATIENCE = 8000;

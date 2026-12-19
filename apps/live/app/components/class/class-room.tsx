@@ -7,8 +7,10 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 
 import { connectMock } from "~/lib/class/mock-class";
+import { SchoolContext, useSchoolOf } from "~/lib/class/school";
 import { type Bye, ClassContext, createClassStore } from "~/lib/class/store";
 import { isStaff, type LiveClass } from "~/lib/classes";
+import { useSignedIn } from "~/lib/use-signed-in";
 
 import { HostScreen } from "./host/host-screen";
 import { LearnerScreen } from "./learner/learner-screen";
@@ -44,6 +46,12 @@ export function ClassRoom({
     createClassStore({ me: "me", staff, dataSaver, camOn: hasVideo }),
   );
   const bye = useStore(store, (s) => s.bye);
+  const { env } = useSignedIn();
+  const school = useSchoolOf(
+    env,
+    liveClass.school,
+    liveClass.id.startsWith("sample-"),
+  );
   const done = useRef(onDone);
   done.current = onDone;
 
@@ -92,16 +100,18 @@ export function ClassRoom({
 
   return (
     <ClassContext value={store}>
-      {staff ? (
-        <HostScreen
-          liveClass={liveClass}
-          name={name}
-          stream={stream}
-          onEnd={() => finish("left")}
-        />
-      ) : (
-        <LearnerScreen liveClass={liveClass} onLeave={() => finish("left")} />
-      )}
+      <SchoolContext value={school}>
+        {staff ? (
+          <HostScreen
+            liveClass={liveClass}
+            name={name}
+            stream={stream}
+            onEnd={() => finish("left")}
+          />
+        ) : (
+          <LearnerScreen liveClass={liveClass} onLeave={() => finish("left")} />
+        )}
+      </SchoolContext>
     </ClassContext>
   );
 }

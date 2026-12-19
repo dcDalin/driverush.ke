@@ -1,3 +1,13 @@
+import { Icon } from "@workspace/ui/components/icons/icon";
+import {
+  CarIcon,
+  ChartIcon,
+  ChatIcon,
+  HandIcon,
+  type IconDef,
+  PeopleIcon,
+  SettingsIcon,
+} from "@workspace/ui/components/icons/icons";
 import {
   Tabs,
   TabsContent,
@@ -16,13 +26,13 @@ import { DrivePanel } from "./drive-panel";
 import { HandsPanel, PeoplePanel } from "./people-panel";
 import { PollPanel } from "./poll-panel";
 
-/** A tab's count, as a small pill. */
+/** A tab's count, at the corner of its icon. */
 function Count({ n, loud = false }: { n: number; loud?: boolean }) {
   if (!n) return null;
   return (
     <span
       className={cn(
-        "ml-1 min-w-4 rounded-full px-1 text-[10px] leading-4 font-bold tabular-nums",
+        "absolute -top-2 left-[calc(50%+2px)] min-w-5 rounded-full px-1 text-xs leading-5 font-bold tabular-nums",
         loud ? "bg-rush text-primary-foreground" : "bg-paper-3 text-ink-2",
       )}
     >
@@ -43,19 +53,45 @@ export function SidePanel({ top }: { top?: ReactNode }) {
   const unread = useUnread();
   const pollOpen = useClass((s) => s.room.poll?.state === "open");
 
-  const tabs: { value: PanelTab; label: string; badge: ReactNode }[] = [
-    { value: "people", label: "People", badge: <Count n={counts.learners} /> },
-    { value: "hands", label: "Hands", badge: <Count n={counts.hands} loud /> },
-    { value: "queue", label: "Wheel", badge: <Count n={counts.queue} loud /> },
-    { value: "chat", label: "Chat", badge: <Count n={unread} loud /> },
+  const tabs: {
+    value: PanelTab;
+    label: string;
+    icon: IconDef;
+    badge: ReactNode;
+  }[] = [
+    {
+      value: "people",
+      label: "People",
+      icon: PeopleIcon,
+      badge: null,
+    },
+    {
+      value: "hands",
+      label: "Hands",
+      icon: HandIcon,
+      badge: <Count n={counts.hands} loud />,
+    },
+    {
+      value: "queue",
+      label: "Wheel",
+      icon: CarIcon,
+      badge: <Count n={counts.queue} loud />,
+    },
+    {
+      value: "chat",
+      label: "Chat",
+      icon: ChatIcon,
+      badge: <Count n={unread} loud />,
+    },
     {
       value: "poll",
       label: "Poll",
+      icon: ChartIcon,
       badge: pollOpen ? (
-        <span className="ml-1 size-2 rounded-full bg-kenya-green" />
+        <span className="absolute -top-0.5 left-[calc(50%+6px)] size-2 rounded-full bg-kenya-green" />
       ) : null,
     },
-    { value: "board", label: "Board", badge: null },
+    { value: "board", label: "Rules", icon: SettingsIcon, badge: null },
   ];
 
   return (
@@ -65,9 +101,19 @@ export function SidePanel({ top }: { top?: ReactNode }) {
       className="flex h-full min-h-0 flex-col gap-3"
     >
       {top}
-      <TabsList className="grid h-auto w-full grid-cols-3 gap-0.5">
+      {/* One row: a tab is an icon over its word, its count at the icon's
+          corner, the chosen one standing inside the track with room round
+          it on every side. */}
+      <TabsList className="grid h-auto w-full shrink-0 grid-cols-6 gap-1 rounded-2xl p-1">
         {tabs.map((t) => (
-          <TabsTrigger key={t.value} value={t.value} className="px-1 text-xs">
+          <TabsTrigger
+            key={t.value}
+            value={t.value}
+            className="relative min-h-12 flex-col gap-0.5 rounded-xl px-0 py-1.5 text-xs"
+          >
+            <span className="relative">
+              <Icon icon={t.icon} size={18} />
+            </span>
             {t.label}
             {t.badge}
           </TabsTrigger>

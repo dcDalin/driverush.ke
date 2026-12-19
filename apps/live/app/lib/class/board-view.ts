@@ -4,6 +4,7 @@
  * is put down; ink as `perfect-freehand` outlines. Pure, so it is tested
  * without a browser.
  */
+import { BOARD_CARS, type BoardCarId } from "@workspace/board-core/cars";
 import { BOUNDS } from "@workspace/board-core/full-board";
 import { laneBearing, locate } from "@workspace/board-core/geometry";
 import type {
@@ -111,24 +112,31 @@ export function headingAt(x: number, z: number): number {
 }
 
 /** Size of each piece on the board, metres (length along its heading). */
-export const PIECE_SIZE: Record<PieceKind, { length: number; width: number }> =
-  {
-    car: { length: 4.2, width: 1.8 },
-    "flipped-car": { length: 4.2, width: 1.8 },
-    "broken-down": { length: 4.2, width: 1.8 },
-    triangle: { length: 0.9, width: 0.9 },
-    cone: { length: 0.7, width: 0.7 },
-    pedestrian: { length: 0.8, width: 0.8 },
-  };
-
 export const PIECE_WORDS: Record<PieceKind, string> = {
   car: "Car",
-  "flipped-car": "Overturned car",
+  "flipped-car": "Upside-down car",
   "broken-down": "Broken-down car",
   triangle: "Warning triangle",
   cone: "Cone",
   pedestrian: "Pedestrian",
 };
+
+/** A vehicle's name in a sentence: "lorry", but "SUV". */
+const inSentence = (label: string) =>
+  label === label.toUpperCase() ? label : label.toLowerCase();
+
+/**
+ * A piece's name: a car by its vehicle ("Lorry", "Broken-down van",
+ * "Upside-down SUV"), the rest by what they are.
+ */
+export function pieceName(kind: PieceKind, model?: BoardCarId): string {
+  const label = BOARD_CARS.find((c) => c.id === (model ?? "saloon"))?.label;
+  if (!label) return PIECE_WORDS[kind];
+  if (kind === "car") return label;
+  if (kind === "flipped-car") return `Upside-down ${inSentence(label)}`;
+  if (kind === "broken-down") return `Broken-down ${inSentence(label)}`;
+  return PIECE_WORDS[kind];
+}
 
 /** Car colours a piece may take, as CSS colours of the design system. */
 export const CAR_COLOURS: Record<string, string> = {
@@ -138,6 +146,27 @@ export const CAR_COLOURS: Record<string, string> = {
   white: "var(--color-paper)",
   black: "var(--color-ink)",
   plain: "var(--color-paper-3)",
+};
+
+/**
+ * The same paints for the 3D table, which can't read CSS: the light theme's
+ * values, since the table looks the same in both.
+ */
+export const CAR_PAINT: Record<string, string> = {
+  blue: "#2554d8",
+  amber: "#e6a100",
+  green: "#1e8449",
+  white: "#f2f2f0",
+  black: "#23262d",
+  plain: "#c9ccd1",
+};
+
+export const INK_PAINT: Record<InkColour, string> = {
+  rush: "#e5243b",
+  blue: "#2554d8",
+  amber: "#f2b10c",
+  green: "#1e8449",
+  ink: "#0b0d12",
 };
 
 export const INK: Record<InkColour, { css: string; label: string }> = {
@@ -179,35 +208,30 @@ const pairs = (flat: readonly number[]): [number, number][] => {
   return out;
 };
 
-/** A stroke's filled outline as an SVG path (board metres). */
-export function strokePath(
+/** A stroke's filled outline (board metres), as perfect-freehand draws it. */
+export function strokeOutline(
   flat: readonly number[],
   width: Stroke["width"],
   live = false,
-): string {
-  const outline = getStroke(pairs(flat), {
+): [number, number][] {
+  return getStroke(pairs(flat), {
     size: PEN_METRES[width],
     thinning: 0.35,
     smoothing: 0.6,
     streamline: 0.45,
     simulatePressure: false,
     last: !live,
-  });
-  if (outline.length < 2) return "";
-  const [first, ...rest] = outline;
-  return `M${first![0].toFixed(2)} ${first![1].toFixed(2)}${rest
-    .map(([x, z]) => `L${x.toFixed(2)} ${z.toFixed(2)}`)
-    .join("")}Z`;
+  }) as [number, number][];
 }
 
-/** An arrowhead at the end of a stroke, pointing the way it was drawn. */
-export function arrowHead(
+/** An arrowhead at the end of a stroke, pointing the way it was drawn: its three corners. */
+export function arrowHeadPoints(
   flat: readonly number[],
   width: Stroke["width"],
-): string {
+): [number, number][] | null {
   const points = pairs(flat);
   const tip = points.at(-1);
-  if (!tip) return "";
+  if (!tip) return null;
   // Look back far enough for the line's real direction, not the last wobble.
   let back = points.at(-2);
   for (let i = points.length - 2; i >= 0; i -= 1) {
@@ -215,15 +239,39 @@ export function arrowHead(
     back = p;
     if (Math.hypot(tip[0] - p[0], tip[1] - p[1]) > 2.5) break;
   }
-  if (!back) return "";
+  if (!back) return null;
   const angle = Math.atan2(tip[1] - back[1], tip[0] - back[0]);
   const size = 1.6 + PEN_METRES[width] * 1.6;
-  const wing = (turn: number) =>
-    `${(tip[0] - Math.cos(angle + turn) * size).toFixed(2)} ${(
-      tip[1] -
-      Math.sin(angle + turn) * size
-    ).toFixed(2)}`;
-  return `M${tip[0].toFixed(2)} ${tip[1].toFixed(2)}L${wing(0.5)}L${wing(-0.5)}Z`;
+  const wing = (turn: number): [number, number] => [
+    tip[0] - Math.cos(angle + turn) * size,
+    tip[1] - Math.sin(angle + turn) * size,
+  ];
+  return [tip, wing(0.5), wing(-0.5)];
+}
+
+/** How far a point is from a stroke's line (board metres). */
+export function distanceToStroke(flat: readonly number[], at: Point): number {
+  const points = pairs(flat);
+  let best = Infinity;
+  for (let i = 0; i < points.length; i += 1) {
+    const a = points[i]!;
+    const b = points[i + 1] ?? a;
+    const vx = b[0] - a[0];
+    const vz = b[1] - a[1];
+    const len = vx * vx + vz * vz;
+    const t =
+      len === 0
+        ? 0
+        : Math.max(
+            0,
+            Math.min(1, ((at.x - a[0]) * vx + (at.z - a[1]) * vz) / len),
+          );
+    best = Math.min(
+      best,
+      Math.hypot(at.x - (a[0] + vx * t), at.z - (a[1] + vz * t)),
+    );
+  }
+  return best;
 }
 
 /** Degrees for an SVG rotate from a compass bearing (0 up the board). */

@@ -21,15 +21,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/ui/select";
-import { Switch } from "@workspace/ui/components/ui/switch";
 import { useState } from "react";
 
+import { SettingRow } from "~/components/class/setting-row";
 import { LiveHeader } from "~/components/live-header";
 import { isStaff, type LiveClass } from "~/lib/classes";
 import { mediaProblem, playTestSound, useMedia } from "~/lib/use-media";
 
 import { MicMeter } from "./mic-meter";
 import { VideoTile } from "./video-tile";
+
+/** A touch screen with no mouse: a phone or a small tablet. */
+function onPhone() {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(pointer: coarse) and (max-width: 767px)").matches
+  );
+}
 
 export type RoomSettings = { stream: MediaStream | null; dataSaver: boolean };
 
@@ -51,7 +59,8 @@ export function GreenRoom({
   const media = useMedia({ video: true });
   const [cameraId, setCameraId] = useState<string>();
   const [micId, setMicId] = useState<string>();
-  const [dataSaver, setDataSaver] = useState(false);
+  // A phone is most likely on mobile data: save it unless they say not to.
+  const [dataSaver, setDataSaver] = useState(() => onPhone());
   const [heard, setHeard] = useState(false);
   const problem = mediaProblem(media.state);
 
@@ -88,7 +97,7 @@ export function GreenRoom({
           ) : null}
         </div>
 
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader>
             <CardTitle>{staff ? "Camera and mic" : "Sound"}</CardTitle>
             <CardDescription>
@@ -145,19 +154,13 @@ export function GreenRoom({
                   <Icon icon={SoundIcon} size={18} />
                   {heard ? "Play the sound again" : "Play a test sound"}
                 </Button>
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex flex-col gap-1">
-                    <Label htmlFor="data-saver">Data saver</Label>
-                    <p className="text-xs text-ink-3">
-                      The board and the voice, no video. Uses far less data.
-                    </p>
-                  </div>
-                  <Switch
-                    id="data-saver"
-                    checked={dataSaver}
-                    onCheckedChange={setDataSaver}
-                  />
-                </div>
+                <SettingRow
+                  id="data-saver"
+                  title="Save data"
+                  hint="The board and the voice, no video. Uses far less data; on by default on a phone."
+                  checked={dataSaver}
+                  onChange={setDataSaver}
+                />
               </>
             )}
             <Button

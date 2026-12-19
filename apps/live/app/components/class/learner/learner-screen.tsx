@@ -1,5 +1,5 @@
 import type { Point } from "@workspace/live-protocol/board";
-import { learners, queuePlace } from "@workspace/live-protocol/room";
+import { queuePlace } from "@workspace/live-protocol/room";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
   CarIcon,
@@ -9,8 +9,6 @@ import {
   MicIcon,
   MicOffIcon,
   MuteIcon,
-  PeopleIcon,
-  RecordIcon,
   SoundIcon,
   StarIcon,
   VideoIcon,
@@ -43,11 +41,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@workspace/ui/components/ui/sheet";
-import { useMemo, useState } from "react";
+import { cn } from "@workspace/ui/lib/utils";
+import { useState } from "react";
 
 import { Control } from "~/components/room/control";
 import { VideoTile } from "~/components/room/video-tile";
 import { useUnread } from "~/lib/class/hooks";
+import { useClassSchool } from "~/lib/class/school";
 import { useClass, useDriving } from "~/lib/class/store";
 import { useMediaQuery } from "~/lib/class/use-media-query";
 import type { LiveClass } from "~/lib/classes";
@@ -55,7 +55,7 @@ import type { LiveClass } from "~/lib/classes";
 import { ClassBoard } from "../board/class-board";
 import { BoardStatus, FollowSwitch, ZoomControls } from "../board-hud";
 import { Chat } from "../chat";
-import { ClassClock } from "../class-clock";
+import { ClassHeader } from "../class-header";
 import { DrivePad } from "../drive-pad";
 import { FloatingReactions, ReactionPicker } from "../reactions";
 import { LabelForm, SelectedPieceBar, ToolDock } from "../tool-dock";
@@ -78,11 +78,10 @@ export function LearnerScreen({
   liveClass: LiveClass;
   onLeave: () => void;
 }) {
+  const school = useClassSchool();
   const side = useMediaQuery(SIDE);
   const status = useClass((s) => s.room.status);
   const dataSaver = useClass((s) => s.dataSaver);
-  const recording = useClass((s) => s.room.recording);
-  const people = useClass((s) => s.room.people);
   const sheetOpen = useClass((s) => s.sheetOpen);
   const setSheetOpen = useClass((s) => s.setSheetOpen);
   const instructorTalking = useClass((s) =>
@@ -90,7 +89,6 @@ export function LearnerScreen({
   );
   const driving = useDriving();
   const [labelAt, setLabelAt] = useState<Point | null>(null);
-  const count = useMemo(() => learners(people).length, [people]);
 
   const instructor = dataSaver ? null : (
     <VideoTile
@@ -103,53 +101,27 @@ export function LearnerScreen({
 
   return (
     <div className="flex h-dvh flex-col bg-paper">
-      <header className="flex items-center gap-2 border-b border-line-soft px-3 py-1.5 sm:px-4 sm:py-2">
-        <ClassClock />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-ink">
-            {liveClass.title}
-          </p>
-          <p className="truncate text-xs text-ink-3">
-            {liveClass.instructor} · {liveClass.school}
-          </p>
-        </div>
-        {recording ? (
-          <Icon
-            icon={RecordIcon}
-            size={16}
-            className="animate-pulse text-rush"
-            aria-label="This class is recorded"
-          />
-        ) : null}
-        <span
-          className="flex items-center gap-1 text-xs text-ink-3"
-          aria-label={`${count} learners`}
-        >
-          <Icon icon={PeopleIcon} size={16} />
-          {count}
-        </span>
-        <LeaveClass onLeave={onLeave} />
-      </header>
+      <ClassHeader
+        title={liveClass.title}
+        subtitle={`${liveClass.instructor} · ${liveClass.school}`}
+        action={<LeaveClass onLeave={onLeave} />}
+      />
 
       <div className="flex min-h-0 flex-1 md:gap-3 md:p-3">
-        <main className="relative min-h-0 min-w-0 flex-1 p-1.5 md:p-0">
+        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 p-1.5 md:p-0">
           <ClassBoard
+            school={school}
             staff={false}
-            className="size-full"
+            className="min-h-0 w-full flex-1"
             onLabelAt={(at) => setLabelAt(at)}
           >
-            <div className="absolute top-2 left-2 flex max-w-[calc(100%-8.5rem)] flex-col items-start gap-1.5 md:max-w-[calc(100%-1rem)]">
+            <div className="absolute top-2 left-2 flex max-w-[calc(100%-1rem)] flex-col items-start gap-1.5">
               <BoardStatus />
               <ToolDock
                 staff={false}
-                className="pointer-events-auto max-md:flex-row"
+                className="pointer-events-auto relative max-md:max-w-full max-md:flex-row max-md:overflow-x-auto max-md:[scrollbar-width:none]"
               />
             </div>
-            {side ? null : instructor ? (
-              <div className="absolute top-2 right-2 w-28 sm:w-40">
-                {instructor}
-              </div>
-            ) : null}
             {driving ? null : (
               <FollowSwitch className="absolute bottom-3 left-1/2 -translate-x-1/2" />
             )}
@@ -166,7 +138,7 @@ export function LearnerScreen({
             <FloatingReactions />
             {status === "waiting" ? (
               <div className="absolute inset-0 grid place-items-center bg-ink/30 p-4">
-                <div className="flex max-w-xs flex-col items-center gap-2 rounded-3xl bg-surface p-5 text-center shadow-xl">
+                <div className="flex max-w-xs flex-col items-center gap-2 rounded-2xl bg-surface p-5 text-center shadow-xl">
                   <span className="relative flex size-3">
                     <span className="absolute inline-flex size-full animate-ping rounded-full bg-rush opacity-60" />
                     <span className="relative inline-flex size-3 rounded-full bg-rush" />
@@ -189,6 +161,13 @@ export function LearnerScreen({
               </div>
             ) : null}
           </ClassBoard>
+          {side ? null : (
+            <InstructorRow
+              name={liveClass.instructor}
+              talking={instructorTalking}
+              video={!dataSaver}
+            />
+          )}
         </main>
 
         {side ? (
@@ -227,6 +206,51 @@ export function LearnerScreen({
         </Sheet>
       )}
     </div>
+  );
+}
+
+/**
+ * A phone held upright: under the board (where its floor used to be), the
+ * instructor and the last thing said in the chat; a tap opens the chat.
+ */
+function InstructorRow({
+  name,
+  talking,
+  video,
+}: {
+  name: string;
+  talking: boolean;
+  video: boolean;
+}) {
+  const last = useClass((s) => s.room.chat.at(-1) ?? null);
+  const openPanel = useClass((s) => s.openPanel);
+  return (
+    <button
+      type="button"
+      onClick={() => openPanel("chat")}
+      className="flex min-h-16 shrink-0 cursor-pointer items-center gap-3 rounded-2xl bg-surface p-2 text-left ring-1 ring-line-soft"
+    >
+      {video ? (
+        <VideoTile
+          stream={null}
+          name={name}
+          mirrored={false}
+          bare
+          className={cn("w-24 shrink-0", talking && "ring-2 ring-kenya-green")}
+        />
+      ) : null}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-sm font-semibold text-ink">
+          {name}
+          {talking ? (
+            <span className="font-normal text-kenya-green"> · talking</span>
+          ) : null}
+        </span>
+        <span className="truncate text-xs text-ink-3">
+          {last ? `${last.name}: ${last.text}` : "Tap to chat with the class"}
+        </span>
+      </span>
+    </button>
   );
 }
 
@@ -282,7 +306,7 @@ function LearnerBar({ side }: { side: boolean }) {
     >
       <Control
         icon={HandIcon}
-        label={hand ? "Hand up" : "Hand"}
+        label={hand ? "Lower hand" : "Raise hand"}
         active={hand}
         disabled={!live}
         onClick={() => send({ type: hand ? "hand.lower" : "hand.raise" })}
@@ -313,7 +337,7 @@ function LearnerBar({ side }: { side: boolean }) {
       {me?.perms.speak ? (
         <Control
           icon={me.mic ? MicIcon : MicOffIcon}
-          label={me.mic ? "Mic on" : "Mic off"}
+          label={me.mic ? "Mute" : "Unmute"}
           active={me.mic}
           onClick={() => send({ type: "mic", on: !me.mic })}
         />
@@ -327,11 +351,11 @@ function LearnerBar({ side }: { side: boolean }) {
         />
       )}
       <ReactionPicker>
-        <Control icon={StarIcon} label="React" />
+        <Control icon={StarIcon} label="Signal" />
       </ReactionPicker>
       <Control
         icon={sound ? SoundIcon : MuteIcon}
-        label={sound ? "Sound" : "Muted"}
+        label={sound ? "Mute class" : "Unmute class"}
         active={!sound}
         onClick={() => setSound(!sound)}
         className="max-sm:hidden"
@@ -341,9 +365,11 @@ function LearnerBar({ side }: { side: boolean }) {
           <Control icon={MenuIcon} label="More" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" side="top" className="w-60">
+          {/* The bar's own Sound button is hidden on a phone: here only then. */}
           <DropdownMenuCheckboxItem
             checked={!sound}
             onCheckedChange={(muted) => setSound(!muted)}
+            className="sm:hidden"
           >
             <Icon icon={MuteIcon} />
             Mute the class
@@ -353,7 +379,7 @@ function LearnerBar({ side }: { side: boolean }) {
             onCheckedChange={setDataSaver}
           >
             <Icon icon={dataSaver ? VideoOffIcon : VideoIcon} />
-            Save data (no video)
+            Save data
           </DropdownMenuCheckboxItem>
           <DropdownMenuSeparator />
           {hand ? (

@@ -11,6 +11,7 @@ import { timeLeft } from "~/lib/class/board-view";
 import { useTurnLeft } from "~/lib/class/hooks";
 import { useClass } from "~/lib/class/store";
 
+import { PanelHeading } from "../setting-row";
 import { Empty, PersonAvatar } from "./people-panel";
 
 /**
@@ -28,7 +29,8 @@ export function DrivePanel() {
   const queue = useMemo(() => driveQueue(people), [people]);
   const driver = control.holder ? people[control.holder] : null;
   const left = useTurnLeft();
-  const total = minutes * 60_000;
+  // A turn given more time is still a full bar at its longest.
+  const total = Math.max(minutes * 60_000, left ?? 0);
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
@@ -44,14 +46,6 @@ export function DrivePanel() {
                 {left !== null ? `${timeLeft(left)} left` : ""}
               </p>
             </div>
-            <Button
-              variant="rush"
-              size="sm"
-              onClick={() => send({ type: "control.take" })}
-            >
-              <Icon icon={StopIcon} />
-              Take back
-            </Button>
           </div>
           {left !== null ? (
             <Progress
@@ -60,6 +54,26 @@ export function DrivePanel() {
               aria-label="Time left on the wheel"
             />
           ) : null}
+          <div className="mt-3 flex gap-2">
+            <Button
+              variant="paper"
+              size="sm"
+              className="flex-1"
+              title="One more minute on the wheel"
+              onClick={() => send({ type: "control.extend", minutes: 1 })}
+            >
+              One more minute
+            </Button>
+            <Button
+              variant="ink"
+              size="sm"
+              className="flex-1"
+              onClick={() => send({ type: "control.take" })}
+            >
+              <Icon icon={StopIcon} />
+              Take back
+            </Button>
+          </div>
         </section>
       ) : (
         <section className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3">
@@ -81,7 +95,10 @@ export function DrivePanel() {
 
       <div className="px-1">
         <div className="mb-2 flex items-center justify-between">
-          <Label htmlFor="turn-minutes" className="text-sm">
+          <Label
+            htmlFor="turn-minutes"
+            className="font-sans text-sm font-medium tracking-normal text-ink normal-case"
+          >
             A turn on the wheel
           </Label>
           <span className="text-sm font-semibold text-ink tabular-nums">
@@ -102,9 +119,7 @@ export function DrivePanel() {
       </div>
 
       <section className="flex min-h-0 flex-1 flex-col gap-2">
-        <h3 className="text-[11px] font-semibold tracking-wide text-ink-3 uppercase">
-          Asked to drive ({queue.length})
-        </h3>
+        <PanelHeading>Asked to drive ({queue.length})</PanelHeading>
         {queue.length === 0 ? (
           <Empty
             icon={CarIcon}
@@ -127,7 +142,7 @@ export function DrivePanel() {
                 </p>
                 <Button
                   size="sm"
-                  variant={i === 0 ? "rush" : "paper"}
+                  variant={i === 0 ? "ink" : "paper"}
                   onClick={() =>
                     send({ type: "control.give", userId: p.id, minutes })
                   }

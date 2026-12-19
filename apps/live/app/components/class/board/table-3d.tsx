@@ -1,0 +1,786 @@
+/**
+ * The class's board in 3D: the Model Town Board's own table, cars and
+ * school paint (`@workspace/board-3d`, shared with the main site), with the
+ * class on it: the driven car in the school's livery, the instructor's
+ * pieces, the drawings, labels, the referee's calls and the pointer.
+ *
+ * Input is not the canvas's: the board (`class-board.tsx`) takes every
+ * pointer and turns it into board metres with `camera-3d.ts`. The camera
+ * is a box of board kept in a ref, read every frame here; the canvas draws
+ * only when something changes (`frameloop="demand"`), and the board calls
+ * `onReady`'s `invalidate` when the camera moves.
+ */
+import { Html } from "@react-three/drei";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { FlatInk } from "@workspace/board-3d/props/flat-ink";
+import {
+  Cone,
+  HazardLights,
+  Pedestrian,
+  WarningTriangle,
+} from "@workspace/board-3d/props/road-props";
+import type { BoardTier } from "@workspace/board-3d/quality";
+import type { Sponsor } from "@workspace/board-3d/school";
+import { BoardCar, type RoofArt } from "@workspace/board-3d/table/board-car";
+import { BoardStage, type SunAt } from "@workspace/board-3d/table/board-stage";
+import { Quietly } from "@workspace/board-3d/table/quietly";
+import { BOARD_CARS, type BoardCarId } from "@workspace/board-core/cars";
+import { faultName } from "@workspace/board-core/fault-names";
+import type {
+  Piece,
+  PieceKind,
+  Point,
+  Pose2,
+  Stroke,
+} from "@workspace/live-protocol/board";
+import { DEFAULT_MODEL, pieceSize } from "@workspace/live-protocol/footprint";
+import type { Camera } from "@workspace/live-protocol/room";
+import {
+  memo,
+  type RefObject,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
+import * as THREE from "three";
+
+import {
+  arrowHeadPoints,
+  CAR_PAINT,
+  INK_PAINT,
+  strokeOutline,
+} from "~/lib/class/board-view";
+import { FOV, rigFor } from "~/lib/class/camera-3d";
+import { useClass, useClassStore } from "~/lib/class/store";
+
+/** What the board keeps in refs and the table reads every frame. */
+export type ViewRefs = {
+  cam: RefObject<Camera>;
+  /** How far the camera leans back now (eased by the board). */
+  tilt: RefObject<number>;
+  aspect: RefObject<number>;
+};
+
+/** A piece dragged on this screen: `blocked` when it has nowhere to go. */
+type Ghost = { id: string; pose: Pose2; blocked: boolean };
+type Drop = {
+  kind: PieceKind;
+  colour: string;
+  model: BoardCarId;
+  pose: Pose2;
+  blocked: boolean;
+};
+
+/** The car a class drives, and the one the school's paint is asked for. */
+const CLASS_CAR: BoardCarId = "saloon";
+
+const srcOf = (id: BoardCarId) =>
+  (BOARD_CARS.find((c) => c.id === id) ?? BOARD_CARS[0]).src;
+
+/** The model a school's car is: its saloon if it paints one, else its first. */
+function schoolCar(school: Sponsor | null): BoardCarId {
+  const cars = Object.keys(school?.livery?.cars ?? {}) as BoardCarId[];
+  return cars.includes(CLASS_CAR) ? CLASS_CAR : (cars[0] ?? CLASS_CAR);
+}
+
+/**
+ * A school's paint and roof board for a car (its own car if none is
+ * asked), at the tier's size: plain in its colour where it paints no such
+ * vehicle.
+ */
+function schoolLook(
+  school: Sponsor | null,
+  tier: BoardTier,
+  model: BoardCarId = schoolCar(school),
+) {
+  const car = model;
+  const paint = school?.livery?.cars[car];
+  const roof: RoofArt | null = school?.topBoard
+    ? { spec: school.topBoard, src: school.topBoard.src }
+    : null;
+  return {
+    model: srcOf(car),
+    base: school?.livery?.base ?? school?.colors.paint ?? CAR_PAINT.white!,
+    wrap: paint ? (tier === "high" ? paint.hi : paint.lo) : null,
+    roof,
+  };
+}
+
+export function ClassTable({
+  view,
+  school,
+  tier,
+  ghost,
+  stroke,
+  labelGhost,
+  drop,
+  onReady,
+}: {
+  view: ViewRefs;
+  school: Sponsor | null;
+  tier: BoardTier;
+  /** A piece being dragged here, drawn where it would land. */
+  ghost: Ghost | null;
+  /** The stroke being drawn on this screen, before it is sent. */
+  stroke: { points: Point[]; arrow: boolean } | null;
+  /** A label being dragged here. */
+  labelGhost: { id: string; at: Point } | null;
+  /** A piece being dragged from the menu, where it would land. */
+  drop: Drop | null;
+  /** The canvas is up: how to ask it for a frame. */
+  onReady: (invalidate: () => void) => void;
+}) {
+  const high = tier === "high";
+  return (
+    <Canvas
+      // Never recorded by session replay (owner, 2026-12-09: 3D is not
+      // recorded).
+      className="ph-no-capture"
+      shadows={high ? { type: THREE.PCFShadowMap } : false}
+      dpr={[1, high ? 2 : 1.5]}
+      frameloop="demand"
+      camera={{ fov: FOV, near: 2, far: 3000, position: [0, 200, 120] }}
+      gl={{
+        antialias: window.devicePixelRatio < 2,
+        alpha: false,
+        powerPreference: "high-performance",
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: high ? 0.8 : 0.95,
+      }}
+      style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+    >
+      <Rig view={view} onReady={onReady} />
+      <Scene
+        view={view}
+        school={school}
+        tier={tier}
+        ghost={ghost}
+        stroke={stroke}
+        labelGhost={labelGhost}
+        drop={drop}
+      />
+    </Canvas>
+  );
+}
+
+/** The camera, from the board's box every frame; a frame whenever the class changes. */
+function Rig({
+  view,
+  onReady,
+}: {
+  view: ViewRefs;
+  onReady: (invalidate: () => void) => void;
+}) {
+  const invalidate = useThree((s) => s.invalidate);
+  const store = useClassStore();
+  useEffect(() => {
+    onReady(invalidate);
+    invalidate();
+  }, [invalidate, onReady]);
+  useEffect(() => store.subscribe(() => invalidate()), [store, invalidate]);
+  useFrame(({ camera }) => {
+    const rig = rigFor(
+      view.cam.current,
+      view.aspect.current,
+      view.tilt.current,
+    );
+    camera.position.set(...rig.position);
+    camera.up.set(...rig.up);
+    camera.lookAt(...rig.target);
+  }, -2);
+  return null;
+}
+
+function Scene({
+  view,
+  school,
+  tier,
+  ghost,
+  stroke,
+  labelGhost,
+  drop,
+}: {
+  view: ViewRefs;
+  school: Sponsor | null;
+  tier: BoardTier;
+  ghost: Ghost | null;
+  stroke: { points: Point[]; arrow: boolean } | null;
+  labelGhost: { id: string; at: Point } | null;
+  drop: Drop | null;
+}) {
+  const sunAt = useRef<SunAt>({ x: 0, z: 0, span: 120 });
+  useFrame(() => {
+    const c = view.cam.current;
+    sunAt.current = { x: c.x, z: c.z, span: Math.max(c.w, c.h) };
+  }, -2);
+  return (
+    <BoardStage tier={tier} school={school} sunAt={sunAt}>
+      <Marks />
+      <Ink />
+      <LiveInk stroke={stroke} />
+      <Pieces ghost={ghost} school={school} tier={tier} />
+      {drop ? (
+        <PieceMesh
+          piece={{
+            id: "drop",
+            kind: drop.kind,
+            colour: drop.colour,
+            model: drop.model,
+            pose: drop.pose,
+            locked: false,
+            by: "",
+          }}
+          pose={drop.pose}
+          selected
+          blocked={drop.blocked}
+          snap
+          school={school}
+          tier={tier}
+        />
+      ) : null}
+      <DrivenCar school={school} tier={tier} />
+      <Labels ghost={labelGhost} />
+      <Faults />
+      <PointerDot view={view} />
+    </BoardStage>
+  );
+}
+
+// ---- drawings ---------------------------------------------------------------
+
+const StrokeMesh = memo(function StrokeMesh({
+  stroke,
+  live = false,
+}: {
+  stroke: Pick<Stroke, "points" | "width" | "colour" | "arrow">;
+  live?: boolean;
+}) {
+  const outlines = useMemo(() => {
+    const body = strokeOutline(stroke.points, stroke.width, live);
+    const head = stroke.arrow
+      ? arrowHeadPoints(stroke.points, stroke.width)
+      : null;
+    return head ? [body, head] : [body];
+  }, [stroke.points, stroke.width, stroke.arrow, live]);
+  return (
+    <FlatInk
+      outlines={outlines}
+      colour={INK_PAINT[stroke.colour]}
+      opacity={live ? 0.75 : 0.92}
+    />
+  );
+});
+
+const Ink = memo(function Ink() {
+  const ink = useClass((s) => s.room.board.ink);
+  return (
+    <>
+      {ink.map((stroke) => (
+        <StrokeMesh key={stroke.id} stroke={stroke} />
+      ))}
+    </>
+  );
+});
+
+function LiveInk({
+  stroke,
+}: {
+  stroke: { points: Point[]; arrow: boolean } | null;
+}) {
+  const colour = useClass((s) => s.ink);
+  const width = useClass((s) => s.width);
+  if (!stroke || stroke.points.length < 1) return null;
+  return (
+    <StrokeMesh
+      live
+      stroke={{
+        points: stroke.points.flatMap((p) => [p.x, p.z]),
+        width,
+        colour,
+        arrow: stroke.arrow && stroke.points.length > 3,
+      }}
+    />
+  );
+}
+
+// ---- the start and the finish ----------------------------------------------------
+
+const CHEQUER = (() => {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  for (let y = 0; y < 4; y += 1) {
+    for (let x = 0; x < 4; x += 1) {
+      ctx.fillStyle = (x + y) % 2 ? "#fafafa" : "#0b0d12";
+      ctx.fillRect(x * 16, y * 16, 16, 16);
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.magFilter = THREE.NearestFilter;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+})();
+
+/** A box's outline as a thin frame, for the start's bay. */
+function frame(w: number, h: number, t: number): [number, number][][] {
+  const x = w / 2;
+  const z = h / 2;
+  return [
+    [
+      [-x, -z],
+      [x, -z],
+      [x, -z + t],
+      [-x, -z + t],
+    ],
+    [
+      [-x, z - t],
+      [x, z - t],
+      [x, z],
+      [-x, z],
+    ],
+    [
+      [-x, -z],
+      [-x + t, -z],
+      [-x + t, z],
+      [-x, z],
+    ],
+    [
+      [x - t, -z],
+      [x, -z],
+      [x, z],
+      [x - t, z],
+    ],
+  ];
+}
+
+const START_ARROW: [number, number][] = [
+  [0, -1.6],
+  [1, -0.2],
+  [0.35, -0.2],
+  [0.35, 1.4],
+  [-0.35, 1.4],
+  [-0.35, -0.2],
+  [-1, -0.2],
+];
+
+const Marks = memo(function Marks() {
+  const start = useClass((s) => s.room.board.start);
+  const finish = useClass((s) => s.room.board.finish);
+  const startShapes = useMemo(() => [...frame(2.8, 5.4, 0.3), START_ARROW], []);
+  return (
+    <>
+      {start ? (
+        <group position={[start.x, 0, start.z]} rotation-y={-start.heading}>
+          <FlatInk outlines={startShapes} colour="#1e8449" />
+        </group>
+      ) : null}
+      {finish && CHEQUER ? (
+        <mesh
+          position={[finish.x, 0.06, finish.z]}
+          rotation-x={-Math.PI / 2}
+          renderOrder={4}
+        >
+          <planeGeometry args={[4, 4]} />
+          <meshBasicMaterial
+            map={CHEQUER}
+            transparent
+            opacity={0.9}
+            depthWrite={false}
+            polygonOffset
+            polygonOffsetFactor={-4}
+          />
+        </mesh>
+      ) : null}
+    </>
+  );
+});
+
+// ---- pieces -----------------------------------------------------------------------
+
+/** A piece's paint: a fleet colour, or the school's own. */
+function pieceLook(
+  piece: Piece,
+  school: Sponsor | null,
+  tier: BoardTier,
+): {
+  model: string;
+  base: string;
+  wrap: string | null;
+  roof: RoofArt | null;
+} {
+  const model = piece.model ?? DEFAULT_MODEL;
+  if (piece.colour === "school" && school) {
+    return schoolLook(school, tier, model);
+  }
+  return {
+    model: srcOf(model),
+    base: CAR_PAINT[piece.colour] ?? CAR_PAINT.blue!,
+    wrap: null,
+    roof: null,
+  };
+}
+
+const plateOf = (id: string) =>
+  `KD${String.fromCharCode(65 + (id.charCodeAt(0) % 26))} ${String(
+    100 + ((id.charCodeAt(1) * 7 + id.charCodeAt(2)) % 900),
+  )}${String.fromCharCode(65 + (id.charCodeAt(3) % 26))}`;
+
+const Pieces = memo(function Pieces({
+  ghost,
+  school,
+  tier,
+}: {
+  ghost: Ghost | null;
+  school: Sponsor | null;
+  tier: BoardTier;
+}) {
+  const pieces = useClass((s) => s.room.board.pieces);
+  const selected = useClass((s) => s.selected);
+  // Shoved by this screen's own drive: drawn where its physics has them.
+  const shoved = useClass((s) => s.shoved);
+  return (
+    <>
+      {pieces.map((piece) => (
+        <PieceMesh
+          key={piece.id}
+          piece={piece}
+          pose={
+            ghost?.id === piece.id
+              ? ghost.pose
+              : (shoved?.[piece.id] ?? piece.pose)
+          }
+          selected={selected === piece.id}
+          blocked={ghost?.id === piece.id && ghost.blocked}
+          snap={ghost?.id === piece.id || Boolean(shoved?.[piece.id])}
+          school={school}
+          tier={tier}
+        />
+      ))}
+    </>
+  );
+});
+
+const RING = new THREE.RingGeometry(2.9, 3.25, 48);
+const RING_PAINT = new THREE.MeshBasicMaterial({
+  color: "#1fb6c1",
+  transparent: true,
+  opacity: 0.95,
+  depthWrite: false,
+});
+const RING_BLOCKED = new THREE.MeshBasicMaterial({
+  color: "#e5243b",
+  transparent: true,
+  opacity: 0.95,
+  depthWrite: false,
+});
+const PIN = new THREE.CylinderGeometry(0.35, 0.35, 0.12, 20);
+const PIN_PAINT = new THREE.MeshStandardMaterial({ color: "#0b0d12" });
+
+const PieceMesh = memo(function PieceMesh({
+  piece,
+  pose,
+  selected,
+  blocked = false,
+  snap = false,
+  school,
+  tier,
+}: {
+  piece: Piece;
+  pose: Pose2;
+  selected: boolean;
+  /** Nowhere for it here: a red ring. */
+  blocked?: boolean;
+  /** Drawn at `pose` at once (dragged, or shoved by this screen). */
+  snap?: boolean;
+  school: Sponsor | null;
+  tier: BoardTier;
+}) {
+  const simple = tier !== "high";
+  const vehicle =
+    piece.kind === "car" ||
+    piece.kind === "flipped-car" ||
+    piece.kind === "broken-down";
+  const look = vehicle ? pieceLook(piece, school, tier) : null;
+  const size = pieceSize(piece);
+  const group = useGlide(pose, snap);
+  return (
+    <group ref={group}>
+      {look ? (
+        <Quietly>
+          <Suspense fallback={null}>
+            <BoardCar
+              model={look.model}
+              base={look.base}
+              wrap={look.wrap}
+              roof={look.roof}
+              plate={plateOf(piece.id)}
+              simple={simple}
+              flipped={piece.kind === "flipped-car"}
+            />
+          </Suspense>
+        </Quietly>
+      ) : null}
+      {piece.kind === "broken-down" ? <HazardLights /> : null}
+      {piece.kind === "cone" ? <Cone /> : null}
+      {piece.kind === "triangle" ? <WarningTriangle /> : null}
+      {piece.kind === "pedestrian" ? <Pedestrian /> : null}
+      {selected ? (
+        <mesh
+          geometry={RING}
+          material={blocked ? RING_BLOCKED : RING_PAINT}
+          rotation-x={-Math.PI / 2}
+          position-y={0.08}
+          scale={Math.max(0.45, size.length / 4.2)}
+          renderOrder={6}
+          dispose={null}
+        />
+      ) : null}
+      {piece.locked ? (
+        <mesh
+          geometry={PIN}
+          material={PIN_PAINT}
+          position-y={vehicle ? 1.9 : 1.2}
+          dispose={null}
+        />
+      ) : null}
+    </group>
+  );
+});
+
+/**
+ * A piece's group, moved to `pose`: at once when `snap` (or when it jumps
+ * across the board), otherwise eased there, so a piece someone else's
+ * drive shoved glides between the poses that come 20 times a second.
+ */
+function useGlide(pose: Pose2, snap: boolean) {
+  const group = useRef<THREE.Group>(null);
+  const placed = useRef(false);
+  const invalidate = useThree((s) => s.invalidate);
+  const target = useRef(pose);
+  target.current = pose;
+  useEffect(() => {
+    const g = group.current;
+    if (!g) return;
+    const far =
+      Math.hypot(pose.x - g.position.x, pose.z - g.position.z) > GLIDE_FAR;
+    if (snap || far || !placed.current) {
+      g.position.set(pose.x, 0, pose.z);
+      g.rotation.y = -pose.heading;
+      placed.current = true;
+    }
+    invalidate();
+  }, [pose, snap, invalidate]);
+  useFrame((_, dt) => {
+    const g = group.current;
+    if (!g) return;
+    const to = target.current;
+    const dx = to.x - g.position.x;
+    const dz = to.z - g.position.z;
+    let turn = -to.heading - g.rotation.y;
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    if (Math.hypot(dx, dz) < 0.005 && Math.abs(turn) < 0.002) return;
+    const k = 1 - Math.exp(-dt * CATCH_UP);
+    g.position.x += dx * k;
+    g.position.z += dz * k;
+    g.rotation.y += turn * k;
+    invalidate();
+  });
+  return group;
+}
+
+/** Further than this, a piece is put in its new place, not eased there. */
+const GLIDE_FAR = 4;
+
+// ---- the driven car ------------------------------------------------------------
+
+/** How quickly someone else's car catches up with its last pose (per second). */
+const CATCH_UP = 18;
+
+function DrivenCar({
+  school,
+  tier,
+}: {
+  school: Sponsor | null;
+  tier: BoardTier;
+}) {
+  const store = useClassStore();
+  const group = useRef<THREE.Group>(null);
+  const invalidate = useThree((s) => s.invalidate);
+  const shown = useClass((s) => Boolean(s.localCar ?? s.room.car));
+  const name = useClass((s) => {
+    const holder = s.room.control.holder;
+    if (holder === s.me) return "You";
+    if (holder) return s.room.people[holder]?.name ?? null;
+    return null;
+  });
+  const look = useMemo(() => schoolLook(school, tier), [school, tier]);
+  useFrame((_, dt) => {
+    const g = group.current;
+    if (!g) return;
+    const s = store.getState();
+    const mine =
+      s.room.control.holder === s.me ||
+      (s.hostDriving && s.room.control.holder === null);
+    const pose = mine ? (s.localCar ?? s.room.car) : (s.room.car ?? s.localCar);
+    if (!pose) return;
+    // Others' cars come 20 times a second: eased in between, so they glide.
+    const k = mine ? 1 : 1 - Math.exp(-dt * CATCH_UP);
+    const far = Math.hypot(pose.x - g.position.x, pose.z - g.position.z) > 12;
+    const t = far ? 1 : k;
+    g.position.x += (pose.x - g.position.x) * t;
+    g.position.z += (pose.z - g.position.z) * t;
+    let turn = -pose.heading - g.rotation.y;
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    g.rotation.y += turn * t;
+    if (Math.hypot(pose.x - g.position.x, pose.z - g.position.z) > 0.01) {
+      invalidate();
+    }
+  });
+  if (!shown) return null;
+  return (
+    <group ref={group}>
+      <Quietly>
+        <Suspense fallback={null}>
+          <BoardCar
+            model={look.model}
+            base={look.base}
+            wrap={look.wrap}
+            roof={look.roof}
+            plate="KDR 254U"
+            simple={tier !== "high"}
+          />
+        </Suspense>
+      </Quietly>
+      {name ? (
+        <Html position={[0, 3.2, 0]} center zIndexRange={[30, 20]}>
+          <span className="pointer-events-none rounded-full bg-rush px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white shadow">
+            {name}
+          </span>
+        </Html>
+      ) : null}
+    </group>
+  );
+}
+
+// ---- labels, calls and the pointer ------------------------------------------------
+
+const Labels = memo(function Labels({
+  ghost,
+}: {
+  ghost: { id: string; at: Point } | null;
+}) {
+  const labels = useClass((s) => s.room.board.labels);
+  return (
+    <>
+      {labels.map((label) => {
+        const at = ghost?.id === label.id ? ghost.at : label;
+        return (
+          <Html
+            key={label.id}
+            position={[at.x, 0.3, at.z]}
+            center
+            zIndexRange={[19, 10]}
+          >
+            <span
+              data-label={label.id}
+              className="block cursor-grab rounded-full bg-paper/95 px-1.5 py-0.5 text-sm font-bold whitespace-nowrap text-ink shadow-sm ring-1 ring-ink/10 select-none"
+            >
+              {label.text}
+            </span>
+          </Html>
+        );
+      })}
+    </>
+  );
+});
+
+const FAULT_SHOWN_MS = 5000;
+const CALL_RING = new THREE.RingGeometry(2.2, 2.7, 40);
+
+const Faults = memo(function Faults() {
+  const faults = useClass((s) => s.room.faults);
+  const invalidate = useThree((s) => s.invalidate);
+  const now = Date.now();
+  const recent = faults.filter((f) => now - f.at < FAULT_SHOWN_MS);
+  // A frame when the oldest call should go.
+  useEffect(() => {
+    if (!recent.length) return;
+    const timer = setTimeout(() => invalidate(), FAULT_SHOWN_MS);
+    return () => clearTimeout(timer);
+  }, [recent.length, invalidate]);
+  return (
+    <>
+      {recent.map((f) => (
+        <group key={f.id} position={[f.x, 0, f.z]}>
+          <mesh
+            geometry={CALL_RING}
+            rotation-x={-Math.PI / 2}
+            position-y={0.09}
+            renderOrder={6}
+            dispose={null}
+          >
+            <meshBasicMaterial
+              color={f.serious ? "#e5243b" : "#e6a100"}
+              transparent
+              depthWrite={false}
+            />
+          </mesh>
+          <Html position={[0, 0.4, 3.6]} center zIndexRange={[29, 20]}>
+            <span
+              className={
+                f.serious
+                  ? "pointer-events-none rounded-full bg-rush-deep px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white shadow"
+                  : "pointer-events-none rounded-full bg-ink px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white shadow"
+              }
+            >
+              {faultName(f.kind)}
+            </span>
+          </Html>
+        </group>
+      ))}
+    </>
+  );
+});
+
+const DOT = new THREE.CircleGeometry(1, 32);
+const HALO = new THREE.RingGeometry(1.3, 2.4, 40);
+
+/** The instructor's pointer, while they hold it on the board: the same size on any zoom. */
+function PointerDot({ view }: { view: ViewRefs }) {
+  const at = useClass((s) => s.room.pointer);
+  const group = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const c = view.cam.current;
+    group.current?.scale.setScalar(Math.max(c.w, c.h) / 110);
+  });
+  if (!at) return null;
+  return (
+    <group ref={group} position={[at.x, 0.1, at.z]}>
+      <mesh
+        geometry={HALO}
+        rotation-x={-Math.PI / 2}
+        renderOrder={7}
+        dispose={null}
+      >
+        <meshBasicMaterial
+          color="#e5243b"
+          transparent
+          opacity={0.3}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh
+        geometry={DOT}
+        rotation-x={-Math.PI / 2}
+        renderOrder={8}
+        dispose={null}
+      >
+        <meshBasicMaterial color="#e5243b" depthWrite={false} />
+      </mesh>
+    </group>
+  );
+}

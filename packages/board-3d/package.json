@@ -1,0 +1,64 @@
+{
+  "name": "@workspace/board-3d",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./loaders": "./src/loaders.ts",
+    "./physics": "./src/physics.ts",
+    "./props/flat-ink": "./src/props/flat-ink.tsx",
+    "./props/road-props": "./src/props/road-props.tsx",
+    "./quality": "./src/quality.ts",
+    "./room-light": "./src/room-light.tsx",
+    "./room-plan": "./src/room-plan.ts",
+    "./school": "./src/school.ts",
+    "./school-schema": "./src/school-schema.ts",
+    "./table/board-car": "./src/table/board-car.tsx",
+    "./table/board-paint": "./src/table/board-paint.tsx",
+    "./table/board-stage": "./src/table/board-stage.tsx",
+    "./table/car-from-code": "./src/table/car-from-code.tsx",
+    "./table/car-parts": "./src/table/car-parts.ts",
+    "./table/plate": "./src/table/plate.ts",
+    "./table/quietly": "./src/table/quietly.tsx",
+    "./table/reflections": "./src/table/reflections.tsx",
+    "./table/room": "./src/table/room.tsx",
+    "./table/shared": "./src/table/shared.ts",
+    "./table/table-top": "./src/table/table-top.tsx",
+    "./table/top-board": "./src/table/top-board.tsx",
+    "./use-any-model": "./src/use-any-model.ts",
+    "./use-sturdy-texture": "./src/use-sturdy-texture.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --cache --cache-location ./node_modules/.cache/eslint",
+    "lint:fix": "eslint . --fix --cache --cache-location ./node_modules/.cache/eslint",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@workspace/board-core": "*"
+  },
+  "peerDependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/rapier": "^2.2.0",
+    "react": "^19.3.1",
+    "suspend-react": "0.1.3",
+    "three": "^0.184.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/rapier": "^2.2.0",
+    "@types/react": "^19.3.3",
+    "@workspace/eslint-config": "*",
+    "@workspace/typescript-config": "*",
+    "eslint": "^9.39.5",
+    "react": "^19.3.1",
+    "suspend-react": "0.1.3",
+    "three": "^0.184.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.0",
+    "zod": "^4.6.7"
+  }
+}

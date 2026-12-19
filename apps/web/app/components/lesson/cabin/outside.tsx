@@ -19,6 +19,7 @@
  */
 import { Clone, Environment } from "@react-three/drei";
 import { extend, type ThreeElement } from "@react-three/fiber";
+import { useSturdyTexture } from "@workspace/board-3d/use-sturdy-texture";
 import * as React from "react";
 import * as THREE from "three";
 import { GroundedSkybox } from "three/examples/jsm/objects/GroundedSkybox.js";
@@ -36,7 +37,6 @@ import {
 import { BILLBOARD_FILE, YARD_FILES } from "~/lib/lesson/cabin/cabin-files.gen";
 import type { Promo } from "~/lib/promos/types";
 import { useAnyModel } from "~/lib/three/use-model";
-import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
 
 import { canvasTexture } from "../world3d/canvas-texture";
 import { adPictureOrNone } from "../world3d/scene-ad";

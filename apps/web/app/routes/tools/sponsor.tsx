@@ -83,7 +83,7 @@ function PlatePreview({ logo }: { logo: string }) {
   React.useEffect(() => {
     let alive = true;
     Promise.all([
-      import("~/components/board/board-sponsor"),
+      import("@workspace/board-3d/table/plate"),
       new Promise<HTMLImageElement>((resolve, reject) => {
         const image = new Image();
         image.onload = () => resolve(image);

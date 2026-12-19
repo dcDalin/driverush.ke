@@ -82,7 +82,7 @@ export function Chat({ staff }: { staff: boolean }) {
           </SelectContent>
         </Select>
       ) : mode !== "on" ? (
-        <p className="rounded-lg bg-amber/15 px-3 py-1.5 text-xs text-ink-2">
+        <p className="rounded-xl bg-amber/15 px-3 py-1.5 text-xs text-ink-2">
           {MODE_WORDS[mode]}
         </p>
       ) : null}
@@ -115,7 +115,7 @@ export function Chat({ staff }: { staff: boolean }) {
                     : "self-start rounded-bl-md bg-paper-2",
               )}
             >
-              <span className="flex items-baseline gap-2 text-[11px] text-ink-3">
+              <span className="flex items-baseline gap-2 text-xs text-ink-3">
                 <span className="font-semibold text-ink-2">
                   {mine ? "You" : m.name}
                 </span>

@@ -26,6 +26,15 @@ Object, so both sides check the same zod schemas.
   The tests run `serve` and `reduce` side by side and check every screen
   ends where the class is.
 
+The board's ops: `piece.add`, `piece.move`, `piece.set` (a car turned
+upside down, broken down, made another vehicle or painted), `piece.remove`, `piece.lock`,
+`start.set`, `finish.set`, `ink.add`, `ink.remove`, `label.add`,
+`label.move`, `label.remove`, `clear` (ink, labels or pieces: everyone's,
+one person's, or `by: "others"`), `world.set`, `focus.set`, `board.reset`.
+Beside them, `control.extend` (more time on the wheel), `permit` with
+`userId: "all"` (what every learner may do), and `leave`, what the Durable
+Object runs when a socket closes.
+
 Two changes from the plan below: the host's camera is a box of board
 (centre, width, height), which each screen fits whole to its own shape, so
 a phone held upright sees everything the host framed; and a `fault`
@@ -122,24 +131,24 @@ A change is an **op**. A client sends what it wants; the Durable Object checks
 it, gives it the next sequence number, applies it, saves it and sends it to
 everyone (the sender included).
 
-| Op             | Fields                                     | Who may send                     | Checks                                                          |
-| -------------- | ------------------------------------------ | -------------------------------- | --------------------------------------------------------------- |
-| `piece.add`    | kind, model, livery, pose                  | Anyone with **board** permission | Inside the board (`BOUNDS`, `FRAME_ROOM`); under 60 pieces      |
-| `piece.move`   | id, pose                                   | Board permission                 | Piece exists and is not locked; inside the board                |
-| `piece.remove` | id                                         | Board permission                 | Exists                                                          |
-| `piece.lock`   | id, locked                                 | Host, co-host                    |                                                                 |
-| `start.set`    | pose or null                               | Board permission                 | Inside the board                                                |
-| `finish.set`   | point or null                              | Board permission                 | Inside the board                                                |
-| `route.set`    | points or null                             | Board permission                 | At most 400 points                                              |
-| `ink.add`      | stroke                                     | **Draw** permission              | At most 2,000 points; under 300 strokes (the oldest is dropped) |
-| `ink.remove`   | id                                         | Its author, host, co-host        |                                                                 |
-| `ink.clear`    | (none), or `by` to clear one person's      | Host, co-host                    |                                                                 |
-| `label.add`    | x, z, text                                 | Board permission                 | 1 to 40 characters, no links                                    |
-| `label.remove` | id                                         | Board permission                 |                                                                 |
-| `world.set`    | any of paused, timeScale, referee, traffic | Host, co-host                    |                                                                 |
-| `focus.set`    | focus or null                              | Host, co-host                    |                                                                 |
-| `scene.load`   | a whole `BoardState`                       | Host, co-host                    | Valid against the schema; replaces everything but `world`       |
-| `board.reset`  | (none)                                     | Host, co-host                    | Empties pieces, start, finish, route, ink, labels               |
+| Op             | Fields                                     | Who may send                     | Checks                                                                                 |
+| -------------- | ------------------------------------------ | -------------------------------- | -------------------------------------------------------------------------------------- |
+| `piece.add`    | kind, model, livery, pose                  | Anyone with **board** permission | Inside the board (`BOUNDS`, `FRAME_ROOM`); under 60 pieces; room for it (`in_the_way`) |
+| `piece.move`   | id, pose                                   | Board permission                 | Piece exists and is not locked; inside the board; room for it                          |
+| `piece.remove` | id                                         | Board permission                 | Exists                                                                                 |
+| `piece.lock`   | id, locked                                 | Host, co-host                    |                                                                                        |
+| `start.set`    | pose or null                               | Board permission                 | Inside the board                                                                       |
+| `finish.set`   | point or null                              | Board permission                 | Inside the board                                                                       |
+| `route.set`    | points or null                             | Board permission                 | At most 400 points                                                                     |
+| `ink.add`      | stroke                                     | **Draw** permission              | At most 2,000 points; under 300 strokes (the oldest is dropped)                        |
+| `ink.remove`   | id                                         | Its author, host, co-host        |                                                                                        |
+| `ink.clear`    | (none), or `by` to clear one person's      | Host, co-host                    |                                                                                        |
+| `label.add`    | x, z, text                                 | Board permission                 | 1 to 40 characters, no links                                                           |
+| `label.remove` | id                                         | Board permission                 |                                                                                        |
+| `world.set`    | any of paused, timeScale, referee, traffic | Host, co-host                    |                                                                                        |
+| `focus.set`    | focus or null                              | Host, co-host                    |                                                                                        |
+| `scene.load`   | a whole `BoardState`                       | Host, co-host                    | Valid against the schema; replaces everything but `world`                              |
+| `board.reset`  | (none)                                     | Host, co-host                    | Empties pieces, start, finish, route, ink, labels                                      |
 
 The Durable Object answers a refused op with `op.refused` (the client's op id
 and a reason) and changes nothing. The sender's screen puts the piece back.
@@ -169,9 +178,24 @@ and a reason) and changes nothing. The sender's screen puts the piece back.
 
 ## Motion: the pose format
 
-The driver's phone runs the physics (`app/lib/board/physics.ts`, Rapier in
-`<SteppedPhysics>`) and sends where every moving thing is, 20 times a second.
+The driver's phone runs the physics (`packages/board-3d/src/physics.ts`,
+Rapier; in a class `apps/live/app/lib/class/class-physics.ts`, a world of
+its own) and sends where every moving thing is, 20 times a second.
 Everyone else only draws it.
+
+As built (2026-12-19), before the binary frame below: the `pose` message
+is JSON, the car's x, z and heading, plus `pushed`, the pieces its car
+shoved this tick (at most 12, id and pose). The class keeps each shoved
+piece where it is now, unless it is locked, a person or a car on its roof
+(those stand fast and are never moved by a drive), and every screen eases
+it there.
+
+Two things never stand in one place (`packages/live-protocol/src/footprint.ts`):
+the class refuses a `piece.add`, `piece.move` or a bigger `piece.set` onto
+another piece or the driven car (`in_the_way`, a gap of 0.3 m kept). A
+screen asks `freeSpot` first, so a piece dropped on another lands in the
+nearest room along its lane, and a vehicle takes its model's real size (a
+lorry is 6 m).
 
 This is the frame `app/lib/board/replay.ts` already records, sent over the
 network: five numbers for a car (x, z, heading, steer, speed), plus lights.

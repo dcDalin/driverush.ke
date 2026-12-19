@@ -5,7 +5,7 @@
  */
 import { applyOp } from "./board";
 import { CHAT_KEEP, type ClassState } from "./room";
-import type { ServerEvent } from "./serve";
+import { pushPieces, type ServerEvent } from "./serve";
 
 export function reduce(state: ClassState, event: ServerEvent): ClassState {
   switch (event.type) {
@@ -74,9 +74,14 @@ export function reduce(state: ClassState, event: ServerEvent): ClassState {
     case "camera":
       return { ...state, camera: event.camera };
     case "pose":
-      return event.epoch === state.control.epoch
-        ? { ...state, car: event.pose }
-        : state;
+      if (event.epoch !== state.control.epoch) return state;
+      return {
+        ...state,
+        car: event.pose,
+        board: event.pushed?.length
+          ? pushPieces(state.board, event.pushed)
+          : state.board,
+      };
     // Said to the screen, not kept: the store handles them.
     case "refused":
     case "react":

@@ -10,6 +10,9 @@ import {
   useEnvironment,
 } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { takeFailedFiles } from "@workspace/board-3d/loaders";
+import { RoomLight } from "@workspace/board-3d/room-light";
+import { useSturdyTexture } from "@workspace/board-3d/use-sturdy-texture";
 import * as React from "react";
 import * as THREE from "three";
 
@@ -21,11 +24,8 @@ import {
   sceneStepDown,
   sceneStepUp,
 } from "~/lib/board/quality";
-import { takeFailedFiles } from "~/lib/sturdy-loaders";
 import { DevProbe } from "~/lib/three/dev-probe";
-import { RoomLight } from "~/lib/three/room-light";
 import { useModel } from "~/lib/three/use-model";
-import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
 
 import { checkScene, WATCHING } from "./overlap-watch";
 import { type Light, sceneRung, setSceneRung, SKY } from "./scene-device";

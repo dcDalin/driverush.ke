@@ -6,13 +6,13 @@
  * (`seesPromotions`); none with `?promos=off`, so the stills never carry
  * one. The scene waits for the picture behind its loader, at most 8 s.
  */
+import { loadSturdyTexture } from "@workspace/board-3d/loaders";
 import * as React from "react";
 import * as THREE from "three";
 
 import { seesPromotions, useEntitlement } from "~/lib/auth/entitlement";
 import { pickSceneAd, type SceneAd } from "~/lib/promos/scene-ad";
 import { usePromos } from "~/lib/promos/store";
-import { loadSturdyTexture } from "~/lib/sturdy-loaders";
 
 import { promosOff } from "./livery";
 

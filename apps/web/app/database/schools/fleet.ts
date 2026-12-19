@@ -8,9 +8,8 @@
  * owner and admins see the livery on the board now; staff see all of them.
  * Reads throw.
  */
+import { BoardLiverySchema } from "@workspace/board-3d/school-schema";
 import { z } from "zod";
-
-import { BoardLiverySchema } from "~/schemas/board-schools";
 
 import { orThrow } from "../result";
 import type { TypedSupabaseClient } from "../types";

@@ -16,12 +16,12 @@
  */
 import { Html } from "@react-three/drei";
 import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
+import { useSturdyTexture } from "@workspace/board-3d/use-sturdy-texture";
 import * as React from "react";
 import * as THREE from "three";
 
 import type { BoardTier } from "~/lib/board/quality";
 import { playVoice, warmVoice } from "~/lib/sounds";
-import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
 
 import { useMayName, useMaySpeak } from "../kit/sign-voice";
 import { LAB_SIGNS, type LabSignSlug } from "./lab-signs.gen";

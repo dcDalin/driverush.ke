@@ -11,6 +11,7 @@
  * (`mock-class.ts`); the WebSocket to the class's Durable Object takes its
  * place with the same messages and events.
  */
+import type { BoardCarId } from "@workspace/board-core/cars";
 import type {
   InkColour,
   PieceKind,
@@ -31,10 +32,16 @@ import { toast } from "sonner";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
 
+/** What can be dragged from the menu onto the board. */
+export type DragItem =
+  /** A piece; a car as `model` (else the one chosen in the menu). */
+  { kind: PieceKind; model?: BoardCarId } | { mark: "start" | "finish" };
+
 export type Tool =
   | "move"
   | "pen"
   | "arrow"
+  | "circle"
   | "pointer"
   | "label"
   | "piece"
@@ -56,6 +63,30 @@ export type FloatingReaction = {
 };
 
 export type Bye = "removed" | "banned" | "ended";
+
+/** Something this person put on the board, newest last, for Undo. */
+export type Made = { kind: "ink" | "piece" | "label"; id: string };
+
+/** Pen sizes: thin, medium, thick. */
+export type PenWidth = 1 | 2 | 3;
+
+/** The tools each permission allows; the rest are staff's. */
+const DRAW_TOOLS: readonly Tool[] = ["pen", "arrow", "circle"];
+const BOARD_TOOLS: readonly Tool[] = ["label", "piece"];
+const STAFF_TOOLS: readonly Tool[] = ["pointer", "start", "finish"];
+
+/** Whether this person may use a tool now. */
+export function mayUse(
+  tool: Tool,
+  staff: boolean,
+  perms: { draw: boolean; board: boolean } | undefined,
+): boolean {
+  if (staff) return true;
+  if (STAFF_TOOLS.includes(tool)) return false;
+  if (DRAW_TOOLS.includes(tool)) return Boolean(perms?.draw);
+  if (BOARD_TOOLS.includes(tool)) return Boolean(perms?.board);
+  return true;
+}
 
 /** Something outside the board asks its camera to move. */
 export type ViewRequest =
@@ -80,8 +111,17 @@ export type ClassStore = {
   chatShown: boolean;
   tool: Tool;
   piece: PieceKind;
+  /** Something being dragged from the menu onto the board, on this screen. */
+  dragging: DragItem | null;
+  /** The colour a car is put down in. */
+  pieceColour: string;
   ink: InkColour;
+  width: PenWidth;
+  /** What this person put on the board, for Undo. */
+  made: Made[];
   follow: Follow;
+  /** The 3D camera leans back (true) or looks straight down: this screen's own. */
+  tilted: boolean;
   panel: PanelTab;
   /** The side panel as a sheet (narrow screens) is open. */
   sheetOpen: boolean;
@@ -89,6 +129,10 @@ export type ClassStore = {
   hostDriving: boolean;
   /** This person's own car, every frame, while they drive. */
   localCar: Pose2 | null;
+  /** Pieces this person's car is shoving, where they are this frame. */
+  shoved: Record<string, Pose2> | null;
+  /** The vehicle a car is put down as. */
+  pieceModel: BoardCarId;
   /** The piece the move tool has picked. */
   selected: string | null;
   /** Sound from the class (the instructor's voice, later). */
@@ -105,8 +149,14 @@ export type ClassStore = {
   setConnection: (send: ((msg: ClientMessage) => void) | null) => void;
   setTool: (tool: Tool) => void;
   setPiece: (piece: PieceKind) => void;
+  setDragging: (dragging: DragItem | null) => void;
   setInk: (ink: InkColour) => void;
+  setWidth: (width: PenWidth) => void;
+  setPieceColour: (colour: string) => void;
+  /** Take off the last thing this person put on the board that is still there. */
+  undo: () => void;
   setFollow: (follow: Follow) => void;
+  setTilted: (tilted: boolean) => void;
   /** Open the room's sheet (narrow screens) on a tab. */
   openPanel: (panel: PanelTab) => void;
   /** Switch tab, the sheet as it is. */
@@ -115,6 +165,8 @@ export type ClassStore = {
   setChatShown: (shown: boolean) => void;
   setHostDriving: (on: boolean) => void;
   setLocalCar: (pose: Pose2 | null) => void;
+  setShoved: (shoved: Record<string, Pose2> | null) => void;
+  setPieceModel: (model: BoardCarId) => void;
   select: (id: string | null) => void;
   setSound: (on: boolean) => void;
   setDataSaver: (on: boolean) => void;
@@ -128,6 +180,7 @@ export const REFUSAL_WORDS: Record<Refusal, string> = {
   no_such_thing: "That is not on the board any more.",
   locked: "That piece is locked. The instructor can unlock it.",
   off_the_board: "That is off the board.",
+  in_the_way: "Something is already there.",
   too_many: "The board is full. Take something off first.",
   bad_text: "That can't go on the board. Keep it short, with no links.",
   not_live: "The class has not started yet.",
@@ -136,6 +189,13 @@ export const REFUSAL_WORDS: Record<Refusal, string> = {
   empty: "Write something first.",
   too_many_mics: "Six people are talking already. Try again in a moment.",
   no_poll: "That poll has closed.",
+  too_fast: "Slow down a little: too many changes at once.",
+};
+
+const MADE_KIND: Partial<Record<string, Made["kind"]>> = {
+  "ink.add": "ink",
+  "piece.add": "piece",
+  "label.add": "label",
 };
 
 const REACTION_MS = 2600;
@@ -161,13 +221,20 @@ export function createClassStore(init: {
     chatShown: false,
     tool: "move",
     piece: "car",
+    pieceColour: "blue",
+    dragging: null,
     ink: "rush",
+    width: 2,
+    made: [],
     // Staff steer their own camera; learners start on the instructor's.
     follow: init.staff ? "free" : "instructor",
+    tilted: true,
     panel: "people",
     sheetOpen: false,
     hostDriving: false,
     localCar: null,
+    shoved: null,
+    pieceModel: "saloon",
     selected: null,
     sound: true,
     dataSaver: init.dataSaver,
@@ -197,8 +264,25 @@ export function createClassStore(init: {
 
       switch (event.type) {
         case "refused":
-          toast.error(REFUSAL_WORDS[event.reason]);
+          // Gone already (someone else took it off first): nothing to say.
+          if (event.reason === "no_such_thing") break;
+          // One toast per reason, however many refusals come at once.
+          toast.error(REFUSAL_WORDS[event.reason], { id: event.reason });
           break;
+        case "op": {
+          const kind = MADE_KIND[event.op.type];
+          if (kind && event.by === me && event.id) {
+            next.made = [...before.made, { kind, id: event.id }].slice(-50);
+          }
+          // What was picked is gone (taken off, cleared, the board reset).
+          if (
+            before.selected &&
+            !room.board.pieces.some((p) => p.id === before.selected)
+          ) {
+            next.selected = null;
+          }
+          break;
+        }
         case "react": {
           const name = room.people[event.by]?.name ?? "Someone";
           const reaction: FloatingReaction = {
@@ -268,6 +352,21 @@ export function createClassStore(init: {
             if (old.mic && !mine.mic && room.control.holder !== me) {
               toast("Your microphone was turned off.");
             }
+            if (old.perms.draw && !mine.perms.draw) {
+              toast("The instructor stopped drawing on the board for now.");
+            }
+            if (old.perms.board && !mine.perms.board) {
+              toast(
+                "The instructor stopped moving things on the board for now.",
+              );
+            }
+            // A tool this person may no longer use goes back to Move.
+            if (!mayUse(before.tool, false, mine.perms)) {
+              next.tool = "move";
+              next.selected = null;
+            } else if (!mine.perms.board) {
+              next.selected = null;
+            }
           }
           break;
         }
@@ -286,8 +385,40 @@ export function createClassStore(init: {
 
     setTool: (tool) => set({ tool, selected: null }),
     setPiece: (piece) => set({ piece, tool: "piece" }),
+    setDragging: (dragging) => set({ dragging }),
     setInk: (ink) => set({ ink }),
+    setWidth: (width) => set({ width }),
+    setPieceColour: (pieceColour) => set({ pieceColour }),
+    undo: () => {
+      const s = get();
+      const board = s.room.board;
+      const there = (m: Made) =>
+        m.kind === "ink"
+          ? board.ink.some((x) => x.id === m.id)
+          : m.kind === "piece"
+            ? board.pieces.some((x) => x.id === m.id && !x.locked)
+            : board.labels.some((x) => x.id === m.id);
+      const made = s.made.filter(there);
+      const last = made.pop();
+      set({ made });
+      if (!last) {
+        toast("Nothing of yours to take back.", { id: "undo" });
+        return;
+      }
+      const type =
+        last.kind === "ink"
+          ? "ink.remove"
+          : last.kind === "piece"
+            ? "piece.remove"
+            : "label.remove";
+      s.send({
+        type: "op",
+        clientOpId: crypto.randomUUID(),
+        op: { type, id: last.id },
+      });
+    },
     setFollow: (follow) => set({ follow }),
+    setTilted: (tilted) => set({ tilted }),
     openPanel: (panel) =>
       set((s) => ({
         panel,
@@ -312,6 +443,8 @@ export function createClassStore(init: {
         follow: hostDriving ? "car" : "free",
       })),
     setLocalCar: (localCar) => set({ localCar }),
+    setShoved: (shoved) => set({ shoved }),
+    setPieceModel: (pieceModel) => set({ pieceModel }),
     select: (selected) => set({ selected }),
     setSound: (sound) => set({ sound }),
     setDataSaver: (dataSaver) => set({ dataSaver }),

@@ -14,10 +14,9 @@
  * Grass runs on to the horizon beyond everything.
  */
 import { useThree } from "@react-three/fiber";
+import { useSturdyTexture } from "@workspace/board-3d/use-sturdy-texture";
 import * as React from "react";
 import * as THREE from "three";
-
-import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
 
 import { along, hashOf, wearPaint, weatherTar } from "./road-wear";
 import { GroundPatches } from "./verge-life";
