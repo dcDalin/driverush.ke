@@ -116,7 +116,14 @@ export function FollowSwitch({ className }: { className?: string }) {
  * What the board is doing, along its top: who drives and for how long,
  * paused or slowed, the rules not judged, the referee off.
  */
-export function BoardStatus({ className }: { className?: string }) {
+export function BoardStatus({
+  className,
+  wheel = true,
+}: {
+  className?: string;
+  /** Who drives, too; the game frame says it in its top bar. */
+  wheel?: boolean;
+}) {
   const holder = useClass((s) => s.room.control.holder);
   const me = useClass((s) => s.me);
   const driver = useClass((s) =>
@@ -136,7 +143,7 @@ export function BoardStatus({ className }: { className?: string }) {
       )}
       aria-live="polite"
     >
-      {holder ? (
+      {!wheel ? null : holder ? (
         <Badge variant="ink" className="shadow-md">
           <Icon icon={CarIcon} />
           {holder === me ? "You are driving" : `${driver} is driving`}

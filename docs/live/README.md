@@ -17,15 +17,15 @@ part of it is real time.
 
 ## Reading order
 
-| You are...                               | Read, in order                                                                                                                       |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Deciding whether and how to build it     | [overview.md](overview.md), [economics.md](economics.md), [open-questions.md](open-questions.md)                                     |
-| Building the classroom                   | [architecture.md](architecture.md), [realtime-protocol.md](realtime-protocol.md), [classroom.md](classroom.md), [media.md](media.md) |
-| Building the database side               | [data-model.md](data-model.md), [economics.md](economics.md)                                                                         |
-| Setting up the repo                      | [monorepo.md](monorepo.md), [packages.md](packages.md)                                                                               |
-| Checking where we are                    | [status.md](status.md)                                                                                                               |
-| Planning the work, or checking a phase   | [roadmap.md](roadmap.md), [testing.md](testing.md)                                                                                   |
-| Deploying, or something broke in a class | [operations.md](operations.md)                                                                                                       |
+| You are...                               | Read, in order                                                                                                                                                 |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deciding whether and how to build it     | [overview.md](overview.md), [economics.md](economics.md), [open-questions.md](open-questions.md)                                                               |
+| Building the classroom                   | [architecture.md](architecture.md), [realtime-protocol.md](realtime-protocol.md), [classroom.md](classroom.md), [game-ui.md](game-ui.md), [media.md](media.md) |
+| Building the database side               | [data-model.md](data-model.md), [economics.md](economics.md)                                                                                                   |
+| Setting up the repo                      | [monorepo.md](monorepo.md), [packages.md](packages.md)                                                                                                         |
+| Checking where we are                    | [status.md](status.md)                                                                                                                                         |
+| Planning the work, or checking a phase   | [roadmap.md](roadmap.md), [testing.md](testing.md)                                                                                                             |
+| Deploying, or something broke in a class | [operations.md](operations.md)                                                                                                                                 |
 
 ## The pages
 
@@ -36,6 +36,7 @@ part of it is real time.
 | [architecture.md](architecture.md)           | The parts (browser app, Worker, one Durable Object per class, Cloudflare's SFU, Supabase), how they talk |
 | [realtime-protocol.md](realtime-protocol.md) | Every message: the board's state, the car's motion, short-lived marks, sequencing, joining late, control |
 | [classroom.md](classroom.md)                 | Roles and permissions, every tool the instructor has, what learners do, and every edge case              |
+| [game-ui.md](game-ui.md)                     | The class screens' blueprint: what we studied in strategy and builder games, the frame and its rules     |
 | [media.md](media.md)                         | Camera, mic, simulcast, weak networks, background blur, noise cancellation, devices, recording           |
 | [economics.md](economics.md)                 | What a class costs, the opt-in live deal, the weekly hours formula, worked examples, guardrails          |
 | [data-model.md](data-model.md)               | New tables, functions, policies, audit actions, notifications and emails in Supabase                     |

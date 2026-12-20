@@ -8,6 +8,7 @@ import type { PieceKind } from "@workspace/live-protocol/board";
 import { cn } from "@workspace/ui/lib/utils";
 import type { ReactNode } from "react";
 
+import { dragHint } from "~/lib/class/drag-hint";
 import type { DragItem } from "~/lib/class/store";
 
 import { PieceArt } from "./piece-art";
@@ -32,17 +33,18 @@ export function PieceIcon({
   );
 }
 
-/** A menu item that drags `item` onto the board, or is tapped. */
+/**
+ * A tile that drags `item` onto the board. Dragging is the only way on
+ * (owner, 2026-12-19: "it MUST be drag and drop"): a click says so.
+ */
 export function DragPiece({
   item,
-  onClick,
   className,
   role,
   checked,
   children,
 }: {
   item: DragItem;
-  onClick: () => void;
   className?: string;
   /** "radio" in a choice of one (`checked` says if it is the one). */
   role?: "radio";
@@ -64,7 +66,7 @@ export function DragPiece({
       {...attributes}
       {...(role ? { role, "aria-checked": checked ?? false } : {})}
       {...listeners}
-      onClick={onClick}
+      onClick={dragHint}
       className={cn(className, "cursor-grab", isDragging && "opacity-40")}
     >
       {children}

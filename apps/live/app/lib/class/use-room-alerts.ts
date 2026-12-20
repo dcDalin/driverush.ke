@@ -6,7 +6,8 @@
  */
 import type { Person } from "@workspace/live-protocol/room";
 import { useEffect } from "react";
-import { toast } from "sonner";
+
+import { toast } from "~/lib/class/notify";
 
 import { chime } from "./chime";
 import { useClassStore } from "./store";

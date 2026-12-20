@@ -36,6 +36,7 @@ import {
 import { useState } from "react";
 
 import { Control } from "~/components/room/control";
+import { GAME_FRAME } from "~/lib/class/game-frame";
 import { useCounts, useUnread } from "~/lib/class/hooks";
 import { useClassSchool } from "~/lib/class/school";
 import { useClass } from "~/lib/class/store";
@@ -72,7 +73,7 @@ export function HostScreen({
   onEnd: () => void;
 }) {
   const school = useClassSchool();
-  const wide = useMediaQuery("(min-width: 1024px)");
+  const wide = useMediaQuery(GAME_FRAME);
   const sheetOpen = useClass((s) => s.sheetOpen);
   const setSheetOpen = useClass((s) => s.setSheetOpen);
   const status = useClass((s) => s.room.status);

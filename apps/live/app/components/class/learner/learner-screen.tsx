@@ -34,6 +34,7 @@ import { useState } from "react";
 
 import { Control } from "~/components/room/control";
 import { VideoTile } from "~/components/room/video-tile";
+import { GAME_FRAME } from "~/lib/class/game-frame";
 import { useUnread } from "~/lib/class/hooks";
 import { useClassSchool } from "~/lib/class/school";
 import { useClass, useDriving } from "~/lib/class/store";
@@ -52,7 +53,6 @@ import { ClassOverlays, LeaveClass } from "./learner-parts";
 import { PollCard } from "./poll-card";
 
 /** A computer's screen: the game frame. */
-const WIDE = "(min-width: 1024px) and (min-height: 600px)";
 
 /** Room for the side column: a tablet upright and up, and not a phone on its side. */
 const SIDE = "(min-width: 768px) and (min-height: 540px)";
@@ -81,7 +81,7 @@ export function LearnerScreen({
   );
   const driving = useDriving();
   const [labelAt, setLabelAt] = useState<Point | null>(null);
-  const wide = useMediaQuery(WIDE);
+  const wide = useMediaQuery(GAME_FRAME);
 
   // A computer: the game frame (`hud/`). The layout below is the tablet's
   // and the phone's.

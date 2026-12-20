@@ -1,11 +1,11 @@
 /**
- * The sidebar's Build tab, a strategy game's build menu: every piece and
- * vehicle as a tile with its picture, dragged onto a road (owner,
- * 2026-12-19: "adding a car etc should be drag and drop"). Over the board
- * the piece shows where it would land on a green footprint, red on the
- * grass, on the strips down the middle or where something stands, and is
- * refused there. A tile's real length sits in its corner, where a game
- * shows a cost.
+ * The sidebar's Build tab, a strategy game's build menu
+ * (docs/live/game-ui.md, rules 4 to 7): three tabs that never scroll
+ * (vehicles, what goes on the road, the drive's start and finish), every
+ * piece a picture tile with its name on a band, dragged onto a road
+ * (owner, 2026-12-19: "it MUST be drag and drop"). Over the board the
+ * piece shows where it would land on a green footprint, red where it
+ * cannot go, with a word on why. A tile's real length is in its tooltip.
  */
 import { BOARD_CARS, CAR_THUMB_SIZE, sizeOf } from "@workspace/board-core/cars";
 import { PIECE_KINDS, type PieceKind } from "@workspace/live-protocol/board";
@@ -13,133 +13,176 @@ import { footprint } from "@workspace/live-protocol/footprint";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import { FinishIcon, PinIcon } from "@workspace/ui/components/icons/icons";
 import { cn } from "@workspace/ui/lib/utils";
-import type { ReactNode } from "react";
-import { toast } from "sonner";
+import { type ReactNode, useState } from "react";
 
 import { PIECE_WORDS } from "~/lib/class/board-view";
-import { useClass } from "~/lib/class/store";
+import { type DragItem, useClass } from "~/lib/class/store";
 
 import { DragPiece, PieceIcon } from "../board/piece-icon";
 import { Swatches } from "../tool-dock";
+import { Tip } from "./command-key";
 
 /** Kinds that are cars: their size is the chosen vehicle's. */
 const CAR_KINDS: readonly PieceKind[] = ["car", "flipped-car", "broken-down"];
 
+/**
+ * A build tile: the picture fills it, lit from above, its name on a band
+ * along the bottom, the way a strategy game shows what it can build.
+ */
 const TILE =
-  "relative flex cursor-grab touch-none flex-col items-center justify-end gap-1 rounded-md bg-paper-2 px-1 pt-2 pb-1.5 text-center text-[11px] leading-tight font-medium text-ink-2 shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_2px_0_rgb(0_0_0/0.5)] hover:bg-paper-3 hover:text-ink active:cursor-grabbing";
+  "group relative flex aspect-[5/4] w-full cursor-grab touch-none flex-col overflow-hidden rounded-[4px] border border-white/10 bg-paper-2 bg-[radial-gradient(ellipse_at_50%_35%,rgb(255_255_255/0.12),transparent_70%)] text-ink-2 shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_2px_0_rgb(0_0_0/0.55)] transition-colors hover:border-route-cyan/70 hover:text-ink active:cursor-grabbing";
+
+/** The picture's room in a tile, above its name. */
+const PICTURE = "flex min-h-0 flex-1 items-center justify-center px-1.5 pt-1.5";
+
+type Tab = "vehicles" | "road" | "drive";
+
+const TABS: { value: Tab; label: string }[] = [
+  { value: "vehicles", label: "Vehicles" },
+  { value: "road", label: "On the road" },
+  { value: "drive", label: "The drive" },
+];
 
 function metres(n: number) {
   return `${Number.isInteger(n) ? n : n.toFixed(1)} m`;
 }
 
-function Length({ children }: { children: ReactNode }) {
+/** One tile, its tooltip saying what it is and how long. */
+function Tile({
+  item,
+  name,
+  help,
+  className,
+  children,
+}: {
+  item: DragItem;
+  name: string;
+  help: string;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <span className="absolute top-1 right-1 font-mono text-[9px] leading-none text-ink-4">
-      {children}
-    </span>
+    <Tip label={name} help={help} side="left">
+      <span className="block">
+        <DragPiece item={item} className={cn(TILE, className)}>
+          <span className={PICTURE}>{children}</span>
+          <span className="line-clamp-2 bg-black/45 px-1 py-[3px] text-center text-[11px] leading-tight font-medium group-hover:bg-route-cyan/25">
+            {name}
+          </span>
+        </DragPiece>
+      </span>
+    </Tip>
   );
 }
 
-function Heading({ children }: { children: ReactNode }) {
+function Paint() {
+  const colour = useClass((s) => s.pieceColour);
+  const setPieceColour = useClass((s) => s.setPieceColour);
   return (
-    <h3 className="mt-3 mb-1.5 text-xs font-semibold text-ink-3 first:mt-0">
-      {children}
-    </h3>
+    <div className="mt-2 flex items-center justify-between gap-2">
+      <span className="text-xs font-medium text-ink-3">Paint</span>
+      <Swatches
+        value={colour}
+        label="Paint for new cars"
+        onPick={setPieceColour}
+      />
+    </div>
   );
-}
-
-/** A click on a tile: it goes down by dragging, so say how. */
-function hint() {
-  toast("Drag it onto a road", {
-    id: "build-hint",
-    description: "Hold it, move it over the board and let go.",
-  });
 }
 
 export function BuildPanel() {
   const model = useClass((s) => s.pieceModel);
   const colour = useClass((s) => s.pieceColour);
-  const setPieceColour = useClass((s) => s.setPieceColour);
+  const [tab, setTab] = useState<Tab>("vehicles");
 
   return (
-    <div className="h-full overflow-y-auto pr-1 [scrollbar-width:thin]">
-      <p className="mb-2 text-xs leading-relaxed text-ink-3">
-        Drag one onto a road and let go. It turns to face its lane. Where it
-        shows red it can&rsquo;t go: the grass, the strips down the middle, or
-        something already there.
-      </p>
-
-      <Heading>Vehicles</Heading>
-      <div className="grid grid-cols-4 gap-1.5">
-        {BOARD_CARS.map((car) => (
-          <DragPiece
-            key={car.id}
-            item={{ kind: "car", model: car.id }}
-            onClick={hint}
-            className={TILE}
+    <div className="flex h-full min-h-0 flex-col gap-2">
+      <div
+        role="radiogroup"
+        aria-label="What to build"
+        className="grid shrink-0 grid-cols-3 gap-1 rounded-[4px] bg-black/30 p-0.5"
+      >
+        {TABS.map((t) => (
+          <button
+            key={t.value}
+            type="button"
+            role="radio"
+            aria-checked={tab === t.value}
+            onClick={() => setTab(t.value)}
+            className={cn(
+              "h-7 cursor-pointer rounded-[3px] text-xs font-semibold",
+              tab === t.value
+                ? "bg-white/10 text-ink"
+                : "text-ink-3 hover:text-ink",
+            )}
           >
-            <Length>{metres(sizeOf(car.id).length)}</Length>
-            <img
-              src={car.thumb}
-              alt=""
-              width={CAR_THUMB_SIZE.width}
-              height={CAR_THUMB_SIZE.height}
-              draggable={false}
-              className="aspect-[320/166] w-full object-contain"
-            />
-            {car.label}
-          </DragPiece>
-        ))}
-      </div>
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="text-xs text-ink-3">Paint for new cars</span>
-        <Swatches
-          value={colour}
-          label="Paint for new cars"
-          onPick={setPieceColour}
-        />
-      </div>
-
-      <Heading>On the road</Heading>
-      <div className="grid grid-cols-3 gap-1.5">
-        {PIECE_KINDS.map((kind) => (
-          <DragPiece
-            key={kind}
-            item={{ kind }}
-            onClick={hint}
-            className={cn(TILE, "min-h-[76px]")}
-          >
-            <Length>
-              {metres(
-                CAR_KINDS.includes(kind)
-                  ? sizeOf(model).length
-                  : footprint(kind).length,
-              )}
-            </Length>
-            <PieceIcon kind={kind} colour={colour} className="size-9" />
-            {PIECE_WORDS[kind]}
-          </DragPiece>
+            {t.label}
+          </button>
         ))}
       </div>
 
-      <Heading>The drive</Heading>
-      <div className="grid grid-cols-2 gap-1.5">
-        <DragPiece
-          item={{ mark: "start" }}
-          onClick={hint}
-          className={cn(TILE, "flex-row justify-center py-3 text-xs")}
-        >
-          <Icon icon={PinIcon} size={18} />
-          The start
-        </DragPiece>
-        <DragPiece
-          item={{ mark: "finish" }}
-          onClick={hint}
-          className={cn(TILE, "flex-row justify-center py-3 text-xs")}
-        >
-          <Icon icon={FinishIcon} size={18} />
-          The finish
-        </DragPiece>
+      <div className="min-h-0 flex-1 overflow-y-auto pr-0.5 [scrollbar-width:thin]">
+        {tab === "vehicles" ? (
+          <>
+            <div className="grid grid-cols-3 gap-1.5 xl:grid-cols-4">
+              {BOARD_CARS.map((car) => (
+                <Tile
+                  key={car.id}
+                  item={{ kind: "car", model: car.id }}
+                  name={car.label}
+                  help={`${metres(sizeOf(car.id).length)} long, as on a real road. Drag it onto a road.`}
+                >
+                  <img
+                    src={car.thumb}
+                    alt=""
+                    width={CAR_THUMB_SIZE.width}
+                    height={CAR_THUMB_SIZE.height}
+                    draggable={false}
+                    className="w-full scale-110 object-contain drop-shadow-[0_3px_2px_rgb(0_0_0/0.5)]"
+                  />
+                </Tile>
+              ))}
+            </div>
+            <Paint />
+          </>
+        ) : tab === "road" ? (
+          <>
+            <div className="grid grid-cols-3 gap-1.5">
+              {PIECE_KINDS.map((kind) => (
+                <Tile
+                  key={kind}
+                  item={{ kind }}
+                  name={PIECE_WORDS[kind]}
+                  help={`${metres(
+                    CAR_KINDS.includes(kind)
+                      ? sizeOf(model).length
+                      : footprint(kind).length,
+                  )} long. Drag it onto a road${kind === "pedestrian" ? " or the pavement" : ""}.`}
+                >
+                  <PieceIcon kind={kind} colour={colour} className="size-10" />
+                </Tile>
+              ))}
+            </div>
+            <Paint />
+          </>
+        ) : (
+          <div className="grid grid-cols-2 gap-1.5">
+            <Tile
+              item={{ mark: "start" }}
+              name="The start"
+              help="Where the school car waits for the next drive. Drag it onto a lane."
+            >
+              <Icon icon={PinIcon} size={26} />
+            </Tile>
+            <Tile
+              item={{ mark: "finish" }}
+              name="The finish"
+              help="A car crossing it tells the class it made it. Drag it onto a road."
+            >
+              <Icon icon={FinishIcon} size={26} />
+            </Tile>
+          </div>
+        )}
       </div>
     </div>
   );

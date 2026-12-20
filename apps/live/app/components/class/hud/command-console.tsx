@@ -1,8 +1,9 @@
 /**
- * The instructor's console along the bottom of the screen, a strategy
- * game's: on the left a portrait of what is picked (or of the tool in
- * hand), its name and what it is doing, then its orders as keys with
- * their letters, and at the right the class's own controls.
+ * The console under the board, a strategy game's (docs/live/game-ui.md,
+ * rules 2 and 8): a portrait of what is picked (or of the tool in hand),
+ * its name and a line or two on it, and its orders in a fixed 5 by 3 grid
+ * of keys, each order always in its own square. A learner's console adds
+ * their own keys at the right.
  */
 import {
   BOARD_CARS,
@@ -13,9 +14,9 @@ import type { Piece } from "@workspace/live-protocol/board";
 import { Icon } from "@workspace/ui/components/icons/icon";
 import {
   ArrowRightIcon,
-  DragIcon,
   EraserIcon,
   FinishIcon,
+  MoveIcon,
   PenIcon,
   PointerIcon,
   RingIcon,
@@ -33,6 +34,7 @@ import {
   type Command,
   commandsFor,
   modelOf,
+  ORDER_SLOTS,
   type Subject,
   subjectOf,
 } from "~/lib/class/commands";
@@ -40,17 +42,20 @@ import { useClass, useClassStore } from "~/lib/class/store";
 
 import { PieceIcon } from "../board/piece-icon";
 import { ClearMenu, PenOptions, Swatches, Vehicles } from "../tool-dock";
-import { CommandKey } from "./command-key";
+import { CommandKey, KEY_SIZE, Socket } from "./command-key";
 
 const VEHICLE_KINDS = ["car", "flipped-car", "broken-down"];
 
-/** Keys in two rows, as many columns as they need. */
-export const KEY_GRID =
-  "grid shrink-0 auto-cols-[64px] grid-flow-col grid-rows-2 gap-1.5";
+/** The orders' grid: five keys across, three down. */
+const ORDER_GRID = "grid shrink-0 grid-cols-5 grid-rows-3 gap-1";
 
-/** The console's panels: dark steel with a lit top edge. */
+/** A slot of the frame: a well sunk into the steel round it. */
 export const PANEL =
-  "rounded-md bg-surface shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_0_0_1px_rgb(0_0_0/0.5)]";
+  "rounded-[4px] bg-black/25 shadow-[inset_0_1px_2px_rgb(0_0_0/0.55),0_1px_0_rgb(255_255_255/0.04)]";
+
+/** The frame's steel: the sidebar and the console sit on it. */
+export const STEEL =
+  "bg-[linear-gradient(to_bottom,#1a1d23,#14161b)] shadow-[inset_0_1px_0_rgb(255_255_255/0.05)]";
 
 /** Four teal corners round the portrait: what the board's brackets are. */
 function Corners() {
@@ -103,7 +108,7 @@ function PiecePicture({ piece, big = true }: { piece: Piece; big?: boolean }) {
 }
 
 const TOOL_ICONS = {
-  move: DragIcon,
+  move: MoveIcon,
   pen: PenIcon,
   arrow: ArrowRightIcon,
   circle: RingIcon,
@@ -114,9 +119,7 @@ const TOOL_ICONS = {
 
 function Portrait({ subject }: { subject: Subject }) {
   const tool = useClass((s) => s.tool);
-  const piece = useClass((s) => s.piece);
-  const pieceColour = useClass((s) => s.pieceColour);
-  const pieceModel = useClass((s) => s.pieceModel);
+  const select = useClass((s) => s.select);
   let picture: ReactNode;
   switch (subject.kind) {
     case "piece":
@@ -141,9 +144,16 @@ function Portrait({ subject }: { subject: Subject }) {
       picture = (
         <span className="grid grid-cols-3 gap-1 p-2">
           {subject.pieces.slice(0, 9).map((p) => (
-            <span key={p.id} className="grid size-8 place-items-center">
+            <button
+              key={p.id}
+              type="button"
+              aria-label="Pick just this one"
+              title="Pick just this one"
+              onClick={() => select(p.id)}
+              className="grid size-9 cursor-pointer place-items-center rounded-[3px] bg-white/5 ring-1 ring-white/10 hover:ring-route-cyan"
+            >
               <PiecePicture piece={p} big={false} />
-            </span>
+            </button>
           ))}
         </span>
       );
@@ -155,13 +165,7 @@ function Portrait({ subject }: { subject: Subject }) {
       picture = <Icon icon={FinishIcon} size={44} />;
       break;
     case "board":
-      if (tool === "piece") {
-        picture = VEHICLE_KINDS.includes(piece) ? (
-          <CarPicture model={pieceModel} />
-        ) : (
-          <PieceIcon kind={piece} colour={pieceColour} className="size-16" />
-        );
-      } else if (tool === "label") {
+      if (tool === "label") {
         picture = <span className="font-display text-4xl font-bold">Aa</span>;
       } else {
         const icon =
@@ -186,7 +190,7 @@ function PortraitFrame({
     <div
       className={cn(
         PANEL,
-        "relative grid size-[128px] shrink-0 place-items-center overflow-hidden bg-[radial-gradient(circle_at_50%_40%,rgb(255_255_255/0.07),transparent_70%)] text-ink-2",
+        "relative grid size-[calc(var(--key)*3+8px)] shrink-0 place-items-center overflow-hidden bg-[radial-gradient(circle_at_50%_38%,rgb(255_255_255/0.10),transparent_68%)] text-ink-2",
       )}
     >
       {children}
@@ -254,37 +258,24 @@ function MenuKey({ command, staff }: { command: Command; staff: boolean }) {
 /** What is picked: its name, what it is doing, and its settings. */
 function Readout({ subject }: { subject: Subject }) {
   const tool = useClass((s) => s.tool);
-  const pieceColour = useClass((s) => s.pieceColour);
-  const setPieceColour = useClass((s) => s.setPieceColour);
-  const piece = useClass((s) => s.piece);
   const drawing =
     subject.kind === "board" && ["pen", "arrow", "circle"].includes(tool);
-  const placingCar =
-    subject.kind === "board" &&
-    tool === "piece" &&
-    VEHICLE_KINDS.includes(piece);
   return (
     <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-1">
-      <p className="truncate font-display text-lg leading-tight font-semibold text-ink">
+      <p className="truncate font-display text-[17px] leading-tight font-semibold text-ink">
         {subject.title}
       </p>
       {subject.lines.map((line) => (
-        <p key={line} className="text-sm leading-snug text-ink-3">
+        <p
+          key={line}
+          className="max-w-[46ch] text-[13px] leading-snug text-ink-3"
+        >
           {line}
         </p>
       ))}
       {drawing ? (
         <div className="mt-1">
           <PenOptions inline />
-        </div>
-      ) : null}
-      {placingCar ? (
-        <div className="mt-1">
-          <Swatches
-            value={pieceColour}
-            label="Car colour"
-            onPick={setPieceColour}
-          />
         </div>
       ) : null}
     </div>
@@ -305,10 +296,22 @@ function Orders({ staff }: { staff: boolean }) {
   useClass((s) => s.made.length);
   const commands = commandsFor(store.getState(), staff);
   if (commands.length === 0) return null;
+  // Each order in its own square; one with no square takes the next free.
+  const squares: (Command | null)[] = Array.from({ length: 15 }, () => null);
+  for (const c of commands) {
+    const want = ORDER_SLOTS[c.id];
+    if (want !== undefined && !squares[want]) squares[want] = c;
+    else {
+      const free = squares.findIndex((x) => x === null);
+      if (free >= 0) squares[free] = c;
+    }
+  }
   return (
-    <div role="toolbar" aria-label="Orders" className={KEY_GRID}>
-      {commands.map((c) =>
-        c.menu ? (
+    <div role="toolbar" aria-label="Orders" className={ORDER_GRID}>
+      {squares.map((c, i) =>
+        !c ? (
+          <Socket key={`socket-${i}`} />
+        ) : c.menu ? (
           <MenuKey key={c.id} command={c} staff={staff} />
         ) : (
           <CommandKey
@@ -339,8 +342,8 @@ export function CommandConsole({
   className,
 }: {
   staff: boolean;
-  /** The class's own keys, at the right. */
-  keys: ReactNode;
+  /** A learner's own keys, at the right. */
+  keys?: ReactNode;
   /** In place of "The board" when nothing is picked (the learner's state). */
   idle?: Idle;
   className?: string;
@@ -365,18 +368,18 @@ export function CommandConsole({
   return (
     <section
       aria-label="Console"
-      className={cn("flex items-stretch gap-2 bg-game p-2", className)}
+      className={cn(KEY_SIZE, STEEL, "flex items-stretch gap-2 p-2", className)}
     >
       {resting ? (
         <PortraitFrame>{idle.portrait}</PortraitFrame>
       ) : (
         <Portrait subject={subject} />
       )}
-      <div className={cn(PANEL, "flex min-w-0 flex-1 items-center gap-3 p-2")}>
+      <div className={cn(PANEL, "flex min-w-0 flex-1 items-center px-3")}>
         <Readout subject={subject} />
-        <Orders staff={staff} />
       </div>
-      <div className={cn(PANEL, "flex items-center p-2")}>{keys}</div>
+      <Orders staff={staff} />
+      {keys ? <div className="flex items-center">{keys}</div> : null}
     </section>
   );
 }

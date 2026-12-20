@@ -7,11 +7,21 @@
 import { BOUNDS, fullBoardSvg } from "@workspace/board-core/full-board";
 import type { PieceKind } from "@workspace/live-protocol/board";
 import { pieceSize } from "@workspace/live-protocol/footprint";
+import { Icon } from "@workspace/ui/components/icons/icon";
+import {
+  FocusIcon,
+  GridIcon,
+  type IconDef,
+  MinusIcon,
+  PlusIcon,
+} from "@workspace/ui/components/icons/icons";
 import { cn } from "@workspace/ui/lib/utils";
 import { type PointerEvent, useMemo, useRef } from "react";
 
-import { parkedCar, ROUNDABOUT } from "~/lib/class/board-view";
+import { parkedCar, ROUNDABOUT, WHOLE_BOARD } from "~/lib/class/board-view";
 import { useClass, useClassStore } from "~/lib/class/store";
+
+import { Tip } from "./command-key";
 
 const W = BOUNDS.x1 - BOUNDS.x0;
 const H = BOUNDS.z1 - BOUNDS.z0;
@@ -148,6 +158,80 @@ export function Minimap({ className }: { className?: string }) {
           pointerEvents="none"
         />
       </svg>
+    </div>
+  );
+}
+
+const VIEWS: {
+  label: string;
+  help: string;
+  icon: IconDef;
+  cap?: string;
+  view: "closer" | "further" | "whole" | "roundabout";
+}[] = [
+  {
+    label: "Closer",
+    help: "Zoom in. The wheel does too.",
+    icon: PlusIcon,
+    cap: "+",
+    view: "closer",
+  },
+  {
+    label: "Further",
+    help: "Zoom out.",
+    icon: MinusIcon,
+    cap: "-",
+    view: "further",
+  },
+  {
+    label: "The whole board",
+    help: "See the whole table.",
+    icon: GridIcon,
+    view: "whole",
+  },
+  {
+    label: "The roundabout",
+    help: "Back to the middle of the board.",
+    icon: FocusIcon,
+    view: "roundabout",
+  },
+];
+
+/**
+ * The camera's own buttons, under the map and not over the board
+ * (docs/live/game-ui.md, rule 13).
+ */
+export function MapView({ className }: { className?: string }) {
+  const requestView = useClass((s) => s.requestView);
+  return (
+    <div
+      role="group"
+      aria-label="View"
+      className={cn("grid grid-cols-4 gap-1", className)}
+    >
+      {VIEWS.map((v) => (
+        <Tip key={v.view} label={v.label} help={v.help} cap={v.cap}>
+          <button
+            type="button"
+            aria-label={v.label}
+            onClick={() =>
+              requestView(
+                v.view === "closer"
+                  ? { kind: "zoom", factor: 1.4 }
+                  : v.view === "further"
+                    ? { kind: "zoom", factor: 1 / 1.4 }
+                    : {
+                        kind: "go",
+                        camera: v.view === "whole" ? WHOLE_BOARD : ROUNDABOUT,
+                      },
+              )
+            }
+            className="grid h-7 cursor-pointer place-items-center rounded-[3px] bg-white/[0.05] text-ink-2 ring-1 ring-white/[0.07] ring-inset hover:bg-white/10 hover:text-ink"
+          >
+            <Icon icon={v.icon} size={15} />
+          </button>
+        </Tip>
+      ))}
     </div>
   );
 }

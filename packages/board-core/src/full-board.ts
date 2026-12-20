@@ -1395,6 +1395,113 @@ export function parkedSpots(
   ];
 }
 
+/**
+ * A painted parking bay a vehicle can be put in: an angle bay either side
+ * of the parking zone's aisle (for cars only, `isBig` in `cars.ts`) or a
+ * flush box at the kerb of the two-way road (any vehicle). `pose` is where
+ * a vehicle stands in it, nose in; `corners` its painted outline.
+ */
+export type ParkingBay = {
+  id: string;
+  kind: "angle" | "flush";
+  pose: { x: number; z: number; heading: number };
+  corners: Point[];
+};
+
+function makeBays(): ParkingBay[] {
+  const reach = AISLE.x0 - PARK.x0;
+  const bays: ParkingBay[] = [];
+  for (let k = 0; k < BAY_COUNT - 1; k += 1) {
+    const z0 = BAY_FIRST - k * BAY_STEP;
+    const z1 = z0 - BAY_STEP;
+    bays.push({
+      id: `left:${k + 1}`,
+      kind: "angle",
+      pose: {
+        x: AISLE.x0 - reach / 2,
+        z: (z0 + z1) / 2 - reach / 2,
+        heading: -Math.PI / 4,
+      },
+      corners: [
+        { x: AISLE.x0, z: z0 },
+        { x: PARK.x0, z: z0 - reach },
+        { x: PARK.x0, z: z1 - reach },
+        { x: AISLE.x0, z: z1 },
+      ],
+    });
+    bays.push({
+      id: `right:${k + 1}`,
+      kind: "angle",
+      pose: {
+        x: AISLE.x1 + reach / 2,
+        z: (z0 + z1) / 2 + reach / 2,
+        heading: (Math.PI * 3) / 4,
+      },
+      corners: [
+        { x: AISLE.x1, z: z0 },
+        { x: AISLE.x1 + reach, z: z0 + reach },
+        { x: AISLE.x1 + reach, z: z1 + reach },
+        { x: AISLE.x1, z: z1 },
+      ],
+    });
+  }
+  const box = (FLUSH.z1 - FLUSH.z0) / FLUSH.bays;
+  for (let k = 0; k < FLUSH.bays; k += 1) {
+    const z0 = FLUSH.z0 + k * box;
+    bays.push({
+      id: `flush:${k + 1}`,
+      kind: "flush",
+      pose: { x: (SIDE.x0 + FLUSH.x1) / 2, z: z0 + box / 2, heading: 0 },
+      corners: [
+        { x: SIDE.x0, z: z0 },
+        { x: FLUSH.x1, z: z0 },
+        { x: FLUSH.x1, z: z0 + box },
+        { x: SIDE.x0, z: z0 + box },
+      ],
+    });
+  }
+  return bays;
+}
+
+const BAYS = makeBays();
+
+/** Every bay a vehicle can be parked in (`ParkingBay`). */
+export function parkingBays(): readonly ParkingBay[] {
+  return BAYS;
+}
+
+/** Inside a convex outline, its corners in order either way round. */
+function insideOutline(corners: Point[], x: number, z: number): boolean {
+  let sign = 0;
+  for (let i = 0; i < corners.length; i += 1) {
+    const a = corners[i]!;
+    const b = corners[(i + 1) % corners.length]!;
+    const cross = (b.x - a.x) * (z - a.z) - (b.z - a.z) * (x - a.x);
+    if (cross === 0) continue;
+    if (sign === 0) sign = Math.sign(cross);
+    else if (Math.sign(cross) !== sign) return false;
+  }
+  return true;
+}
+
+/** The bay a point stands in, if any. */
+export function bayAt(x: number, z: number): ParkingBay | null {
+  return BAYS.find((bay) => insideOutline(bay.corners, x, z)) ?? null;
+}
+
+/**
+ * On the bay rows either side of the parking zone's aisle: the bays and
+ * the bare corners at each end of a row, where a vehicle stands only
+ * squarely in a bay.
+ */
+export function onBayRows(x: number, z: number): boolean {
+  return (
+    z > PARK.z0 &&
+    z < PARK.z1 &&
+    ((x > PARK.x0 && x < AISLE.x0) || (x > AISLE.x1 && x < PARK.x1))
+  );
+}
+
 export type OtherRoad = "two_way" | "street" | "parking";
 
 /**

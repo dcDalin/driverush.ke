@@ -15,7 +15,8 @@ import { createRef } from "@workspace/board-core/referee";
 import { atFinish, FINISH_LINE } from "@workspace/live-protocol/footprint";
 import { MAX_PUSHED } from "@workspace/live-protocol/room";
 import { useEffect, useRef } from "react";
-import { toast } from "sonner";
+
+import { toast } from "~/lib/class/notify";
 
 import {
   type ClassDrive,

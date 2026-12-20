@@ -19,22 +19,25 @@ import { useClass, useDriving } from "~/lib/class/store";
 import type { LiveClass } from "~/lib/classes";
 
 import { ClassBoard } from "../board/class-board";
-import { BoardStatus, ZoomControls } from "../board-hud";
+import { BoardStatus } from "../board-hud";
 import { Chat } from "../chat";
-import { ClassClock } from "../class-clock";
 import { DrivePad } from "../drive-pad";
-import { ClassOverlays, LeaveClass } from "../learner/learner-parts";
+import { ClassOverlays } from "../learner/learner-parts";
 import { PollCard } from "../learner/poll-card";
 import { FloatingReactions } from "../reactions";
 import { LabelForm } from "../tool-dock";
+import { BoardToasts } from "./board-toasts";
 import {
   CarPicture,
   CommandConsole,
   type Idle,
   PANEL,
+  STEEL,
 } from "./command-console";
+import { KeyHints } from "./key-hints";
 import { LearnerKeys } from "./learner-keys";
-import { Minimap } from "./minimap";
+import { MapView, Minimap } from "./minimap";
+import { LearnerTopBar } from "./top-bar";
 
 /** What the console says about this learner when nothing is picked. */
 function useStanding(instructor: string): Idle {
@@ -81,31 +84,6 @@ function useStanding(instructor: string): Idle {
   };
 }
 
-function TopStrip({
-  liveClass,
-  onLeave,
-}: {
-  liveClass: LiveClass;
-  onLeave: () => void;
-}) {
-  return (
-    <header className="flex h-12 shrink-0 items-center gap-3 px-3">
-      <div className="min-w-0">
-        <h1 className="truncate font-display text-[15px] leading-tight font-semibold text-ink">
-          {liveClass.title}
-        </h1>
-        <p className="truncate text-xs text-ink-3">
-          {liveClass.instructor}, {liveClass.school}
-        </p>
-      </div>
-      <ClassClock />
-      <div className="ml-auto">
-        <LeaveClass onLeave={onLeave} className="rounded-sm" />
-      </div>
-    </header>
-  );
-}
-
 export function LearnerHud({
   liveClass,
   onLeave,
@@ -123,33 +101,50 @@ export function LearnerHud({
   const standing = useStanding(liveClass.instructor);
 
   return (
-    <div className="dark flex h-dvh flex-col bg-game text-ink">
-      <TopStrip liveClass={liveClass} onLeave={onLeave} />
-      <div className="flex min-h-0 flex-1 gap-2 px-2">
-        <ClassBoard
-          school={school}
-          staff={false}
-          className="min-h-0 min-w-0 flex-1 rounded-md ring-1 ring-black/70"
-          onLabelAt={(at) => setLabelAt(at)}
-        >
-          <BoardStatus className="absolute top-2 left-2" />
-          <ZoomControls className="absolute top-1/2 right-2 -translate-y-1/2" />
-          <div className="absolute inset-x-2 bottom-3 flex flex-col items-center gap-2">
-            {labelAt ? (
-              <LabelForm at={labelAt} onDone={() => setLabelAt(null)} />
-            ) : null}
-            {driving ? null : <PollCard />}
-          </div>
-          <DrivePad className="bottom-4" />
-          <FloatingReactions />
-          <ClassOverlays instructor={liveClass.instructor} />
-        </ClassBoard>
+    <div className="dark flex h-dvh flex-col overflow-hidden bg-game text-ink">
+      <LearnerTopBar liveClass={liveClass} onLeave={onLeave} />
+      <div className="flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <ClassBoard
+            school={school}
+            staff={false}
+            className="min-h-0 min-w-0 flex-1"
+            onLabelAt={(at) => setLabelAt(at)}
+          >
+            <BoardStatus
+              wheel={false}
+              className="absolute top-3 left-1/2 -translate-x-1/2 justify-center"
+            />
+            <div className="absolute inset-x-2 bottom-12 flex flex-col items-center gap-2">
+              {labelAt ? (
+                <LabelForm at={labelAt} onDone={() => setLabelAt(null)} />
+              ) : null}
+              {driving ? null : <PollCard />}
+            </div>
+            <KeyHints staff={false} className="absolute bottom-2 left-2" />
+            <DrivePad className="bottom-4" />
+            <FloatingReactions />
+            <ClassOverlays instructor={liveClass.instructor} />
+          </ClassBoard>
+          <CommandConsole
+            staff={false}
+            keys={<LearnerKeys />}
+            idle={standing}
+            className="border-t border-black/80"
+          />
+        </div>
         <aside
           aria-label="Instructor and chat"
-          className="flex w-[372px] shrink-0 flex-col gap-2"
+          className={cn(
+            STEEL,
+            "flex w-[272px] shrink-0 flex-col gap-2 border-l border-black/80 p-2 xl:w-[320px]",
+          )}
         >
           <div className="flex shrink-0 gap-2">
-            <Minimap className="w-[176px] shrink-0" />
+            <div className="flex w-[112px] shrink-0 flex-col gap-1 xl:w-[136px]">
+              <Minimap />
+              <MapView />
+            </div>
             <div
               className={cn(
                 PANEL,
@@ -157,7 +152,7 @@ export function LearnerHud({
               )}
             >
               {dataSaver ? (
-                <div className="grid aspect-video place-items-center rounded-sm bg-game text-center text-xs text-ink-3">
+                <div className="grid aspect-video place-items-center rounded-[3px] bg-black/40 text-center text-xs text-ink-3">
                   <span className="flex flex-col items-center gap-1">
                     <Icon icon={VideoOffIcon} size={18} />
                     Video off to save data
@@ -169,15 +164,20 @@ export function LearnerHud({
                   name={liveClass.instructor}
                   mirrored={false}
                   className={cn(
-                    "w-full rounded-sm",
+                    "w-full rounded-[3px]",
                     talking && "ring-2 ring-kenya-green",
                   )}
                 />
               )}
-              <p className="truncate px-0.5 text-sm text-ink">
+              <p className="flex items-center gap-1.5 truncate px-0.5 text-xs font-semibold text-ink">
                 {liveClass.instructor}
-                <span className="text-ink-3">
-                  {talking ? ", talking" : ", instructor"}
+                <span
+                  className={cn(
+                    "font-medium",
+                    talking ? "text-kenya-green" : "text-ink-3",
+                  )}
+                >
+                  {talking ? "talking" : "instructor"}
                 </span>
               </p>
             </div>
@@ -186,16 +186,14 @@ export function LearnerHud({
             aria-label="Chat"
             className={cn(PANEL, "flex min-h-0 flex-1 flex-col p-2")}
           >
-            <h2 className="mb-2 px-1 font-display text-sm font-semibold text-ink">
-              Chat
-            </h2>
+            <h2 className="mb-2 px-1 text-xs font-semibold text-ink-2">Chat</h2>
             <div className="min-h-0 flex-1">
               <Chat staff={false} />
             </div>
           </section>
         </aside>
       </div>
-      <CommandConsole staff={false} keys={<LearnerKeys />} idle={standing} />
+      <BoardToasts />
     </div>
   );
 }

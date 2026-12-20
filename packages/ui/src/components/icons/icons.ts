@@ -142,6 +142,10 @@ export const DragIcon: IconDef = {
     circle(9, 18, 1.4) +
     circle(15, 18, 1.4),
 };
+/** Move: four arrows out from the middle (the board's Move tool). */
+export const MoveIcon: IconDef = {
+  s: "M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3",
+};
 export const CropIcon: IconDef = { s: "M6.5 2.5v15h15M2.5 6.5h15v15" };
 export const ImageIcon: IconDef = {
   s: "M3.5 4.5h17v15h-17zM3.5 16l5-5 4 4 2.5-2.5 5.5 5.5",

@@ -1,3 +1,4 @@
+import { parkingBays } from "@workspace/board-core/full-board";
 import { describe, expect, it } from "vitest";
 
 import { emptyBoard, type Op } from "./board";
@@ -239,6 +240,32 @@ describe("solid pieces", () => {
         ),
       ),
     ).toMatchObject({ reason: "off_road" });
+  });
+
+  it("vehicles keep the car park's rules", () => {
+    const r = room();
+    const left2 = parkingBays().find((b) => b.id === "left:2")!.pose;
+    // A lorry in an angle bay, a car on the corner at the end of a row.
+    expect(
+      refusedOf(r.send("host", op({ ...CAR, model: "lorry", pose: left2 }))),
+    ).toMatchObject({ reason: "too_big" });
+    expect(
+      refusedOf(
+        r.send("host", op({ ...CAR, pose: { x: 31, z: -21, heading: 0 } })),
+      ),
+    ).toMatchObject({ reason: "not_a_bay" });
+    // A car squarely in the bay goes in; made a lorry there, it is refused.
+    r.send("host", op({ ...CAR, pose: left2 }));
+    const parked = r.state.board.pieces[0]!;
+    expect(parked.pose).toEqual(left2);
+    expect(
+      refusedOf(
+        r.send(
+          "host",
+          op({ type: "piece.set", id: parked.id, model: "lorry" }),
+        ),
+      ),
+    ).toMatchObject({ reason: "too_big" });
   });
 
   it("a vehicle takes up its own model's room: a lorry is longer", () => {

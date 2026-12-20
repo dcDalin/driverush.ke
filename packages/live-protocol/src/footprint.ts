@@ -12,14 +12,29 @@
  * (`onRoad`); a pedestrian may also wait on the verge beside it. A piece
  * asked for off the road is refused, never slid onto it.
  *
+ * Vehicles keep the car park's rules (owner, 2026-12-19: "lorries not
+ * allowed on the other parking, cars then get positioned inside the
+ * bay"): a vehicle put in a painted bay stands squarely in it, nose in
+ * (`bayAt`); an angle bay takes cars only, never a van or a lorry
+ * (`isBig`), which park in the flush boxes on the two-way road; and on the
+ * bay rows a vehicle stands in a bay or not at all, never on the bare
+ * corners at the ends of a row or across the lines (`parkingFault`).
+ *
  * Footprints are boxes turned to the piece's heading (a compass bearing:
  * forward is (sin h, -cos h)), tested on their edge directions (separating
  * axes). A vehicle's is its model's real size (`@workspace/board-core/cars`):
  * a lorry takes up a lorry's room.
  */
 import { CAR } from "@workspace/board-core/car";
-import { type BoardCarId, sizeOf } from "@workspace/board-core/cars";
-import { onTarmac, reserves } from "@workspace/board-core/full-board";
+import { type BoardCarId, isBig, sizeOf } from "@workspace/board-core/cars";
+import {
+  bayAt,
+  onBayRows,
+  onTarmac,
+  type ParkingBay,
+  parkingBays,
+  reserves,
+} from "@workspace/board-core/full-board";
 import { laneBearing, locate } from "@workspace/board-core/geometry";
 
 import {
@@ -182,6 +197,86 @@ export function onRoad(kind: PieceKind | "driven", box: Box): boolean {
   );
 }
 
+/** Why a piece cannot stand somewhere, as a refusal says it. */
+export type PlaceFault = "off_road" | "not_a_bay" | "too_big";
+
+const parks = (kind: PieceKind | "driven") =>
+  kind === "driven" || isVehicle(kind);
+
+/** The bays of `bay`'s kind within reach of `pose`, nearest first, `bay` first. */
+function parkingBaysNear(bay: ParkingBay, pose: Pose2): ParkingBay[] {
+  return parkingBays()
+    .filter(
+      (b) =>
+        b.kind === bay.kind &&
+        Math.hypot(b.pose.x - pose.x, b.pose.z - pose.z) <= BAY_REACH,
+    )
+    .sort(
+      (a, b) =>
+        Number(b === bay) - Number(a === bay) ||
+        Math.hypot(a.pose.x - pose.x, a.pose.z - pose.z) -
+          Math.hypot(b.pose.x - pose.x, b.pose.z - pose.z),
+    );
+}
+
+/** How far a vehicle dropped in a taken bay may go to a free one, metres. */
+const BAY_REACH = 12;
+
+/** How near a bay's own pose a vehicle in it must stand. */
+const SQUARE = { metres: 0.3, radians: 0.05 } as const;
+
+function squareIn(bay: ParkingBay, pose: Pose2): boolean {
+  const turn = Math.abs(
+    Math.atan2(
+      Math.sin(pose.heading - bay.pose.heading),
+      Math.cos(pose.heading - bay.pose.heading),
+    ),
+  );
+  return (
+    Math.hypot(pose.x - bay.pose.x, pose.z - bay.pose.z) <= SQUARE.metres &&
+    turn <= SQUARE.radians
+  );
+}
+
+/**
+ * The car park's rules for a vehicle standing at `box`: in a bay it stands
+ * squarely, and an angle bay takes no van or lorry; out of a bay none of
+ * it is on the bay rows. Null when it may stand there; anything that is
+ * not a vehicle may.
+ */
+export function parkingFault(
+  kind: PieceKind | "driven",
+  model: BoardCarId | null | undefined,
+  box: Box,
+): Exclude<PlaceFault, "off_road"> | null {
+  if (!parks(kind)) return null;
+  const bay = bayAt(box.x, box.z);
+  if (bay) {
+    if (
+      bay.kind === "angle" &&
+      kind !== "driven" &&
+      isBig(model ?? undefined)
+    ) {
+      return "too_big";
+    }
+    if (squareIn(bay, box)) return null;
+    // Off its bay's pose: only a vehicle on the road beside a flush box
+    // (a lane edge) may stand over one.
+    if (bay.kind === "angle") return "not_a_bay";
+  }
+  return corners(box).some(([x, z]) => onBayRows(x, z)) ? "not_a_bay" : null;
+}
+
+/** Why a piece may not stand at `box`, if it may not (the road, the bays). */
+export function placeFault(
+  kind: PieceKind | "driven",
+  model: BoardCarId | null | undefined,
+  box: Box,
+): PlaceFault | null {
+  if (!onRoad(kind, box)) return "off_road";
+  return parkingFault(kind, model, box);
+}
+
 /** How far a dropped piece may be slid to find room, metres. */
 const REACH = 14;
 const STEP = 0.5;
@@ -201,7 +296,20 @@ export function freeSpot(
   car: Pose2 | null = null,
 ): Pose2 | null {
   const size = footprint(kind, model);
-  if (!onRoad(kind, { ...pose, ...size })) return null;
+  // Dropped in a bay: it parks in that bay, else the nearest free bay of
+  // the same kind, squarely, nose in (the way it was held does not count).
+  const bay = isVehicle(kind) ? bayAt(pose.x, pose.z) : null;
+  if (!bay && !onRoad(kind, { ...pose, ...size })) return null;
+  if (bay) {
+    if (bay.kind === "angle" && isBig(model ?? undefined)) return null;
+    const free = parkingBaysNear(bay, pose).find(
+      (b) => inTheWay(board, { ...b.pose, ...size }, except, car) === null,
+    );
+    return free ? { ...free.pose } : null;
+  }
+  if (isVehicle(kind) && parkingFault(kind, model, { ...pose, ...size })) {
+    return null;
+  }
   const fx = Math.sin(pose.heading);
   const fz = -Math.cos(pose.heading);
   const fits = (along: number, across: number): Pose2 | null => {
@@ -210,7 +318,9 @@ export function freeSpot(
       z: pose.z + fz * along + fx * across,
       heading: pose.heading,
     };
-    if (!onBoard(at.x, at.z) || !onRoad(kind, { ...at, ...size })) return null;
+    if (!onBoard(at.x, at.z) || placeFault(kind, model, { ...at, ...size })) {
+      return null;
+    }
     return inTheWay(board, { ...at, ...size }, except, car) ? null : at;
   };
   // Along the lane first: a car slid back behind the one in front of it.
@@ -231,38 +341,72 @@ export function freeSpot(
 }
 
 /**
- * The op would put something off the road (`onRoad`): a piece put down,
- * moved or changed into something bigger, or the start.
+ * Why `freeSpot` found no place for a piece asked for at `pose`: the road,
+ * the car park's rules, or nothing free near it.
  */
-export function opOffRoad(board: BoardState, op: Op): boolean {
+export function whyNoSpot(
+  kind: PieceKind | "driven",
+  model: BoardCarId | null | undefined,
+  pose: Pose2,
+): PlaceFault | "in_the_way" {
+  const size = kind === "driven" ? DRIVEN : footprint(kind, model);
+  const bay = parks(kind) ? bayAt(pose.x, pose.z) : null;
+  if (!bay && !onRoad(kind, { ...pose, ...size })) return "off_road";
+  if (bay) {
+    return bay.kind === "angle" &&
+      kind !== "driven" &&
+      isBig(model ?? undefined)
+      ? "too_big"
+      : "in_the_way";
+  }
+  return parkingFault(kind, model, { ...pose, ...size }) ?? "in_the_way";
+}
+
+/**
+ * Why the op may not stand something where it asks (`placeFault`): off
+ * the road, or against the car park's rules. A piece put down, moved or
+ * changed into something bigger, or the start.
+ */
+export function opPlaceFault(board: BoardState, op: Op): PlaceFault | null {
   // Off the board altogether is `applyOp`'s to say.
-  if ("pose" in op && op.pose && !onBoard(op.pose.x, op.pose.z)) return false;
+  if ("pose" in op && op.pose && !onBoard(op.pose.x, op.pose.z)) return null;
   switch (op.type) {
     case "piece.add":
-      return !onRoad(op.kind, { ...op.pose, ...footprint(op.kind, op.model) });
+      return placeFault(op.kind, op.model, {
+        ...op.pose,
+        ...footprint(op.kind, op.model),
+      });
     case "piece.move": {
       const piece = board.pieces.find((p) => p.id === op.id);
       return piece
-        ? !onRoad(piece.kind, { ...op.pose, ...pieceSize(piece) })
-        : false;
+        ? placeFault(piece.kind, piece.model, {
+            ...op.pose,
+            ...pieceSize(piece),
+          })
+        : null;
     }
     case "piece.set": {
       const piece = board.pieces.find((p) => p.id === op.id);
       if (!piece || (op.kind === undefined && op.model === undefined)) {
-        return false;
+        return null;
       }
       const kind = op.kind ?? piece.kind;
-      return !onRoad(kind, {
+      const model = op.model ?? piece.model;
+      return placeFault(kind, model, {
         ...piece.pose,
-        ...footprint(kind, op.model ?? piece.model),
+        ...footprint(kind, model),
       });
     }
     case "start.set":
-      return op.pose !== null && !onRoad("driven", { ...op.pose, ...DRIVEN });
+      return op.pose === null
+        ? null
+        : placeFault("driven", null, { ...op.pose, ...DRIVEN });
     case "finish.set":
-      return op.point !== null && !pointOnRoad(op.point.x, op.point.z);
+      return op.point !== null && !pointOnRoad(op.point.x, op.point.z)
+        ? "off_road"
+        : null;
     default:
-      return false;
+      return null;
   }
 }
 

@@ -1,7 +1,10 @@
 /**
- * One key of the instructor's console, as a strategy game's command card
- * draws it: a square with an icon over a short word, its keyboard letter
- * in the corner, a hover card naming what it does. Pressed, it sinks.
+ * The keys of the class's frame, drawn as a strategy game's command card
+ * draws them (docs/live/game-ui.md, rules 8 and 9): a square with an icon
+ * over a short word, its keyboard letter in the corner, sinking when
+ * pressed; an empty socket where a square has no order; and one tooltip
+ * anatomy for every key in the frame: the name and key, what it does, and
+ * why it cannot be used when it cannot.
  */
 import { Icon } from "@workspace/ui/components/icons/icon";
 import type { IconDef } from "@workspace/ui/components/icons/icons";
@@ -12,18 +15,87 @@ import {
   HoverCardTrigger,
 } from "@workspace/ui/components/ui/hover-card";
 import { cn } from "@workspace/ui/lib/utils";
-import { type ComponentProps, forwardRef } from "react";
+import { type ComponentProps, forwardRef, type ReactNode } from "react";
+
+/**
+ * A key's size follows the screen's height (`--key`, set by the frame):
+ * 48 px, 52 px on a screen 800 px high or more.
+ */
+export const KEY_SIZE = "[--key:48px] [@media(min-height:800px)]:[--key:52px]";
 
 /** The key's face: the same for an order and a class control. */
 export const KEY_FACE =
-  "relative flex size-[64px] shrink-0 flex-col items-center justify-center gap-1 rounded-md bg-paper-2 px-1 pt-1 pb-1.5 text-[11px] leading-none font-medium text-ink-2 shadow-[inset_0_1px_0_rgb(255_255_255/0.07),0_2px_0_rgb(0_0_0/0.55)] transition-[transform,background-color,box-shadow] hover:bg-paper-3 hover:text-ink active:translate-y-px active:shadow-[inset_0_1px_0_rgb(255_255_255/0.05),0_1px_0_rgb(0_0_0/0.55)] disabled:opacity-35 disabled:shadow-none";
+  "relative flex size-[var(--key,52px)] shrink-0 flex-col items-center justify-center gap-[3px] rounded-[4px] border border-white/[0.07] bg-[linear-gradient(to_bottom,rgb(255_255_255/0.07),rgb(255_255_255/0.02))] px-0.5 pt-1 pb-1 text-[11px] leading-none font-medium text-ink-2 shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_2px_0_rgb(0_0_0/0.6)] transition-[transform,background-color,box-shadow,color] hover:border-white/15 hover:bg-white/10 hover:text-ink active:translate-y-px active:shadow-[inset_0_1px_0_rgb(255_255_255/0.05),0_1px_0_rgb(0_0_0/0.6)] disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-35 disabled:shadow-none";
 
 /** Picked or on: the room's teal, the colour of everything picked. */
 export const KEY_ON =
-  "bg-route-cyan/15 text-route-cyan ring-1 ring-route-cyan ring-inset hover:bg-route-cyan/20 hover:text-route-cyan";
+  "border-route-cyan/80 bg-route-cyan/15 bg-none text-route-cyan shadow-[inset_0_0_0_1px_rgb(31_182_193/0.35),0_2px_0_rgb(0_0_0/0.6)] hover:border-route-cyan hover:bg-route-cyan/20 hover:text-route-cyan";
 
 /** Takes something away, or stops the car. */
 export const KEY_DANGER = "text-rush hover:bg-rush/15 hover:text-rush";
+
+/** A square of the grid with no order in it. */
+export function Socket() {
+  return (
+    <span
+      aria-hidden
+      className="size-[var(--key,52px)] shrink-0 rounded-[4px] bg-black/30 shadow-[inset_0_1px_3px_rgb(0_0_0/0.7),0_1px_0_rgb(255_255_255/0.03)]"
+    />
+  );
+}
+
+/** A key's letter as its cap shows it. */
+function capOf(cap: string) {
+  return cap.length === 1 ? cap.toUpperCase() : cap;
+}
+
+/**
+ * The frame's tooltip, on a key or anything else: the name and its key,
+ * one or two lines on what it does, a reason line when it is off.
+ */
+export function Tip({
+  label,
+  cap,
+  help,
+  reason,
+  side = "top",
+  children,
+}: {
+  label: string;
+  cap?: string;
+  help?: string;
+  /** Why it cannot be used now. */
+  reason?: string;
+  side?: "top" | "bottom" | "left" | "right";
+  children: ReactNode;
+}) {
+  if (!help && !reason) return <>{children}</>;
+  return (
+    <HoverCard openDelay={450} closeDelay={0}>
+      <HoverCardTrigger asChild>{children}</HoverCardTrigger>
+      <HoverCardContent
+        side={side}
+        sideOffset={8}
+        className="dark pointer-events-none w-64 rounded-[4px] border border-white/10 bg-[#0d0f13]/95 p-2.5 text-ink shadow-xl backdrop-blur"
+      >
+        <p className="flex items-center justify-between gap-2 text-[13px] font-semibold">
+          {label}
+          {cap ? (
+            <kbd className="rounded-[3px] border border-white/15 bg-white/5 px-1.5 py-0.5 font-sans text-[11px] font-semibold text-ink-2">
+              {capOf(cap)}
+            </kbd>
+          ) : null}
+        </p>
+        {help ? (
+          <p className="mt-1 text-xs leading-relaxed text-ink-3">{help}</p>
+        ) : null}
+        {reason ? (
+          <p className="mt-1.5 text-xs leading-relaxed text-amber">{reason}</p>
+        ) : null}
+      </HoverCardContent>
+    </HoverCard>
+  );
+}
 
 type Props = {
   label: string;
@@ -32,6 +104,8 @@ type Props = {
   cap?: string;
   /** One line on what it does. */
   help?: string;
+  /** Why it is off, said in its tooltip. */
+  reason?: string;
   active?: boolean;
   danger?: boolean;
   mirrored?: boolean;
@@ -48,6 +122,7 @@ export const KeyFace = forwardRef<HTMLButtonElement, Props>(function KeyFace(
     icon,
     cap,
     help: _help,
+    reason: _reason,
     active = false,
     danger = false,
     mirrored = false,
@@ -76,15 +151,17 @@ export const KeyFace = forwardRef<HTMLButtonElement, Props>(function KeyFace(
       {swatch ? (
         <span
           aria-hidden
-          className="size-[22px] rounded-full ring-1 ring-white/20"
+          className="size-5 rounded-full ring-1 ring-white/25"
           style={{ background: swatch }}
         />
       ) : typeof icon === "string" ? (
-        <span className="font-display text-lg leading-5 font-bold">{icon}</span>
+        <span className="font-display text-base leading-5 font-bold">
+          {icon}
+        </span>
       ) : (
         <Icon
           icon={icon}
-          size={22}
+          size={20}
           className={mirrored ? "-scale-x-100" : undefined}
         />
       )}
@@ -94,9 +171,9 @@ export const KeyFace = forwardRef<HTMLButtonElement, Props>(function KeyFace(
       {cap ? (
         <kbd
           aria-hidden
-          className="absolute top-1 right-1 font-mono text-[9px] leading-none text-ink-4"
+          className="absolute top-[3px] right-[4px] font-sans text-[9px] leading-none font-semibold text-ink-4"
         >
-          {cap.length === 1 ? cap.toUpperCase() : cap}
+          {capOf(cap)}
         </kbd>
       ) : null}
       {count > 0 ? (
@@ -108,31 +185,14 @@ export const KeyFace = forwardRef<HTMLButtonElement, Props>(function KeyFace(
   );
 });
 
-/** A key with its hover card. */
+/** A key with its tooltip. */
 export const CommandKey = forwardRef<HTMLButtonElement, Props>(
   function CommandKey(props, ref) {
-    const { label, cap, help } = props;
-    if (!help) return <KeyFace ref={ref} {...props} />;
+    const { label, cap, help, reason } = props;
     return (
-      <HoverCard openDelay={400} closeDelay={0}>
-        <HoverCardTrigger asChild>
-          <KeyFace ref={ref} {...props} />
-        </HoverCardTrigger>
-        <HoverCardContent
-          side="top"
-          className="dark w-60 rounded-md bg-game p-3 text-ink"
-        >
-          <p className="flex items-center justify-between gap-2 font-display text-sm font-semibold">
-            {label}
-            {cap ? (
-              <kbd className="rounded-sm bg-paper-3 px-1.5 py-0.5 font-mono text-[11px] font-normal text-ink-2">
-                {cap.length === 1 ? cap.toUpperCase() : cap}
-              </kbd>
-            ) : null}
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-ink-3">{help}</p>
-        </HoverCardContent>
-      </HoverCard>
+      <Tip label={label} cap={cap} help={help} reason={reason}>
+        <KeyFace ref={ref} {...props} />
+      </Tip>
     );
   },
 );

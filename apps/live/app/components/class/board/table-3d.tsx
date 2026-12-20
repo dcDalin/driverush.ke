@@ -65,6 +65,7 @@ import {
   headingAt,
   INK_PAINT,
   parkedCar,
+  pieceName,
   SCHOOL_CAR,
   strokeOutline,
 } from "~/lib/class/board-view";
@@ -155,7 +156,11 @@ export function ClassTable({
       // recorded).
       className="ph-no-capture"
       shadows={high ? { type: THREE.PCFShadowMap } : false}
-      dpr={[1, high ? 2 : 1.5]}
+      // Sharp on a computer: at least 1.5 times its pixels, twice on a
+      // sharp screen (it draws only when something changes).
+      dpr={
+        high ? Math.min(2, Math.max(1.5, window.devicePixelRatio)) : [1, 1.5]
+      }
       frameloop="demand"
       camera={{ fov: FOV, near: 2, far: 3000, position: [0, 200, 120] }}
       gl={{
@@ -616,8 +621,22 @@ const PieceMesh = memo(function PieceMesh({
             blocked={blocked}
           />
         ) : null}
+        {(selected || hovered) && !placing ? (
+          <Glow
+            length={size.length}
+            width={size.width}
+            strong={selected}
+            blocked={blocked}
+          />
+        ) : null}
         {selected || blocked ? (
           <Brackets length={size.length} width={size.width} blocked={blocked} />
+        ) : null}
+        {hovered && !selected && !placing ? (
+          <NameTag
+            name={pieceName(piece.kind, piece.model)}
+            height={vehicle ? 2.6 : 1.6}
+          />
         ) : null}
         <group ref={body}>
           {look ? (
@@ -738,6 +757,99 @@ const BRACKET_BLOCKED = new THREE.MeshBasicMaterial({
 });
 
 const PLATE = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+
+/** A soft round light, bright in the middle and gone at the edge. */
+function glowTexture(): THREE.Texture {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const g = canvas.getContext("2d")!;
+  const fill = g.createRadialGradient(
+    size / 2,
+    size / 2,
+    0,
+    size / 2,
+    size / 2,
+    size / 2,
+  );
+  fill.addColorStop(0, "rgba(255,255,255,0.9)");
+  fill.addColorStop(0.55, "rgba(255,255,255,0.55)");
+  fill.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = fill;
+  g.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+let glowMap: THREE.Texture | null = null;
+const glowPaint = new Map<string, THREE.MeshBasicMaterial>();
+
+function glowMaterial(colour: string, opacity: number) {
+  const key = `${colour}:${opacity}`;
+  let paint = glowPaint.get(key);
+  if (!paint) {
+    glowMap ??= glowTexture();
+    paint = new THREE.MeshBasicMaterial({
+      color: colour,
+      map: glowMap,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    glowPaint.set(key, paint);
+  }
+  return paint;
+}
+
+/**
+ * The light on the road under something hovered or picked, a strategy
+ * game's mark for a unit under the mouse: faint when hovered, strong when
+ * picked, red where it cannot be.
+ */
+function Glow({
+  length,
+  width,
+  strong,
+  blocked,
+}: {
+  length: number;
+  width: number;
+  strong: boolean;
+  blocked: boolean;
+}) {
+  const paint = blocked
+    ? glowMaterial("#e5243b", 0.8)
+    : glowMaterial("#1fb6c1", strong ? 0.85 : 0.45);
+  return (
+    <mesh
+      geometry={PLATE}
+      material={paint}
+      position-y={0.04}
+      scale={[width + 2.4, 1, length + 2.4]}
+      renderOrder={1}
+      dispose={null}
+    />
+  );
+}
+
+/** The name over something under the mouse. */
+function NameTag({ name, height }: { name: string; height: number }) {
+  return (
+    <Html
+      position={[0, height, 0]}
+      center
+      zIndexRange={[20, 0]}
+      style={{ pointerEvents: "none" }}
+    >
+      <span className="rounded-[4px] bg-[#0d0f13]/90 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-ink shadow-lg ring-1 ring-route-cyan/60">
+        {name}
+      </span>
+    </Html>
+  );
+}
 const PLATE_OK = new THREE.MeshBasicMaterial({
   color: "#34c779",
   transparent: true,

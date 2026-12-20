@@ -230,7 +230,11 @@ export type OpRefusal =
   /** Something already stands there (`footprint.ts`). */
   | "in_the_way"
   /** Not on the road: the grass, the green strips (`footprint.ts`). */
-  | "off_road";
+  | "off_road"
+  /** A vehicle on the bay rows but not squarely in a bay (`footprint.ts`). */
+  | "not_a_bay"
+  /** A van or a lorry in an angle bay, which is for cars (`footprint.ts`). */
+  | "too_big";
 
 export type Applied =
   { ok: true; board: BoardState } | { ok: false; reason: OpRefusal };

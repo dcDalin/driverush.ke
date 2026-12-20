@@ -20,7 +20,7 @@ import {
   OpSchema,
   type Pose2,
 } from "./board";
-import { atFinish, opInTheWay, opOffRoad } from "./footprint";
+import { atFinish, opInTheWay, opPlaceFault } from "./footprint";
 import {
   CHAT_KEEP,
   type ChatMessage,
@@ -165,11 +165,10 @@ export function serve(
       if (!parsed.success) return refuse("not_allowed", msg.clientOpId);
       const op = parsed.data;
       if (!may(from, op)) return refuse("not_allowed", msg.clientOpId);
-      // Pieces go on the road only, and two things never stand in one
-      // place (`footprint.ts`).
-      if (opOffRoad(state.board, op)) {
-        return refuse("off_road", msg.clientOpId);
-      }
+      // Pieces go on the road only, vehicles keep the car park's rules,
+      // and two things never stand in one place (`footprint.ts`).
+      const fault = opPlaceFault(state.board, op);
+      if (fault) return refuse(fault, msg.clientOpId);
       if (opInTheWay(state.board, op, state.car)) {
         return refuse("in_the_way", msg.clientOpId);
       }

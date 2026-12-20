@@ -28,9 +28,10 @@ import {
 } from "@workspace/live-protocol/room";
 import type { Refusal, ServerEvent } from "@workspace/live-protocol/serve";
 import { createContext, useContext } from "react";
-import { toast } from "sonner";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
+
+import { toast } from "~/lib/class/notify";
 
 /** What can be dragged from the menu onto the board. */
 export type DragItem =
@@ -38,16 +39,7 @@ export type DragItem =
   { kind: PieceKind; model?: BoardCarId } | { mark: "start" | "finish" };
 
 export type Tool =
-  | "move"
-  | "pen"
-  | "arrow"
-  | "circle"
-  | "pointer"
-  | "label"
-  | "piece"
-  | "erase"
-  | "start"
-  | "finish";
+  "move" | "pen" | "arrow" | "circle" | "pointer" | "label" | "erase";
 
 /** How a learner's camera moves: with the instructor's, with the car, or by hand. */
 export type Follow = "instructor" | "car" | "free";
@@ -73,8 +65,21 @@ export type PenWidth = 1 | 2 | 3;
 
 /** The tools each permission allows; the rest are staff's. */
 const DRAW_TOOLS: readonly Tool[] = ["pen", "arrow", "circle"];
-const BOARD_TOOLS: readonly Tool[] = ["label", "piece"];
-const STAFF_TOOLS: readonly Tool[] = ["pointer", "start", "finish"];
+const BOARD_TOOLS: readonly Tool[] = ["label"];
+const STAFF_TOOLS: readonly Tool[] = ["pointer"];
+
+/**
+ * Whether this person may put pieces down and move them (the board
+ * permission). Pieces, the start and the finish go down only by dragging
+ * them onto the road (owner, 2026-12-19: "it MUST be drag and drop"), so
+ * there is no tool for them.
+ */
+export function mayBuild(
+  staff: boolean,
+  perms: { board: boolean } | undefined,
+): boolean {
+  return staff || Boolean(perms?.board);
+}
 
 /** Whether this person may use a tool now. */
 export function mayUse(
@@ -201,6 +206,8 @@ export const REFUSAL_WORDS: Record<Refusal, string> = {
   off_the_board: "That is off the board.",
   in_the_way: "Something is already there.",
   off_road: "Pieces go on the road, not the grass.",
+  not_a_bay: "Park it inside a bay, not on the corners or across the lines.",
+  too_big: "Angle bays are for cars. A van or a lorry parks in a flush bay.",
   too_many: "The board is full. Take something off first.",
   bad_text: "That can't go on the board. Keep it short, with no links.",
   not_live: "The class has not started yet.",
@@ -422,7 +429,7 @@ export function createClassStore(init: {
     },
 
     setTool: (tool) => set({ tool, selected: null, group: [] }),
-    setPiece: (piece) => set({ piece, tool: "piece" }),
+    setPiece: (piece) => set({ piece }),
     setDragging: (dragging) => set({ dragging }),
     setInk: (ink) => set({ ink }),
     setWidth: (width) => set({ width }),

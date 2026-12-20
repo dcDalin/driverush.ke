@@ -17,10 +17,10 @@ import {
   CheckIcon,
   CloseIcon,
   DeleteIcon,
-  DragIcon,
   EraserIcon,
   FinishIcon,
   LockIcon,
+  MoveIcon,
   PenIcon,
   PinIcon,
   PlusIcon,
@@ -76,7 +76,13 @@ import {
   pieceName,
   SCHOOL_CAR,
 } from "~/lib/class/board-view";
-import { mayUse, type PenWidth, type Tool, useClass } from "~/lib/class/store";
+import {
+  mayBuild,
+  mayUse,
+  type PenWidth,
+  type Tool,
+  useClass,
+} from "~/lib/class/store";
 import { keyOf } from "~/lib/class/use-board-keys";
 
 import { DragPiece, PieceIcon } from "./board/piece-icon";
@@ -182,7 +188,6 @@ export function Vehicles({
           <DragPiece
             key={car.id}
             item={{ kind: "car", model: car.id }}
-            onClick={() => onPick(car.id)}
             className={cn(look, "touch-none")}
             role="radio"
             checked={value === car.id}
@@ -308,19 +313,15 @@ export function PenOptions({ inline = false }: { inline?: boolean }) {
 
 /** Put something on the board: a piece (and a car's colour), the start, the finish. */
 function PlaceMenu({ staff }: { staff: boolean }) {
-  const piece = useClass((s) => s.piece);
   const pieceColour = useClass((s) => s.pieceColour);
   const pieceModel = useClass((s) => s.pieceModel);
   const setPieceModel = useClass((s) => s.setPieceModel);
-  const tool = useClass((s) => s.tool);
-  const setPiece = useClass((s) => s.setPiece);
   const setPieceColour = useClass((s) => s.setPieceColour);
-  const setTool = useClass((s) => s.setTool);
   const [open, setOpen] = useState(false);
   const dragging = useClass((s) => s.dragging !== null);
   const hasFinish = useClass((s) => s.room.board.finish !== null);
   const send = useClass((s) => s.send);
-  const placing = tool === "piece" || tool === "start" || tool === "finish";
+  const placing = dragging;
   // Dropped (or let go anywhere): the menu has done its work.
   const wasDragging = useRef(false);
   useEffect(() => {
@@ -354,24 +355,15 @@ function PlaceMenu({ staff }: { staff: boolean }) {
         )}
       >
         <p className="px-1 pb-1.5 text-xs text-ink-3">
-          Drag one onto the board, or choose one and tap the board: each tap
-          puts one down, facing the way of the lane.
+          Drag one onto a road and let go. It turns to face its lane; where it
+          shows red it can't go.
         </p>
         <div className="grid grid-cols-3 gap-1">
           {PIECE_KINDS.map((kind) => (
             <DragPiece
               key={kind}
               item={{ kind }}
-              onClick={() => {
-                setPiece(kind);
-                setOpen(false);
-              }}
-              className={cn(
-                "flex touch-none flex-col items-center gap-1 rounded-xl p-2 text-center text-xs leading-tight text-ink-2 hover:bg-paper-2",
-                tool === "piece" &&
-                  piece === kind &&
-                  "bg-paper-2 ring-2 ring-ink",
-              )}
+              className="flex touch-none flex-col items-center gap-1 rounded-xl p-2 text-center text-xs leading-tight text-ink-2 hover:bg-paper-2"
             >
               <PieceIcon kind={kind} colour={pieceColour} />
               {PIECE_WORDS[kind]}
@@ -380,18 +372,9 @@ function PlaceMenu({ staff }: { staff: boolean }) {
         </div>
         <div className="mt-2 border-t border-line px-1 pt-2">
           <p className="pb-1.5 text-xs text-ink-3">
-            Vehicle, each its real size: drag one on, or choose it for the cars
-            you put down
+            Vehicles, each its real size: drag one onto a road
           </p>
-          <Vehicles
-            drag
-            value={pieceModel}
-            onPick={(model) => {
-              setPieceModel(model);
-              setPiece("car");
-              setOpen(false);
-            }}
-          />
+          <Vehicles drag value={pieceModel} onPick={setPieceModel} />
         </div>
         <div className="mt-2 flex items-center justify-between gap-2 border-t border-line px-1 pt-2">
           <span className="text-xs text-ink-3">Car colour</span>
@@ -405,10 +388,6 @@ function PlaceMenu({ staff }: { staff: boolean }) {
           <div className="mt-2 grid grid-cols-2 gap-1 border-t border-line pt-2">
             <DragPiece
               item={{ mark: "start" }}
-              onClick={() => {
-                setTool("start");
-                setOpen(false);
-              }}
               className={cn(
                 buttonVariants({ size: "sm", variant: "ghost" }),
                 "touch-none",
@@ -419,10 +398,6 @@ function PlaceMenu({ staff }: { staff: boolean }) {
             </DragPiece>
             <DragPiece
               item={{ mark: "finish" }}
-              onClick={() => {
-                setTool("finish");
-                setOpen(false);
-              }}
               className={cn(
                 buttonVariants({ size: "sm", variant: "ghost" }),
                 "touch-none",
@@ -628,7 +603,7 @@ export function ToolDock({
   const undo = useClass((s) => s.undo);
   const canUndo = useClass((s) => s.made.length > 0);
   const canDraw = mayUse("pen", staff, perms);
-  const canBoard = mayUse("piece", staff, perms);
+  const canBoard = mayBuild(staff, perms);
   const edges = useScrollEdges();
   if (!canDraw && !canBoard) return null;
 
@@ -652,7 +627,7 @@ export function ToolDock({
         className,
       )}
     >
-      <ToolButton tool="move" label="Move and look round" icon={DragIcon} />
+      <ToolButton tool="move" label="Move and look round" icon={MoveIcon} />
       {canDraw ? (
         <>
           <ToolButton tool="pen" label="Draw" icon={PenIcon} />
@@ -704,17 +679,11 @@ export function ToolDock({
 /** What the tool in hand does, said once over the board. */
 export function ToolHint({ className }: { className?: string }) {
   const tool = useClass((s) => s.tool);
-  const piece = useClass((s) => s.piece);
-  const model = useClass((s) => s.pieceModel);
-  const name = pieceName(piece, model);
   const words: Partial<Record<Tool, string>> = {
     circle: "Drag out from the middle of what to circle.",
     pointer: "Hold on the board: everyone sees where you point.",
     label: "Tap where the label goes. Drag a label to move it.",
-    piece: `Tap the board to put ${/^([AEIOU]|SUV)/.test(name) ? "an" : "a"} ${name === name.toUpperCase() ? name : name.toLowerCase()} there.`,
     erase: "Tap or drag over what should go.",
-    start: "Tap where the car starts.",
-    finish: "Tap where the drive ends.",
   };
   const text = words[tool];
   if (!text) return null;
@@ -858,9 +827,7 @@ function PieceBar({
   const selected = useClass((s) =>
     s.selected ? s.room.board.pieces.find((p) => p.id === s.selected) : null,
   );
-  const canBoard = useClass((s) =>
-    mayUse("piece", staff, s.room.people[s.me]?.perms),
-  );
+  const canBoard = useClass((s) => mayBuild(staff, s.room.people[s.me]?.perms));
   const send = useClass((s) => s.send);
   const select = useClass((s) => s.select);
   if (!selected || !canBoard) return null;

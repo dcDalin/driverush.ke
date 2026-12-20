@@ -63,54 +63,104 @@ on the school's track and invited to this class
 
 ## The host's screen
 
-On a computer (1024 px and wider; hosting needs a keyboard and mouse,
+On a computer (860 px wide and 560 px high, or more, so a small laptop
+window too: `apps/live/app/lib/class/game-frame.ts`; hosting needs a
+keyboard and mouse,
 [proposed](open-questions.md)) the instructor's screen is laid out as a
 strategy game's (owner, 2026-12-19: "emulate the ui/ux of strategy games";
 genre conventions only, never one game's look). It is drawn in the dark
 theme on `bg-game`, so the board is the only bright thing on the screen
 (`apps/live/app/components/class/hud/`):
 
+The frame follows the blueprint in [game-ui.md](game-ui.md): what we
+studied in strategy, builder and game-master screens, and the rules we
+took from them.
+
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ Title, school · LIVE 23:41      👥 148  ✋ 4  🚗 1     Start class / End  │
-├──────────────────────────────────────────────────────┬───────────────────┤
-│                                                      │ ┌─map─┐ ┌───────┐ │
-│                                                      │ │ ▭   │ │ your  │ │
-│                 THE 3D BOARD                         │ │ ·  ·│ │ camera│ │
-│                                                      │ └─────┘ │ stage │ │
-│                                                      ├───────────────────┤
-│                                                      │ Build People Hands│
-│                                                      │ Wheel Chat Poll   │
-│                                                      │ Rules             │
-│                                                      │ [vehicle tiles]   │
-├────────┬─────────────────────────────────────────────┴──┬────────────────┤
-│portrait│ Name of what is picked      [orders, 2 rows]   │ [class keys]   │
-│        │ what it is doing            with key letters   │ mic cam drive  │
-└────────┴────────────────────────────────────────────────┴────────────────┘
+│ ● Live 23:41 Title  👥 148 ✋ 4 │ 🚗 X is driving ▮▮▮ 1:12 │ keys · End │
+├────────────────────────────────────────────────────┬─────────────────────┤
+│ alerts, one line each                              │ ┌─map─┐ ┌─────────┐ │
+│                                                    │ │ ▭   │ │ camera, │ │
+│                 THE 3D BOARD                       │ └─────┘ │ stage   │ │
+│                                                    │ + − ▦ ⛶ └─────────┘ │
+│                                                    │ Build Room Chat Poll│
+│ [Drag] move  [Right-drag] pan  [Wheel] zoom        │ Rules               │
+├────────┬──────────────────────┬────────────────────┤ [vehicle tiles]     │
+│portrait│ Name of what is      │ orders, a 5 by 3   │                     │
+│        │ picked, what it does │ grid of squares    │                     │
+└────────┴──────────────────────┴────────────────────┴─────────────────────┘
 ```
 
-- The top strip (`host-hud.tsx`): the title, the clock, counts of
-  learners, hands up and learners asking to drive (each opens its tab),
-  Start class and End class.
+- The top bar (`top-bar.tsx`), one row 44 px high: at the left the
+  class's state (Not started, Live with its clock, Ended), the title and
+  counts of learners and hands up; in the middle the wheel, always in
+  sight: who is driving, the turn's time left (amber in its last fifth),
+  Brake while a learner drives, otherwise how many are asking (it opens
+  the line) and Drive; at the right the class's own keys (mic, camera,
+  pause, speed, look here, record) and Start class or End class. Under
+  1280 px the keys show only their icons, each named in its tooltip.
 - The map (`minimap.tsx`): the whole board small, every piece (teal when
   picked), the school car, the finish and a frame where this screen is
   looking (`looking` in the store). A click or a drag moves the view.
-- The sidebar's tabs open on Build (`build-panel.tsx`): every vehicle and
-  piece as a tile with its picture and its real length in the corner, the
-  start and the finish. A tile goes down by dragging it onto a road (owner,
+- Under the map, its camera keys (`MapView`): closer, further, the whole
+  board and the roundabout.
+- The sidebar runs the full height and its tabs open on Build
+  (`build-panel.tsx`), itself three tabs so it never scrolls: Vehicles,
+  On the road and The drive (the start and the finish). Each piece is a
+  picture tile with its name on a band below; its real length is in its
+  tooltip. A tile goes down by dragging it onto a road (owner,
   2026-12-19: "adding a car etc should be drag and drop"): over the board
   the piece shows where it would land on its footprint, green where it can
   go, red on the grass, a strip down the middle or something already there,
-  where letting go puts nothing down. A click on a tile only says to drag
+  with a chip beside it saying why ("Roads only", "Something's there",
+  "Not a bay", "Cars only");
+  letting go there puts nothing down. A click on a tile only says to drag
   it. The drag context wraps the whole screen (`board/board-drag.tsx`), so
   the sidebar and the board share it.
-- The console along the bottom (`command-console.tsx`): a portrait of
-  what is picked (or of the tool in hand), its name and what it is doing,
-  then its orders as keys from `lib/class/commands.ts`, each with its key
-  letter and a hover card. The same list drives the keyboard
-  (`use-board-keys.ts`), so a key on screen and on the keyboard never
-  disagree. At the right the class's own keys: mic, camera, drive or
-  brake, look here, pause, speed, record.
+- Vehicles keep the car park's rules (owner, 2026-12-19: "lorries not
+  allowed on the other parking, cars then get positioned inside the
+  bay"; `parkingFault` in `packages/live-protocol/src/footprint.ts`, the
+  bays from `parkingBays()` in `packages/board-core/src/full-board.ts`).
+  A vehicle dropped in a painted bay parks squarely in it, nose in, or in
+  the nearest free bay of its row when that one is taken. An angle bay
+  takes cars only, never a van or a lorry (`isBig`): those park in the
+  two flush boxes on the two-way road. On the bay rows a vehicle stands
+  in a bay or not at all: never on the bare corners at the ends of a row
+  or across the lines, and a car in the aisle stays in the aisle. Cones,
+  triangles and people may go anywhere on the tarmac. The class refuses
+  the same (`not_a_bay`, `too_big`), whoever sends it.
+- The Room tab holds the people: three choices at its top (the wheel's
+  line, hands, everyone), each with its count; the tab opens on the line
+  when someone is asking, else on hands.
+- Alerts (`board-toasts.tsx`, `lib/class/notify.ts`): while the frame is
+  up, every toast of the class is one short line at the board's top-left
+  with a coloured edge (teal news, green done, red refused), four at most,
+  gone after five seconds.
+- Key hints (`key-hints.tsx`) along the board's bottom-left say what the
+  mouse and keys do now: driving, dragging, with something picked, with a
+  tool in hand, or idle.
+- The console under the board only (`command-console.tsx`): a portrait
+  of what is picked (or of the tool in hand), its name and what it is
+  doing, then its orders as keys from `lib/class/commands.ts` in a fixed
+  5 by 3 grid with empty sockets, so a key never moves: turning and the
+  tools top-left, Undo or Let go bottom-left, Take off or Clear
+  bottom-right (`ORDER_SLOTS`). Each key has its key letter and one
+  tooltip: name, key, what it does and, when greyed, why. The same list
+  drives the keyboard (`use-board-keys.ts`), so a key on screen and on
+  the keyboard never disagree.
+- The board reads at a glance (owner, 2026-12-21: "the board is huge
+  and the cars are small", "they should be hd"): it opens on the
+  roundabout 72 m across (`ROUNDABOUT`), so a car is about 45 px long,
+  with the map for the rest; every computer that gets the game frame
+  draws the sharp picture (`lib/class/tier.ts`: shadows, the cars' full
+  finish, at least 1.5 times the screen's pixels); and while a piece from
+  Build is held over the board the camera leans in toward it, to 78% of
+  what it showed and never nearer than 40 m across (`PLACE_ZOOM` in
+  `class-board.tsx`), staying there after the drop.
+- A piece under the mouse glows faintly on the road and shows its name
+  above it; a picked one glows strongly, with its outline and corner
+  brackets (`Glow`, `NameTag` in `board/table-3d.tsx`).
 - Selecting as in a strategy game: a drag on empty board draws a box and
   picks every piece inside it; a right-click sends what is picked there
   (pieces keep their places round each other and face the lane; the
@@ -155,17 +205,19 @@ On a phone, portrait (the common case):
   the turn's time left shows at the top.
 - Landscape gives the board the whole screen with the video in a corner.
 
-On a computer (1024 px wide and 600 px high, or more) the learner gets the
-same game frame as the instructor (`hud/learner-hud.tsx`): the board in
-the middle, the map and the instructor's video at the top of the sidebar,
-the chat below, the console along the bottom. Its portrait and words say
+On a computer (the same cut-off, `game-frame.ts`) the learner gets the
+same game frame as the instructor (`hud/learner-hud.tsx`): a top bar with
+the class's state, the wheel, their microphone once allowed, the sound,
+saving data and Leave; the board with its alerts and key hints; the map
+with its camera keys, the instructor's video and the chat in the
+sidebar; the console under the board. Its portrait and words say
 where the learner stands (waiting, watching, next or in line, driving)
 and, with a piece picked, what it is and its real length. Its orders are
 only the tools the instructor allows (none for a learner who may only
 look; then a drag only looks round, never draws a box). Its keys
-(`hud/learner-keys.tsx`), in two rows: hand, ask to drive (the place in
-line, driving), the microphone once allowed, a signal and the sound; then
-the three views (the instructor's, the car, their own) and saving data.
+(`hud/learner-keys.tsx`), a 3 by 2 grid: hand, ask to drive (the place
+in line, driving) and a signal; then the three views (the instructor's,
+the car, their own).
 
 ## The instructor's tools
 
@@ -182,7 +234,7 @@ On the main site's 3D table (`apps/live/app/components/class/tool-dock.tsx`,
 | Pen, arrow, circle | Five colours, three sizes; a circle is dragged out from its middle                                                     | P, R, O        |
 | Pointer (staff)    | A dot everyone sees while held                                                                                         | L              |
 | Label              | Short words (40 letters, no links) on the board, dragged to move                                                       | T              |
-| Put down           | Car (five colours), upside-down car, broken-down car, warning triangle, cone, pedestrian; the start and finish (staff) |                |
+| Put down (drag)    | Car (five colours), upside-down car, broken-down car, warning triangle, cone, pedestrian; the start and finish (staff) |                |
 | The picked piece   | Turn, turn a car upside down or back, break it down (hazards) or mend it, paint it, lock it (staff), take it off       | [ ] Delete Esc |
 | Rubber             | Takes off what is under the finger that this person may take off                                                       | E              |
 | Undo               | Takes back the last thing this person put down that is still there                                                     | Ctrl Z         |
@@ -197,8 +249,11 @@ tilt with north up; ink and labels lie on the board. Anything in the
 put-down menu is dragged straight onto the table (`@dnd-kit/core`;
 `board/piece-icon.tsx`): while it is over the board the piece itself
 shows where it will land, facing the way of the lane, and the menu fades
-out of the way. Tapping one and then the board still works. A broken-down
-car flashes its hazards.
+out of the way. Dragging is the only way on (owner, 2026-12-19: "it MUST
+be drag and drop"): there is no put-down tool, and a click or tap on a
+tile only says to drag it (`lib/class/drag-hint.ts`). The start and the
+finish are moved by dragging them too. A broken-down car flashes its
+hazards.
 
 The design pass (2026-12-19), after a review of every screen:
 
@@ -243,8 +298,7 @@ roundabout, at a crossing) show on the board too.
 
 Vehicles: a car piece is one of the board's eight models (saloon,
 hatchback, wagon, pickup, SUV, van, lorry, crossover), each its real size,
-chosen in the put-down menu (dragged on as it is, or chosen for the taps)
-or changed on a picked car ("Change the vehicle"). Nothing goes down on
+dragged on from Build or the put-down menu, or changed on a picked car ("Change the vehicle"). Nothing goes down on
 anything else: a piece dropped or dragged where something stands slides to
 the nearest room along its lane, outlined red where there is none. And
 pieces go on the road only (owner, 2026-12-19): over the grass or a green

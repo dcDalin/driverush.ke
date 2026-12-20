@@ -115,10 +115,40 @@ export function SidePanel({
     { value: "board", label: "Rules", icon: SettingsIcon, badge: null },
   ];
 
+  // The game frame's narrow column: the room's three lists (the wheel's
+  // line, hands, everyone) are one tab, Room, with its own switch.
+  const ROOM: PanelTab[] = ["queue", "hands", "people"];
+  const inRoom = ROOM.includes(panel);
+  const shownTabs = dense
+    ? tabs
+        .filter((t) => t.value !== "hands" && t.value !== "queue")
+        .map((t) =>
+          t.value === "people"
+            ? {
+                ...t,
+                label: "Room",
+                badge: <Count n={counts.hands + counts.queue} loud />,
+              }
+            : t,
+        )
+    : tabs;
+  const value = dense && inRoom ? "people" : panel;
+
   return (
     <Tabs
-      value={panel}
-      onValueChange={(value) => setPanel(value as PanelTab)}
+      value={value}
+      onValueChange={(next) =>
+        setPanel(
+          dense && next === "people" && !inRoom
+            ? // Room opens on what asks for an answer first.
+              counts.queue
+              ? "queue"
+              : counts.hands
+                ? "hands"
+                : "people"
+            : (next as PanelTab),
+        )
+      }
       className="flex h-full min-h-0 flex-col gap-3"
     >
       {top}
@@ -131,10 +161,10 @@ export function SidePanel({
           dense ? "rounded-md bg-game" : "rounded-2xl",
         )}
         style={{
-          gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`,
+          gridTemplateColumns: `repeat(${shownTabs.length}, minmax(0, 1fr))`,
         }}
       >
-        {tabs.map((t) => (
+        {shownTabs.map((t) => (
           <TabsTrigger
             key={t.value}
             value={t.value}
@@ -159,7 +189,58 @@ export function SidePanel({
         </TabsContent>
       ) : null}
       <TabsContent value="people" className="min-h-0 flex-1">
-        <PeoplePanel />
+        {dense ? (
+          <div className="flex h-full min-h-0 flex-col gap-2">
+            <div
+              role="radiogroup"
+              aria-label="Room"
+              className="grid shrink-0 grid-cols-3 gap-1 rounded-[4px] bg-black/30 p-0.5"
+            >
+              {(
+                [
+                  ["queue", "The wheel", counts.queue],
+                  ["hands", "Hands", counts.hands],
+                  ["people", "Everyone", counts.learners],
+                ] as const
+              ).map(([v, word, n]) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={panel === v}
+                  onClick={() => setPanel(v)}
+                  className={cn(
+                    "flex h-7 cursor-pointer items-center justify-center gap-1 rounded-[3px] text-xs font-semibold",
+                    panel === v
+                      ? "bg-white/10 text-ink"
+                      : "text-ink-3 hover:text-ink",
+                  )}
+                >
+                  {word}
+                  <span
+                    className={cn(
+                      "tabular-nums",
+                      v !== "people" && n > 0 ? "text-amber" : "text-ink-4",
+                    )}
+                  >
+                    {n}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="min-h-0 flex-1">
+              {panel === "queue" ? (
+                <DrivePanel />
+              ) : panel === "hands" ? (
+                <HandsPanel />
+              ) : (
+                <PeoplePanel />
+              )}
+            </div>
+          </div>
+        ) : (
+          <PeoplePanel />
+        )}
       </TabsContent>
       <TabsContent value="hands" className="min-h-0 flex-1">
         <HandsPanel />

@@ -27,8 +27,12 @@ export const WHOLE_BOARD: Camera = {
   h: BOUNDS.z1 - BOUNDS.z0 + 6,
 };
 
-/** Where a class opens: the roundabout and its approaches. */
-export const ROUNDABOUT: Camera = { x: 0, z: -4, w: 110, h: 110 };
+/**
+ * Where a class opens: the roundabout and the start of its approaches,
+ * near enough that a car reads at a glance (owner, 2026-12-21: "the board
+ * is huge and the cars are small"); the map shows the rest.
+ */
+export const ROUNDABOUT: Camera = { x: 0, z: -4, w: 72, h: 72 };
 
 export const MIN_SPAN = 12;
 export const MAX_SPAN = 260;

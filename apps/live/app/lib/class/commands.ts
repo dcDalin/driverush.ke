@@ -11,12 +11,12 @@ import { pieceSize } from "@workspace/live-protocol/footprint";
 import {
   ArrowRightIcon,
   CarIcon,
+  CloseIcon,
   DeleteIcon,
-  DragIcon,
   EraserIcon,
-  FinishIcon,
   type IconDef,
   LockIcon,
+  MoveIcon,
   PenIcon,
   PointerIcon,
   RefreshIcon,
@@ -34,7 +34,7 @@ import {
   pieceName,
   SCHOOL_CAR,
 } from "./board-view";
-import { type ClassStore, mayUse, type Tool } from "./store";
+import { type ClassStore, mayBuild, mayUse, type Tool } from "./store";
 
 /** A quarter of a right angle per press: a piece turns in eight steps. */
 export const TURN = Math.PI / 12;
@@ -81,26 +81,20 @@ function metres(n: number) {
   return `${Number.isInteger(n) ? n : n.toFixed(1)} m`;
 }
 
-function lower(name: string) {
-  return name === name.toUpperCase() ? name : name.toLowerCase();
-}
-
 const TOOL_WORDS: Partial<Record<Tool, string>> = {
-  move: "Drag a piece to move it, or a box round several to pick them. Right-click sends what is picked.",
+  move: "Drag pieces to move them. Build has new ones.",
   pen: "Draw on the board. Everyone sees it.",
   arrow: "Draw the way to go: the line ends in an arrowhead.",
   circle: "Drag out from the middle of what to circle.",
   pointer: "Hold on the board: everyone sees where you point.",
   label: "Click where the label goes. Drag a label to move it.",
   erase: "Click or drag over what should go.",
-  start: "Click where the school car starts.",
-  finish: "Click where the drive ends.",
 };
 
 /** What is picked, and what it says about itself. */
 export function subjectOf(s: ClassStore, staff: boolean): Subject {
   const pieces = s.room.board.pieces;
-  const canBoard = mayUse("piece", staff, s.room.people[s.me]?.perms);
+  const canBoard = mayBuild(staff, s.room.people[s.me]?.perms);
   if (s.group.length) {
     const picked = pieces.filter((p) => s.group.includes(p.id));
     if (picked.length > 1) {
@@ -152,22 +146,14 @@ export function subjectOf(s: ClassStore, staff: boolean): Subject {
     };
   }
   const tool = s.tool;
-  const name = pieceName(s.piece, s.pieceModel);
   return {
     kind: "board",
-    title:
-      tool === "piece"
-        ? `Put down: ${lower(name)}`
-        : tool === "start"
-          ? "Put down: the start"
-          : tool === "finish"
-            ? "Put down: the finish"
-            : "The board",
+    title: TOOL_NAMES[tool],
     lines: [
-      tool === "piece"
-        ? "Click the board for each one. It faces its lane."
-        : tool === "move" && !canBoard
-          ? "Drag to look round the board. Click a piece to see what it is."
+      tool === "move" && !canBoard
+        ? "Drag to look round the board. Click a piece to see what it is."
+        : tool === "move"
+          ? "Drag pieces to move them. Build has new ones."
           : (TOOL_WORDS[tool] ?? ""),
     ],
   };
@@ -195,7 +181,8 @@ function toolCommand(
 function toolCommands(s: ClassStore, staff: boolean): Command[] {
   const perms = s.room.people[s.me]?.perms;
   const may = (tool: Tool) => mayUse(tool, staff, perms);
-  const list: Command[] = [toolCommand(s, "move", "Move", DragIcon, "v")];
+  const canBoard = mayBuild(staff, perms);
+  const list: Command[] = [toolCommand(s, "move", "Move", MoveIcon, "v")];
   if (may("pen")) {
     list.push(
       toolCommand(s, "pen", "Draw", PenIcon, "p"),
@@ -207,7 +194,7 @@ function toolCommands(s: ClassStore, staff: boolean): Command[] {
   if (may("pointer")) {
     list.push(toolCommand(s, "pointer", "Point", PointerIcon, "l"));
   }
-  const marks = staff || may("pen") || may("label") || may("piece");
+  const marks = staff || may("pen") || may("label") || canBoard;
   // A learner who may only look has no tools: the console shows none.
   if (!marks) return list.length > 1 ? list : [];
   list.push(toolCommand(s, "erase", "Rub out", EraserIcon, "e"));
@@ -220,7 +207,7 @@ function toolCommands(s: ClassStore, staff: boolean): Command[] {
     disabled: s.made.length === 0,
     run: () => s.undo(),
   });
-  if (staff || may("piece")) {
+  if (canBoard) {
     list.push({
       id: "clear",
       label: "Clear",
@@ -241,10 +228,69 @@ function turned(piece: Piece, by: number): Op {
   };
 }
 
-/** The orders for what is picked, or the tools when nothing is. */
+/**
+ * The orders for what is picked, or the tools when nothing is; with
+ * something picked, Let go (Esc) as well, in the grid's bottom left.
+ */
 export function commandsFor(s: ClassStore, staff: boolean): Command[] {
+  const list = ordersFor(s, staff);
+  if (list.length === 0 || subjectOf(s, staff).kind === "board") return list;
+  return [
+    ...list,
+    {
+      id: "release",
+      label: "Let go",
+      help: "Stop picking it. A click on the board does the same.",
+      icon: CloseIcon,
+      key: "Escape",
+      cap: "Esc",
+      run: () => s.select(null),
+    },
+  ];
+}
+
+/**
+ * Where each order sits in the console's 5 by 3 grid, the same whatever
+ * is picked (docs/live/game-ui.md, rule 8): turning top left, the board's
+ * tools along the top, Undo and Let go bottom left, taking away bottom
+ * right.
+ */
+export const ORDER_SLOTS: Record<string, number> = {
+  move: 0,
+  pen: 1,
+  arrow: 2,
+  circle: 3,
+  label: 4,
+  pointer: 5,
+  erase: 6,
+  "turn-left": 0,
+  "turn-right": 1,
+  flip: 2,
+  "line-up": 2,
+  hazards: 3,
+  lock: 4,
+  vehicle: 5,
+  paint: 6,
+  undo: 10,
+  release: 10,
+  remove: 14,
+  clear: 14,
+};
+
+/** What the tool in hand is called, as the console's title. */
+const TOOL_NAMES: Record<Tool, string> = {
+  move: "Move",
+  pen: "Draw",
+  arrow: "Arrow",
+  circle: "Circle",
+  pointer: "Point",
+  label: "Label",
+  erase: "Rub out",
+};
+
+function ordersFor(s: ClassStore, staff: boolean): Command[] {
   const subject = subjectOf(s, staff);
-  const canBoard = mayUse("piece", staff, s.room.people[s.me]?.perms);
+  const canBoard = mayBuild(staff, s.room.people[s.me]?.perms);
 
   switch (subject.kind) {
     case "board":
@@ -297,13 +343,6 @@ export function commandsFor(s: ClassStore, staff: boolean): Command[] {
             send(s, { type: "finish.set", point: null });
             s.select(null);
           },
-        },
-        {
-          id: "put-finish",
-          label: "Move it",
-          help: "Click the board where the drive should end.",
-          icon: FinishIcon,
-          run: () => s.setTool("finish"),
         },
       ];
 
