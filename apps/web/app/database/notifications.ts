@@ -193,6 +193,51 @@ export async function stopNotificationEmail(
 }
 
 /**
+ * Whether the address behind a signed "Unsubscribe from all emails" link
+ * is unsubscribed (owner, 2026-12-21); null when the link names no address
+ * we know. Service role: the app checked the token first.
+ */
+export async function linkEmailsOff(
+  service: Client,
+  to: { user?: string; mail?: string },
+): Promise<boolean | null> {
+  return orThrow(
+    await service.rpc("link_emails_off", {
+      // Both always sent: PostgREST finds a function by its arguments' names.
+      p_user: (to.user ?? null) as string,
+      p_mail: (to.mail ?? null) as string,
+    }),
+  );
+}
+
+/** Unsubscribes that address from every email, or turns them back on. */
+export async function setLinkEmails(
+  service: Client,
+  to: { user?: string; mail?: string },
+  { off, source }: { off: boolean; source: "link" | "mail_app" },
+) {
+  return toResult(
+    await service.rpc("set_link_emails", {
+      // Both always sent: PostgREST finds a function by its arguments' names.
+      p_user: (to.user ?? null) as string,
+      p_mail: (to.mail ?? null) as string,
+      p_off: off,
+      p_source: source,
+    }),
+  );
+}
+
+/** Whether every email to the caller is off (the settings switch). */
+export async function myEmailsOff(supabase: Client): Promise<boolean> {
+  return orThrow(await supabase.rpc("my_emails_off")) ?? false;
+}
+
+/** Every email to the caller off, or back on. */
+export async function setMyEmails(supabase: Client, on: boolean) {
+  return toResult(await supabase.rpc("set_my_emails", { p_on: on }));
+}
+
+/**
  * The cursor for the page after one ending with this row, as the address
  * carries it (`?before=`): its time and its id, so rows that share a time
  * are never skipped. A bare time (an older link) still works.

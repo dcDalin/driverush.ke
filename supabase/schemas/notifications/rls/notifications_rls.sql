@@ -13,15 +13,23 @@
 -- outbound_emails:          no client reads or writes (queued by the SQL
 --                           that makes a change; sent by the Edge Function
 --                           with the service role).
+-- email_unsubscribes:       no client reads or writes (my_emails_off,
+--                           set_my_emails for the person; set_link_emails
+--                           from a signed link, server only).
 -- Grants: anon: none; authenticated: SELECT on the first four.
 alter table public.notification_kinds enable row level security;
 alter table public.outbound_emails enable row level security;
+alter table public.email_unsubscribes enable row level security;
 alter table public.notifications enable row level security;
 alter table public.notification_preferences enable row level security;
 alter table public.notification_scopes enable row level security;
 
 create policy "outbound_emails: clients no access"
   on public.outbound_emails for all to anon, authenticated
+  using (false) with check (false);
+
+create policy "email_unsubscribes: clients no access"
+  on public.email_unsubscribes for all to anon, authenticated
   using (false) with check (false);
 
 create policy "notification_kinds: signed-in read"

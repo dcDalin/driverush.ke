@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(239);
+select plan(242);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -56,6 +56,7 @@ insert into probed values
   ('my_notifications'), ('my_unread_counts'), ('mark_notifications_read'), ('my_notification_settings'),
   ('set_notification_preference'), ('set_notification_scope'), ('my_theory_progress'),
   ('set_notification_push'), ('save_push_subscription'), ('remove_push_subscription'),
+  ('my_emails_off'), ('set_my_emails'),
   ('my_leaderboard_rank'), ('my_leaderboard_school'), ('leaderboard'),
   ('my_profile'), ('username_available'), ('complete_onboarding'), ('update_my_profile'),
   ('profile_by_username'),
@@ -527,6 +528,12 @@ select is(tests.sqlstate_as('anon', $$select public.save_push_subscription('http
   'anon cannot save a phone for push');
 select is(tests.sqlstate_as('anon', $$select public.remove_push_subscription('https://push.example/x')$$), '42501',
   'anon cannot remove a phone');
+select is(tests.sqlstate_as('anon', 'select public.my_emails_off()'), '42501',
+  'anon has no email switch to read');
+select is(tests.sqlstate_as('anon', 'select public.set_my_emails(false)'), '42501',
+  'anon cannot turn anyone''s emails off');
+select is(tests.sqlstate_as(pg_temp.w('learner_free'), $$select public.set_link_emails(gen_random_uuid(), null, true, 'link')$$), '42501',
+  'only the server turns emails off from a link');
 
 -- ── Leaderboards (owner, 2026-12-03): a school's board is its people's ──
 select is(tests.sqlstate_as('anon', $$select count(*) from public.my_leaderboard_rank('all', 'week')$$), '42501',

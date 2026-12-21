@@ -39,6 +39,7 @@ const sample = (kind: string, params: object, path = "/go/drive?nudge=x") =>
     name: "Wanjiku Kamau",
     origin,
     stopHref: `${origin}/account/notifications/stop?t=x`,
+    unsubscribeHref: `${origin}/account/notifications/unsubscribe?t=x`,
   });
 
 describe("nudge emails", () => {
@@ -78,7 +79,7 @@ describe("nudge emails", () => {
           expect(m.subject, at).not.toContain("undefined");
           expect(m.text, at).not.toContain("undefined");
           expect(m.text, at).not.toContain("NaN");
-          expect(m.text, at).toContain("Stop these emails.");
+          expect(m.text, at).toContain("Unsubscribe from all emails: ");
           expect(m.text, at).not.toContain("—");
           expect(m.html, at).not.toContain("—");
           expect(m.replyTo, at).toBeDefined();

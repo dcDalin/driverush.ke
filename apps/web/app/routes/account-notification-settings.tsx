@@ -7,6 +7,12 @@
  * top, `PushOptIn`), instead of the email. Then
  * their own kinds (as a learner, team invites) and, for staff, the
  * console's. Each switch saves at once (`useInlineAction`).
+ *
+ * First of all, one switch for every email (owner, 2026-12-21: people
+ * wrote in asking for no more emails): off, DriveRush emails them nothing
+ * (`set_my_emails`, the same list the emails' "Unsubscribe from all
+ * emails" writes), and each kind's Email switch waits, kept as it was, for
+ * the day they turn emails back on.
  */
 import { Button } from "@workspace/ui/components/ui/button";
 import { Label } from "@workspace/ui/components/ui/label";
@@ -31,8 +37,10 @@ import { PageHero } from "~/components/page/page-hero";
 import { PushOptIn } from "~/components/push/push-opt-in";
 import { isStaffRole } from "~/database/auth/roles";
 import {
+  myEmailsOff,
   myNotificationSettings,
   type NotificationSetting,
+  setMyEmails,
   setNotificationPreference,
   setNotificationPush,
   setNotificationScope,
@@ -62,7 +70,11 @@ export async function loader({ request }: Route.LoaderArgs) {
   // which decide its sections and rows (the kinds are code). The switches
   // stream in behind those rows, drawn for real (owner, 2026-12-05).
   const schools = await listMySchools(supabase);
-  const settings = stream(myNotificationSettings(supabase));
+  const settings = stream(
+    Promise.all([myNotificationSettings(supabase), myEmailsOff(supabase)]).then(
+      ([rows, emailsOff]) => ({ rows, emailsOff }),
+    ),
+  );
   return data(
     {
       signedIn: true as const,
@@ -94,6 +106,7 @@ const ChangeSchema = z.discriminatedUnion("intent", [
     schoolId: IdSchema,
     scope: z.enum(["all", "mine", "none"]),
   }),
+  z.object({ intent: z.literal("set-emails"), on: Flag }),
 ]);
 
 export async function action({ request }: Route.ActionArgs) {
@@ -121,7 +134,9 @@ export async function action({ request }: Route.ActionArgs) {
             schoolId: v.schoolId ?? null,
             on: v.on,
           })
-        : await setNotificationScope(supabase, v.schoolId, v.scope);
+        : v.intent === "set-scope"
+          ? await setNotificationScope(supabase, v.schoolId, v.scope)
+          : await setMyEmails(supabase, v.on);
   if (result.error)
     return dataWithError({ ok: false as const }, result.error, { headers });
   return data({ ok: true as const }, { headers });
@@ -133,7 +148,13 @@ const SCOPES = [
   { value: "none", label: "Nothing" },
 ] as const;
 
-function KindRow({ s }: { s: NotificationSetting }) {
+function KindRow({
+  s,
+  emailsOff,
+}: {
+  s: NotificationSetting;
+  emailsOff: boolean;
+}) {
   const id = `${s.kind}:${s.school_id ?? "all"}`;
   const { pending, submit } = useInlineAction(`pref:${id}`);
   const push = useInlineAction(`push:${id}`);
@@ -167,8 +188,8 @@ function KindRow({ s }: { s: NotificationSetting }) {
         <span className="flex items-center gap-2">
           <Switch
             id={`${id}:email`}
-            checked={s.email}
-            disabled={busy}
+            checked={s.email && !emailsOff}
+            disabled={busy || emailsOff}
             onCheckedChange={(on) => save(s.in_app, on)}
           />
           <Label htmlFor={`${id}:email`} className="text-[13px]">
@@ -224,11 +245,13 @@ function Section({
   title,
   intro,
   rows,
+  emailsOff,
   children,
 }: {
   title: string;
   intro?: string;
   rows: NotificationSetting[];
+  emailsOff: boolean;
   children?: React.ReactNode;
 }) {
   if (rows.length === 0 && !children) return null;
@@ -237,7 +260,11 @@ function Section({
       {rows.length ? (
         <ul className="m-0 list-none p-0">
           {rows.map((s) => (
-            <KindRow key={`${s.kind}:${s.school_id ?? "all"}`} s={s} />
+            <KindRow
+              key={`${s.kind}:${s.school_id ?? "all"}`}
+              s={s}
+              emailsOff={emailsOff}
+            />
           ))}
         </ul>
       ) : null}
@@ -356,6 +383,17 @@ function SettingsSkeleton({
     ) : null;
   return (
     <SkeletonGroup label="Loading your settings" className="contents">
+      <SectionFrame title="Emails" intro={EMAILS_INTRO}>
+        <div
+          aria-hidden
+          className="flex items-center justify-between gap-4 rounded-2xl border border-line px-4 py-3.5"
+        >
+          <span className="text-[15px] font-semibold">
+            Emails from DriveRush
+          </span>
+          <Skeleton className="h-7 w-14 rounded-full bg-line" />
+        </div>
+      </SectionFrame>
       {schools.map((school) => (
         <SectionFrame
           key={school.id}
@@ -396,30 +434,72 @@ function SettingsSkeleton({
   );
 }
 
+const EMAILS_INTRO =
+  "Turn this off and DriveRush stops emailing you: notifications, reminders and invites. Sign-in codes still come when you ask for one, and a school's owner still gets emails about its bank and its agreement.";
+
+/** The one switch for every email (owner, 2026-12-21). */
+function EmailsCard({ emailsOff }: { emailsOff: boolean }) {
+  const { submit, busy } = useInlineAction("emails");
+  return (
+    <SectionFrame title="Emails" intro={EMAILS_INTRO}>
+      <div className="flex items-center justify-between gap-4 rounded-2xl border border-line px-4 py-3.5">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span id="all-emails-label" className="text-[15px] font-semibold">
+            Emails from DriveRush
+          </span>
+          <span className="text-[13.5px] text-ink-3">
+            {emailsOff
+              ? "Off. You still see everything in the app."
+              : "On. Choose which ones below."}
+          </span>
+        </div>
+        <Switch
+          id="all-emails"
+          aria-labelledby="all-emails-label"
+          checked={!emailsOff}
+          disabled={busy}
+          onCheckedChange={(on) =>
+            submit({ intent: "set-emails", on: String(on) })
+          }
+        />
+      </div>
+    </SectionFrame>
+  );
+}
+
 /** The sections, once the switches are read. */
 function SettingsSections({
   settings,
+  emailsOff,
   schools,
 }: {
   settings: NotificationSetting[];
+  emailsOff: boolean;
   schools: { id: string; name: string; notifyScope: string }[];
 }) {
   const mine = (audience: string) =>
     settings.filter((s) => s.audience === audience && !s.school_id);
   return (
     <>
+      <EmailsCard emailsOff={emailsOff} />
       {schools.map((school) => (
         <Section
           key={school.id}
           title={school.name}
           intro={SCHOOL_INTRO}
           rows={settings.filter((s) => s.school_id === school.id)}
+          emailsOff={emailsOff}
         >
           <ScopePicker schoolId={school.id} scope={school.notifyScope} />
         </Section>
       ))}
       {SECTIONS.map((s) => (
-        <Section key={s.audience} title={s.title} rows={mine(s.audience)} />
+        <Section
+          key={s.audience}
+          title={s.title}
+          rows={mine(s.audience)}
+          emailsOff={emailsOff}
+        />
       ))}
     </>
   );
@@ -462,7 +542,13 @@ export default function NotificationSettings({
           resolve={settings}
           fallback={<SettingsSkeleton schools={schools} staff={staff} />}
         >
-          {(rows) => <SettingsSections settings={rows} schools={schools} />}
+          {({ rows, emailsOff }) => (
+            <SettingsSections
+              settings={rows}
+              emailsOff={emailsOff}
+              schools={schools}
+            />
+          )}
         </Streamed>
       </AccountColumn>
     </AccountPage>

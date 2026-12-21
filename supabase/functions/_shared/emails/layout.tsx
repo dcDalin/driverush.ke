@@ -1,7 +1,9 @@
 /**
  * Every DriveRush email's frame (React Email): the logo and name, one card,
  * and a footer saying why the person got it. Phone first: one column, a
- * 520px card that narrows, big tap targets.
+ * 520px card that narrows, big tap targets. Under the card, the email's
+ * "Unsubscribe from all emails" block (`unsubscribe.tsx`), when it is
+ * built inside `withUnsubscribe`.
  */
 import type * as React from "react";
 import {
@@ -18,12 +20,12 @@ import {
 } from "react-email";
 
 import { EMAIL } from "./theme.ts";
+import { UnsubscribeBlock } from "./unsubscribe.tsx";
 
 export function EmailLayout({
   preview,
   origin,
   footer,
-  stop,
   children,
 }: {
   /** The line inboxes show after the subject. */
@@ -32,8 +34,6 @@ export function EmailLayout({
   origin: string;
   /** Why they got this email. */
   footer: string;
-  /** A one-click way to stop this kind of email (notification emails). */
-  stop?: { href: string; label: string };
   children: React.ReactNode;
 }) {
   return (
@@ -89,6 +89,8 @@ export function EmailLayout({
           >
             {children}
           </Section>
+          {/* Every email's clear way out (owner, 2026-12-21), when it has one. */}
+          <UnsubscribeBlock />
           <Text
             style={{
               fontSize: 12,
@@ -98,14 +100,6 @@ export function EmailLayout({
             }}
           >
             {footer}
-            {stop ? (
-              <>
-                {" "}
-                <Link href={stop.href} style={{ color: EMAIL.ink3 }}>
-                  {stop.label}
-                </Link>
-              </>
-            ) : null}
           </Text>
           <Hr style={{ borderColor: EMAIL.line, margin: "12px 4px" }} />
           <Text style={{ fontSize: 12, color: EMAIL.ink3, margin: "0 4px" }}>

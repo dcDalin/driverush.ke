@@ -26,6 +26,7 @@ const sample = (kind: string, params: object = {}, path = "/home") =>
     name: "Wanjiku Kamau",
     origin,
     stopHref: `${origin}/account/notifications/stop?t=x`,
+    unsubscribeHref: `${origin}/account/notifications/unsubscribe?t=x`,
   });
 
 describe("follow-up emails", () => {
@@ -44,8 +45,10 @@ describe("follow-up emails", () => {
       expect(m.subject, key).not.toBe("");
       expect(m.text, key).toContain("Email: ");
       expect(m.text, key).not.toContain("reply to this email");
-      expect(m.text, key).toContain("Stop these emails.");
-      expect(m.headers["List-Unsubscribe"], key).toContain("/stop?t=x");
+      expect(m.text, key).toContain("Unsubscribe from all emails: ");
+      expect(m.text, key).toContain("/stop?t=x");
+      expect(m.html, key).toContain("/unsubscribe?t=x");
+      expect(m.headers["List-Unsubscribe"], key).toContain("/unsubscribe?t=x");
       expect(m.replyTo, key).toBeDefined();
       expect(m.text, key).not.toContain("—");
       expect(m.html, key).not.toContain("—");
@@ -171,6 +174,7 @@ describe("follow-up emails", () => {
       name: "wanjiku@example.com",
       origin,
       stopHref: "x",
+      unsubscribeHref: "y",
     });
     expect(m.subject).toBe("Your board is waiting");
   });

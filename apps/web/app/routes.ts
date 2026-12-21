@@ -92,6 +92,12 @@ export default [
         "account/notifications/stop",
         "routes/account-notification-stop.tsx",
       ),
+      // "Unsubscribe from all emails" (owner, 2026-12-21): the same, for
+      // every email DriveRush sends.
+      route(
+        "account/notifications/unsubscribe",
+        "routes/account-email-unsubscribe.tsx",
+      ),
     ]),
 
     // A learner's profile (owner, 2026-12-04): `/<username>`, for signed-in

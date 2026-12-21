@@ -94,3 +94,78 @@ export async function readStopToken(
     return null;
   }
 }
+
+/**
+ * The token in every email's "Unsubscribe from all emails" link (owner,
+ * 2026-12-21). It names the address without carrying it: a person (a
+ * notification's link, their account's email) or one of DriveRush's own
+ * emails (its `outbound_emails` row, the address it went to), so an
+ * invite to someone with no account can be stopped too. Signed under the
+ * same secret as the stop link, but over `all.` and the payload, so one
+ * kind of token never reads as the other. Good for a year.
+ */
+export type UnsubscribeClaim =
+  | { user: string; mail?: undefined; at: number }
+  | { mail: string; user?: undefined; at: number };
+
+const ALL = "all.";
+const UUID = /^[0-9a-f-]{36}$/i;
+
+export async function signUnsubscribeToken(
+  to: { user: string } | { mail: string },
+  secret: string,
+  now = Date.now(),
+): Promise<string> {
+  const body =
+    "user" in to
+      ? { all: 1, user: to.user, at: now }
+      : { all: 1, mail: to.mail, at: now };
+  const payload = b64url(encoder.encode(JSON.stringify(body)));
+  return `${payload}.${b64url(await hmac(ALL + payload, secret))}`;
+}
+
+/** Who or which email a link speaks for, or null when forged, broken or too old. */
+export async function readUnsubscribeToken(
+  token: string,
+  secret: string,
+  now = Date.now(),
+): Promise<UnsubscribeClaim | null> {
+  const [payload, signature, extra] = token.split(".");
+  if (!payload || !signature || extra !== undefined || token.length > 600)
+    return null;
+  const given = fromB64url(signature);
+  if (!given || !sameBytes(given, await hmac(ALL + payload, secret)))
+    return null;
+  const bytes = fromB64url(payload);
+  if (!bytes) return null;
+  try {
+    const raw = JSON.parse(new TextDecoder().decode(bytes)) as {
+      all?: unknown;
+      user?: unknown;
+      mail?: unknown;
+      at?: unknown;
+    };
+    if (
+      raw.all !== 1 ||
+      typeof raw.at !== "number" ||
+      now - raw.at > YEAR_MS ||
+      raw.at - now > 60_000
+    )
+      return null;
+    if (
+      typeof raw.user === "string" &&
+      UUID.test(raw.user) &&
+      raw.mail === undefined
+    )
+      return { user: raw.user, at: raw.at };
+    if (
+      typeof raw.mail === "string" &&
+      UUID.test(raw.mail) &&
+      raw.user === undefined
+    )
+      return { mail: raw.mail, at: raw.at };
+    return null;
+  } catch {
+    return null;
+  }
+}

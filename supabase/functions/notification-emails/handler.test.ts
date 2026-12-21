@@ -1,6 +1,6 @@
 import { assertEquals, assertMatch, assertStringIncludes } from "@std/assert";
 
-import { readStopToken } from "../_shared/email-token.ts";
+import { readStopToken, readUnsubscribeToken } from "../_shared/email-token.ts";
 import type { BatchStatus, Email } from "../_shared/send-email.ts";
 import type { PushMessage, PushTarget } from "./send-push.ts";
 import {
@@ -131,9 +131,20 @@ Deno.test(
     );
     assertEquals(claim?.user, row.recipient_id);
     assertEquals(claim?.kind, "learner_joined");
+    // Every email's clear way out (owner, 2026-12-21): all of them, by the
+    // button under the card and by the mail app's own Unsubscribe.
+    const all = /\/account\/notifications\/unsubscribe\?t=([^"\s&]+)/.exec(
+      mail?.text ?? "",
+    )?.[1];
+    const allClaim = await readUnsubscribeToken(
+      decodeURIComponent(all ?? ""),
+      TOKEN_SECRET,
+    );
+    assertEquals(allClaim?.user, row.recipient_id);
+    assertStringIncludes(mail?.html ?? "", "Unsubscribe from all emails");
     assertStringIncludes(
       mail?.headers?.["List-Unsubscribe"] ?? "",
-      "/account/notifications/stop?t=",
+      "/account/notifications/unsubscribe?t=",
     );
     assertEquals(
       mail?.headers?.["List-Unsubscribe-Post"],
@@ -192,7 +203,7 @@ Deno.test(
     assertStringIncludes(mail.text, "KES 10");
     assertStringIncludes(mail.text, "Was KES 1,200");
     assertStringIncludes(mail.text, "https://driverush.ke/i/K7MQ3XRA");
-    assertStringIncludes(mail.text, "Stop these emails.");
+    assertStringIncludes(mail.text, "Unsubscribe from all emails: ");
     assertStringIncludes(mail.html, 'href="https://driverush.ke/pass"');
     assertEquals(typeof mail.replyTo, "string");
     assertEquals(mail.tags, [{ name: "kind", value: "free_road_done" }]);
@@ -229,6 +240,21 @@ Deno.test("sends DriveRush's own emails the database queued", async () => {
   );
   assertEquals(sent[0]?.idempotencyKey, `outbound/${invite.email_id}`);
   assertEquals(outboundAcks, [[9, invite.email_id, "sent"]]);
+  // Unsubscribe from all emails (owner, 2026-12-21): the link names the
+  // email, never the address, so someone with no account can use it.
+  const all = /\/account\/notifications\/unsubscribe\?t=([^"\s&]+)/.exec(
+    sent[0]?.text ?? "",
+  )?.[1];
+  const claim = await readUnsubscribeToken(
+    decodeURIComponent(all ?? ""),
+    TOKEN_SECRET,
+  );
+  assertEquals(claim?.mail, invite.email_id);
+  assertStringIncludes(sent[0]?.html ?? "", "Unsubscribe from all emails");
+  assertStringIncludes(
+    sent[0]?.headers?.["List-Unsubscribe"] ?? "",
+    "/account/notifications/unsubscribe?t=",
+  );
 });
 
 Deno.test(
@@ -281,6 +307,13 @@ Deno.test("attaches the agreement to a deal notice", async () => {
   const pdf = sent[0]?.attachments?.[0];
   assertEquals(pdf?.contentType, "application/pdf");
   assertStringIncludes(atob(pdf?.contentBase64 ?? "").slice(0, 8), "%PDF");
+  // Essential (owner, 2026-12-21): it still comes after unsubscribing, so
+  // it says so, and carries no mail-app Unsubscribe.
+  assertStringIncludes(
+    sent[0]?.html ?? "",
+    "Unsubscribe from all other emails",
+  );
+  assertEquals(sent[0]?.headers?.["List-Unsubscribe"], undefined);
 });
 
 // ----- Resend's batch (2026-12-12) -----

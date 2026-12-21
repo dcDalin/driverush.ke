@@ -27,6 +27,7 @@ import {
   welcomeOwnerEmail,
 } from "./messages.ts";
 import { agreementFileName } from "./deal-words.ts";
+import { unsubscribeHeaders, withUnsubscribe } from "./unsubscribe.tsx";
 
 const School = z.object({ school: z.string().min(1) });
 
@@ -114,11 +115,44 @@ export type QueuedEmail = {
   params: unknown;
 };
 
-/** The email to send, or null for a kind or params the words do not know. */
+/**
+ * The emails that still go to an address that unsubscribed from all
+ * emails (owner, 2026-12-21): a school's deal and bank. Mirrors
+ * `private.essential_email` (`notifications/functions/email_unsubscribes.sql`).
+ */
+export const ESSENTIAL_OUTBOUND: readonly OutboundKind[] = [
+  "deal_notice",
+  "bank_decision",
+  "bank_change",
+];
+
+/**
+ * The email to send, or null for a kind or params the words do not know.
+ * With `unsubscribeHref` (the signed link, owner 2026-12-21) it carries
+ * the "Unsubscribe from all emails" block and, unless it is essential, the
+ * List-Unsubscribe headers.
+ */
 export function renderOutbound(
   queued: QueuedEmail,
   origin: string,
+  unsubscribeHref?: string,
 ): Email | null {
+  const unsubscribe = unsubscribeHref
+    ? {
+        href: unsubscribeHref,
+        essential: ESSENTIAL_OUTBOUND.some((k) => k === queued.kind),
+      }
+    : null;
+  const mail = withUnsubscribe(unsubscribe, () => {
+    const built = outboundBody(queued, origin);
+    return built ?? { text: "", missing: true as const };
+  });
+  if ("missing" in mail) return null;
+  const headers = unsubscribeHeaders(unsubscribe);
+  return headers ? { ...mail, headers: { ...mail.headers, ...headers } } : mail;
+}
+
+function outboundBody(queued: QueuedEmail, origin: string): Email | null {
   const site = origin.replace(/\/$/, "");
   const to = queued.to;
   const parse = <K extends OutboundKind>(kind: K) => {

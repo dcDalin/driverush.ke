@@ -135,7 +135,7 @@ begin
     update public.notifications set push_state = 'sent' where id = p_notification_id;
     perform pgmq.delete('notification_emails', p_msg_id);
   elsif p_state = 'no_push' then
-    select s.email into v_email
+    select s.email and not private.emails_off_for(n.recipient_id) into v_email
       from public.notifications as n
       cross join lateral private.notification_switches(n.recipient_id, n.kind, n.school_id) as s
      where n.id = p_notification_id;

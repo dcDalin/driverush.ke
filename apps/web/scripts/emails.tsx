@@ -26,6 +26,7 @@ import {
   welcomeOwnerEmail,
 } from "../../../supabase/functions/_shared/emails/messages.ts";
 import { notificationEmail } from "../../../supabase/functions/_shared/emails/notification.tsx";
+import { withUnsubscribe } from "../../../supabase/functions/_shared/emails/unsubscribe.tsx";
 import {
   AUTH_TEMPLATES,
   authTemplateHtml,
@@ -47,92 +48,125 @@ if (mode === "build") {
   const school = "Heltz Driving Academy";
   const out = join(ROOT, ".email-preview");
   mkdirSync(out, { recursive: true });
+  // DriveRush's own emails carry the unsubscribe block (owner, 2026-12-21).
+  const own = (essential: boolean) => ({
+    href: `${origin}/account/notifications/unsubscribe?t=sample`,
+    essential,
+  });
   const samples: Record<string, { subject: string; html: string }> = {
-    "owner-handover": ownerEmail({
-      school,
-      origin,
-      done: ["your logo", "3 branches"],
-      left: ["your bank", "your students"],
-    }),
-    "admin-added": adminEmail({
-      school,
-      branches: ["Nairobi CBD"],
-      origin,
-    }),
-    "student-invite": studentEmail({
-      school,
-      branch: "Nairobi CBD",
-      linkId: "sample",
-      origin,
-    }),
+    "owner-handover": withUnsubscribe(own(false), () =>
+      ownerEmail({
+        school,
+        origin,
+        done: ["your logo", "3 branches"],
+        left: ["your bank", "your students"],
+      }),
+    ),
+    "admin-added": withUnsubscribe(own(false), () =>
+      adminEmail({
+        school,
+        branches: ["Nairobi CBD"],
+        origin,
+      }),
+    ),
+    "student-invite": withUnsubscribe(own(false), () =>
+      studentEmail({
+        school,
+        branch: "Nairobi CBD",
+        linkId: "sample",
+        origin,
+      }),
+    ),
     // The welcomes (owner, 2026-12-08): once, on joining.
-    "welcome-learner": welcomeLearnerEmail({
-      fullName: "Wanjiku Kamau",
-      username: "wanjiku",
-      inviteCode: "K7MQ3XRA",
-      origin,
-    }),
-    "welcome-owner": welcomeOwnerEmail({
-      fullName: "Peter Otieno",
-      school,
-      schoolId: "sample",
-      origin,
-    }),
-    "welcome-admin": welcomeAdminEmail({
-      fullName: "Achieng Odhiambo",
-      school,
-      schoolId: "sample",
-      origin,
-    }),
-    "admin-removed": adminRemovedEmail({ school, origin }),
-    "student-released": studentReleasedEmail({ school, origin }),
-    "invite-withdrawn": inviteWithdrawnEmail({ school, origin }),
-    "bank-approved": bankDecisionEmail({
-      school,
-      approved: true,
-      bank: "KCB ••1188",
-      note: null,
-      origin,
-    }),
-    "bank-refused": bankDecisionEmail({
-      school,
-      approved: false,
-      bank: "KCB ••1188",
-      note: "The account name does not match the school.",
-      origin,
-    }),
+    "welcome-learner": withUnsubscribe(own(false), () =>
+      welcomeLearnerEmail({
+        fullName: "Wanjiku Kamau",
+        username: "wanjiku",
+        inviteCode: "K7MQ3XRA",
+        origin,
+      }),
+    ),
+    "welcome-owner": withUnsubscribe(own(false), () =>
+      welcomeOwnerEmail({
+        fullName: "Peter Otieno",
+        school,
+        schoolId: "sample",
+        origin,
+      }),
+    ),
+    "welcome-admin": withUnsubscribe(own(false), () =>
+      welcomeAdminEmail({
+        fullName: "Achieng Odhiambo",
+        school,
+        schoolId: "sample",
+        origin,
+      }),
+    ),
+    "admin-removed": withUnsubscribe(own(false), () =>
+      adminRemovedEmail({ school, origin }),
+    ),
+    "student-released": withUnsubscribe(own(false), () =>
+      studentReleasedEmail({ school, origin }),
+    ),
+    "invite-withdrawn": withUnsubscribe(own(false), () =>
+      inviteWithdrawnEmail({ school, origin }),
+    ),
+    "bank-approved": withUnsubscribe(own(true), () =>
+      bankDecisionEmail({
+        school,
+        approved: true,
+        bank: "KCB ••1188",
+        note: null,
+        origin,
+      }),
+    ),
+    "bank-refused": withUnsubscribe(own(true), () =>
+      bankDecisionEmail({
+        school,
+        approved: false,
+        bank: "KCB ••1188",
+        note: "The account name does not match the school.",
+        origin,
+      }),
+    ),
     // Every owner, each time the bank changes (owner, 2026-12-15).
-    "bank-change-requested": bankChangeEmail({
-      school,
-      schoolId: "sample",
-      bank: "Equity Bank Kenya Ltd ••3868",
-      accountName: "Heltz Driving Academy Ltd",
-      state: "requested",
-      at: new Date().toISOString(),
-      origin,
-    }),
-    "bank-change-set": bankChangeEmail({
-      school,
-      schoolId: "sample",
-      bank: "Equity Bank Kenya Ltd ••3868",
-      accountName: "Heltz Driving Academy Ltd",
-      state: "set",
-      at: new Date().toISOString(),
-      origin,
-    }),
+    "bank-change-requested": withUnsubscribe(own(true), () =>
+      bankChangeEmail({
+        school,
+        schoolId: "sample",
+        bank: "Equity Bank Kenya Ltd ••3868",
+        accountName: "Heltz Driving Academy Ltd",
+        state: "requested",
+        at: new Date().toISOString(),
+        origin,
+      }),
+    ),
+    "bank-change-set": withUnsubscribe(own(true), () =>
+      bankChangeEmail({
+        school,
+        schoolId: "sample",
+        bank: "Equity Bank Kenya Ltd ••3868",
+        accountName: "Heltz Driving Academy Ltd",
+        state: "set",
+        at: new Date().toISOString(),
+        origin,
+      }),
+    ),
     // A school's deal with DriveRush (the agreement PDF rides along).
-    "deal-notice": dealNoticeEmail({
-      school,
-      percent: 25,
-      minPriceKes: 100,
-      startsOn: "2026-12-03",
-      endsOn: "2027-06-03",
-      note: "Launch partner rate.",
-      first: true,
-      priceKes: 700,
-      schoolId: "sample",
-      origin,
-    }),
+    "deal-notice": withUnsubscribe(own(true), () =>
+      dealNoticeEmail({
+        school,
+        percent: 25,
+        minPriceKes: 100,
+        startsOn: "2026-12-03",
+        endsOn: "2027-06-03",
+        note: "Launch partner rate.",
+        first: true,
+        priceKes: 700,
+        schoolId: "sample",
+        origin,
+      }),
+    ),
     // The follow-ups (owner, 2026-12-08): the Edge Function's, from the
     // daily and weekly jobs (notification_follow_ups.sql).
     ...Object.fromEntries(
@@ -198,6 +232,7 @@ if (mode === "build") {
           name: "Wanjiku Kamau",
           origin,
           stopHref: `${origin}/account/notifications/stop?t=sample`,
+          unsubscribeHref: `${origin}/account/notifications/unsubscribe?t=sample`,
         }),
       ]),
     ),
@@ -209,6 +244,7 @@ if (mode === "build") {
       schoolName: null,
       origin,
       stopHref: `${origin}/account/notifications/stop?t=sample`,
+      unsubscribeHref: `${origin}/account/notifications/unsubscribe?t=sample`,
     }),
   };
   for (const name of AUTH_TEMPLATES)

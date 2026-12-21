@@ -22,7 +22,9 @@ create table public.outbound_emails (
   -- One email per key, ever (a welcome); null for the ones sent again.
   dedupe_key text unique,
   school_id uuid references public.schools (id) on delete set null,
-  state text not null default 'queued' check (state in ('queued', 'sent', 'failed')),
+  -- unsubscribed: the address asked for no more email (email_unsubscribes),
+  -- so it was never sent (owner, 2026-12-21).
+  state text not null default 'queued' check (state in ('queued', 'sent', 'failed', 'unsubscribed')),
   -- The clock, not the transaction's start: one change's emails keep their order.
   created_at timestamptz not null default clock_timestamp(),
   sent_at timestamptz

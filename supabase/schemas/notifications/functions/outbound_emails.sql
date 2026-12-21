@@ -65,16 +65,21 @@ set search_path = ''
 as $$
 declare
   v_id uuid;
+  v_off boolean;
 begin
   if nullif(btrim(coalesce(p_to, '')), '') is null then
     return null;
   end if;
-  insert into public.outbound_emails (kind, to_email, params, school_id, dedupe_key)
-  values (p_kind, lower(btrim(p_to))::extensions.citext, coalesce(p_params, '{}'::jsonb), p_school_id, p_key)
+  -- An address that unsubscribed from all emails (owner, 2026-12-21) gets
+  -- only the essential ones; the row stays as the trail, never sent.
+  v_off := not private.essential_email(p_kind) and private.email_address_unsubscribed(p_to);
+  insert into public.outbound_emails (kind, to_email, params, school_id, dedupe_key, state)
+  values (p_kind, lower(btrim(p_to))::extensions.citext, coalesce(p_params, '{}'::jsonb), p_school_id, p_key,
+          case when v_off then 'unsubscribed' else 'queued' end)
   on conflict (dedupe_key) do nothing
   returning id into v_id;
-  if v_id is null then
-    return null;
+  if v_id is null or v_off then
+    return v_id;
   end if;
   perform pgmq.send('outbound_emails', jsonb_build_object('email_id', v_id));
   if coalesce(current_setting('driverush.emails_woken', true), '') = '' then
@@ -247,6 +252,15 @@ begin
     if v_msg.read_ct > 5 then
       perform pgmq.archive('outbound_emails', v_msg.msg_id);
       update public.outbound_emails set state = 'failed' where id = v_id;
+      continue;
+    end if;
+    -- Unsubscribed since it was queued (owner, 2026-12-21): not sent.
+    update public.outbound_emails as e set state = 'unsubscribed'
+     where e.id = v_id and e.state = 'queued'
+       and not private.essential_email(e.kind)
+       and private.email_address_unsubscribed(e.to_email::text);
+    if found then
+      perform pgmq.delete('outbound_emails', v_msg.msg_id);
       continue;
     end if;
     return query

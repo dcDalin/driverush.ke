@@ -42,8 +42,10 @@ import { z } from "zod";
 
 import {
   readStopToken,
+  readUnsubscribeToken,
   sameBytes,
   signStopToken,
+  signUnsubscribeToken,
 } from "../_shared/email-token.ts";
 import { notificationEmail } from "../_shared/emails/notification.tsx";
 import { renderOutbound } from "../_shared/emails/outbound.ts";
@@ -130,6 +132,24 @@ const DAY_MS = 86_400_000;
  */
 export function signedAt(now: number): number {
   return Math.floor(now / DAY_MS) * DAY_MS;
+}
+
+/**
+ * The signed "Unsubscribe from all emails" link (owner, 2026-12-21), for a
+ * person (a notification) or one of DriveRush's own emails. Signed at the
+ * day's start like the stop link; one we cannot read back is a broken
+ * secret, and the email is not sent.
+ */
+export async function unsubscribeLink(
+  to: { user: string } | { mail: string },
+  deps: Pick<Deps, "tokenSecret" | "siteUrl">,
+  at: number,
+  now: number,
+): Promise<string> {
+  const token = await signUnsubscribeToken(to, deps.tokenSecret, at);
+  if (!(await readUnsubscribeToken(token, deps.tokenSecret, now)))
+    throw new Error("token");
+  return `${deps.siteUrl.replace(/\/$/, "")}/account/notifications/unsubscribe?t=${encodeURIComponent(token)}`;
 }
 
 /** Pushes in flight at once: enough for the 19:00 burst, polite to the services. */
@@ -276,6 +296,12 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
       // A token we cannot read back is a broken secret: never send it.
       if (!(await readStopToken(token, deps.tokenSecret, now)))
         throw new Error("token");
+      const unsubscribeHref = await unsubscribeLink(
+        { user: row.recipient_id },
+        deps,
+        at,
+        now,
+      );
       const mail = notificationEmail({
         kind: row.kind,
         params: row.params,
@@ -284,6 +310,7 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
         name: row.name,
         origin: deps.siteUrl,
         stopHref: `${deps.siteUrl.replace(/\/$/, "")}/account/notifications/stop?t=${encodeURIComponent(token)}`,
+        unsubscribeHref,
       });
       ready.push({
         row,
@@ -342,6 +369,7 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
           params: row.params,
         },
         deps.siteUrl,
+        await unsubscribeLink({ mail: row.email_id }, deps, at, now),
       );
       // Words the params do not fit: never sent, given up after five tries.
       if (!mail) throw new Error(`cannot render ${row.kind}`);

@@ -101,6 +101,7 @@ schema_paths = [
   './schemas/notifications/tables/outbound_emails.sql',
   './schemas/notifications/tables/push_subscriptions.sql',
   './schemas/notifications/tables/nudge_outcomes.sql',
+  './schemas/notifications/tables/email_unsubscribes.sql',
 
   # progress: the learner's saved progress, one row per app store; the
   # course catalog progress is counted against
@@ -156,6 +157,7 @@ schema_paths = [
   './schemas/schools/functions/school_admins.sql',
   './schemas/schools/functions/member_invites.sql',
   './schemas/schools/functions/school_invites.sql',
+  './schemas/notifications/functions/email_unsubscribes.sql',
   './schemas/notifications/functions/push.sql',
   './schemas/notifications/functions/notify.sql',
   './schemas/billing/functions/payment_jobs.sql',

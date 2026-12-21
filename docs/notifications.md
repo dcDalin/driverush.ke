@@ -136,7 +136,9 @@ When both are off, nothing is made. When only email is on, the row is made
 already archived, so it never shows on the bell.
 
 Everything is set on `/account/notifications/settings`
-(`app/routes/account-notification-settings.tsx`): for each school the person
+(`app/routes/account-notification-settings.tsx`): first, one switch for
+every email ("Emails from DriveRush", [below](#unsubscribe-from-all-emails));
+then, for each school the person
 runs, how much of it they hear (the scope), then each kind's two switches;
 then their own kinds (as a learner, team invites); then, for staff, the
 console's. Each switch saves at once (`set_notification_preference`,
@@ -289,6 +291,10 @@ rolls back emails nobody, and one that commits always emails.
 | `free_pass_invite`               | `admin_send_free_pass`, `admin_resend_free_pass`                                                      | the person it is for |
 
 Nothing goes while a school is in set-up; its admins hear at hand-over.
+Nothing goes to an address that unsubscribed from all emails except
+`deal_notice`, `bank_decision` and `bank_change`
+([below](#unsubscribe-from-all-emails)): its row is written with the state
+`unsubscribed` and never queued.
 
 1. **Queued.** `private.queue_email(kind, to, params, school, key)`
    (`supabase/schemas/notifications/functions/outbound_emails.sql`) writes
@@ -318,12 +324,52 @@ the route tests read the queued rows rendered with the function's own words
 (`test/support/queued-emails.ts`); `test/routes/school-deals.test.ts` waits
 for the real email in Mailpit.
 
-## "Stop these emails"
+## Unsubscribe from all emails
 
-Every notification email ends with a **Stop these emails** link to
-`/account/notifications/stop?t=<token>`, and carries the RFC 8058 headers
-`List-Unsubscribe` and `List-Unsubscribe-Post`, so a mail app's own
-Unsubscribe button works too.
+Owner, 2026-12-21: people wrote in asking for no more emails. Every email
+DriveRush sends (notifications, nudges, follow-ups and DriveRush's own)
+has, under its card, a block with a heading, a line and a real button,
+**Unsubscribe from all emails**, never a small grey link
+(`supabase/functions/_shared/emails/unsubscribe.tsx`, drawn by the layout
+for an email built inside `withUnsubscribe`; the text part ends with the
+same words). A notification also offers "stop only these" for its kind
+([below](#stop-only-these)). The RFC 8058 headers `List-Unsubscribe` and
+`List-Unsubscribe-Post` point at the same link, so a mail app's own
+Unsubscribe button stops them all.
+
+- **What stops.** `public.email_unsubscribes` holds the address (not the
+  account: a school's invite to someone with no account stops the same
+  way). While it is there, `private.notify`, the nudges, the week recap and
+  the push fallback make no email, the claims drop any already queued
+  (`claim_notification_emails`: `email_state` back to `none`;
+  `claim_outbound_emails`: `unsubscribed`), and `private.queue_email`
+  writes DriveRush's own as `unsubscribed`. The bell and pushes go on.
+  Every helper is in `supabase/schemas/notifications/functions/email_unsubscribes.sql`.
+- **What still comes.** Sign-in codes (Supabase Auth's, asked for by the
+  person), and a school owner's `deal_notice`, `bank_decision` and
+  `bank_change` (`private.essential_email`, mirrored by
+  `ESSENTIAL_OUTBOUND` in `supabase/functions/_shared/emails/outbound.ts`):
+  their block says "Unsubscribe from all other emails" and they carry no
+  List-Unsubscribe header.
+- **The link** is `/account/notifications/unsubscribe?t=<token>`
+  (`app/routes/account-email-unsubscribe.tsx`). The token
+  (`signUnsubscribeToken` in `supabase/functions/_shared/email-token.ts`)
+  names a person (a notification) or an `outbound_emails` row (one of
+  DriveRush's own), never the address, signed under `EMAIL_TOKEN_SECRET`
+  over `all.` and the payload so it never reads as a stop token, and good
+  for a year. Opening the page changes nothing; one tap (or the mail app's
+  one-click POST) calls `set_link_emails` with the service role after the
+  token is checked; "Turn emails back on" undoes it.
+- **The switch.** "Emails from DriveRush" at the top of the settings page
+  (`my_emails_off`, `set_my_emails`) writes the same row for the person's
+  account email. While it is off, each kind's Email switch is shown off and
+  kept as it was, for the day they turn emails back on. A person who
+  changes their email starts with emails on at the new address.
+
+## Stop only these
+
+Every notification email's block also links "stop only these" to
+`/account/notifications/stop?t=<token>`.
 
 - **The token** (`supabase/functions/_shared/email-token.ts`) names the
   person and the kind, signed with HMAC-SHA256 under `EMAIL_TOKEN_SECRET`

@@ -58,8 +58,6 @@ export type WelcomeProps = {
   signOff: string;
   origin: string;
   footer: string;
-  /** A one-click way to stop this kind of email (the follow-ups). */
-  stop?: { href: string; label: string };
 };
 
 /** The same email as plain text, for the `text` part. */
@@ -103,7 +101,6 @@ export function welcomeText(
     props.signOff,
     "",
     props.footer,
-    ...(props.stop ? [`${props.stop.label} ${props.stop.href}`] : []),
   ].join("\n");
 }
 
@@ -121,7 +118,6 @@ export function WelcomeEmail(props: WelcomeProps) {
       preview={props.lines[0] ?? props.heading}
       origin={props.origin}
       footer={props.footer}
-      stop={props.stop}
     >
       <Text
         style={{

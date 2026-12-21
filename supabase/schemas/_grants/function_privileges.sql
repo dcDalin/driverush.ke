@@ -224,6 +224,11 @@ grant execute on function public.set_notification_preference(text, uuid, boolean
 grant execute on function private.set_notification_preference(text, uuid, boolean, boolean) to authenticated;
 grant execute on function public.set_notification_scope(uuid, text) to authenticated;
 grant execute on function private.set_notification_scope(uuid, text) to authenticated;
+-- All emails off or on (owner, 2026-12-21): the caller's own address.
+grant execute on function public.my_emails_off() to authenticated;
+grant execute on function private.my_emails_off() to authenticated;
+grant execute on function public.set_my_emails(boolean) to authenticated;
+grant execute on function private.set_my_emails(boolean) to authenticated;
 -- Web push (owner, 2026-12-12): the caller's own phone and push switches.
 grant execute on function public.set_notification_push(text, uuid, boolean) to authenticated;
 grant execute on function private.set_notification_push(text, uuid, boolean) to authenticated;

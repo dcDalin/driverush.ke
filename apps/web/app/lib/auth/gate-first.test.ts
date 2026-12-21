@@ -40,6 +40,8 @@ const SIGNED = new Map([
   // "Stop these emails": the signed link in the address says who, read
   // before anything else (`readStopLink`); it works signed out.
   ["account-notification-stop.tsx", /StopSchema\.safeParse/],
+  // "Unsubscribe from all emails" (owner, 2026-12-21): the same.
+  ["account-email-unsubscribe.tsx", /UnsubscribeSchema\.safeParse/],
 ]);
 const GATES =
   /await (getRequestClient|requireUser|requireStaff|readSignedIn|sendSignedInOn)\(request|signedInOf\(context\)|const asked = normalizeUsername/;
@@ -53,6 +55,7 @@ const NO_SESSION = new Set([
   "auth/google.ts",
   "auth/sign-out.ts",
   "account-notification-stop.tsx",
+  "account-email-unsubscribe.tsx",
 ]);
 
 function files(dir: string, prefix = ""): string[] {
@@ -173,6 +176,7 @@ describe("the sign-in wall (owner, 2026-12-04)", async () => {
     "/welcome",
     "/:username",
     "/account/notifications/stop",
+    "/account/notifications/unsubscribe",
   ])("%s stays open", (path) => {
     expect(walled(path)).toBe(false);
   });

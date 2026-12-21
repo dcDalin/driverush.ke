@@ -152,6 +152,11 @@ begin
   end if;
   select s.in_app, s.email, s.push into v_in_app, v_email, v_push
     from private.notification_switches(p_recipient, p_kind, p_school_id) as s;
+  -- Unsubscribed from all emails (owner, 2026-12-21): no email, whatever
+  -- the kind's switch says.
+  if coalesce(v_email, false) and private.emails_off_for(p_recipient) then
+    v_email := false;
+  end if;
   -- One channel out (owner, 2026-12-12): push to a phone that allowed it,
   -- else email.
   v_push := coalesce(v_push, false) and private.push_ready(p_recipient);

@@ -506,6 +506,25 @@ export type Database = {
         };
         Relationships: [];
       };
+      email_unsubscribes: {
+        Row: {
+          created_at: string;
+          email: string;
+          source: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          email: string;
+          source: string;
+        };
+        Update: {
+          created_at?: string;
+          email?: string;
+          source?: string;
+        };
+        Relationships: [];
+      };
       free_pass_invites: {
         Row: {
           accepted_by: string | null;
@@ -4695,6 +4714,10 @@ export type Database = {
           type: Database["public"]["Enums"]["ledger_account_type"];
         }[];
       };
+      link_emails_off: {
+        Args: { p_mail: string; p_user: string };
+        Returns: boolean;
+      };
       live_settings_read: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4724,6 +4747,7 @@ export type Database = {
         Returns: number;
       };
       money_now: { Args: { p_school_id: string }; Returns: Json };
+      my_emails_off: { Args: Record<PropertyKey, never>; Returns: boolean };
       my_entitlement: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -5554,6 +5578,16 @@ export type Database = {
         Args: { p_name: string; p_value: string };
         Returns: undefined;
       };
+      set_link_emails: {
+        Args: {
+          p_mail: string;
+          p_off: boolean;
+          p_source: string;
+          p_user: string;
+        };
+        Returns: boolean;
+      };
+      set_my_emails: { Args: { p_on: boolean }; Returns: undefined };
       set_notification_preference: {
         Args: {
           p_email: boolean;

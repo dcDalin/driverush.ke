@@ -37,7 +37,9 @@ username and privacy.
 `app/lib/auth/gate-first.test.ts` keeps both columns true. `/:username` sits
 outside the wall so an address nothing answers is a plain 404, and asks for
 sign-in only for a name someone could have. "Stop these emails"
-(`/account/notifications/stop`) stays public: its signed link says who.
+(`/account/notifications/stop`) and "Unsubscribe from all emails"
+(`/account/notifications/unsubscribe`) stay public: their signed links say
+who.
 
 `/` is one prerendered file for everyone: a head script
 (`app/lib/auth/signed-in-script.ts`) sends a visitor with a session cookie to

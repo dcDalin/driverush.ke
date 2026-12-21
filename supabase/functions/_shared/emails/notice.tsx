@@ -14,7 +14,6 @@ export type NoticeProps = {
   button: { label: string; href: string };
   origin: string;
   footer: string;
-  stop?: { href: string; label: string };
   /** A quiet line under the button: `text`, then a link (`label`). */
   aside?: NoticeAside;
 };
@@ -27,16 +26,10 @@ export function NoticeEmail({
   button,
   origin,
   footer,
-  stop,
   aside,
 }: NoticeProps) {
   return (
-    <EmailLayout
-      preview={lines[0] ?? heading}
-      origin={origin}
-      footer={footer}
-      stop={stop}
-    >
+    <EmailLayout preview={lines[0] ?? heading} origin={origin} footer={footer}>
       <Heading
         as="h1"
         style={{

@@ -182,6 +182,15 @@ begin
        where id = v_id;
       continue;
     end if;
+    -- Unsubscribed from all emails since it was queued (owner,
+    -- 2026-12-21): never sent, and nothing left to try.
+    if exists (select 1 from public.notifications as n
+                where n.id = v_id and n.email_state = 'queued' and n.push_state <> 'queued'
+                  and private.emails_off_for(n.recipient_id)) then
+      update public.notifications set email_state = 'none' where id = v_id;
+      perform pgmq.delete('notification_emails', v_msg.msg_id);
+      continue;
+    end if;
     return query
       select v_msg.msg_id, n.id, n.recipient_id, u.email::text,
              coalesce(nullif(btrim(p.full_name), ''), split_part(u.email::text, '@', 1)),

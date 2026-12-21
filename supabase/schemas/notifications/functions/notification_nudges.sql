@@ -767,7 +767,7 @@ begin
     -- Push (owner, 2026-12-12): only to a phone that allowed it, read once
     -- per learner (phones), and then instead of the email.
     select c.*, coalesce(pg.in_app, k.default_in_app) as in_app,
-           coalesce(pg.email, k.default_email) as email,
+           coalesce(pg.email, k.default_email) and not private.emails_off_for(c.user_id) as email,
            coalesce(pg.push, k.default_push) and ph.user_id is not null as push
       from cands as c
       join public.notification_kinds as k on k.key = c.kind and k.retired_at is null
@@ -866,7 +866,7 @@ begin
   ), picked as (
     select w.user_id, lw.rank, lw.points,
            coalesce(pg.in_app, k.default_in_app) as in_app,
-           coalesce(pg.email, k.default_email) as email
+           coalesce(pg.email, k.default_email) and not private.emails_off_for(w.user_id) as email
       from who as w
       join public.profiles as p on p.id = w.user_id and p.onboarded_at is not null
       join public.notification_kinds as k on k.key = 'week_recap' and k.retired_at is null

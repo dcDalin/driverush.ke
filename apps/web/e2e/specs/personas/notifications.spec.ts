@@ -9,7 +9,7 @@
  *   - the learner pays and joins: the owner and the admin who added them
  *     both hear, and the owner gets the email (Mailpit), sent by the
  *     database's queue and the Edge Function;
- *   - "Stop these emails" in that email turns that kind's email off.
+ *   - "Stop only these" in that email turns that kind's email off.
  */
 import { freshEmail, signUp } from "../../support/flows";
 import { latestEmail } from "../../support/mail";
@@ -139,10 +139,11 @@ test(
     const sent = await sendQueuedEmails();
     expect(sent.retry).toBe(0);
     const mail = await latestEmail("owner@heltz.test", / joined$/, since);
-    expect(mail.text).toContain("Stop these emails");
+    expect(mail.text).toContain("Unsubscribe from all emails: ");
+    expect(mail.text).toContain("Or stop only");
 
     // ── One tap in the email stops that kind's email ───────────────────────
-    await say(owner, "Owner", 'Taps "Stop these emails" in the email');
+    await say(owner, "Owner", 'Taps "stop only these" in the email');
     const stop = /https?:\/\/\S+\/account\/notifications\/stop\?t=\S+/.exec(
       mail.text,
     )?.[0];
