@@ -66,7 +66,9 @@ select private.queue_email('bank_decision', 'no-account@x.test',
   jsonb_build_object('school', 'A', 'approved', true, 'bank', 'KCB', 'note', null));
 select is(pg_temp.state_to('no-account@x.test'), 'queued', 'a school''s bank decision still goes');
 
--- Unsubscribed after it was queued: the claim drops it.
+-- Unsubscribed after it was queued: the claim drops it. The claim reads at
+-- most 100, so the queue starts empty (a seeded stack holds hundreds).
+select pgmq.purge_queue('outbound_emails') >= 0;
 select pg_temp.add('later@x.test');
 insert into public.email_unsubscribes (email, source) values ('later@x.test', 'mail_app');
 create temp table claimed as select * from private.claim_outbound_emails(100);
