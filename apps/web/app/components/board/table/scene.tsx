@@ -210,11 +210,14 @@ export function BoardScene(props: SceneProps) {
   const drivingRef = React.useRef(driving);
   drivingRef.current = driving;
 
-  // The other models (about 1.5 MB in all) follow the driven one in the
-  // background, into the same cache the cars read.
+  // The other models follow the driven one in the background, into the same
+  // cache the cars read: the light copies on the lighter picture, which is
+  // what `BoardCar` draws there.
   React.useEffect(() => {
-    for (const entry of BOARD_CARS) useModel.preload(entry.src);
-  }, []);
+    for (const entry of BOARD_CARS) {
+      useModel.preload(simple ? entry.lite : entry.src);
+    }
+  }, [simple]);
   // The vehicle changes only while the car stands on its start line.
   React.useLayoutEffect(() => noteVehicle(driven), [driven]);
   // Warming the next files waits while the drive is live.

@@ -105,9 +105,14 @@ describe.each(BOARD_CARS.map((c) => c.id))("the %s's wrap template", (car) => {
     expect(L.wheels.front.z).toBeGreaterThan(zmin);
     expect(L.wheels.rear.z).toBeLessThan(zmax);
     // the windscreen is behind the front wheel, but for a van or a lorry,
-    // whose driver sits over it
+    // whose driver sits over it. A steep one may start a little ahead of
+    // the axle (the Fit's, the 2023 X-Trail's), never ahead of the tyre.
     const cabOver = isBig(car);
-    if (!cabOver) expect(L.screen.front).toBeGreaterThan(L.wheels.front.z);
+    if (!cabOver) {
+      expect(L.screen.front).toBeGreaterThan(
+        L.wheels.front.z - L.wheels.front.r,
+      );
+    }
     // the doors' clear band: between the arches, tall enough for a name. On
     // a lorry it is the side of the load body, which runs past the rear wheel.
     expect(L.door.z0).toBeGreaterThan(L.wheels.front.z);

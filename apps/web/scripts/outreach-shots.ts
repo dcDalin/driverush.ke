@@ -115,7 +115,7 @@ async function main() {
           paint: c.primary,
           ink: c.ink ?? c.primary,
           edge: c.accent ?? c.primary,
-          wrap: `/__outreach/${id}/saloon-wrap4-hi.webp`,
+          wrap: `/__outreach/${id}/saloon-wrap5-hi.webp`,
           // No ads on the board in a school's picture: the local demo's
           // promotion (an advertiser on the wall) is not theirs to see.
           promos: "off",

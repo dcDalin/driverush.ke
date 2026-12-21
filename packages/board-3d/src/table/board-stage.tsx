@@ -84,7 +84,7 @@ export function BoardStage({
         engraved={engraved}
       />
       {paint && (
-        <BoardPaint paint={paint} shadows={high} anisotropy={high ? 8 : 4} />
+        <BoardPaint paint={paint} shadows={high} anisotropy={high ? 16 : 4} />
       )}
       {school?.logo.mono ? (
         <Quietly key={school.id}>

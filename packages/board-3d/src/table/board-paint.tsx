@@ -13,6 +13,12 @@
  * board costs less memory than one small picture. The lane numbers are the
  * only letters; they come from a small sheet of digits.
  *
+ * Each colour is a surface (grass, tarmac or road paint, `board-surfaces.ts`)
+ * with its own grain, so close up the tarmac shows its stones and the grass
+ * its fibres. The drawing is cut into runs of one surface each, painted one
+ * after another in the drawing's own order (an island's grass over the
+ * road, the road's lines over both).
+ *
  * The shapes are worked out once a page and shared by every table that
  * shows them (`dispose={null}`).
  */
@@ -27,11 +33,19 @@ import * as React from "react";
 import * as THREE from "three";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 
+import {
+  boardSurfaces,
+  detail,
+  PLAIN_PX,
+  SHARP_PX,
+  type Surface,
+  SURFACE_PROGRAM,
+  type SurfaceKind,
+  TONE,
+} from "./board-surfaces";
+
 /** Points along a curve. A lane ring is 125 m round: this keeps it round. */
 const CURVE_STEPS = 48;
-/** Metres one tile of the grain covers before it repeats. */
-const GRAIN_SPAN = 24;
-const GRAIN_PX = 512;
 
 function seeded(seed: number): () => number {
   let s = seed;
@@ -41,72 +55,30 @@ function seeded(seed: number): () => number {
   };
 }
 
-/**
- * The tooth of the board: fine grain like flock and tarmac, and broader
- * patches so no large area looks printed. One small tile, repeated, in place
- * of grain painted into a board-sized picture. It wraps without a seam.
- */
-function grainTexture(): THREE.Texture {
-  const size = GRAIN_PX;
-  if (typeof document === "undefined") {
-    const none = new THREE.DataTexture(
-      new Uint8Array([230, 230, 230, 255]),
-      1,
-      1,
-    );
-    none.wrapS = none.wrapT = THREE.RepeatWrapping;
-    return none;
-  }
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return texture;
-
-  const rnd = seeded(7);
-  const cells = 32;
-  const cell = size / cells;
-  const patches = new Float32Array(cells * cells);
-  for (let i = 0; i < patches.length; i += 1) patches[i] = 196 + rnd() * 59;
-  // wrapped into the grid, so always one of the patches
-  const patch = (cx: number, cy: number) =>
-    patches[
-      (((cy % cells) + cells) % cells) * cells +
-        (((cx % cells) + cells) % cells)
-    ]!;
-
-  const image = ctx.createImageData(size, size);
-  for (let y = 0; y < size; y += 1) {
-    const fy = y / cell - 0.5;
-    const y0 = Math.floor(fy);
-    const ty = fy - y0;
-    for (let x = 0; x < size; x += 1) {
-      const fx = x / cell - 0.5;
-      const x0 = Math.floor(fx);
-      const tx = fx - x0;
-      const broad =
-        (patch(x0, y0) * (1 - tx) + patch(x0 + 1, y0) * tx) * (1 - ty) +
-        (patch(x0, y0 + 1) * (1 - tx) + patch(x0 + 1, y0 + 1) * tx) * ty;
-      const fine = 196 + rnd() * 59;
-      // The fine grain, then the patches laid over it at a little over half
-      // strength: the same two passes the painted picture had.
-      const v = fine * (0.45 + (0.55 * broad) / 255);
-      const i = (y * size + x) * 4;
-      image.data[i] = image.data[i + 1] = image.data[i + 2] = v;
-      image.data[i + 3] = 255;
-    }
-  }
-  ctx.putImageData(image, 0, 0);
-  return texture;
+/** What a colour of the drawing is made of on the table. */
+function kindOf(colour: string): SurfaceKind {
+  const c = colour.toLowerCase();
+  if (c === COLORS.grass || c === COLORS.island) return "grass";
+  if (c === COLORS.asphalt || c === COLORS.kerbBlack) return "tarmac";
+  return "paint";
 }
 
-/** Triangles lying on the table, gathered in the order they are painted. */
+/** Triangles of one surface, painted one after another. */
+type Run = {
+  kind: SurfaceKind;
+  positions: number[];
+  colors: number[];
+  uvs: number[];
+};
+
+/**
+ * Triangles lying on the table, gathered in the order they are painted: a
+ * new run each time the surface changes (grass, then the roads over it, then
+ * their lines, then an island's grass over the road...).
+ */
 class Flat {
-  positions: number[] = [];
-  colors: number[] = [];
-  uvs: number[] = [];
+  runs: Run[] = [];
+  private kind: SurfaceKind = "grass";
 
   /** One triangle, turned to face up whichever way round it was given. */
   tri(
@@ -132,13 +104,20 @@ class Flat {
   }
 
   private point(x: number, z: number, color: THREE.Color) {
-    this.positions.push(x, 0, z);
-    this.colors.push(color.r, color.g, color.b);
-    this.uvs.push(x / GRAIN_SPAN, z / GRAIN_SPAN);
+    let run = this.runs[this.runs.length - 1];
+    if (!run || run.kind !== this.kind) {
+      run = { kind: this.kind, positions: [], colors: [], uvs: [] };
+      this.runs.push(run);
+    }
+    run.positions.push(x, 0, z);
+    run.colors.push(color.r, color.g, color.b);
+    // Board metres: each surface's tiles say how far they stretch.
+    run.uvs.push(x, z);
   }
 
   /** Every triangle of a geometry drawn in the drawing's own x and y. */
-  add(geometry: THREE.BufferGeometry, color: THREE.Color) {
+  add(geometry: THREE.BufferGeometry, color: THREE.Color, kind: SurfaceKind) {
+    this.kind = kind;
     const at = geometry.getAttribute("position");
     const index = geometry.getIndex();
     const count = index ? index.count : at.count;
@@ -223,8 +202,11 @@ type Style = {
 const painted = (value: string | undefined) =>
   value !== undefined && value !== "none" && value !== "transparent";
 
-/** The whole drawing as one flat mesh, its triangles in painting order. */
-function paintGeometry(): THREE.BufferGeometry {
+/** One surface's run of the drawing, ready to paint in its turn. */
+export type PaintRun = { kind: SurfaceKind; geometry: THREE.BufferGeometry };
+
+/** The whole drawing as flat meshes, one a run, in painting order. */
+function paintGeometry(): PaintRun[] {
   const svg = fullBoardSvg({ noKerbs: true, numbers: false });
   const { paths } = new SVGLoader().parse(svg);
   const flat = new Flat();
@@ -248,12 +230,14 @@ function paintGeometry(): THREE.BufferGeometry {
         flat.add(
           new THREE.ShapeGeometry(shapes, CURVE_STEPS),
           colorOf(style.fill as string),
+          kindOf(style.fill as string),
         );
       }
     }
 
     if (painted(style.stroke) && (style.strokeWidth ?? 1) > 0) {
       const color = colorOf(style.stroke as string);
+      const kind = kindOf(style.stroke as string);
       const pattern = patternOf(node);
       for (const sub of path.subPaths) {
         const points = sub.getPoints(CURVE_STEPS);
@@ -267,29 +251,31 @@ function paintGeometry(): THREE.BufferGeometry {
             12,
             0.001,
           );
-          if (stroke) flat.add(stroke, color);
+          if (stroke) flat.add(stroke, color, kind);
         }
       }
     }
   }
 
-  if (flat.positions.length === 0) {
+  if (flat.runs.length === 0) {
     throw new Error("the board drawing gave no shapes");
   }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(flat.positions, 3),
-  );
-  geometry.setAttribute(
-    "color",
-    new THREE.Float32BufferAttribute(flat.colors, 3),
-  );
-  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(flat.uvs, 2));
-  const normals = new Float32Array(flat.positions.length);
-  for (let i = 1; i < normals.length; i += 3) normals[i] = 1;
-  geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
-  return geometry;
+  return flat.runs.map((run) => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(run.positions, 3),
+    );
+    geometry.setAttribute(
+      "color",
+      new THREE.Float32BufferAttribute(run.colors, 3),
+    );
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(run.uvs, 2));
+    const normals = new Float32Array(run.positions.length);
+    for (let i = 1; i < normals.length; i += 3) normals[i] = 1;
+    geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+    return { kind: run.kind, geometry };
+  });
 }
 
 /** Pixels across one digit on the sheet: sharp to about 80 px a metre. */
@@ -368,12 +354,26 @@ function numberGeometry(count: number): THREE.BufferGeometry {
 }
 
 type Paint = {
-  board: THREE.BufferGeometry;
+  runs: PaintRun[];
   numbers: THREE.BufferGeometry;
-  grain: THREE.Texture;
+  /** The surfaces, sharp (high tier) or plain; made when first asked for. */
+  surfaces: (sharp: boolean) => Record<SurfaceKind, Surface>;
   sheet: THREE.Texture;
 };
 let made: Paint | null | undefined;
+
+/**
+ * The surfaces, once a page each. A plain table takes the sharp ones when a
+ * sharp table has already made them, rather than make a second set.
+ */
+function surfaceSets() {
+  let sharp: Record<SurfaceKind, Surface> | null = null;
+  let plain: Record<SurfaceKind, Surface> | null = null;
+  return (wanted: boolean) => {
+    if (wanted) return (sharp ??= boardSurfaces(SHARP_PX, true));
+    return sharp ?? (plain ??= boardSurfaces(PLAIN_PX, false));
+  };
+}
 
 /**
  * The board's paint as shapes, worked out the first time it is asked for.
@@ -385,9 +385,9 @@ export function boardPaintShapes(): Paint | null {
   try {
     const count = Math.max(1, ...laneNumbers().map((n) => n.lane));
     made = {
-      board: paintGeometry(),
+      runs: paintGeometry(),
       numbers: numberGeometry(count),
-      grain: grainTexture(),
+      surfaces: surfaceSets(),
       sheet: digitSheet(count),
     };
   } catch {
@@ -396,46 +396,134 @@ export function boardPaintShapes(): Paint | null {
   return made;
 }
 
+const programKey = () => SURFACE_PROGRAM;
+
+/**
+ * One surface's material: its grain, its patches and, on high, its bumps.
+ * Laid on the paint's runs (`colour` none: the drawing's colours, one plane
+ * painted in order), or on something solid of one colour.
+ */
+function SurfaceMaterial({
+  surface,
+  relief,
+  colour,
+}: {
+  surface: Surface;
+  relief: boolean;
+  colour?: string;
+}) {
+  const onBeforeCompile = React.useMemo(() => detail(surface), [surface]);
+  const tint = React.useMemo(
+    () =>
+      colour
+        ? new THREE.Color(colour)
+            .multiply(surface.gain)
+            .multiplyScalar(1 / TONE)
+        : surface.gain,
+    [colour, surface],
+  );
+  const paint = colour === undefined;
+  return (
+    <meshStandardMaterial
+      vertexColors={paint}
+      color={tint}
+      map={surface.map}
+      normalMap={relief ? surface.relief() : null}
+      normalScale={[surface.normalScale, surface.normalScale]}
+      roughness={surface.roughness}
+      envMapIntensity={0.4}
+      depthWrite={!paint}
+      polygonOffset={paint}
+      polygonOffsetFactor={-1}
+      polygonOffsetUnits={-1}
+      onBeforeCompile={onBeforeCompile}
+      customProgramCacheKey={programKey}
+    />
+  );
+}
+
+/**
+ * The board's turf on something raised from it (the central reserves and
+ * the island), in its own green; null when the board's paint could not be
+ * had as shapes, and the caller keeps its plain green.
+ */
+export function RaisedTurf({
+  colour,
+  relief,
+}: {
+  colour: string;
+  relief: boolean;
+}) {
+  const paint = boardPaintShapes();
+  if (!paint) return null;
+  return (
+    <SurfaceMaterial
+      key={relief ? "relief" : "flat"}
+      surface={paint.surfaces(relief).grass}
+      relief={relief}
+      colour={colour}
+    />
+  );
+}
+
 export function BoardPaint({
   paint,
   shadows,
   anisotropy,
+  relief = shadows,
 }: {
   paint: Paint;
   /** The paint takes the shadows of the cars and kerbs. */
   shadows: boolean;
   /** How far the grain may be sharpened at a slant; the chip's limit. */
   anisotropy: number;
+  /**
+   * The sharp surfaces, the tarmac's stones and the turf's fibres standing
+   * up in the light (normal maps). With the shadows unless asked: the high
+   * tier. A phone that struggles gets the plain ones, tiles half as wide
+   * and no bumps.
+   */
+  relief?: boolean;
 }) {
+  // Made here, the first time: a moment's work, once a page.
+  const surfaces = paint.surfaces(relief);
   React.useEffect(() => {
     // Shared by every table: the sharpest any of them asks for.
-    for (const texture of [paint.grain, paint.sheet]) {
+    const textures = [paint.sheet];
+    for (const surface of Object.values(surfaces)) {
+      textures.push(surface.map, surface.patches);
+      if (relief) textures.push(surface.relief());
+    }
+    for (const texture of textures) {
       if (texture.anisotropy < anisotropy) {
         texture.anisotropy = anisotropy;
         texture.needsUpdate = true;
       }
     }
-  }, [paint, anisotropy]);
+  }, [paint, surfaces, anisotropy, relief]);
   return (
     // Shared shapes and pictures: nothing here is freed when a table goes.
     <group dispose={null}>
       {/* Everything is on one plane and painted in order, so nothing here
           writes depth: a later shape simply covers an earlier one, as paint
-          does. The nudge keeps it clear of the table top just beneath it.
-          After everything solid, so the cars and kerbs standing on it
-          cover it. */}
-      <mesh geometry={paint.board} receiveShadow={shadows} renderOrder={1}>
-        <meshStandardMaterial
-          vertexColors
-          map={paint.grain}
-          roughness={0.95}
-          envMapIntensity={0.4}
-          depthWrite={false}
-          polygonOffset
-          polygonOffsetFactor={-1}
-          polygonOffsetUnits={-1}
-        />
-      </mesh>
+          does (the runs go one after another, between 1 and 2). The nudge
+          keeps it clear of the table top just beneath it. After everything
+          solid, so the cars and kerbs standing on it cover it. */}
+      {paint.runs.map((run, i) => (
+        <mesh
+          key={i}
+          geometry={run.geometry}
+          receiveShadow={shadows}
+          renderOrder={1 + i / paint.runs.length}
+        >
+          {/* A new material when the bumps come or go: the shader changes. */}
+          <SurfaceMaterial
+            key={relief ? "relief" : "flat"}
+            surface={surfaces[run.kind]}
+            relief={relief}
+          />
+        </mesh>
+      ))}
       {/* Before anything else see-through: a car's soft shadow lies over a
           number. The lines are white under the grain; the digits carry no
           grain, so they are toned to the same white. */}

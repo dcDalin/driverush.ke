@@ -22,7 +22,6 @@ import * as THREE from "three";
 import { analytics } from "~/lib/analytics";
 import type { Seat } from "~/lib/board/joystick";
 import {
-  antialiasFor,
   type BoardTier,
   fpsSummary,
   pixelRatio as pixelRatioAt,
@@ -166,11 +165,6 @@ export default function BoardTable(props: BoardTableProps) {
       onStretch,
     };
   }, [still, tier, rung, move, onStretch]);
-  // Smoothed edges only where they show: below 2 pixels per CSS pixel. It
-  // can't be switched once the scene is running, so the screen decides.
-  const [antialias] = React.useState(
-    () => still || antialiasFor(window.devicePixelRatio || 1),
-  );
   return (
     <Canvas
       // Never recorded by session replay (owner, 2026-12-09: 3D is not
@@ -182,7 +176,10 @@ export default function BoardTable(props: BoardTableProps) {
       frameloop={props.driving || playing ? "always" : "demand"}
       camera={{ fov: VFOV, near: 4, far: 2600, position: [CX, 240, CZ + 260] }}
       gl={{
-        antialias,
+        // Smoothed edges on every screen (MSAA): a lane line or a car's
+        // outline steps visibly even at 2 pixels per CSS pixel, and the
+        // ladder may draw a sharp screen at less than its own pixels.
+        antialias: true,
         alpha: false,
         powerPreference: "high-performance",
         // The board is not recorded by session replay (owner, 2026-12-09),

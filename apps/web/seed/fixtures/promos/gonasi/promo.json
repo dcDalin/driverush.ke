@@ -18,37 +18,37 @@
   "deal": {},
   "media": {
     "wrap": {
-      "hi": "saloon-wrap4-hi.webp",
-      "lo": "saloon-wrap4-lo.webp"
+      "hi": "saloon-wrap5-hi.webp",
+      "lo": "saloon-wrap5-lo.webp"
     },
     "wraps": {
       "hatchback": {
-        "hi": "hatchback-wrap4-hi.webp",
-        "lo": "hatchback-wrap4-lo.webp"
+        "hi": "hatchback-wrap5-hi.webp",
+        "lo": "hatchback-wrap5-lo.webp"
       },
       "wagon": {
-        "hi": "wagon-wrap4-hi.webp",
-        "lo": "wagon-wrap4-lo.webp"
+        "hi": "wagon-wrap5-hi.webp",
+        "lo": "wagon-wrap5-lo.webp"
       },
       "crossover": {
-        "hi": "crossover-wrap4-hi.webp",
-        "lo": "crossover-wrap4-lo.webp"
+        "hi": "crossover-wrap5-hi.webp",
+        "lo": "crossover-wrap5-lo.webp"
       },
       "suv": {
-        "hi": "suv-wrap4-hi.webp",
-        "lo": "suv-wrap4-lo.webp"
+        "hi": "suv-wrap5-hi.webp",
+        "lo": "suv-wrap5-lo.webp"
       },
       "pickup": {
-        "hi": "pickup-wrap4-hi.webp",
-        "lo": "pickup-wrap4-lo.webp"
+        "hi": "pickup-wrap5-hi.webp",
+        "lo": "pickup-wrap5-lo.webp"
       },
       "van": {
-        "hi": "van-wrap4-hi.webp",
-        "lo": "van-wrap4-lo.webp"
+        "hi": "van-wrap5-hi.webp",
+        "lo": "van-wrap5-lo.webp"
       },
       "lorry": {
-        "hi": "lorry-wrap4-hi.webp",
-        "lo": "lorry-wrap4-lo.webp"
+        "hi": "lorry-wrap5-hi.webp",
+        "lo": "lorry-wrap5-lo.webp"
       }
     },
     "logo": {

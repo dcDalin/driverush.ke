@@ -35,269 +35,32 @@ import {
 import { copyToDocument, prune, unpartition } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 
+import { CARS as REAL_CARS } from "./real-cars/index.mjs";
+import { DROP } from "./real-cars/looks.mjs";
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = path.join(ROOT, "public", "assets", "board", "cars");
 
-// ---- looks (colours are linear, as glTF keeps them) ---------------------------
-
-/** Tyre rubber: nearly black, dull. */
-const RUBBER = { color: [0.012, 0.012, 0.013], metal: 0, rough: 0.92 };
-/** An alloy rim: bright, a little soft so the room's lights do not sparkle. */
-const ALLOY = { color: [0.78, 0.79, 0.8], metal: 1, rough: 0.28 };
-/** A painted steel rim or a plastic wheel cover. */
-const STEEL = { color: [0.55, 0.56, 0.57], metal: 0.85, rough: 0.42 };
-/** The dark well behind the spokes: brakes, the barrel's shadow. */
-const WELL = { color: [0.02, 0.02, 0.022], metal: 0.3, rough: 0.8 };
-const CHROME = { color: [0.85, 0.85, 0.86], metal: 1, rough: 0.12 };
-/** Unpainted bumper and trim plastic. */
-const PLASTIC = { color: [0.018, 0.018, 0.02], metal: 0, rough: 0.6 };
-/** A headlamp seen as one piece: bright, glassy, never dark in shade. */
-const HEADLAMP = {
-  color: [0.92, 0.94, 0.96],
-  metal: 0.35,
-  rough: 0.12,
-  emissive: [0.32, 0.33, 0.34],
-};
-/**
- * A headlamp that is only its flat cover, nothing modelled behind: glass
- * that mirrors the room, so it reads as a lamp and not a white panel.
- */
-const COVER = {
-  color: [0.62, 0.66, 0.7],
-  metal: 0.85,
-  rough: 0.07,
-  emissive: [0.1, 0.105, 0.11],
-};
-/** A clear lens over a modelled reflector. */
-const LENS = {
-  color: [0.9, 0.95, 1, 0.22],
-  metal: 0,
-  rough: 0.04,
-  emissive: [0.1, 0.1, 0.11],
-};
-/** The bright bowl behind a clear lens. */
-const REFLECTOR = {
-  color: [0.9, 0.9, 0.92],
-  metal: 1,
-  rough: 0.14,
-  emissive: [0.16, 0.16, 0.17],
-};
-const TAIL_RED = { color: [0.5, 0.01, 0.01], metal: 0, rough: 0.18 };
-const AMBER = {
-  color: [0.9, 0.3, 0.01],
-  metal: 0,
-  rough: 0.2,
-  emissive: [0.12, 0.03, 0],
-};
-const REVERSE = {
-  color: [0.9, 0.9, 0.9],
-  metal: 0,
-  rough: 0.15,
-  emissive: [0.12, 0.12, 0.12],
-};
-
-const PLATE_FRONT = { color: [0.85, 0.85, 0.85], metal: 0, rough: 0.45 };
-const PLATE_REAR = { color: [0.9, 0.62, 0.03], metal: 0, rough: 0.45 };
-
-/** Not a look: these triangles are taken off the car. */
-const DROP = Symbol("drop");
+// ---- each car's rules: scripts/real-cars/<car>.mjs ---------------------------
 
 /**
  * [part, material, look, where?, key?]. The first rule that fits a triangle
  * wins. `key` names the copy of a material that a `where` rule splits off.
  */
-const CARS = {
-  saloon: [
-    // "Klosz" is the lamp's shade: the clear cover over the reflectors.
-    ["body", "klosz", LENS],
-    // One metal for the lamp bowls, the grille bars and the rims.
-    ["body", "main_paint", REFLECTOR],
-    ["wheel", "main_paint", ALLOY],
-    ["wheel", "Material.013", WELL],
-    ["body", "Material.003", CHROME],
-    ["body", "miror", CHROME],
-    [
-      "tail",
-      "Material.005",
-      { color: [0.45, 0.01, 0.01], metal: 0, rough: 0.15 },
-    ],
-  ],
-  hatchback: [
-    ["body", "Chrome1Mtl", CHROME],
-    // The number plates lost their picture and came out black: blank
-    // plates in Kenya's colours, white in front and yellow behind.
-    [
-      "body",
-      "469SinTtulo202509291655170011Mtl",
-      PLATE_FRONT,
-      ({ z }) => z < 0,
-      "front",
-    ],
-    [
-      "body",
-      "469SinTtulo202509291655170011Mtl",
-      PLATE_REAR,
-      ({ z }) => z > 0,
-      "rear",
-    ],
-    // Its wheels are the saloon's, finished there (WHEELS_FROM).
-  ],
-  wagon: [
-    ["wheel", "material_4", RUBBER],
-    ["wheel", "light1", STEEL],
-    ["wheel", "wheel1", STEEL],
-    ["body", "material_4", PLASTIC],
-    // One pale grey for the lamps, the badges, the plates and a panel
-    // around the front plate.
-    [
-      "body",
-      "light1",
-      COVER,
-      ({ x, z }) => z < -1.7 && Math.abs(x) > 0.4,
-      "head",
-    ],
-    [
-      "body",
-      "light1",
-      REVERSE,
-      ({ x, z }) => z > 1.8 && Math.abs(x) > 0.6,
-      "reverse",
-    ],
-    [
-      "body",
-      "light1",
-      CHROME,
-      ({ x, y, z }) => Math.abs(x) < 0.07 && y > (z < 0 ? 0.6 : 0.85),
-      "badge",
-    ],
-    [
-      "body",
-      "light1",
-      PLASTIC,
-      ({ x, y, z, wide }) =>
-        z < -1.9 && y < 0.6 && (wide > 0.31 || Math.abs(x) > 0.16),
-      "panel",
-    ],
-    ["tail", "tail1", TAIL_RED],
-    ["body", "Color_C01", AMBER],
-  ],
-  pickup: [
-    ["wheel", "material_9_16", RUBBER],
-    ["wheel", "material_0_16", ALLOY],
-    ["body", "material_0_16", CHROME],
-    ["body", "material_4_16", HEADLAMP],
-    ["body", "material_3_16", AMBER],
-    ["body", "material_5_16", PLASTIC],
-    ["tail", "material_7_16", TAIL_RED],
-  ],
-  suv: [
-    // One picture for the whole wheel: tyre, brake disc, and a white strip
-    // down its right side that the rim is coloured from. All of it came as
-    // rough metal, so the rim was a flat white. The strip's dark end
-    // is the shade between the spokes, so the rim keeps the picture.
-    [
-      "wheel",
-      "RB1c_Tire_1k",
-      { color: [1, 1, 1], metal: 0.6, rough: 0.3 },
-      ({ u }) => u > 0.83,
-      "rim",
-    ],
-    ["wheel", "RB1c_Tire_1k", { color: [1, 1, 1], metal: 0, rough: 0.9 }],
-    // Its lamps are small pictures under tinted covers, dark at this size.
-    [
-      "body",
-      "UCB_Lights_and_Glass_Transperent",
-      { ...LENS, plain: true },
-      ({ z }) => z < 0,
-      "head",
-    ],
-    [
-      "body",
-      "UCB_Lights_and_Glass_Transperent",
-      { color: [0.7, 0.03, 0.03, 0.5], metal: 0, rough: 0.08, plain: true },
-      ({ z }) => z > 0,
-      "tail",
-    ],
-    [
-      "body",
-      "UCB_Lights_and_Glass",
-      {
-        color: [1, 1, 1],
-        metal: 0.2,
-        rough: 0.15,
-        emissive: [0.9, 0.9, 0.9],
-        glow: true,
-      },
-      ({ z }) => z < 0,
-      "head",
-    ],
-  ],
-  van: [
-    ["wheel", "rubber", RUBBER],
-    ["wheel", "wheel", WELL],
-    ["wheel", "hubcaps", STEEL],
-    ["body", "headlight", HEADLAMP],
-    ["body", "indicator_light", AMBER],
-    ["body", "reverse_lights", REVERSE],
-    ["tail", "brake_lights", TAIL_RED],
-    ["body", "secondary", PLASTIC],
-    // The headlamp covers came as window glass, which the board tints dark.
-    [
-      "glass",
-      "glass",
-      { ...COVER, to: "lamps" },
-      ({ y, z }) => y < 1.1 && z < -1.9,
-    ],
-  ],
-  lorry: [
-    ["wheel", "Mold-Tech-14153_1", RUBBER],
-    ["wheel", "Chrome_bright", STEEL],
-    ["wheel", "Chrome_bright_2", STEEL],
-    ["tail", "Default_11", TAIL_RED],
-    ["body", "Default_3", AMBER],
-    ["body", "Default_4", TAIL_RED],
-    ["body", "Default_5", HEADLAMP],
-    // Gold wheel nuts that are not part of the wheels: they stood still
-    // while the wheels turned.
-    ["body", "Material__9_0", DROP],
-  ],
-  crossover: [
-    ["wheel", "tire", RUBBER],
-    ["wheel", "metal", ALLOY],
-    ["wheel", "brake", WELL],
-    ["body", "metal", CHROME],
-    // Both number plates share the trim's black: picked out by where they
-    // sit, white in front and yellow behind like the hatchback's.
-    [
-      "body",
-      "material_0",
-      PLATE_FRONT,
-      ({ x, y, z }) => z < -2 && Math.abs(x) < 0.16 && y > 0.45 && y < 0.62,
-      "front",
-    ],
-    [
-      "body",
-      "material_0",
-      PLATE_REAR,
-      ({ x, y, z }) => z > 1.88 && Math.abs(x) < 0.15 && y > 0.73 && y < 0.9,
-      "rear",
-    ],
-    ["body", "plt1", LENS],
-    // The bowls behind the headlamp lenses.
-    ["body", "metal3", REFLECTOR, ({ z }) => z < -1.6, "head"],
-    ["body", "plt2", AMBER],
-    ["body", "plt3", TAIL_RED],
-    ["tail", "plt3-2", TAIL_RED],
-  ],
-};
+const CARS = Object.fromEntries(
+  Object.entries(REAL_CARS).map(([id, car]) => [id, car.finish ?? []]),
+);
 
 /**
  * A vehicle that wears another's wheels takes them from the other's finished
- * file, whole: the builder's own copy was thinned along with the rest of the
- * car, which left the hatchback's rims lumpy and lopsided. Each is sized to
- * the tyre radius the vehicle already has, on the axle it already has.
+ * file, whole, sized to the tyre radius the vehicle already has, on the axle
+ * it already has.
  */
-const WHEELS_FROM = { hatchback: "saloon" };
+const WHEELS_FROM = Object.fromEntries(
+  Object.entries(REAL_CARS)
+    .filter(([, car]) => car.build.wheelsFrom)
+    .map(([id, car]) => [id, car.build.wheelsFrom]),
+);
 
 /**
  * How many times a wheel's pattern repeats in one turn (spokes, slots, the
@@ -305,16 +68,9 @@ const WHEELS_FROM = { hatchback: "saloon" };
  * from the model (`extras.spokes`) to limit how far a wheel turns between two
  * frames: past half a repeat it would look to be going backwards.
  */
-const SPOKES = {
-  saloon: 10,
-  hatchback: 10,
-  wagon: 14,
-  pickup: 5,
-  suv: 6,
-  van: 6,
-  lorry: 6,
-  crossover: 5,
-};
+const SPOKES = Object.fromEntries(
+  Object.entries(REAL_CARS).map(([id, car]) => [id, car.spokes]),
+);
 
 // ---- the pass -----------------------------------------------------------------
 

@@ -5,6 +5,42 @@
 import type { Bone, Group, Mesh, Object3D, SkinnedMesh } from "three";
 
 export type ModelNames = {
+  "/assets/board/cars/crossover-lite.glb": {
+    nodes: {
+      body: Group;
+      crossover: Object3D;
+      glass: Mesh;
+      paint: Mesh;
+      tail: Mesh;
+      wheel_fl: Group;
+      wheel_fr: Group;
+      wheel_rl: Group;
+      wheel_rr: Group;
+    };
+    materials:
+      | "Black_CP@body"
+      | "Black_SH_Map@body"
+      | "Black_Shine@body"
+      | "Chrome@body"
+      | "Chrome@wheel"
+      | "Chrome_Light@body"
+      | "Chrome_RH"
+      | "Glass@body"
+      | "Glass_01@body"
+      | "chrome_SH@body"
+      | "glass"
+      | "paint"
+      | "red_glass@tail"
+      | "xtMaterial__2367@body.front"
+      | "xtMaterial__2367@body.rear"
+      | "xtXlight1"
+      | "xtXlight1@body"
+      | "xtblack_plB4@body"
+      | "xtblack_ref_lunguB1@wheel"
+      | "xtluntaiB1@wheel"
+      | "xtmetal_light1@body"
+      | "xtvcturbo_text1";
+  };
   "/assets/board/cars/crossover.glb": {
     nodes: {
       body: Group;
@@ -18,23 +54,52 @@ export type ModelNames = {
       wheel_rr: Group;
     };
     materials:
-      | "Black_Plastic"
-      | "brake@wheel"
-      | "front-grill"
+      | "Black_CP@body"
+      | "Black_SH_Map@body"
+      | "Black_Shine@body"
+      | "Chrome@body"
+      | "Chrome@wheel"
+      | "Chrome_Light@body"
+      | "Chrome_RH"
+      | "Glass@body"
+      | "Glass_01@body"
+      | "chrome_SH@body"
       | "glass"
-      | "material_0"
-      | "material_0@body.front"
-      | "material_0@body.rear"
-      | "metal3"
-      | "metal3@body.head"
-      | "metal@body"
-      | "metal@wheel"
       | "paint"
-      | "plt1@body"
-      | "plt2@body"
-      | "plt3-2@tail"
-      | "plt3@body"
-      | "tire@wheel";
+      | "red_glass@tail"
+      | "xtMaterial__2367@body.front"
+      | "xtMaterial__2367@body.rear"
+      | "xtXlight1"
+      | "xtXlight1@body"
+      | "xtblack_plB4@body"
+      | "xtblack_ref_lunguB1@wheel"
+      | "xtluntaiB1@wheel"
+      | "xtmetal_light1@body"
+      | "xtvcturbo_text1";
+  };
+  "/assets/board/cars/hatchback-lite.glb": {
+    nodes: {
+      body: Group;
+      glass: Mesh;
+      hatchback: Object3D;
+      paint: Mesh;
+      tail: Mesh;
+      wheel_fl: Group;
+      wheel_fr: Group;
+      wheel_rl: Group;
+      wheel_rr: Group;
+    };
+    materials:
+      | "Material.001@body"
+      | "Material.001@body.grille"
+      | "Material.001@body.head"
+      | "Material.001@tail"
+      | "Material.001@wheel"
+      | "Material.003@wheel"
+      | "Material.004@body"
+      | "Material.004@wheel"
+      | "glass"
+      | "paint";
   };
   "/assets/board/cars/hatchback.glb": {
     nodes: {
@@ -49,20 +114,47 @@ export type ModelNames = {
       wheel_rr: Group;
     };
     materials:
-      | "469SinTtulo202509291655170011Mtl@body.front"
-      | "469SinTtulo202509291655170011Mtl@body.rear"
-      | "Black0011Mtl"
-      | "Chrome1Mtl@body"
-      | "Logo1Mtl"
-      | "Material.011"
-      | "Material.013@wheel"
-      | "Meshpart5Mtl"
-      | "Plane0101Mtl"
-      | "Plastic0011Mtl"
+      | "Material.001@body"
+      | "Material.001@body.grille"
+      | "Material.001@body.head"
+      | "Material.001@tail"
+      | "Material.001@wheel"
+      | "Material.003@wheel"
+      | "Material.004@body"
+      | "Material.004@wheel"
       | "glass"
-      | "main_paint@wheel"
-      | "paint"
-      | "tyre_side";
+      | "paint";
+  };
+  "/assets/board/cars/lorry-lite.glb": {
+    nodes: {
+      body: Group;
+      glass: Mesh;
+      lorry: Object3D;
+      paint: Mesh;
+      tail: Mesh;
+      wheel_fl: Group;
+      wheel_fr: Group;
+      wheel_rl: Group;
+      wheel_rr: Group;
+    };
+    materials:
+      | "glass"
+      | "mat_0.001@body"
+      | "mat_23@body"
+      | "mat_23@body.cabin"
+      | "mat_23@body.corner"
+      | "mat_23@body.fog"
+      | "mat_23@body.grille"
+      | "mat_23@body.head"
+      | "mat_23@body.marker"
+      | "mat_23@body.reverse"
+      | "mat_23@body.top"
+      | "mat_23@body.trim"
+      | "mat_23@body.turn"
+      | "mat_23@tail"
+      | "mat_23@wheel"
+      | "mat_23@wheel.tyre"
+      | "paint";
   };
   "/assets/board/cars/lorry.glb": {
     nodes: {
@@ -77,26 +169,59 @@ export type ModelNames = {
       wheel_rr: Group;
     };
     materials:
-      | "Aluminum_polished_1"
-      | "Anodized_black"
-      | "Anodized_black_2"
-      | "CAB_1"
-      | "CAB_3"
-      | "Cast_Iron"
-      | "Chrome_bright@wheel"
-      | "Chrome_bright_2"
-      | "Chrome_bright_2@wheel"
-      | "Default_11@tail"
-      | "Default_3@body"
-      | "Default_4@body"
-      | "Default_5@body"
-      | "Default_7"
-      | "Default_8"
-      | "Mold-Tech-14153_1"
-      | "Mold-Tech-14153_1@wheel"
-      | "beer"
       | "glass"
+      | "mat_0.001@body"
+      | "mat_23@body"
+      | "mat_23@body.cabin"
+      | "mat_23@body.corner"
+      | "mat_23@body.fog"
+      | "mat_23@body.grille"
+      | "mat_23@body.head"
+      | "mat_23@body.marker"
+      | "mat_23@body.reverse"
+      | "mat_23@body.top"
+      | "mat_23@body.trim"
+      | "mat_23@body.turn"
+      | "mat_23@tail"
+      | "mat_23@wheel"
+      | "mat_23@wheel.tyre"
       | "paint";
+  };
+  "/assets/board/cars/pickup-lite.glb": {
+    nodes: {
+      body: Group;
+      glass: Mesh;
+      paint: Mesh;
+      pickup: Object3D;
+      tail: Mesh;
+      wheel_fl: Group;
+      wheel_fr: Group;
+      wheel_rl: Group;
+      wheel_rr: Group;
+    };
+    materials:
+      | "Color_M07@body"
+      | "glass"
+      | "paint"
+      | "vpc_v1_006_03@body"
+      | "vpc_v1_006_05@body"
+      | "vpc_v1_006_06@body"
+      | "vpc_v1_006_07@body"
+      | "vpc_v1_006_07@body.plate"
+      | "vpc_v1_006_08@body"
+      | "vpc_v1_006_08@wheel"
+      | "vpc_v1_006_09@tail"
+      | "vpc_v1_006_10@body"
+      | "vpc_v1_006_10@body.tail"
+      | "vpc_v1_006_12@body"
+      | "vpc_v1_006_14@body"
+      | "vpc_v1_006_16@body"
+      | "vpc_v1_006_17@body"
+      | "vpc_v1_006_18@body"
+      | "vpc_v1_006_19@body"
+      | "vpc_v1_006_23@wheel"
+      | "vpc_v1_006_25@wheel"
+      | "vpc_v1_006_27@wheel";
   };
   "/assets/board/cars/pickup.glb": {
     nodes: {
@@ -111,18 +236,56 @@ export type ModelNames = {
       wheel_rr: Group;
     };
     materials:
+      | "Color_M07@body"
       | "glass"
-      | "material_0_16@body"
-      | "material_0_16@wheel"
-      | "material_1_16"
-      | "material_2_16"
-      | "material_3_16@body"
-      | "material_4_16@body"
-      | "material_5_16@body"
-      | "material_7_16@tail"
-      | "material_9_16"
-      | "material_9_16@wheel"
-      | "paint";
+      | "paint"
+      | "vpc_v1_006_03@body"
+      | "vpc_v1_006_05@body"
+      | "vpc_v1_006_06@body"
+      | "vpc_v1_006_07@body"
+      | "vpc_v1_006_07@body.plate"
+      | "vpc_v1_006_08@body"
+      | "vpc_v1_006_08@wheel"
+      | "vpc_v1_006_09@tail"
+      | "vpc_v1_006_10@body"
+      | "vpc_v1_006_10@body.tail"
+      | "vpc_v1_006_12@body"
+      | "vpc_v1_006_14@body"
+      | "vpc_v1_006_16@body"
+      | "vpc_v1_006_17@body"
+      | "vpc_v1_006_18@body"
+      | "vpc_v1_006_19@body"
+      | "vpc_v1_006_23@wheel"
+      | "vpc_v1_006_25@wheel"
+      | "vpc_v1_006_27@wheel";
+  };
+  "/assets/board/cars/saloon-lite.glb": {
+    nodes: {
+      body: Group;
+      glass: Mesh;
+      paint: Mesh;
+      saloon: Object3D;
+      tail: Mesh;
+      wheel_fl: Group;
+      wheel_fr: Group;
+      wheel_rl: Group;
+      wheel_rr: Group;
+    };
+    materials:
+      | "Material.003@body"
+      | "Material.005@tail"
+      | "Material.011"
+      | "Material.013@wheel"
+      | "Material.014"
+      | "glass"
+      | "invisible_dark"
+      | "klosz@body"
+      | "main_paint@body"
+      | "main_paint@wheel"
+      | "miror@body"
+      | "paint"
+      | "plastic1"
+      | "tyre_side";
   };
   "/assets/board/cars/saloon.glb": {
     nodes: {
@@ -152,6 +315,58 @@ export type ModelNames = {
       | "plastic1"
       | "tyre_side";
   };
+  "/assets/board/cars/suv-lite.glb": {
+    nodes: {
+      body: Group;
+      glass: Mesh;
+      paint: Mesh;
+      suv: Object3D;
+      tail: Mesh;
+      wheel_fl: Group;
+      wheel_fr: Group;
+      wheel_rl: Group;
+      wheel_rr: Group;
+    };
+    materials:
+      | "Color_001@body"
+      | "Material__1388@body"
+      | "Material__1388@wheel"
+      | "Material__1388@wheel.tyre"
+      | "Material__1389@body"
+      | "Material__1389@wheel.spokes"
+      | "Material__1390@wheel"
+      | "Material__1390@wheel.spokes"
+      | "Material__1393@body"
+      | "Material__1398@body"
+      | "Material__1399@body"
+      | "Material__1400@body"
+      | "Material__1402@body"
+      | "Material__1402@body.front"
+      | "Material__1404@body"
+      | "Material__1405@body"
+      | "Material__1408@body"
+      | "Material__1409@body"
+      | "Material__1410@body"
+      | "Material__1412@body"
+      | "Material__1428@body"
+      | "Material__1434@body"
+      | "Material__1435@body"
+      | "Material__1435@body.front"
+      | "Material__1436@body"
+      | "Material__1437@body"
+      | "Material__1438@body"
+      | "Material__1440@body"
+      | "Material__1458@body"
+      | "Material__1460@body"
+      | "Material__1498@body"
+      | "Material__1567@tail"
+      | "glass"
+      | "paint"
+      | "tinted_window@body"
+      | "tinted_window@wheel"
+      | "tinted_window@wheel.spokes"
+      | "tinted_window@wheel.tyre";
+  };
   "/assets/board/cars/suv.glb": {
     nodes: {
       body: Group;
@@ -165,16 +380,75 @@ export type ModelNames = {
       wheel_rr: Group;
     };
     materials:
-      | "Carbadges_misc_U"
-      | "RB1c_Tire_1k@wheel"
-      | "RB1c_Tire_1k@wheel.rim"
-      | "UCB_BOTTOM_LT"
-      | "UCB_Lights_and_Glass"
-      | "UCB_Lights_and_Glass@body.head"
-      | "UCB_Lights_and_Glass_Transperent@body.head"
-      | "UCB_Lights_and_Glass_Transperent@body.tail"
+      | "Color_001@body"
+      | "Material__1388@body"
+      | "Material__1388@wheel"
+      | "Material__1388@wheel.tyre"
+      | "Material__1389@body"
+      | "Material__1389@wheel.spokes"
+      | "Material__1390@wheel"
+      | "Material__1390@wheel.spokes"
+      | "Material__1393@body"
+      | "Material__1398@body"
+      | "Material__1399@body"
+      | "Material__1400@body"
+      | "Material__1402@body"
+      | "Material__1402@body.front"
+      | "Material__1404@body"
+      | "Material__1405@body"
+      | "Material__1408@body"
+      | "Material__1409@body"
+      | "Material__1410@body"
+      | "Material__1412@body"
+      | "Material__1428@body"
+      | "Material__1434@body"
+      | "Material__1435@body"
+      | "Material__1435@body.front"
+      | "Material__1436@body"
+      | "Material__1437@body"
+      | "Material__1438@body"
+      | "Material__1440@body"
+      | "Material__1458@body"
+      | "Material__1460@body"
+      | "Material__1498@body"
+      | "Material__1567@tail"
       | "glass"
-      | "paint";
+      | "paint"
+      | "tinted_window@body"
+      | "tinted_window@wheel"
+      | "tinted_window@wheel.spokes"
+      | "tinted_window@wheel.tyre";
+  };
+  "/assets/board/cars/van-lite.glb": {
+    nodes: {
+      body: Group;
+      glass: Mesh;
+      lamps: Mesh;
+      paint: Mesh;
+      tail: Mesh;
+      van: Object3D;
+      wheel_fl: Group;
+      wheel_fr: Group;
+      wheel_rl: Group;
+      wheel_rr: Group;
+    };
+    materials:
+      | "BADGE_CHROME"
+      | "bottom_black"
+      | "brake_lights@tail"
+      | "chrome"
+      | "glass"
+      | "glass@glass.0"
+      | "headlight@body"
+      | "hubcaps@wheel"
+      | "indicator_light@body"
+      | "paint"
+      | "reverse_lights@body"
+      | "rubber@wheel"
+      | "secondary@body"
+      | "tail_light_glass_white"
+      | "third_brake_light_glass"
+      | "wheel@wheel";
   };
   "/assets/board/cars/van.glb": {
     nodes: {
@@ -206,6 +480,35 @@ export type ModelNames = {
       | "tail_light_glass_white"
       | "third_brake_light_glass"
       | "wheel@wheel";
+  };
+  "/assets/board/cars/wagon-lite.glb": {
+    nodes: {
+      body: Group;
+      glass: Mesh;
+      paint: Mesh;
+      tail: Mesh;
+      wagon: Object3D;
+      wheel_fl: Group;
+      wheel_fr: Group;
+      wheel_rl: Group;
+      wheel_rr: Group;
+    };
+    materials:
+      | "Color_C01@body"
+      | "Turn_Signal_Reflector"
+      | "glass"
+      | "light1"
+      | "light1@body.badge"
+      | "light1@body.head"
+      | "light1@body.panel"
+      | "light1@body.reverse"
+      | "light1@wheel"
+      | "material_4@body"
+      | "material_4@wheel"
+      | "paint"
+      | "tail1@tail"
+      | "wheel1@wheel"
+      | "window1";
   };
   "/assets/board/cars/wagon.glb": {
     nodes: {

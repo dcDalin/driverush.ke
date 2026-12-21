@@ -96,29 +96,31 @@ const SHELL = [
   "/logo-dark.svg",
 ];
 /**
- * The board's cars and their menu pictures, from `packages/board-core/src/cars.ts`, and
+ * The board's cars (their light copies: a phone draws those, and a full car
+ * never seen before gives way to its light copy offline) and their menu
+ * pictures, from `packages/board-core/src/cars.ts`, and
  * the classroom's signs chart (`components/board/table/room.tsx`). The
  * board's still (`app/lib/board/poster.ts`) comes in two sizes and the
  * phone picks one, so it is not saved here: it is kept once seen, like any
  * other picture.
  */
 const BOARD_FILES = [
-  "/assets/board/cars/saloon.glb?v=8",
-  "/assets/board/cars/hatchback.glb?v=9",
-  "/assets/board/cars/wagon.glb?v=8",
-  "/assets/board/cars/pickup.glb?v=8",
-  "/assets/board/cars/suv.glb?v=9",
-  "/assets/board/cars/van.glb?v=4",
-  "/assets/board/cars/lorry.glb?v=4",
-  "/assets/board/cars/crossover.glb?v=4",
-  "/assets/board/cars/thumbs/saloon.webp?v=6",
-  "/assets/board/cars/thumbs/hatchback.webp?v=6",
-  "/assets/board/cars/thumbs/wagon.webp?v=6",
-  "/assets/board/cars/thumbs/pickup.webp?v=6",
-  "/assets/board/cars/thumbs/suv.webp?v=6",
-  "/assets/board/cars/thumbs/van.webp?v=6",
-  "/assets/board/cars/thumbs/lorry.webp?v=6",
-  "/assets/board/cars/thumbs/crossover.webp?v=6",
+  "/assets/board/cars/saloon-lite.glb?v=1",
+  "/assets/board/cars/hatchback-lite.glb?v=1",
+  "/assets/board/cars/wagon-lite.glb?v=1",
+  "/assets/board/cars/pickup-lite.glb?v=1",
+  "/assets/board/cars/suv-lite.glb?v=1",
+  "/assets/board/cars/van-lite.glb?v=1",
+  "/assets/board/cars/lorry-lite.glb?v=1",
+  "/assets/board/cars/crossover-lite.glb?v=1",
+  "/assets/board/cars/thumbs/saloon.webp?v=7",
+  "/assets/board/cars/thumbs/hatchback.webp?v=7",
+  "/assets/board/cars/thumbs/wagon.webp?v=7",
+  "/assets/board/cars/thumbs/pickup.webp?v=7",
+  "/assets/board/cars/thumbs/suv.webp?v=7",
+  "/assets/board/cars/thumbs/van.webp?v=7",
+  "/assets/board/cars/thumbs/lorry.webp?v=7",
+  "/assets/board/cars/thumbs/crossover.webp?v=7",
   "/assets/board/room/signs-chart.webp",
 ];
 /** Every built file the game needs, lazy ones too. Written by `vite.config.ts`. */

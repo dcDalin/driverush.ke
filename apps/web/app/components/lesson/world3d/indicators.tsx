@@ -92,7 +92,7 @@ const AIMS: Record<
   // The headlamp's and the tail lamp's outer ends; on the wing.
   suv: { front: [0.6, 0.77], rear: [0.6, 0.92], side: [0.8, -1.1] },
   // The headlamp's outer end, the tall tail lamp; its own amber repeater.
-  crossover: { front: [0.64, 0.82], rear: [0.62, 1.1], side: [0.835, -0.9] },
+  crossover: { front: [0.64, 0.82], rear: [0.62, 1.0], side: [0.835, -0.9] },
   // Its amber corner lamps and the tail lamp's amber; on the wing.
   pickup: { front: [0.64, 0.78], rear: [0.645, 0.885], side: [0.85, -1.18] },
   // The amber at the headlamp's corner and in the tail lamp; the repeater

@@ -5,7 +5,8 @@
  *    (`<RoomLight>`, three's `RoomEnvironment` in JSX, at the old 0.5): the
  *    table, its brass plate and varnished rim keep their look. And the
  *    classroom itself for the cars' paint: a drei `<CubeCamera>` at the
- *    table's middle draws the room and the table once (`frames={1}`), after
+ *    table's middle draws the room and the table once (`frames={1}`, 256
+ *    pixels a side, so the paint mirrors crisp windows, not blobs), after
  *    the board is ready and again whenever the school changes (its
  *    banners, posters and paint are in the picture), handed to the cars
  *    (`onRoom`, `CarReflection`), so they shine with the room they stand in.
@@ -85,7 +86,7 @@ export function Reflections({
       <CubeCamera
         key={take}
         frames={1}
-        resolution={128}
+        resolution={256}
         near={1}
         far={1400}
         position={[CX, 8, CZ]}

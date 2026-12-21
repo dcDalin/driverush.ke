@@ -27,6 +27,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 
 import type { BoardTier } from "../quality";
 import { useSturdyTexture } from "../use-sturdy-texture";
+import { RaisedTurf } from "./board-paint";
 import { PLATE, sponsoredPlate } from "./plate";
 import {
   BOARD_H,
@@ -46,6 +47,9 @@ import {
 } from "./shared";
 
 type Pair = [number, number];
+
+/** The raised greens: a shade darker than the board's grass. */
+const GREEN = "#15752b";
 
 /** Stand a flat outline up from the board, with a softened top edge. */
 function raise(shape: THREE.Shape, height: number) {
@@ -267,7 +271,7 @@ function tableFinishes(): Finishes {
       roughness: 0.42,
     }),
     green: new THREE.MeshStandardMaterial({
-      color: "#15752b",
+      color: GREEN,
       roughness: 0.95,
     }),
     under: new THREE.MeshBasicMaterial({
@@ -404,15 +408,28 @@ export function TableTop({
           receiveShadow={shadows}
         />
       ))}
-      {parts.greens.map((geometry, i) => (
-        <mesh
-          key={`green-${i}`}
-          geometry={geometry}
-          material={f.green}
-          castShadow={shadows}
-          receiveShadow={shadows}
-        />
-      ))}
+      {/* The greens wear the board's turf, in their own darker green; plain
+          when the board is one picture. */}
+      {parts.greens.map((geometry, i) =>
+        plain ? (
+          <mesh
+            key={`green-${i}`}
+            geometry={geometry}
+            material={f.green}
+            castShadow={shadows}
+            receiveShadow={shadows}
+          />
+        ) : (
+          <mesh
+            key={`green-${i}`}
+            geometry={geometry}
+            castShadow={shadows}
+            receiveShadow={shadows}
+          >
+            <RaisedTurf colour={GREEN} relief={shadows} />
+          </mesh>
+        ),
+      )}
     </group>
   );
 }

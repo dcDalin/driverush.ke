@@ -34,7 +34,7 @@ const CAR_SIZE: CarSize = {
  * the cars Kenyans learn in and drive, but carry generic names here.
  */
 /** The car menu pictures' version: bump it when they are taken again. */
-const THUMB_V = 6;
+const THUMB_V = 7;
 
 export const BOARD_CARS = [
   // `model`: who made it, and its page. A CC BY model must be credited where
@@ -44,6 +44,8 @@ export const BOARD_CARS = [
   // changes its file.
   // A new address, so no cache hands out an old one. Keep public/sw.js's
   // BOARD_FILES in step.
+  // `lite`: the same car thinned for phones (`scripts/build-car-lite.mjs`),
+  // drawn on the low tier (`liteModel`); its own `?v=`, kept in step too.
   // `thumb`: its small picture for the car menu, taken off the model by
   // `npm run build:car-thumbs` (in each school's paint too: `carThumb`).
   // Take them again when a model or a school's paint changes, and bump
@@ -51,7 +53,8 @@ export const BOARD_CARS = [
   {
     id: "saloon",
     label: "Saloon",
-    src: "/assets/board/cars/saloon.glb?v=8",
+    src: "/assets/board/cars/saloon.glb?v=9",
+    lite: "/assets/board/cars/saloon-lite.glb?v=1",
     thumb: `/assets/board/cars/thumbs/saloon.webp?v=${THUMB_V}`,
     size: CAR_SIZE,
     model: {
@@ -63,19 +66,21 @@ export const BOARD_CARS = [
   {
     id: "hatchback",
     label: "Hatchback",
-    src: "/assets/board/cars/hatchback.glb?v=9",
+    src: "/assets/board/cars/hatchback.glb?v=10",
+    lite: "/assets/board/cars/hatchback-lite.glb?v=1",
     thumb: `/assets/board/cars/thumbs/hatchback.webp?v=${THUMB_V}`,
     size: CAR_SIZE,
     model: {
-      by: "snowcappedandescrash",
-      page: "https://sketchfab.com/3d-models/2016-nissan-note-3929336debbf45a8a2e4096f1fdf5baa",
-      ccBy: false,
+      by: "kusuma844",
+      page: "https://sketchfab.com/3d-models/2006-honda-fit-gd3-045b9221007747ae87e459710f5287ff",
+      ccBy: true,
     },
   },
   {
     id: "wagon",
     label: "Wagon",
     src: "/assets/board/cars/wagon.glb?v=8",
+    lite: "/assets/board/cars/wagon-lite.glb?v=1",
     thumb: `/assets/board/cars/thumbs/wagon.webp?v=${THUMB_V}`,
     size: CAR_SIZE,
     model: {
@@ -87,24 +92,26 @@ export const BOARD_CARS = [
   {
     id: "pickup",
     label: "Pickup",
-    src: "/assets/board/cars/pickup.glb?v=8",
+    src: "/assets/board/cars/pickup.glb?v=9",
+    lite: "/assets/board/cars/pickup-lite.glb?v=1",
     thumb: `/assets/board/cars/thumbs/pickup.webp?v=${THUMB_V}`,
     size: CAR_SIZE,
     model: {
       by: "David_Holiday",
-      page: "https://sketchfab.com/3d-models/toyota-hilux-417915f419f945c8a424b2a7943eb25a",
+      page: "https://sketchfab.com/3d-models/toyota-hilux-2007-0234ebed01ee4b87affed0e58673247e",
       ccBy: true,
     },
   },
   {
     id: "suv",
     label: "SUV",
-    src: "/assets/board/cars/suv.glb?v=9",
+    src: "/assets/board/cars/suv.glb?v=10",
+    lite: "/assets/board/cars/suv-lite.glb?v=1",
     thumb: `/assets/board/cars/thumbs/suv.webp?v=${THUMB_V}`,
     size: CAR_SIZE,
     model: {
-      by: "Daniel Zhabotinsky",
-      page: "https://sketchfab.com/3d-models/urban-10-low-poly-model-2866efdfa943484391ef8313768e074d",
+      by: "David_Holiday",
+      page: "https://sketchfab.com/3d-models/toyota-land-cruiser-j200-2017-374e85a6e18743429f6d9c0e7bbffb3c",
       ccBy: true,
     },
   },
@@ -114,6 +121,7 @@ export const BOARD_CARS = [
     id: "van",
     label: "Van",
     src: "/assets/board/cars/van.glb?v=4",
+    lite: "/assets/board/cars/van-lite.glb?v=1",
     thumb: `/assets/board/cars/thumbs/van.webp?v=${THUMB_V}`,
     size: { length: 4.74, width: 1.85, wheelbase: 2.55, height: 1.92 },
     big: true,
@@ -126,17 +134,18 @@ export const BOARD_CARS = [
   {
     id: "lorry",
     label: "Lorry",
-    src: "/assets/board/cars/lorry.glb?v=4",
+    src: "/assets/board/cars/lorry.glb?v=5",
+    lite: "/assets/board/cars/lorry-lite.glb?v=1",
     thumb: `/assets/board/cars/thumbs/lorry.webp?v=${THUMB_V}`,
     // Its axles are 3.2 m apart, but it steers by a car's wheelbase: a
     // cab-over lorry's front wheels turn further than a car's, and the turn
     // through a gap in the central reserve is laid out for a car's circle.
     // With 3.2 it clipped the reserve there (board.test.ts drives it).
-    size: { length: 6, width: 1.94, wheelbase: 2.6, height: 2.35 },
+    size: { length: 6, width: 1.99, wheelbase: 2.6, height: 2.62 },
     big: true,
     model: {
-      by: "igbalabdrahmane",
-      page: "https://sketchfab.com/3d-models/isuzu-truck-434367858e7240b2b93db7bedb431157",
+      by: "Raed Almaharmah",
+      page: "https://sketchfab.com/3d-models/mitsubishi-fuso-canter-2b58376d6aaf4641adf30d4c9044de74",
       ccBy: true,
     },
   },
@@ -144,16 +153,28 @@ export const BOARD_CARS = [
   {
     id: "crossover",
     label: "Crossover",
-    src: "/assets/board/cars/crossover.glb?v=4",
+    src: "/assets/board/cars/crossover.glb?v=5",
+    lite: "/assets/board/cars/crossover-lite.glb?v=1",
     thumb: `/assets/board/cars/thumbs/crossover.webp?v=${THUMB_V}`,
     size: CAR_SIZE,
     model: {
-      by: "Ruleta",
-      page: "https://sketchfab.com/3d-models/nissan-x-trail-11073bb28ecf42d3855457d61ea116bd",
+      by: "Ddiaz Design",
+      page: "https://sketchfab.com/3d-models/2023-nissan-x-trail-4x4-i-f9f2cbdacac74ee7acfe1c731195ccaa",
       ccBy: true,
     },
   },
 ] as const;
+
+/**
+ * The light copy of a vehicle's model (`BOARD_CARS[].lite`) for an address
+ * of its full one; any other address as it is. Phones draw the light copy:
+ * the full car is up to about 50,000 triangles, the light one at most about
+ * the 20,000 every car had before (the pickup about 38,000)
+ * (owner, 2026-12-21: decent-looking cars that stay light).
+ */
+export function liteModel(src: string): string {
+  return BOARD_CARS.find((car) => car.src === src)?.lite ?? src;
+}
 
 /**
  * A vehicle's menu picture in a driving school's paint and roof board, as it
@@ -170,7 +191,7 @@ export function carThumb(
 }
 
 /** The size every `thumb` is saved at: scripts/build-car-thumbs.mjs. */
-export const CAR_THUMB_SIZE = { width: 320, height: 166 } as const;
+export const CAR_THUMB_SIZE = { width: 320, height: 171 } as const;
 
 /** The licence most of the models are shared under, which asks for a credit. */
 export const CC_BY = "https://creativecommons.org/licenses/by/4.0/";

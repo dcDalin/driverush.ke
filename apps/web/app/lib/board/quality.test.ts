@@ -2,7 +2,6 @@ import { fullBoardSvg, laneNumbers } from "@workspace/board-core/full-board";
 import { describe, expect, it } from "vitest";
 
 import {
-  antialiasFor,
   deviceClass,
   floorRung,
   fpsSummary,
@@ -158,11 +157,9 @@ describe("how sharp the scene is drawn", () => {
     expect(Math.max(...LADDER.high.map((s) => s.dpr))).toBeLessThanOrEqual(2);
   });
 
-  it("smooths edges only on a screen where they show", () => {
-    expect(antialiasFor(1)).toBe(true);
-    expect(antialiasFor(1.5)).toBe(true);
-    expect(antialiasFor(2)).toBe(false);
-    expect(antialiasFor(3)).toBe(false);
+  it("draws a laptop's sharp screen at its own pixels", () => {
+    const laptop = { native: 2, width: 1440, height: 900 };
+    expect(pixelRatio(rungAt("high", 0), laptop)).toBe(2);
   });
 
   it("never asks for more than the screen has", () => {

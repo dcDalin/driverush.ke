@@ -133,20 +133,13 @@ export const LADDER: Record<BoardTier, readonly Rung[]> = {
 
 /**
  * The most pixels the scene draws at once. A phone at 2x stays there (a big
- * one is about 1.6 million); a laptop or monitor is held to about 1.1 to 1.4
- * pixels per CSS pixel, where sharpness costs most and shows least.
+ * one is about 1.6 million), and so does a laptop's window up to about
+ * 1440 by 900: a sharp screen drawn at less than its own pixels is
+ * stretched, and the board goes soft (owner, 2026-12-21: "blurry and
+ * pixelated"). A bigger monitor is held to about 1.6 pixels per CSS pixel;
+ * the ladder steps down if it can't keep up.
  */
-export const PIXEL_BUDGET = 2_500_000;
-
-/**
- * Whether the canvas smooths its edges (MSAA). On a screen of 2 or more
- * pixels per CSS pixel the jagged edges are too small to see, and smoothing
- * them costs every frame; below that they show. Fixed when the canvas is
- * made: it can't be switched once the scene is running.
- */
-export function antialiasFor(dpr: number): boolean {
-  return dpr < 2;
-}
+export const PIXEL_BUDGET = 5_200_000;
 
 export type Screen = {
   /** The device's own pixels per CSS pixel. */

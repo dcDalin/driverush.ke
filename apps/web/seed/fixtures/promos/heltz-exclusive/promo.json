@@ -13,8 +13,8 @@
   "deal": { "amountKes": 15000, "paidUntil": "2027-02-28" },
   "media": {
     "wrap": {
-      "hi": "../../liveries/heltz/saloon-wrap4-hi.webp",
-      "lo": "../../liveries/heltz/saloon-wrap4-lo.webp"
+      "hi": "../../liveries/heltz/saloon-wrap5-hi.webp",
+      "lo": "../../liveries/heltz/saloon-wrap5-lo.webp"
     },
     "top_board": {
       "file": "../../liveries/heltz/topboard.webp",

@@ -47,14 +47,14 @@ export const MEDIA_LABEL: Record<
 > = {
   wrap: {
     label: "Car wrap: saloon",
-    hint: "The saloon's wrap, square (the art pipeline's saloon-wrap4-hi.webp). Stored at 2048 and 1024. A livery needs this one.",
+    hint: "The saloon's wrap, square (the art pipeline's saloon-wrap5-hi.webp). Stored at 2048 and 1024. A livery needs this one.",
   },
   ...(Object.fromEntries(
     PROMO_WRAP_CARS.map((car) => [
       `wrap_${car}`,
       {
         label: `Car wrap: ${WRAP_CAR_LABEL[car].toLowerCase().replace("suv", "SUV")}`,
-        hint: `Optional, square (${car}-wrap4-hi.webp). A learner who has not picked a car gets one of the wrapped ones.`,
+        hint: `Optional, square (${car}-wrap5-hi.webp). A learner who has not picked a car gets one of the wrapped ones.`,
       },
     ]),
   ) as Record<`wrap_${PromoWrapCar}`, { label: string; hint: string }>),

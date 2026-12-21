@@ -150,21 +150,21 @@ matrix of who is covered is in [testing.md](testing.md).
 
 ### Pictures, cars and files
 
-| Command                            | What it does                                                                                                                              |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run build:cars`               | Builds the board's cars from their downloaded models, their wrap templates and finish (`build:car-wrap`, `build:car-finish` on their own) |
-| `npm run build:car-thumbs`         | Photographs each car, plain and in each school's paint                                                                                    |
-| `npm run build:sponsors`           | Builds each sponsoring school's paint and logo from its brand file                                                                        |
-| `npm run render:sponsor`           | Renders a school's paint on every car with Blender, to check it                                                                           |
-| `npm run livery:publish -- <slug>` | Uploads a school's livery as a draft for staff to preview and publish ([livery-generation.md](schools/livery-generation.md))              |
-| `npm run promo:publish -- <slug>`  | Uploads a partner's promotion (an exclusive livery or an ad) for staff to switch on                                                       |
-| `npm run board:stills`             | Photographs the 3D board on each painted part, for the board words' popups ([lessons.md](lessons.md))                                     |
-| `npm run build:brand`              | Draws every icon from the mark in `app/lib/brand-mark.ts`                                                                                 |
-| `npm run build:pwa`                | Takes the installed app's install screenshots                                                                                             |
-| `npm run build:og`                 | Draws the site's pictures into `public/og/`: the board's 3D still and every social card, at 2x, the same on every environment             |
-| `npm run build:sign-images`        | One picture per sign page, and the printable signs chart                                                                                  |
-| `npm run build:board-pdf`          | The Model Town Board questions as a PDF to print                                                                                          |
-| `npm run ping-indexnow`            | Tells Bing and the other IndexNow search engines about the sitemap's pages                                                                |
+| Command                            | What it does                                                                                                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build:cars`               | Builds the board's cars from their downloaded models, their wrap templates, finish and light copies (`build:car-wrap`, `build:car-finish`, `build:car-lite` on their own) |
+| `npm run build:car-thumbs`         | Photographs each car, plain and in each school's paint                                                                                                                    |
+| `npm run build:sponsors`           | Builds each sponsoring school's paint and logo from its brand file                                                                                                        |
+| `npm run render:sponsor`           | Renders a school's paint on every car with Blender, to check it                                                                                                           |
+| `npm run livery:publish -- <slug>` | Uploads a school's livery as a draft for staff to preview and publish ([livery-generation.md](schools/livery-generation.md))                                              |
+| `npm run promo:publish -- <slug>`  | Uploads a partner's promotion (an exclusive livery or an ad) for staff to switch on                                                                                       |
+| `npm run board:stills`             | Photographs the 3D board on each painted part, for the board words' popups ([lessons.md](lessons.md))                                                                     |
+| `npm run build:brand`              | Draws every icon from the mark in `app/lib/brand-mark.ts`                                                                                                                 |
+| `npm run build:pwa`                | Takes the installed app's install screenshots                                                                                                                             |
+| `npm run build:og`                 | Draws the site's pictures into `public/og/`: the board's 3D still and every social card, at 2x, the same on every environment                                             |
+| `npm run build:sign-images`        | One picture per sign page, and the printable signs chart                                                                                                                  |
+| `npm run build:board-pdf`          | The Model Town Board questions as a PDF to print                                                                                                                          |
+| `npm run ping-indexnow`            | Tells Bing and the other IndexNow search engines about the sitemap's pages                                                                                                |
 
 ## How these docs stay true
 

@@ -143,7 +143,7 @@ export async function uploadPromoMedia({
       }).metadata();
       if (!meta.width || meta.width !== meta.height) {
         return fail(
-          "A car wrap is square, like the art pipeline's <car>-wrap4-hi.webp.",
+          "A car wrap is square, like the art pipeline's <car>-wrap5-hi.webp.",
         );
       }
       const [hi, lo] = await Promise.all([

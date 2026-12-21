@@ -23,6 +23,7 @@
  *    shown in the leaving school's paint);
  *  - always the 1024 px paint on line-up cars (the caller picks the URL).
  */
+import { liteModel } from "@workspace/board-core/cars";
 import * as React from "react";
 import * as THREE from "three";
 
@@ -689,8 +690,8 @@ export type BoardCarProps = {
 };
 
 export function BoardCar({
-  model,
-  standIn,
+  model: full,
+  standIn: fullStandIn,
   base,
   wrap = null,
   roof = null,
@@ -710,6 +711,18 @@ export function BoardCar({
   const waits = Boolean(wrap || roof);
   const shown = React.useRef(onShown);
   shown.current = onShown;
+  // A phone draws the light copy (owner, 2026-12-21: decent-looking cars
+  // that stay light). The full car that cannot be had (offline, never seen
+  // here before: only the light copies are saved for offline) gives way to
+  // the light one before the car built in code.
+  const lite = liteModel(full);
+  const [fullFailed, setFullFailed] = React.useState(false);
+  React.useEffect(() => setFullFailed(false), [full]);
+  const model = simple || fullFailed ? lite : full;
+  const standIn =
+    fullStandIn && (simple || fullFailed)
+      ? liteModel(fullStandIn)
+      : fullStandIn;
   const plainCar = (
     <React.Suspense fallback={null}>
       <LoadedCar
@@ -743,6 +756,7 @@ export function BoardCar({
   return (
     <TakesShadows value={receiveShadow}>
       <Quietly
+        key={model}
         fallback={
           <>
             <CarFromCode
@@ -756,6 +770,10 @@ export function BoardCar({
           </>
         }
         onFail={() => {
+          if (model !== lite) {
+            setFullFailed(true);
+            return;
+          }
           onModelFailed?.();
           shown.current?.(false);
         }}

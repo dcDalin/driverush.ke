@@ -11,10 +11,11 @@
  * template (public/assets/board/sponsors/<car>-template.svg), saved as
  * scripts/sponsor-art/<id>/<car>.png or .svg: it replaces the style for that car.
  *
- * Writes public/assets/board/sponsors/<id>/:
- *   <car>-wrap4-hi.webp, -wrap4-lo.webp  the paint, for strong and weak phones (near-lossless).
- *                                    "wrap4" goes with the cars' `?v=4` UVs: a new layout
- *                                    means new names, so no cache pairs old art with new UVs.
+ * Writes seed/fixtures/liveries/<id>/:
+ *   <car>-wrap5-hi.webp, -wrap5-lo.webp  the paint, for strong and weak phones (near-lossless).
+ *                                    "wrap5" goes with the cars' paint layout of 2026-12-21: a
+ *                                    new layout means new names, so no cache pairs old art
+ *                                    with new cars.
  *   topboard.webp                      the name board on the car's roof
  *   logo.webp                          the lockup in colour, transparent
  *   logo-mono.webp                     the lockup in white, for brass and board paint
@@ -301,12 +302,12 @@ for (const id of schools) {
       .toBuffer();
     // The board's copies: the full picture for the learner's car on strong
     // phones, half for weak ones and the line-up. See `saveCrisp`.
-    await saveCrisp(full, path.join(dir, `${car}-wrap4-hi.webp`));
+    await saveCrisp(full, path.join(dir, `${car}-wrap5-hi.webp`));
     const half = await sharp(full)
       .resize(width / 2, height / 2, { kernel: "lanczos3" })
       .png()
       .toBuffer();
-    await saveCrisp(half, path.join(dir, `${car}-wrap4-lo.webp`));
+    await saveCrisp(half, path.join(dir, `${car}-wrap5-lo.webp`));
   }
 
   // The classroom's walls (app/lib/board/room.ts): a banner and posters, when

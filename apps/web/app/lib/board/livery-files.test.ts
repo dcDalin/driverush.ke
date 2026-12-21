@@ -46,16 +46,16 @@ describe("a livery folder", () => {
   });
 
   it("names what is missing", () => {
-    const plan = planLivery(["saloon-wrap4-hi.webp", "topboard.webp"]);
-    expect(plan.missing).toContain("at least one car's wrap4-hi and -lo");
+    const plan = planLivery(["saloon-wrap5-hi.webp", "topboard.webp"]);
+    expect(plan.missing).toContain("at least one car's wrap5-hi and -lo");
     expect(plan.missing).toContain("banner-hi.webp");
     expect(plan.missing).toContain("logo-mono.webp");
   });
 
   it("still takes the file names of folders made before WebP logos", () => {
     const plan = planLivery([
-      "saloon-wrap4-hi.webp",
-      "saloon-wrap4-lo.webp",
+      "saloon-wrap5-hi.webp",
+      "saloon-wrap5-lo.webp",
       "topboard.webp",
       "banner-hi.webp",
       "banner-lo.webp",

@@ -4,7 +4,7 @@
  * files map onto a `school_liveries` row. One description for the console's
  * folder upload and for the seed, so both expect the same files.
  *
- *   <car>-wrap4-hi.webp / -lo.webp   paint per car (at least one car)
+ *   <car>-wrap5-hi.webp / -lo.webp   paint per car (at least one car)
  *   topboard.webp                    roof board (optional: not every car
  *                                    has one, owner 2026-12-04)
  *   banner-hi.webp / banner-lo.webp  classroom banner
@@ -68,7 +68,7 @@ export function planLivery(names: readonly string[]) {
   const have = new Set(names);
   const cars = BOARD_CARS.map((c) => c.id).filter(
     (car) =>
-      have.has(`${car}-wrap4-hi.webp`) && have.has(`${car}-wrap4-lo.webp`),
+      have.has(`${car}-wrap5-hi.webp`) && have.has(`${car}-wrap5-lo.webp`),
   ) as BoardCarId[];
   const required: LiveryPart[] = [
     { key: "banner:hi", name: "banner-hi.webp", required: true },
@@ -82,8 +82,8 @@ export function planLivery(names: readonly string[]) {
     })),
   ];
   const paint: LiveryPart[] = cars.flatMap((car) => [
-    { key: `paint:${car}:hi`, name: `${car}-wrap4-hi.webp`, required: true },
-    { key: `paint:${car}:lo`, name: `${car}-wrap4-lo.webp`, required: true },
+    { key: `paint:${car}:hi`, name: `${car}-wrap5-hi.webp`, required: true },
+    { key: `paint:${car}:lo`, name: `${car}-wrap5-lo.webp`, required: true },
   ]);
   const thumbs: LiveryPart[] = BOARD_CARS.map((c) => c.id)
     .filter((car) => have.has(`thumbs/${car}.webp`))
@@ -98,7 +98,7 @@ export function planLivery(names: readonly string[]) {
     ? [{ key: "top_board", name: "topboard.webp", required: false }]
     : [];
   const missing = [
-    ...(cars.length === 0 ? ["at least one car's wrap4-hi and -lo"] : []),
+    ...(cars.length === 0 ? ["at least one car's wrap5-hi and -lo"] : []),
     ...required.filter((p) => !have.has(p.name)).map((p) => p.name),
   ];
   return {

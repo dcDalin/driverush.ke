@@ -37,6 +37,8 @@ import {
 } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 
+import { CARS as REAL_CARS } from "./real-cars/index.mjs";
+
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, "public/assets/board/sponsors");
 const NAMED = process.argv.slice(2).filter((a) => !a.startsWith("--"));
@@ -62,13 +64,26 @@ const CARS = NAMED.length
  * side stands in for the doors, so its bottom edge is the "sill" and its top
  * the "belt", and the name board stands on the cab's roof, not the load.
  */
-const SHAPES = {
-  // `railTop`: the top of the drop-side rail along the load body's foot
-  // (its hinges and catches sit there), read off the template. Above it is
-  // the box's flat panel, where lettering goes.
-  lorry: { kind: "lorry", cabRear: -1.6, railTop: 1.01 },
-  van: { kind: "van" },
-};
+const SHAPES = Object.fromEntries(
+  Object.entries(REAL_CARS)
+    .filter(([, car]) => car.wrap)
+    .map(([id, car]) => [id, car.wrap]),
+);
+
+/**
+ * The largest and smallest of a long list. `Math.max(...list)` passes every
+ * value as an argument, and a detailed model's points overflow the stack.
+ */
+function maxOf(list) {
+  let most = -Infinity;
+  for (const v of list) if (v > most) most = v;
+  return most;
+}
+function minOf(list) {
+  let least = Infinity;
+  for (const v of list) if (v < least) least = v;
+  return least;
+}
 
 /**
  * `--measure`: measure the built cars again (landmarks, the paint maps and
@@ -198,7 +213,7 @@ function landmarks(doc, paintTris, bodyTris, shape = {}) {
   const sideTris = paintTris.filter(
     (t) => facesSide(t) && (loadAt === undefined || onLoad(t)),
   );
-  const sill = Math.min(...sideTris.flatMap((t) => t.map((p) => p[1])));
+  const sill = minOf(sideTris.flatMap((t) => t.map((p) => p[1])));
 
   // Glass: its own node on the realistic cars; on the low-poly ones, the
   // colour covering most of the body's sides high up.
@@ -215,12 +230,12 @@ function landmarks(doc, paintTris, bodyTris, shape = {}) {
   const glassSides = glass.filter(
     (t) => facesSide(t) && centroid(t)[1] >= high,
   );
-  const windowLine = Math.min(...glassSides.flatMap((t) => t.map((p) => p[1])));
+  const windowLine = minOf(glassSides.flatMap((t) => t.map((p) => p[1])));
   // On a lorry, the top of the load body's sides.
   const belt =
     loadAt === undefined
       ? windowLine
-      : Math.max(...sideTris.flatMap((t) => t.map((p) => p[1]))) - 0.08;
+      : maxOf(sideTris.flatMap((t) => t.map((p) => p[1]))) - 0.08;
   const glassBox = boxOf(
     glass.filter((t) => centroid(t)[1] >= windowLine - 0.05),
   );
@@ -266,7 +281,7 @@ function landmarks(doc, paintTris, bodyTris, shape = {}) {
       Math.abs(centroid(t)[0]) < 0.3,
   );
   const boardY = under.length
-    ? Math.max(...under.flatMap((t) => t.map((p) => p[1])))
+    ? maxOf(under.flatMap((t) => t.map((p) => p[1])))
     : boardTop;
   const roof = {
     board: { z: r3(boardZ), y: r3(boardY) },
@@ -338,10 +353,10 @@ function landmarks(doc, paintTris, bodyTris, shape = {}) {
       const [a, b, c] = t;
       const zs = [a[2], b[2], c[2]];
       const ys = [a[1], b[1], c[1]];
-      const i0 = Math.max(0, Math.floor((Math.min(...zs) - zA) / CELL));
-      const i1 = Math.min(nz - 1, Math.ceil((Math.max(...zs) - zA) / CELL));
-      const j0 = Math.max(0, Math.floor((Math.min(...ys) - yA) / CELL));
-      const j1 = Math.min(ny - 1, Math.ceil((Math.max(...ys) - yA) / CELL));
+      const i0 = Math.max(0, Math.floor((minOf(zs) - zA) / CELL));
+      const i1 = Math.min(nz - 1, Math.ceil((maxOf(zs) - zA) / CELL));
+      const j0 = Math.max(0, Math.floor((minOf(ys) - yA) / CELL));
+      const j1 = Math.min(ny - 1, Math.ceil((maxOf(ys) - yA) / CELL));
       const det = (b[2] - a[2]) * (c[1] - a[1]) - (c[2] - a[2]) * (b[1] - a[1]);
       if (Math.abs(det) < 1e-9) continue;
       for (let j = j0; j <= j1; j++) {
@@ -383,10 +398,10 @@ function landmarks(doc, paintTris, bodyTris, shape = {}) {
       const [a, b, c] = t;
       const xs = [a[0], b[0], c[0]];
       const ys = [a[1], b[1], c[1]];
-      const i0 = Math.max(0, Math.floor((Math.min(...xs) - xA) / CELL));
-      const i1 = Math.min(nx - 1, Math.ceil((Math.max(...xs) - xA) / CELL));
-      const j0 = Math.max(0, Math.floor((Math.min(...ys) - yA) / CELL));
-      const j1 = Math.min(ny - 1, Math.ceil((Math.max(...ys) - yA) / CELL));
+      const i0 = Math.max(0, Math.floor((minOf(xs) - xA) / CELL));
+      const i1 = Math.min(nx - 1, Math.ceil((maxOf(xs) - xA) / CELL));
+      const j0 = Math.max(0, Math.floor((minOf(ys) - yA) / CELL));
+      const j1 = Math.min(ny - 1, Math.ceil((maxOf(ys) - yA) / CELL));
       const det = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
       if (Math.abs(det) < 1e-9) continue;
       for (let j = j0; j <= j1; j++) {
@@ -512,7 +527,7 @@ function landmarks(doc, paintTris, bodyTris, shape = {}) {
     );
     const cabBox = boxOf(cabSide);
     const cabGlass = glassSides.filter((t) => centroid(t)[2] < loadAt);
-    const cabBelt = Math.min(...cabGlass.flatMap((t) => t.map((p) => p[1])));
+    const cabBelt = minOf(cabGlass.flatMap((t) => t.map((p) => p[1])));
     const cabTop = boxOf(paintTris.filter((t) => centroid(t)[2] < loadAt))
       .max[1];
     const cabDoor = {

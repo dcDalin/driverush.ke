@@ -90,15 +90,17 @@ npm run build:sponsors <slug>
 `scripts/build-sponsor-art.mjs` reads the brand file and the design and
 writes `seed/fixtures/liveries/<slug>/`:
 
-- `<car>-wrap4-hi.webp` (2048) and `-lo.webp` (1024) for each car;
+- `<car>-wrap5-hi.webp` (2048) and `-lo.webp` (1024) for each car;
 - `banner-hi.webp`, `banner-lo.webp`, `poster-logo.webp`,
   `poster-lessons.webp`;
 - `logo.webp` and `logo-mono.webp` (the marks drawn on the table);
 - `topboard.webp`, only when the design has a roof board.
 
 `--cars saloon,van` builds only those cars; `--style split` tries a style.
-"wrap4" is the cars' UV layout (`?v=4` in `cars.ts`): a new layout is new
-file names everywhere.
+"wrap5" is the cars' paint layout, the one the cars rebuilt on 2026-12-21
+carry (it was "wrap4" before): a new layout is new file names everywhere,
+so nothing pairs old art with the new cars, and every livery is built
+again and published again.
 
 Then write `livery.json` beside them by hand (the build does not):
 
@@ -167,7 +169,7 @@ The partner must exist there first: a school is made in the hosted console
   folder (`seed/fixtures/liveries/<slug>/`). A folder without a roof board
   is fine: the form says so. Then **Preview** and **Publish**.
 - **A partner:** **Promotions**, its promotion, upload the saloon wrap
-  (`saloon-wrap4-hi.webp`), each other vehicle's (`Car wrap: hatchback`,
+  (`saloon-wrap5-hi.webp`), each other vehicle's (`Car wrap: hatchback`,
   ...), the logo and, if any, the roof board; switch it on.
 
 ### From a terminal

@@ -75,10 +75,10 @@ async function findChrome() {
   );
 }
 
-/** The vehicles, read from the app's own list so the two cannot drift. */
+/** The vehicles, read from the board's own list so the two cannot drift. */
 async function carIds() {
   const source = await readFile(
-    path.join(ROOT, "app", "lib", "board", "cars.ts"),
+    path.join(ROOT, "..", "..", "packages", "board-core", "src", "cars.ts"),
     "utf8",
   );
   const list = source.slice(
@@ -102,6 +102,9 @@ async function shoot(chrome, id, school, tmp, attempt) {
     chrome,
     [
       "--headless=new",
+      // Drawn in software: since Chrome 159 the default backend gives an
+      // empty picture on a clear background.
+      "--use-angle=swiftshader",
       "--enable-unsafe-swiftshader",
       "--hide-scrollbars",
       "--run-all-compositor-stages-before-draw",
@@ -110,7 +113,9 @@ async function shoot(chrome, id, school, tmp, attempt) {
       "--default-background-color=00000000",
       `--force-device-scale-factor=${SCALE}`,
       `--window-size=${WIDTH},${HEIGHT}`,
-      `--virtual-time-budget=${12000 * attempt}`,
+      // The page's clock runs on while software draws the first frame of a
+      // detailed car (2026-12-21: 60 s of page time was not enough).
+      `--virtual-time-budget=${120000 * attempt}`,
       `--screenshot=${png}`,
       `${DEV_URL}/tools/car-thumb?car=${id}${school ? `&school=${school}` : ""}`,
     ],

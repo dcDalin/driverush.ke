@@ -48,20 +48,31 @@ import {
   MeshoptSimplifier,
 } from "meshoptimizer";
 import sharp from "sharp";
+import * as THREE from "three";
+import { MeshBVH } from "three-mesh-bvh";
+
+import { CARS as REAL_CARS } from "./real-cars/index.mjs";
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, "public", "assets", "board", "cars");
 
 /** The footprint every car is scaled to fit, so the driving rules stay put. */
 const FIT = { length: 4.3, width: 1.85 };
-/** The most a car may weigh once built, before its wrap UVs are added. */
-const BUDGET_KB = 250;
+/**
+ * The most a car may weigh once built, before its wrap UVs are added. Not
+ * low poly (owner, 2026-12-21): a decent-looking car close up, and a light
+ * copy of it for phones and far away (`scripts/build-car-lite.mjs`).
+ */
+const BUDGET_KB = 900;
 /** Textures are shrunk to at most this many pixels a side. */
-const TEXTURE_SIZE = 512;
+const TEXTURE_SIZE = 1024;
+/** The triangles a car is thinned to, unless its own file says otherwise. */
+const TRIANGLES = 40000;
 
 /**
- * Each car: its file, which way its nose points once Sketchfab's own turn is
- * applied, and what each of its parts is. A part is named
+ * Each car (`scripts/real-cars/<car>.mjs`, its `build`): its folder, which
+ * way its nose points once Sketchfab's own turn is applied, and what each of
+ * its parts is. A part is named
  * "<node name>|<material name>"; the first rule whose pattern matches it
  * decides. Anything unmatched keeps its own look as `body`.
  *
@@ -71,178 +82,24 @@ const TEXTURE_SIZE = 512;
  *   tail    rear lamps
  *   wheel   tyres, rims and brakes; split into four by which corner they sit at
  */
-/**
- * The Probox's tyres and rims share materials with its bodywork and lamps.
- * Cast wide: it must catch the whole tyre, tread and all. What it catches
- * beyond the tyre, `trueWheels` hands back to the body.
- */
-const proboxWheel = ([x, y, z]) =>
-  Math.abs(x + 0.945) > 0.55 &&
-  y < 0.72 &&
-  (Math.hypot(y - 0.31, z - 0.72) < 0.39 ||
-    Math.hypot(y - 0.31, z - 3.29) < 0.39);
+const CARS = Object.fromEntries(
+  Object.entries(REAL_CARS).map(([id, car]) => [id, car.build]),
+);
 
 /**
- * The Hilux's tyres and rims share materials with its flares and bumpers
- * (cm). Cast wide, like the Probox's.
+ * The largest and smallest of a long list. `Math.max(...list)` passes every
+ * value as an argument, and a detailed model's points overflow the stack.
  */
-const hiluxWheel = ([x, y, z]) =>
-  Math.abs(x + 77) > 45 &&
-  y < 88 &&
-  (Math.hypot(y - 44, z + 2) < 40 || Math.hypot(y - 44, z - 287) < 40);
-
-/** The lorry's axles: front and rear, by how far along the model they sit. */
-const lorryAxle = ([, , z]) =>
-  Math.abs(z + 2.005) < 0.34 || Math.abs(z - 1.19) < 0.34;
-
-/** Inside one of the X-Trail's wheels (thousandths of an inch). */
-const xtrailWheel = ([x, y, z]) =>
-  Math.abs(x) > 15000 &&
-  (Math.hypot(y - 8890, z + 35520) < 9200 ||
-    Math.hypot(y - 8890, z - 31155) < 9200);
-
-const CARS = {
-  // 2014 Toyota Corolla E180 by Armored Wave, CC BY 4.0.
-  saloon: {
-    dir: "saloon",
-    nose: "+z",
-    rules: [
-      [/^Cube\.00[23]_/, "drop"], // number plates
-      [/^corolla_e180_(interior|furniture|dashboard|steering_wheel)/, "drop"],
-      [/^corolla_e180_body_(fabric_high|car_plastic_grainy_gray)_/, "drop"],
-      [/^corolla_e180_wheels_/, "wheel"],
-      [/^corolla_e180_windows_/, "glass"],
-      [/^corolla_e180_body_main_paint/, "paint"],
-      [/^corolla_e180_body_Material\.005_/, "tail"],
-    ],
-  },
-  // 2016 Nissan Note by snowcappedandescrash, Sketchfab Free Standard. It
-  // comes without wheels, so it wears the saloon's.
-  hatchback: {
-    dir: "hatchback",
-    nose: "-z",
-    rules: [
-      [/\|Paint0011Mtl$/, "paint"],
-      // One black for the windows and the wheel-arch liners.
-      [/\|Black0011Mtl$/, "glass", ([, y]) => y > 0.3],
-      // One picture for the head and tail lamps.
-      [/\|Plane0101Mtl$/, "tail", ([, , z]) => z > 0],
-    ],
-    simplifyError: 0.01,
-    triangles: 16000,
-    wheelsFrom: "saloon",
-    arches: [
-      /\|Black0011Mtl$/,
-      ([x, y]) => y < 0.3 && y > -1.0 && Math.abs(x) > 1.2,
-    ],
-  },
-  // Toyota Probox by mamont nikita (tnikita), CC BY 4.0. A SketchUp model with
-  // its engine and cabin modelled: only the outside is kept.
-  wagon: {
-    dir: "wagon",
-    nose: "+z",
-    rules: [
-      [/\|(material_4|light1|wheel1)$/, "wheel", proboxWheel],
-      // Its light-grey skin is the paint; the dark grey is the panels'
-      // inward-facing backs, the tyres and the plastic trim.
-      [/\|body1$/, "paint"],
-      [/\|Translucent_Glass_Gray$/, "glass"],
-      [/\|tail1$/, "tail"],
-      [
-        /\|(light1|Turn_Signal_Reflector|Color_C01|material_4|window1)$/,
-        "body",
-      ],
-      [/./, "drop"],
-    ],
-  },
-  // Toyota Hilux by David_Holiday, CC BY 4.0.
-  pickup: {
-    dir: "pickup",
-    nose: "+x",
-    rules: [
-      [/\|material_(0|5|9)_16$/, "wheel", hiluxWheel],
-      [/\|material_8_16$/, "paint"],
-      [/\|material_6_16$/, "glass"],
-      [/\|material_7_16$/, "tail"],
-    ],
-  },
-  // Urban '10 by Daniel Zhabotinsky, CC BY 4.0: a generic compact SUV.
-  suv: {
-    dir: "suv",
-    nose: "+x",
-    // Five picture sheets (lamps, underside, tyres, badges): smaller ones.
-    textureSize: 256,
-    rules: [
-      [/^Urban10_(Interior|Steering_Wheel|Numberplate)/, "drop"],
-      [/^Urban10_WheelStock/, "wheel"],
-      [
-        /^Urban10_(Glass_Rear|Body_Glass|Windshield|Glass_Passenger|Glass_Driver)_/,
-        "glass",
-      ],
-      [/^Urban10_Brakelights_/, "tail"],
-      [/\|Urban10_bodymat$/, "paint"],
-    ],
-  },
-  // Low Poly 2013 Toyota HiAce by Alvin.Woodly, CC BY 4.0. True to size: a
-  // van is longer and narrower than the cars (owner, 2026-11-22).
-  van: {
-    dir: "van",
-    nose: "+z",
-    // The model's own size: 4.74 m long, 1.84 m across the body (2.29 m
-    // across the mirrors, which is what `width` has to let through).
-    fit: { length: 4.74, width: 2.29 },
-    rules: [
-      [/^(front|rear) (left|right) wheel/, "wheel"],
-      [/\|base$/, "paint"],
-      [/\|(window|glass|glass_with_squares)$/, "glass"],
-      [/\|(brake_lights|tail_light_glass)$/, "tail"],
-    ],
-  },
-  // Isuzu truck by igbalabdrahmane, CC BY 4.0: a light lorry with a box body.
-  // True to size.
-  lorry: {
-    dir: "lorry",
-    nose: "+z",
-    fit: { length: 6.0, width: 1.95 },
-    rules: [
-      // A drawing-office model: its parts are told apart by their materials.
-      // The tyres share a rubber with the mudguards, the rear rims a chrome
-      // with the mirrors and trim: only what sits at an axle is a wheel.
-      [/\|Mold-Tech-14153_1$/, "wheel", lorryAxle],
-      [/\|Chrome_bright$/, "wheel"],
-      [
-        /\|Chrome_bright_2$/,
-        "wheel",
-        ([, y, z]) => y < 0.6 && lorryAxle([0, y, z]),
-      ],
-      // The cab, the canvas cover and the drop sides under it all take paint:
-      // the cover's sides are where a school's name goes.
-      [
-        /\|(Bombay_Blue_741795|Paint_-_metallic_blue|Paint_-_metallic_jet_black)$/,
-        "paint",
-      ],
-      [/\|Glass_basic_white$/, "glass"],
-      [/\|Default_1[12]$/, "tail"],
-      [/\|(PL1_0|Pl2_0|Default_9|Default_10|Targa_[01])$/, "drop"], // plates
-    ],
-  },
-  // Nissan X-Trail (the first shape, 2001 to 2007) by Ruleta, CC BY 4.0. A
-  // SketchUp model, in thousandths of an inch: its parts are told apart by
-  // their materials.
-  crossover: {
-    dir: "xtrail",
-    nose: "+z",
-    rules: [
-      [/\|(tire|brake)$/, "wheel"],
-      // One metal for the rims and for the trim: only what sits in a wheel.
-      [/\|metal$/, "wheel", xtrailWheel],
-      [/\|body-color$/, "paint"],
-      [/\|(glass1|glass2|Black_glass)$/, "glass"],
-      [/\|plt3-2$/, "tail"],
-      [/\|Material_31$/, "drop"], // the seats
-    ],
-  },
-};
+function maxOf(list) {
+  let most = -Infinity;
+  for (const v of list) if (v > most) most = v;
+  return most;
+}
+function minOf(list) {
+  let least = Infinity;
+  for (const v of list) if (v < least) least = v;
+  return least;
+}
 
 // ---- arguments --------------------------------------------------------------
 
@@ -341,7 +198,7 @@ const normalize = ([x, y, z]) => {
  * Every primitive of the model as a part: its triangles in the scene's frame
  * (Sketchfab's turn applied), with normals, UVs and its material.
  */
-async function readParts(file) {
+async function readParts(file, car = {}) {
   const doc = await io.read(file);
   const parts = [];
   for (const scene of doc.getRoot().listScenes()) {
@@ -350,12 +207,14 @@ async function readParts(file) {
       if (!mesh) return;
       const m = node.getWorldMatrix();
       const nm = normalMatrix(m);
-      // A mirrored node turns its triangles inside out; turn them back.
-      const flip =
+      // A mirrored node turns its triangles inside out; turn them back. So
+      // does a model wound inside out throughout (`car.insideOut`).
+      const mirrored =
         m[0] * (m[5] * m[10] - m[6] * m[9]) -
           m[4] * (m[1] * m[10] - m[2] * m[9]) +
           m[8] * (m[1] * m[6] - m[2] * m[5]) <
         0;
+      const flip = mirrored !== Boolean(car.insideOut);
       for (const prim of mesh.listPrimitives()) {
         if (prim.getMode() !== 4) continue;
         const pos = prim.getAttribute("POSITION");
@@ -542,8 +401,8 @@ async function drawViews(parts, colourOf, file, title) {
         (z - box.min[2]) * s,
         50 + sideH + (x - box.min[0]) * s,
       ]);
-      const depthSide = -Math.min(...tri.map((p) => p[0]));
-      const depthTop = Math.max(...tri.map((p) => p[1]));
+      const depthSide = -minOf(tri.map((p) => p[0]));
+      const depthTop = maxOf(tri.map((p) => p[1]));
       polys.side.push({ d: depthSide, pts: side, fill });
       polys.top.push({ d: depthTop, pts: top, fill });
     }
@@ -566,7 +425,7 @@ async function drawViews(parts, colourOf, file, title) {
 
 async function inspect(id, car) {
   const file = sourceFile(car.dir);
-  const { parts } = await readParts(file);
+  const { parts } = await readParts(file, car);
   const t = turn(car.nose);
   for (const part of parts) part.positions = part.positions.map(t);
   const box = boxOf(parts.flatMap((p) => p.positions));
@@ -614,6 +473,84 @@ async function inspect(id, car) {
     path.join(dir, `${id}-classes.png`),
     `${id}: paint white, body grey, glass blue, tail red, wheels black`,
   );
+}
+
+/**
+ * Turns the paint's triangles to face out of the car (`car.outward`). Some
+ * makers draw every face from both sides, so their panels may face into the
+ * car; the board draws paint from the front only, and the wrap would lay
+ * such a panel in the wrong view. A triangle votes from its middle and three
+ * points nearer its corners: a ray along its front that meets the model while
+ * the one from its back escapes into open air says it faces in, and the
+ * other way round says out. Facing in, it is turned (two corners swapped;
+ * the builder works out its normals afresh). Undecided, it is left.
+ */
+function faceOutward(id, all, parts) {
+  const flat = new Float32Array(
+    all.reduce((n, part) => n + part.positions.length * 3, 0),
+  );
+  let at = 0;
+  for (const part of all) {
+    for (const p of part.positions) {
+      flat.set(p, at);
+      at += 3;
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(flat, 3));
+  const bvh = new MeshBVH(geometry);
+  const ray = new THREE.Ray();
+  const hits = (from, dir) => {
+    ray.origin.set(from[0], from[1], from[2]);
+    ray.direction.set(dir[0], dir[1], dir[2]);
+    return Boolean(bvh.raycastFirst(ray, THREE.DoubleSide));
+  };
+  // A step off the face, so a ray does not meet its own triangle: a
+  // thousandth of the car's length.
+  const eps = boxOf(all.flatMap((p) => p.positions)).size[2] / 1000;
+  const count = { turned: 0, kept: 0, undecided: 0 };
+  for (const part of parts) {
+    if (part.as !== "paint") continue;
+    const p = part.positions;
+    for (let i = 0; i < p.length; i += 3) {
+      const [a, b, c] = [p[i], p[i + 1], p[i + 2]];
+      const u = [0, 1, 2].map((k) => b[k] - a[k]);
+      const w = [0, 1, 2].map((k) => c[k] - a[k]);
+      const n = normalize([
+        u[1] * w[2] - u[2] * w[1],
+        u[2] * w[0] - u[0] * w[2],
+        u[0] * w[1] - u[1] * w[0],
+      ]);
+      if (!n.some((v) => v !== 0)) continue;
+      const mid = [0, 1, 2].map((k) => (a[k] + b[k] + c[k]) / 3);
+      const back = n.map((v) => -v);
+      let vote = 0;
+      for (const s of [
+        mid,
+        ...[a, b, c].map((q) => q.map((v, k) => (v + mid[k]) / 2)),
+      ]) {
+        const front = hits(
+          s.map((v, k) => v + n[k] * eps),
+          n,
+        );
+        const behind = hits(
+          s.map((v, k) => v - n[k] * eps),
+          back,
+        );
+        if (front && !behind) vote -= 1;
+        else if (!front && behind) vote += 1;
+      }
+      if (vote < 0) {
+        for (const list of [part.positions, part.normals, part.uvs]) {
+          if (!list) continue;
+          [list[i + 1], list[i + 2]] = [list[i + 2], list[i + 1]];
+        }
+        count.turned += 1;
+      } else if (vote > 0) count.kept += 1;
+      else count.undecided += 1;
+    }
+  }
+  console.log(`${id}: paint faced outward`, count);
 }
 
 // ---- building -------------------------------------------------------------------
@@ -707,7 +644,7 @@ function creaseNormals(doc, buffer, prim, angle = 40) {
 
 async function build(id, car) {
   const file = sourceFile(car.dir);
-  const { parts: all } = await readParts(file);
+  const { parts: all } = await readParts(file, car);
   const t = turn(car.nose);
   for (const part of all) {
     part.positions = part.positions.map(t);
@@ -716,6 +653,7 @@ async function build(id, car) {
   const parts = all
     .flatMap((p) => splitParts(car, p))
     .filter((p) => p.as !== "drop");
+  if (car.outward) faceOutward(id, all, parts);
   if (car.wheelsFrom)
     parts.push(...(await borrowedWheels(id, car, all, parts)));
   const of = (as) => parts.filter((p) => p.as === as);
@@ -942,7 +880,7 @@ async function build(id, car) {
     .listMeshes()
     .flatMap((m) => m.listPrimitives());
   const before = tris(allPrims);
-  const target = car.triangles ?? 20000;
+  const target = car.triangles ?? TRIANGLES;
   const ratio = Math.min(1, target / before);
   for (const mesh of doc.getRoot().listMeshes()) {
     // The paint carries the school's lettering: it keeps more of its shape.
@@ -1214,7 +1152,7 @@ function tyreRadius(points, axle) {
   const samples = alongEdges(points);
   const radii = samples.map((p) => Math.hypot(p[1] - axle.y, p[2] - axle.z));
   const sectors = samples.map((p) => sectorOf(p[1], p[2], axle));
-  const furthest = Math.max(...radii);
+  const furthest = maxOf(radii);
   for (let r = furthest; r > furthest * 0.4; r -= 0.002) {
     // A tyre of few sides dips between its corners: a band that deep.
     const band = Math.max(0.008, r * 0.05);
@@ -1446,7 +1384,7 @@ function trueWheels(id, wheels, parts) {
   for (const [key, { origin, radius }] of Object.entries(out)) {
     const points = wheels[key].flatMap((p) => p.positions);
     const sectors = reachRound(points, { y: origin[1], z: origin[2] });
-    const runout = Math.max(...sectors) - Math.min(...sectors);
+    const runout = maxOf(sectors) - minOf(sectors);
     const tris = [];
     for (let i = 0; i < points.length; i += 3)
       tris.push(points.slice(i, i + 3));
@@ -1512,7 +1450,7 @@ async function borrowedWheels(id, car, all, parts) {
   const arches = { f: arch(true), r: arch(false) };
 
   // The donor's front-left wheel, as a model for all four.
-  const { parts: donorAll } = await readParts(sourceFile(donor.dir));
+  const { parts: donorAll } = await readParts(sourceFile(donor.dir), donor);
   const dt = turn(donor.nose);
   const donorWheels = [];
   for (const part of donorAll) {
