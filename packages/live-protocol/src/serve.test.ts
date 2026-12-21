@@ -7,6 +7,7 @@ import {
   ALL_PERMS,
   type ClassState,
   type ClientMessage,
+  ClientMessageSchema,
   driveQueue,
   emptyClass,
   handsUp,
@@ -740,5 +741,188 @@ describe("teaching tools", () => {
     });
     expect(r.screen("otieno").control.holder).toBeNull();
     expect(r.screen("otieno").people.amina!.connected).toBe(false);
+  });
+});
+
+describe("being in the room together (live-together.md)", () => {
+  it("shares the instructor's cursor, laser, line and pick with everyone", () => {
+    const r = room();
+    r.send("host", {
+      type: "cursor",
+      at: { x: 10, z: -4 },
+      laser: true,
+      say: "  Mirror,   signal, then move  ",
+      picked: "p1",
+    });
+    const seen = r.screen("amina").cursors.host;
+    expect(seen).toMatchObject({ x: 10, z: -4, laser: true, picked: "p1" });
+    expect(seen?.say).toBe("Mirror, signal, then move");
+    r.send("host", { type: "cursor", at: null });
+    expect(r.screen("amina").cursors.host).toBeUndefined();
+    expect(r.state.cursors.host).toBeUndefined();
+  });
+
+  it("shows a learner's cursor only while they may draw, never their line", () => {
+    const r = room();
+    r.send("amina", { type: "cursor", at: { x: 1, z: 1 } });
+    expect(r.state.cursors.amina).toBeUndefined();
+    r.send("host", { type: "permit", userId: "amina", draw: true });
+    r.send("amina", { type: "cursor", at: { x: 1, z: 1 }, say: "hi" });
+    expect(r.screen("otieno").cursors.amina).toMatchObject({ x: 1, say: null });
+    r.send("host", { type: "permit", userId: "amina", draw: false });
+    expect(r.screen("otieno").cursors.amina).toBeUndefined();
+  });
+
+  it("drops a cursor that leaves the board", () => {
+    const r = room();
+    r.send("host", { type: "cursor", at: { x: 0, z: 0 } });
+    r.send("host", { type: "cursor", at: { x: 9_999, z: 0 } });
+    expect(r.screen("amina").cursors.host).toBeUndefined();
+  });
+
+  it("pings with a label, keeping the last few", () => {
+    const r = room();
+    for (let i = 0; i < 10; i += 1) {
+      r.send("host", { type: "ping", x: i, z: 0, label: "Watch here" });
+    }
+    const pings = r.screen("otieno").pings;
+    expect(pings).toHaveLength(8);
+    expect(pings.at(-1)).toMatchObject({
+      x: 9,
+      label: "Watch here",
+      by: "host",
+    });
+    const refused = r.send("amina", { type: "ping", x: 0, z: 0 });
+    expect(refused[0]).toMatchObject({
+      type: "refused",
+      reason: "not_allowed",
+    });
+  });
+
+  it("presents to the class until stopped or the presenter leaves", () => {
+    const r = room();
+    const refused = r.send("amina", { type: "present", on: true });
+    expect(refused[0]).toMatchObject({ reason: "not_allowed" });
+    r.send("host", { type: "present", on: true });
+    expect(r.screen("amina").presenter).toBe("host");
+    r.send("host", { type: "present", on: false });
+    expect(r.screen("amina").presenter).toBeNull();
+    r.send("host", { type: "present", on: true });
+    r.send("host", { type: "cursor", at: { x: 2, z: 2 } });
+    r.leave("host");
+    expect(r.screen("amina").presenter).toBeNull();
+    expect(r.screen("amina").cursors.host).toBeUndefined();
+  });
+
+  it("tells only the staff who is away, and clears it on return", () => {
+    const r = room();
+    const out = r.send("amina", { type: "presence", away: true });
+    expect(out).toHaveLength(1);
+    expect(r.screen("host").people.amina?.away).toBe(true);
+    expect(r.screen("otieno").people.amina?.away).toBeUndefined();
+    expect(r.send("amina", { type: "presence", away: true })).toHaveLength(0);
+    r.send("amina", { type: "presence", away: false });
+    expect(r.screen("host").people.amina?.away).toBe(false);
+  });
+});
+
+describe("what the class is on", () => {
+  it("shows the instructor's step to every learner, and clears it", () => {
+    const r = room();
+    r.send("host", {
+      type: "topic",
+      title: " Giving way at the roundabout ",
+      step: 2,
+      of: 5,
+    });
+    expect(r.screen("amina").topic).toMatchObject({
+      title: "Giving way at the roundabout",
+      step: 2,
+      of: 5,
+    });
+    r.send("host", { type: "topic", title: "Free practice", step: 7, of: 5 });
+    expect(r.screen("amina").topic).toMatchObject({ step: null, of: null });
+    r.send("host", { type: "topic", title: null });
+    expect(r.screen("otieno").topic).toBeNull();
+    const refused = r.send("amina", { type: "topic", title: "Mine" });
+    expect(refused[0]).toMatchObject({ reason: "not_allowed" });
+  });
+});
+
+describe("the instructor's view", () => {
+  it("sends the angle, the turn and riding behind the car to learners", () => {
+    const r = room();
+    const camera = {
+      x: 4,
+      z: -6,
+      w: 50,
+      h: 50,
+      tilt: 1.1,
+      turn: 1.5,
+      chase: true,
+    };
+    r.send("host", { type: "camera", camera });
+    expect(r.screen("amina").camera).toEqual(camera);
+    expect(
+      ClientMessageSchema.safeParse({
+        type: "camera",
+        camera: { ...camera, tilt: 1.5 },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("keeps named views for everyone, a name used again moving it", () => {
+    const r = room();
+    const camera = { x: 0, z: 0, w: 60, h: 60 };
+    r.send("host", { type: "view.save", name: " North approach ", camera });
+    r.send("host", {
+      type: "view.save",
+      name: "Car park",
+      camera: { ...camera, x: 30 },
+    });
+    r.send("host", {
+      type: "view.save",
+      name: "North approach",
+      camera: { ...camera, z: -40, turn: Math.PI },
+    });
+    const views = r.screen("amina").views;
+    expect(views.map((v) => v.name)).toEqual(["Car park", "North approach"]);
+    expect(views[1]!.camera).toMatchObject({ z: -40, turn: Math.PI });
+    r.send("host", { type: "view.remove", id: views[0]!.id });
+    expect(r.screen("otieno").views.map((v) => v.name)).toEqual([
+      "North approach",
+    ]);
+    const refused = r.send("amina", {
+      type: "view.save",
+      name: "Mine",
+      camera,
+    });
+    expect(refused[0]).toMatchObject({ reason: "not_allowed" });
+    expect(
+      r.send("host", { type: "view.save", name: "  ", camera })[0],
+    ).toMatchObject({
+      reason: "empty",
+    });
+  });
+});
+
+describe("presenting holds the class on one camera", () => {
+  it("takes the presenter's camera only", () => {
+    const ctx: ServeContext = {
+      now: 1_000,
+      nextId: () => "x",
+      answers: new Map(),
+      lastChat: new Map(),
+      opTimes: new Map(),
+    };
+    const camera = { x: 1, z: 2, w: 40, h: 40 };
+    let s = join(emptyClass(), person("host", "host")).state;
+    s = join(s, person("co", "cohost")).state;
+    expect(serve(s, "co", { type: "camera", camera }, ctx).out).toHaveLength(1);
+    s = serve(s, "host", { type: "present", on: true }, ctx).state;
+    expect(serve(s, "co", { type: "camera", camera }, ctx).out).toHaveLength(0);
+    expect(serve(s, "host", { type: "camera", camera }, ctx).out).toHaveLength(
+      1,
+    );
   });
 });

@@ -67,7 +67,15 @@ import {
   thinStroke,
   zoomAt,
 } from "~/lib/class/board-view";
-import { groundAt, keeping, TILT } from "~/lib/class/camera-3d";
+import {
+  ANGLES,
+  behind,
+  groundAt,
+  keeping,
+  tiltOf,
+  turnOf,
+  wrapTurn,
+} from "~/lib/class/camera-3d";
 import { capture } from "~/lib/class/capture";
 import { boxesTouch } from "~/lib/class/contact";
 import { toast } from "~/lib/class/notify";
@@ -101,7 +109,11 @@ const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** The host's camera goes to the class this often at most. */
 const CAMERA_EVERY = 250;
+/** The laser goes this often; the plain cursor less (docs/live/live-together.md). */
 const POINTER_EVERY = 33;
+const CURSOR_EVERY = 66;
+/** A press with the Pointer shorter than this (ms) is a ping. */
+const PING_TAP = 280;
 /** After "Look here", the instructor's old camera is ignored this long. */
 const FOCUS_HOLD = 1500;
 /** A press that moves less than this (px) is a tap. */
@@ -453,7 +465,7 @@ type Action =
     }
   | { kind: "draw"; points: Point[]; arrow: boolean }
   | { kind: "circle"; centre: Point; points: Point[] }
-  | { kind: "point"; sentAt: number }
+  | { kind: "point"; t0: number; sx: number; sy: number; at: Point }
   | { kind: "erase"; gone: Set<string> }
   | { kind: "none" };
 
@@ -479,8 +491,9 @@ export function ClassBoard({
   const cam = useRef<Camera>(ROUNDABOUT);
   const target = useRef<Camera | null>(null);
   const aspect = useRef(1);
-  const tilt = useRef(store.getState().tilted ? TILT : 0);
-  const view = useRef<ViewRefs>({ cam, tilt, aspect }).current;
+  const view = useRef<ViewRefs>({ cam, aspect }).current;
+  /** How low the view rides behind the car. */
+  const lean = useRef<number>(ANGLES[2].tilt);
   const redraw = useRef<(() => void) | null>(null);
   const [tier] = useState(tierOfScreen);
   const [labelGhost, setLabelGhost] = useState<{
@@ -530,7 +543,7 @@ export function ClassBoard({
   const toBoard = useCallback(
     (x: number, y: number): Point => {
       const { fx, fy } = fractionOf(x, y);
-      return groundAt(cam.current, aspect.current, tilt.current, fx, fy);
+      return groundAt(cam.current, aspect.current, fx, fy);
     },
     [fractionOf],
   );
@@ -539,7 +552,7 @@ export function ClassBoard({
   const cameraKeeping = useCallback(
     (start: Camera, at: Point, x: number, y: number, scale = 1): Camera => {
       const { fx, fy } = fractionOf(x, y);
-      return keeping(start, at, fx, fy, aspect.current, tilt.current, scale);
+      return keeping(start, at, fx, fy, aspect.current, scale);
     },
     [fractionOf],
   );
@@ -550,6 +563,81 @@ export function ClassBoard({
     const s = store.getState();
     if (s.follow !== "free") s.setFollow("free");
   }, [store]);
+
+  /**
+   * While someone presents, a learner's view stays on theirs: a pan, a
+   * pinch or the wheel is turned back with a word.
+   */
+  const held = useCallback(() => {
+    if (staff) return false;
+    const s = store.getState();
+    if (!s.room.presenter || s.room.control.holder === s.me) return false;
+    const name = s.room.people[s.room.presenter]?.name ?? "The instructor";
+    toast(`${name} is presenting. Your view follows theirs.`, {
+      id: "presenting",
+    });
+    return true;
+  }, [store, staff]);
+
+  /**
+   * Where this person points, for the class: staff always, a learner while
+   * allowed to draw. At most every 66 ms (33 with the laser), the last
+   * place always sent; nothing while still.
+   */
+  const shared = useRef({
+    at: null as Point | null,
+    sentAt: 0,
+    timer: 0,
+    gone: true,
+  });
+  const shareCursor = useCallback(
+    (at: Point | null, force = false) => {
+      const s = store.getState();
+      const meNow = s.room.people[s.me];
+      if (!meNow || !(staff || meNow.perms.draw)) return;
+      const c = shared.current;
+      if (!at && c.gone && !c.timer) return;
+      c.at = at;
+      const go = () => {
+        c.timer = 0;
+        c.sentAt = performance.now();
+        const st = store.getState();
+        if (!c.at) {
+          c.gone = true;
+          st.send({ type: "cursor", at: null });
+          return;
+        }
+        c.gone = false;
+        st.send({
+          type: "cursor",
+          at: c.at,
+          laser: action.current.kind === "point",
+          say: staff ? st.saying : null,
+          picked: staff ? st.selected : null,
+        });
+      };
+      const every =
+        action.current.kind === "point" ? POINTER_EVERY : CURSOR_EVERY;
+      const wait = every - (performance.now() - c.sentAt);
+      if (force || wait <= 0) {
+        if (c.timer) window.clearTimeout(c.timer);
+        go();
+      } else if (!c.timer) {
+        c.timer = window.setTimeout(go, wait);
+      }
+    },
+    [store, staff],
+  );
+
+  // A new line or a new pick goes out at once, where the cursor is.
+  useEffect(
+    () =>
+      store.subscribe((s, prev) => {
+        if (s.saying === prev.saying && s.selected === prev.selected) return;
+        if (shared.current.at) shareCursor(shared.current.at, true);
+      }),
+    [store, shareCursor],
+  );
 
   // The screen's shape.
   useEffect(() => {
@@ -579,6 +667,8 @@ export function ClassBoard({
           z: focus.z,
           w: focus.span,
           h: focus.span,
+          tilt: focus.tilt ?? tiltOf(cam.current),
+          turn: focus.turn ?? turnOf(cam.current),
         };
         focusUntil.current = now + FOCUS_HOLD;
         if (!staff && s.follow === "free") s.setFollow("instructor");
@@ -586,23 +676,46 @@ export function ClassBoard({
       const car = s.localCar ?? s.room.car;
       const busy =
         action.current.kind === "pan" || action.current.kind === "pinch";
+      const parked = car ?? parkedCar(s.room);
       if (!busy) {
-        if (s.follow === "car" && car) {
+        if (s.follow === "car" && s.chase) {
+          // Behind the car, turning with it: the driver's own way round.
           const span = Math.min(cam.current.w, cam.current.h, CAR_SPAN);
-          target.current = { x: car.x, z: car.z, w: span, h: span };
+          target.current = behind(parked, span, lean.current);
+        } else if (s.follow === "car" && car) {
+          const span = Math.min(cam.current.w, cam.current.h, CAR_SPAN);
+          target.current = {
+            x: car.x,
+            z: car.z,
+            w: span,
+            h: span,
+            tilt: tiltOf(cam.current),
+            turn: turnOf(cam.current),
+          };
         } else if (
           !staff &&
           s.follow === "instructor" &&
           now > focusUntil.current
         ) {
-          target.current = s.room.camera ?? ROUNDABOUT;
+          const theirs = s.room.camera ?? ROUNDABOUT;
+          // The instructor rides behind the car: ride it here too, from
+          // the car's own moves, smoother than their camera's.
+          target.current = theirs.chase
+            ? behind(parked, theirs.w, tiltOf(theirs))
+            : theirs;
         }
       }
-      const lean = s.tilted ? TILT : 0;
-      if (Math.abs(tilt.current - lean) > 0.002) {
-        tilt.current += (lean - tilt.current) * 0.18;
-        if (Math.abs(tilt.current - lean) <= 0.002) tilt.current = lean;
-        apply();
+      // Off the car, the view stops riding it (and stops saying so).
+      if (cam.current.chase && !(s.follow === "car" && s.chase)) {
+        const theirs = !staff && s.follow === "instructor" && s.room.camera;
+        if (!(theirs && theirs.chase)) {
+          const { chase: _, ...rest } = cam.current;
+          cam.current = rest;
+          if (target.current?.chase) {
+            const { chase: __, ...goal } = target.current;
+            target.current = goal;
+          }
+        }
       }
       const held = placing.current;
       if (held && !busy) {
@@ -626,7 +739,7 @@ export function ClassBoard({
         const next = easeCamera(
           cam.current,
           goal,
-          s.follow === "car" ? 0.25 : 0.16,
+          s.follow === "car" || goal.chase ? 0.25 : 0.16,
         );
         cam.current = sameCamera(next, goal, 0.02) ? goal : next;
         if (cam.current === goal && s.follow === "free") target.current = null;
@@ -647,7 +760,8 @@ export function ClassBoard({
     return () => cancelAnimationFrame(frame);
   }, [store, staff, apply, cameraKeeping, toBoard]);
 
-  // Buttons outside the board: zoom, go somewhere, "Look here".
+  // Buttons outside the board: zoom, go somewhere, "Look here", the
+  // angle, the turn, riding behind the car.
   useEffect(
     () =>
       store.subscribe((s, prev) => {
@@ -664,9 +778,41 @@ export function ClassBoard({
                 x: c.x,
                 z: c.z,
                 span: Math.min(260, Math.max(10, Math.min(c.w, c.h))),
+                tilt: tiltOf(c),
+                turn: turnOf(c),
               },
             },
           });
+          return;
+        }
+        if (held()) return;
+        if (request.kind === "chase") {
+          if (!request.on) {
+            s.setChase(false);
+            if (s.follow === "car" && !s.localCar) byHand();
+            return;
+          }
+          if (s.follow !== "car") s.setFollow("car");
+          s.setChase(true);
+          return;
+        }
+        if (request.kind === "angle" && s.follow === "car" && s.chase) {
+          lean.current = request.tilt;
+          return;
+        }
+        const riding = s.follow === "car" && s.chase;
+        if (riding && request.kind === "turn") return;
+        if (riding) s.setChase(false);
+        const now = target.current ?? cam.current;
+        if (request.kind === "angle") {
+          if (s.follow !== "car") byHand();
+          target.current = { ...now, tilt: request.tilt };
+          return;
+        }
+        if (request.kind === "turn") {
+          if (s.follow !== "car") byHand();
+          const to = request.to ?? turnOf(now) + (request.by ?? 0);
+          target.current = { ...now, turn: wrapTurn(to) };
           return;
         }
         byHand();
@@ -674,10 +820,15 @@ export function ClassBoard({
           cam.current = zoomAt(cam.current, request.factor, cam.current);
           apply();
         } else {
-          target.current = request.camera;
+          // A place keeps the angle and turn unless it brings its own.
+          target.current = {
+            tilt: tiltOf(now),
+            turn: turnOf(now),
+            ...request.camera,
+          };
         }
       }),
-    [store, apply, byHand],
+    [store, apply, byHand, held],
   );
 
   // The wheel (and a trackpad's pinch) zooms where the pointer is.
@@ -686,6 +837,7 @@ export function ClassBoard({
     if (!el) return;
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (held()) return;
       byHand();
       if (!e.ctrlKey && trackpadScroll(e)) {
         // Two fingers on a trackpad slide the board, as in a map.
@@ -711,7 +863,7 @@ export function ClassBoard({
     };
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
-  }, [apply, byHand, toBoard, cameraKeeping]);
+  }, [apply, byHand, held, toBoard, cameraKeeping]);
 
   const hit = (x: number, y: number, attr: string): string | null => {
     const found = document.elementFromPoint(x, y)?.closest(`[${attr}]`);
@@ -746,13 +898,19 @@ export function ClassBoard({
 
     if (pointers.current.size === 2) {
       // A second finger: pinch, whatever the tool.
-      if (action.current.kind === "point")
-        s.send({ type: "pointer", at: null });
+      if (action.current.kind === "point") {
+        action.current = { kind: "none" };
+        shareCursor(null, true);
+      }
       setStroke(null);
       setGhost(null);
       if (action.current.kind === "label") setLabelGhost(null);
       const [a, b] = [...pointers.current.values()];
       const mid = { x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2 };
+      if (held()) {
+        action.current = { kind: "none" };
+        return;
+      }
       action.current = {
         kind: "pinch",
         startCam: cam.current,
@@ -850,8 +1008,14 @@ export function ClassBoard({
         return;
       case "pointer":
         if (!staff) break;
-        action.current = { kind: "point", sentAt: performance.now() };
-        s.send({ type: "pointer", at });
+        action.current = {
+          kind: "point",
+          t0: performance.now(),
+          sx: e.clientX,
+          sy: e.clientY,
+          at,
+        };
+        shareCursor(at, true);
         return;
       case "erase":
         action.current = { kind: "erase", gone: new Set() };
@@ -898,6 +1062,9 @@ export function ClassBoard({
   };
 
   const onMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "touch" && action.current.kind !== "point") {
+      shareCursor(toBoard(e.clientX, e.clientY));
+    }
     if (!pointers.current.has(e.pointerId)) {
       // A mouse over the board: what it would pick, outlined, and a hand.
       if (e.pointerType !== "mouse") return;
@@ -948,7 +1115,13 @@ export function ClassBoard({
         ) {
           return;
         }
-        if (!current.moved) byHand();
+        if (!current.moved) {
+          if (held()) {
+            action.current = { kind: "none" };
+            return;
+          }
+          byHand();
+        }
         current.moved = true;
         cam.current = cameraKeeping(
           current.startCam,
@@ -1029,15 +1202,9 @@ export function ClassBoard({
         setStroke({ points: [...current.points], arrow: current.arrow });
         return;
       }
-      case "point": {
-        const now = performance.now();
-        if (now - current.sentAt < POINTER_EVERY) return;
-        current.sentAt = now;
-        store
-          .getState()
-          .send({ type: "pointer", at: toBoard(e.clientX, e.clientY) });
+      case "point":
+        shareCursor(toBoard(e.clientX, e.clientY));
         return;
-      }
       case "erase":
         erase(e.clientX, e.clientY);
         return;
@@ -1170,13 +1337,28 @@ export function ClassBoard({
         setStroke(null);
         break;
       }
-      case "point":
-        s.send({ type: "pointer", at: null });
+      case "point": {
+        // A quick tap with the Pointer: a ping where everyone looks.
+        const quick =
+          performance.now() - current.t0 < PING_TAP &&
+          Math.hypot(e.clientX - current.sx, e.clientY - current.sy) < TAP;
+        if (quick) {
+          s.send({ type: "ping", x: current.at.x, z: current.at.z });
+          sfx("pick");
+        }
         break;
+      }
       default:
         break;
     }
     action.current = { kind: "none" };
+    // The laser goes back to a plain cursor (a finger's leaves the board).
+    if (current.kind === "point") {
+      shareCursor(
+        e.pointerType === "mouse" ? toBoard(e.clientX, e.clientY) : null,
+        true,
+      );
+    }
   };
 
   // ---- dragging from a menu onto the board (`@dnd-kit/core`; the drag
@@ -1326,7 +1508,9 @@ export function ClassBoard({
           ref={surface}
           role="img"
           aria-label="The Model Town Board"
-          className="absolute inset-0 touch-none"
+          // Its own stacking: labels drawn on the table stay under the
+          // cards and bars laid over the board.
+          className="absolute inset-0 isolate touch-none"
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
@@ -1334,6 +1518,7 @@ export function ClassBoard({
           onPointerLeave={(e) => {
             store.getState().setHovered(null);
             e.currentTarget.style.cursor = "";
+            if (!pointers.current.size) shareCursor(null);
           }}
           onContextMenu={(e) => e.preventDefault()}
         >

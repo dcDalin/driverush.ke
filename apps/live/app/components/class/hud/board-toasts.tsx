@@ -15,8 +15,8 @@ export function BoardToasts() {
     <Toaster
       id={BOARD_TOASTS}
       position="top-left"
-      // Under the top bar, at the board's corner.
-      offset={{ top: 56, left: 12 }}
+      // Under the top bar and the lesson's step, at the board's corner.
+      offset={{ top: 96, left: 12 }}
       visibleToasts={4}
       expand
       gap={6}

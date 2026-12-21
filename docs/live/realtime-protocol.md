@@ -15,7 +15,8 @@ Object, so both sides check the same zod schemas.
   locked, not too many, short words with no links).
 - `room.ts`: the class (`ClassState`: people and what they may do, hands,
   the wheel, chat and its mode, the poll, faults, the rules, the board, the
-  host's camera and pointer, the driven car) and every message a screen
+  host's camera, everyone's cursor, pings, the presenter, the lesson's step,
+  the driven car) and every message a screen
   sends (`ClientMessageSchema`).
 - `serve.ts`: what the class does with one message, as one pure function:
   who may send it, what changes, and which events go to whom (everyone,
@@ -261,12 +262,12 @@ the world pauses.
 
 Sent by the host (or a co-host who has the board) on a lossy channel:
 
-| Message            | Rate                       | Contents                                                                  |
-| ------------------ | -------------------------- | ------------------------------------------------------------------------- |
-| Pointer            | 30 a second while held     | x, z on the board                                                         |
-| Stroke in progress | 30 a second while drawing  | the new points of the stroke; the finished stroke is an `ink.add` op      |
-| Drag ghost         | 20 a second while dragging | piece id, pose                                                            |
-| Host camera        | 5 a second                 | the camera's position and target, for learners on "Follow the instructor" |
+| Message            | Rate                       | Contents                                                                                                                                                |
+| ------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cursor             | 15 a second while it moves | x, z on the board, laser, a line, the picked piece (`cursor`; [live-together.md](live-together.md))                                                     |
+| Stroke in progress | 30 a second while drawing  | the new points of the stroke; the finished stroke is an `ink.add` op                                                                                    |
+| Drag ghost         | 20 a second while dragging | piece id, pose                                                                                                                                          |
+| Host camera        | 5 a second                 | the box of board seen, its angle and turn, riding behind the car or not, for learners on "Follow the instructor" ([live-together.md](live-together.md)) |
 
 ## Class talk
 

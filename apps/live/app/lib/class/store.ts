@@ -24,6 +24,8 @@ import {
   type ClientMessage,
   emptyClass,
   isStaffRole,
+  type Ping,
+  PING_MS,
   type Reaction,
 } from "@workspace/live-protocol/room";
 import type { Refusal, ServerEvent } from "@workspace/live-protocol/serve";
@@ -56,6 +58,32 @@ export type FloatingReaction = {
 };
 
 export type Bye = "removed" | "banned" | "ended";
+
+/**
+ * One line of a learner's class notes, gathered as the class goes (docs/
+ * live/live-together.md): the steps, what the instructor said at the
+ * cursor, labelled pings and each poll's answer: what the instructor
+ * meant to teach, not the chat's back and forth.
+ */
+export type Note = {
+  id: string;
+  kind: "topic" | "say" | "ping" | "answer";
+  text: string;
+  /** Who said it, for lines; null for a step. */
+  by: string | null;
+  /** "Step 2 of 5", for a step. */
+  step: string | null;
+  at: number;
+};
+const NOTES_KEPT = 120;
+
+/** What a learner missed while the class was out of sight. */
+export type CatchUp = { seconds: number; notes: Note[]; changes: number };
+/** Away at least this long before a catch-up is worth showing, ms. */
+const CATCH_UP_AFTER = 4000;
+
+/** A ping on this screen: when it came, for its pulses. */
+export type LivePing = { ping: Ping; seen: number };
 
 /** Something this person put on the board, newest last, for Undo. */
 export type Made = { kind: "ink" | "piece" | "label"; id: string };
@@ -98,6 +126,12 @@ export function mayUse(
 export type ViewRequest =
   | { kind: "zoom"; factor: number }
   | { kind: "go"; camera: Camera }
+  /** Lean the camera: 0 straight down, up to `MAX_TILT`. */
+  | { kind: "angle"; tilt: number }
+  /** Turn the board by `by` radians, or to `to` (0 north up). */
+  | { kind: "turn"; by?: number; to?: number }
+  /** Ride behind the car, turning with it, or stop. */
+  | { kind: "chase"; on: boolean }
   /** "Look here": everyone's camera goes where this host's is. */
   | { kind: "focus" };
 
@@ -127,7 +161,8 @@ export type ClassStore = {
   made: Made[];
   follow: Follow;
   /** The 3D camera leans back (true) or looks straight down: this screen's own. */
-  tilted: boolean;
+  /** Following the car from behind it, turning with it. */
+  chase: boolean;
   panel: PanelTab;
   /** The side panel as a sheet (narrow screens) is open. */
   sheetOpen: boolean;
@@ -163,6 +198,18 @@ export type ClassStore = {
   camOn: boolean;
   /** The last view request, numbered so the same one twice still counts. */
   view: { n: number; request: ViewRequest } | null;
+  /** The line this staffer shows beside their cursor, or null. */
+  saying: string | null;
+  /** Pings showing now. */
+  livePings: LivePing[];
+  /** This learner's class notes, oldest first. */
+  notes: Note[];
+  /** Board changes heard, for "what you missed". */
+  changes: number;
+  /** The class is out of sight since then (ms), or null. */
+  awaySince: { at: number; changes: number } | null;
+  /** What was missed, shown when the learner comes back. */
+  catchUp: CatchUp | null;
 
   send: (msg: ClientMessage) => void;
   receive: (event: ServerEvent) => void;
@@ -176,7 +223,7 @@ export type ClassStore = {
   /** Take off the last thing this person put on the board that is still there. */
   undo: () => void;
   setFollow: (follow: Follow) => void;
-  setTilted: (tilted: boolean) => void;
+  setChase: (chase: boolean) => void;
   /** Open the room's sheet (narrow screens) on a tab. */
   openPanel: (panel: PanelTab) => void;
   /** Switch tab, the sheet as it is. */
@@ -196,6 +243,10 @@ export type ClassStore = {
   setDataSaver: (on: boolean) => void;
   setCamOn: (on: boolean) => void;
   requestView: (request: ViewRequest) => void;
+  setSaying: (line: string | null) => void;
+  /** The class tab was hidden, or came back. */
+  setAway: (away: boolean) => void;
+  dismissCatchUp: () => void;
 };
 
 /** What a refusal says to the person whose message it was. */
@@ -235,6 +286,22 @@ export function createClassStore(init: {
 }): StoreApi<ClassStore> {
   let pending: ClientMessage[] = [];
   let connection: ((msg: ClientMessage) => void) | null = null;
+  /** The last line each person said at their cursor, so it is noted once. */
+  const lastSaid = new Map<string, string>();
+  let noteN = 0;
+  const note = (
+    kind: Note["kind"],
+    text: string,
+    by: string | null,
+    step: string | null = null,
+  ): Note => ({
+    id: `n${(noteN += 1)}`,
+    kind,
+    text,
+    by,
+    step,
+    at: Date.now(),
+  });
 
   return createStore<ClassStore>()((set, get) => ({
     me: init.me,
@@ -255,7 +322,7 @@ export function createClassStore(init: {
     made: [],
     // Staff steer their own camera; learners start on the instructor's.
     follow: init.staff ? "free" : "instructor",
-    tilted: true,
+    chase: false,
     panel: "people",
     sheetOpen: false,
     hostDriving: false,
@@ -271,6 +338,12 @@ export function createClassStore(init: {
     dataSaver: init.dataSaver,
     camOn: init.camOn,
     view: null,
+    saying: null,
+    livePings: [],
+    notes: [],
+    changes: 0,
+    awaySince: null,
+    catchUp: null,
 
     send: (msg) => {
       // Sent before the class answered: kept until it does.
@@ -292,6 +365,9 @@ export function createClassStore(init: {
       const room = reduce(before.room, event);
       const next: Partial<ClassStore> = { room };
       const me = before.me;
+      const meStaff = isStaffRole(room.people[me]?.role ?? "learner");
+      const added: Note[] = [];
+      const nameOf = (id: string) => room.people[id]?.name ?? "The instructor";
 
       switch (event.type) {
         case "refused":
@@ -301,6 +377,7 @@ export function createClassStore(init: {
           toast.error(REFUSAL_WORDS[event.reason], { id: event.reason });
           break;
         case "op": {
+          next.changes = before.changes + 1;
           const kind = MADE_KIND[event.op.type];
           if (kind && event.by === me && event.id) {
             next.made = [...before.made, { kind, id: event.id }].slice(-50);
@@ -350,9 +427,22 @@ export function createClassStore(init: {
         case "poll.mine":
           next.myAnswer = { pollId: event.pollId, answer: event.answer };
           break;
-        case "poll":
+        case "poll": {
           if (event.poll?.id !== before.myAnswer?.pollId) next.myAnswer = null;
+          const poll = event.poll;
+          const was = before.room.poll;
+          if (
+            poll?.state === "revealed" &&
+            poll.correct !== null &&
+            !(was?.id === poll.id && was.state === "revealed")
+          ) {
+            const answer = poll.options[poll.correct];
+            if (answer) {
+              added.push(note("answer", `${poll.question} ${answer}.`, null));
+            }
+          }
           break;
+        }
         case "control": {
           const was = before.room.control.holder;
           const now = event.control.holder;
@@ -389,7 +479,9 @@ export function createClassStore(init: {
               );
             }
             if (mine.perms.draw && !old.perms.draw) {
-              toast.success("You can draw on the board now.");
+              toast.success(
+                "You can point and draw on the board now. The class sees your pointer.",
+              );
             }
             if (mine.perms.board && !old.perms.board) {
               toast.success("You can move things on the board now.");
@@ -418,6 +510,57 @@ export function createClassStore(init: {
         case "bye":
           next.bye = event.reason;
           break;
+        case "cursor": {
+          const said = event.cursor?.say ?? null;
+          if (said && event.id !== me && lastSaid.get(event.id) !== said) {
+            added.push(note("say", said, nameOf(event.id)));
+          }
+          if (said) lastSaid.set(event.id, said);
+          else lastSaid.delete(event.id);
+          break;
+        }
+        case "ping": {
+          const ping = event.ping;
+          next.livePings = [
+            ...before.livePings.filter((p) => p.ping.id !== ping.id),
+            { ping, seen: performance.now() },
+          ].slice(-8);
+          setTimeout(
+            () =>
+              set((s) => ({
+                livePings: s.livePings.filter((p) => p.ping.id !== ping.id),
+              })),
+            PING_MS,
+          );
+          if (ping.label && ping.by !== me) {
+            added.push(note("ping", ping.label, nameOf(ping.by)));
+          }
+          break;
+        }
+        case "presenter": {
+          if (meStaff) break;
+          if (event.id) {
+            next.follow = room.control.holder === me ? "car" : "instructor";
+            toast(
+              `${nameOf(event.id)} is presenting. Your view follows theirs.`,
+              { id: "presenting" },
+            );
+          } else if (before.room.presenter) {
+            toast("You can move the board yourself again.", {
+              id: "presenting",
+            });
+          }
+          break;
+        }
+        case "topic": {
+          const t = event.topic;
+          if (t) {
+            const step = t.step && t.of ? `Step ${t.step} of ${t.of}` : null;
+            added.push(note("topic", t.title, null, step));
+          }
+          break;
+        }
+
         case "welcome":
           next.me = event.me;
           break;
@@ -425,6 +568,9 @@ export function createClassStore(init: {
           break;
       }
       if (before.chatShown) next.chatRead = room.chat.length;
+      if (added.length) {
+        next.notes = [...before.notes, ...added].slice(-NOTES_KEPT);
+      }
       set(next);
     },
 
@@ -463,7 +609,7 @@ export function createClassStore(init: {
       });
     },
     setFollow: (follow) => set({ follow }),
-    setTilted: (tilted) => set({ tilted }),
+    setChase: (chase) => set({ chase }),
     openPanel: (panel) =>
       set((s) => ({
         panel,
@@ -508,6 +654,32 @@ export function createClassStore(init: {
     setCamOn: (camOn) => set({ camOn }),
     requestView: (request) =>
       set((s) => ({ view: { n: (s.view?.n ?? 0) + 1, request } })),
+    setSaying: (saying) => set({ saying }),
+    setAway: (away) => {
+      const s = get();
+      if (away === Boolean(s.awaySince)) return;
+      s.send({ type: "presence", away });
+      if (away) {
+        set({ awaySince: { at: Date.now(), changes: s.changes } });
+        return;
+      }
+      const since = s.awaySince!;
+      const ms = Date.now() - since.at;
+      const notes = s.notes.filter((n) => n.at >= since.at);
+      const changes = s.changes - since.changes;
+      const worth =
+        s.room.status === "live" &&
+        !isStaffRole(s.room.people[s.me]?.role ?? "learner") &&
+        ms >= CATCH_UP_AFTER &&
+        (notes.length > 0 || changes > 0);
+      set({
+        awaySince: null,
+        catchUp: worth
+          ? { seconds: Math.round(ms / 1000), notes: notes.slice(-4), changes }
+          : s.catchUp,
+      });
+    },
+    dismissCatchUp: () => set({ catchUp: null }),
   }));
 }
 

@@ -43,6 +43,8 @@ export type Person = {
   /** Has a camera on (hosts and co-hosts only). */
   camera: boolean;
   connected: boolean;
+  /** Their class tab is hidden (another tab, another app, the phone locked). */
+  away?: boolean;
   /** Joined at, for the people list's order. */
   joinedAt: number;
 };
@@ -122,7 +124,83 @@ export type Fault = {
  * box of board (centre and size, metres). Each screen fits the whole box to
  * its own shape, so a phone held upright sees all the host framed.
  */
-export type Camera = { x: number; z: number; w: number; h: number };
+/**
+ * A view of the board: its middle and the spans it shows (metres), and how
+ * it is seen (docs/live/live-together.md, The instructor's view): `tilt`,
+ * how far it leans back from straight down (radians, 0 to `MAX_TILT`;
+ * missing is the usual lean), `turn`, the board's bearing at the top of
+ * the screen (radians, 0 north up), and `chase`, riding behind the driven
+ * car and turning with it.
+ */
+export type Camera = {
+  x: number;
+  z: number;
+  w: number;
+  h: number;
+  tilt?: number;
+  turn?: number;
+  chase?: boolean;
+};
+/** The lowest the camera leans: still above the cars' roofs. */
+export const MAX_TILT = 1.2;
+
+export const CameraSchema = z.object({
+  x: z.number().finite(),
+  z: z.number().finite(),
+  w: z.number().min(5).max(400),
+  h: z.number().min(5).max(400),
+  tilt: z.number().min(0).max(MAX_TILT).optional(),
+  turn: z.number().min(-Math.PI).max(Math.PI).optional(),
+  chase: z.boolean().optional(),
+});
+
+/** A view the instructor named, to go back to in one tap. */
+export type SavedView = { id: string; name: string; camera: Camera };
+export const VIEW_NAME_MAX = 30;
+export const VIEWS_KEPT = 9;
+
+/**
+ * Someone's cursor on the board, shared with the class (docs/live/
+ * live-together.md): staff always, a learner while allowed to draw.
+ */
+export type Cursor = {
+  x: number;
+  z: number;
+  /** The Pointer tool is held: drawn as a laser. */
+  laser: boolean;
+  /** A short line riding beside the cursor ("Mirror, signal, move"). */
+  say: string | null;
+  /** The piece they have picked, shown in their colour. */
+  picked: string | null;
+  at: number;
+};
+export const CURSOR_SAY_MAX = 60;
+
+/** A ping: a ring that pulses where someone tapped with the pointer. */
+export type Ping = {
+  id: string;
+  by: string;
+  x: number;
+  z: number;
+  label: string | null;
+  at: number;
+};
+export const PING_LABEL_MAX = 40;
+export const PINGS_KEPT = 8;
+/** How long a ping shows, ms. */
+export const PING_MS = 3600;
+
+/**
+ * What the class is on now, set by the instructor: a title and, for a
+ * lesson in steps, which step of how many. Learners see it always.
+ */
+export type Topic = {
+  title: string;
+  step: number | null;
+  of: number | null;
+  at: number;
+};
+export const TOPIC_MAX = 80;
 
 export type ClassState = {
   status: Status;
@@ -139,10 +217,18 @@ export type ClassState = {
   board: BoardState;
   /** The last op applied, for gaps. */
   seq: number;
-  /** The host's pointer on the board, while held. */
-  pointer: { x: number; z: number } | null;
+  /** Who is pointing on the board now, by person. */
+  cursors: Record<string, Cursor>;
+  /** The last few pings, newest last. */
+  pings: Ping[];
+  /** The staffer presenting: every learner's view is held on theirs. */
+  presenter: string | null;
+  /** What the class is on now. */
+  topic: Topic | null;
   /** The host's camera. */
   camera: Camera | null;
+  /** Views the instructor named, in order (keys 1 to 9). */
+  views: SavedView[];
   /** The driven car, as last sent. */
   car: Pose2 | null;
   recording: boolean;
@@ -162,8 +248,12 @@ export function emptyClass(): ClassState {
     rules: ALL_RULES,
     board: emptyBoard(),
     seq: 0,
-    pointer: null,
+    cursors: {},
+    pings: [],
+    presenter: null,
+    topic: null,
     camera: null,
+    views: [],
     car: null,
     recording: false,
   };
@@ -299,19 +389,39 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("turn.minutes"),
     minutes: z.number().int().min(1).max(10),
   }),
+  /** Where my cursor is on the board, or null when it left the board. */
   z.object({
-    type: z.literal("pointer"),
+    type: z.literal("cursor"),
     at: z.object({ x: z.number(), z: z.number() }).nullable(),
+    laser: z.boolean().optional(),
+    say: z.string().max(CURSOR_SAY_MAX).nullable().optional(),
+    picked: z.string().max(16).nullable().optional(),
   }),
   z.object({
-    type: z.literal("camera"),
-    camera: z.object({
-      x: z.number(),
-      z: z.number(),
-      w: z.number().min(5).max(400),
-      h: z.number().min(5).max(400),
-    }),
+    type: z.literal("ping"),
+    x: z.number(),
+    z: z.number(),
+    label: z.string().max(PING_LABEL_MAX).nullable().optional(),
   }),
+  /** Hold every learner's view on mine, or let them go. */
+  z.object({ type: z.literal("present"), on: z.boolean() }),
+  /** What the class is on now (null clears it). */
+  z.object({
+    type: z.literal("topic"),
+    title: z.string().max(TOPIC_MAX).nullable(),
+    step: z.number().int().min(1).max(20).nullable().optional(),
+    of: z.number().int().min(1).max(20).nullable().optional(),
+  }),
+  /** My class tab was hidden, or came back. */
+  z.object({ type: z.literal("presence"), away: z.boolean() }),
+  z.object({ type: z.literal("camera"), camera: CameraSchema }),
+  /** Name this view for the class (staff). */
+  z.object({
+    type: z.literal("view.save"),
+    name: z.string().max(VIEW_NAME_MAX),
+    camera: CameraSchema,
+  }),
+  z.object({ type: z.literal("view.remove"), id: z.string().max(64) }),
   z.object({
     type: z.literal("pose"),
     epoch: z.number().int(),

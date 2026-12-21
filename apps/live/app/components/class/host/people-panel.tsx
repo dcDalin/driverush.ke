@@ -86,7 +86,7 @@ const ROOM_SWITCHES: { perm: Perm; label: string; hint: string }[] = [
   },
   {
     perm: "draw",
-    label: "Learners may draw",
+    label: "Learners may point and draw",
     hint: "Pen, arrows and circles on the board.",
   },
   {
@@ -236,11 +236,16 @@ const PersonRow = memo(function PersonRow({ person }: { person: Person }) {
                 : person.perms.speak
                   ? "May speak"
                   : "Listening"}
-          {person.perms.draw && learner ? " · may draw" : ""}
+          {person.perms.draw && learner ? " · may point and draw" : ""}
           {person.perms.board && learner ? " · moves things" : ""}
         </p>
       </div>
       <span className="flex items-center gap-1 text-ink-3">
+        {person.away ? (
+          <span className="rounded-[3px] bg-amber/15 px-1.5 text-[11px] font-semibold text-amber">
+            Away
+          </span>
+        ) : null}
         {person.hand ? (
           <Icon
             icon={HandIcon}

@@ -300,6 +300,7 @@ export class MockClass {
     this.after(4000, () =>
       this.handle("l3", { type: "chat.send", text: CHAT_LINES[1]! }),
     );
+    this.after(5000, () => this.handle("l4", { type: "presence", away: true }));
     // The room keeps moving: hands, chat, reactions, someone stepping out.
     this.every(6000, () => {
       const people = this.learnersMadeUp();
@@ -314,6 +315,9 @@ export class MockClass {
         this.handle(p.id, { type: "react", emoji: pick(REACTIONS) });
       } else if (roll < 0.9 && !p.asked) {
         this.handle(p.id, { type: "control.ask" });
+      } else {
+        // Someone looks at another app for a while, then comes back.
+        this.handle(p.id, { type: "presence", away: !p.away });
       }
     });
     this.after(45_000, () => this.leave("l5"));
@@ -341,6 +345,22 @@ export class MockClass {
       this.handle("host", { type: "pose", epoch: 0, pose: start }),
     );
     h(1500, { type: "camera", camera: { x: 0, z: -10, w: 120, h: 120 } });
+    // Views prepared for the lesson, as an instructor would before class.
+    h(1600, {
+      type: "view.save",
+      name: "The roundabout from above",
+      camera: { x: 0, z: -4, w: 72, h: 72, tilt: 0 },
+    });
+    h(1650, {
+      type: "view.save",
+      name: "South approach",
+      camera: { x: 4, z: 22, w: 46, h: 46, tilt: 1.12 },
+    });
+    h(1700, {
+      type: "view.save",
+      name: "East approach",
+      camera: { x: 34, z: 2, w: 46, h: 46, tilt: 1.12, turn: -Math.PI / 2 },
+    });
     this.after(1800, () => {
       const cars: [number, number][] = [
         [-1, 18],
@@ -379,11 +399,80 @@ export class MockClass {
         },
       }),
     );
-    h(9000, { type: "pointer", at: { x: 14, z: -4 } });
-    h(11000, { type: "pointer", at: null });
+    // The lesson, as an instructor teaches it (docs/live/live-together.md):
+    // a step on the top, the cursor going where they talk, a line beside
+    // it, a laser and pings on what matters, and a stretch presenting.
+    h(4000, {
+      type: "topic",
+      title: "The roundabout and its lanes",
+      step: 1,
+      of: 4,
+    });
+    const ring = Array.from({ length: 25 }, (_, i) => {
+      const a = (i / 24) * Math.PI * 2;
+      return { x: Math.cos(a) * 14, z: -4 + Math.sin(a) * 14 };
+    });
+    this.glide(5000, 3600, ring, {
+      say: "Traffic goes round clockwise: keep left.",
+    });
+    this.glide(8800, 900, [
+      { x: 14, z: -4 },
+      { x: 22, z: -2 },
+    ]);
+    this.glide(
+      9800,
+      1600,
+      [
+        { x: 22, z: -2 },
+        { x: 26, z: 3 },
+        { x: 20, z: 6 },
+      ],
+      { laser: true },
+    );
+    h(11500, { type: "ping", x: 18, z: 4, label: "Give way line" });
+    this.after(11500, () => this.cursorAt({ x: 18, z: 4 }));
     this.after(12000, () =>
       this.op("host", { type: "focus.set", focus: { x: 0, z: 10, span: 60 } }),
     );
+    h(13000, {
+      type: "topic",
+      title: "Who has priority",
+      step: 2,
+      of: 4,
+    });
+    h(13200, { type: "present", on: true });
+    // Low, from where the learner's car waits.
+    h(13400, {
+      type: "camera",
+      camera: { x: 10, z: 12, w: 48, h: 48, tilt: 1.12 },
+    });
+    // Then from the blue car's side: the board turned to face west.
+    h(19000, {
+      type: "camera",
+      camera: { x: 20, z: 4, w: 52, h: 52, tilt: 0.8, turn: -Math.PI / 2 },
+    });
+    this.after(13600, () => {
+      const blue = this.state.board.pieces.find((p) => p.colour === "blue");
+      this.glide(
+        0,
+        1400,
+        [
+          { x: 30, z: 6 },
+          { x: blue?.pose.x ?? 24, z: blue?.pose.z ?? 4 },
+        ],
+        {
+          say: "This blue car is already on your right.",
+          picked: blue?.id ?? null,
+        },
+      );
+    });
+    h(15500, { type: "ping", x: 14, z: 2, label: "Look right first" });
+    h(17000, { type: "cursor", at: null });
+    h(26000, { type: "present", on: false });
+    h(26500, {
+      type: "camera",
+      camera: { x: 0, z: -4, w: 72, h: 72, tilt: 0.8, turn: 0 },
+    });
     h(15000, {
       type: "poll.start",
       kind: "choice",
@@ -403,6 +492,17 @@ export class MockClass {
       type: "chat.send",
       text: "Right: give way to traffic from your right. Who wants to drive it?",
     });
+    this.glide(
+      34200,
+      900,
+      [
+        { x: 6, z: 20 },
+        { x: 9, z: 12 },
+      ],
+      { say: "Give way to traffic from your right." },
+    );
+    h(35500, { type: "cursor", at: null });
+    h(36000, { type: "topic", title: "Your turn to drive", step: 3, of: 4 });
     h(40000, { type: "rules.set", rules: { kerbs: false, standing: false } });
     // The instructor hands the wheel to whoever asked, the learner first.
     this.every(4000, () => {
@@ -435,6 +535,42 @@ export class MockClass {
       else this.handle(p.id, { type: p.hand ? "hand.lower" : "hand.raise" });
     });
     this.driveLoop();
+  }
+
+  /** The host's cursor where they point, with what they are saying. */
+  private cursorAt(
+    at: { x: number; z: number },
+    extra: { laser?: boolean; say?: string; picked?: string | null } = {},
+  ) {
+    this.handle("host", { type: "cursor", at, ...extra });
+  }
+
+  /**
+   * The host's cursor moving along `points` from `ms` for `over` ms, 15 times
+   * a second, as their mouse would send it.
+   */
+  private glide(
+    ms: number,
+    over: number,
+    points: { x: number; z: number }[],
+    extra: { laser?: boolean; say?: string; picked?: string | null } = {},
+  ) {
+    const steps = Math.max(2, Math.round(over / 66));
+    const lengths = points.slice(1).map((b, i) => {
+      const a = points[i]!;
+      return Math.hypot(b.x - a.x, b.z - a.z);
+    });
+    const total = lengths.reduce((a, b) => a + b, 0) || 1;
+    for (let k = 0; k <= steps; k += 1) {
+      let d = (k / steps) * total;
+      let i = 0;
+      while (i < lengths.length - 1 && d > lengths[i]!) d -= lengths[i++]!;
+      const a = points[i]!;
+      const b = points[i + 1] ?? a;
+      const t = lengths[i] ? Math.min(1, d / lengths[i]!) : 0;
+      const at = { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+      this.after(ms + (k / steps) * over, () => this.cursorAt(at, extra));
+    }
   }
 
   close() {

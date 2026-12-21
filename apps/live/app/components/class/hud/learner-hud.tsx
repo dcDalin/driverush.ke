@@ -20,10 +20,11 @@ import type { LiveClass } from "~/lib/classes";
 
 import { ClassBoard } from "../board/class-board";
 import { BoardStatus } from "../board-hud";
-import { Chat } from "../chat";
 import { DrivePad } from "../drive-pad";
 import { ClassOverlays } from "../learner/learner-parts";
 import { PollCard } from "../learner/poll-card";
+import { ChatAndNotes } from "../lesson/chat-and-notes";
+import { CatchUpCard, FollowFrame, LessonStrip } from "../lesson/lesson-layer";
 import { FloatingReactions } from "../reactions";
 import { LabelForm } from "../tool-dock";
 import { BoardToasts } from "./board-toasts";
@@ -38,6 +39,7 @@ import { KeyHints } from "./key-hints";
 import { LearnerKeys } from "./learner-keys";
 import { MapView, Minimap } from "./minimap";
 import { LearnerTopBar } from "./top-bar";
+import { BoardCompass, ViewControls } from "./view-controls";
 
 /** What the console says about this learner when nothing is picked. */
 function useStanding(instructor: string): Idle {
@@ -103,6 +105,7 @@ export function LearnerHud({
   return (
     <div className="dark flex h-dvh flex-col overflow-hidden bg-game text-ink">
       <LearnerTopBar liveClass={liveClass} onLeave={onLeave} />
+      <LessonStrip staff={false} />
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <ClassBoard
@@ -115,13 +118,16 @@ export function LearnerHud({
               wheel={false}
               className="absolute top-3 left-1/2 -translate-x-1/2 justify-center"
             />
-            <div className="absolute inset-x-2 bottom-12 flex flex-col items-center gap-2">
+            <FollowFrame />
+            <div className="pointer-events-none absolute inset-x-2 bottom-12 flex flex-col items-center gap-2 [&>*]:pointer-events-auto">
               {labelAt ? (
                 <LabelForm at={labelAt} onDone={() => setLabelAt(null)} />
               ) : null}
+              <CatchUpCard />
               {driving ? null : <PollCard />}
             </div>
             <KeyHints staff={false} className="absolute bottom-2 left-2" />
+            <BoardCompass className="absolute right-2 bottom-2" />
             <DrivePad className="bottom-4" />
             <FloatingReactions />
             <ClassOverlays instructor={liveClass.instructor} />
@@ -144,6 +150,7 @@ export function LearnerHud({
             <div className="flex w-[112px] shrink-0 flex-col gap-1 xl:w-[136px]">
               <Minimap />
               <MapView />
+              <ViewControls />
             </div>
             <div
               className={cn(
@@ -182,15 +189,9 @@ export function LearnerHud({
               </p>
             </div>
           </div>
-          <section
-            aria-label="Chat"
+          <ChatAndNotes
             className={cn(PANEL, "flex min-h-0 flex-1 flex-col p-2")}
-          >
-            <h2 className="mb-2 px-1 text-xs font-semibold text-ink-2">Chat</h2>
-            <div className="min-h-0 flex-1">
-              <Chat staff={false} />
-            </div>
-          </section>
+          />
         </aside>
       </div>
       <BoardToasts />

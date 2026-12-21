@@ -35,6 +35,8 @@ export const WHOLE_BOARD: Camera = {
 export const ROUNDABOUT: Camera = { x: 0, z: -4, w: 72, h: 72 };
 
 export const MIN_SPAN = 12;
+/** The usual lean of the 3D camera (`TILT` in `camera-3d.ts`). */
+const TILT_USUAL = 0.8;
 export const MAX_SPAN = 260;
 
 /** The camera's box fitted whole inside a screen of `aspect` (width / height). */
@@ -87,20 +89,38 @@ export function clampCamera(camera: Camera): Camera {
 export function easeCamera(from: Camera, to: Camera, t: number): Camera {
   const k = Math.min(1, Math.max(0, t));
   const mix = (a: number, b: number) => a + (b - a) * k;
+  const fromTurn = from.turn ?? 0;
+  // The short way round: a quarter turn left, not three right.
+  let gap = (to.turn ?? 0) - fromTurn;
+  gap = Math.atan2(Math.sin(gap), Math.cos(gap));
+  let turn = fromTurn + gap * k;
+  if (turn > Math.PI) turn -= Math.PI * 2;
+  if (turn < -Math.PI) turn += Math.PI * 2;
   return {
     x: mix(from.x, to.x),
     z: mix(from.z, to.z),
     w: mix(from.w, to.w),
     h: mix(from.h, to.h),
+    tilt: mix(from.tilt ?? TILT_USUAL, to.tilt ?? TILT_USUAL),
+    turn,
+    ...(to.chase ? { chase: true } : {}),
   };
 }
 
 export function sameCamera(a: Camera, b: Camera, within = 0.05): boolean {
+  const turnGap = Math.abs(
+    Math.atan2(
+      Math.sin((a.turn ?? 0) - (b.turn ?? 0)),
+      Math.cos((a.turn ?? 0) - (b.turn ?? 0)),
+    ),
+  );
   return (
     Math.abs(a.x - b.x) < within &&
     Math.abs(a.z - b.z) < within &&
     Math.abs(a.w - b.w) < within &&
-    Math.abs(a.h - b.h) < within
+    Math.abs(a.h - b.h) < within &&
+    Math.abs((a.tilt ?? TILT_USUAL) - (b.tilt ?? TILT_USUAL)) < 0.002 &&
+    turnGap < 0.002
   );
 }
 

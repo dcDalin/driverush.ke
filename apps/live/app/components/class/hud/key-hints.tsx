@@ -15,6 +15,7 @@ function hintsFor(s: {
   tool: string;
   canBoard: boolean;
   driving: boolean;
+  staff: boolean;
 }): Hint[] {
   if (s.driving) {
     return [
@@ -37,11 +38,27 @@ function hintsFor(s: {
       ["Esc", "let go"],
     ];
   }
+  if (s.tool === "pointer") {
+    return [
+      ["Hold", "laser"],
+      ["Tap", "ping"],
+      ["/", "say it"],
+      ["Esc", "back to Move"],
+    ];
+  }
   if (s.tool !== "move") {
     return [
       ["Drag", s.tool === "erase" ? "rub out" : "draw"],
       ["Right-drag", "pan"],
       ["Esc", "back to Move"],
+    ];
+  }
+  if (s.canBoard && s.staff) {
+    return [
+      ["Drag from Build", "add"],
+      ["Drag", "move or box-pick"],
+      ["L", "pointer"],
+      ["/", "say it at your pointer"],
     ];
   }
   if (s.canBoard) {
@@ -54,7 +71,7 @@ function hintsFor(s: {
   }
   return [
     ["Drag", "look round"],
-    ["Wheel", "zoom"],
+    ["F", "follow the instructor"],
     ["Click", "what a piece is"],
   ];
 }
@@ -73,7 +90,14 @@ export function KeyHints({
   const driving = useClass(
     (s) => s.room.control.holder === s.me || (staff && s.hostDriving),
   );
-  const hints = hintsFor({ dragging, picked, tool, canBoard, driving });
+  const hints = hintsFor({
+    dragging,
+    picked,
+    tool,
+    canBoard,
+    driving,
+    staff,
+  });
   return (
     <p
       aria-live="polite"

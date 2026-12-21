@@ -32,7 +32,9 @@ switches the Durable Object holds per person; the host changes them live.
 | Drive                                      | yes  | yes     | when given control                 | no                        |
 | Give and take control                      | yes  | yes     | no                                 | no                        |
 | Pause the world, slow it, referee on/off   | yes  | yes     | no                                 | no                        |
-| "Look here", "Follow me"                   | yes  | yes     | no                                 | no                        |
+| "Look here", "Follow me", Present          | yes  | yes     | no                                 | no                        |
+| Point, ping, say a line at the cursor      | yes  | yes     | when given **draw**                | no                        |
+| Set the lesson's step                      | yes  | yes     | no                                 | no                        |
 | Run polls, instant replay                  | yes  | yes     | no                                 | no                        |
 | Mute, remove, ban                          | yes  | yes     | no                                 | no                        |
 | Turn chat off, slow mode, delete a message | yes  | yes     | no                                 | no                        |
@@ -232,7 +234,7 @@ On the main site's 3D table (`apps/live/app/components/class/tool-dock.tsx`,
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------- | -------------- |
 | Move               | Pan and zoom (drag, pinch, the wheel); drag a piece or a label; tap a piece to pick it                                 | V              |
 | Pen, arrow, circle | Five colours, three sizes; a circle is dragged out from its middle                                                     | P, R, O        |
-| Pointer (staff)    | A dot everyone sees while held                                                                                         | L              |
+| Pointer            | Hold for a laser with a trail, tap to ping; staff, or a learner given draw ([live-together.md](live-together.md))      | L              |
 | Label              | Short words (40 letters, no links) on the board, dragged to move                                                       | T              |
 | Put down (drag)    | Car (five colours), upside-down car, broken-down car, warning triangle, cone, pedestrian; the start and finish (staff) |                |
 | The picked piece   | Turn, turn a car upside down or back, break it down (hazards) or mend it, paint it, lock it (staff), take it off       | [ ] Delete Esc |
@@ -364,8 +366,11 @@ through [asset-rights.md](../asset-rights.md) first.
   erase one stroke, clear mine, clear all.
 - **Arrows**: a drawn line ending in an arrowhead, for "this car goes here".
 - **Labels**: short text on the board ("Give way", "Lane 2").
-- **Pointer**: hold P or the pointer button; a red dot everyone sees, gone when
-  let go.
+- **Pointer**: the Pointer tool (L); held, a red laser with a short trail
+  everyone sees; a quick tap drops a ping, a ring that pulses where
+  everyone looks. Outside the tool the instructor's cursor is shared
+  anyway, with their name and, after `/`, a short line beside it
+  ([live-together.md](live-together.md)).
 
 ### Driving and the referee
 
@@ -397,7 +402,14 @@ pause the replay and draw on it.
 - **Look here**: click a spot or a piece; every camera flies there for a
   moment (`flyTo` in `app/lib/board/stage.ts`).
 - **Follow me**: learners on "Follow the instructor" see what the host's
-  camera sees, smoothed.
+  camera sees, smoothed, inside a frame in the host's colour ("Following
+  Mr Otieno"); a drag leaves it and `F` returns.
+- **Present**: holds every learner on the presenter's view until they stop
+  ([live-together.md](live-together.md)).
+- **The class's view**: the angle (from above, angled, low), the board
+  turned to any approach, riding behind the car, and named views to go
+  back to; learners following see it at once
+  ([live-together.md](live-together.md), The instructor's view).
 
 ### Polls
 

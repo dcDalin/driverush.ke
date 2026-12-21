@@ -18,6 +18,7 @@ import {
   PeopleIcon,
   PlayIcon,
   RecordIcon,
+  ScreenIcon,
   SettingsIcon,
   SoundIcon,
   StopIcon,
@@ -29,12 +30,14 @@ import { cn } from "@workspace/ui/lib/utils";
 import { type ReactNode, useRef } from "react";
 
 import { useCounts, useTurnLeft } from "~/lib/class/hooks";
+import { watching } from "~/lib/class/presence";
 import { useClass } from "~/lib/class/store";
 import { useTicker } from "~/lib/class/use-ticker";
 import { clockLabel, type LiveClass } from "~/lib/classes";
 
 import { EndClass } from "../host/end-class";
 import { LeaveClass } from "../learner/learner-parts";
+import { FacePile } from "../lesson/lesson-layer";
 import { Tip } from "./command-key";
 
 /** The bar's height: everything in it is centred on it. */
@@ -306,6 +309,36 @@ function Tally({
   );
 }
 
+/**
+ * Learners with the class out of sight (another app, the phone locked):
+ * amber, with their names, so the instructor can call them back.
+ */
+function AwayTally() {
+  const names = useClass((s) =>
+    watching(s.room)
+      .away.map((p) => p.name)
+      .join(", "),
+  );
+  const openPanel = useClass((s) => s.openPanel);
+  const n = names ? names.split(", ").length : 0;
+  if (!n) return null;
+  return (
+    <Tip
+      label={n === 1 ? "1 learner away" : `${n} learners away`}
+      help={`Not looking at the class now: ${names}.`}
+      side="bottom"
+    >
+      <button
+        type="button"
+        onClick={() => openPanel("people")}
+        className="flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-[4px] bg-amber/10 px-2 text-xs font-semibold text-amber tabular-nums ring-1 ring-amber/40 ring-inset hover:bg-amber/15"
+      >
+        {n} away
+      </button>
+    </Tip>
+  );
+}
+
 function Bar({
   left,
   right,
@@ -345,6 +378,7 @@ export function HostTopBar({
   const requestView = useClass((s) => s.requestView);
   const openPanel = useClass((s) => s.openPanel);
   const counts = useCounts();
+  const presenting = useClass((s) => s.room.presenter === s.me);
   const hasCamera = Boolean(stream?.getVideoTracks().length);
   const setWorld = (change: Partial<typeof world>) =>
     send({
@@ -364,6 +398,8 @@ export function HostTopBar({
         <>
           <StatusChip />
           <Title title={liveClass.title} under={liveClass.school} />
+          <FacePile className="ml-1 hidden 2xl:flex" />
+          <AwayTally />
           <span className="ml-1 hidden items-center 2xl:flex">
             <Tally
               icon={PeopleIcon}
@@ -425,6 +461,19 @@ export function HostTopBar({
             onClick={() => requestView({ kind: "focus" })}
           />
           <BarKey
+            icon={ScreenIcon}
+            label={presenting ? "Presenting" : "Present"}
+            help={
+              presenting
+                ? "Every learner sees what you see and can't look away. Click to let them go."
+                : "Every learner follows your view, and stays with it until you stop."
+            }
+            active={presenting}
+            disabled={status !== "live"}
+            reason={status !== "live" ? "Start the class first." : undefined}
+            onClick={() => send({ type: "present", on: !presenting })}
+          />
+          <BarKey
             icon={RecordIcon}
             label={recording ? "Recording" : "Record"}
             help="Keep the class to watch again."
@@ -478,6 +527,7 @@ export function LearnerTopBar({
             title={liveClass.title}
             under={`${liveClass.instructor}, ${liveClass.school}`}
           />
+          <FacePile className="ml-2 hidden lg:flex" />
         </>
       }
       right={

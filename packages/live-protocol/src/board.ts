@@ -105,6 +105,9 @@ export const FocusSchema = z.object({
   z: z.number().finite(),
   /** How close everyone's camera goes: the width of board shown, metres. */
   span: z.number().min(10).max(260),
+  /** How it is seen, as a camera's (`Camera` in `room.ts`). */
+  tilt: z.number().min(0).max(1.2).optional(),
+  turn: z.number().min(-Math.PI).max(Math.PI).optional(),
   at: z.number(),
 });
 export type Focus = z.infer<typeof FocusSchema>;

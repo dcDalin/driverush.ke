@@ -146,17 +146,26 @@ export function Minimap({ className }: { className?: string }) {
           stroke="var(--surface)"
           strokeWidth={0.6}
         />
-        <rect
-          x={view.x - view.w / 2}
-          y={view.z - view.h / 2}
-          width={view.w}
-          height={view.h}
-          fill="none"
-          stroke="var(--route-cyan)"
-          strokeWidth={1.4}
-          vectorEffect="non-scaling-stroke"
+        <g
+          transform={`translate(${view.x} ${view.z}) rotate(${deg(view.turn ?? 0)})`}
           pointerEvents="none"
-        />
+        >
+          <rect
+            x={-view.w / 2}
+            y={-view.h / 2}
+            width={view.w}
+            height={view.h}
+            fill="none"
+            stroke="var(--route-cyan)"
+            strokeWidth={1.4}
+            vectorEffect="non-scaling-stroke"
+          />
+          {/* The top of the screen, so a turned view reads on the map. */}
+          <path
+            d={`M${-view.w * 0.12} ${-view.h / 2}L0 ${-view.h / 2 - 5}L${view.w * 0.12} ${-view.h / 2}Z`}
+            fill="var(--route-cyan)"
+          />
+        </g>
       </svg>
     </div>
   );

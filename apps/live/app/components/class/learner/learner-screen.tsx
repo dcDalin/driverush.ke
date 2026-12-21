@@ -43,10 +43,12 @@ import type { LiveClass } from "~/lib/classes";
 
 import { ClassBoard } from "../board/class-board";
 import { BoardStatus, FollowSwitch, ZoomControls } from "../board-hud";
-import { Chat } from "../chat";
 import { ClassHeader } from "../class-header";
 import { DrivePad } from "../drive-pad";
 import { LearnerHud } from "../hud/learner-hud";
+import { BoardCompass } from "../hud/view-controls";
+import { ChatAndNotes } from "../lesson/chat-and-notes";
+import { CatchUpCard, FollowFrame, LessonStrip } from "../lesson/lesson-layer";
 import { FloatingReactions, ReactionPicker } from "../reactions";
 import { LabelForm, SelectedPieceBar, ToolDock } from "../tool-dock";
 import { ClassOverlays, LeaveClass } from "./learner-parts";
@@ -103,6 +105,7 @@ export function LearnerScreen({
         subtitle={`${liveClass.instructor} · ${liveClass.school}`}
         action={<LeaveClass onLeave={onLeave} />}
       />
+      <LessonStrip staff={false} />
 
       <div className="flex min-h-0 flex-1 md:gap-3 md:p-3">
         <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 p-1.5 md:p-0">
@@ -129,8 +132,11 @@ export function LearnerScreen({
               ) : (
                 <SelectedPieceBar staff={false} />
               )}
+              <CatchUpCard />
               {driving ? null : <PollCard />}
             </div>
+            <FollowFrame />
+            <BoardCompass className="absolute top-12 right-2" />
             <DrivePad />
             <FloatingReactions />
             <ClassOverlays instructor={liveClass.instructor} />
@@ -150,14 +156,7 @@ export function LearnerScreen({
             aria-label="Instructor and chat"
           >
             {instructor}
-            <div className="flex min-h-0 flex-1 flex-col rounded-2xl border border-line-soft bg-surface p-3">
-              <h2 className="mb-2 font-display text-sm font-semibold text-ink">
-                Chat
-              </h2>
-              <div className="min-h-0 flex-1">
-                <Chat staff={false} />
-              </div>
-            </div>
+            <ChatAndNotes className="flex min-h-0 flex-1 flex-col rounded-2xl border border-line-soft bg-surface p-3" />
           </aside>
         ) : null}
       </div>
@@ -168,14 +167,12 @@ export function LearnerScreen({
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetContent side="bottom" className="flex h-[70dvh] flex-col p-0">
             <SheetHeader className="pb-0">
-              <SheetTitle>Chat</SheetTitle>
+              <SheetTitle>Chat and notes</SheetTitle>
               <SheetDescription className="sr-only">
-                Messages to the whole class.
+                Messages to the whole class, and your notes from it.
               </SheetDescription>
             </SheetHeader>
-            <div className="min-h-0 flex-1 p-4 pt-2">
-              <Chat staff={false} />
-            </div>
+            <ChatAndNotes className="min-h-0 flex-1 p-4 pt-2" />
           </SheetContent>
         </Sheet>
       )}

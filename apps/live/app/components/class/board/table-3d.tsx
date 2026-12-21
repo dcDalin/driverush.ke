@@ -70,13 +70,15 @@ import {
   strokeOutline,
 } from "~/lib/class/board-view";
 import { FOV, rigFor } from "~/lib/class/camera-3d";
+import { colourOf } from "~/lib/class/presence";
 import { useClass, useClassStore } from "~/lib/class/store";
+
+import { Presence } from "./presence-3d";
 
 /** What the board keeps in refs and the table reads every frame. */
 export type ViewRefs = {
+  /** The camera now, its lean and turn included (eased by the board). */
   cam: RefObject<Camera>;
-  /** How far the camera leans back now (eased by the board). */
-  tilt: RefObject<number>;
   aspect: RefObject<number>;
 };
 
@@ -202,11 +204,7 @@ function Rig({
   }, [invalidate, onReady]);
   useEffect(() => store.subscribe(() => invalidate()), [store, invalidate]);
   useFrame(({ camera }) => {
-    const rig = rigFor(
-      view.cam.current,
-      view.aspect.current,
-      view.tilt.current,
-    );
+    const rig = rigFor(view.cam.current, view.aspect.current);
     camera.position.set(...rig.position);
     camera.up.set(...rig.up);
     camera.lookAt(...rig.target);
@@ -271,7 +269,7 @@ function Scene({
       <OrderMark />
       <Labels ghost={labelGhost} />
       <Faults />
-      <PointerDot view={view} />
+      <Presence view={view} />
     </BoardStage>
   );
 }
@@ -540,6 +538,22 @@ const Pieces = memo(function Pieces({
   const selected = useClass((s) => s.selected);
   const group = useClass((s) => s.group);
   const hovered = useClass((s) => s.hovered);
+  // What the people teaching have picked, in their colour, for everyone.
+  const taughtKey = useClass((s) =>
+    Object.entries(s.room.cursors)
+      .filter(([id, c]) => id !== s.me && c.picked)
+      .map(([id, c]) => `${c.picked}=${colourOf(s.room, id)}`)
+      .join(","),
+  );
+  const taught = useMemo(
+    () =>
+      new Map(
+        taughtKey
+          ? taughtKey.split(",").map((kv) => kv.split("=") as [string, string])
+          : [],
+      ),
+    [taughtKey],
+  );
   // Shoved by this screen's own drive: drawn where its physics has them.
   const shoved = useClass((s) => s.shoved);
   // What was there when the board came: only pieces put down after it pop.
@@ -559,6 +573,7 @@ const Pieces = memo(function Pieces({
           }
           selected={selected === piece.id || group.includes(piece.id)}
           hovered={hovered === piece.id}
+          taught={taught.get(piece.id) ?? null}
           pop={!seen.has(piece.id)}
           blocked={ghost?.id === piece.id && ghost.blocked}
           placing={ghost?.id === piece.id}
@@ -583,12 +598,15 @@ const PieceMesh = memo(function PieceMesh({
   snap = false,
   pop = false,
   placing = false,
+  taught = null,
   school,
   tier,
 }: {
   piece: Piece;
   pose: Pose2;
   selected: boolean;
+  /** Picked by someone teaching: their colour, under it. */
+  taught?: string | null;
   /** Just put down: it lands with a small bounce. */
   pop?: boolean;
   /** Under the mouse, and can be picked. */
@@ -627,6 +645,14 @@ const PieceMesh = memo(function PieceMesh({
             width={size.width}
             strong={selected}
             blocked={blocked}
+          />
+        ) : taught && !placing ? (
+          <Glow
+            length={size.length}
+            width={size.width}
+            strong
+            blocked={false}
+            colour={taught}
           />
         ) : null}
         {selected || blocked ? (
@@ -814,15 +840,18 @@ function Glow({
   width,
   strong,
   blocked,
+  colour = "#1fb6c1",
 }: {
   length: number;
   width: number;
   strong: boolean;
   blocked: boolean;
+  /** Whose pick it shows: this screen's is route cyan. */
+  colour?: string;
 }) {
   const paint = blocked
     ? glowMaterial("#e5243b", 0.8)
-    : glowMaterial("#1fb6c1", strong ? 0.85 : 0.45);
+    : glowMaterial(colour, strong ? 0.85 : 0.45);
   return (
     <mesh
       geometry={PLATE}
@@ -1180,42 +1209,3 @@ const Faults = memo(function Faults() {
     </>
   );
 });
-
-const DOT = new THREE.CircleGeometry(1, 32);
-const HALO = new THREE.RingGeometry(1.3, 2.4, 40);
-
-/** The instructor's pointer, while they hold it on the board: the same size on any zoom. */
-function PointerDot({ view }: { view: ViewRefs }) {
-  const at = useClass((s) => s.room.pointer);
-  const group = useRef<THREE.Group>(null);
-  useFrame(() => {
-    const c = view.cam.current;
-    group.current?.scale.setScalar(Math.max(c.w, c.h) / 110);
-  });
-  if (!at) return null;
-  return (
-    <group ref={group} position={[at.x, 0.1, at.z]}>
-      <mesh
-        geometry={HALO}
-        rotation-x={-Math.PI / 2}
-        renderOrder={7}
-        dispose={null}
-      >
-        <meshBasicMaterial
-          color="#e5243b"
-          transparent
-          opacity={0.3}
-          depthWrite={false}
-        />
-      </mesh>
-      <mesh
-        geometry={DOT}
-        rotation-x={-Math.PI / 2}
-        renderOrder={8}
-        dispose={null}
-      >
-        <meshBasicMaterial color="#e5243b" depthWrite={false} />
-      </mesh>
-    </group>
-  );
-}

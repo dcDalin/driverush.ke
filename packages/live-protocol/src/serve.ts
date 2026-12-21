@@ -28,13 +28,23 @@ import {
   type ClassState,
   type ClientMessage,
   type Control,
+  type Cursor,
+  CURSOR_SAY_MAX,
   type Fault,
   isStaffRole,
   type Person,
+  type Ping,
+  PING_LABEL_MAX,
+  PINGS_KEPT,
   type Poll,
   type Pushed,
   type Reaction,
+  type SavedView,
   SLOW_MODE_MS,
+  type Topic,
+  TOPIC_MAX,
+  VIEW_NAME_MAX,
+  VIEWS_KEPT,
 } from "./room";
 
 export type Refusal =
@@ -67,8 +77,12 @@ export type ServerEvent =
   | { type: "rules"; rules: ClassState["rules"] }
   | { type: "turn.minutes"; minutes: number }
   | { type: "recording"; on: boolean }
-  | { type: "pointer"; at: ClassState["pointer"] }
+  | { type: "cursor"; id: string; cursor: Cursor | null }
+  | { type: "ping"; ping: Ping }
+  | { type: "presenter"; id: string | null }
+  | { type: "topic"; topic: Topic | null }
   | { type: "camera"; camera: NonNullable<ClassState["camera"]> }
+  | { type: "views"; views: SavedView[] }
   | { type: "pose"; epoch: number; pose: Pose2; pushed?: Pushed[] }
   | { type: "bye"; reason: "removed" | "banned" | "ended" };
 
@@ -116,6 +130,28 @@ function may(person: Person, op: Op): boolean {
   if (HOST_OPS.has(op.type)) return false;
   if (DRAW_OPS.has(op.type)) return person.perms.draw;
   return person.perms.board;
+}
+
+/** A line for the cursor or a ping: one line, trimmed, at most `max`. */
+function shortLine(raw: string | null | undefined, max: number): string | null {
+  if (!raw) return null;
+  const text = raw.replace(/\s+/g, " ").trim().slice(0, max);
+  return text.length > 0 ? text : null;
+}
+
+/** May point on the board: staff, or a learner allowed to draw. */
+const mayPoint = (p: Person) => isStaffRole(p.role) || p.perms.draw;
+
+/** Their cursor leaves the board (they left, or may no longer point). */
+export function dropCursor(
+  state: ClassState,
+  id: string,
+  out: Outgoing[],
+): ClassState {
+  if (!state.cursors[id]) return state;
+  const { [id]: _gone, ...cursors } = state.cursors;
+  out.push({ to: "all", event: { type: "cursor", id, cursor: null } });
+  return { ...state, cursors };
 }
 
 const openMics = (state: ClassState) =>
@@ -336,6 +372,7 @@ export function serve(
             perms.board === p.perms.board;
           if (!same) {
             s = person(p.id, { perms, mic: perms.speak ? p.mic : false }, s);
+            if (!perms.draw) s = dropCursor(s, p.id, out);
           }
         }
         return { state: s, out };
@@ -347,12 +384,13 @@ export function serve(
         draw: msg.draw ?? p.perms.draw,
         board: msg.board ?? p.perms.board,
       };
+      const s = person(msg.userId, {
+        perms,
+        // Taking speak away closes their mic too.
+        mic: perms.speak ? p.mic : false,
+      });
       return {
-        state: person(msg.userId, {
-          perms,
-          // Taking speak away closes their mic too.
-          mic: perms.speak ? p.mic : false,
-        }),
+        state: perms.draw ? s : dropCursor(s, msg.userId, out),
         out,
       };
     }
@@ -534,17 +572,101 @@ export function serve(
       });
       return { state: { ...state, turnMinutes: msg.minutes }, out };
 
-    case "pointer":
+    case "cursor": {
+      // A learner whose pointing was just taken away: dropped, not refused.
+      if (!mayPoint(from)) return { state, out };
+      if (!msg.at || !onBoard(msg.at.x, msg.at.z, 4)) {
+        return { state: dropCursor(state, fromId, out), out };
+      }
+      const cursor: Cursor = {
+        x: msg.at.x,
+        z: msg.at.z,
+        laser: msg.laser ?? false,
+        say: staffer ? shortLine(msg.say, CURSOR_SAY_MAX) : null,
+        picked: staffer ? (msg.picked ?? null) : null,
+        at: ctx.now,
+      };
+      out.push({ to: "all", event: { type: "cursor", id: fromId, cursor } });
+      return {
+        state: { ...state, cursors: { ...state.cursors, [fromId]: cursor } },
+        out,
+      };
+    }
+    case "ping": {
+      if (!mayPoint(from)) return refuse("not_allowed");
+      if (!onBoard(msg.x, msg.z)) return refuse("off_the_board");
+      const ping: Ping = {
+        id: ctx.nextId(),
+        by: fromId,
+        x: msg.x,
+        z: msg.z,
+        label: shortLine(msg.label, PING_LABEL_MAX),
+        at: ctx.now,
+      };
+      out.push({ to: "all", event: { type: "ping", ping } });
+      return {
+        state: { ...state, pings: [...state.pings, ping].slice(-PINGS_KEPT) },
+        out,
+      };
+    }
+    case "present": {
       if (!staffer) return refuse("not_allowed");
-      out.push({ to: "all", event: { type: "pointer", at: msg.at } });
-      return { state: { ...state, pointer: msg.at }, out };
+      const presenter = msg.on ? fromId : null;
+      if (presenter === state.presenter) return { state, out };
+      out.push({ to: "all", event: { type: "presenter", id: presenter } });
+      return { state: { ...state, presenter }, out };
+    }
+    case "topic": {
+      if (!staffer) return refuse("not_allowed");
+      const title = shortLine(msg.title, TOPIC_MAX);
+      const of = title ? (msg.of ?? null) : null;
+      const step =
+        title && msg.step && (!of || msg.step <= of) ? msg.step : null;
+      const topic: Topic | null = title
+        ? { title, step, of: step ? of : null, at: ctx.now }
+        : null;
+      out.push({ to: "all", event: { type: "topic", topic } });
+      return { state: { ...state, topic }, out };
+    }
+    case "presence": {
+      if ((from.away ?? false) === msg.away) return { state, out };
+      const next = { ...from, away: msg.away };
+      // Only the people teaching need to know who is away.
+      out.push({ to: "staff", event: { type: "people", people: [next] } });
+      return {
+        state: { ...state, people: { ...state.people, [fromId]: next } },
+        out,
+      };
+    }
     case "camera":
       if (!staffer) return refuse("not_allowed");
+      // While someone presents, the class follows their camera only.
+      if (state.presenter && state.presenter !== fromId) return { state, out };
       out.push({
         to: "learners",
         event: { type: "camera", camera: msg.camera },
       });
       return { state: { ...state, camera: msg.camera }, out };
+    case "view.save": {
+      if (!staffer) return refuse("not_allowed");
+      const name = shortLine(msg.name, VIEW_NAME_MAX);
+      if (!name) return refuse("empty");
+      // A name used again moves that view; a tenth drops the oldest.
+      const kept = state.views.filter((v) => v.name !== name);
+      const views = [
+        ...kept,
+        { id: ctx.nextId(), name, camera: msg.camera },
+      ].slice(-VIEWS_KEPT);
+      out.push({ to: "all", event: { type: "views", views } });
+      return { state: { ...state, views }, out };
+    }
+    case "view.remove": {
+      if (!staffer) return refuse("not_allowed");
+      const views = state.views.filter((v) => v.id !== msg.id);
+      if (views.length === state.views.length) return { state, out };
+      out.push({ to: "all", event: { type: "views", views } });
+      return { state: { ...state, views }, out };
+    }
     case "pose": {
       const driving =
         state.control.holder === fromId ||
@@ -633,6 +755,11 @@ export function leave(
     },
   };
   if (s.control.holder === id) s = handBack(s, ctx, out);
+  s = dropCursor(s, id, out);
+  if (s.presenter === id) {
+    out.push({ to: "all", event: { type: "presenter", id: null } });
+    s = { ...s, presenter: null };
+  }
   ctx.answers.delete(id);
   return { state: s, out };
 }
@@ -676,7 +803,7 @@ function sendPoll(state: ClassState, out: Outgoing[]): ClassState {
 export function join(state: ClassState, person: Person): Served {
   const back = state.people[person.id];
   const next: Person = back
-    ? { ...back, connected: true, name: person.name }
+    ? { ...back, connected: true, away: false, name: person.name }
     : person;
   const s = { ...state, people: { ...state.people, [person.id]: next } };
   return {

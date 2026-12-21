@@ -20,6 +20,7 @@ import { BoardStatus } from "../board-hud";
 import { DrivePad } from "../drive-pad";
 import { SidePanel } from "../host/side-panel";
 import { StageStrip } from "../host/stage-strip";
+import { LessonStrip, SayBox } from "../lesson/lesson-layer";
 import { FloatingReactions } from "../reactions";
 import { LabelForm } from "../tool-dock";
 import { BoardToasts } from "./board-toasts";
@@ -28,6 +29,7 @@ import { CommandConsole, PANEL, STEEL } from "./command-console";
 import { KeyHints } from "./key-hints";
 import { MapView, Minimap } from "./minimap";
 import { HostTopBar } from "./top-bar";
+import { BoardCompass, ViewControls } from "./view-controls";
 
 export function HostHud({
   liveClass,
@@ -48,6 +50,7 @@ export function HostHud({
   return (
     <div className="dark flex h-dvh flex-col overflow-hidden bg-game text-ink">
       <HostTopBar liveClass={liveClass} stream={stream} onEnd={onEnd} />
+      <LessonStrip staff />
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <ClassBoard
@@ -60,12 +63,14 @@ export function HostHud({
               wheel={false}
               className="absolute top-3 left-1/2 -translate-x-1/2 justify-center"
             />
-            {labelAt ? (
-              <div className="absolute inset-x-2 bottom-14 flex justify-center">
+            <div className="pointer-events-none absolute inset-x-2 bottom-12 flex flex-col items-center gap-2 [&>*]:pointer-events-auto">
+              {labelAt ? (
                 <LabelForm at={labelAt} onDone={() => setLabelAt(null)} />
-              </div>
-            ) : null}
+              ) : null}
+              <SayBox />
+            </div>
             <KeyHints staff className="absolute bottom-2 left-2" />
+            <BoardCompass className="absolute right-2 bottom-2" />
             <DrivePad className="bottom-4" />
             <FloatingReactions />
           </ClassBoard>
@@ -82,6 +87,7 @@ export function HostHud({
             <div className="flex w-[112px] shrink-0 flex-col gap-1 xl:w-[136px]">
               <Minimap />
               <MapView />
+              <ViewControls />
             </div>
             <div className={cn(PANEL, "min-w-0 flex-1 overflow-hidden p-1.5")}>
               <StageStrip stream={stream} name={name} stacked />

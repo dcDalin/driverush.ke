@@ -8,7 +8,13 @@ import { useStore } from "zustand";
 
 import { connectMock } from "~/lib/class/mock-class";
 import { SchoolContext, useSchoolOf } from "~/lib/class/school";
-import { type Bye, ClassContext, createClassStore } from "~/lib/class/store";
+import {
+  type Bye,
+  ClassContext,
+  createClassStore,
+  type Note,
+} from "~/lib/class/store";
+import { useAwayWatch } from "~/lib/class/use-away-watch";
 import { isStaff, type LiveClass } from "~/lib/classes";
 import { useSignedIn } from "~/lib/use-signed-in";
 
@@ -19,6 +25,8 @@ import { LearnerScreen } from "./learner/learner-screen";
 export type ClassDone = {
   seconds: number;
   drivers: string[];
+  /** The learner's class notes, to read again after class. */
+  notes: Note[];
   /** Why this person is out of the class. */
   reason: Bye | "left";
 };
@@ -86,6 +94,7 @@ export function ClassRoom({
     done.current({
       seconds: startedAt ? (Date.now() - startedAt) / 1000 : 0,
       drivers: s.drivers,
+      notes: s.notes,
       reason,
     });
   };
@@ -103,6 +112,7 @@ export function ClassRoom({
     <ClassContext value={store}>
       <SchoolContext value={school}>
         <BoardDrag>
+          <AwayWatch />
           {staff ? (
             <HostScreen
               liveClass={liveClass}
@@ -120,4 +130,10 @@ export function ClassRoom({
       </SchoolContext>
     </ClassContext>
   );
+}
+
+/** Tells the class when this screen has it out of sight. */
+function AwayWatch() {
+  useAwayWatch();
+  return null;
 }

@@ -96,7 +96,10 @@ Sources we leaned on most:
     the two or three keys that matter now (dragging, a piece picked,
     nothing picked), in place of paragraphs.
 13. **The camera's own buttons live on the map**, not over the board:
-    closer, further, the whole board, the roundabout.
+    closer, further, the whole board, the roundabout, the angle, turning
+    and saved views ([live-together.md](live-together.md)). The one
+    exception is the compass, on the board only while it is turned, as a
+    map app's: on a phone there is no map.
 14. **Every state has an icon and a word as well as a colour.** Teal is
     picked or on, amber asks for attention, red takes away or is live,
     green is talking or allowed.

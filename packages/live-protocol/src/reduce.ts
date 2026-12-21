@@ -4,7 +4,7 @@
  * it beside `serve` to check every screen ends where the class is.
  */
 import { applyOp } from "./board";
-import { CHAT_KEEP, type ClassState } from "./room";
+import { CHAT_KEEP, type ClassState, PINGS_KEPT } from "./room";
 import { afterOp, pushPieces, type ServerEvent } from "./serve";
 
 export function reduce(state: ClassState, event: ServerEvent): ClassState {
@@ -69,10 +69,30 @@ export function reduce(state: ClassState, event: ServerEvent): ClassState {
       return { ...state, turnMinutes: event.minutes };
     case "recording":
       return { ...state, recording: event.on };
-    case "pointer":
-      return { ...state, pointer: event.at };
+    case "cursor": {
+      if (event.cursor) {
+        return {
+          ...state,
+          cursors: { ...state.cursors, [event.id]: event.cursor },
+        };
+      }
+      if (!state.cursors[event.id]) return state;
+      const { [event.id]: _gone, ...cursors } = state.cursors;
+      return { ...state, cursors };
+    }
+    case "ping":
+      return {
+        ...state,
+        pings: [...state.pings, event.ping].slice(-PINGS_KEPT),
+      };
+    case "presenter":
+      return { ...state, presenter: event.id };
+    case "topic":
+      return { ...state, topic: event.topic };
     case "camera":
       return { ...state, camera: event.camera };
+    case "views":
+      return { ...state, views: event.views };
     case "pose":
       if (event.epoch !== state.control.epoch) return state;
       return {
