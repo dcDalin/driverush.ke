@@ -56,7 +56,10 @@ export function contentSecurityPolicy(env: Env, nonce: string) {
   const realtime = `${supabase.protocol === "https:" ? "wss" : "ws"}://${supabase.host}`;
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'`,
+    // 'wasm-unsafe-eval': the board's cars are compressed and decoded by
+    // WebAssembly (meshopt), and its physics (Rapier) is WebAssembly too;
+    // it allows WebAssembly only, never eval.
+    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${supabase.origin}`,
     "font-src 'self'",

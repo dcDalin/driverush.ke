@@ -122,10 +122,13 @@ Set by the Worker on every answer:
 
 - `Permissions-Policy`: `camera=(self), microphone=(self), display-capture=(self), screen-wake-lock=(self)`,
   everything else off.
-- `Content-Security-Policy`: `connect-src` self, the Supabase project, PostHog
-  and Cloudflare's TURN; `script-src` self with `'wasm-unsafe-eval'` (MediaPipe
-  and RNNoise are WebAssembly); `worker-src` self and `blob:`; `media-src` self
-  and `blob:`; `frame-ancestors 'none'`.
+- `Content-Security-Policy` (`contentSecurityPolicy` in
+  `apps/live/worker/index.ts`): `connect-src` self and the Supabase project;
+  `script-src` self, the answer's nonce and `'wasm-unsafe-eval'` (the board's
+  cars are decoded by WebAssembly and its physics is WebAssembly: without it
+  every car falls back to the plain saloon built in code); `worker-src` self
+  and `blob:`; `media-src` self and `blob:`; `frame-ancestors 'none'`. PostHog,
+  Cloudflare's TURN, MediaPipe and RNNoise join it when they come.
 - The same `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and
   `Strict-Transport-Security` as driverush.ke.
 

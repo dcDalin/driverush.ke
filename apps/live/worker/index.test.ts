@@ -129,4 +129,11 @@ describe("withSettings and the policy", () => {
     );
     expect(policy).toContain("frame-ancestors 'none'");
   });
+
+  it("lets the board decode its cars and run its physics (WebAssembly), never eval", () => {
+    const policy = contentSecurityPolicy(envFor("production"), "n");
+    const script = policy.split("; ").find((d) => d.startsWith("script-src"));
+    expect(script).toContain("'wasm-unsafe-eval'");
+    expect(script).not.toContain("'unsafe-eval'");
+  });
 });
