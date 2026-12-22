@@ -133,6 +133,9 @@ export const KeyFace = forwardRef<HTMLButtonElement, Props>(function KeyFace(
   },
   ref,
 ) {
+  // Two words go on two lines: a smaller icon and type make room for them
+  // in a 48 px key ("Turn right", "Take off" whole, not cut to one word).
+  const twoLines = label.includes(" ") && label.length > 7;
   return (
     <Button
       ref={ref}
@@ -144,6 +147,7 @@ export const KeyFace = forwardRef<HTMLButtonElement, Props>(function KeyFace(
         KEY_FACE,
         active && KEY_ON,
         danger && !active && KEY_DANGER,
+        twoLines && "gap-0.5",
         className,
       )}
       {...props}
@@ -161,11 +165,16 @@ export const KeyFace = forwardRef<HTMLButtonElement, Props>(function KeyFace(
       ) : (
         <Icon
           icon={icon}
-          size={20}
+          size={twoLines ? 16 : 20}
           className={mirrored ? "-scale-x-100" : undefined}
         />
       )}
-      <span className="line-clamp-2 max-w-full text-center whitespace-normal">
+      <span
+        className={cn(
+          "line-clamp-2 max-w-full text-center whitespace-normal",
+          twoLines && "text-[10px] leading-[10px]",
+        )}
+      >
         {label}
       </span>
       {cap ? (

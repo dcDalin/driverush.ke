@@ -1,6 +1,11 @@
 import { driveQueue } from "@workspace/live-protocol/room";
 import { Icon } from "@workspace/ui/components/icons/icon";
-import { CarIcon, StopIcon } from "@workspace/ui/components/icons/icons";
+import {
+  CarIcon,
+  FinishIcon,
+  StopIcon,
+  WarningIcon,
+} from "@workspace/ui/components/icons/icons";
 import { Button } from "@workspace/ui/components/ui/button";
 import { Label } from "@workspace/ui/components/ui/label";
 import { Progress } from "@workspace/ui/components/ui/progress";
@@ -26,6 +31,9 @@ export function DrivePanel() {
   const hostDriving = useClass((s) => s.hostDriving);
   const send = useClass((s) => s.send);
   const setHostDriving = useClass((s) => s.setHostDriving);
+  const setPanel = useClass((s) => s.setPanel);
+  const hasStart = useClass((s) => s.room.board.start !== null);
+  const exercise = useClass((s) => s.room.exercise?.name ?? null);
   const queue = useMemo(() => driveQueue(people), [people]);
   const driver = control.holder ? people[control.holder] : null;
   const left = useTurnLeft();
@@ -91,6 +99,37 @@ export function DrivePanel() {
             {hostDriving ? "Stop" : "Drive it myself"}
           </Button>
         </section>
+      )}
+
+      {/* What the next turn is for, and where it begins (docs/live/exercises.md). */}
+      {hasStart ? (
+        <p className="flex items-start gap-2 px-1 text-xs leading-snug text-ink-3">
+          <Icon icon={FinishIcon} size={14} className="mt-px shrink-0" />
+          <span>
+            {exercise ? (
+              <>
+                <span className="font-semibold text-ink-2">
+                  {exercise}.
+                </span>{" "}
+              </>
+            ) : null}
+            Each turn begins at the start.
+          </span>
+        </p>
+      ) : (
+        <div className="flex items-start gap-2 rounded-xl border border-amber/40 bg-amber/10 p-2.5 text-xs leading-snug text-ink-2">
+          <Icon icon={WarningIcon} size={14} className="mt-px shrink-0" />
+          <p className="min-w-0 flex-1">
+            No start on the board, so a turn begins wherever the car stands.{" "}
+            <button
+              type="button"
+              className="cursor-pointer font-semibold text-ink underline underline-offset-2"
+              onClick={() => setPanel("build")}
+            >
+              Set the exercise up
+            </button>
+          </p>
+        </div>
       )}
 
       <div className="px-1">

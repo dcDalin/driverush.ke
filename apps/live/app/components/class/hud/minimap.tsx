@@ -1,7 +1,8 @@
 /**
  * The whole board small, at the top of the instructor's sidebar, as a
  * strategy game's radar: the roads, every piece (teal if picked), the
- * school car, the finish, and a frame where the instructor is looking.
+ * school car, the start and the finish, and a frame where the instructor
+ * is looking.
  * Click or drag on it and the view goes there.
  */
 import { BOUNDS, fullBoardSvg } from "@workspace/board-core/full-board";
@@ -129,6 +130,17 @@ export function Minimap({ className }: { className?: string }) {
             />
           );
         })}
+        {start ? (
+          // The start: a green arrow the way the car sets off.
+          <path
+            d="M0 -4.2 L3 2 L0 0.6 L-3 2 Z"
+            transform={`translate(${start.x} ${start.z}) rotate(${deg(start.heading)})`}
+            fill="#1e8449"
+            stroke="#fff"
+            strokeWidth={0.6}
+            strokeLinejoin="round"
+          />
+        ) : null}
         {finish ? (
           <g transform={`translate(${finish.x} ${finish.z})`}>
             <circle r={2.6} fill="#fff" stroke="#000" strokeWidth={0.6} />

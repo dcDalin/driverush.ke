@@ -6,7 +6,7 @@
  * nothing and the referee judges it from where it is (`road-rules.ts`
  * needs no contacts for lines, lanes, stop lines and direction).
  */
-import { CAR, type CarInput, type CarState } from "./car";
+import { CAR, type CarInput, type CarState, lockAt, speedCeiling } from "./car";
 import { BOUNDS } from "./full-board";
 
 /** A stick (x right, y forward, each -1 to 1) as the car's controls. */
@@ -37,26 +37,27 @@ const clamp = (v: number, lo: number, hi: number) =>
   Math.max(lo, Math.min(hi, v));
 
 /**
- * One step of `dt` seconds. Throttle forward speeds up to `maxSpeed`;
- * pulled back it brakes, then reverses at walking pace once stopped; let go
- * it coasts down. The front wheels follow the stick at `steerRate`, with
- * less lock at speed. The car stays inside the board's frame.
+ * One step of `dt` seconds. Throttle forward speeds up to `maxSpeed` on a
+ * straight and `cruise` while steering (`speedCeiling`); pulled back it
+ * brakes, then reverses at walking pace once stopped; let go it coasts down.
+ * The front wheels follow the stick at `steerRate`, with less lock at speed
+ * (`lockAt`). The car stays inside the board's frame.
  */
 export function carStep(car: CarState, input: CarInput, dt: number): CarState {
-  const want =
-    input.steer *
-    CAR.maxSteer *
-    (1 - CAR.steerFade * Math.min(1, Math.abs(car.speed) / CAR.maxSpeed));
+  const want = input.steer * lockAt(Math.abs(car.speed));
   const turn = CAR.steerRate * dt;
   const steer = car.steer + clamp(want - car.steer, -turn, turn);
 
   let speed = car.speed;
   const t = input.throttle;
   if (t > 0) {
+    const ceiling = speedCeiling(input.steer) * t;
     speed =
       speed < 0
         ? Math.min(0, speed + CAR.brake * dt)
-        : Math.min(CAR.maxSpeed * t, speed + CAR.accel * dt);
+        : speed > ceiling
+          ? Math.max(ceiling, speed - CAR.shed * dt)
+          : Math.min(ceiling, speed + CAR.accel * dt);
   } else if (t < 0) {
     speed =
       speed > 0

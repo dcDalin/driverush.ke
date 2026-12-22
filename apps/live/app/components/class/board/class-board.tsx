@@ -19,7 +19,6 @@ import {
 } from "@dnd-kit/core";
 import type { Sponsor } from "@workspace/board-3d/school";
 import type { BoardCarId } from "@workspace/board-core/cars";
-import { bayAt } from "@workspace/board-core/full-board";
 import {
   clampToBoard,
   MAX_STROKE_POINTS,
@@ -31,6 +30,7 @@ import {
 import {
   DRIVEN,
   freeSpot,
+  inLane,
   isVehicle,
   pieceSize,
   pointOnRoad,
@@ -241,10 +241,12 @@ function orderTo(s: ClassStore, at: Point, staff: boolean): boolean {
     }
     send({ type: "finish.set", point: at });
   } else if (staff && s.selected === SCHOOL_CAR && idle(s)) {
-    const spot = freeSpot(s.room.board, "car", undefined, {
-      ...at,
-      heading: headingAt(at.x, at.z),
-    });
+    const spot = freeSpot(
+      s.room.board,
+      "car",
+      undefined,
+      inLane("car", { ...at, heading: headingAt(at.x, at.z) }),
+    );
     if (!spot) {
       refuseAt("driven", undefined, { ...at, heading: headingAt(at.x, at.z) });
       return false;
@@ -269,7 +271,8 @@ function orderTo(s: ClassStore, at: Point, staff: boolean): boolean {
         z: at.z + piece.pose.z - mid.z,
         heading: piece.pose.heading,
       });
-      const want = { ...to, heading: headingAt(to.x, to.z) };
+      // In its lane, facing the way that lane's traffic goes.
+      const want = inLane(piece.kind, to);
       const spot = freeSpot(
         board,
         piece.kind,
@@ -1148,10 +1151,13 @@ export function ClassBoard({
           x: at.x + current.offset.x,
           z: at.z + current.offset.z,
         });
-        // Out of a bay it faces its lane again, not the bay's slant.
-        const wanted =
-          bayAt(current.pose.x, current.pose.z) && !bayAt(moved.x, moved.z)
-            ? { ...moved, heading: headingAt(moved.x, moved.z) }
+        // By the road's rules: in the middle of the lane it is over, facing
+        // the way that lane's traffic goes (taken to the other side of the
+        // road it turns round); in a bay `freeSpot` parks it squarely.
+        const wanted = piece
+          ? inLane(piece.kind, moved)
+          : current.id === SCHOOL_CAR
+            ? inLane("car", moved)
             : moved;
         // Solid: it slides to the nearest room, never onto another piece,
         // and only on the road. The school car as a car (nothing drives
@@ -1420,7 +1426,8 @@ export function ClassBoard({
       const fits = !pose
         ? true
         : item.mark === "start"
-          ? freeSpot(s.room.board, "car", undefined, pose) !== null
+          ? freeSpot(s.room.board, "car", undefined, inLane("car", pose)) !==
+            null
           : pointOnRoad(pose.x, pose.z);
       setWhy(pose && !fits ? whyNot("driven", undefined, pose) : null);
       setDrop(null);
@@ -1433,7 +1440,11 @@ export function ClassBoard({
       return;
     }
     const model = item.model ?? s.pieceModel;
-    const wanted = { x: at.x, z: at.z, heading: headingAt(at.x, at.z) };
+    const wanted = inLane(item.kind, {
+      x: at.x,
+      z: at.z,
+      heading: headingAt(at.x, at.z),
+    });
     const spot = roomFor(s, item.kind, model, wanted);
     setDrop({
       kind: item.kind,
@@ -1458,14 +1469,24 @@ export function ClassBoard({
     const pose = { x: at.x, z: at.z, heading: headingAt(at.x, at.z) };
     let op;
     if ("kind" in item) {
-      const spot = roomFor(s, item.kind, item.model ?? s.pieceModel, pose);
+      const spot = roomFor(
+        s,
+        item.kind,
+        item.model ?? s.pieceModel,
+        inLane(item.kind, pose),
+      );
       if (!spot) {
         refuseAt(item.kind, item.model ?? s.pieceModel, pose);
         return;
       }
       op = addOp(s, item.kind, spot, item.model);
     } else if (item.mark === "start") {
-      const spot = freeSpot(s.room.board, "car", undefined, pose);
+      const spot = freeSpot(
+        s.room.board,
+        "car",
+        undefined,
+        inLane("car", pose),
+      );
       if (!spot) {
         refuseAt("driven", undefined, pose);
         return;

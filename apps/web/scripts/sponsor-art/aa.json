@@ -1,6 +1,6 @@
 {
-  "note": "AA Driving School (AA Kenya): their own dark green car with yellow squares, copied from the photos of it (scripts/sponsor-art/aa/reference-*.jpg) and their logo. See aa/design.mjs.",
+  "note": "AA Driving School (AA Kenya): their own green car with yellow squares (painted a lighter green of theirs, owner 2026-12-21: no dark cars), copied from the photos of it (scripts/sponsor-art/aa/reference-*.jpg) and their logo. See aa/design.mjs.",
   "design": "aa/design.mjs",
   "fonts": ["Poppins-Medium.ttf", "Poppins-Bold.ttf", "Poppins-ExtraBold.ttf"],
-  "colors": { "base": "#0d3b2a" }
+  "colors": { "base": "#12875a" }
 }

@@ -1,7 +1,8 @@
 /**
  * The sidebar's Build tab, a strategy game's build menu
- * (docs/live/game-ui.md, rules 4 to 7): three tabs that never scroll
- * (vehicles, what goes on the road, the drive's start and finish), every
+ * (docs/live/game-ui.md, rules 4 to 7): the exercise first (what the drive
+ * is for, its start and finish: docs/live/exercises.md), then vehicles and
+ * what goes on the road, every
  * piece a picture tile with its name on a band, dragged onto a road
  * (owner, 2026-12-19: "it MUST be drag and drop"). Over the board the
  * piece shows where it would land on a green footprint, red where it
@@ -10,8 +11,6 @@
 import { BOARD_CARS, CAR_THUMB_SIZE, sizeOf } from "@workspace/board-core/cars";
 import { PIECE_KINDS, type PieceKind } from "@workspace/live-protocol/board";
 import { footprint } from "@workspace/live-protocol/footprint";
-import { Icon } from "@workspace/ui/components/icons/icon";
-import { FinishIcon, PinIcon } from "@workspace/ui/components/icons/icons";
 import { cn } from "@workspace/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 
@@ -19,6 +18,7 @@ import { PIECE_WORDS } from "~/lib/class/board-view";
 import { type DragItem, useClass } from "~/lib/class/store";
 
 import { DragPiece, PieceIcon } from "../board/piece-icon";
+import { ExercisePanel } from "../host/exercise-panel";
 import { Swatches } from "../tool-dock";
 import { Tip } from "./command-key";
 
@@ -35,12 +35,12 @@ const TILE =
 /** The picture's room in a tile, above its name. */
 const PICTURE = "flex min-h-0 flex-1 items-center justify-center px-1.5 pt-1.5";
 
-type Tab = "vehicles" | "road" | "drive";
+type Tab = "exercise" | "vehicles" | "road";
 
 const TABS: { value: Tab; label: string }[] = [
+  { value: "exercise", label: "Exercise" },
   { value: "vehicles", label: "Vehicles" },
   { value: "road", label: "On the road" },
-  { value: "drive", label: "The drive" },
 ];
 
 function metres(n: number) {
@@ -93,7 +93,7 @@ function Paint() {
 export function BuildPanel() {
   const model = useClass((s) => s.pieceModel);
   const colour = useClass((s) => s.pieceColour);
-  const [tab, setTab] = useState<Tab>("vehicles");
+  const [tab, setTab] = useState<Tab>("exercise");
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
@@ -122,7 +122,9 @@ export function BuildPanel() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pr-0.5 [scrollbar-width:thin]">
-        {tab === "vehicles" ? (
+        {tab === "exercise" ? (
+          <ExercisePanel />
+        ) : tab === "vehicles" ? (
           <>
             <div className="grid grid-cols-3 gap-1.5 xl:grid-cols-4">
               {BOARD_CARS.map((car) => (
@@ -145,7 +147,7 @@ export function BuildPanel() {
             </div>
             <Paint />
           </>
-        ) : tab === "road" ? (
+        ) : (
           <>
             <div className="grid grid-cols-3 gap-1.5">
               {PIECE_KINDS.map((kind) => (
@@ -165,23 +167,6 @@ export function BuildPanel() {
             </div>
             <Paint />
           </>
-        ) : (
-          <div className="grid grid-cols-2 gap-1.5">
-            <Tile
-              item={{ mark: "start" }}
-              name="The start"
-              help="Where the school car waits for the next drive. Drag it onto a lane."
-            >
-              <Icon icon={PinIcon} size={26} />
-            </Tile>
-            <Tile
-              item={{ mark: "finish" }}
-              name="The finish"
-              help="A car crossing it tells the class it made it. Drag it onto a road."
-            >
-              <Icon icon={FinishIcon} size={26} />
-            </Tile>
-          </div>
         )}
       </div>
     </div>

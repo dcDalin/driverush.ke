@@ -76,9 +76,9 @@ type Shared = {
   /** Flat-shaded low-poly cars: one vertex-coloured body. */
   body: THREE.MeshStandardMaterial;
   /**
-   * Dark tinted windows, both faces drawn, so the empty cabin never shows
-   * through: you look through two tinted panes. Opaque on phones that
-   * struggle.
+   * The windows: dark tinted glass that mirrors the room, and opaque (owner,
+   * 2026-12-21: nobody needs to see inside the cars), so the empty cabin
+   * never shows. Both faces drawn, for a model whose glass is one sheet.
    */
   glass: THREE.MeshStandardMaterial;
   /** The soft dark patch under a car. */
@@ -97,17 +97,22 @@ function sharedFor(simple: boolean): Shared {
     }),
     glass: simple
       ? new THREE.MeshStandardMaterial({
-          color: 0x161b20,
-          roughness: 0.2,
+          color: 0x10161c,
+          roughness: 0.12,
+          metalness: 0.35,
+          envMapIntensity: 1.1,
           side: THREE.DoubleSide,
         })
       : new THREE.MeshPhysicalMaterial({
-          color: 0x161b20,
-          roughness: 0.06,
-          metalness: 0.2,
-          transparent: true,
-          opacity: 0.86,
-          envMapIntensity: 1.2,
+          // a smoky blue-green tint, as laminated glass has, under a glossy
+          // coat that takes the room's light as a sheen across the pane
+          color: 0x0e1519,
+          roughness: 0.08,
+          metalness: 0.1,
+          clearcoat: 1,
+          clearcoatRoughness: 0.03,
+          reflectivity: 0.6,
+          envMapIntensity: 1.5,
           side: THREE.DoubleSide,
         }),
     shadow: new THREE.MeshBasicMaterial({

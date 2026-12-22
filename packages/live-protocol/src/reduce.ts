@@ -93,6 +93,10 @@ export function reduce(state: ClassState, event: ServerEvent): ClassState {
       return { ...state, camera: event.camera };
     case "views":
       return { ...state, views: event.views };
+    case "exercise":
+      return { ...state, exercise: event.exercise };
+    case "exercises":
+      return { ...state, exercises: event.exercises };
     case "pose":
       if (event.epoch !== state.control.epoch) return state;
       return {

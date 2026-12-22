@@ -84,6 +84,7 @@ import {
   useClass,
 } from "~/lib/class/store";
 import { keyOf } from "~/lib/class/use-board-keys";
+import { useMediaQuery } from "~/lib/class/use-media-query";
 
 import { DragPiece, PieceIcon } from "./board/piece-icon";
 
@@ -95,7 +96,8 @@ const COLOUR_WORDS: Record<string, string> = {
   amber: "Yellow",
   green: "Green",
   white: "White",
-  black: "Black",
+  silver: "Silver",
+  red: "Red",
 };
 
 const newOp = (op: Op) => ({
@@ -232,7 +234,8 @@ export function Swatches({
           title={COLOUR_WORDS[c] ?? c}
           onClick={() => onPick(c)}
           className={cn(
-            "size-6 rounded-full ring-offset-2 ring-offset-surface",
+            // An edge of its own, so white and silver show on a white menu.
+            "size-6 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.2)] ring-offset-2 ring-offset-surface",
             value === c ? "ring-2 ring-ink" : "ring-1 ring-line",
           )}
           style={{ background: CAR_COLOURS[c] }}
@@ -322,6 +325,9 @@ function PlaceMenu({ staff }: { staff: boolean }) {
   const hasFinish = useClass((s) => s.room.board.finish !== null);
   const send = useClass((s) => s.send);
   const placing = dragging;
+  // The dock is a column from md up, a row across the top below it: the
+  // menu opens beside the column, or under the row, kept on the screen.
+  const column = useMediaQuery("(min-width: 48rem)");
   // Dropped (or let go anywhere): the menu has done its work.
   const wasDragging = useRef(false);
   useEffect(() => {
@@ -346,10 +352,11 @@ function PlaceMenu({ staff }: { staff: boolean }) {
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        side="right"
+        side={column ? "right" : "bottom"}
         align="start"
+        collisionPadding={8}
         className={cn(
-          "w-80 p-2 transition-opacity",
+          "max-h-[calc(100dvh-6rem)] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto p-2 transition-opacity",
           // Out of the way while something is dragged over the board.
           dragging && "pointer-events-none opacity-0",
         )}
@@ -851,7 +858,7 @@ function PieceBar({
     });
   const flipWords = flipped
     ? "Put it back on its wheels"
-    : "Turn it upside down";
+    : "Turn it upside down to block its lane";
   const breakWords = broken
     ? "Hazards off: it drives again"
     : "Broken down, hazards on";

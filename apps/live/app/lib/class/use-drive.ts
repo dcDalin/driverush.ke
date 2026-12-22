@@ -12,7 +12,11 @@ import { carStep, keysStick, stickInput } from "@workspace/board-core/drive";
 import { faultName } from "@workspace/board-core/fault-names";
 import { createFree, freeRefStep } from "@workspace/board-core/free-referee";
 import { createRef } from "@workspace/board-core/referee";
-import { atFinish, FINISH_LINE } from "@workspace/live-protocol/footprint";
+import {
+  atFinish,
+  FINISH_LINE,
+  passingObstruction,
+} from "@workspace/live-protocol/footprint";
 import { MAX_PUSHED } from "@workspace/live-protocol/room";
 import { useEffect, useRef } from "react";
 
@@ -163,6 +167,9 @@ export function useDriveLoop(stick: { current: Stick }) {
           dt,
           { length: CAR.length, width: CAR.width },
           state.room.rules,
+          // Round an upside-down car or other block in its lane, the
+          // other side's lane and a continuous line are the way past it.
+          passingObstruction(car, state.room.board.pieces),
         );
         // The small calls (a kerb, a stop where one should not stop):
         // shown on the board, not said.

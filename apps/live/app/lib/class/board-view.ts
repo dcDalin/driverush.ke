@@ -158,13 +158,18 @@ export function pieceName(kind: PieceKind, model?: BoardCarId): string {
   return PIECE_WORDS[kind];
 }
 
-/** Car colours a piece may take, as CSS colours of the design system. */
+/**
+ * Car colours a piece may take, as CSS colours of the design system. No
+ * black or other dark paint (owner, 2026-12-21): a dark car is lost on the
+ * board's black tarmac.
+ */
 export const CAR_COLOURS: Record<string, string> = {
   blue: "var(--color-plate-blue)",
   amber: "var(--color-amber)",
   green: "var(--color-kenya-green)",
   white: "var(--color-paper)",
-  black: "var(--color-ink)",
+  silver: "#c3c8cf",
+  red: "#c8231c",
   plain: "var(--color-paper-3)",
 };
 
@@ -177,7 +182,8 @@ export const CAR_PAINT: Record<string, string> = {
   amber: "#e6a100",
   green: "#1e8449",
   white: "#f2f2f0",
-  black: "#23262d",
+  silver: "#c3c8cf",
+  red: "#c8231c",
   plain: "#c9ccd1",
 };
 

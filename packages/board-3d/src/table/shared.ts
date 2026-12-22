@@ -160,6 +160,252 @@ export function woodTexture(
   );
 }
 
+/** Metres of kerb one kerb-stone picture covers along the kerb: four stones. */
+export const KERB_TILE = 4;
+/** Metres one picture covers across, unfolded over the top and both faces. */
+export const KERB_ACROSS = 1;
+/** Mid grey in a bump map: neither raised nor sunk. */
+const LEVEL = 128;
+
+/**
+ * Where each stone's worn paint, chips and pores are, laid out once so the
+ * colour and the bump agree.
+ */
+type KerbStone = {
+  /** A little lighter or darker than the next, painted on another day. */
+  tone: number;
+  /** Patches where the paint has worn to the concrete: centre, size, in px. */
+  wear: { x: number; y: number; rx: number; ry: number; turn: number }[];
+};
+
+const KERB_W = 1024;
+const KERB_H = 256;
+const STONE = KERB_W / KERB_TILE;
+
+function kerbStones(): KerbStone[] {
+  const rnd = seeded(83);
+  return Array.from({ length: KERB_TILE }, () => {
+    const wear: KerbStone["wear"] = [];
+    const patches = 4 + Math.floor(rnd() * 5);
+    for (let i = 0; i < patches; i += 1) {
+      // mostly on the arrises, where tyres and feet scuff it (the top's
+      // edges sit a quarter of the way in from each side of the picture)
+      const edge = rnd() < 0.7;
+      const y = edge
+        ? (rnd() < 0.5 ? 0.25 : 0.75) * KERB_H + (rnd() - 0.5) * 22
+        : rnd() * KERB_H;
+      wear.push({
+        x: rnd() * STONE,
+        y,
+        rx: 8 + rnd() * (edge ? 58 : 20),
+        ry: 4 + rnd() * (edge ? 14 : 10),
+        turn: (rnd() - 0.5) * 0.5,
+      });
+    }
+    return { tone: rnd() - 0.5, wear };
+  });
+}
+
+/**
+ * An uneven blot, for worn paint: an ellipse with a ragged edge, the same
+ * edge every time for the same patch (the colour and the bump agree).
+ */
+function blot(ctx: CanvasRenderingContext2D, w: KerbStone["wear"][number]) {
+  const rnd = seeded(1 + Math.round(w.x * 7 + w.y * 13));
+  ctx.beginPath();
+  const steps = 14;
+  for (let k = 0; k <= steps; k += 1) {
+    const a = (k / steps) * Math.PI * 2;
+    const r = 0.65 + rnd() * 0.5;
+    const px = Math.cos(a) * w.rx * r;
+    const py = Math.sin(a) * w.ry * r;
+    const x = w.x + px * Math.cos(w.turn) - py * Math.sin(w.turn);
+    const y = w.y + px * Math.sin(w.turn) + py * Math.cos(w.turn);
+    if (k === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+/**
+ * Painted concrete kerb stones, as on a Kenyan road: precast stones a metre
+ * long, butted with dark joints and rolled over with road paint that has
+ * worn to the grey concrete on the arrises, with pores and grit showing
+ * through and road dust at the foot. `KERB_TILE` metres along (u) by
+ * `KERB_ACROSS` across (v); the kerbs' own coordinates lay it along them.
+ * `paints` colours the stones in turn: one for the yellow kerbs, white and
+ * black for the kerbs round the grass.
+ */
+export function kerbStoneTexture(paints: readonly string[]) {
+  const stones = kerbStones();
+  const texture = paintTexture(KERB_W, KERB_H, (ctx) => {
+    const rnd = seeded(97);
+    stones.forEach((stone, i) => {
+      const x0 = i * STONE;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, 0, STONE, KERB_H);
+      ctx.clip();
+      ctx.translate(x0, 0);
+      ctx.fillStyle = paints[i % paints.length]!;
+      ctx.fillRect(0, 0, STONE, KERB_H);
+      // this stone's coat: fresher or more faded than its neighbour
+      ctx.fillStyle =
+        stone.tone > 0
+          ? `rgba(255,236,190,${stone.tone * 0.3})`
+          : `rgba(90,55,0,${-stone.tone * 0.3})`;
+      ctx.fillRect(0, 0, STONE, KERB_H);
+      // the paint's mottle: soft blotches lighter and darker
+      for (let k = 0; k < 60; k += 1) {
+        const x = rnd() * STONE;
+        const y = rnd() * KERB_H;
+        const r = 6 + rnd() * 30;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        const dark = rnd() < 0.55;
+        g.addColorStop(
+          0,
+          dark ? "rgba(120,70,0,0.10)" : "rgba(255,240,170,0.10)",
+        );
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      // the roller's streaks, along the kerb
+      for (let k = 0; k < 40; k += 1) {
+        ctx.strokeStyle =
+          rnd() < 0.5 ? "rgba(255,230,150,0.10)" : "rgba(110,65,0,0.08)";
+        ctx.lineWidth = 0.6 + rnd() * 1.6;
+        const y = rnd() * KERB_H;
+        ctx.beginPath();
+        ctx.moveTo(rnd() * STONE * 0.3, y);
+        ctx.lineTo(STONE * (0.7 + rnd() * 0.3), y + (rnd() - 0.5) * 4);
+        ctx.stroke();
+      }
+      // paint worn to the concrete, speckled with grit
+      for (const w of stone.wear) {
+        ctx.fillStyle = "#9b968a";
+        blot(ctx, w);
+        ctx.fill();
+        ctx.save();
+        ctx.clip();
+        for (let k = 0; k < (w.rx * w.ry) / 6; k += 1) {
+          ctx.fillStyle =
+            rnd() < 0.5 ? "rgba(40,36,30,0.35)" : "rgba(230,226,214,0.35)";
+          ctx.fillRect(
+            w.x - w.rx + rnd() * w.rx * 2,
+            w.y - w.ry + rnd() * w.ry * 2,
+            1 + rnd() * 1.5,
+            1 + rnd() * 1.5,
+          );
+        }
+        ctx.restore();
+        // the paint's torn edge round it
+        ctx.strokeStyle = "rgba(95,60,0,0.35)";
+        ctx.lineWidth = 1;
+        blot(ctx, w);
+        ctx.stroke();
+      }
+      // pores and grit through the paint
+      for (let k = 0; k < 1400; k += 1) {
+        ctx.fillStyle =
+          rnd() < 0.7 ? "rgba(70,42,0,0.30)" : "rgba(255,246,210,0.30)";
+        const size = rnd() < 0.9 ? 1 : 2;
+        ctx.fillRect(rnd() * STONE, rnd() * KERB_H, size, size);
+      }
+      // the joint: a dark gap, the paint thin and dirty either side of it
+      const shade = ctx.createLinearGradient(0, 0, 10, 0);
+      shade.addColorStop(0, "rgba(60,38,0,0.45)");
+      shade.addColorStop(1, "rgba(60,38,0,0)");
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, 10, KERB_H);
+      const shade2 = ctx.createLinearGradient(STONE, 0, STONE - 10, 0);
+      shade2.addColorStop(0, "rgba(60,38,0,0.45)");
+      shade2.addColorStop(1, "rgba(60,38,0,0)");
+      ctx.fillStyle = shade2;
+      ctx.fillRect(STONE - 10, 0, 10, KERB_H);
+      ctx.fillStyle = "#2c261d";
+      ctx.fillRect(0, 0, 3, KERB_H);
+      ctx.fillRect(STONE - 2.5, 0, 2.5, KERB_H);
+      // a chipped corner at the joint, on an arris
+      for (const y of [0.25 * KERB_H, 0.75 * KERB_H]) {
+        if (rnd() < 0.5) continue;
+        ctx.fillStyle = "#8c877b";
+        ctx.beginPath();
+        const right = rnd() < 0.5;
+        const cx = right ? STONE : 0;
+        ctx.moveTo(cx, y - 4 - rnd() * 6);
+        ctx.lineTo(cx + (right ? -1 : 1) * (6 + rnd() * 8), y);
+        ctx.lineTo(cx, y + 4 + rnd() * 6);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+    // road dust at the foot of both faces (the picture's top and bottom)
+    for (const [from, to] of [
+      [0, 26],
+      [KERB_H, KERB_H - 26],
+    ] as const) {
+      const dust = ctx.createLinearGradient(0, from, 0, to);
+      dust.addColorStop(0, "rgba(70,58,40,0.7)");
+      dust.addColorStop(1, "rgba(70,58,40,0)");
+      ctx.fillStyle = dust;
+      ctx.fillRect(0, Math.min(from, to), KERB_W, 26);
+    }
+  });
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+/** The kerb stones' relief, for `bumpMap`: sunk joints, worn paint, pores. */
+export function kerbBumpTexture() {
+  const stones = kerbStones();
+  const texture = paintTexture(KERB_W, KERB_H, (ctx) => {
+    const rnd = seeded(101);
+    const level = (v: number) => `rgb(${v},${v},${v})`;
+    ctx.fillStyle = level(LEVEL);
+    ctx.fillRect(0, 0, KERB_W, KERB_H);
+    stones.forEach((stone, i) => {
+      ctx.save();
+      ctx.translate(i * STONE, 0);
+      // concrete is a little rough under the paint
+      for (let k = 0; k < 2600; k += 1) {
+        ctx.fillStyle = level(LEVEL + Math.round((rnd() - 0.5) * 60));
+        const size = 1 + Math.floor(rnd() * 3);
+        ctx.fillRect(rnd() * STONE, rnd() * KERB_H, size, size);
+      }
+      // the paint is a coat: where it wore off, the stone sits lower
+      for (const w of stone.wear) {
+        ctx.fillStyle = level(LEVEL - 26);
+        blot(ctx, w);
+        ctx.fill();
+      }
+      // pores
+      for (let k = 0; k < 500; k += 1) {
+        ctx.fillStyle = level(40 + Math.round(rnd() * 50));
+        ctx.fillRect(rnd() * STONE, rnd() * KERB_H, 1 + rnd() * 1.5, 1);
+      }
+      // the joint, sunk, its edges rounded off
+      const edge = ctx.createLinearGradient(0, 0, 8, 0);
+      edge.addColorStop(0, level(30));
+      edge.addColorStop(1, level(LEVEL));
+      ctx.fillStyle = edge;
+      ctx.fillRect(0, 0, 8, KERB_H);
+      const edge2 = ctx.createLinearGradient(STONE, 0, STONE - 8, 0);
+      edge2.addColorStop(0, level(30));
+      edge2.addColorStop(1, level(LEVEL));
+      ctx.fillStyle = edge2;
+      ctx.fillRect(STONE - 8, 0, 8, KERB_H);
+      ctx.restore();
+    });
+  });
+  texture.colorSpace = THREE.NoColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = 8;
+  return texture;
+}
+
 /** A classroom floor: big speckled tiles with dark joints. */
 export function floorTexture() {
   return paintTexture(

@@ -4,6 +4,7 @@ import {
   CarIcon,
   ChartIcon,
   ChatIcon,
+  FinishIcon,
   FocusIcon,
   HandIcon,
   MenuIcon,
@@ -33,6 +34,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@workspace/ui/components/ui/sheet";
+import { cn } from "@workspace/ui/lib/utils";
 import { useState } from "react";
 
 import { Control } from "~/components/room/control";
@@ -52,6 +54,7 @@ import { HostHud } from "../hud/host-hud";
 import { FloatingReactions } from "../reactions";
 import { LabelForm, SelectedPieceBar, ToolDock, ToolHint } from "../tool-dock";
 import { EndClass } from "./end-class";
+import { ExercisePanel } from "./exercise-panel";
 import { SidePanel } from "./side-panel";
 import { StageStrip } from "./stage-strip";
 
@@ -76,6 +79,7 @@ export function HostScreen({
   const wide = useMediaQuery(GAME_FRAME);
   const sheetOpen = useClass((s) => s.sheetOpen);
   const setSheetOpen = useClass((s) => s.setSheetOpen);
+  const dragging = useClass((s) => s.dragging !== null);
   const status = useClass((s) => s.room.status);
   const counts = useCounts();
   const send = useClass((s) => s.send);
@@ -175,7 +179,12 @@ export function HostScreen({
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetContent
             side="right"
-            className="flex w-full max-w-md flex-col gap-0 p-0 sm:max-w-md"
+            className={cn(
+              "flex w-full max-w-md flex-col gap-0 p-0 transition-opacity sm:max-w-md",
+              // Dragging the start or finish out of it: the board shows
+              // through, so the instructor sees where it lands.
+              dragging && "pointer-events-none opacity-20",
+            )}
           >
             <SheetHeader>
               <SheetTitle>The room</SheetTitle>
@@ -184,7 +193,16 @@ export function HostScreen({
               </SheetDescription>
             </SheetHeader>
             <div className="min-h-0 flex-1 p-4">
-              <SidePanel top={<StageStrip stream={stream} name={name} />} />
+              <SidePanel
+                top={<StageStrip stream={stream} name={name} />}
+                build={
+                  <div className="h-full overflow-y-auto">
+                    <ExercisePanel />
+                  </div>
+                }
+                buildTab={{ label: "Exercise", icon: FinishIcon }}
+                grouped
+              />
             </div>
           </SheetContent>
         </Sheet>

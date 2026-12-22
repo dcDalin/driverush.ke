@@ -906,6 +906,83 @@ describe("the instructor's view", () => {
   });
 });
 
+describe("exercises", () => {
+  const start = { x: 6, z: 30, heading: 0 };
+  const finish = { x: 6, z: 40 };
+
+  it("names the drive, saves it with its start and finish, sets it up again", () => {
+    const r = room();
+    r.send("host", { type: "exercise.name", name: "  Turn  right " });
+    expect(r.screen("amina").exercise).toEqual({
+      name: "Turn right",
+      id: null,
+    });
+    // Saved with its start: none on the board yet.
+    expect(refusedOf(r.send("host", { type: "exercise.save" }))).toMatchObject({
+      reason: "no_start",
+    });
+    r.send("host", op({ type: "start.set", pose: start }));
+    r.send("host", op({ type: "finish.set", point: finish }));
+    r.send("host", { type: "exercise.save" });
+    const [saved] = r.screen("amina").exercises;
+    expect(saved).toMatchObject({ name: "Turn right", start, finish });
+    expect(r.screen("otieno").exercise).toEqual({
+      name: "Turn right",
+      id: saved!.id,
+    });
+    // Renamed and saved again, it is the same exercise.
+    r.send("host", { type: "exercise.name", name: "Turn right, lane 2" });
+    r.send("host", { type: "exercise.save" });
+    expect(r.screen("amina").exercises).toEqual([
+      { ...saved, name: "Turn right, lane 2" },
+    ]);
+    // A clean board, then the saved one set up again for everyone.
+    r.send("host", op({ type: "start.set", pose: null }));
+    r.send("host", op({ type: "finish.set", point: null }));
+    r.send("host", { type: "exercise.name", name: "" });
+    expect(r.screen("amina").exercise).toBeNull();
+    r.send("host", { type: "exercise.load", id: saved!.id });
+    expect(r.screen("amina").board).toMatchObject({ start, finish });
+    expect(r.screen("amina").car).toEqual(start);
+    expect(r.screen("amina").seq).toBe(r.state.seq);
+    expect(r.screen("otieno").exercise).toEqual({
+      name: "Turn right, lane 2",
+      id: saved!.id,
+    });
+    // Removed, the board keeps it as it is.
+    r.send("host", { type: "exercise.remove", id: saved!.id });
+    expect(r.screen("amina").exercises).toEqual([]);
+    expect(r.screen("amina").exercise).toEqual({
+      name: "Turn right, lane 2",
+      id: null,
+    });
+  });
+
+  it("is the instructor's: learners and empty saves are refused", () => {
+    const r = room();
+    expect(
+      refusedOf(r.send("amina", { type: "exercise.name", name: "Mine" })),
+    ).toMatchObject({ reason: "not_allowed" });
+    r.send("host", op({ type: "start.set", pose: start }));
+    expect(refusedOf(r.send("host", { type: "exercise.save" }))).toMatchObject({
+      reason: "empty",
+    });
+  });
+
+  it("starts every turn at the start, not where the last car stopped", () => {
+    const r = room();
+    r.send("host", op({ type: "start.set", pose: start }));
+    r.send("host", { type: "control.give", userId: "amina", minutes: 2 });
+    r.send("amina", {
+      type: "pose",
+      epoch: r.state.control.epoch,
+      pose: { x: 6, z: 10, heading: 0 },
+    });
+    r.send("host", { type: "control.give", userId: "otieno", minutes: 2 });
+    expect(r.screen("otieno").control.from).toEqual(start);
+  });
+});
+
 describe("presenting holds the class on one camera", () => {
   it("takes the presenter's camera only", () => {
     const ctx: ServeContext = {

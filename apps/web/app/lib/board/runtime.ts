@@ -13,7 +13,7 @@
 import type { RapierRigidBody } from "@react-three/rapier";
 import type * as PhysicsModule from "@workspace/board-3d/physics";
 import type { OtherPose, Physics, World } from "@workspace/board-3d/physics";
-import type { CarInput, CarState } from "@workspace/board-core/car";
+import { CAR, type CarInput, type CarState } from "@workspace/board-core/car";
 import { type BoardCarId, sizeOf } from "@workspace/board-core/cars";
 import {
   type BoardChallenge,
@@ -29,7 +29,11 @@ import {
   type Pose,
 } from "@workspace/board-core/free-referee";
 import { bearingOf, wrapPi } from "@workspace/board-core/geometry";
-import { poseAt, type Route } from "@workspace/board-core/network";
+import {
+  distanceNear,
+  poseAt,
+  type Route,
+} from "@workspace/board-core/network";
 import {
   COLLISION,
   createRef,
@@ -39,7 +43,9 @@ import {
   refStep,
 } from "@workspace/board-core/referee";
 import {
+  challengeRoute,
   challengeWays,
+  ROAD_BOX,
   taskParks,
   taskStart,
 } from "@workspace/board-core/route-demos";
@@ -573,6 +579,46 @@ export function elapsedSeconds(): number {
   return elapsed;
 }
 
+/**
+ * How fast the car comes up to a place the task stops it, metres a second:
+ * about what the old engine, topping out at 7, came in at.
+ */
+const ARRIVE = 6;
+/**
+ * And how fast it may still be going at the far end of the box, so a learner
+ * who lets go late still stops inside it.
+ */
+const BOX_END = 3;
+
+/** The fastest a car may go this far before a place it must be at `end`. */
+const slowingTo = (end: number, room: number) =>
+  Math.sqrt(end ** 2 + 2 * CAR.shed * Math.max(0, room));
+
+/**
+ * The fastest the car should be going here to come down to `ARRIVE` by the
+ * next place the task stops it (a stop line, a change into reverse, the
+ * box: `ROAD_BOX`, the route's last stretch) and on to `BOX_END` by the
+ * route's end. The straights' extra speed (owner, 2026-12-21) comes off on
+ * the way in, at `CAR.shed`, so a car at 43 km/h is back to a calm pace
+ * before the line. Undefined with nothing ahead to stop for (free drive).
+ */
+function approachCap(): number | undefined {
+  if (!challenge || car.speed <= BOX_END) return undefined;
+  const route = taskRoute ?? challengeRoute(challenge);
+  if (!route) return undefined;
+  const at = taskRoute ? routeRef.progress : distanceNear(route, car);
+  let next = route.length - ROAD_BOX;
+  for (const step of route.steps) {
+    const stops = step.control === "stop" || step.gear === "reverse";
+    if (stops && step.from > at && step.from < next) next = step.from;
+  }
+  const cap = Math.min(
+    next > at ? slowingTo(ARRIVE, next - at) : Infinity,
+    slowingTo(BOX_END, route.length - at),
+  );
+  return cap === Infinity ? undefined : cap;
+}
+
 /** The drive's options with lane assist off, for getting into or out of a bay. */
 const HANDS_ON: DriveOptions = { seat: "south", assist: false };
 
@@ -688,6 +734,7 @@ export function beforeStep(): void {
 
   // lane assist keeps clear of the other cars
   drive.others = view.others;
+  drive.cap = approachCap();
   stickToInput(
     letGo ? REST : stick,
     car,

@@ -6,13 +6,15 @@
  * (logo.jpg, and the dark version, reference-logo-dark.jpg, which sets the
  * body colour).
  *
- * The body is their navy. Along each side a coral sweep rises from the
- * front bumper to the window line at the tail, like the arc of their G,
- * with a teal stripe over its rear end, as the teal notch over the G. Their
- * lockup (the G, then "Gonasi" in white) sits on the doors above it, the G
- * alone on the bonnet, the stacked logo across the roof for the board's
- * camera, and the lockup small on the back. The van carries the lockup
- * large on its tall side; the lorry on its box.
+ * The body is a light cloud white, their logo as it sits on a light page
+ * (owner, 2026-12-21: no dark cars on the board; it was their navy). Along
+ * each side a coral sweep rises from the front bumper to the window line
+ * at the tail, like the arc of their G, with a teal stripe over its rear
+ * end, as the teal notch over the G. Their lockup (the G, then "Gonasi" in
+ * navy) sits on the doors above it, the G alone on the bonnet, the stacked
+ * logo across the roof for the board's camera, and the lockup small on the
+ * back. The van carries the lockup large on its tall side; the lorry on
+ * its box. The roof board and the classroom stay navy: signs, not paint.
  *
  * Their cars would have no roof board, so this design draws none (no
  * `topBoard`, no `TOP_BOARD`), and no classroom art: a promotion wears a
@@ -30,6 +32,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** Their colours, exact off their logo and their site. */
 export const COLORS = {
   navy: "#0f172a",
+  /** The cars' paint: light, so the board has no dark cars. */
+  body: "#f2f4f7",
   coral: "#f74d40",
   teal: "#20c9d0",
   white: "#ffffff",
@@ -65,7 +69,7 @@ function place(body, src, dst, align = "centre") {
 /** The G, coral with its teal notch. */
 const markBody = () =>
   `<g fill="${COLORS.coral}">${CORAL}</g><g fill="${COLORS.teal}">${TEAL}</g>`;
-/** "Gonasi", white on the navy paint. */
+/** "Gonasi": white on the navy roof board and room, navy on the cars. */
 const wordBody = (fill = COLORS.white) => `<g fill="${fill}">${NAVY}</g>`;
 
 /** The G alone, fitted in a pixel box. */
@@ -102,14 +106,14 @@ function rowLockup(box, wordFill) {
 }
 
 /** The logo as they stack it: the G over "Gonasi". */
-function stacked(box) {
+function stacked(box, wordFill) {
   const all = {
     x: Math.min(MARK.x, WORD.x),
     y: MARK.y,
     w: Math.max(MARK.x + MARK.w, WORD.x + WORD.w) - Math.min(MARK.x, WORD.x),
     h: WORD.y + WORD.h - MARK.y,
   };
-  return place(markBody() + wordBody(), all, box);
+  return place(markBody() + wordBody(wordFill), all, box);
 }
 
 // ---- the sweep -------------------------------------------------------------------------
@@ -196,7 +200,7 @@ function car(k, { board = false } = {}) {
   const c = COLORS;
   const far = 9;
   const van = k.kind === "van";
-  const navy = k.rect(-far, -far, far, far, c.navy);
+  const paint = k.rect(-far, -far, far, far, c.body);
   // Low under the front door, climbing from there to the window line at
   // the tail.
   const shape = {
@@ -209,12 +213,12 @@ function car(k, { board = false } = {}) {
   const { yFront } = shape;
   const topAt = edge(shape);
 
-  // The ends: navy, the front bumper's foot coral as the sweep starts, the
-  // back's bumper coral as it ends.
-  const front = navy + k.rect(-far, -far, far, yFront, c.coral);
-  const back = navy + k.rect(-far, -far, far, L.sill + 0.12, c.coral);
+  // The ends: the body's paint, the front bumper's foot coral as the sweep
+  // starts, the back's bumper coral as it ends.
+  const front = paint + k.rect(-far, -far, far, yFront, c.coral);
+  const back = paint + k.rect(-far, -far, far, L.sill + 0.12, c.coral);
 
-  // The lockup on the front door, on the largest clear navy over the
+  // The lockup on the front door, on the largest clear paint over the
   // sweep (a moulding or a handle can split it): the G up to 24 cm.
   const doorEnd = L.door.z0 + (L.door.z1 - L.door.z0) * 0.62;
   const doors = k.clearRect(
@@ -229,7 +233,9 @@ function car(k, { board = false } = {}) {
   if (doors && !van) {
     for (const view of ["left", "right"]) {
       const b = k.boxPx(view, doors.z0, doors.y1, doors.z1, doors.y0);
-      doorArt.push(k.pixels(view, rowLockup(k.cap(b, 0.24 * k.scale(view)))));
+      doorArt.push(
+        k.pixels(view, rowLockup(k.cap(b, 0.24 * k.scale(view)), c.navy)),
+      );
     }
   }
   // A van: the lockup large on the tall blank side behind the cab's windows.
@@ -245,14 +251,16 @@ function car(k, { board = false } = {}) {
     if (panel && panel.y1 - panel.y0 > 0.3) {
       for (const view of ["left", "right"]) {
         const b = k.boxPx(view, panel.z0, panel.y1, panel.z1, panel.y0);
-        doorArt.push(k.pixels(view, rowLockup(k.cap(b, 0.42 * k.scale(view)))));
+        doorArt.push(
+          k.pixels(view, rowLockup(k.cap(b, 0.42 * k.scale(view)), c.navy)),
+        );
       }
     }
   }
 
   // The top: the G on the bonnet, the stacked logo on the roof, both
   // upright as the car drives away.
-  const top = [k.inView("top", navy)];
+  const top = [k.inView("top", paint)];
   const bonnet = L.bonnet;
   if (bonnet.z1 - bonnet.z0 > 0.4) {
     top.push(
@@ -278,7 +286,7 @@ function car(k, { board = false } = {}) {
             x0: roof.x0 + 0.18,
             x1: roof.x1 - 0.18,
           },
-          (b) => rowLockup(k.cap(b, 0.4 * k.scale("top"))),
+          (b) => rowLockup(k.cap(b, 0.4 * k.scale("top")), c.navy),
         )
       : k.onTopWith(
           {
@@ -287,15 +295,15 @@ function car(k, { board = false } = {}) {
             x0: roof.x0 + 0.2,
             x1: roof.x1 - 0.2,
           },
-          (b) => stacked(k.cap(b, (van ? 1.2 : 0.9) * k.scale("top"))),
+          (b) => stacked(k.cap(b, (van ? 1.2 : 0.9) * k.scale("top")), c.navy),
         ),
   );
 
   return {
     defs: "",
     body: [
-      k.inView("left", navy),
-      k.inView("right", navy),
+      k.inView("left", paint),
+      k.inView("right", paint),
       sweep(k, shape),
       k.inView("front", front),
       k.inView("back", back),
@@ -307,9 +315,9 @@ function car(k, { board = false } = {}) {
 }
 
 /**
- * The lorry: a navy cab with its foot coral, and a navy box with the sweep
+ * The lorry: a light cab with its foot coral, and a light box with the sweep
  * along it from the drop-side rail at the nose to high at the tail, the
- * lockup large on the calm navy over it (the G about 70 cm) and the stacked
+ * lockup large on the calm paint over it (the G about 70 cm) and the stacked
  * logo on the box's roof. The box's rear doors take no paint.
  */
 function lorry(k) {
@@ -318,7 +326,7 @@ function lorry(k) {
   const far = 9;
   const cab = L.cab;
   const load = L.load;
-  const navy = k.rect(-far, -far, far, far, c.navy);
+  const paint = k.rect(-far, -far, far, far, c.body);
   const shape = {
     z0: load.z0 - 0.02,
     z1: load.z1,
@@ -329,8 +337,8 @@ function lorry(k) {
   const topAt = edge(shape);
 
   const cabFoot = k.rect(-far, -far, cab.z1, cab.sill + 0.14, c.coral);
-  const side = navy + cabFoot;
-  const front = navy + k.rect(-far, -far, far, cab.sill + 0.14, c.coral);
+  const side = paint + cabFoot;
+  const front = paint + k.rect(-far, -far, far, cab.sill + 0.14, c.coral);
 
   const art = ["left", "right"].map((view) => {
     const s = k.scale(view);
@@ -338,11 +346,11 @@ function lorry(k) {
     const zB = load.z0 + (load.z1 - load.z0) * 0.78;
     const yLow = topAt(zB) + 0.12;
     const b = k.boxPx(view, zA, load.y1 - 0.15, zB, yLow);
-    return k.pixels(view, rowLockup(k.cap(b, 0.7 * s)));
+    return k.pixels(view, rowLockup(k.cap(b, 0.7 * s), c.navy));
   });
 
   const top = [
-    k.inView("top", navy),
+    k.inView("top", paint),
     k.onTopWith(
       {
         z0: load.z0 + 0.5,
@@ -350,7 +358,7 @@ function lorry(k) {
         x0: box.xmin + 0.2,
         x1: box.xmax - 0.2,
       },
-      (b) => stacked(k.cap(b, 1.3 * k.scale("top"))),
+      (b) => stacked(k.cap(b, 1.3 * k.scale("top")), COLORS.navy),
     ),
   ];
 
@@ -365,7 +373,7 @@ function lorry(k) {
         open: false,
       }),
       k.inView("front", front),
-      k.inView("back", navy),
+      k.inView("back", paint),
       ...art,
       ...top,
     ].join("\n"),
@@ -373,7 +381,7 @@ function lorry(k) {
 }
 
 /**
- * The lockup small across the boot or tailgate, on the largest clear navy
+ * The lockup small across the boot or tailgate, on the largest clear paint
  * between the lamps, the plate and the window (the G at most 18 cm).
  */
 function backLockup(k) {
@@ -391,7 +399,7 @@ function backLockup(k) {
   const w = Math.min(capped.w, 0.95 * k.scale("back"));
   return k.pixels(
     "back",
-    rowLockup({ ...capped, x: capped.x + (capped.w - w) / 2, w }),
+    rowLockup({ ...capped, x: capped.x + (capped.w - w) / 2, w }, COLORS.navy),
   );
 }
 
@@ -400,7 +408,7 @@ function backLockup(k) {
 /**
  * The G alone on clear: in colour, or all white (`mono`, the school's brass
  * plates and board paint). The credits draw it beside the name, and the
- * scene's chip on the navy paint colour, so the word would only repeat it
+ * scene's chip on the paint colour, so the word would only repeat it
  * (and their navy word vanishes on a dark page).
  */
 export function logo({ mono = false } = {}) {

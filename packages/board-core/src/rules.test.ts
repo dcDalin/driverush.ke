@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CarState } from "./car";
 import { createFree, freeRefStep } from "./free-referee";
+import { continuousLines } from "./full-board";
 import { laneBearing, lanePoint } from "./geometry";
 import { createRef, type FaultId } from "./referee";
 import {
@@ -124,5 +125,92 @@ describe("free drive with the rules", () => {
     expect(drive({ ...ALL_RULES, direction: false })).not.toContain(
       "wrong_way",
     );
+  });
+});
+
+describe("passing an obstruction in the lane (RoadOptions.passing)", () => {
+  const size = { length: 4, width: 2 };
+
+  /** Up the other side's lane for two seconds, passing or not. */
+  const outInTheOtherLane = (passing: boolean) => {
+    const ref = createRef();
+    const free = createFree();
+    const at = lanePoint("S", "exit", 1, 30);
+    const car: CarState = {
+      x: at.x,
+      z: at.z,
+      heading: laneBearing("S", "exit") + Math.PI,
+      speed: 3,
+      steer: 0,
+    };
+    const said: FaultId[] = [];
+    for (let i = 0; i < 120; i += 1) {
+      const step = freeRefStep(
+        ref,
+        free,
+        car,
+        [],
+        1 / 60,
+        size,
+        ALL_RULES,
+        passing,
+      );
+      if (step.fault) said.push(step.fault.id);
+    }
+    return said;
+  };
+
+  /** Across a continuous line, side to side, passing or not. */
+  const overALine = (passing: boolean) => {
+    const raw = continuousLines()[0]!;
+    const length = Math.hypot(raw.bx - raw.ax, raw.bz - raw.az);
+    const line = {
+      ...raw,
+      length,
+      ux: (raw.bx - raw.ax) / length,
+      uz: (raw.bz - raw.az) / length,
+    };
+    const ref = createRef();
+    const free = createFree();
+    const mid = line.length / 2;
+    const said: FaultId[] = [];
+    // from 1.5 m one side of the line's middle to 1.5 m the other
+    for (let i = 0; i <= 60; i += 1) {
+      const off = -1.5 + (3 * i) / 60;
+      const car: CarState = {
+        x: line.ax + line.ux * mid - line.uz * off,
+        z: line.az + line.uz * mid + line.ux * off,
+        heading: Math.atan2(line.ux, -line.uz),
+        speed: 3,
+        steer: 0,
+      };
+      const step = freeRefStep(
+        ref,
+        free,
+        car,
+        [],
+        1 / 60,
+        size,
+        ALL_RULES,
+        passing,
+      );
+      if (step.fault) said.push(step.fault.id);
+    }
+    return said;
+  };
+
+  it("lets the car use the other side's lane while it passes", () => {
+    expect(outInTheOtherLane(false).length).toBeGreaterThan(0);
+    expect(outInTheOtherLane(true)).toEqual([]);
+  });
+
+  it("lets it cross a continuous line to pass", () => {
+    expect(
+      overALine(false).some(
+        (id) => id === "solid_line" || id === "centre_line",
+      ),
+    ).toBe(true);
+    expect(overALine(true)).not.toContain("solid_line");
+    expect(overALine(true)).not.toContain("centre_line");
   });
 });

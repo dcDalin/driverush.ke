@@ -14,7 +14,12 @@
  * Pure, and run once per physics step so the steering tracks the car as it
  * turns.
  */
-import { CAR, type CarInput, type CarState } from "@workspace/board-core/car";
+import {
+  CAR,
+  type CarInput,
+  type CarState,
+  speedCeiling,
+} from "@workspace/board-core/car";
 import type { BoardSide } from "@workspace/board-core/full-board";
 import {
   ARM_ORDER,
@@ -306,7 +311,10 @@ export function stickToInput(
     // Let go: come to a stop, wheels straight.
     input.steer = 0;
     input.throttle = 0;
-    input.brake = car.speed > 0 ? RELEASE_BRAKE : 0;
+    // Above cruise the brakes bite harder, so letting go on a straight
+    // still stops the car within a box's length.
+    input.brake =
+      car.speed <= 0 ? 0 : car.speed > CAR.cruise ? 1 : RELEASE_BRAKE;
     return;
   }
 
@@ -388,9 +396,14 @@ export function stickToInput(
 
   const reach = (push - STICK_DEADZONE) / (1 - STICK_DEADZONE);
   const turning = Math.min(1, Math.abs(off) / QUARTER_TURN);
+  // Pointing along the car, the push asks for the straight's top speed;
+  // turning, for cruise (the engine holds to the same, `speedCeiling`). The
+  // lane's bends ahead cap it before the car gets to them (`cap`).
   const speed = Math.min(
     cap,
-    CAR.maxSpeed * reach ** SPEED_CURVE * (1 - TURN_SLOWDOWN * turning),
+    speedCeiling(input.steer) *
+      reach ** SPEED_CURVE *
+      (1 - TURN_SLOWDOWN * turning),
   );
   // Ease onto the speed asked for, rather than switching the engine on and
   // off round it.

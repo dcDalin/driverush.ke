@@ -21,6 +21,7 @@ import {
   CheckIcon,
   CloseIcon,
   EditIcon,
+  FinishIcon,
   HistoryIcon,
   MinusIcon,
   PinIcon,
@@ -184,12 +185,13 @@ export function LessonStrip({
   className?: string;
 }) {
   const topic = useClass((s) => s.room.topic);
+  const exercise = useClass((s) => s.room.exercise?.name ?? null);
   const send = useClass((s) => s.send);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState("");
   const [of, setOf] = useState(4);
 
-  if (!staff && !topic) return null;
+  if (!staff && !topic && !exercise) return null;
 
   const set = (t: string | null, step: number | null, steps: number | null) =>
     send({ type: "topic", title: t, step, of: steps });
@@ -208,7 +210,7 @@ export function LessonStrip({
   return (
     <div
       className={cn(
-        "dark flex min-h-9 shrink-0 items-center gap-3 border-b border-black/60 bg-[#0d0f13] px-3 py-1 text-ink",
+        "dark flex min-h-9 shrink-0 items-center gap-x-3 gap-y-1 border-b border-black/60 bg-[#0d0f13] px-3 py-1 text-ink max-md:flex-wrap",
         className,
       )}
     >
@@ -252,11 +254,14 @@ export function LessonStrip({
             {topic.title}
           </p>
         </div>
-      ) : (
+      ) : staff ? (
         <p className="min-w-0 flex-1 truncate text-sm text-ink-3">
           Tell the class what you are teaching now, step by step.
         </p>
+      ) : (
+        <span className="flex-1" />
       )}
+      {exercise && !editing ? <ExerciseChip name={exercise} /> : null}
       {staff && !editing ? (
         <div className="flex shrink-0 items-center gap-1">
           {topic && step && steps ? (
@@ -304,6 +309,24 @@ export function LessonStrip({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The exercise on the board (docs/live/exercises.md): what the drive from
+ * the start to the finish is for, beside the topic, so every screen knows
+ * what the driver is trying to do.
+ */
+function ExerciseChip({ name }: { name: string }) {
+  return (
+    <p
+      className="flex max-w-[55%] min-w-0 shrink items-center gap-1.5 rounded-[10px] bg-kenya-green/15 py-0.5 pr-2.5 pl-1.5 text-xs leading-tight font-semibold text-ink ring-1 ring-kenya-green/50 max-md:order-last max-md:max-w-full max-md:basis-full"
+      title={`Exercise: ${name}`}
+    >
+      <Icon icon={FinishIcon} size={13} className="shrink-0 text-kenya-green" />
+      <span className="sr-only">Exercise: </span>
+      <span className="line-clamp-2">{name}</span>
+    </p>
   );
 }
 

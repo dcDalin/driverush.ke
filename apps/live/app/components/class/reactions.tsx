@@ -19,14 +19,22 @@ export function FloatingReactions() {
       aria-hidden
     >
       {reactions.map((r) => (
+        // Left by its lane and pulled back by as much of its own width,
+        // so however long the name it stays inside the column (a phone's
+        // edge included); it rises on the inner span.
         <span
           key={r.id}
-          className="absolute bottom-0 flex animate-float-up flex-col items-center"
-          style={{ left: `${10 + r.lane * 60}%` }}
+          className="absolute bottom-0 max-w-full"
+          style={{
+            left: `${r.lane * 100}%`,
+            transform: `translateX(-${r.lane * 100}%)`,
+          }}
         >
-          <span className="text-3xl drop-shadow">{r.emoji}</span>
-          <span className="max-w-24 truncate rounded-full bg-ink/70 px-1.5 text-xs text-paper">
-            {REACTION_WORDS[r.emoji]} · {r.name}
+          <span className="flex animate-float-up flex-col items-center">
+            <span className="text-3xl drop-shadow">{r.emoji}</span>
+            <span className="max-w-full truncate rounded-full bg-ink/70 px-1.5 text-xs text-paper">
+              {REACTION_WORDS[r.emoji]} · {r.name}
+            </span>
           </span>
         </span>
       ))}

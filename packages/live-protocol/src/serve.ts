@@ -30,6 +30,10 @@ import {
   type Control,
   type Cursor,
   CURSOR_SAY_MAX,
+  type Exercise,
+  EXERCISE_NAME_MAX,
+  type ExerciseNow,
+  EXERCISES_KEPT,
   type Fault,
   isStaffRole,
   type Person,
@@ -55,7 +59,9 @@ export type Refusal =
   | "empty"
   | "too_many_mics"
   | "no_poll"
-  | "too_fast";
+  | "too_fast"
+  /** An exercise is saved with its start: there is none on the board. */
+  | "no_start";
 
 /** What one screen is told. */
 export type ServerEvent =
@@ -83,6 +89,8 @@ export type ServerEvent =
   | { type: "topic"; topic: Topic | null }
   | { type: "camera"; camera: NonNullable<ClassState["camera"]> }
   | { type: "views"; views: SavedView[] }
+  | { type: "exercise"; exercise: ExerciseNow | null }
+  | { type: "exercises"; exercises: Exercise[] }
   | { type: "pose"; epoch: number; pose: Pose2; pushed?: Pushed[] }
   | { type: "bye"; reason: "removed" | "banned" | "ended" };
 
@@ -324,7 +332,9 @@ export function serve(
           holder: msg.userId,
           epoch: s.control.epoch + 1,
           endsAt: ctx.now + msg.minutes * 60_000,
-          from: state.car ?? state.board.start,
+          // Every turn begins at the exercise's start, not where the
+          // last driver stopped (docs/live/exercises.md).
+          from: state.board.start ?? state.car,
         },
         s,
       );
@@ -666,6 +676,85 @@ export function serve(
       if (views.length === state.views.length) return { state, out };
       out.push({ to: "all", event: { type: "views", views } });
       return { state: { ...state, views }, out };
+    }
+    case "exercise.name": {
+      if (!staffer) return refuse("not_allowed");
+      const name = shortLine(msg.name, EXERCISE_NAME_MAX);
+      const exercise = name ? { name, id: state.exercise?.id ?? null } : null;
+      if (
+        exercise?.name === state.exercise?.name &&
+        exercise?.id === state.exercise?.id
+      ) {
+        return { state, out };
+      }
+      out.push({ to: "all", event: { type: "exercise", exercise } });
+      return { state: { ...state, exercise }, out };
+    }
+    case "exercise.save": {
+      if (!staffer) return refuse("not_allowed");
+      const now = state.exercise;
+      if (!now) return refuse("empty");
+      const { start, finish } = state.board;
+      if (!start) return refuse("no_start");
+      // The saved one it came from, else one of the same name, is
+      // replaced where it stands; a new one goes last, a tenth drops the
+      // oldest.
+      const at = state.exercises.findIndex((e) =>
+        now.id ? e.id === now.id : e.name === now.name,
+      );
+      const same =
+        at >= 0 ? at : state.exercises.findIndex((e) => e.name === now.name);
+      const id = same >= 0 ? state.exercises[same]!.id : ctx.nextId();
+      const saved: Exercise = { id, name: now.name, start, finish };
+      const exercises =
+        same >= 0
+          ? state.exercises.map((e, i) => (i === same ? saved : e))
+          : [...state.exercises, saved].slice(-EXERCISES_KEPT);
+      const exercise = { name: now.name, id };
+      out.push({ to: "all", event: { type: "exercises", exercises } });
+      out.push({ to: "all", event: { type: "exercise", exercise } });
+      return { state: { ...state, exercises, exercise }, out };
+    }
+    case "exercise.load": {
+      if (!staffer) return refuse("not_allowed");
+      const saved = state.exercises.find((e) => e.id === msg.id);
+      if (!saved) return refuse("no_such_thing");
+      // The start and the finish go down as the instructor's own ops, so
+      // every screen's board stays in step.
+      let s = state;
+      const ops: Op[] = [
+        { type: "start.set", pose: saved.start },
+        { type: "finish.set", point: saved.finish },
+      ];
+      for (const op of ops) {
+        const fault = opPlaceFault(s.board, op);
+        if (fault) return refuse(fault);
+        if (opInTheWay(s.board, op, s.car)) return refuse("in_the_way");
+        const applied = applyOp(s.board, op, fromId, ctx.nextId, ctx.now, true);
+        if (!applied.ok) return refuse(applied.reason);
+        const seq = s.seq + 1;
+        out.push({
+          to: "all",
+          event: { type: "op", seq, op, by: fromId, id: null },
+        });
+        s = afterOp({ ...s, board: applied.board, seq }, op);
+      }
+      const exercise = { name: saved.name, id: saved.id };
+      out.push({ to: "all", event: { type: "exercise", exercise } });
+      return { state: { ...s, exercise }, out };
+    }
+    case "exercise.remove": {
+      if (!staffer) return refuse("not_allowed");
+      const exercises = state.exercises.filter((e) => e.id !== msg.id);
+      if (exercises.length === state.exercises.length) return { state, out };
+      out.push({ to: "all", event: { type: "exercises", exercises } });
+      let s: ClassState = { ...state, exercises };
+      if (state.exercise?.id === msg.id) {
+        const exercise = { ...state.exercise, id: null };
+        out.push({ to: "all", event: { type: "exercise", exercise } });
+        s = { ...s, exercise };
+      }
+      return { state: s, out };
     }
     case "pose": {
       const driving =

@@ -13,8 +13,9 @@ export const VEHICLES = {
   you: { car: "saloon", paint: "#e89a00" },
   "car-silver": { car: "hatchback", paint: "#c3c8cf" },
   "car-white": { car: "wagon", paint: "#f1f1ec" },
-  "car-blue": { car: "crossover", paint: "#23508f" },
-  "car-grey": { car: "suv", paint: "#5d626b" },
+  // no dark paints: a dark car is lost on dark tarmac (owner, 2026-12-21)
+  "car-blue": { car: "crossover", paint: "#2f63b0" },
+  "car-grey": { car: "suv", paint: "#8e949c" },
   "car-red": { car: "saloon", paint: "#a8171d" },
   matatu: { car: "van", paint: "#f4f4f1" },
   lorry: { car: "lorry", paint: "#e9e9e4" },

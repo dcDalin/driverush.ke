@@ -2,7 +2,7 @@
   "slug": "gonasi",
   "title": "Gonasi",
   "kind": "livery",
-  "note": "DriveRush's first sponsor (owner, 2026-12-10): Gonasi, the edtech platform, a company and not a driving school. Its exclusive livery on all eight board vehicles, with no roof board. Gonasi runs no cars, so the wrap is drawn in its brand from its logo (navy, a coral sweep, a teal stripe). Art drawn by npm run build:sponsors gonasi (scripts/sponsor-art/gonasi/). The contact and deal below are placeholders until the owner sets them in the console.",
+  "note": "DriveRush's first sponsor (owner, 2026-12-10): Gonasi, the edtech platform, a company and not a driving school. Its exclusive livery on all eight board vehicles, with no roof board. Gonasi runs no cars, so the wrap is drawn in its brand from its logo (a light body, a coral sweep, a teal stripe; navy until 2026-12-21). Art drawn by npm run build:sponsors gonasi (scripts/sponsor-art/gonasi/). The contact and deal below are placeholders until the owner sets them in the console.",
   "advertiser": {
     "name": "Gonasi",
     "kind": "company",
@@ -11,7 +11,7 @@
     "notes": "First sponsor: an exclusive livery for learners with no school pass, on every board vehicle. No roof board."
   },
   "colours": {
-    "paint": "#0f172a",
+    "paint": "#f2f4f7",
     "ink": "#f74d40"
   },
   "weight": 7,

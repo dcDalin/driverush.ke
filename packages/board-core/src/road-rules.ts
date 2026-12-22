@@ -158,6 +158,15 @@ export type RoadOptions = {
    */
   crossing?: boolean;
   /**
+   * Going round something that stands in the car's own lane and blocks it
+   * (an upside-down car, a broken-down one, cones): the Highway Code lets a
+   * driver cross a continuous line and use the other side's lane to pass a
+   * stationary obstruction once the road is clear, so neither is judged
+   * while the car is passing it (owner, 2026-12-21). The live class says
+   * when (`passingObstruction`).
+   */
+  passing?: boolean;
+  /**
    * Judge stop lines from where the car is. Off while a route task is on its
    * route, where the route's own stop lines are counted instead.
    */
@@ -482,7 +491,9 @@ function judgeRoad(
   }
 
   // Continuous lines, crossed or driven along: white or yellow, the attempt ends.
-  for (const color of lineStep(ref.lines, car, dt)) {
+  // Kept up to date while passing an obstruction, but not judged then.
+  const crossedLines = lineStep(ref.lines, car, dt);
+  for (const color of options.passing ? [] : crossedLines) {
     result.fault = {
       id: color === "yellow" ? "centre_line" : "solid_line",
       serious: true,
@@ -518,7 +529,8 @@ function judgeRoad(
 
   if (loc.kind === "road") {
     // Keep left: going forward up the lane that comes the other way.
-    const under = options.crossing ? null : roadLaneUnder(car);
+    const under =
+      options.crossing || options.passing ? null : roadLaneUnder(car);
     const wrongSide =
       under != null &&
       moving &&
@@ -752,7 +764,8 @@ function judgeRoad(
     }
   }
 
-  const against = off > WRONG_WAY_ANGLE;
+  // Out in the other side's lane to pass an obstruction is not wrong way.
+  const against = off > WRONG_WAY_ANGLE && !options.passing;
   ref.wrongWayTime = against && moving ? ref.wrongWayTime + dt : 0;
   if (ref.wrongWayTime > WRONG_WAY_GRACE) {
     // With no central reserve in the way, this is a crossed centre line.

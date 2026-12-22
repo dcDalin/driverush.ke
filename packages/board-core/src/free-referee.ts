@@ -58,9 +58,15 @@ export function freeRefStep(
   dt: number,
   size: { length: number; width: number },
   rules: RuleSet = ALL_RULES,
+  /** Going round an obstruction in its lane (`RoadOptions.passing`). */
+  passing = false,
 ): FreeResult {
   const road = ref.road;
-  const step = roadStep(road, car, contacts, dt, { stopLines: true, rules });
+  const step = roadStep(road, car, contacts, dt, {
+    stopLines: true,
+    rules,
+    passing,
+  });
   const result: FreeResult = { small: step.small };
   // A drive that never ends stops in the same places again: each new stop
   // there is a new mistake, once the car has driven off from the last one.

@@ -10,7 +10,8 @@
  */
 import type { Sponsor } from "~/lib/board/school-catalog";
 
-const V = "1";
+// 2: the cars' new paint layout (wrap5) and AA's lighter green (2026-12-21).
+const V = "2";
 
 type Example = {
   id: string;
@@ -33,7 +34,7 @@ const EXAMPLES: readonly Example[] = [
   {
     id: "aa",
     school: "AA Driving School",
-    base: "#0d3b2a",
+    base: "#12875a",
     colors: { paint: "#fbd91f", ink: "#046240" },
     cut: 0.02,
     edge: "#141414",

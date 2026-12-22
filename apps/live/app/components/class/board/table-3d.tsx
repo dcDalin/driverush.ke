@@ -73,6 +73,7 @@ import { FOV, rigFor } from "~/lib/class/camera-3d";
 import { colourOf } from "~/lib/class/presence";
 import { useClass, useClassStore } from "~/lib/class/store";
 
+import { ExerciseTags } from "./exercise-tags";
 import { Presence } from "./presence-3d";
 
 /** What the board keeps in refs and the table reads every frame. */
@@ -159,14 +160,19 @@ export function ClassTable({
       className="ph-no-capture"
       shadows={high ? { type: THREE.PCFShadowMap } : false}
       // Sharp on a computer: at least 1.5 times its pixels, twice on a
-      // sharp screen (it draws only when something changes).
+      // sharp screen (it draws only when something changes). A phone or
+      // tablet up to 1.75: drawn at less, a 3x screen stretches the board
+      // and it goes soft (owner, 2026-12-21: "blurry and pixelated").
       dpr={
-        high ? Math.min(2, Math.max(1.5, window.devicePixelRatio)) : [1, 1.5]
+        high ? Math.min(2, Math.max(1.5, window.devicePixelRatio)) : [1, 1.75]
       }
       frameloop="demand"
       camera={{ fov: FOV, near: 2, far: 3000, position: [0, 200, 120] }}
       gl={{
-        antialias: window.devicePixelRatio < 2,
+        // Smoothed edges on every screen (MSAA): lane lines and car
+        // outlines step visibly even at 2 pixels per CSS pixel. Phones'
+        // tiled chips smooth almost for free.
+        antialias: true,
         alpha: false,
         powerPreference: "high-performance",
         toneMapping: THREE.ACESFilmicToneMapping,
@@ -237,6 +243,7 @@ function Scene({
   return (
     <BoardStage tier={tier} school={school} sunAt={sunAt}>
       <Marks />
+      <ExerciseTags />
       <Finish ghost={ghost?.id === FINISH ? ghost : null} />
       <Ink />
       <LiveInk stroke={stroke} />

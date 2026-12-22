@@ -361,6 +361,25 @@ export class MockClass {
       name: "East approach",
       camera: { x: 34, z: 2, w: 46, h: 46, tilt: 1.12, turn: -Math.PI / 2 },
     });
+    // Two exercises made before class, the second left on the board.
+    const exit = (arm: "N" | "E") => {
+      const at = lanePoint(arm, "exit", 1, 30);
+      return { x: at.x, z: at.z };
+    };
+    this.after(1720, () =>
+      this.op("host", { type: "finish.set", point: exit("N") }),
+    );
+    h(1740, { type: "exercise.name", name: "Straight on at the roundabout" });
+    h(1750, { type: "exercise.save" });
+    h(1760, { type: "exercise.name", name: "" });
+    this.after(1770, () =>
+      this.op("host", { type: "finish.set", point: exit("E") }),
+    );
+    h(1780, {
+      type: "exercise.name",
+      name: "Turn right at the roundabout, give way to the right",
+    });
+    h(1790, { type: "exercise.save" });
     this.after(1800, () => {
       const cars: [number, number][] = [
         [-1, 18],

@@ -262,7 +262,9 @@ function Readout({ subject }: { subject: Subject }) {
     subject.kind === "board" && ["pen", "arrow", "circle"].includes(tool);
   return (
     <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-1">
-      <p className="truncate font-display text-[17px] leading-tight font-semibold text-ink">
+      {/* Two lines before it is cut: "Upside-down saloon" whole on a
+          narrow console. */}
+      <p className="line-clamp-2 font-display text-[17px] leading-tight font-semibold text-balance text-ink">
         {subject.title}
       </p>
       {subject.lines.map((line) => (

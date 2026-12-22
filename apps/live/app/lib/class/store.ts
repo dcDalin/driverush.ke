@@ -268,6 +268,7 @@ export const REFUSAL_WORDS: Record<Refusal, string> = {
   too_many_mics: "Six people are talking already. Try again in a moment.",
   no_poll: "That poll has closed.",
   too_fast: "Slow down a little: too many changes at once.",
+  no_start: "Put the start on the board first.",
 };
 
 const MADE_KIND: Partial<Record<string, Made["kind"]>> = {
@@ -453,8 +454,17 @@ export function createClassStore(init: {
             }
           }
           if (now === me && was !== me) {
+            const task = room.exercise?.name;
             toast.success(
-              "The wheel is yours. Drive with the stick or the arrow keys.",
+              task
+                ? `The wheel is yours: ${task}`
+                : "The wheel is yours. Drive with the stick or the arrow keys.",
+              task
+                ? {
+                    description:
+                      "From the green start to the chequered finish. Drive with the stick or the arrow keys.",
+                  }
+                : undefined,
             );
             next.localCar = event.control.from ?? room.board.start;
             next.follow = "car";

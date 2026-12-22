@@ -216,7 +216,7 @@ function SavedViews() {
           >
             <Icon icon={SaveIcon} size={15} />
             {views.length ? (
-              <span className="absolute -top-1 -right-1 grid size-3.5 place-items-center rounded-full bg-route-cyan text-[9px] font-bold text-black">
+              <span className="absolute -top-1.5 -right-1.5 grid size-4 place-items-center rounded-full bg-route-cyan text-[10px] font-bold text-black tabular-nums">
                 {views.length}
               </span>
             ) : null}

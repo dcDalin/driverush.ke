@@ -1,8 +1,8 @@
 {
   "label": "Gonasi's brand (2026-12-10)",
-  "base": "#0f172a",
+  "base": "#f2f4f7",
   "rail": { "gold": "#f74d40", "red": "#20c9d0" },
   "topBoard": { "width": 1.35, "height": 0.45, "cut": 0.04, "edge": "#f74d40" },
   "brand": { "paint": "#f74d40", "ink": "#0f172a" },
-  "note": "Gonasi runs no cars: the wrap is drawn in its brand from its logo (navy, a coral sweep, a teal stripe). The roof board is ours, in its look."
+  "note": "Gonasi runs no cars: the wrap is drawn in its brand from its logo (a light body with the word in navy, a coral sweep, a teal stripe; navy until 2026-12-21, owner: no dark cars). The roof board is ours, in its look."
 }

@@ -6,7 +6,9 @@
  * and the window line.
  *
  * From the photos:
- *   - a dark green body
+ *   - a dark green body, painted here in a lighter, brighter green of
+ *     theirs (owner, 2026-12-21: no dark cars on the board); the classroom
+ *     keeps the dark green
  *   - yellow and dark green squares, a hand's span each, over the bonnet,
  *     the boot and the sides: down to the sill along the doors, and rising
  *     over the front wing to the headlamp, so the bumpers and the lower
@@ -34,6 +36,8 @@ export const COLORS = {
   yellow: "#fbd91f",
   green: "#046240",
   body: "#0d3b2a",
+  /** The cars' paint: their green, light enough to read as green. */
+  paint: "#12875a",
   white: "#f6f6f2",
   black: "#141414",
   red: "#d8201f",
@@ -137,10 +141,10 @@ function lPlate(cx, cy, size, { ground = COLORS.white } = {}) {
 }
 
 /** Their squares as a pattern, in whatever units it is drawn in. */
-function squares(id, size, x0 = 0, y0 = 0) {
+function squares(id, size, x0 = 0, y0 = 0, ground = COLORS.paint) {
   const c = COLORS;
   const q = size;
-  return `<pattern id="${id}" width="${2 * q}" height="${2 * q}" patternUnits="userSpaceOnUse" patternTransform="translate(${x0} ${y0})"><rect width="${2 * q}" height="${2 * q}" fill="${c.body}"/><rect width="${q}" height="${q}" fill="${c.yellow}"/><rect x="${q}" y="${q}" width="${q}" height="${q}" fill="${c.yellow}"/></pattern>`;
+  return `<pattern id="${id}" width="${2 * q}" height="${2 * q}" patternUnits="userSpaceOnUse" patternTransform="translate(${x0} ${y0})"><rect width="${2 * q}" height="${2 * q}" fill="${ground}"/><rect width="${q}" height="${q}" fill="${c.yellow}"/><rect x="${q}" y="${q}" width="${q}" height="${q}" fill="${c.yellow}"/></pattern>`;
 }
 
 // ---- fitted to each vehicle ------------------------------------------------------------
@@ -303,7 +307,7 @@ function car(k, fonts) {
     squares("aa-end", SQUARE, 0, L.belt.toFixed(3)),
   ].join("");
 
-  const body = k.rect(-far, -far, far, far, c.body);
+  const body = k.rect(-far, -far, far, far, c.paint);
   // The sides: squares above their lower edge, the dark green below it,
   // up the pillars to the white roof. A van's band is three whole rows down
   // from the window line, nose to tail, one clean band along its long flat
@@ -332,7 +336,7 @@ function car(k, fonts) {
   const top = van
     ? [
         k.rect(-far, -far, far, far, c.white),
-        k.rect(-far, -far, L.screen.front, far, c.body),
+        k.rect(-far, -far, L.screen.front, far, c.paint),
       ].join("")
     : [
         k.rect(-far, -far, far, far, "url(#aa-top)"),
@@ -460,7 +464,7 @@ function lorry(k, fonts) {
     squares("aa-cab", SQUARE, cab.z0.toFixed(3), cab.belt.toFixed(3)),
     squares("aa-cabend", SQUARE, 0, cab.belt.toFixed(3)),
   ].join("");
-  const body = k.rect(-far, -far, far, far, c.body);
+  const body = k.rect(-far, -far, far, far, c.paint);
   const side = [
     body,
     // The box: two rows on the rail, one on the top edge.
@@ -609,7 +613,7 @@ export function banner({ fonts }) {
   const heavy = fonts["Poppins-ExtraBold.ttf"];
   const q = 64;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-    <defs>${squares("aa-banner", q)}</defs>
+    <defs>${squares("aa-banner", q, 0, 0, c.body)}</defs>
     <rect width="${w}" height="${h}" fill="${c.body}"/>
     <rect width="${w}" height="${q * 4}" fill="url(#aa-banner)"/>
     <rect x="${q * 9}" y="${q * 0.5}" width="${q * 14}" height="${h - q}" rx="20" fill="${c.yellow}"/>
@@ -639,7 +643,7 @@ export function posters({ fonts }) {
       0.02,
       `fill="${fill}"`,
     ).svg;
-  const defs = `<defs>${squares("aa-poster", q)}</defs>`;
+  const defs = `<defs>${squares("aa-poster", q, 0, 0, c.body)}</defs>`;
   const logoPoster = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
     ${defs}
     <rect width="${w}" height="${h}" fill="${c.yellow}"/>

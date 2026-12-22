@@ -12,8 +12,12 @@ import { VideoTile } from "~/components/room/video-tile";
 import { useClass } from "~/lib/class/store";
 import { initials } from "~/lib/names";
 
-/** How many learners the strip names before "and N more". */
-const SHOWN = 3;
+/**
+ * How many learners the strip names before "and N more": two rows and the
+ * line under them stay within the video's height, so a third hand going
+ * up never pushes the tabs below down under the instructor's finger.
+ */
+const SHOWN = 2;
 
 /**
  * The faces of the room, for the instructor: their own camera (or their

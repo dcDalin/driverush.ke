@@ -28,7 +28,13 @@ import type {
   RapierContext,
   RapierRigidBody,
 } from "@react-three/rapier";
-import { CAR, type CarInput, type CarState } from "@workspace/board-core/car";
+import {
+  CAR,
+  type CarInput,
+  type CarState,
+  lockAt,
+  speedCeiling,
+} from "@workspace/board-core/car";
 import {
   type BoardCarId,
   type CarSize,
@@ -633,8 +639,16 @@ export function boardCarStep(physics: Physics, input: CarInput): void {
           : Math.max(-target, forward - CAR.accel * 0.7 * DT);
     }
   } else if (forward >= 0) {
+    // The engine pulls less the nearer the top speed; it takes the car past
+    // cruise only while the wheels are straight, and above the ceiling the
+    // speed comes off steadily, not at once.
+    const ceiling = speedCeiling(input.steer);
+    const before = forward;
     const fill = forward / CAR.maxSpeed;
     forward += input.throttle * CAR.accel * (1 - fill) * DT;
+    if (forward > ceiling) {
+      forward = Math.max(ceiling, Math.min(forward, before) - CAR.shed * DT);
+    }
     forward -= input.brake * CAR.brake * DT;
     if (input.throttle <= 0) forward -= CAR.coast * DT;
     forward = Math.min(CAR.maxSpeed, Math.max(0, forward));
@@ -645,8 +659,7 @@ export function boardCarStep(physics: Physics, input: CarInput): void {
   }
   across *= 1 - GRIP;
 
-  const fill = Math.max(0, forward) / CAR.maxSpeed;
-  const lock = CAR.maxSteer * (1 - CAR.steerFade * fill);
+  const lock = lockAt(forward);
   const target = Math.max(-1, Math.min(1, input.steer)) * lock;
   const turn = CAR.steerRate * DT;
   physics.steer += Math.max(-turn, Math.min(turn, target - physics.steer));
@@ -702,8 +715,9 @@ function drawnCorners(physics: Physics) {
   );
 }
 
+/** A knock at cruise is a full one; faster is no harder. */
 const impactOf = (speed: number) =>
-  Math.min(1, Math.max(0.35, speed / CAR.maxSpeed));
+  Math.min(1, Math.max(0.35, speed / CAR.cruise));
 
 /**
  * The frame is solid wood: no part of the car is ever drawn inside it. The

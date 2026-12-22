@@ -124,7 +124,8 @@ const NO_TASK = {};
 /** How long the cars wait out of sight for their paint on a slow line (ms). */
 const CAR_PATIENCE = 8000;
 
-const PARKED_PAINTS = ["#2456b4", "#dfe3e8", "#2f3238", "#1f7a4d"];
+/** Parked cars' paints: no dark ones, lost on the tarmac (owner, 2026-12-21). */
+const PARKED_PAINTS = ["#2456b4", "#dfe3e8", "#c3c8cf", "#1f7a4d"];
 const PARKED_PLATES = ["KDA 101B", "KCB 442T", "KDG 907K", "KCY 365H"];
 
 const srcOf = (id: BoardCarId) =>

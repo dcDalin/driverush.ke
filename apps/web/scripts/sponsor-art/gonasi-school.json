@@ -4,6 +4,6 @@
   "design": "gonasi/design.mjs",
   "fonts": ["Poppins-ExtraBold.ttf", "Poppins-Medium.ttf"],
   "colors": {
-    "base": "#0f172a"
+    "base": "#f2f4f7"
   }
 }

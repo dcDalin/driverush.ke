@@ -513,13 +513,14 @@ describe("the joystick", () => {
   });
 
   it("goes faster the further you push", () => {
+    // the fastest it gets: near the box it slows for it, whatever the push
     const speedAt = (push: number) => {
       let speed = 0;
       play(
         task("straight", 2),
         () => {
           point(0, push);
-          speed = car.speed;
+          speed = Math.max(speed, car.speed);
         },
         5,
       );
@@ -761,8 +762,9 @@ describe("solid things are solid", () => {
     const before = { ...challenge.otherCars[0]! };
     const result = proper(challenge, 1, { through: true });
     expect(result.fault).toMatchObject({ id: "collision", serious: true });
-    // It was parked facing west, and it has been pushed further west.
-    expect(view.others[0]!.x).toBeLessThan(before.x - 0.3);
+    // It was parked facing west, and it has been pushed further west (the
+    // car comes into the box easing off, so the push is a gentle one).
+    expect(view.others[0]!.x).toBeLessThan(before.x - 0.2);
   });
 });
 

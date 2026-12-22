@@ -213,7 +213,10 @@ and `reduce` alike), and is refused `in_the_way` where a car would not
 fit. The driver's phone sends `finish.reached` once its car crosses the
 finish line (`atFinish`: the middle within the line's length and 1.5 m of
 it); the class checks the last pose it has and tells everyone
-(`finished`, with who).
+(`finished`, with who). What the drive is for, and the exercises the
+instructor saved with their start and finish, are in
+[exercises.md](exercises.md); `control.give` begins every turn at the
+start.
 
 This is the frame `app/lib/board/replay.ts` already records, sent over the
 network: five numbers for a car (x, z, heading, steer, speed), plus lights.
@@ -283,7 +286,7 @@ All on the `class` WebSocket, JSON. From a client:
 | `react`                      | emoji (one of a fixed set)    | Everyone                             | At most one a second per person; shown flying up             |
 | `control.ask`                | (none)                        | Learners                             | Joins the queue                                              |
 | `control.cancel`             | (none)                        | Learners                             | Leaves the queue                                             |
-| `control.give`               | userId, minutes               | Host, co-host                        | See [Control](#control)                                      |
+| `control.give`               | userId, minutes               | Host, co-host                        | See [Control](#control); the car starts on the start         |
 | `control.take`               | (none)                        | Host, co-host                        | The brake                                                    |
 | `control.release`            | (none)                        | The driver                           | "I'm done"                                                   |
 | `permit`                     | userId, speak?, draw?, board? | Host, co-host                        | Turns a learner's permissions on or off                      |

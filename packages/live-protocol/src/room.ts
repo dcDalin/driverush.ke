@@ -10,7 +10,13 @@ import type { RuleSet } from "@workspace/board-core/rules";
 import { ALL_RULES } from "@workspace/board-core/rules";
 import { z } from "zod";
 
-import { type BoardState, emptyBoard, type Pose2, Pose2Schema } from "./board";
+import {
+  type BoardState,
+  emptyBoard,
+  type Point,
+  type Pose2,
+  Pose2Schema,
+} from "./board";
 
 export type Role = "host" | "cohost" | "learner";
 export const isStaffRole = (role: Role) => role !== "learner";
@@ -160,6 +166,23 @@ export const VIEW_NAME_MAX = 30;
 export const VIEWS_KEPT = 9;
 
 /**
+ * An exercise (docs/live/exercises.md): what a drive is for, in the
+ * instructor's words, from the start to the finish. Saved ones are set up
+ * again in one tap; every turn on the wheel begins at the start.
+ */
+export type Exercise = {
+  id: string;
+  name: string;
+  start: Pose2;
+  /** Null is a free drive: no line to reach. */
+  finish: Point | null;
+};
+/** The exercise on the board now: its words, and the saved one it is. */
+export type ExerciseNow = { name: string; id: string | null };
+export const EXERCISE_NAME_MAX = 60;
+export const EXERCISES_KEPT = 9;
+
+/**
  * Someone's cursor on the board, shared with the class (docs/live/
  * live-together.md): staff always, a learner while allowed to draw.
  */
@@ -229,6 +252,10 @@ export type ClassState = {
   camera: Camera | null;
   /** Views the instructor named, in order (keys 1 to 9). */
   views: SavedView[];
+  /** What the drive from the start to the finish is for, or null. */
+  exercise: ExerciseNow | null;
+  /** Exercises the instructor saved, in order. */
+  exercises: Exercise[];
   /** The driven car, as last sent. */
   car: Pose2 | null;
   recording: boolean;
@@ -254,6 +281,8 @@ export function emptyClass(): ClassState {
     topic: null,
     camera: null,
     views: [],
+    exercise: null,
+    exercises: [],
     car: null,
     recording: false,
   };
@@ -422,6 +451,16 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
     camera: CameraSchema,
   }),
   z.object({ type: z.literal("view.remove"), id: z.string().max(64) }),
+  /** What the drive is for, in a line (staff; empty clears it). */
+  z.object({
+    type: z.literal("exercise.name"),
+    name: z.string().max(EXERCISE_NAME_MAX),
+  }),
+  /** Keep the exercise on the board, its start and finish (staff). */
+  z.object({ type: z.literal("exercise.save") }),
+  /** Put a saved exercise on the board: its words, start and finish. */
+  z.object({ type: z.literal("exercise.load"), id: z.string().max(64) }),
+  z.object({ type: z.literal("exercise.remove"), id: z.string().max(64) }),
   z.object({
     type: z.literal("pose"),
     epoch: z.number().int(),

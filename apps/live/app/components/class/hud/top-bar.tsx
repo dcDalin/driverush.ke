@@ -86,7 +86,7 @@ function StatusChip() {
 
 function Title({ title, under }: { title: string; under: string }) {
   return (
-    <div className="min-w-0 leading-tight">
+    <div className="min-w-28 leading-tight">
       <h1 className="truncate text-[13px] font-semibold text-ink">{title}</h1>
       <p className="truncate text-[11px] text-ink-3">{under}</p>
     </div>
@@ -271,7 +271,9 @@ function BarKey({
         )}
       >
         <Icon icon={icon} size={16} />
-        <span className="hidden xl:inline">{label}</span>
+        {/* Words only where the class's title still reads beside them
+            (at 1280 px they squeezed it to "T-j..."). */}
+        <span className="hidden min-[88rem]:inline">{label}</span>
       </Button>
     </Tip>
   );

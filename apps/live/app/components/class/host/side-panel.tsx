@@ -50,13 +50,22 @@ function Count({ n, loud = false }: { n: number; loud?: boolean }) {
 export function SidePanel({
   top,
   build,
+  buildTab,
   dense = false,
+  grouped = false,
 }: {
   top?: ReactNode;
   /** The instructor's console: a first tab of things to put down. */
   build?: ReactNode;
+  /** The first tab's word and icon, "Build" unless given. */
+  buildTab?: { label: string; icon: IconDef };
   /** The game frame's tighter, squarer tabs. */
   dense?: boolean;
+  /**
+   * People, hands and the wheel as one tab, Room, with its own switch:
+   * for a narrow column (the game frame, the phone's sheet).
+   */
+  grouped?: boolean;
 }) {
   const panel = useClass((s) => s.panel);
   const setPanel = useClass((s) => s.setPanel);
@@ -74,8 +83,8 @@ export function SidePanel({
       ? [
           {
             value: "build" as const,
-            label: "Build",
-            icon: PlusIcon,
+            label: buildTab?.label ?? "Build",
+            icon: buildTab?.icon ?? PlusIcon,
             badge: null,
           },
         ]
@@ -119,7 +128,8 @@ export function SidePanel({
   // line, hands, everyone) are one tab, Room, with its own switch.
   const ROOM: PanelTab[] = ["queue", "hands", "people"];
   const inRoom = ROOM.includes(panel);
-  const shownTabs = dense
+  const together = dense || grouped;
+  const shownTabs = together
     ? tabs
         .filter((t) => t.value !== "hands" && t.value !== "queue")
         .map((t) =>
@@ -132,14 +142,14 @@ export function SidePanel({
             : t,
         )
     : tabs;
-  const value = dense && inRoom ? "people" : panel;
+  const value = together && inRoom ? "people" : panel;
 
   return (
     <Tabs
       value={value}
       onValueChange={(next) =>
         setPanel(
-          dense && next === "people" && !inRoom
+          together && next === "people" && !inRoom
             ? // Room opens on what asks for an answer first.
               counts.queue
               ? "queue"
@@ -189,12 +199,17 @@ export function SidePanel({
         </TabsContent>
       ) : null}
       <TabsContent value="people" className="min-h-0 flex-1">
-        {dense ? (
+        {together ? (
           <div className="flex h-full min-h-0 flex-col gap-2">
             <div
               role="radiogroup"
               aria-label="Room"
-              className="grid shrink-0 grid-cols-3 gap-1 rounded-[4px] bg-black/30 p-0.5"
+              className={cn(
+                "grid shrink-0 grid-cols-3 gap-1",
+                dense
+                  ? "rounded-[4px] bg-black/30 p-0.5"
+                  : "rounded-full bg-paper-2 p-1",
+              )}
             >
               {(
                 [
@@ -210,9 +225,12 @@ export function SidePanel({
                   aria-checked={panel === v}
                   onClick={() => setPanel(v)}
                   className={cn(
-                    "flex h-7 cursor-pointer items-center justify-center gap-1 rounded-[3px] text-xs font-semibold",
+                    "flex cursor-pointer items-center justify-center gap-1 text-xs font-semibold whitespace-nowrap",
+                    dense ? "h-7 rounded-[3px]" : "h-9 rounded-full",
                     panel === v
-                      ? "bg-white/10 text-ink"
+                      ? dense
+                        ? "bg-white/10 text-ink"
+                        : "bg-surface text-ink shadow-[0_2px_0_0_var(--color-paper-lip)]"
                       : "text-ink-3 hover:text-ink",
                   )}
                 >

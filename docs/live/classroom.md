@@ -103,13 +103,14 @@ took from them.
   pause, speed, look here, record) and Start class or End class. Under
   1280 px the keys show only their icons, each named in its tooltip.
 - The map (`minimap.tsx`): the whole board small, every piece (teal when
-  picked), the school car, the finish and a frame where this screen is
+  picked), the school car, the start's arrow, the finish and a frame where this screen is
   looking (`looking` in the store). A click or a drag moves the view.
 - Under the map, its camera keys (`MapView`): closer, further, the whole
   board and the roundabout.
 - The sidebar runs the full height and its tabs open on Build
-  (`build-panel.tsx`), itself three tabs so it never scrolls: Vehicles,
-  On the road and The drive (the start and the finish). Each piece is a
+  (`build-panel.tsx`), itself three tabs: Exercise first (what the drive
+  is for, the start, the finish and saved exercises, [exercises.md](exercises.md)),
+  then Vehicles and On the road. Each piece is a
   picture tile with its name on a band below; its real length is in its
   tooltip. A tile goes down by dragging it onto a road (owner,
   2026-12-19: "adding a car etc should be drag and drop"): over the board
@@ -342,6 +343,19 @@ through [asset-rights.md](../asset-rights.md) first.
 - Drag from the palette onto the board; it snaps to the nearest lane's centre
   and heading (`packages/board-core/src/lane-paths.ts`) unless Alt is held.
 - Drag to move, two-finger or Q/E to turn, Delete to remove, L to lock.
+- Vehicles keep the road's rules wherever they are put or moved (owner,
+  2026-12-21): in the middle of the lane under them, facing the way that
+  lane's traffic goes, so a car taken to the other side of the road turns
+  round; a car slid sideways for room lands in the next lane, facing its
+  traffic (`inLane` in `packages/live-protocol/src/footprint.ts`). A turn
+  with [ or ] stays until the piece is moved again.
+- An upside-down car blocks its lane: it stands fast when hit, and hitting
+  it is a collision. Going round it (or a broken-down car, its triangle or
+  cones) the driver may use the other side's lane and cross a continuous
+  line, as the Highway Code allows for a stationary obstruction, from 25 m
+  before it until 8 m past it (`passingObstruction`, the referee's
+  `passing`); something in the lane coming the other way is not theirs to
+  pass.
 - A placed car can be "parked" (still) or "traffic" (drives its lane at the
   board's traffic speed, using the lesson scenes' brains in `app/lib/lesson/sim/`).
 - A **queue builder**: click a lane, choose 1 to 6 cars, and they line up

@@ -414,37 +414,41 @@ export function HandsPanel() {
         {hands.map((p, i) => (
           <li
             key={p.id}
-            className="flex items-center gap-2.5 rounded-xl border border-line bg-surface p-2"
+            className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-xl border border-line bg-surface p-2"
           >
             <span className="w-5 text-center text-sm font-bold text-ink-3">
               {i + 1}
             </span>
             <PersonAvatar person={p} />
-            <div className="min-w-0 flex-1">
+            {/* The name keeps its room: on a narrow row the buttons go
+                under it rather than squeezing it to a letter. */}
+            <div className="min-w-24 flex-1">
               <p className="truncate text-sm font-medium text-ink">{p.name}</p>
               <p className="text-xs text-ink-3">{waited(p.hand!, now)}</p>
             </div>
-            {p.perms.speak ? (
-              <Badge variant="green">May speak</Badge>
-            ) : (
+            <div className="ml-auto flex items-center gap-1">
+              {p.perms.speak ? (
+                <Badge variant="green">May speak</Badge>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="ink"
+                  onClick={() => {
+                    send({ type: "permit", userId: p.id, speak: true });
+                    send({ type: "hand.lower", userId: p.id });
+                  }}
+                >
+                  Let them speak
+                </Button>
+              )}
               <Button
                 size="sm"
-                variant="ink"
-                onClick={() => {
-                  send({ type: "permit", userId: p.id, speak: true });
-                  send({ type: "hand.lower", userId: p.id });
-                }}
+                variant="ghost"
+                onClick={() => send({ type: "hand.lower", userId: p.id })}
               >
-                Let them speak
+                Lower
               </Button>
-            )}
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => send({ type: "hand.lower", userId: p.id })}
-            >
-              Lower
-            </Button>
+            </div>
           </li>
         ))}
       </ol>

@@ -17,6 +17,8 @@ import {
   COLORS,
   ISLAND_R,
   kerbHighlights,
+  kerbSegments,
+  onTarmac,
   reserves,
   SPONSOR_PAINT,
   sponsorSpot,
@@ -24,6 +26,7 @@ import {
 import * as React from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import type { BoardTier } from "../quality";
 import { useSturdyTexture } from "../use-sturdy-texture";
@@ -39,6 +42,10 @@ import {
   floorShadowTexture,
   floorTexture,
   FRAME,
+  KERB_ACROSS,
+  KERB_TILE,
+  kerbBumpTexture,
+  kerbStoneTexture,
   MARGIN,
   plateTexture,
   sharedPicture,
@@ -47,6 +54,9 @@ import {
 } from "./shared";
 
 type Pair = [number, number];
+
+/** The kerbs round the grass, stone by stone: a worn white, a worn black. */
+const EDGE_PAINTS = ["#e9e6dc", "#26262a"] as const;
 
 /** The raised greens: a shade darker than the board's grass. */
 const GREEN = "#15752b";
@@ -101,6 +111,102 @@ function stripGeometry(points: Pair[], width: number, height: number) {
   return raise(shape, height);
 }
 
+/**
+ * Lay the kerb-stone picture along a kerb: u is metres along its line (so
+ * the stones' joints sit across it, a metre apart, round bends too), v is
+ * across it, unfolded from the foot of one face over the top to the foot of
+ * the other (`kerbStoneTexture`). `at` says, for a point of the outline, how
+ * far along the kerb it is and how far off its middle line.
+ */
+function layStones(
+  geometry: THREE.BufferGeometry,
+  height: number,
+  at: (x: number, z: number) => { along: number; off: number },
+  /** A closed kerb's length round, metres: no triangle spans the seam. */
+  round?: number,
+) {
+  const position = geometry.getAttribute("position");
+  const uv = new Float32Array(position.count * 2);
+  for (let i = 0; i < position.count; i += 1) {
+    const { along, off } = at(position.getX(i), position.getZ(i));
+    // down a face, the picture goes on past the top's edge
+    const down = Math.max(0, height - position.getY(i));
+    const across = off + Math.sign(off) * down;
+    uv[i * 2] = along / KERB_TILE;
+    uv[i * 2 + 1] = 0.5 + across / KERB_ACROSS;
+  }
+  // Each triangle has its own corners (extruded shapes are not indexed):
+  // one that crosses the seam takes its low corners on round.
+  if (round && !geometry.index) {
+    const period = round / KERB_TILE;
+    for (let t = 0; t < position.count; t += 3) {
+      const us = [uv[t * 2]!, uv[t * 2 + 2]!, uv[t * 2 + 4]!];
+      if (Math.max(...us) - Math.min(...us) < period / 2) continue;
+      us.forEach((u, k) => {
+        if (u < period / 2) uv[(t + k) * 2] = u + period;
+      });
+    }
+  }
+  geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  return geometry;
+}
+
+/** How far along a line of points, and how far to its left, a point is. */
+function alongLine(points: Pair[]) {
+  const at: number[] = [0];
+  for (let i = 1; i < points.length; i += 1) {
+    const a = points[i - 1]!;
+    const b = points[i]!;
+    at.push(at[i - 1]! + Math.hypot(b[0] - a[0], b[1] - a[1]));
+  }
+  return (x: number, z: number) => {
+    let best = { along: 0, off: 0, gap: Infinity };
+    for (let i = 0; i < points.length - 1; i += 1) {
+      const a = points[i]!;
+      const b = points[i + 1]!;
+      const dx = b[0] - a[0];
+      const dz = b[1] - a[1];
+      const span = dx * dx + dz * dz || 1;
+      const t = clamp01(((x - a[0]) * dx + (z - a[1]) * dz) / span);
+      const px = a[0] + dx * t;
+      const pz = a[1] + dz * t;
+      const gap = Math.hypot(x - px, z - pz);
+      if (gap < best.gap - 1e-6) {
+        const side = dx * (z - a[1]) - dz * (x - a[0]) > 0 ? 1 : -1;
+        best = { along: at[i]! + Math.sqrt(span) * t, off: side * gap, gap };
+      }
+    }
+    return best;
+  };
+}
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+/** Metres in from each end of a kerb its picture starts, past the joint. */
+const END_IN = 0.06;
+
+/**
+ * A kerb along a line of points, its stones laid along it: a whole number of
+ * them, each near a metre, so it starts and ends on a stone's end, and its
+ * end faces show the stone, not the dark of a joint.
+ */
+function kerbStrip(points: Pair[], width: number, height: number) {
+  const at = alongLine(points);
+  let length = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    length += Math.hypot(
+      points[i]![0] - points[i - 1]![0],
+      points[i]![1] - points[i - 1]![1],
+    );
+  }
+  const stones = Math.max(1, Math.round(length));
+  const scale = (stones - END_IN * 2) / Math.max(length, 1e-6);
+  return layStones(stripGeometry(points, width, height), height, (x, z) => {
+    const p = at(x, z);
+    return { along: END_IN + p.along * scale, off: p.off };
+  });
+}
+
 function roundedRect(r: Box, inset: number, radius: number) {
   const x0 = r.x0 + inset;
   const x1 = r.x1 - inset;
@@ -125,8 +231,94 @@ function disc(radius: number) {
   return shape;
 }
 
+/** A disc with a hole: the island's kerb, round under its green. */
+function ring(outer: number, inner: number) {
+  const shape = disc(outer);
+  const hole = new THREE.Path();
+  hole.absarc(0, 0, inner, 0, Math.PI * 2, true);
+  shape.holes.push(hole);
+  return shape;
+}
+
+/** The small kerb round the grass: metres across and high. */
+const EDGE_W = 0.22;
+const EDGE_H = 0.14;
+/** Kerb lines whose ends are this close are one line. */
+const JOIN = 0.05;
+
+/**
+ * Every road edge on the board as lines of points, the short pieces of
+ * `kerbSegments` joined end to end, each moved onto the grass by half a
+ * small kerb's width so the road keeps every centimetre.
+ */
+function grassEdges(): Pair[][] {
+  const lines: Pair[][] = kerbSegments()
+    .filter((k) => Math.hypot(k.bx - k.ax, k.bz - k.az) > 0.01)
+    .map((k) => [
+      [k.ax, k.az],
+      [k.bx, k.bz],
+    ]);
+  const same = (a: Pair, b: Pair) =>
+    Math.hypot(a[0] - b[0], a[1] - b[1]) < JOIN;
+  // join lines that meet, turning one round where it must
+  let joined = true;
+  while (joined) {
+    joined = false;
+    outer: for (let i = 0; i < lines.length; i += 1) {
+      for (let j = i + 1; j < lines.length; j += 1) {
+        const a = lines[i]!;
+        const b = lines[j]!;
+        let line: Pair[] | null = null;
+        if (same(a.at(-1)!, b[0]!)) line = [...a, ...b.slice(1)];
+        else if (same(b.at(-1)!, a[0]!)) line = [...b, ...a.slice(1)];
+        else if (same(a.at(-1)!, b.at(-1)!))
+          line = [...a, ...b.slice(0, -1).reverse()];
+        else if (same(a[0]!, b[0]!))
+          line = [...a.slice().reverse(), ...b.slice(1)];
+        if (!line) continue;
+        lines[i] = line;
+        lines.splice(j, 1);
+        joined = true;
+        break outer;
+      }
+    }
+  }
+  return lines.map((line) => {
+    // which side is grass: the side that is not road, by the first piece
+    const [a, b] = [line[0]!, line[1]!];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    let side = 1;
+    const mx = (a[0] + b[0]) / 2;
+    const mz = (a[1] + b[1]) / 2;
+    const nx = -(b[1] - a[1]) / length;
+    const nz = (b[0] - a[0]) / length;
+    if (onTarmac(mx + nx * 0.5, mz + nz * 0.5)) side = -1;
+    return line.map(([x, z], i): Pair => {
+      const p = line[Math.max(0, i - 1)]!;
+      const q = line[Math.min(line.length - 1, i + 1)]!;
+      const dx = q[0] - p[0];
+      const dz = q[1] - p[1];
+      const d = Math.hypot(dx, dz) || 1;
+      const shift = (side * EDGE_W) / 2;
+      return [x + (-dz / d) * shift, z + (dx / d) * shift];
+    });
+  });
+}
+
+/**
+ * Metres round the island's kerb, to a whole number of tiles of stones, so
+ * the stones meet at the seam.
+ */
+const ISLAND_ROUND =
+  Math.max(1, Math.round((Math.PI * 2 * ISLAND_R) / KERB_TILE)) * KERB_TILE;
+
 /** The raised parts of the board, as shapes: worked out once a page. */
-type Raised = { kerbs: THREE.BufferGeometry[]; greens: THREE.BufferGeometry[] };
+type Raised = {
+  kerbs: THREE.BufferGeometry[];
+  greens: THREE.BufferGeometry[];
+  /** The small white and black kerbs round the grass, as one shape. */
+  edges: THREE.BufferGeometry | null;
+};
 let raised: Raised | null = null;
 function raisedParts(): Raised {
   if (raised) return raised;
@@ -134,20 +326,40 @@ function raisedParts(): Raised {
   const greens: THREE.BufferGeometry[] = [];
   for (const line of kerbHighlights()) {
     kerbs.push(
-      stripGeometry(
+      kerbStrip(
         line.map((p): Pair => [p.x, p.z]),
         0.5,
         0.3,
       ),
     );
   }
+  const edges: THREE.BufferGeometry[] = grassEdges().map((line) =>
+    kerbStrip(line, EDGE_W, EDGE_H),
+  );
   for (const r of reserves()) {
     greens.push(raise(roundedRect(r, 0.08, 0.5), 0.26));
+    // its long sides between the yellow caps, standing just over its green
+    for (const x of [r.x0 + 0.12, r.x1 - 0.12]) {
+      const z0 = r.z0 > BOUNDS.z0 + 0.1 ? r.z0 + 3 : r.z0 + 0.3;
+      const z1 = r.z1 < BOUNDS.z1 - 0.1 ? r.z1 - 3 : r.z1 - 0.3;
+      if (z1 - z0 > 0.5) {
+        edges.push(
+          kerbStrip(
+            [
+              [x, z0],
+              [x, z1],
+            ],
+            EDGE_W,
+            0.3,
+          ),
+        );
+      }
+    }
     const xa = r.x0 + 0.3;
     const xb = r.x1 - 0.3;
     if (r.z0 > BOUNDS.z0 + 0.1) {
       kerbs.push(
-        stripGeometry(
+        kerbStrip(
           [
             [xa, r.z0 + 3],
             [xa, r.z0 + 0.3],
@@ -161,7 +373,7 @@ function raisedParts(): Raised {
     }
     if (r.z1 < BOUNDS.z1 - 0.1) {
       kerbs.push(
-        stripGeometry(
+        kerbStrip(
           [
             [xa, r.z1 - 3],
             [xa, r.z1 - 0.3],
@@ -174,9 +386,25 @@ function raisedParts(): Raised {
       );
     }
   }
-  kerbs.push(raise(disc(ISLAND_R), 0.3));
+  // the island's ring of stones: along it round the edge, across it from
+  // the middle of the ring (its inside is under the island's green)
+  kerbs.push(
+    layStones(
+      raise(ring(ISLAND_R, ISLAND_R - 0.6), 0.3),
+      0.3,
+      (x, z) => ({
+        along: ((Math.atan2(z, x) + Math.PI) / (Math.PI * 2)) * ISLAND_ROUND,
+        off: Math.hypot(x, z) - (ISLAND_R - 0.25),
+      }),
+      ISLAND_ROUND,
+    ),
+  );
   greens.push(raise(disc(ISLAND_R - 0.5), 0.34));
-  raised = { kerbs, greens };
+  raised = {
+    kerbs,
+    greens,
+    edges: edges.length > 0 ? mergeGeometries(edges) : null,
+  };
   return raised;
 }
 
@@ -236,6 +464,9 @@ type Finishes = {
   legWood: THREE.MeshStandardMaterial;
   beech: THREE.MeshStandardMaterial;
   kerb: THREE.MeshStandardMaterial;
+  kerbPlain: THREE.MeshStandardMaterial;
+  edge: THREE.MeshStandardMaterial;
+  edgePlain: THREE.MeshStandardMaterial;
   green: THREE.MeshStandardMaterial;
   under: THREE.MeshBasicMaterial;
 };
@@ -266,10 +497,34 @@ function tableFinishes(): Finishes {
       roughness: 0.4,
       envMapIntensity: 0.8,
     }),
+    // painted concrete stones (`kerbStoneTexture`), their relief on the
+    // high tier only, as the board's own surfaces
     kerb: new THREE.MeshStandardMaterial({
-      color: COLORS.yellow,
-      roughness: 0.42,
+      map: sharedPicture("kerb-stones", () =>
+        kerbStoneTexture([COLORS.yellow]),
+      ),
+      bumpMap: sharedPicture("kerb-bump", kerbBumpTexture),
+      bumpScale: 1.2,
+      roughness: 0.62,
     }),
+    kerbPlain: new THREE.MeshStandardMaterial({
+      map: sharedPicture("kerb-stones", () =>
+        kerbStoneTexture([COLORS.yellow]),
+      ),
+      roughness: 0.62,
+    }), // the small kerbs round the grass: stones painted white and black in
+    // turn, as Kenyan roads have them
+    edge: new THREE.MeshStandardMaterial({
+      map: sharedPicture("kerb-edge", () => kerbStoneTexture(EDGE_PAINTS)),
+      bumpMap: sharedPicture("kerb-bump", kerbBumpTexture),
+      bumpScale: 1.2,
+      roughness: 0.62,
+    }),
+    edgePlain: new THREE.MeshStandardMaterial({
+      map: sharedPicture("kerb-edge", () => kerbStoneTexture(EDGE_PAINTS)),
+      roughness: 0.62,
+    }),
+
     green: new THREE.MeshStandardMaterial({
       color: GREEN,
       roughness: 0.95,
@@ -403,11 +658,20 @@ export function TableTop({
         <mesh
           key={`kerb-${i}`}
           geometry={geometry}
-          material={f.kerb}
+          material={tier === "high" ? f.kerb : f.kerbPlain}
           castShadow={shadows}
           receiveShadow={shadows}
         />
       ))}
+      {/* Small white and black kerbs edging every patch of grass and the
+          reserves' long sides, so the road's edge is plain to see. */}
+      {parts.edges ? (
+        <mesh
+          geometry={parts.edges}
+          material={tier === "high" ? f.edge : f.edgePlain}
+          receiveShadow={shadows}
+        />
+      ) : null}
       {/* The greens wear the board's turf, in their own darker green; plain
           when the board is one picture. */}
       {parts.greens.map((geometry, i) =>

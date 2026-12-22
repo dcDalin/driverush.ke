@@ -29,13 +29,20 @@ import { CAR } from "@workspace/board-core/car";
 import { type BoardCarId, isBig, sizeOf } from "@workspace/board-core/cars";
 import {
   bayAt,
+  lanePoint,
   onBayRows,
   onTarmac,
   type ParkingBay,
   parkingBays,
   reserves,
 } from "@workspace/board-core/full-board";
-import { laneBearing, locate } from "@workspace/board-core/geometry";
+import {
+  laneBearing,
+  locate,
+  RING_LANE_W,
+  RING_OUTER_R,
+} from "@workspace/board-core/geometry";
+import { network } from "@workspace/board-core/network";
 
 import {
   type BoardState,
@@ -312,12 +319,17 @@ export function freeSpot(
   }
   const fx = Math.sin(pose.heading);
   const fz = -Math.cos(pose.heading);
+  const vehicle = isVehicle(kind);
   const fits = (along: number, across: number): Pose2 | null => {
-    const at = {
+    const slid = {
       x: pose.x + fx * along + -fz * across,
       z: pose.z + fz * along + fx * across,
       heading: pose.heading,
     };
+    // A vehicle slid for room stays in a lane, facing that lane's traffic:
+    // slid into the next lane it is that lane's car, never one parked
+    // against the traffic across the line.
+    const at = vehicle && across !== 0 ? inLane(kind, slid) : slid;
     if (!onBoard(at.x, at.z) || placeFault(kind, model, { ...at, ...size })) {
       return null;
     }
@@ -471,10 +483,120 @@ export const FINISH_REACH = 2.5;
 
 /** The way the road runs at a point (its lane, or round the ring). */
 export function headingAt(x: number, z: number): number {
+  return laneAt(x, z)?.heading ?? 0;
+}
+
+/**
+ * The lane a point is in, as the middle of that lane beside the point and
+ * the way its traffic goes: an arm's lane, the roundabout's lane (round it
+ * clockwise, Kenya keeping left), or a lane of the two-way road, the street
+ * or the car park's aisle. Null off the road.
+ */
+export function laneAt(x: number, z: number): Pose2 | null {
   const where = locate(x, z);
-  if (where.kind === "arm") return laneBearing(where.arm, where.side);
-  if (where.kind === "ring") return where.bearing + Math.PI / 2;
-  return 0;
+  if (where.kind === "arm") {
+    const middle = lanePoint(where.arm, where.side, where.lane, where.along);
+    return { ...middle, heading: laneBearing(where.arm, where.side) };
+  }
+  if (where.kind === "ring") {
+    const r = RING_OUTER_R - (where.lane - 0.5) * RING_LANE_W;
+    return {
+      x: Math.sin(where.bearing) * r,
+      z: -Math.cos(where.bearing) * r,
+      heading: where.bearing + Math.PI / 2,
+    };
+  }
+  if (where.kind === "road") {
+    // the nearest of the road's own lanes, its middle line beside the point
+    let best: Pose2 | null = null;
+    let gap = Infinity;
+    for (const lane of network().roadLanes) {
+      const fx = Math.sin(lane.heading);
+      const fz = -Math.cos(lane.heading);
+      const t = Math.max(
+        0,
+        Math.min(lane.length, (x - lane.a.x) * fx + (z - lane.a.z) * fz),
+      );
+      const px = lane.a.x + fx * t;
+      const pz = lane.a.z + fz * t;
+      const d = Math.hypot(x - px, z - pz);
+      if (d < gap) {
+        gap = d;
+        best = { x: px, z: pz, heading: lane.heading };
+      }
+    }
+    return best;
+  }
+  return null;
+}
+
+/**
+ * Where a vehicle put down at `pose` stands by the road's rules: in the
+ * middle of its lane and facing the way that lane's traffic goes, wherever
+ * it was held (owner, 2026-12-21: a car moved to the other side of the
+ * road turns round with it). A bay is left to `freeSpot`, which parks it
+ * squarely; anything else stays where it was put, facing the lane.
+ */
+export function inLane(kind: PieceKind | "driven", pose: Pose2): Pose2 {
+  const lane = laneAt(pose.x, pose.z);
+  if (!lane) return pose;
+  const vehicle = kind === "driven" || isVehicle(kind);
+  if (!vehicle || bayAt(pose.x, pose.z) || onBayRows(pose.x, pose.z)) {
+    return { ...pose, heading: lane.heading };
+  }
+  return lane;
+}
+
+/** What stands in a lane and blocks it: a wreck, a breakdown, roadworks. */
+const BLOCKS: readonly PieceKind[] = [
+  "flipped-car",
+  "broken-down",
+  "triangle",
+  "cone",
+];
+/** How far ahead an obstruction is being passed, metres: pulling out for it. */
+const PASS_AHEAD = 25;
+/** How far past it the car may still be getting back in, metres. */
+const PASS_BEHIND = 8;
+/** Beside the car's way by no more than this, metres: about a lane and a half. */
+const PASS_ACROSS = 6;
+/** The obstruction's lane goes about the car's way: within this, radians. */
+const PASS_TURN = Math.PI / 3;
+
+/**
+ * Is the driven car going round something that blocks its lane: an
+ * upside-down car, a broken-down one, its triangle or cones, standing in a
+ * lane that goes the car's way, from a little before it until the car is
+ * back in past it? The referee then lets it cross a continuous line and
+ * use the other side's lane (`RoadOptions.passing`, the Highway Code's
+ * stationary obstruction). Something in the lane coming the other way is
+ * not the car's to pass.
+ */
+export function passingObstruction(
+  car: Pose2,
+  pieces: readonly Piece[],
+): boolean {
+  const fx = Math.sin(car.heading);
+  const fz = -Math.cos(car.heading);
+  return pieces.some((piece) => {
+    if (!BLOCKS.includes(piece.kind)) return false;
+    const dx = piece.pose.x - car.x;
+    const dz = piece.pose.z - car.z;
+    const along = dx * fx + dz * fz;
+    const across = Math.abs(dx * -fz + dz * fx);
+    const half = pieceSize(piece).length / 2;
+    if (along > PASS_AHEAD || along < -(PASS_BEHIND + half)) return false;
+    if (across > PASS_ACROSS) return false;
+    const lane = laneAt(piece.pose.x, piece.pose.z);
+    if (!lane) return false;
+    const turn = Math.abs(
+      Math.atan2(
+        Math.sin(lane.heading - car.heading),
+        Math.cos(lane.heading - car.heading),
+      ),
+    );
+    return turn < PASS_TURN;
+  });
 }
 
 /**

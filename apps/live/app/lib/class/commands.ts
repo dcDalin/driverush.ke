@@ -450,7 +450,7 @@ function ordersFor(s: ClassStore, staff: boolean): Command[] {
             label: flipped ? "Upright" : "Roll over",
             help: flipped
               ? "Put it back on its wheels."
-              : "Turn it upside down to close a way. It stands fast when hit.",
+              : "Turn it upside down to block its lane. It stands fast when hit; a driver may go round it, over a continuous line.",
             icon: RefreshIcon,
             key: "f",
             active: flipped,
